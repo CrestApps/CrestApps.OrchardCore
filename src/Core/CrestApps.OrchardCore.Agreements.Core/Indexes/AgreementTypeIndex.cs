@@ -1,3 +1,4 @@
+using CrestApps.Core.Data.YesSql;
 using CrestApps.Core.Data.YesSql.Indexes;
 using CrestApps.OrchardCore.Agreements.Models;
 using YesSql.Indexes;
@@ -8,7 +9,7 @@ namespace CrestApps.OrchardCore.Agreements.Core.Indexes;
 /// <summary>
 /// An agreement type, for the list and lookups by name.
 /// </summary>
-public sealed class AgreementTypeIndex : CatalogItemIndex
+public sealed class AgreementTypeIndex : CatalogItemIndex, INameAwareIndex
 {
     /// <summary>
     /// Gets or sets the name.

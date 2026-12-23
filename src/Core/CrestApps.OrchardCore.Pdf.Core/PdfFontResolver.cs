@@ -87,6 +87,16 @@ internal sealed class PdfFontResolver
     }
 
     /// <summary>
+    /// Gets the families that have an upright face, the usual sans-serif ones first and the rest by name.
+    /// </summary>
+    internal IEnumerable<string> Families
+        => _families
+            .Where(family => family.Value.ContainsKey(FontStyle.Regular))
+            .Select(family => family.Key)
+            .OrderBy(family => Array.IndexOf(_sansFamilies, family) is var index && index >= 0 ? index : family.Contains("sans", StringComparison.Ordinal) ? _sansFamilies.Length : _sansFamilies.Length + 1)
+            .ThenBy(family => family, StringComparer.Ordinal);
+
+    /// <summary>
     /// Creates a resolver over the fonts installed on this machine.
     /// </summary>
     /// <param name="resolver">The resolver, when any font is installed.</param>

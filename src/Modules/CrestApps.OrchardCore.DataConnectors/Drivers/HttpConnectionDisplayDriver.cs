@@ -11,6 +11,7 @@ using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.DataConnectors.Drivers;
 
@@ -75,9 +76,13 @@ internal sealed class HttpConnectionDisplayDriver : DisplayDriver<DataConnection
             model.Audience = authentication.Audience;
             model.GrantType = authentication.GrantType;
             model.ClientAuthentication = authentication.ClientAuthentication;
+            model.ApiKey = _secretManager.GetStored(connection, HttpAuthenticationSecrets.ApiKey).ToInput();
             model.HasApiKey = _secretManager.Has(connection, HttpAuthenticationSecrets.ApiKey);
+            model.Password = _secretManager.GetStored(connection, HttpAuthenticationSecrets.Password).ToInput();
             model.HasPassword = _secretManager.Has(connection, HttpAuthenticationSecrets.Password);
+            model.BearerToken = _secretManager.GetStored(connection, HttpAuthenticationSecrets.BearerToken).ToInput();
             model.HasBearerToken = _secretManager.Has(connection, HttpAuthenticationSecrets.BearerToken);
+            model.ClientSecret = _secretManager.GetStored(connection, HttpAuthenticationSecrets.ClientSecret).ToInput();
             model.HasClientSecret = _secretManager.Has(connection, HttpAuthenticationSecrets.ClientSecret);
             model.IsElasticsearch = isElasticsearch;
             model.AuthenticationTypes = GetAuthenticationTypes(isElasticsearch);
@@ -96,10 +101,32 @@ internal sealed class HttpConnectionDisplayDriver : DisplayDriver<DataConnection
 
         _editor.ApplyHttp(connection, model, (key, message) => context.Updater.ModelState.AddModelError(Prefix, key, message));
 
-        _secretManager.Set(connection, HttpAuthenticationSecrets.ApiKey, model.ApiKey?.Trim());
-        _secretManager.Set(connection, HttpAuthenticationSecrets.Password, model.Password);
-        _secretManager.Set(connection, HttpAuthenticationSecrets.BearerToken, model.BearerToken?.Trim());
-        _secretManager.Set(connection, HttpAuthenticationSecrets.ClientSecret, model.ClientSecret);
+        // Only the credentials of the chosen way to sign in are on screen; the others stay as they are stored.
+        switch (model.AuthenticationType)
+        {
+            case HttpAuthenticationType.ApiKey:
+                await ApplySecretAsync(HttpAuthenticationSecrets.ApiKey, model.ApiKey, nameof(model.ApiKey), trim: true);
+                break;
+
+            case HttpAuthenticationType.Basic:
+                await ApplySecretAsync(HttpAuthenticationSecrets.Password, model.Password, nameof(model.Password), trim: false, model.RemovePassword);
+                break;
+
+            case HttpAuthenticationType.Bearer:
+                await ApplySecretAsync(HttpAuthenticationSecrets.BearerToken, model.BearerToken, nameof(model.BearerToken), trim: true);
+                break;
+
+            case HttpAuthenticationType.OAuth2:
+            case HttpAuthenticationType.OpenIdConnect:
+                await ApplySecretAsync(HttpAuthenticationSecrets.ClientSecret, model.ClientSecret, nameof(model.ClientSecret), trim: false, model.RemoveClientSecret);
+
+                if (model.GrantType == OAuthGrantType.Password)
+                {
+                    await ApplySecretAsync(HttpAuthenticationSecrets.Password, model.Password, nameof(model.Password), trim: false, model.RemovePassword);
+                }
+
+                break;
+        }
 
         if (model.AuthenticationType == HttpAuthenticationType.ApiKey && !_secretManager.Has(connection, HttpAuthenticationSecrets.ApiKey))
         {
@@ -112,6 +139,9 @@ internal sealed class HttpConnectionDisplayDriver : DisplayDriver<DataConnection
         }
 
         return Edit(connection, context);
+
+        Task ApplySecretAsync(string name, SecretInputViewModel posted, string fieldName, bool trim, bool remove = false)
+            => _secretManager.ApplyAsync(connection, name, posted, context.Updater.ModelState, $"{Prefix}.{fieldName}", trim, remove);
     }
 
     private static bool Applies(DataConnection connection)

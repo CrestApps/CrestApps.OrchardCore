@@ -1,6 +1,7 @@
 @model AdditionRowViewModel
 @using System.Globalization
 @using System.Text.Json
+@using CrestApps.OrchardCore.Taxation.Models
 @* One recurring line of the agreement editor, saved or added from the repeater's template (its fields named
    Rows[key].Field through the view data's prefix). A saved line shows a summary and opens to edit. *@
 @{
@@ -24,11 +25,11 @@
     <input type="hidden" name="@(listName).Index" value="@key" />
     <input type="hidden" asp-for="Id" />
     <input type="hidden" asp-for="IsNew" />
-    <div class="d-flex flex-wrap align-items-center gap-2">
+    <div class="d-flex align-items-center gap-2">
         <span class="flex-grow-1">
             @if (!row.IsNew)
             {
-                @T["{0} × {1}, {2}", row.Quantity.ToString("0.##", CultureInfo.CurrentCulture), row.UnitPrice.ToString("N2", CultureInfo.CurrentCulture), Frequency(row.Frequency)]
+                @T["{0} × {1}, {2}", row.Quantity.ToString("0.##", CultureInfo.CurrentCulture), AgreementMoneyText.Of(row.UnitPrice, editor.Currency, T), Frequency(row.Frequency)]
             }
         </span>
         @if (!row.IsNew)
@@ -140,5 +141,33 @@
                 <input asp-for="End" type="date" class="form-control" />
             </div>
         </div>
+        @if (editor.TaxCategories.Count > 0)
+        {
+            <div class="ocat-limited-wrapper">
+                <label asp-for="TaxCategoryCode" class="ocat-label">@T["Tax category"]</label>
+                <div class="ocat-limited">
+                    <select asp-for="TaxCategoryCode" asp-items="editor.TaxCategories" class="form-select">
+                        <option value="">@T["The product's"]</option>
+                    </select>
+                </div>
+            </div>
+            <div class="ocat-limited-wrapper">
+                <label asp-for="TaxTreatment" class="ocat-label">@T["Taxed"]</label>
+                <div class="ocat-limited">
+                    <select asp-for="TaxTreatment" class="form-select">
+                        <option value="">@T["As its category says"]</option>
+                        <option value="@TaxTreatment.ZeroRated">@T["Zero-rated"]</option>
+                        <option value="@TaxTreatment.Exempt">@T["Exempt"]</option>
+                        <option value="@TaxTreatment.ReverseCharge">@T["Reverse charge"]</option>
+                        <option value="@TaxTreatment.OutOfScope">@T["Not taxable"]</option>
+                    </select>
+                </div>
+            </div>
+        }
+        else
+        {
+            <input type="hidden" asp-for="TaxCategoryCode" />
+            <input type="hidden" asp-for="TaxTreatment" />
+        }
     </div>
 </fieldset>

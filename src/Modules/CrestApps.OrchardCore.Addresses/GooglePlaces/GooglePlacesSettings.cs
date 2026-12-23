@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.Core.Security;
+
 namespace CrestApps.OrchardCore.Addresses.GooglePlaces;
 
 /// <summary>
@@ -11,4 +13,12 @@ public sealed class GooglePlacesSettings
     /// Gets or sets the protected API key.
     /// </summary>
     public string ApiKey { get; set; }
+
+    /// <summary>
+    /// Gets or sets the name of the Orchard Core secret that holds the API key. It wins over the protected value.
+    /// </summary>
+    public string ApiKeySecretName { get; set; }
+
+    internal StoredSecret StoredApiKey
+        => new(ApiKey, ApiKeySecretName);
 }

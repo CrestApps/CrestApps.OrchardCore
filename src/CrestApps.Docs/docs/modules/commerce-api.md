@@ -1,7 +1,7 @@
 ---
 sidebar_label: Commerce API
 title: Commerce API
-description: The commerce JSON API at api/commerce/v1 that headless storefronts, phone apps, points of sale and back-office systems call, with its features, OpenAPI description, bearer-token sign-in, CORS, shared conventions, problems and conflict codes, idempotency keys, guest cart and checkout tokens, a guest checkout call by call, and every endpoint.
+description: "The commerce JSON API at api/commerce/v1 for headless storefronts, apps and tills: sign-in, conventions, idempotency and every endpoint."
 user_manual: user-manual/commerce/headless-api
 ---
 

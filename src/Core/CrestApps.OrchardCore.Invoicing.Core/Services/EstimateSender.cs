@@ -3,7 +3,6 @@ using System.Net;
 using System.Security.Claims;
 using System.Text;
 using CrestApps.OrchardCore.Commerce.Emails;
-using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using Microsoft.AspNetCore.Http;
@@ -26,6 +25,7 @@ public sealed class EstimateSender
     private readonly IEstimateCommandService _commands;
     private readonly IInvoicePdfService _pdf;
     private readonly EstimateShareLinkService _links;
+    private readonly EstimateAmountText _amounts;
     private readonly ICommerceEmailSender _email;
     private readonly ISession _session;
     private readonly IClock _clock;
@@ -39,6 +39,7 @@ public sealed class EstimateSender
         IEstimateCommandService commands,
         IInvoicePdfService pdf,
         EstimateShareLinkService links,
+        EstimateAmountText amounts,
         ICommerceEmailSender email,
         ISession session,
         IClock clock,
@@ -50,6 +51,7 @@ public sealed class EstimateSender
         _commands = commands;
         _pdf = pdf;
         _links = links;
+        _amounts = amounts;
         _email = email;
         _session = session;
         _clock = clock;
@@ -90,6 +92,8 @@ public sealed class EstimateSender
 
             if (!sent.Succeeded)
             {
+                result.IsBusy = sent.IsBusy;
+
                 foreach (var error in sent.Errors)
                 {
                     result.Errors.Add(error);
@@ -106,7 +110,7 @@ public sealed class EstimateSender
             return result.Fail(S["Only an estimate waiting for an answer can be sent."]);
         }
 
-        var address = string.IsNullOrWhiteSpace(to) ? estimate.BillTo?.Contact?.Email : to.Trim();
+        var address = string.IsNullOrWhiteSpace(to) ? estimate.RecipientEmail ?? estimate.BillTo?.Contact?.Email : to.Trim();
 
         if (string.IsNullOrEmpty(address))
         {
@@ -124,7 +128,7 @@ public sealed class EstimateSender
             Models = new Dictionary<string, object>(StringComparer.Ordinal) { [InvoicingConstants.EmailKinds.DocumentModelName] = estimate },
             Culture = estimate.Culture,
             Reference = estimate.Number,
-        }, _ => Task.FromResult(BuildContent(values, pdf)), cancellationToken);
+        }, _ => Task.FromResult(BuildContent(values, pdf, estimate.RequiresSignature)), cancellationToken);
 
         if (!mail.Succeeded)
         {
@@ -161,7 +165,7 @@ public sealed class EstimateSender
         var values = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             [InvoicingConstants.EmailKinds.NumberValueName] = estimate.Number,
-            [InvoicingConstants.EmailKinds.TotalValueName] = CurrencyFormat.WithCode(estimate.Totals?.Total ?? 0m, estimate.Currency),
+            [InvoicingConstants.EmailKinds.TotalValueName] = _amounts.Describe(estimate),
             [InvoicingConstants.EmailKinds.CustomerNameValueName] = estimate.BillTo?.Contact?.Name,
             [InvoicingConstants.EmailKinds.StoreNameValueName] = estimate.Issuer?.Name,
             [InvoicingConstants.EmailKinds.ViewUrlValueName] = await _links.CreateUrlAsync(estimate),
@@ -176,7 +180,7 @@ public sealed class EstimateSender
     }
 
     // The message the e-mail kind sends when the site has not changed its template.
-    private CommerceEmailContent BuildContent(Dictionary<string, string> values, InvoicePdf pdf)
+    private CommerceEmailContent BuildContent(Dictionary<string, string> values, InvoicePdf pdf, bool isSigned)
     {
         values.TryGetValue(InvoicingConstants.EmailKinds.NumberValueName, out var number);
         values.TryGetValue(InvoicingConstants.EmailKinds.StoreNameValueName, out var store);
@@ -204,8 +208,10 @@ public sealed class EstimateSender
 
         if (!string.IsNullOrEmpty(viewUrl))
         {
-            text.Append('\n').Append(S["Accept or decline it online: {0}", viewUrl].Value).Append('\n');
-            html.Append("<p><a href=\"").Append(WebUtility.HtmlEncode(viewUrl)).Append("\">").Append(WebUtility.HtmlEncode(S["Accept or decline it online"].Value)).Append("</a></p>");
+            var ask = isSigned ? S["Read and sign it online"].Value : S["Accept or decline it online"].Value;
+
+            text.Append('\n').Append(S["{0}: {1}", ask, viewUrl].Value).Append('\n');
+            html.Append("<p><a href=\"").Append(WebUtility.HtmlEncode(viewUrl)).Append("\">").Append(WebUtility.HtmlEncode(ask)).Append("</a></p>");
         }
 
         if (!string.IsNullOrEmpty(store))

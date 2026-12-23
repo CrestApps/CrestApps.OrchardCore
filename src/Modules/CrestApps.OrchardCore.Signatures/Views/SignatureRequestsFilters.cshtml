@@ -1,0 +1,14 @@
+@model SignatureRequestsFiltersViewModel
+
+<style asp-name="bootstrap-select"></style>
+<script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
+
+<div class="btn-group filter">
+    <select name="Options.Status" asp-items="Model.StatusOptions" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-header="@T["Filter by status"]" data-dropdown-align-right="auto" data-signature-requests-filter aria-label="@T["Status"]"></select>
+</div>
+
+<script at="Foot">
+    document.querySelectorAll('[data-signature-requests-filter]').forEach(select => {
+        select.addEventListener('change', () => document.getElementById('submitFilter').click());
+    });
+</script>

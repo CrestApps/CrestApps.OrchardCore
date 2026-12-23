@@ -1,0 +1,218 @@
+@model ProposalPageViewModel
+
+@{
+    var page = Model.Page;
+    var state = page.State;
+    var proposal = page.Proposal;
+    var waiver = page.Waiver;
+
+    // Whoever may not see the proposal learns nothing about it, its title included.
+    var pageTitle = state is ProposalPageState.Open or ProposalPageState.Signed && proposal is not null ? proposal.DocumentTitle : T["Proposal"].Value;
+    ViewData["Title"] = pageTitle;
+    var allowTyped = page.Methods.HasFlag(AssentMethod.Typed);
+    var allowDrawn = page.Methods.HasFlag(AssentMethod.Drawn);
+}
+
+<div class="product-breadcrumb">
+    <breadcrumb name="ProposalsView" title="@(new Microsoft.AspNetCore.Html.HtmlContentBuilder().Append(pageTitle))">
+        <breadcrumb-item id="Home" url="@Url.Content("~/")">@T["Home"]</breadcrumb-item>
+    </breadcrumb>
+</div>
+
+<div class="row justify-content-center my-3" data-proposal-page="@state">
+    <div class="col-lg-9">
+        @if (state != ProposalPageState.Open)
+        {
+            var (icon, tone, heading, text) = state switch
+            {
+                ProposalPageState.Signed => ("fa-circle-check", "success", T["Signed"], T["Thank you. Everything is signed, and there is nothing else for you to do here."]),
+                ProposalPageState.Declined => ("fa-circle-xmark", "secondary", T["Declined"], T["This proposal was declined. If that was a mistake, ask the sender for a new one."]),
+                ProposalPageState.Expired => ("fa-clock", "warning", T["This proposal has expired"], T["The time to sign it has passed. Ask the sender for a new one."]),
+                ProposalPageState.Withdrawn => ("fa-ban", "secondary", T["This proposal was withdrawn"], T["The sender took it back, so there is nothing to sign."]),
+                ProposalPageState.Closed => ("fa-ban", "secondary", T["This proposal was closed"], T["You signed it, and the sender closed it without an agreement. Nothing starts and nothing is billed from it."]),
+                ProposalPageState.Replaced => ("fa-envelope-open-text", "info", T["This proposal is being revised"], T["Another version takes its place. The sender gives you a new link to it."]),
+                ProposalPageState.WrongPerson => ("fa-user-slash", "warning", T["This proposal is for someone else"], T["You are signed in as another person than the one it was sent to. If it was sent to you, sign out and open it again."]),
+                ProposalPageState.Unavailable => ("fa-hourglass-half", "warning", T["This proposal can't be opened right now"], T["Try again in a moment. If it stays this way, tell the sender."]),
+                _ => ("fa-link-slash", "danger", T["This link is not valid"], T["Check that you opened the whole link from your e-mail, or ask the sender for a new one."]),
+            };
+
+            <div class="card border-@tone">
+                <div class="card-body text-center text-break py-4">
+                    <i class="fa-solid @icon fa-3x text-@tone mb-3" aria-hidden="true"></i>
+                    <h1 class="h3">@heading</h1>
+                    <p class="mb-0" role="status">@text</p>
+
+                    @if (state is ProposalPageState.Signed or ProposalPageState.Closed && proposal?.Evidence is { } evidence)
+                    {
+                        <p class="text-body-secondary mt-2 mb-0">
+                            @proposal.DocumentTitle ·
+                            @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(evidence.SignedUtc, DateTimeKind.Utc), Format: "f"))
+                        </p>
+                        <div class="d-grid d-sm-flex justify-content-sm-center gap-2 mt-3">
+                            @if (proposal.HasSignedCopy())
+                            {
+                                <a class="btn btn-primary" href="@Url.RouteUrl(ProposalsConstants.RouteNames.SignedCopy, new { token = Model.Token })" data-signed-copy>
+                                    <i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i> @T["Download the signed proposal"]
+                                </a>
+                            }
+                            @if (waiver?.Status == SignatureRequestStatus.Signed && waiver.HasSignedCopy())
+                            {
+                                <a class="btn btn-secondary" href="@Url.RouteUrl(ProposalsConstants.RouteNames.SignedCopy, new { token = Model.Token, document = "agreement" })">
+                                    <i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i> @T["Download {0}", waiver.DocumentTitle]
+                                </a>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+        else
+        {
+            <h1 class="h3 mb-1 text-break">@pageTitle</h1>
+            <p class="text-body-secondary mb-3">@T["For {0}", proposal.Signer.Name]</p>
+
+            @if (page.IsProposalSigned)
+            {
+                <div class="alert alert-info" role="status" data-proposal-half-signed>@T["You signed the proposal. One document is left: {0}. The agreement starts once you sign it.", waiver.DocumentTitle]</div>
+            }
+            else
+            {
+                @if (page.NeedsWaiver)
+                {
+                    <p>@T["There are two documents to read: the proposal, and {0}. You sign both at once.", waiver.DocumentTitle]</p>
+                    <h2 class="h5">@proposal.DocumentTitle</h2>
+                }
+                @await DisplayAsync(await New.SignatureDocument(Request: proposal, Tinted: true))
+            }
+
+            @if (page.NeedsWaiver)
+            {
+                <h2 class="h5 mt-4 text-break">@waiver.DocumentTitle</h2>
+                @await DisplayAsync(await New.SignatureDocument(Request: waiver, Tinted: true))
+            }
+
+            @if (!page.IsProposalSigned && page.Estimate.ExpiryDate is { } expiry)
+            {
+                <p class="small text-body-secondary mt-3 mb-0">@T["You can sign until {0}.", expiry.ToString("d", System.Globalization.CultureInfo.CurrentCulture)]</p>
+            }
+
+            <form method="post" action="@Url.RouteUrl(ProposalsConstants.RouteNames.Sign, new { token = Model.Token })" asp-antiforgery="true" class="no-multisubmit my-4" data-proposal-form>
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    @Html.ValidationSummary(false, string.Empty, new { @class = "alert alert-danger", role = "alert" })
+                }
+
+                <input type="hidden" asp-for="RequestId" />
+                <input type="hidden" asp-for="WaiverRequestId" />
+
+                <div class="mb-3">
+                    <label asp-for="SignerName" class="form-label">@T["Your full name"]</label>
+                    <input asp-for="SignerName" class="form-control form-control-lg" autocomplete="name" required maxlength="@SignaturesConstants.MaxNameLength" aria-describedby="signer-name-error" />
+                    <span asp-validation-for="SignerName" class="text-danger" id="signer-name-error"></span>
+                </div>
+
+                @if (allowTyped && allowDrawn)
+                {
+                    <fieldset class="mb-3">
+                        <legend class="form-label fs-6">@T["How do you want to sign?"]</legend>
+                        <div class="form-check py-1">
+                            <input class="form-check-input" type="radio" asp-for="Method" id="method-drawn" value="@AssentMethod.Drawn" data-signature-method />
+                            <label class="form-check-label" for="method-drawn">@T["Draw my signature"]</label>
+                        </div>
+                        <div class="form-check py-1">
+                            <input class="form-check-input" type="radio" asp-for="Method" id="method-typed" value="@AssentMethod.Typed" data-signature-method />
+                            <label class="form-check-label" for="method-typed">@T["Type my name"]</label>
+                        </div>
+                    </fieldset>
+                }
+                else
+                {
+                    <input type="hidden" asp-for="Method" />
+                }
+
+                @if (allowTyped)
+                {
+                    <div class="mb-3" data-signature-section="@AssentMethod.Typed" hidden="@(Model.Method != AssentMethod.Typed)">
+                        <label asp-for="TypedName" class="form-label">@T["Type your full name to sign"]</label>
+                        <input asp-for="TypedName" class="form-control form-control-lg fst-italic" autocomplete="off" maxlength="@SignaturesConstants.MaxNameLength" />
+                    </div>
+                }
+
+                @if (allowDrawn)
+                {
+                    <div class="mb-3" data-signature-section="@AssentMethod.Drawn" hidden="@(Model.Method != AssentMethod.Drawn)">
+                        <span class="form-label d-block" id="drawn-signature-label">@T["Draw your signature"]</span>
+                        @await DisplayAsync(await New.SignaturePad(InputName: Html.NameFor(m => m.DrawnImage).ToString(), Value: Model.DrawnImage, Label: T["Draw your signature"].Value, DescribedBy: "drawn-signature-label", Height: 180))
+                    </div>
+                }
+
+                @if (!page.IsProposalSigned)
+                {
+                    <div class="form-check mb-2">
+                        <input asp-for="AgreesToProposal" class="form-check-input" />
+                        <label asp-for="AgreesToProposal" class="form-check-label">@T["I have read the proposal and I agree to it."]</label>
+                    </div>
+                }
+
+                @if (page.NeedsWaiver)
+                {
+                    <div class="form-check mb-2">
+                        <input asp-for="AgreesToWaiver" class="form-check-input" />
+                        <label asp-for="AgreesToWaiver" class="form-check-label">@T["I have read {0} and I agree to it.", waiver.DocumentTitle]</label>
+                    </div>
+                }
+
+                @foreach (var consent in new[] { page.IsProposalSigned ? null : proposal.ConsentText, page.NeedsWaiver ? waiver.ConsentText : null }.Where(text => !string.IsNullOrWhiteSpace(text)).Distinct())
+                {
+                    <p class="small text-body-secondary text-break mb-3" data-signature-consent>@consent</p>
+                }
+
+                <div class="d-grid d-sm-block">
+                    <button type="submit" class="btn btn-primary btn-lg">@T["Sign"]</button>
+                </div>
+            </form>
+
+            @if (!page.IsProposalSigned)
+            {
+                <details class="mb-4" open="@(!string.IsNullOrEmpty(Model.DeclineReason))">
+                    <summary class="text-body-secondary">@T["I don't want to sign"]</summary>
+                    <form method="post" action="@Url.RouteUrl(ProposalsConstants.RouteNames.Decline, new { token = Model.Token })" asp-antiforgery="true" class="no-multisubmit mt-2">
+                        <div class="mb-2">
+                            <label asp-for="DeclineReason" class="form-label">@T["Tell the sender why (optional)"]</label>
+                            <textarea asp-for="DeclineReason" class="form-control" rows="2" maxlength="2000"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-outline-danger">@T["Decline the proposal"]</button>
+                    </form>
+                </details>
+            }
+        }
+    </div>
+</div>
+
+@if (state == ProposalPageState.Open)
+{
+    <script at="Foot">
+        (function () {
+            const form = document.querySelector('[data-proposal-form]');
+
+            if (!form) {
+                return;
+            }
+
+            const show = () => {
+                const checked = form.querySelector('[data-signature-method]:checked');
+
+                if (!checked) {
+                    return;
+                }
+
+                form.querySelectorAll('[data-signature-section]').forEach((section) => {
+                    section.hidden = section.dataset.signatureSection !== checked.value;
+                });
+            };
+
+            form.querySelectorAll('[data-signature-method]').forEach((radio) => radio.addEventListener('change', show));
+            show();
+        })();
+    </script>
+}

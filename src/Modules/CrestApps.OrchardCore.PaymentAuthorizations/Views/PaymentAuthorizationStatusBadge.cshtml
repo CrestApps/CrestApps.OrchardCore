@@ -1,0 +1,12 @@
+@{
+    var status = (PaymentAuthorizationStatus)Model.Status;
+    var (tone, icon, text) = status switch
+    {
+        PaymentAuthorizationStatus.Active => ("success", "fa-circle-check", T["Active"]),
+        PaymentAuthorizationStatus.Revoked => ("secondary", "fa-ban", T["Revoked"]),
+        PaymentAuthorizationStatus.Expired => ("secondary", "fa-clock", T["Expired"]),
+        PaymentAuthorizationStatus.Cancelled => ("secondary", "fa-circle-xmark", T["Not granted"]),
+        _ => ("info", "fa-hourglass-half", T["Waiting to be signed"]),
+    };
+}
+<span class="badge text-bg-@tone fw-normal" data-payment-authorization-status="@status"><i class="fa-solid @icon" aria-hidden="true"></i> @text</span>

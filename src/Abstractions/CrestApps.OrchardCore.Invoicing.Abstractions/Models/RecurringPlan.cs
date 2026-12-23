@@ -27,11 +27,12 @@ public sealed class RecurringPlan : InvoicingDocument
     public DateOnly? EndDate { get; set; }
 
     /// <summary>
-    /// Gets or sets whether the plan makes one last run on its <see cref="EndDate"/> when that day falls between two
-    /// runs of its schedule, for the part period it ends in. A plan that bills at the end of each period (in arrears)
-    /// otherwise never bills a period its end cuts short.
+    /// Gets or sets the name of the <c>IRecurringPlanSource</c> that decides what each run bills, such as an agreement's
+    /// billing; <see langword="null"/> for a plan that bills its own <see cref="InvoicingDocument.Lines"/>. The lines of a
+    /// plan with a source only show what a run is expected to bill, and the plan makes no invoice while the feature with
+    /// its source is off: its runs wait, and are made once the feature is on again.
     /// </summary>
-    public bool RunsOnEndDate { get; set; }
+    public string Source { get; set; }
 
     /// <summary>
     /// Gets or sets how many runs the plan makes in all, if it ends after a number of runs.

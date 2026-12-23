@@ -116,5 +116,5 @@ public class CustomFtpMcpResourceHandler : IMcpResourceHandler
 
 ## Related Modules
 
-- [MCP Server](../mcp/) - Core MCP Server functionality
-- [MCP SFTP Resource](sftp) - SSH File Transfer Protocol support
+- [MCP Server](index.md) - Core MCP Server functionality
+- [MCP SFTP Resource](sftp.md) - SSH File Transfer Protocol support

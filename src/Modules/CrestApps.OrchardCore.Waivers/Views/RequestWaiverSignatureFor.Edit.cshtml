@@ -1,0 +1,27 @@
+@using CrestApps.OrchardCore.Waivers.SigningLinks
+@model RequestWaiverSignatureViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="SignedFor">
+    <label asp-for="SignedFor" class="ocat-label">@T["Signed for"]</label>
+    <div class="ocat-end">
+        @await Component.InvokeAsync("PartyPicker", new { name = Html.NameFor(m => m.SignedFor).ToString(), selectedValues = string.IsNullOrEmpty(Model.SignedFor) ? Array.Empty<string>() : new[] { Model.SignedFor }, buttonText = T["Choose who it is for"].Value })
+        <span asp-validation-for="SignedFor" class="text-danger"></span>
+        <span class="hint">@T["The person or record the signature counts for, such as a customer, a contact or an account."]</span>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="Relationship">
+    <label asp-for="Relationship" class="ocat-label">@T["The signer is"]</label>
+    <div class="ocat-limited">
+        <select asp-for="Relationship" class="form-select">
+            <option value="@WaiverSignerRelationship.Self">@T["The person themself"]</option>
+            @if (Model.Document?.AllowSigningOnBehalf == true)
+            {
+                <option value="@WaiverSignerRelationship.Parent">@T["Their parent"]</option>
+                <option value="@WaiverSignerRelationship.LegalGuardian">@T["Their legal guardian"]</option>
+                <option value="@WaiverSignerRelationship.Other">@T["Someone who may sign for them"]</option>
+            }
+        </select>
+        <span asp-validation-for="Relationship" class="text-danger"></span>
+    </div>
+</div>

@@ -97,4 +97,19 @@ public interface ILeasedWorkQueue<T>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns><see langword="true"/> when the claim was still held and is settled; <see langword="false"/> when it was lost.</returns>
     Task<bool> AbandonAsync(T claimed, string reason, Action<T> update = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Changes a stored item whoever holds it now, and commits it: for what has to be recorded even when the claim was
+    /// lost, such as that a message went out just as a person paused its item. When another save wins the race the item
+    /// is loaded again and the change is applied to it as it is then. On a queue that commits in the caller's session the
+    /// lost race throws.
+    /// </summary>
+    /// <param name="itemId">The item identifier.</param>
+    /// <param name="change">
+    /// Changes the loaded item and returns <see langword="true"/>, or returns <see langword="false"/> to leave it as it
+    /// is. It can run more than once, each time on a freshly loaded item.
+    /// </param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The changed item, or <see langword="null"/> when it does not exist or the change left it as it was.</returns>
+    Task<T> UpdateAsync(string itemId, Func<T, bool> change, CancellationToken cancellationToken = default);
 }

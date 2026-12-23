@@ -113,7 +113,7 @@ public sealed class StripeCustomerService : IStripeCustomerService
     /// Retrieves a Stripe customer by identifier.
     /// </summary>
     /// <param name="id">The Stripe customer identifier.</param>
-    /// <returns>The matching customer, or <see langword="null"/> when Stripe reports that the customer is missing.</returns>
+    /// <returns>The matching customer, or <see langword="null"/> when Stripe reports that the customer is missing or deleted.</returns>
     public async Task<CustomerResponse> GetAsync(string id)
     {
         ArgumentException.ThrowIfNullOrEmpty(id);
@@ -135,7 +135,8 @@ public sealed class StripeCustomerService : IStripeCustomerService
             throw;
         }
 
-        return ToResponse(customer);
+        // Stripe still answers for a deleted customer, but keeps no card on it.
+        return customer.Deleted == true ? null : ToResponse(customer);
     }
 
     /// <summary>

@@ -231,7 +231,7 @@ public sealed class FieldServiceKpiService
         var billed = completed
             .Select(workOrder => (workOrder, Type: types.GetValueOrDefault(workOrder.TypeId ?? string.Empty)))
             .Where(item => item.Type is not null && (item.Type.BillingMode != WorkOrderBillingMode.NotBillable || item.workOrder.AgreedPrice is not null))
-            .GroupBy(item => item.Type.Currency ?? "USD", StringComparer.OrdinalIgnoreCase)
+            .GroupBy(item => WorkOrderService.CurrencyOf(item.workOrder, item.Type), StringComparer.OrdinalIgnoreCase)
             .OrderByDescending(group => group.Count())
             .FirstOrDefault();
 

@@ -88,6 +88,37 @@ public sealed class TransactionWorkflowsTests
     }
 
     [Fact]
+    public async Task PaymentReturned_StartsItsEvent_AndPublishesItsWebhook()
+    {
+        // Arrange
+        var (handler, triggered) = CreateWorkflowHandler();
+        var published = new List<(string Name, string EventId)>();
+        var publisher = new Mock<IWebhookPublisher>();
+        publisher
+            .Setup(candidate => candidate.PublishAsync(It.IsAny<string>(), It.IsAny<object>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Callback((string name, object _, string eventId, CancellationToken _) => published.Add((name, eventId)))
+            .Returns(Task.CompletedTask);
+
+        var transaction = CreateTransaction();
+        var payment = new TransactionEvent { Id = "evt-1", Type = TransactionEventType.PaymentRecorded, Amount = 50m, PaymentAttemptId = "attempt-1" };
+        var reversal = new TransactionEvent { Id = "evt-2", Type = TransactionEventType.Reversed, Amount = 50m, Reason = "Insufficient funds", Reference = "R01", PaymentAttemptId = "attempt-1", ReversesEventId = "evt-1" };
+
+        // Act
+        await handler.PaymentReturnedAsync(transaction, reversal, payment, TestContext.Current.CancellationToken);
+        await new TransactionWebhookEventHandler(publisher.Object).PaymentReturnedAsync(transaction, reversal, payment, TestContext.Current.CancellationToken);
+
+        // Assert
+        var (name, input, _) = Assert.Single(triggered);
+        Assert.Equal(nameof(TransactionPaymentReturnedEvent), name);
+        Assert.Equal(50m, input["Amount"]);
+        Assert.Equal("Insufficient funds", input["Reason"]);
+        Assert.Equal("R01", input["ReturnCode"]);
+        Assert.Equal("attempt-1", input["PaymentAttemptId"]);
+        Assert.Equal("evt-1", input["ReversedEventId"]);
+        Assert.Equal(("transaction.payment-returned", "evt_transaction-payment-returned_tx-1_evt-2"), Assert.Single(published));
+    }
+
+    [Fact]
     public async Task Reversed_StartsTheEntryTakenBackEvent_AndPublishesItsWebhook()
     {
         // Arrange

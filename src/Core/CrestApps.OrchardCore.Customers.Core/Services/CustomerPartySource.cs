@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Customers.Core.Models;
+using CrestApps.OrchardCore.Emails;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Parties.Services;
 
@@ -11,6 +12,8 @@ namespace CrestApps.OrchardCore.Customers.Core.Services;
 /// </summary>
 public sealed class CustomerPartySource : IPartySource
 {
+    private const int PageSize = 100;
+
     private readonly ICustomerStore _customerStore;
 
     /// <summary>
@@ -73,6 +76,30 @@ public sealed class CustomerPartySource : IPartySource
         }
 
         return contacts;
+    }
+
+    /// <inheritdoc/>
+    public async Task<IReadOnlyList<string>> FindIdsByEmailAsync(string email, CancellationToken cancellationToken = default)
+    {
+        if (EmailAddresses.Normalize(email) is not { } address)
+        {
+            return [];
+        }
+
+        var ids = new List<string>();
+
+        // The search finds what starts with the address, so the longer ones are left out here.
+        for (var skip = 0; ; skip += PageSize)
+        {
+            var (_, customers) = await _customerStore.PageAsync(new CustomerQuery { Search = address, NotAnonymized = true }, skip, PageSize, cancellationToken);
+
+            ids.AddRange(customers.Where(customer => EmailAddresses.Normalize(customer.Email) == address).Select(customer => customer.ItemId));
+
+            if (customers.Count < PageSize)
+            {
+                return ids;
+            }
+        }
     }
 
     private static string PlainNameOf(Customer customer)

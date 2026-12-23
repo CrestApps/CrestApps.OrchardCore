@@ -405,16 +405,16 @@ public sealed class BuiltInRecipeStepTests
     /// Verifies that every built-in recipe step returns the expected Name.
     /// </summary>
     [Theory]
-    [InlineData(typeof(FeatureRecipeStep), "feature")]
-    [InlineData(typeof(ThemesRecipeStep), "themes")]
-    [InlineData(typeof(RecipesRecipeStep), "recipes")]
-    [InlineData(typeof(ContentRecipeStep), "content")]
+    [InlineData(typeof(FeatureRecipeStep), "Feature")]
+    [InlineData(typeof(ThemesRecipeStep), "Themes")]
+    [InlineData(typeof(RecipesRecipeStep), "Recipes")]
+    [InlineData(typeof(ContentRecipeStep), "Content")]
     [InlineData(typeof(MediaRecipeStep), "media")]
     [InlineData(typeof(MediaProfilesRecipeStep), "MediaProfiles")]
     [InlineData(typeof(MoveAttachedMediaFieldsRecipeStep), "move-attached-media-fields")]
     [InlineData(typeof(RolesRecipeStep), "Roles")]
     [InlineData(typeof(UsersRecipeStep), "Users")]
-    [InlineData(typeof(SettingsRecipeStep), "settings")]
+    [InlineData(typeof(SettingsRecipeStep), "Settings")]
     [InlineData(typeof(CustomUserSettingsRecipeStep), "custom-user-settings")]
     [InlineData(typeof(CustomSettingsRecipeStep), "custom-settings")]
     [InlineData(typeof(AzureADSettingsRecipeStep), "AzureADSettings")]
@@ -460,7 +460,7 @@ public sealed class BuiltInRecipeStepTests
     [InlineData(typeof(McpPromptRecipeStep), "McpPrompt")]
     [InlineData(typeof(McpResourceRecipeStep), "McpResource")]
     [InlineData(typeof(A2AConnectionRecipeStep), "A2AConnection")]
-    [InlineData(typeof(CommandRecipeStep), "command")]
+    [InlineData(typeof(CommandRecipeStep), "Command")]
     [InlineData(typeof(ReloadTenantRecipeStep), "ReloadTenant")]
     [InlineData(typeof(SecretsRecipeStep), "Secrets")]
     [InlineData(typeof(DataPipelinesRecipeStep), "DataPipelines")]
@@ -473,7 +473,7 @@ public sealed class BuiltInRecipeStepTests
 
     /// <summary>
     /// Verifies that every built-in recipe step produces a non-empty, serializable schema
-    /// that contains the step's const name constraint.
+    /// that contains the step's name constraint.
     /// </summary>
     [Theory]
     [InlineData(typeof(FeatureRecipeStep))]
@@ -545,7 +545,7 @@ public sealed class BuiltInRecipeStepTests
         var json = JsonSerializer.Serialize(schema);
         Assert.NotEmpty(json);
         Assert.StartsWith("{", json);
-        Assert.Contains("\"const\"", json);
+        Assert.Contains($"\"{step.Name}\"", json);
     }
 
     /// <summary>
@@ -1523,6 +1523,32 @@ public sealed class BuiltInRecipeStepTests
     }
 
     [Fact]
+    public async Task ContentDefinitionRecipeStep_AcceptsTheShortFormsOfOrchardCoreRecipes()
+    {
+        // Arrange
+        var step = new ContentDefinitionRecipeStep(CreateContentSchemaDefinitions(), CreateContentSchemaProvider());
+        var schema = await step.GetSchemaAsync(TestContext.Current.CancellationToken);
+
+        using var document = JsonDocument.Parse("""
+            {
+              "name": "ContentDefinition",
+              "ContentTypes": [
+                {
+                  "Name": "LinkMenuItem",
+                  "DisplayName": "Link menu item",
+                  "Settings": { "ContentTypeSettings": { "Stereotype": "MenuItem" } },
+                  "ContentTypePartDefinitionRecords": [ { "PartName": "TitlePart", "Name": "TitlePart" } ]
+                }
+              ],
+              "ContentParts": [ { "Name": "LinkMenuItemPart" } ]
+            }
+            """);
+
+        // Act & Assert
+        Assert.True(schema.Evaluate(document.RootElement).IsValid);
+    }
+
+    [Fact]
     public async Task ContentDefinitionRecipeStep_RequiresAtLeastOneOfContentTypesOrContentParts()
     {
         var step = new ContentDefinitionRecipeStep(CreateContentSchemaDefinitions(), CreateContentSchemaProvider());
@@ -1740,7 +1766,8 @@ public sealed class BuiltInRecipeStepTests
         => typeof(IContentSchemaDefinition).Assembly.ExportedTypes
         .Where(type =>
     typeof(IContentSchemaDefinition).IsAssignableFrom(type) &&
-        type is { IsAbstract: false, IsInterface: false })
+        type is { IsAbstract: false, IsInterface: false } &&
+        type.GetConstructor(Type.EmptyTypes) is not null)
         .OrderBy(type => type.Name, StringComparer.Ordinal)
         .Select(type => (IContentSchemaDefinition)Activator.CreateInstance(type))
         .ToArray();

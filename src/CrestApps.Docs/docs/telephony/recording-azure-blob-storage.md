@@ -2,7 +2,7 @@
 sidebar_label: Recording — Azure Blob Storage
 sidebar_position: 5
 title: Telephony - Azure Blob Storage for Recordings
-description: Store Contact Center call recordings and voice media master copies in Azure Blob Storage instead of the local tenant application-data folder, keeping the same encryption at rest.
+description: "Keep Contact Center call recordings and voice media in Azure Blob Storage instead of the server, with the same encryption at rest."
 ---
 
 | | |

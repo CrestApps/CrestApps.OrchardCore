@@ -1,7 +1,7 @@
 ---
 sidebar_label: Help Desk
 title: Run a Help Desk
-description: Set up desks, categories, service levels, a portal, a request form and a knowledge base so customers and employees get answers, and agents work their tickets on lists and boards.
+description: "Set up desks, service levels, a portal, a request form and a knowledge base so people get answers and agents work tickets."
 technical_manual:
   - modules/tickets
   - modules/knowledge-base

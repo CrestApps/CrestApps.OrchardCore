@@ -6,7 +6,7 @@ namespace CrestApps.OrchardCore.Invoicing.Services;
 
 /// <summary>
 /// A record a section of an accepted estimate can be turned into, besides an invoice, such as an agreement made from the
-/// estimate's recurring services section (plan M09 J, M10). Invoicing runs a target once per estimate and section
+/// estimate's recurring services section. Invoicing runs a target once per estimate and section
 /// (<see cref="IEstimateCommandService.ConvertSectionAsync"/>) and records what it made on the estimate. Modules
 /// register theirs with <c>AddEstimateConversionTarget</c>.
 /// </summary>
@@ -18,10 +18,18 @@ public interface IEstimateConversionTarget
     string Name { get; }
 
     /// <summary>
+    /// Gets whether staff choose the target for a section. A target another module runs by itself, such as the agreement a
+    /// signed proposal becomes, isn't offered.
+    /// </summary>
+    bool CanBeChosen
+        => true;
+
+    /// <summary>
     /// Tells whether a section of an estimate can be turned into the target.
     /// </summary>
     /// <param name="estimate">The estimate.</param>
-    /// <param name="section">The section, with only the lines in the offer in <see cref="EstimateSection.IncludedLines"/>.</param>
+    /// <param name="section">The section; read <see cref="EstimateSection.IncludedLines"/>, which leaves out the optional
+    /// lines not chosen.</param>
     /// <returns>Whether it can.</returns>
     bool CanConvert(Estimate estimate, EstimateSection section);
 
@@ -30,7 +38,8 @@ public interface IEstimateConversionTarget
     /// returns <see langword="null"/>.
     /// </summary>
     /// <param name="estimate">The estimate.</param>
-    /// <param name="section">The section.</param>
+    /// <param name="section">The section; read <see cref="EstimateSection.IncludedLines"/>, which leaves out the optional
+    /// lines not chosen.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The record made, as <c>Kind:Id</c>, or <see langword="null"/> when nothing was made.</returns>
     Task<string> ConvertAsync(Estimate estimate, EstimateSection section, CancellationToken cancellationToken = default);
@@ -48,13 +57,13 @@ public interface IEstimateConversionTarget
 }
 
 /// <summary>
-/// Decides how billable work is grouped into invoices, such as one invoice per agreement (plan M09 J, M17). Modules
-/// register theirs with <c>AddInvoiceGroupingPolicy</c>; billing reads the one whose name the settings choose.
+/// Decides how billable work is grouped into invoices, such as one invoice per project. Modules register theirs with
+/// <c>AddInvoiceGroupingPolicy</c>; billing reads the one whose name the settings choose.
 /// </summary>
 public interface IInvoiceGroupingPolicy
 {
     /// <summary>
-    /// Gets the policy's name, such as <c>Agreement</c>.
+    /// Gets the policy's name, such as <c>PerProject</c>.
     /// </summary>
     string Name { get; }
 

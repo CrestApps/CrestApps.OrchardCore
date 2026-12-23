@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Recipes.Core.Schemas;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.SiteSettings;
 using CrestApps.OrchardCore.Shipping.Models;
 using Json.Schema;
@@ -18,6 +19,7 @@ internal sealed class ShippingSettingsSchema : SiteSettingsSchemaBase
             .Properties(
                 ("WeightUnit", new JsonSchemaBuilder().AnyOf(new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Kilogram", "Pound"), new JsonSchemaBuilder().Type(SchemaValueType.Integer)).Default("Kilogram").Description("The unit product weights and weight tables are in.")),
                 ("ShippingClasses", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder().Type(SchemaValueType.String)).Description("The shipping classes products can be in, such as Bulky, which methods can charge extra for.")),
+                ("ShipFrom", RecordSchemaBuilders.PostalAddress("Where parcels ship from; the store profile's address when empty.")),
                 ("Carriers", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder().Type(SchemaValueType.Object).Properties(
                     ("Name", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The carrier's name, such as UPS.")),
                     ("TrackingUrlTemplate", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The tracking link, with {0} where the tracking number goes."))).AdditionalProperties(true)).Description("The carriers shipments are sent with, each with the link its parcels are tracked at.")),

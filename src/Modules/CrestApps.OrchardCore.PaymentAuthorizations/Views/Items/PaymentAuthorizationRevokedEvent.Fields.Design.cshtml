@@ -1,0 +1,7 @@
+@using CrestApps.OrchardCore.PaymentAuthorizations.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<PaymentAuthorizationRevokedEvent>
+
+<header><h4><i class="fa-solid fa-file-circle-xmark" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Payment Authorization Revoked"])</h4></header>

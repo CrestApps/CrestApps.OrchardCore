@@ -1,9 +1,9 @@
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.ElevenLabs;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Extensions;
 using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.ElevenLabs.ViewModels;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
@@ -19,18 +19,17 @@ internal sealed class ElevenLabsDeploymentDisplayDriver : DisplayDriver<AIDeploy
 {
     private static readonly LocalizationSource _connectionSource = LocalizationSource.Create<ElevenLabsDeploymentDisplayDriver>("Connection");
 
-    private const string ApiKeyProperty = "ApiKey";
     private const string EndpointProperty = "Endpoint";
 
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
 
     internal readonly IStringLocalizer S;
 
     public ElevenLabsDeploymentDisplayDriver(
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IStringLocalizer<ElevenLabsDeploymentDisplayDriver> stringLocalizer)
     {
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         S = stringLocalizer;
     }
 
@@ -44,7 +43,8 @@ internal sealed class ElevenLabsDeploymentDisplayDriver : DisplayDriver<AIDeploy
         return Initialize<ElevenLabsDeploymentViewModel>("ElevenLabsDeployment_Edit", model =>
         {
             model.Endpoint = GetProperty(deployment, EndpointProperty);
-            model.HasApiKey = !string.IsNullOrEmpty(GetProperty(deployment, ApiKeyProperty));
+            model.ApiKey = deployment.GetStoredApiKey().ToInput();
+            model.HasApiKey = deployment.GetStoredApiKey().IsSet;
         }).Location(l => l.Zone("Content", "5").Card(_connectionSource, "20"));
     }
 
@@ -74,17 +74,14 @@ internal sealed class ElevenLabsDeploymentDisplayDriver : DisplayDriver<AIDeploy
             deployment.Properties[EndpointProperty] = model.Endpoint;
         }
 
-        var hasNewKey = !string.IsNullOrWhiteSpace(model.ApiKey);
+        var apiKey = await _serviceProvider.ApplySecretAsync(AIConstants.ConnectionProtectorName, deployment.GetStoredApiKey(), model.ApiKey, context.Updater.ModelState, $"{Prefix}.{nameof(model.ApiKey)}");
 
-        if (!hasNewKey && string.IsNullOrEmpty(GetProperty(deployment, ApiKeyProperty)))
+        if (!apiKey.IsSet)
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["API key is required."]);
         }
 
-        if (hasNewKey)
-        {
-            deployment.Properties[ApiKeyProperty] = _dataProtectionProvider.ProtectSetting(AIConstants.ConnectionProtectorName, model.ApiKey.Trim());
-        }
+        deployment.SetStoredApiKey(apiKey);
 
         return Edit(deployment, context);
     }

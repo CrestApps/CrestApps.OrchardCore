@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.Banking.AchOrigination.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<AchNocReceivedEvent>
+
+<header><h4><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["ACH Notice of Change Received"])</h4></header>
+<p class="hint">@T["Starts once for each notice of change the bank sends for an account. DueDate is the day to apply it by. Input: ReturnId, Status, Code, TraceNumber, Name, OwnerKind, OwnerId, SourceKind, FileId, DueDate, Note and Actor."]</p>

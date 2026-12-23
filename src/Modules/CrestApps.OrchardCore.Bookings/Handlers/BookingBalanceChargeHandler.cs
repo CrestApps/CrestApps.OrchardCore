@@ -22,4 +22,7 @@ internal sealed class BookingBalanceChargeHandler : TransactionEventHandlerBase
 
     public override Task AutoChargeAbandonedAsync(Transaction transaction, string reason, CancellationToken cancellationToken = default)
         => _charger.RecordAbandonedAsync(transaction, reason, cancellationToken);
+
+    public override Task PaymentReturnedAsync(Transaction transaction, TransactionEvent reversal, TransactionEvent payment, CancellationToken cancellationToken = default)
+        => _charger.RecordReturnedAsync(transaction, reversal?.Reason, cancellationToken);
 }

@@ -1,6 +1,7 @@
 @model InvoiceDetailViewModel
 @inject CrestApps.OrchardCore.Payments.IMoneyFormatter MoneyFormatter
 @inject OrchardCore.Modules.ILocalClock LocalClock
+@inject CrestApps.OrchardCore.Invoicing.Services.InvoicePaymentStates PaymentStates
 
 @functions {
     // Stored times are UTC; people read them in the site time zone.
@@ -11,15 +12,34 @@
 @{
     var invoice = Model.Invoice;
     var currency = invoice.Currency;
+    var (inFlight, returned) = await PaymentStates.GetAsync(invoice);
     string Money(decimal amount) => string.IsNullOrEmpty(currency) ? amount.ToString("0.00") : MoneyFormatter.Format(amount, currency);
 }
 
 <div class="card">
     <div class="card-header d-flex justify-content-between align-items-center">
         <span>@(string.IsNullOrEmpty(invoice.Number) ? (invoice.Status == InvoiceStatus.PendingApproval ? T["Invoice awaiting approval"] : T["Draft invoice"]) : (invoice.Kind == InvoiceKind.DebitNote ? T["Debit note {0}", invoice.Number] : invoice.Kind == InvoiceKind.Prepayment ? T["Deposit invoice {0}", invoice.Number] : T["Invoice {0}", invoice.Number]))</span>
-        <span><partial name="_InvoiceStatusBadge" model="invoice" /></span>
+        <span>
+            @if (inFlight is not null)
+            {
+                <span class="badge text-bg-info">@T["Payment processing"]</span>
+            }
+            else if (returned is not null)
+            {
+                <span class="badge text-bg-danger">@T["Payment returned"]</span>
+            }
+            <partial name="_InvoiceStatusBadge" model="invoice" />
+        </span>
     </div>
     <div class="card-body">
+        @if (inFlight is not null)
+        {
+            <p>@T["A payment of {0} started on {1} is being processed. Reminders and late fees wait until it clears or fails.", Money(inFlight.ExpectedAmount + inFlight.ExpectedTaxAmount), (await LocalAsync(inFlight.CreatedUtc)).ToString("g")]</p>
+        }
+        else if (returned is not null)
+        {
+            <p class="text-danger">@T["The payer's bank returned a payment of {0} on {1}, so it is owed again: {2}", Money(returned.Amount ?? 0m), (await LocalAsync(returned.CreatedUtc)).ToString("d"), returned.Reason]</p>
+        }
         <dl class="row mb-0">
             <dt class="col-sm-4">@T["Billed to"]</dt>
             <dd class="col-sm-8">

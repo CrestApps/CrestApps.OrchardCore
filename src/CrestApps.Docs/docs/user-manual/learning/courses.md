@@ -1,7 +1,7 @@
 ---
 sidebar_label: Courses
 title: Courses
-description: "Build a course from lessons: pages, videos, files, links and acknowledgements, ordered into sections, with enrollment rules, a pass mark, prerequisites, release rules and course staff."
+description: "Build courses from pages, videos, files and links in sections, with enrollment rules, pass marks, prerequisites and release rules."
 technical_manual:
   - modules/learning
 ---

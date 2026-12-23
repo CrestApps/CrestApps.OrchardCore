@@ -71,7 +71,7 @@ public sealed class McpPromptRecipeStep : IRecipeStep
 
         return RecipeStepSchemaBuilders.BuildNamedStep(
             "McpPrompt",
-            [("Prompts", RecipeStepSchemaBuilders.Array(promptSchema, 1).Description("The MCP prompts to create or update."))],
+            [("Prompts", RecipeStepSchemaBuilders.Array(promptSchema).Description("The MCP prompts to create or update."))],
             ["Prompts"]);
     }
 }

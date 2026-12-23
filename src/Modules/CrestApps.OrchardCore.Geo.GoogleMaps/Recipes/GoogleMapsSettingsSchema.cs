@@ -17,6 +17,7 @@ internal sealed class GoogleMapsSettingsSchema : SiteSettingsSchemaBase
             .Properties(
                 (nameof(GoogleMapsSettings.Key), new JsonSchemaBuilder()
                     .Type(SchemaValueType.String | SchemaValueType.Null)
-                    .Description("The API key, stored encrypted with this tenant's data protection keys. A plain key written by the Settings step can't be read back, so enter the key in the admin under Settings > Maps and Geocoding instead.")))
+                    .Description("The API key, stored encrypted with this tenant's data protection keys. A plain key written by the Settings step can't be read back, so name a secret in 'KeySecretName' or enter the key in the admin under Settings > Maps and Geocoding instead.")),
+                (nameof(GoogleMapsSettings.KeySecretName), SecretName("Google Maps API key")))
             .AdditionalProperties(true);
 }

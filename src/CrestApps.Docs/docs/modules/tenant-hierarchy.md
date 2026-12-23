@@ -117,9 +117,54 @@ In a child, users who entered through delegated access see a switcher in the adm
 
 Creating a child validates the slug (a DNS label of 3 to 40 lowercase letters, digits and inner hyphens, not reserved), checks the quota under a distributed lock, builds the host from the parent policy, places the database through a provisioner, writes the shell settings and the registry entry, and runs the setup after the request with a bootstrap administrator whose password is never stored and which is disabled right after setup. The Child feature is forced on through the tenant's `Features` configuration after setup succeeds.
 
-Suspending disables the tenant, resuming enables it, and removing calls Orchard Core's `IShellRemovalManager` and then the provisioner. A parent's policy can keep a removed child suspended and restorable for a number of days; the **Tenant hierarchy maintenance** background task removes it when the period ends and deletes expired codes.
+Suspending disables the tenant, resuming enables it, and removing calls Orchard Core's `IShellRemovalManager` and then the provisioner. A parent's policy can keep a removed child suspended and restorable for a number of days; the **Tenant hierarchy maintenance** background task removes it when the period ends and deletes expired codes. A child that the platform turned on again during that time is not removed: the list says so, the audit trail records it once, and the removal is carried out only after the child is offline again.
 
 A parent that still has children cannot be removed, not even from the Default tenant's Tenants admin: the guard is registered as a tenant-level removing handler, which runs before the handlers that drop the tables, and as a host-level handler for an uninitialized parent.
+
+Everything that changes one child, from its setup to its removal, waits for the same distributed lock, then reads the registry entry and the stored state of the tenant again before it decides. A person waits a few seconds, and is then told that the child is busy. An automation waits for as long as a setup normally takes. A child that is being removed cannot be resumed.
+
+A setup error is stored on the registry entry, and an error of the hierarchy is logged, without the child's connection string, its credentials or the bootstrap password. The migration of this version cleans the errors stored earlier. Audit trail events written earlier are not rewritten.
+
+#### When the application stops half way
+
+| It stopped | What happens next |
+| --- | --- |
+| Before the child's tenant was written | A repeated request from a workflow cleans up and creates the child again. |
+| After the tenant was written, before the registry entry knew which one it is | The entry finds its tenant by the parent and the entry id in the tenant's settings, and continues with it. |
+| During the setup, before the tenant started | The child shows **Setup failed**, so a person or a workflow can retry it. |
+| After the tenant started, before the setup was finished | The setup is finished: the bootstrap account is turned off, and the child becomes ready. A tenant that was suspended meanwhile becomes ready too and stays suspended; its bootstrap account is turned off once it runs, also when the platform turns it on. |
+| During a removal | The removal is carried out. When the platform has moved the tenant or made it an ordinary one, only the registry entry is deleted. When the platform has turned the site on again, the removal ends and the child can be changed again. |
+
+The **Tenant hierarchy maintenance** background task does this for a child nobody asks for again, 15 minutes after it was created. A retry of a failed setup checks the limit, the recipe, the address and the new database first, and only then removes the failed child. The task handles each child on its own, so one that cannot be removed or finished is logged and tried again, and does not hold up the others.
+
+**Retry**, **Discard** and a repeated **Create Child Tenant** task never remove a site that exists. The parent and `ITenantHierarchyBroker` both read the stored state of the tenant right before a removal, and refuse one that is running or suspended. A child that shows **Setup failed** although its site exists is put right by suspending and resuming it, which finishes the setup, or is suspended and then removed like any other child.
+
+The registry entry records that the bootstrap account may be on (`IsSetupAccountOpen`) before the site first runs, and again before an unfinished site is resumed. A site that runs with that mark is unfinished, whatever its status: the maintenance task, and every change except a suspension, turns the account off first.
+
+An entry saved before this version has no mark, which does not prove that its bootstrap account is off: when that failed during the setup, it was only logged, and the child became ready all the same. The password of the account was random and never stored. To check a child made before this version:
+
+1. Open the child tenant and go to **Access control** → **Users**.
+2. Search for `hierarchy-bootstrap-`.
+3. When the account is enabled, select it and choose the bulk action **Disable**.
+
+A running site whose setup was not finished can be suspended. Any other change finishes the setup first, and fails with the reason when that is not possible. The first start of a tenant can take longer than the 30 seconds the parent waits for it: the setup then ends as busy, not as failed, and a repeat or the maintenance task finishes it.
+
+#### Who suspended a child
+
+The registry entry keeps who suspended a child, when and why (`Suspension`), and the list shows it. It also keeps whether that was a person or an automation, such as a workflow, because an automation resumes only what an automation suspended. A person can take a workflow's suspension over with **Manage** → **Keep suspended**: from then on only a person resumes the child.
+
+Removing a child, and restoring one whose removal was scheduled, takes the suspension over in the same way: the child stays suspended until a person resumes it, also when the removal fails.
+
+A child without that record counts as suspended by a person. That is one that was suspended before this version, by the platform, or before the platform moved it to another parent. The record also names the version of the tenant's settings it was made with (`SettingsVersionId`) and counts only for that version. When a platform administrator turns the child on in the Tenants admin and off again, the record no longer counts, so a workflow does not resume it. Changes the parent makes to a suspended child, and changes of the parent's policy, keep the record valid.
+
+### The owner of a child
+
+A child can belong to one record of the parent tenant, such as a customer, an account or a contract. The registry entry keeps it in `Owner`, a `RecordRef` (`Kind:Id`, for example `Content:4tav...` for a content item), so the module knows no other module. The kind compares without case, and is stored the way its module spells it. Any kind that a module registers with `AddRecordSource<T>` can be an owner, and a kind that no enabled module registers is kept as it is. A record can own several children.
+
+- The list and the edit screen of the child name the owner and link to it, but only for a user who may see that record: `IRecordSource.CanViewAsync` decides. Everybody else sees **Owner not available**.
+- The admin page of a content item shows its children to users with `ViewChildTenants`, in the **Service** tab of an account and in a card on other content items. Another module shows the same list on the page of its own record with the view component, by name: `@await Component.InvokeAsync("OwnerChildTenants", new { kind = "Order", id = Model.OrderId })`. It shows nothing outside a parent tenant, for a user who may not view child tenants, or when the record owns none.
+- The edit screen changes the owner, and lets a user pick only records they may see. The change is recorded in the audit trail as an edit.
+- Moving a child to another parent drops its owner, because the record belongs to the old parent.
 
 ### Feature guard
 
@@ -255,7 +300,7 @@ A step-by-step build guide for AI agents and developers, with the naming, creden
 | `ManageTenantHierarchy` | Platform screens (Default tenant) |
 | `ViewChildTenants` | The child tenants list. Implied by the next five. The activity needs the audit trail's `ViewAuditTrail`. |
 | `CreateChildTenants` | Create, retry and discard child tenants |
-| `ManageChildTenants` | Edit, suspend, resume and reload |
+| `ManageChildTenants` | Edit, suspend, keep suspended, resume and reload |
 | `ManageChildFeatures` | Enable and disable features in a child |
 | `RemoveChildTenants` | Remove and restore |
 | `ManageChildAccess` | Access grants |
@@ -276,6 +321,80 @@ On a parent, the `TenantHierarchyAccessGrants` recipe step (`AccessGrantsStep`) 
   ]
 }
 ```
+
+## Child tenant owners in recipes and deployment plans
+
+On a parent, the `TenantHierarchyChildOwners` recipe step (`ChildOwnersStep`) sets the owner of children that exist. A child is named by its `ChildEntryId`, or by its `ChildSlug` when that entry id isn't known on the site. An empty `Owner` takes the owner away. The step never creates a child, and reports a child or an owner it cannot find as an error of the recipe. The **Child tenant owners** deployment step (`ChildOwnersDeploymentStep`, *Tenants*) writes the owner of every child that has one.
+
+```json
+{
+  "name": "TenantHierarchyChildOwners",
+  "Owners": [
+    { "ChildEntryId": "4entry0000000000000000001", "ChildSlug": "north", "Owner": "Content:4client000000000000000001" }
+  ]
+}
+```
+
+## Workflow tasks
+
+In a parent tenant with **Workflows** on, three tasks in the **Tenant hierarchy** category look after child tenants. They run through the same services as the screens, so the parent's policy and limits apply, and the audit trail records the workflow, as `Workflow: {name}`, instead of the user whose request happened to start it.
+
+The tasks exist only in a parent tenant, by design. The operations of a parent run in that parent: its workflow knows its own customers and invoices, and changes only its own children. There are no such tasks in the Default tenant, whose administrators manage parents in the **Tenant hierarchy** screens.
+
+| Task | Fields | What it makes sure of |
+| --- | --- | --- |
+| **Create Child Tenant** | `DisplayName`, `Slug`, `Description`, `RecipeName`, `Owner` | The child exists and is set up. The host and the database come from the policy. `RecipeName` may be empty when the policy allows one recipe. |
+| **Suspend Child Tenant** | `TenantName`, `Owner`, `AllOfOwner`, `Reason` | The child is suspended. |
+| **Resume Child Tenant** | `TenantName`, `Owner`, `AllOfOwner`, `IncludeSuspendedByPerson` | The child is running, unless a person suspended it. |
+
+Every text field takes Liquid. `Owner` is written as `Kind:Id`, for example `Content:{{ Workflow.Input.ReferenceId }}`. `TenantName` takes the tenant name, the slug or the registry entry id. Each task writes a result to the workflow output under `OutputName` (`ChildTenant` when it is empty), and ends with one of three outcomes:
+
+| Outcome | Meaning |
+| --- | --- |
+| **Done** | The child is as the task wants it. |
+| **Busy** | Nothing is wrong, but another run is setting up, changing or removing the child, and it took longer than the task waits, or a new site is still starting for the first time. Connect it to a **Timer** event of a minute, and that back to the task. |
+| **Failed** | The task cannot do it. A repeat gives the same answer until somebody changes something. |
+
+| Task | Output |
+| --- | --- |
+| Every task | `Error`, the reason when the task ends with **Busy** or **Failed**, and `Busy` |
+| Create | `Created` (whether this run created it), `EntryId`, `TenantName`, `Name`, `Slug`, `Address`, `Status`, `State`, `Owner` |
+| Suspend and resume | `Changed`; `ChildTenants`, a list with the same values for each child, plus `Changed`, `Error`, `SuspendedBy`, `SuspensionReason` and `SuspendedByPerson`; and `Skipped`, a list in the same form of the owner's children that could not be changed |
+
+Read it in a later activity with, for example, `{{ Workflow.Output.ChildTenant.Address }}`. The output never holds a password, a token or a connection string. The bootstrap administrator of the child is disabled after setup, as for a child a person adds, and the parent's users open the child through [delegated access](#delegated-access).
+
+The tasks can be repeated:
+
+- **Create** recognizes its own request when the workflow retries it, and otherwise a child at the same address with the same owner. It then continues: a child whose setup never ran or was interrupted is set up, one whose setup failed before its site existed is removed and created again, and one that is ready is left alone. Two runs at once wait for each other and create one child. An address that belongs to another owner, or to a child without an owner, fails the task.
+- **Suspend** and **Resume** succeed without a change when the child already is in that state. A child whose setup failed or that is being removed counts as suspended when its site is offline; neither can be resumed by a task. One that is being removed while its site is still online cannot be suspended, so the task ends with **Failed**.
+- They never guess. A name that is unknown, a child that does not belong to the `Owner` that is given as well, and an owner with several children that can change all fail the task and change nothing. Turn on `AllOfOwner` to change every child of the owner. A field whose Liquid gives nothing fails the task too.
+- A leftover does not get in the way. A child of the owner whose setup failed, that is being removed or that the platform took away is listed under `Skipped`, and the task changes the one that is in use.
+
+**Resume Child Tenant** resumes only children a workflow suspended. For a child a person suspended, or [keeps suspended](#who-suspended-a-child), it ends with **Failed**, and `Error` says who and why. Turn on `IncludeSuspendedByPerson` (**Also resume sites suspended by a person**) to resume those too.
+
+The create task waits for the setup, which can take a minute. Start it from an event that runs in the background, not from a page a visitor is waiting for. Whoever can edit workflows can run these tasks, so give **Manage workflows** in a parent with the same care as **Create child tenants**.
+
+### Example: close a site while an invoice is overdue
+
+With [Transactions](transactions.md) on, two workflows close a client's site while an invoice is overdue. In both, `Owner` is the record of the transaction, `Content:{{ Workflow.Input.ReferenceId }}`.
+
+1. **Transaction overdue** → **Suspend Child Tenant**, with a `Reason` such as `An invoice is overdue`.
+2. **Transaction settled** → **If/Else** → on **True**, **Resume Child Tenant**.
+
+The **If/Else** is needed because the client can have another invoice that is still overdue. It asks a query. With the **SQL Queries** feature on, add a query named `OverdueOfRecord` under **Search** → **Queries** → **All queries**:
+
+```sql
+SELECT DueUtc FROM Transaction_TransactionIndex
+WHERE ReferenceId = @referenceId AND Status IN (1, 2) AND OutstandingAmount > 0 AND DueUtc < now()
+```
+
+`1` and `2` are the statuses `Outstanding` and `PartiallyPaid`. The condition of the **If/Else** is true when nothing is left:
+
+```js
+Array.from(executeQuery('OverdueOfRecord', { referenceId: input('ReferenceId') })).length === 0
+```
+
+An invoice that is due today counts as overdue in this query. The site then stays closed until that one is settled too.
 
 ## Deployment
 
@@ -301,6 +420,8 @@ On a parent, the `TenantHierarchyAccessGrants` recipe step (`AccessGrantsStep`) 
 | An outbound request to an internal address fails | `Egress:BlockPrivateNetworks` refuses loopback, link-local, private and shared addresses. Add the host to `Egress:AllowedHosts`, for example a local model server. |
 | Signing in to a parent or a child loops back to the sign-in page | The `__Host-` cookies need HTTPS. Serve every tenant over HTTPS, or turn `UseHostPrefixedCookies` off only on a test machine. |
 | A `TenantHierarchyAccessDeniedException` is logged | Code in one tenant tried to reach another tenant outside the broker. The log names both tenants. It is the guard working; find the module that made the call. |
+| A workflow task ends with **Failed** | The `Error` of its output says why, for example that the owner has several child tenants or that the limit is reached. Fix it and run the workflow again; the task continues where it stopped. |
 | A child's setup fails | The application log has the error. A database strategy needs a pool whose login can create databases, schemas and logins. Fix it, then click **Retry**. |
+| A child shows **Setup failed**, but **Retry** and **Discard** are missing | Its site exists, so neither may remove it. Choose **Manage** → **Suspend**, then **Resume** to finish the setup, or **Remove** to delete the site. |
 | Users are signed out when a request reaches another node | The nodes do not share a data protection key ring or the shell settings. See [Deployment](#deployment). |
 | The address of a suspended child shows the platform's sign-in page | The application runs without `AddTenantHierarchy()`, so the unavailable-address guard is not installed. |

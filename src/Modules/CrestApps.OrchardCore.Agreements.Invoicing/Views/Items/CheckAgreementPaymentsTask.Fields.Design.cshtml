@@ -1,0 +1,15 @@
+@using CrestApps.OrchardCore.Agreements.Invoicing.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<CheckAgreementPaymentsTask>
+
+<header><h4><i class="fa-solid fa-file-invoice-dollar" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Check Agreement Payments"])</h4></header>
+@if (Model.Activity.Check == AgreementPaymentsCheck.PaymentMethod)
+{
+    <p class="hint">@(Model.Activity.AllOfAccount ? T["Is a payment method missing for any agreement of the account?"] : T["Is a payment method missing for the agreement?"])</p>
+}
+else
+{
+    <p class="hint">@(Model.Activity.AllOfAccount ? T["Is any agreement of the account overdue or suspended?"] : T["Is the agreement overdue or suspended?"])</p>
+}

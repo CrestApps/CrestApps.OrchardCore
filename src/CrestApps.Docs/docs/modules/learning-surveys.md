@@ -1,12 +1,12 @@
 ---
 sidebar_label: Learning Surveys
 title: Learning Surveys
-description: "The feedback survey and choice course items of Learning, on the Surveys module: each item owns a survey, learners answer it through their enrollment, and the item completes when they answer."
+description: "Feedback survey and choice items in courses, built on Surveys, that complete when the learner answers."
 user_manual:
   - user-manual/learning/surveys
 ---
 
-**Learning surveys** (`CrestApps.OrchardCore.Learning.Surveys`, with `Learning.Surveys.Abstractions` and `Learning.Surveys.Core`) adds two course items to [Learning](./learning): the **Feedback survey** and the **Choice**. Their questions, answers, anonymity, close date and totals belong to the [Surveys](/docs/modules/surveys) module: each item owns a survey.
+**Learning surveys** (`CrestApps.OrchardCore.Learning.Surveys`, with `Learning.Surveys.Abstractions` and `Learning.Surveys.Core`) adds two course items to [Learning](learning.md): the **Feedback survey** and the **Choice**. Their questions, answers, anonymity, close date and totals belong to the [Surveys](/docs/modules/surveys) module: each item owns a survey.
 
 The video below shows both items in a course, from building the survey to reading its totals.
 

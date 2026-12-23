@@ -1,7 +1,7 @@
 ---
 sidebar_label: Memberships
 title: Memberships
-description: "Memberships: a product whose purchase puts the buyer, and the people it covers, in roles for its length; visit packs and drop-ins used at a front-desk check-in with member cards; renewal reminders; extended by buying again, ended by a full refund, a cancellation, its end date or the store."
+description: "Sell memberships that grant roles, visit packs and drop-ins, with member card check-in, renewal reminders, extensions and refunds."
 user_manual: user-manual/commerce/memberships
 ---
 

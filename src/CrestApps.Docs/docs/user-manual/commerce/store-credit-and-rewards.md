@@ -1,7 +1,7 @@
 ---
 sidebar_label: Store credit, points and referrals
 title: Store credit, loyalty points and referrals
-description: Give customers store credit by hand or as a refund, reward what they buy with loyalty points, and give each customer a referral link that rewards them for a friend's first order, with what buyers see at checkout and on their account.
+description: "Give store credit, reward purchases with loyalty points and offer referral links, and see what buyers get at checkout."
 technical_manual:
   - modules/customers
   - modules/checkout

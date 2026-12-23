@@ -15,7 +15,7 @@ using System.Security.Claims;
 namespace CrestApps.OrchardCore.Invoicing.Estimates;
 
 /// <summary>
-/// The <c>Estimate</c> approval type (plan M10): an estimate whose margin or discount crosses a threshold waits for an
+/// The <c>Estimate</c> approval type: an estimate whose margin or discount crosses a threshold waits for an
 /// approver chosen by an Approvals policy. Approving it lets it be sent; rejecting it sends it back to a draft.
 /// </summary>
 internal sealed class EstimateApprovalTypeHandler : ApprovalTypeHandlerBase

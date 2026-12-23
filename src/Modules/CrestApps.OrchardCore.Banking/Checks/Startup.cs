@@ -49,7 +49,8 @@ public sealed class Startup : StartupBase
     {
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(ChecksConstants.CollectionName));
         services.AddDataMigration<ChecksMigrations>()
-            .AddIndexProvider<CheckRecordIndexProvider>();
+            .AddIndexProvider<CheckRecordIndexProvider>()
+            .AddIndexNumberReading();
 
         services.AddChecksCore();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<CheckLayout>, CheckLayoutHandler>());

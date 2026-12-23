@@ -38,8 +38,11 @@ jobs:
             exit 1
           fi
 
+      # The whole history: the sitemap and the pages say when each page last changed.
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Setup Pages
         uses: actions/configure-pages@v6

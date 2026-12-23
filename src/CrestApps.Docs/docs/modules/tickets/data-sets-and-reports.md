@@ -11,7 +11,7 @@ user_manual: user-manual/service-desk/reports
 
 <YouTube video="service-desk-reports" title="Video of the Tickets data source in the Report Builder" start={230} end={272} />
 
-With Data Pipelines Core on, the **Tickets** data source serves the [Report Builder](../report-builder/data-sources) and data pipelines. Every data set shows only the tickets in the reader's scope.
+With Data Pipelines Core on, the **Tickets** data source serves the [Report Builder](../report-builder/data-sources.md) and data pipelines. Every data set shows only the tickets in the reader's scope.
 
 | Data set | Rows |
 | --- | --- |

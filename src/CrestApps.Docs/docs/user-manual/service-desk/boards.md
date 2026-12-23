@@ -1,7 +1,7 @@
 ---
 sidebar_label: Boards
 title: Boards
-description: "Work tickets as cards in columns, one for each stage of the work: drag a card to change its status, make and share boards, and pin the ones you use to your menu."
+description: "Work tickets as cards in columns: drag to change status, make and share boards, and pin the ones you use to your menu."
 technical_manual:
   - modules/tickets/boards
   - modules/boards

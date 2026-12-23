@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Microsoft.Extensions.Localization;
 using Moq;
 using OrchardCore.Deployment;
+using OrchardCore.Localization;
 using OrchardCore.Recipes.Models;
 using OrchardCore.Recipes.Services;
 
@@ -53,7 +54,20 @@ public static class RecipeRoundTrip
             => new(name, name);
 
         public LocalizedString this[string name, params object[] arguments]
-            => new(name, string.Format(CultureInfo.InvariantCulture, name, arguments));
+        {
+            get
+            {
+                // Plural(count, one, many) passes the forms and the count this way.
+                if (arguments is [PluralizationArgument plural])
+                {
+                    var form = plural.Forms[plural.Count == 1 ? 0 : plural.Forms.Length - 1];
+
+                    return new(name, string.Format(CultureInfo.InvariantCulture, form, [plural.Count, .. plural.Arguments]));
+                }
+
+                return new(name, string.Format(CultureInfo.InvariantCulture, name, arguments));
+            }
+        }
 
         public IEnumerable<LocalizedString> GetAllStrings(bool includeParentCultures)
             => [];

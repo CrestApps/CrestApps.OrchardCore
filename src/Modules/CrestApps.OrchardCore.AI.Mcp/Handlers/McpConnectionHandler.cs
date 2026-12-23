@@ -4,6 +4,7 @@ using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Models;
 using CrestApps.OrchardCore.Core.Handlers;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
@@ -12,6 +13,14 @@ namespace CrestApps.OrchardCore.AI.Mcp.Handlers;
 
 internal sealed class McpConnectionHandler : CatalogEntryAuditHandlerBase<McpConnection>
 {
+    // CrestApps.Core's settings handler reads these from the same data and encrypts the credentials. It runs before this
+    // one, so copying the recipe's JSON over them would store the credentials in clear text and drop the stored ones.
+    private static readonly HashSet<string> _settingsHandlerProperties = new(StringComparer.OrdinalIgnoreCase)
+    {
+        nameof(SseMcpConnectionMetadata),
+        nameof(StdioMcpConnectionMetadata),
+    };
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -80,7 +89,23 @@ internal sealed class McpConnectionHandler : CatalogEntryAuditHandlerBase<McpCon
         {
             connection.Properties ??= new Dictionary<string, object>();
 
-            foreach (var (key, value) in properties) { connection.Properties[key] = value; }
+            foreach (var (key, value) in properties)
+            {
+                if (_settingsHandlerProperties.Contains(key))
+                {
+                    continue;
+                }
+
+                // A recipe that names one secret keeps the others, such as the one of a certificate's password.
+                if (string.Equals(key, nameof(SecretReferences), StringComparison.OrdinalIgnoreCase))
+                {
+                    connection.MergeSecretReferences(value);
+
+                    continue;
+                }
+
+                connection.Properties[key] = value;
+            }
         }
 
         return Task.CompletedTask;

@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Security.Claims;
 using OrchardCore;
-using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Commerce.Stores;
 using CrestApps.OrchardCore.Customers.Models;
 using CrestApps.OrchardCore.Customers.Services;
@@ -53,7 +52,6 @@ public sealed class DefaultInvoiceCommandService : IInvoiceCommandService
     private readonly IFinancialDocumentNumberGenerator _numbers;
     private readonly IDocumentCalculator _calculator;
     private readonly ISiteService _siteService;
-    private readonly ILocalClock _localClock;
     private readonly IDistributedLock _distributedLock;
     private readonly ISession _session;
     private readonly IClock _clock;
@@ -73,7 +71,6 @@ public sealed class DefaultInvoiceCommandService : IInvoiceCommandService
     /// <param name="numbers">The generator of invoice numbers.</param>
     /// <param name="calculator">The document calculator.</param>
     /// <param name="siteService">The site service, for the invoicing settings and the store profile.</param>
-    /// <param name="localClock">The clock of the site's time zone, for the issue and due dates.</param>
     /// <param name="distributedLock">The lock each command takes on its invoice.</param>
     /// <param name="session">The session the issue is saved in, with its number and transaction.</param>
     /// <param name="clock">The clock.</param>
@@ -89,7 +86,6 @@ public sealed class DefaultInvoiceCommandService : IInvoiceCommandService
         IFinancialDocumentNumberGenerator numbers,
         IDocumentCalculator calculator,
         ISiteService siteService,
-        ILocalClock localClock,
         IDistributedLock distributedLock,
         ISession session,
         IClock clock,
@@ -105,7 +101,6 @@ public sealed class DefaultInvoiceCommandService : IInvoiceCommandService
         _numbers = numbers;
         _calculator = calculator;
         _siteService = siteService;
-        _localClock = localClock;
         _distributedLock = distributedLock;
         _session = session;
         _clock = clock;
@@ -379,7 +374,7 @@ public sealed class DefaultInvoiceCommandService : IInvoiceCommandService
 
             // The date chosen on the draft is kept; without one, the invoice is dated today in the site's time zone. It is
             // checked before anything is numbered, so a refused date takes no number.
-            var today = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
+            var today = await SiteDates.GetTodayAsync(_siteService, _clock);
             var issueDate = invoice.IssueDate ?? today;
 
             if (issueDate > today && !settings.AllowFutureIssueDate)
@@ -894,46 +889,11 @@ public sealed class DefaultInvoiceCommandService : IInvoiceCommandService
     {
         invoice.BillTo ??= new DocumentParty();
 
-        var party = invoice.BillTo.Party;
-
-        if (!party.IsEmpty && _serviceProvider.GetService<IPartyBillingProfileService>() is { } profiles &&
-            await profiles.GetAsync(party, cancellationToken) is { } profile)
+        if (await DocumentPartyDetails.FillAsync(_serviceProvider, invoice.BillTo, cancellationToken) is { } profile)
         {
-            invoice.BillTo.Contact = Merge(invoice.BillTo.Contact, profile.Contact);
-            invoice.BillTo.ShippingAddress ??= profile.ShippingAddress;
-            invoice.BillTo.TaxId ??= profile.TaxId;
-
-            if (profile.TaxExempt && invoice.BillTo.TaxTreatment == TaxTreatment.Taxable)
-            {
-                invoice.BillTo.TaxTreatment = TaxTreatment.Exempt;
-            }
-
-            foreach (var copy in profile.CopyTo ?? [])
-            {
-                if (!invoice.BillTo.CopyTo.Contains(copy, StringComparer.OrdinalIgnoreCase))
-                {
-                    invoice.BillTo.CopyTo.Add(copy);
-                }
-            }
-
             invoice.Currency ??= profile.Currency;
             invoice.Culture ??= profile.Culture;
             invoice.PaymentTermId ??= profile.PaymentTermId;
-        }
-
-        if (string.Equals(party.Kind, PartyKinds.User, StringComparison.OrdinalIgnoreCase) &&
-            (string.IsNullOrWhiteSpace(invoice.BillTo.Contact?.Name) || string.IsNullOrWhiteSpace(invoice.BillTo.Contact?.Email)) &&
-            _serviceProvider.GetService<ICustomerContactResolver>() is { } contacts &&
-            await contacts.ResolveAsync(CustomerOwner.ForUser(party.Id), null, cancellationToken) is { } contact)
-        {
-            invoice.BillTo.Contact = Merge(invoice.BillTo.Contact, ContactInfo.From(contact.DisplayName, contact.Email, null));
-        }
-
-        if (!party.IsEmpty && string.IsNullOrWhiteSpace(invoice.BillTo.Contact?.Name) &&
-            _serviceProvider.GetService<IPartyDirectory>() is { } directory &&
-            await directory.GetNameAsync(party, cancellationToken) is { Length: > 0 } name)
-        {
-            invoice.BillTo.Contact = Merge(invoice.BillTo.Contact, ContactInfo.From(name, null, null));
         }
 
         invoice.Currency ??= settings.DefaultCurrency;
@@ -1031,6 +991,26 @@ public sealed class DefaultInvoiceCommandService : IInvoiceCommandService
             return false;
         }
 
+        var billTo = invoice.BillTo?.Party ?? default;
+        var payer = transaction.GetPayer();
+        var hasPayer = !payer.IsEmpty && !string.Equals(payer.Kind, PartyKinds.Guest, StringComparison.OrdinalIgnoreCase);
+
+        if (hasPayer && billTo.IsEmpty)
+        {
+            // A draft with only a name and an e-mail, such as an imported one, bills whoever owes the debt.
+            invoice.BillTo ??= new DocumentParty();
+            invoice.BillTo.Party = billTo = payer;
+        }
+
+        // Issuing never moves a debt to someone else. The party that owes it decides who sees it, whose credit it uses, whose
+        // earlier payments count and whose payment methods are charged, so an invoice that bills another party is refused.
+        if (hasPayer && !await IsSamePayerAsync(payer, billTo, cancellationToken))
+        {
+            result.Fail(S["The balance this invoice takes over is owed by {0}, but the invoice is billed to {1}. Bill it to {0}, or cancel that balance and invoice {1} for a new one.", await DescribePartyAsync(payer, cancellationToken), await DescribePartyAsync(billTo, cancellationToken)]);
+
+            return false;
+        }
+
         transaction.Events.Add(new TransactionEvent
         {
             Id = IdGenerator.GenerateId(),
@@ -1042,6 +1022,13 @@ public sealed class DefaultInvoiceCommandService : IInvoiceCommandService
             DocumentNumber = invoice.Number,
         });
         transaction.UpdatedUtc = now;
+
+        // The invoice's bill-to party owes the debt from now on, when the entry it takes over names nobody the store knows (a
+        // guest), so the party's members see it and its saved payment methods pay it.
+        if (!hasPayer && !billTo.IsEmpty)
+        {
+            transaction.SetPayer(billTo);
+        }
 
         // The debt's reminders name the invoice that took it over. Without its number a reminder would draw another one
         // from the same invoice series, so the customer would read two numbers for one debt and the series would skip one.
@@ -1065,6 +1052,34 @@ public sealed class DefaultInvoiceCommandService : IInvoiceCommandService
         return true;
     }
 
+    // The same party, or a customer record and the user it belongs to, who pays with the same payment methods.
+    private async Task<bool> IsSamePayerAsync(PartyRef payer, PartyRef billTo, CancellationToken cancellationToken)
+    {
+        if (billTo.IsEmpty)
+        {
+            return false;
+        }
+
+        if (AreEqual(payer, billTo))
+        {
+            return true;
+        }
+
+        return _serviceProvider.GetService<IPartyBillingProfileService>() is { } profiles &&
+            (await IsPaidByAsync(profiles, payer, billTo, cancellationToken) || await IsPaidByAsync(profiles, billTo, payer, cancellationToken));
+    }
+
+    private static async Task<bool> IsPaidByAsync(IPartyBillingProfileService profiles, PartyRef party, PartyRef owner, CancellationToken cancellationToken)
+        => await profiles.GetAsync(party, cancellationToken) is { PaymentMethodOwner.IsEmpty: false } profile && AreEqual(profile.PaymentMethodOwner, owner);
+
+    private static bool AreEqual(PartyRef first, PartyRef second)
+        => string.Equals(first.Kind, second.Kind, StringComparison.OrdinalIgnoreCase) && string.Equals(first.Id, second.Id, StringComparison.Ordinal);
+
+    private async Task<string> DescribePartyAsync(PartyRef party, CancellationToken cancellationToken)
+        => _serviceProvider.GetService<IPartyDirectory>() is { } directory && await directory.GetNameAsync(party, cancellationToken) is { Length: > 0 } name
+            ? name
+            : party.ToString();
+
     private async Task<string> PostTransactionAsync(Invoice invoice, DateTime now, CancellationToken cancellationToken)
     {
         var existing = await _transactions.PageAsync(1, 1, new TransactionQuery
@@ -1084,6 +1099,14 @@ public sealed class DefaultInvoiceCommandService : IInvoiceCommandService
         transaction.Title = S["Invoice {0}", invoice.Number].Value;
         transaction.Source = TransactionSource;
 
+        // The bill-to party owes the debt: it is the payer, whose members see and pay it and whose saved payment methods
+        // are charged for it, such as an account's. The owner is who reaches the debt without being one of the payer's
+        // members: the user billed, or else the invoice itself, reached by its pay link and its e-mailed reminders.
+        if (!party.IsEmpty)
+        {
+            transaction.SetPayer(party);
+        }
+
         if (string.Equals(party.Kind, PartyKinds.User, StringComparison.OrdinalIgnoreCase))
         {
             transaction.OwnerId = party.Id;
@@ -1093,13 +1116,13 @@ public sealed class DefaultInvoiceCommandService : IInvoiceCommandService
         {
             transaction.OwnerId = invoice.ItemId;
             transaction.OwnerKind = CustomerOwnerKind.Guest;
-            transaction.GuestContactName = invoice.BillTo.Contact?.Name;
-            transaction.GuestContactEmail = invoice.BillTo.Contact?.Email;
-        }
 
-        if (!party.IsEmpty)
-        {
-            transaction.SetPayer(party);
+            // Reached here, they are asked to pay it, so not when they only receive the invoice.
+            if (!invoice.BillTo.ContactOnlyReceives)
+            {
+                transaction.GuestContactName = invoice.BillTo.Contact?.Name;
+                transaction.GuestContactEmail = invoice.BillTo.Contact?.Email;
+            }
         }
 
         transaction.PayerContact = invoice.BillTo.Contact;
@@ -1134,7 +1157,7 @@ public sealed class DefaultInvoiceCommandService : IInvoiceCommandService
         // Due at the end of the due date in the site's time zone.
         if (invoice.DueDate is DateOnly due)
         {
-            transaction.DueUtc = await _localClock.ToUtcLenientAsync(due.ToDateTime(new TimeOnly(23, 59, 59)));
+            transaction.DueUtc = await SiteDates.ToUtcAsync(_siteService, _clock, due, new TimeOnly(23, 59, 59));
         }
 
         transaction.Events.Add(new TransactionEvent
@@ -1167,27 +1190,5 @@ public sealed class DefaultInvoiceCommandService : IInvoiceCommandService
             Message = message,
             Amount = amount,
         });
-    }
-
-    // Keeps what the document already says, filling only what it leaves empty.
-    private static ContactInfo Merge(ContactInfo current, ContactInfo fallback)
-    {
-        if (fallback is null)
-        {
-            return current;
-        }
-
-        if (current is null)
-        {
-            return fallback;
-        }
-
-        return new ContactInfo
-        {
-            Name = string.IsNullOrWhiteSpace(current.Name) ? fallback.Name : current.Name,
-            Email = string.IsNullOrWhiteSpace(current.Email) ? fallback.Email : current.Email,
-            Phone = current.Phone.HasValue ? current.Phone : fallback.Phone,
-            Address = current.Address ?? fallback.Address,
-        };
     }
 }

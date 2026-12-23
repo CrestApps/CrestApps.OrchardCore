@@ -7,7 +7,9 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Banking.Checks.Core.Handlers;
 using CrestApps.OrchardCore.Banking.Checks.Models;
 using CrestApps.OrchardCore.Banking.Checks.Recipes;
-using CrestApps.OrchardCore.Banking.DirectDeposit;
+using CrestApps.OrchardCore.Banking.AchOrigination;
+using CrestApps.OrchardCore.Banking.AchOrigination.Models;
+using CrestApps.OrchardCore.Banking.AchOrigination.Recipes;
 using CrestApps.OrchardCore.Banking.Models;
 using CrestApps.OrchardCore.Banking.Recipes;
 using CrestApps.OrchardCore.Banking.Services;
@@ -25,7 +27,7 @@ using CrestApps.OrchardCore.Taxation.Core.UnitedStates;
 using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Taxation.Recipes;
 using CrestApps.OrchardCore.Taxation.Services;
-using CrestApps.OrchardCore.Tests.Banking;
+using CrestApps.OrchardCore.Tests.AchOrigination;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using Microsoft.AspNetCore.Identity;
@@ -85,7 +87,8 @@ public sealed class PayrollSampleRecipeTests
     public async Task TheSampleRecipe_RunsCleanlyTwice_AndCreatesAPayrollReadyToRun()
     {
         var recipe = Load(RecipePath("CrestApps.OrchardCore.Payroll", "payroll-sample.recipe.json"));
-        var banking = new BankingTestContext();
+        var ach = new AchOriginationTestContext();
+        var banking = ach.Banking;
 
         await using var harness = await PayRunTests.CreateHarnessAsync(services =>
         {
@@ -95,6 +98,7 @@ public sealed class PayrollSampleRecipeTests
             services.AddIncomeTaxWithholdingMethod<UnitedStatesFormW4WithholdingMethod>();
             services.AddSingleton<IBankAccountManager>(banking.Manager);
             services.AddSingleton<IBankAccountService>(banking.Service);
+            services.AddSingleton<INamedCatalogManager<AchOriginatorProfile>>(ach.ProfileManager);
             services.AddSingleton<INamedCatalog<CheckLayout>>(new InMemoryNamedCatalog<CheckLayout>());
             services.AddScoped<ICatalogEntryHandler<CheckLayout>, CheckLayoutHandler>();
             services.AddScoped<INamedCatalogManager<CheckLayout>>(provider => new NamedCatalogManager<CheckLayout>(
@@ -120,6 +124,7 @@ public sealed class PayrollSampleRecipeTests
             [PayrollConstants.PaySchedulesRecipeStepName] = typeof(PaySchedulesRecipeStep),
             ["Staff"] = typeof(StaffRecipeStep),
             ["BankAccounts"] = typeof(BankAccountsRecipeStep),
+            [AchOriginationConstants.ProfilesRecipeStepName] = typeof(AchOriginatorProfilesRecipeStep),
             [PayrollConstants.EmployersRecipeStepName] = typeof(EmployersRecipeStep),
             ["CheckLayouts"] = typeof(CheckLayoutsRecipeStep),
             [PayrollConstants.PayProfilesRecipeStepName] = typeof(PayProfilesRecipeStep),
@@ -165,15 +170,17 @@ public sealed class PayrollSampleRecipeTests
 
         Assert.Empty(errors);
 
-        // The funding account is the business's own, verified, with its Bank file (ACH) settings; people's accounts are theirs.
+        // The funding account is the business's own, verified, with an ACH originator; people's accounts are theirs.
         Assert.Equal(4, banking.Store.Entries.Count);
 
         var funding = banking.Store.Entries.Single(account => account.ItemId == FundingAccountId);
 
         Assert.True(funding.Owner.IsEmpty);
         Assert.Equal((BankAccountStatus.Verified, "021000021"), (funding.Status, funding.RoutingNumber));
-        Assert.True(funding.TryGet<NachaOriginSettings>(out var nacha));
-        Assert.Equal((true, "1123456789", "CONTOSO INC", "PAYROLL"), (nacha.Enabled, nacha.CompanyIdentification, nacha.CompanyName, nacha.CompanyEntryDescription));
+
+        var originator = Assert.Single(ach.Profiles.Entries);
+
+        Assert.Equal((FundingAccountId, true, "1123456789", "CONTOSO INC", "PAYROLL"), (originator.BankAccountId, originator.IsEnabled, originator.CompanyIdentification, originator.CompanyName, originator.CompanyEntryDescription));
         Assert.All(banking.Store.Entries.Where(account => account.ItemId != FundingAccountId), account =>
         {
             Assert.Equal("Staff", account.Owner.Kind);

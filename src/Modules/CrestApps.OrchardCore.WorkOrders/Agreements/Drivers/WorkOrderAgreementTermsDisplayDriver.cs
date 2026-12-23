@@ -102,6 +102,7 @@ internal sealed class WorkOrderAgreementTermsDisplayDriver : DisplayDriver<Agree
         model.AssetIds = [.. terms.AssetIds];
         model.Pricing = terms.Pricing;
         model.PricePerVisit = terms.PricePerVisit;
+        model.Currency = agreement.Currency;
         model.Schedules = [.. terms.Schedules.Select(schedule => new ScheduleEditModel
         {
             Id = schedule.Id,

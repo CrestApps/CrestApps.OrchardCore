@@ -1,0 +1,10 @@
+@model FollowUpRetentionSettingsViewModel
+
+<div class="ocat-limited-wrapper mb-0" asp-validation-class-for="RetentionDays">
+    <label asp-for="RetentionDays" class="ocat-label">@T["Keep for (days)"]</label>
+    <div class="ocat-limited">
+        <input asp-for="RetentionDays" type="number" min="0" max="@FollowUpSettings.MaxRetentionDays" step="1" class="form-control" required />
+        <span asp-validation-for="RetentionDays"></span>
+        <span class="hint">@T["How long a follow-up stays in the list after it was completed or canceled. Then it is removed for good. 0 keeps it forever."]</span>
+    </div>
+</div>

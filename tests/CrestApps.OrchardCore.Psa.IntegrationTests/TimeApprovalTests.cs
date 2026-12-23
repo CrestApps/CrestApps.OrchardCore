@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Agreements;
+using CrestApps.OrchardCore.Agreements.Invoicing;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Approvals.Models;
@@ -6,6 +7,7 @@ using CrestApps.OrchardCore.Approvals.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Records;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
 using CrestApps.OrchardCore.TimeTracker;
@@ -20,11 +22,11 @@ using OrchardCore.Users.Models;
 namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 
 /// <summary>
-/// Time approval on a real tenant (WP08-T04 and T05; workflows W7 and W2 to the invoice): ticket time charged to an
-/// agreement is submitted, approved through Approvals by another administrator and posted, its overage becomes one
-/// billable item that goes on a draft invoice, and approving, recalling, re-approving and posting again, also at once,
-/// never make an item twice. The tenants turn Session Policy off before signing anyone in is needed; these tests sign no
-/// one in (they run in the tenant's scope).
+/// Time approval on a real tenant: ticket time charged to a time and materials agreement is submitted, approved through
+/// Approvals by another administrator and posted, each entry becomes one billable item that goes on a draft invoice, and
+/// approving, recalling, re-approving and posting again, also at once, never make an item twice. Ticket time over an
+/// agreement's hours makes no item at all: Agreement Billing bills it. These tests sign no one in (they run in the
+/// tenant's scope).
 /// </summary>
 [Collection(PsaCollection.Name)]
 public sealed class TimeApprovalTests
@@ -35,7 +37,7 @@ public sealed class TimeApprovalTests
     private static readonly string[] _features =
     [
         TimeTrackerConstants.Features.Approvals,
-        AgreementsConstants.Features.Billing,
+        AgreementInvoicingConstants.Features.Area,
     ];
 
     private readonly PsaTestHost _host;
@@ -46,15 +48,15 @@ public sealed class TimeApprovalTests
     }
 
     [Fact]
-    public async Task W2_TicketTimeOverTheBalance_PostedOnce_ToADraftInvoice()
+    public async Task TicketTime_PostedOnce_ToADraftInvoice()
     {
-        // Arrange: an agreement with an hour left, and 45 + 30 minutes of ticket time charged to it yesterday.
+        // Arrange: 45 + 30 minutes of ticket time charged to a time and materials agreement yesterday.
         var tenant = await _host.CreateTenantAsync(_features);
         var world = await WorldAsync(tenant);
 
         // Act
         var approval = await SubmitAndApproveAsync(tenant, world);
-        var item = Assert.Single(await ItemsAsync(tenant));
+        var items = await ItemsAsync(tenant);
         var invoice = await _host.InTenantAsync(tenant, async services =>
         {
             var manager = services.GetRequiredService<IInvoiceManager>();
@@ -68,7 +70,7 @@ public sealed class TimeApprovalTests
             };
             await manager.CreateAsync(draft, TestContext.Current.CancellationToken);
 
-            var added = await services.GetRequiredService<IBillingService>().AddToInvoiceAsync(draft.ItemId, "charges", [item.ItemId], new BillableQuery(), TestContext.Current.CancellationToken);
+            var added = await services.GetRequiredService<IBillingService>().AddToInvoiceAsync(draft.ItemId, "charges", [.. items.Select(item => item.ItemId)], new BillableQuery(), TestContext.Current.CancellationToken);
 
             Assert.True(added.Succeeded, string.Join(" ", added.Errors));
 
@@ -77,9 +79,39 @@ public sealed class TimeApprovalTests
 
         // Assert
         Assert.Equal(TimeApprovalStatus.Posted, approval.Status);
-        Assert.Equal((world.Second, 0.25m, 125m, "USD", "Account", "acc-w2"), (item.SourceId, item.Quantity, item.UnitPrice, item.Currency, item.Party.Kind, item.Party.Id));
-        var line = Assert.Single(invoice.Lines, candidate => candidate.SourceId == item.ItemId);
-        Assert.Equal(31.25m, Math.Round(line.Quantity * line.UnitPrice, 2));
+        Assert.Equal([(world.First, 0.75m), (world.Second, 0.5m)], items.OrderByDescending(item => item.Quantity).Select(item => (item.SourceId, item.Quantity)));
+        Assert.All(items, item => Assert.Equal((125m, "USD", "Account", "acc-w2"), (item.UnitPrice, item.Currency, item.Party.Kind, item.Party.Id)));
+        Assert.All(items, item => Assert.Single(invoice.Lines, line => line.SourceId == item.ItemId));
+        Assert.Equal(156.25m, Math.Round(invoice.Lines.Sum(line => line.Quantity * line.UnitPrice), 2));
+    }
+
+    [Fact]
+    public async Task TicketTimeOverTheAgreementsHours_MakesNoItem()
+    {
+        // Arrange: an agreement with a block of one hour, and 45 + 30 minutes of ticket time charged to it yesterday.
+        var tenant = await _host.CreateTenantAsync(_features);
+        var world = await WorldAsync(tenant, agreement =>
+        {
+            agreement.Kind = AgreementKinds.BlockHours;
+            agreement.Hours = new AgreementHours { Kind = AgreementHoursKind.Block, Hours = 1m, RoundingMinutes = 0 };
+            agreement.Entitlements = [new AgreementEntitlement { Id = "hours", Kind = EntitlementKind.Hours, Amount = 60, Period = EntitlementPeriod.Term }];
+        });
+
+        // Act
+        var approval = await SubmitAndApproveAsync(tenant, world);
+        await _host.InTenantAsync(tenant, services => services.GetRequiredService<ITimeEntryPostingService>().PostAsync(approval.ItemId, TestContext.Current.CancellationToken));
+        var balance = await _host.InTenantAsync(tenant, async services =>
+        {
+            var agreement = await services.GetRequiredService<IAgreementManager>().FindByIdAsync(world.AgreementId, TestContext.Current.CancellationToken);
+
+            return Assert.Single(await services.GetRequiredService<IAgreementBalanceService>().GetEntitlementBalancesAsync(agreement, DateOnly.FromDateTime(world.Day), TestContext.Current.CancellationToken));
+        });
+
+        // Assert: the time is approved and posted, and the agreement counts all of it, the quarter of an hour over
+        // included, which Agreement Billing bills once the period closed.
+        Assert.Equal(TimeApprovalStatus.Posted, approval.Status);
+        Assert.Empty(await ItemsAsync(tenant));
+        Assert.Equal((75m, 15m), (balance.Current.Used, balance.Current.Overage));
     }
 
     [Fact]
@@ -101,7 +133,7 @@ public sealed class TimeApprovalTests
         Assert.True(recalled.Succeeded, string.Join(" ", recalled.Errors));
         Assert.Empty(withdrawn);
         Assert.Equal((approval.ItemId, TimeApprovalStatus.Posted), (again.ItemId, again.Status));
-        Assert.Equal(world.Second, Assert.Single(await ItemsAsync(tenant)).SourceId);
+        Assert.Equal(new[] { world.First, world.Second }.Order(StringComparer.Ordinal), (await ItemsAsync(tenant)).Select(item => item.SourceId).Order(StringComparer.Ordinal));
     }
 
     [Fact]
@@ -123,14 +155,12 @@ public sealed class TimeApprovalTests
             _host.InTenantAsync(tenant, services => services.GetRequiredService<ITimeEntryPostingService>().PostAsync(id, TestContext.Current.CancellationToken))));
         var items = await ItemsAsync(tenant);
 
-        // Assert: one item per billed entry, never two.
-        Assert.Equal(items.Count, items.Select(item => item.SourceId).Distinct(StringComparer.Ordinal).Count());
-        Assert.Contains(items, item => item.SourceId == leadEntry);
-        Assert.Contains(items, item => item.SourceId == world.Second);
+        // Assert: one item per entry, never two.
+        Assert.Equal(new[] { world.First, world.Second, leadEntry }.Order(StringComparer.Ordinal), items.Select(item => item.SourceId).Order(StringComparer.Ordinal));
     }
 
     [Fact]
-    public async Task W7_SubmitThenApproveThroughApprovals_Posts()
+    public async Task SubmitThenApproveThroughApprovals_Posts()
     {
         // Arrange
         var tenant = await _host.CreateTenantAsync(_features);
@@ -153,10 +183,10 @@ public sealed class TimeApprovalTests
         Assert.True(decided.Succeeded, string.Join(" ", decided.Errors));
         Assert.Equal(ApprovalStatus.Approved, decided.Request.Status);
         Assert.Equal((TimeApprovalStatus.Posted, TimeApprovalSources.Approvals, "Looks right."), (approval.Status, approval.ApprovedThrough, approval.DecisionNote));
-        Assert.Single(await ItemsAsync(tenant));
+        Assert.Equal(2, (await ItemsAsync(tenant)).Count);
     }
 
-    private async Task<TimeApproval> SubmitAndApproveAsync(PsaTenant tenant, World world)
+    private async Task<TimeApproval> SubmitAndApproveAsync(TestTenant tenant, World world)
     {
         var submitted = await SubmitAsync(tenant, world.AdminId, world.Day);
         var approved = await _host.InTenantAsync(tenant, services => services.GetRequiredService<ITimeApprovalService>().ApproveAsync(submitted.ItemId, "manager", null, TestContext.Current.CancellationToken));
@@ -166,7 +196,7 @@ public sealed class TimeApprovalTests
         return await _host.InTenantAsync(tenant, services => services.GetRequiredService<ITimeApprovalService>().FindByIdAsync(submitted.ItemId, TestContext.Current.CancellationToken));
     }
 
-    private async Task<TimeApproval> SubmitAsync(PsaTenant tenant, string userId, DateTime day)
+    private async Task<TimeApproval> SubmitAsync(TestTenant tenant, string userId, DateTime day)
     {
         var result = await _host.InTenantAsync(tenant, services => services.GetRequiredService<ITimeApprovalService>().SubmitAsync(
             userId,
@@ -179,13 +209,13 @@ public sealed class TimeApprovalTests
         return result.Approval;
     }
 
-    // A ticket, an agreement of acc-w2 with an hour (a block, rounding none), and the admin's 45 and 30 minutes on the
-    // ticket yesterday, charged to the agreement: the second entry is 15 minutes over the balance.
-    private async Task<World> WorldAsync(PsaTenant tenant)
+    // A ticket, a time and materials agreement of acc-w2 unless the test makes it another one, and the admin's 45 and 30
+    // minutes on the ticket yesterday, charged to the agreement.
+    private async Task<World> WorldAsync(TestTenant tenant, Action<Agreement> change = null)
     {
         var (adminId, ticketId, agreementId, day) = await _host.InTenantAsync(tenant, async services =>
         {
-            var admin = await services.GetRequiredService<UserManager<IUser>>().FindByNameAsync(PsaTestHost.AdminUserName);
+            var admin = await services.GetRequiredService<UserManager<IUser>>().FindByNameAsync(TestSiteLogin.UserName);
             var ticket = await services.GetRequiredService<ITicketService>().CreateAsync(new TicketCreateRequest { Subject = "Printer offline", Body = "Opened by the time approval tests." }, TestContext.Current.CancellationToken);
 
             Assert.True(ticket.Succeeded, string.Join("; ", ticket.Errors));
@@ -195,27 +225,26 @@ public sealed class TimeApprovalTests
             var manager = services.GetRequiredService<IAgreementManager>();
             var agreement = await manager.NewAsync(cancellationToken: TestContext.Current.CancellationToken);
 
-            agreement.Name = "Support block";
+            agreement.Name = "Support";
             agreement.AccountId = "acc-w2";
-            agreement.Kind = AgreementKinds.BlockHours;
+            agreement.Kind = AgreementKinds.TimeAndMaterials;
             agreement.Currency = "USD";
             agreement.TimeZoneId = "UTC";
             agreement.Status = AgreementStatus.Active;
             agreement.StartDate = DateOnly.FromDateTime(yesterday).AddDays(-30);
-            agreement.Hours = new AgreementHours { Kind = AgreementHoursKind.Block, Hours = 1m, RoundingMinutes = 0 };
-            agreement.Entitlements = [new AgreementEntitlement { Id = "hours", Kind = EntitlementKind.Hours, Amount = 60, Period = EntitlementPeriod.Term }];
+            change?.Invoke(agreement);
             await manager.CreateAsync(agreement, TestContext.Current.CancellationToken);
 
             return (((User)admin).UserId, ticket.Ticket.ContentItemId, agreement.ItemId, yesterday);
         });
 
-        await AddEntryAsync(tenant, adminId, PsaTestHost.AdminUserName, ticketId, agreementId, day.AddHours(13), 45);
-        var second = await AddEntryAsync(tenant, adminId, PsaTestHost.AdminUserName, ticketId, agreementId, day.AddHours(15), 30);
+        var first = await AddEntryAsync(tenant, adminId, TestSiteLogin.UserName, ticketId, agreementId, day.AddHours(13), 45);
+        var second = await AddEntryAsync(tenant, adminId, TestSiteLogin.UserName, ticketId, agreementId, day.AddHours(15), 30);
 
-        return new World(adminId, ticketId, agreementId, day, second);
+        return new World(adminId, ticketId, agreementId, day, first, second);
     }
 
-    private Task<string> AddEntryAsync(PsaTenant tenant, string userId, string userName, string ticketId, string agreementId, DateTime startUtc, int minutes)
+    private Task<string> AddEntryAsync(TestTenant tenant, string userId, string userName, string ticketId, string agreementId, DateTime startUtc, int minutes)
         => _host.InTenantAsync(tenant, async services =>
         {
             var added = await services.GetRequiredService<ITimeTrackerService>().AddAsync(new TimeEntry
@@ -236,22 +265,22 @@ public sealed class TimeApprovalTests
         });
 
     // A second administrator, who may decide the admin's time.
-    private Task<User> LeadAsync(PsaTenant tenant)
+    private Task<User> LeadAsync(TestTenant tenant)
         => _host.InTenantAsync(tenant, async services =>
         {
             var users = services.GetRequiredService<UserManager<IUser>>();
             var lead = new User { UserName = "lead", Email = "lead@example.com", EmailConfirmed = true, RoleNames = ["Administrator"] };
-            var created = await users.CreateAsync(lead, PsaTestHost.AdminPassword);
+            var created = await users.CreateAsync(lead, TestSiteLogin.Password);
 
             Assert.True(created.Succeeded, string.Join(" ", created.Errors.Select(error => error.Description)));
 
             return (User)await users.FindByNameAsync("lead");
         });
 
-    private Task<List<BillableItem>> ItemsAsync(PsaTenant tenant)
+    private Task<List<BillableItem>> ItemsAsync(TestTenant tenant)
         => _host.InTenantAsync(tenant, async services => (await services.GetRequiredService<IBillableItemManager>().GetAllAsync(TestContext.Current.CancellationToken))
             .Where(item => item.SourceType == TimeTrackerConstants.EntryRecordKind)
             .ToList());
 
-    private sealed record World(string AdminId, string Ticket, string AgreementId, DateTime Day, string Second);
+    private sealed record World(string AdminId, string Ticket, string AgreementId, DateTime Day, string First, string Second);
 }

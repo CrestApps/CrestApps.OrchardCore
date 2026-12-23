@@ -20,7 +20,7 @@ public sealed class UserPickerFieldSchema : FieldSchemaDefinitionBase
                         ("Hint", new JsonSchemaBuilder().Type(SchemaValueType.String)),
                         ("Required", new JsonSchemaBuilder().Type(SchemaValueType.Boolean)),
                         ("Multiple", new JsonSchemaBuilder().Type(SchemaValueType.Boolean)),
-                        ("DisplayAllUsers", new JsonSchemaBuilder().Type(SchemaValueType.Boolean)),
+                        ("DisplayAllUsers", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Default(true)),
                         ("DisplayedRoles", new JsonSchemaBuilder()
                             .Type(SchemaValueType.Array)
                             .Items(new JsonSchemaBuilder().Type(SchemaValueType.String))),

@@ -1,0 +1,27 @@
+@model BankDebitSettingsViewModel
+
+<p class="hint">@T["Two deposits below one dollar go to the account. Its holder enters their amounts, which nobody here can read."]</p>
+<div class="ocat-limited-wrapper" asp-validation-class-for="CheckTries">
+    <label asp-for="CheckTries" class="ocat-label ocat-label-required">@T["Tries to enter the amounts"]</label>
+    <div class="ocat-limited">
+        <input asp-for="CheckTries" class="form-control" type="number" min="1" max="@BankDebitSettings.MaxCheckTries" step="1" />
+        <span asp-validation-for="CheckTries" class="text-danger"></span>
+        <span class="hint">@T["After the last wrong try the check failed and new deposits are needed."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="CheckDays">
+    <label asp-for="CheckDays" class="ocat-label ocat-label-required">@T["Days to enter the amounts"]</label>
+    <div class="ocat-limited">
+        <input asp-for="CheckDays" class="form-control" type="number" min="1" max="@BankDebitSettings.MaxCheckDays" step="1" />
+        <span asp-validation-for="CheckDays" class="text-danger"></span>
+        <span class="hint">@T["Counted from the day the deposits were sent."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="MaxChecksPerAccount">
+    <label asp-for="MaxChecksPerAccount" class="ocat-label ocat-label-required">@T["Checks of one account in 30 days"]</label>
+    <div class="ocat-limited">
+        <input asp-for="MaxChecksPerAccount" class="form-control" type="number" min="1" max="@BankDebitSettings.MaxChecksPerAccountLimit" step="1" />
+        <span asp-validation-for="MaxChecksPerAccount" class="text-danger"></span>
+        <span class="hint">@T["Also counts when the same account is added again. After that a person has to verify it another way."]</span>
+    </div>
+</div>

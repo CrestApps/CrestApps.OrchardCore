@@ -1,6 +1,7 @@
 ﻿using CrestApps.Core.AI.Copilot.Models;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.AI.Chat.Copilot.ViewModels;
 
@@ -22,7 +23,7 @@ public class CopilotSettingsViewModel
     /// <summary>
     /// Gets or sets the client secret.
     /// </summary>
-    public string ClientSecret { get; set; }
+    public SecretInputViewModel ClientSecret { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether has secret.
@@ -48,12 +49,17 @@ public class CopilotSettingsViewModel
     /// <summary>
     /// Gets or sets the api key.
     /// </summary>
-    public string ApiKey { get; set; }
+    public SecretInputViewModel ApiKey { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether has api key.
     /// </summary>
     public bool HasApiKey { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether to remove the stored API key, or the reference to the secret that holds it.
+    /// </summary>
+    public bool RemoveApiKey { get; set; }
 
     /// <summary>
     /// Gets or sets the wire api.

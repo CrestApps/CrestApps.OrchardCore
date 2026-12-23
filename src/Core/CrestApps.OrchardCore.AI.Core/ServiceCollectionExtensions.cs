@@ -7,10 +7,13 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Services;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Infrastructure.Indexing;
+using CrestApps.Core.Security;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core.Handlers;
 using CrestApps.Core.AI.Realtime;
 using CrestApps.OrchardCore.AI.Core.Services;
+using CrestApps.OrchardCore.Core.Handlers;
+using CrestApps.OrchardCore.Core.Security;
 using Fluid;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
@@ -47,6 +50,9 @@ public static class ServiceCollectionExtensions
         // that provide IShellConfiguration (the tenant configuration) instead.
         services.ReplaceConfigurationServices();
 
+        // The credentials CrestApps.Core reads itself can be kept in the Orchard Core Secrets module.
+        services.Replace(ServiceDescriptor.Scoped<ICredentialReader, SecretCredentialReader>());
+
         services
             .AddCatalogManagers()
             .AddScoped<ISearchIndexProfileStore, OrchardCoreSearchIndexProfileStore>()
@@ -76,7 +82,8 @@ public static class ServiceCollectionExtensions
         services
             .AddScoped<IAIDeploymentManager, SiteSettingsAIDeploymentManager>()
             .AddScoped<ICatalogEntryHandler<AIDeployment>, AIDeploymentHandler>()
-            .AddScoped<ICatalogEntryHandler<AIDeployment>, CascadedRealtimeDeploymentHandler>();
+            .AddScoped<ICatalogEntryHandler<AIDeployment>, CascadedRealtimeDeploymentHandler>()
+            .AddScoped<ICatalogEntryHandler<AIDeployment>, ImportedCredentialHandler<AIDeployment>>();
 
         return services;
     }

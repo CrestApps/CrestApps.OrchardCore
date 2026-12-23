@@ -64,11 +64,6 @@ How the filters work:
 <YouTube video="reports-run-and-export" title="Video of exporting a report to CSV, Excel and PDF" start={237} end={313} />
 
 Reports of the modules above can be emailed on a schedule (see [Email a report on a schedule](#email-a-report-on-a-schedule)). Reports you build yourself in the [Report Builder](report-builder/index.md) cannot be subscribed to; to email one, use the **Email report** task in a workflow (see [Report Builder workflows](report-builder/workflows.md)).
-The reports of this page can be emailed on a schedule; see [Email a report on a schedule](#email-a-report-on-a-schedule). A report made with the [Report Builder](report-builder/index.md) cannot be subscribed to: use the **Email report** task of a workflow instead.
-=======
-<YouTube video="contact-center-reports" title="Video of exporting a report to CSV, Excel and PDF" start={257} end={289} />
-
-Any report in this list can also be emailed on a schedule, see [Email a report on a schedule](#email-a-report-on-a-schedule). Reports built with the [Report Builder](report-builder/index.md) cannot be subscribed to; to send one by email, use a workflow with the **Email report** task.
 
 ## What the main numbers mean
 

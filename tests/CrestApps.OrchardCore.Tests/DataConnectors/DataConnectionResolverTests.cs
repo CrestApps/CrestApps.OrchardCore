@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.DataConnectors;
 using CrestApps.OrchardCore.DataConnectors.Http;
 using CrestApps.OrchardCore.DataConnectors.Models;
 using CrestApps.OrchardCore.DataConnectors.Services;
+using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -10,7 +11,7 @@ namespace CrestApps.OrchardCore.Tests.DataConnectors;
 
 public sealed class DataConnectionResolverTests
 {
-    private readonly DataConnectionSecretManager _secretManager = new(new EphemeralDataProtectionProvider(), NullLogger<DataConnectionSecretManager>.Instance);
+    private readonly DataConnectionSecretManager _secretManager = new(SecretServices.Create(new EphemeralDataProtectionProvider()), NullLogger<DataConnectionSecretManager>.Instance);
 
     [Fact]
     public async Task ResolveAsync_ReturnsTheConnection_WithItsSecretsInClearText()

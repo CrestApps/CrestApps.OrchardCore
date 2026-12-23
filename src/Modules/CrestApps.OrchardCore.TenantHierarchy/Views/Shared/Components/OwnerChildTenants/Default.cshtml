@@ -1,0 +1,32 @@
+@using CrestApps.OrchardCore.TenantHierarchy.ViewComponents
+@model OwnerChildTenantsViewModel
+
+<div class="card mb-3" data-th-owner-children>
+    <div class="card-body">
+        <h2 class="h6">@Model.Labels.Children <span class="badge text-bg-secondary fw-normal">@Model.ChildTenants.Count</span></h2>
+        <ul class="list-unstyled mb-0">
+            @foreach (var info in Model.ChildTenants)
+            {
+                // The badge of the child tenants list, so a state reads the same on both pages.
+                var state = new ShapeViewModel<ChildTenantListItem>(new ChildTenantListItem { Info = info, Labels = Model.Labels });
+                state.Metadata.Type = "ChildTenantListItem_Status_SummaryAdmin";
+
+                <li class="d-flex flex-wrap align-items-center gap-2 py-1">
+                    @if (Model.CanManage && info.State != ChildTenantRuntimeState.ChangedByPlatform)
+                    {
+                        <a class="text-break" asp-area="@TenantHierarchyConstants.Features.Area" asp-controller="ChildTenants" asp-action="Edit" asp-route-id="@info.Entry.EntryId">@info.Entry.DisplayName</a>
+                    }
+                    else
+                    {
+                        <span class="text-break">@info.Entry.DisplayName</span>
+                    }
+                    @await DisplayAsync(state)
+                    @if (!string.IsNullOrEmpty(info.Address))
+                    {
+                        <a class="small text-break" href="@info.Address" target="_blank" rel="noopener noreferrer">@info.Entry.Host</a>
+                    }
+                </li>
+            }
+        </ul>
+    </div>
+</div>

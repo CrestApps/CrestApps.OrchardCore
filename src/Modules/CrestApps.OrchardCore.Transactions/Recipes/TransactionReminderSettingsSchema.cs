@@ -24,6 +24,6 @@ internal sealed class TransactionReminderSettingsSchema : SiteSettingsSchemaBase
                 ("Steps", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder().Type(SchemaValueType.Integer)).Description("The staged reminder policy: the days, relative to the due date, a reminder is sent on, such as [-3, 0, 7, 14, 30]. When set, it replaces the first delay, interval, maximum and upcoming reminder.")),
                 ("SendFromHour", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Default(8).Description("The first hour of the day (0 to 23, in the site's time zone) reminders are sent. Defaults to 8.")),
                 ("SendUntilHour", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Default(20).Description("The hour of the day (1 to 24, in the site's time zone) reminders stop being sent. Defaults to 20.")),
-                ("ChargeRetryDays", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder().Type(SchemaValueType.Integer)).Description("How many days after a declined charge of a saved card each retry is made, in order. Defaults to [1, 3, 5].")))
+                ("ChargeRetryDays", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder().Type(SchemaValueType.Integer)).Description("How many days after a declined charge of a saved payment method each retry is made, in order. Defaults to [1, 3, 5].")))
             .AdditionalProperties(true);
 }

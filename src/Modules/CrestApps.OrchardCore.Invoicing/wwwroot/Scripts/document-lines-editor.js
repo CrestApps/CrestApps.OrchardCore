@@ -59,6 +59,9 @@
 		function hasAmount(kind) {
 			return kind !== "Text" && kind !== "Section";
 		}
+		function isOneTime(kind) {
+			return hasAmount(kind) && kind !== "Recurring";
+		}
 		function counted(items) {
 			var sectionOut = false;
 			return items.map(function(item) {
@@ -67,7 +70,7 @@
 					sectionOut = out;
 					return false;
 				}
-				return hasAmount(item.kind) && item.kind !== "Recurring" && !sectionOut && !out;
+				return isOneTime(item.kind) && !sectionOut && !out;
 			});
 		}
 		globalThis.CrestAppsDocumentLines = {
@@ -78,6 +81,7 @@
 			renumber,
 			move,
 			hasAmount,
+			isOneTime,
 			counted
 		};
 		if (typeof document === "undefined" || !document.querySelectorAll) return;
@@ -132,27 +136,22 @@
 					if (position) position.textContent = String(index + 1);
 				});
 			}
-			function showKind(row) {
-				var kind = field(row, "kind");
-				var optional = field(row, "optional");
-				row.classList.toggle("document-line-no-amount", !!kind && !hasAmount(kind.value));
-				row.querySelectorAll("[data-line-for-kinds]").forEach(function(element) {
-					var kinds = (element.getAttribute("data-line-for-kinds") || "").split(" ");
-					element.hidden = !kind || kinds.indexOf(kind.value) < 0;
-				});
-				row.querySelectorAll("[data-line-optional-only]").forEach(function(element) {
-					element.hidden = !optional || !optional.checked;
-				});
-			}
 			function checked(row, name) {
 				var input = field(row, name);
 				return !!input && input.checked;
 			}
+			function showKind(row) {
+				var kind = field(row, "kind");
+				row.classList.toggle("document-line-no-amount", !!kind && !hasAmount(kind.value));
+				row.querySelectorAll("[data-line-for-kinds]").forEach(function(element) {
+					element.hidden = !kind || (element.getAttribute("data-line-for-kinds") || "").split(" ").indexOf(kind.value) < 0;
+				});
+				row.querySelectorAll("[data-line-optional-only]").forEach(function(element) {
+					element.hidden = !checked(row, "optional");
+				});
+			}
 			function update() {
 				var all = rows();
-				editor.querySelectorAll("[data-lines-empty]").forEach(function(element) {
-					element.hidden = all.length > 0;
-				});
 				var inTotal = counted(all.map(function(row) {
 					var kind = field(row, "kind");
 					return {
@@ -161,6 +160,9 @@
 						selected: checked(row, "selected")
 					};
 				}));
+				editor.querySelectorAll("[data-lines-empty]").forEach(function(element) {
+					element.hidden = all.length > 0;
+				});
 				var result = totals(all.map(function(row, index) {
 					var kind = field(row, "kind");
 					var amount = kind && !hasAmount(kind.value) ? 0 : lineAmount({
@@ -175,13 +177,15 @@
 					var taxCell = row.querySelector("[data-line-tax]");
 					if (amountCell) amountCell.textContent = kind && !hasAmount(kind.value) ? "" : money(amount);
 					if (taxCell) taxCell.textContent = tax === null ? amount === 0 ? "" : editor.getAttribute("data-tax-on-save") || "" : money(tax) + (rate ? " (" + rate.toLocaleString(culture, { maximumFractionDigits: 3 }) + "%)" : "");
-					row.classList.toggle("document-line-left-out", !inTotal[index] && !!kind && hasAmount(kind.value));
+					row.classList.toggle("document-line-recurring", !!kind && kind.value === "Recurring");
+					row.classList.toggle("document-line-left-out", !!kind && isOneTime(kind.value) && !inTotal[index]);
 					return {
 						amount,
-						rate
+						rate,
+						counts: inTotal[index]
 					};
-				}).filter(function(line, index) {
-					return inTotal[index];
+				}).filter(function(line) {
+					return line.counts;
 				}), {
 					pricesIncludeTax,
 					decimals

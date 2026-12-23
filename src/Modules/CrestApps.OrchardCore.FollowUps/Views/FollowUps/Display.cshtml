@@ -1,0 +1,14 @@
+@model FollowUpDisplayViewModel
+
+<zone Name="Title">
+    <breadcrumb name="FollowUpsDisplay" title="@T["Follow-ups: {0}", Model.SubjectTitle]">
+        <breadcrumb-item id="FollowUps" action="Index" controller="FollowUps" area="@FollowUpsConstants.Features.FollowUps" permission="@FollowUpsPermissions.ViewFollowUps.Name">@T["Follow-ups"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+@if (!string.IsNullOrEmpty(Model.SubjectUrl))
+{
+    <p><a href="@Url.Content(Model.SubjectUrl)">@T["Open {0}", Model.SubjectTitle]</a></p>
+}
+
+@await Component.InvokeAsync("FollowUpTimeline", new { subject = Model.FollowUp.Subject.ToString(), showEmpty = true })

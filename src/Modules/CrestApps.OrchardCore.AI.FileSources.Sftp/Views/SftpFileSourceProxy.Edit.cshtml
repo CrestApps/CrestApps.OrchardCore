@@ -39,12 +39,14 @@
 <div class="ocat-wrapper">
     <label asp-for="ProxyPassword" class="ocat-label">@T["Proxy password"]</label>
     <div class="ocat-end">
-        <input asp-for="ProxyPassword" class="form-control" type="password" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-bwignore="true" />
-        <span class="hint">
-            @if (Model.HasProxyPassword)
-            {
-                @T["A proxy password is stored. Leave this empty to keep it."]
-            }
-        </span>
+        <secret-input asp-for="ProxyPassword" secret-name="SftpFileSource.ProxyPassword" />
+        <span asp-validation-for="ProxyPassword" class="text-danger"></span>
+        @if (Model.HasProxyPassword)
+        {
+            <div class="form-check mt-1">
+                <input asp-for="RemoveProxyPassword" type="checkbox" class="form-check-input" />
+                <label asp-for="RemoveProxyPassword" class="form-check-label">@T["Remove the saved password"]</label>
+            </div>
+        }
     </div>
 </div>

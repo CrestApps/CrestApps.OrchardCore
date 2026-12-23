@@ -59,6 +59,15 @@ internal sealed class SetUserAccountStateTool : AIFunction
           "minItems": 1,
           "maxItems": 20
         },
+        "userNames": {
+          "type": "array",
+          "description": "The user names of those users, exactly as listUsers or getUser returns them: one for each of userIds, in the same order. Each is checked against its ID so the wrong user is not changed, and they show the person who approves whose accounts change.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "maxItems": 20
+        },
         "action": {
           "type": "string",
           "enum": [
@@ -72,6 +81,7 @@ internal sealed class SetUserAccountStateTool : AIFunction
       },
       "required": [
         "userIds",
+        "userNames",
         "action"
       ],
       "additionalProperties": false
@@ -125,6 +135,14 @@ internal sealed class SetUserAccountStateTool : AIFunction
             return $"Nothing was changed: one call acts on at most {UserToolAccess.MaxUsers} users. Change the users in several calls.";
         }
 
+        arguments.TryGetFirst<string[]>("userNames", out var givenNames);
+
+        // The lists are compared as given: the clean IDs have no blanks and repeats, so their positions can differ.
+        if (givenNames?.Length != givenIds.Length)
+        {
+            return "Nothing was changed: userNames must give the user name of each user in userIds, in the same order. Read the users with getUser and give their user names.";
+        }
+
         var userManager = services.GetRequiredService<UserManager<IUser>>();
         var results = new List<object>();
         var changedCount = 0;
@@ -134,6 +152,14 @@ internal sealed class SetUserAccountStateTool : AIFunction
             if (await userManager.FindByIdAsync(userId) is not User user)
             {
                 results.Add(Row(userId, null, "notFound", "There is no user with this ID."));
+
+                continue;
+            }
+
+            // An ID that is given more than once needs the right name every time.
+            if (!givenIds.Zip(givenNames).Where(pair => pair.First?.Trim() == userId).All(pair => UserToolAccess.HasUserName(user, pair.Second)))
+            {
+                results.Add(Row(user.UserId, null, "refused", "userNames does not match the user with this ID. Read the user with getUser and give its user name."));
 
                 continue;
             }

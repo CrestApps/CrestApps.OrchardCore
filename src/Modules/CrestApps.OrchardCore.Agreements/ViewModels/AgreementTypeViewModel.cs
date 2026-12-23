@@ -35,6 +35,12 @@ public class AgreementTypeViewModel
     public string Currency { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the currency can't be changed here, because the person may not view the prices it is of.
+    /// </summary>
+    [BindNever]
+    public bool CurrencyIsKept { get; set; }
+
+    /// <summary>
     /// Gets or sets whether it is offered.
     /// </summary>
     public bool Enabled { get; set; } = true;

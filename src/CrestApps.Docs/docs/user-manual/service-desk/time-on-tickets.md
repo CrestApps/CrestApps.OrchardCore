@@ -43,6 +43,6 @@ If you were clocked in, the time moves from what you were doing to the ticket, s
 
 ## Correct an entry
 
-**Entries** lists every entry on the ticket with its note. To correct or remove an entry, ask someone who may edit everyone's time; they use **Time entries** in Time Tracker.
+**Entries** lists every entry on the ticket with its note. To correct or remove an entry, ask someone who may edit everyone's time; they use **Time entries** in Time Tracker. When an entry was removed and you log it again, enter when you **Started**, with the original day. Left empty, it is logged as today's work, and an agreement that already counted the time counts it again.
 
 With [agreements](../administration/agreements.md) on, the billable time of a ticket counts against the hours of the agreement it works under.

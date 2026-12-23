@@ -1,7 +1,7 @@
 ---
 sidebar_label: Competencies
 title: Competencies
-description: "Load competency frameworks, let a course or a learning path grant competencies at a level on completion, see who holds which competency, and let learners see their own."
+description: "Load competency frameworks, grant competencies when courses or learning paths are completed, and see who holds each one."
 technical_manual:
   - modules/learning-certifications
   - modules/skills

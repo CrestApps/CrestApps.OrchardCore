@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using Microsoft.Extensions.Logging.Abstractions;
 using OrchardCore.Entities;
 using Xunit;
@@ -346,13 +347,30 @@ public sealed class CheckoutReconciliationServiceTests
         Assert.Empty(metadata.Payments);
     }
 
+    [Fact]
+    public async Task ReconcileAsync_WhenAnUnansweredChargeFailed_DoesNotKeepTheErrorOfTheConnectionAsItsReason()
+    {
+        // Arrange: the reason of a failed charge is told to the payer.
+        var attempt = NewAttempt("obligation-1", PaymentAttemptState.Pending);
+        attempt.IsOffSession = true;
+        attempt.IsUnanswered = true;
+        attempt.FailureReason = "An error occurred while sending the request to 10.0.0.4.";
+        var provider = new FakeCheckoutPaymentProvider(ProviderKey, _ => new PaymentVerificationResult { Status = PaymentStatus.Failed });
+
+        // Act
+        await CreateService(new InMemoryPaymentAttemptStore(attempt), provider).ReconcileAsync(NewSession(), ["obligation-1"], TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal((PaymentAttemptState.Failed, null), (attempt.State, attempt.FailureReason));
+    }
+
     private static CheckoutReconciliationService CreateService(
         IPaymentAttemptStore store,
         params ICheckoutPaymentProvider[] providers)
     {
         var resolver = new CheckoutPaymentProviderResolver(providers);
 
-        return new CheckoutReconciliationService(store, resolver, NullLogger<CheckoutReconciliationService>.Instance);
+        return new CheckoutReconciliationService(store, resolver, new TestClock(DateTime.UtcNow), NullLogger<CheckoutReconciliationService>.Instance);
     }
 
     private static PaymentAttempt NewAttempt(string obligationId, PaymentAttemptState state)

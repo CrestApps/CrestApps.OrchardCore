@@ -159,7 +159,7 @@
             var v = mode.value;
             seconds.hidden = !(v === 'Fixed' || v === 'Random');
             jitter.hidden = v !== 'Random';
-            if (secondsLabel) { secondsLabel.textContent = v === 'Random' ? '@T["Base (seconds)"]' : '@T["Delay (seconds)"]'; }
+            if (secondsLabel) { secondsLabel.textContent = v === 'Random' ? @Json.Serialize(T["Base (seconds)"].Value) : @Json.Serialize(T["Delay (seconds)"].Value); }
         }
         mode.addEventListener('change', sync);
         sync();

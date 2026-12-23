@@ -1,0 +1,80 @@
+@model RequestPaymentAuthorizationViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="Payer">
+    <label asp-for="Payer" class="ocat-label">@T["Payer"]</label>
+    <div class="ocat-end">
+        @await Component.InvokeAsync("PartyPicker", new { name = Html.NameFor(m => m.Payer).ToString(), selectedValues = string.IsNullOrEmpty(Model.Payer) ? Array.Empty<string>() : new[] { Model.Payer }, buttonText = T["Choose who pays"].Value })
+        <span asp-validation-for="Payer" class="text-danger"></span>
+        <span class="hint">@T["The person or account that owes the payments."]</span>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="Rail">
+    <label asp-for="Rail" class="ocat-label">@T["Payment method"]</label>
+    <div class="ocat-limited">
+        <select asp-for="Rail" asp-items="Model.RailOptions" class="form-select" data-payment-authorization-rail></select>
+        <span asp-validation-for="Rail" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="MethodLabel">
+    <label asp-for="MethodLabel" class="ocat-label">@T["Name of the account or card"]</label>
+    <div class="ocat-end">
+        <input asp-for="MethodLabel" class="form-control" autocomplete="off" required maxlength="200" />
+        <span asp-validation-for="MethodLabel" class="text-danger"></span>
+        <span class="hint">@T["As the payer knows it, such as Contoso Bank checking. Never enter an account or card number here."]</span>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="Last4">
+    <label asp-for="Last4" class="ocat-label">@T["Last four digits"]</label>
+    <div class="ocat-limited">
+        <input asp-for="Last4" class="form-control" autocomplete="off" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" />
+        <span asp-validation-for="Last4" class="text-danger"></span>
+        <span class="hint">@T["Only the last four digits. The full number is never kept here."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="MethodReference">
+    <label asp-for="MethodReference" class="ocat-label">@T["Reference of the saved method"]</label>
+    <div class="ocat-end">
+        <input asp-for="MethodReference" class="form-control" autocomplete="off" required maxlength="@PaymentAuthorizationsConstants.MaxMethodReferenceLength" />
+        <span asp-validation-for="MethodReference" class="text-danger"></span>
+        <span class="hint">@T["When the method is one the Saved payment methods report lists, enter its saved payment method ID from there. Otherwise enter the ID your payment provider gave the account or card. A payment is allowed only when it uses the same ID."]</span>
+    </div>
+</div>
+
+<div data-payment-authorization-bank>
+    <div class="ocat-limited-wrapper" asp-validation-class-for="HolderType">
+        <label asp-for="HolderType" class="ocat-label">@T["Whose account it is"]</label>
+        <div class="ocat-limited">
+            <select asp-for="HolderType" class="form-select">
+                <option value="@BankAccountHolderType.Business">@T["A business account"]</option>
+                <option value="@BankAccountHolderType.Consumer">@T["A personal account"]</option>
+            </select>
+            <span asp-validation-for="HolderType" class="text-danger"></span>
+        </div>
+    </div>
+
+    <div class="ocat-limited-wrapper" asp-validation-class-for="StandardEntryClass">
+        <label asp-for="StandardEntryClass" class="ocat-label">@T["Standard entry class"]</label>
+        <div class="ocat-limited">
+            <input asp-for="StandardEntryClass" class="form-control" autocomplete="off" maxlength="3" pattern="[A-Za-z]{3}" />
+            <span asp-validation-for="StandardEntryClass" class="text-danger"></span>
+            <span class="hint">@T["The three-letter code of the debits. Leave it empty for CCD on a business account and WEB on a personal one."]</span>
+        </div>
+    </div>
+</div>
+
+<script at="Foot">
+    (() => {
+        const rail = document.querySelector('[data-payment-authorization-rail]');
+        const bank = document.querySelector('[data-payment-authorization-bank]');
+        if (!rail || !bank) {
+            return;
+        }
+        const show = () => { bank.hidden = rail.value !== '@PaymentAuthorizationsConstants.Rails.BankDebit'; };
+        rail.addEventListener('change', show);
+        show();
+    })();
+</script>

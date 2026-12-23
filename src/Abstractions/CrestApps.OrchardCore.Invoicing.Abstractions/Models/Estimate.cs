@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.Signatures.Models;
+
 namespace CrestApps.OrchardCore.Invoicing.Models;
 
 /// <summary>
@@ -32,9 +34,18 @@ public sealed class Estimate : InvoicingDocument
     public EstimateConversion OnAcceptance { get; set; }
 
     /// <summary>
-    /// Gets or sets who accepted the offer, when, from where, and the terms they were shown.
+    /// Gets or sets who accepted the offer, when, from where, and the terms they were shown, as an estimate accepted
+    /// before acceptances were kept as <see cref="AcceptanceEvidence"/> keeps it. New acceptances leave it empty; read
+    /// both through <see cref="EstimateAcceptanceExtensions.GetAcceptanceEvidence"/>.
     /// </summary>
     public EstimateAcceptance Acceptance { get; set; }
+
+    /// <summary>
+    /// Gets or sets the evidence of the acceptance, kept the way every signature and assent is (Signatures): who, when,
+    /// how, what the estimate said with its SHA-256, the statement they were shown, if any, the browser and the network
+    /// address.
+    /// </summary>
+    public AssentEvidence AcceptanceEvidence { get; set; }
 
     /// <summary>
     /// Gets or sets why the customer declined, when they said.
@@ -95,21 +106,34 @@ public sealed class Estimate : InvoicingDocument
     public EstimateMarginApproval MarginApproval { get; set; }
 
     /// <summary>
-    /// Gets or sets the customer's signature of the estimate they accepted: the name they typed, when, a hash of the
-    /// address they signed from, and the fingerprint of the document they signed.
-    /// </summary>
-    public EstimateSignature Signature { get; set; }
-
-    /// <summary>
     /// Gets or sets what the sections of the accepted estimate were turned into, such as an agreement: one record per
     /// section, made once.
     /// </summary>
     public IList<EstimateConversionRecord> Conversions { get; set; } = [];
 
     /// <summary>
-    /// Gets or sets the content item id of the sales opportunity the estimate quotes, when it quotes one (plan M04).
+    /// Gets or sets the content item id of the sales opportunity the estimate quotes, when it quotes one.
     /// </summary>
     public string OpportunityId { get; set; }
+
+    /// <summary>
+    /// The e-mail address the estimate is sent to, when it isn't that of <see cref="InvoicingDocument.BillTo"/>, such as
+    /// that of the person who signs it.
+    /// </summary>
+    public string RecipientEmail { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether only a signature accepts the estimate. The module that collects the signature sets it, and
+    /// accepts with <see cref="EstimateAcceptanceRequest.Evidence"/>; until then the estimate can't be marked accepted or
+    /// invoiced.
+    /// </summary>
+    public bool RequiresSignature { get; set; }
+
+    /// <summary>
+    /// Gets or sets the paid prepayments the offer promises to deduct from the invoice made when it is accepted. Set when
+    /// the estimate is sent.
+    /// </summary>
+    public IList<EstimatePrepaymentCredit> PrepaymentCredits { get; set; } = [];
 }
 
 /// <summary>
@@ -181,7 +205,7 @@ public enum EstimateConversion
 }
 
 /// <summary>
-/// What a section of an accepted estimate was turned into by a conversion target (plan M10), or why it could not be.
+/// What a section of an accepted estimate was turned into by a conversion target, or why it could not be.
 /// </summary>
 public sealed class EstimateConversionRecord
 {
@@ -235,38 +259,6 @@ public enum EstimateConversionStatus
     /// The target made nothing; it can be tried again.
     /// </summary>
     Failed = 1,
-}
-
-/// <summary>
-/// The electronic signature of an accepted estimate (plan M10): enough to show later who accepted which document.
-/// </summary>
-public sealed class EstimateSignature
-{
-    /// <summary>
-    /// Gets or sets the name the customer typed to sign.
-    /// </summary>
-    public string Name { get; set; }
-
-    /// <summary>
-    /// Gets or sets when they signed, in UTC.
-    /// </summary>
-    public DateTime SignedUtc { get; set; }
-
-    /// <summary>
-    /// Gets or sets the SHA-256 of the estimate's id and the address they signed from, so the address can be checked
-    /// against a known one without being kept.
-    /// </summary>
-    public string IpHash { get; set; }
-
-    /// <summary>
-    /// Gets or sets the SHA-256 of the document they signed, with the options they chose, as lowercase hexadecimal.
-    /// </summary>
-    public string DocumentSha256 { get; set; }
-
-    /// <summary>
-    /// Gets or sets the user who signed, when they were signed in.
-    /// </summary>
-    public string UserId { get; set; }
 }
 
 /// <summary>

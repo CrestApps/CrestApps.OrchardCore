@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Seo.ViewModels;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using OrchardCore.Seo;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Seo.AI;
@@ -21,6 +22,8 @@ internal sealed class ConfigureAICrawlersTool : SeoAIFunction
     /// The name of the tool.
     /// </summary>
     public const string TheName = "configureAICrawlers";
+
+    private const int MaxRobotsLength = 50_000;
 
     private static readonly JsonElement _jsonSchema = JsonSerializer.Deserialize<JsonElement>(
     """
@@ -201,7 +204,8 @@ internal sealed class ConfigureAICrawlersTool : SeoAIFunction
             });
         }
 
-        var (robotsTxt, fromFile) = await services.GetRequiredService<RobotsTxtReader>().ReadAsync();
+        var robotsFile = await services.GetRequiredService<IRobotsFileService>().GetAsync();
+        var robotsTxt = await robotsFile.ReadContentAsync(cancellationToken);
 
         return ToJson(new
         {
@@ -227,10 +231,12 @@ internal sealed class ConfigureAICrawlersTool : SeoAIFunction
                 }),
             robotsTxt = new
             {
-                fromStaticFile = fromFile,
-                content = robotsTxt,
+                fromStaticFile = robotsFile.IsStaticFile,
+                content = robotsTxt.Length > MaxRobotsLength
+                    ? robotsTxt[..MaxRobotsLength]
+                    : robotsTxt,
             },
-            message = fromFile
+            message = robotsFile.IsStaticFile
                 ? "The site serves a robots.txt file, so these settings do not reach crawlers until the file is removed."
                 : null,
         });

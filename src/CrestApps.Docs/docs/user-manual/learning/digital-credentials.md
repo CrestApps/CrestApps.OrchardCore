@@ -1,7 +1,7 @@
 ---
 sidebar_label: Digital credentials
 title: Digital credentials
-description: "Define a digital credential (an Open Badges 3.0 badge or certificate), award it when a course, quiz, learning path or certification is done or by hand, let learners download and share it, and revoke it."
+description: "Create Open Badges 3.0 credentials, award them automatically or by hand, let learners share them, and revoke them."
 technical_manual:
   - modules/learning-credentials
 ---

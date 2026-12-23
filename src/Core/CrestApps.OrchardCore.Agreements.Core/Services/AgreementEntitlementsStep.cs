@@ -1,3 +1,6 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Text.Json;
 using CrestApps.OrchardCore.Agreements.Core.Indexes;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
@@ -5,7 +8,6 @@ using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Modules;
 using YesSql;
-using YesSql.Services;
 
 namespace CrestApps.OrchardCore.Agreements.Core.Services;
 
@@ -27,6 +29,13 @@ public sealed class AgreementEntitlementsStep : IResumableStep
     public const string StepName = "Agreements.EntitlementsFromHours";
 
     private const int PageSize = 100;
+
+    private const string PassKey = "PassUtc";
+    private const string ReportKey = "Report";
+    private const string NextPassKey = "NextPassUtc";
+
+    private static readonly TimeSpan _longestRun = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan _betweenPasses = TimeSpan.FromHours(1);
 
     private readonly ISession _session;
     private readonly AgreementStore _store;
@@ -65,11 +74,69 @@ public sealed class AgreementEntitlementsStep : IResumableStep
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        return (await RunAsync(_clock.UtcNow, cancellationToken: cancellationToken)).Verified;
+        var now = _clock.UtcNow;
+
+        // A pass that found differences is made again after a while, not each minute.
+        if (context.Data.TryGetValue(NextPassKey, out var next))
+        {
+            if (Time(next) > now)
+            {
+                return false;
+            }
+
+            context.Data.Remove(NextPassKey);
+        }
+
+        // The whole pass reads the balances at one time, however many runs it takes.
+        if (!context.Data.TryGetValue(PassKey, out var pass))
+        {
+            context.Cursor = null;
+            context.Data[PassKey] = pass = now.ToString("O", CultureInfo.InvariantCulture);
+        }
+
+        var report = context.Data.TryGetValue(ReportKey, out var kept) ? JsonSerializer.Deserialize<AgreementEntitlementsReport>(kept) : new AgreementEntitlementsReport();
+        var started = Stopwatch.GetTimestamp();
+
+        foreach (var page in (await ListIdsAsync(context.Cursor, cancellationToken)).Chunk(PageSize))
+        {
+            try
+            {
+                await RunPageAsync(report, page, Time(pass), null, _providers, cancellationToken);
+            }
+            catch (ConcurrencyException)
+            {
+                // Someone changed an agreement of the page meanwhile: the page is read again on the next run.
+                await _session.CancelAsync();
+                _logger.LogInformation("An agreement changed while its hours were written as an entitlement; its page runs again.");
+
+                return false;
+            }
+
+            context.Cursor = page[^1];
+            context.Data[ReportKey] = JsonSerializer.Serialize(report);
+
+            // A run stops well before the 15 minutes the steps' lock lasts, and goes on from its cursor a minute later.
+            if (Stopwatch.GetElapsedTime(started) > _longestRun)
+            {
+                return false;
+            }
+        }
+
+        await CompleteAsync(report, cancellationToken);
+        context.Cursor = null;
+        context.Data.Remove(PassKey);
+        context.Data.Remove(ReportKey);
+
+        if (!report.Verified)
+        {
+            context.Data[NextPassKey] = now.Add(_betweenPasses).ToString("O", CultureInfo.InvariantCulture);
+        }
+
+        return report.Verified;
     }
 
     /// <summary>
-    /// Runs the step.
+    /// Runs the step over every agreement at once.
     /// </summary>
     /// <param name="nowUtc">The time it is, in UTC; it decides today and what an open block has used.</param>
     /// <param name="checks">The balances to compare; <see langword="null"/> compares each agreement on today and, for a
@@ -79,76 +146,110 @@ public sealed class AgreementEntitlementsStep : IResumableStep
     /// <returns>The report.</returns>
     public async Task<AgreementEntitlementsReport> RunAsync(DateTime nowUtc, IReadOnlyList<(string AgreementId, DateOnly Date)> checks = null, IEnumerable<IAgreementUsageProvider> providers = null, CancellationToken cancellationToken = default)
     {
-        providers ??= _providers;
-
-        var previous = await _state.GetEntitlementsReportAsync();
         var report = new AgreementEntitlementsReport();
-        var ids = (await _session.QueryIndex<AgreementIndex>(collection: AgreementsConstants.CollectionName).ListAsync(cancellationToken))
-            .Select(index => index.ItemId)
-            .Distinct(StringComparer.Ordinal)
-            .Order(StringComparer.Ordinal)
-            .ToList();
 
-        foreach (var page in ids.Chunk(PageSize))
+        foreach (var page in (await ListIdsAsync(null, cancellationToken)).Chunk(PageSize))
         {
-            var agreements = (await _session.Query<Agreement, AgreementIndex>(index => index.ItemId.IsIn(page), collection: AgreementsConstants.CollectionName).ListAsync(cancellationToken))
-                .OrderBy(agreement => agreement.ItemId, StringComparer.Ordinal)
-                .ToList();
+            await RunPageAsync(report, page, nowUtc, checks, providers ?? _providers, cancellationToken);
+        }
 
-            foreach (var agreement in agreements)
+        await CompleteAsync(report, cancellationToken);
+
+        return report;
+    }
+
+    private static DateTime Time(string value)
+        => DateTime.Parse(value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
+
+    private async Task<IReadOnlyList<string>> ListIdsAsync(string after, CancellationToken cancellationToken)
+        => [.. (await _session.QueryIndex<AgreementIndex>(collection: AgreementsConstants.CollectionName).ListAsync(cancellationToken))
+            .Select(index => index.ItemId)
+            .Where(id => string.CompareOrdinal(id, after) > 0)
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)];
+
+    private async Task RunPageAsync(AgreementEntitlementsReport total, string[] page, DateTime nowUtc, IReadOnlyList<(string AgreementId, DateOnly Date)> checks, IEnumerable<IAgreementUsageProvider> providers, CancellationToken cancellationToken)
+    {
+        var agreements = (await _store.GetAsync(page, cancellationToken)).OrderBy(agreement => agreement.ItemId, StringComparer.Ordinal).ToList();
+        var report = new AgreementEntitlementsReport();
+
+        foreach (var agreement in agreements)
+        {
+            report.AgreementsRead++;
+
+            if (agreement.Entitlements is { Count: > 0 })
             {
-                report.AgreementsRead++;
-
-                if (agreement.Entitlements is { Count: > 0 })
-                {
-                    report.SkippedAlreadyMigratedIds.Add(agreement.ItemId);
-                }
-                else if (AgreementEntitlementMapping.FromHours(agreement.Hours, Guid.NewGuid().ToString("n")[..12]) is { } entitlement)
-                {
-                    agreement.Entitlements = [entitlement];
-                    await _store.UpdateAsync(agreement, cancellationToken);
-                    report.WrittenIds.Add(agreement.ItemId);
-                }
-                else
-                {
-                    report.SkippedNoHoursIds.Add(agreement.ItemId);
-                }
-
-                // Only an agreement the step migrated, whose entitlements are still the copy of its hours, is compared,
-                // and only from its start: before it, the agreement covers nothing, which the entitlements say and the
-                // earlier hours never checked.
-                if (!AgreementEntitlementMapping.IsHoursCopy(agreement))
-                {
-                    continue;
-                }
-
-                var dates = checks is null
-                    ? DefaultChecks(agreement, nowUtc)
-                    : checks.Where(check => string.Equals(check.AgreementId, agreement.ItemId, StringComparison.Ordinal)).Select(check => check.Date);
-
-                foreach (var date in dates.Where(date => date >= agreement.StartDate))
-                {
-                    var before = AgreementBalanceSnapshot.Of(await AgreementBalanceService.ComputeHoursAsync(agreement, date, nowUtc, providers, _logger, cancellationToken));
-                    var after = AgreementBalanceSnapshot.Of(AgreementBalanceService.ToHoursBalance(await AgreementBalanceService.ComputeEntitlementsAsync(agreement, date, nowUtc, providers, _logger, cancellationToken)));
-
-                    report.Balances.Add(new AgreementBalanceCheck
-                    {
-                        AgreementId = agreement.ItemId,
-                        Date = date,
-                        Before = before,
-                        After = after,
-                        Match = AgreementBalanceSnapshot.Same(before, after),
-                    });
-                }
+                report.SkippedAlreadyMigratedIds.Add(agreement.ItemId);
+            }
+            else if (AgreementEntitlementMapping.FromHours(agreement.Hours) is { } entitlement)
+            {
+                // The entitlement keeps the id its hours were read under, so nothing that names it changes.
+                agreement.Entitlements = [entitlement];
+                await _store.UpdateShapeAsync(agreement, cancellationToken);
+                report.WrittenIds.Add(agreement.ItemId);
+            }
+            else
+            {
+                report.SkippedNoHoursIds.Add(agreement.ItemId);
             }
 
-            await _session.SaveChangesAsync(cancellationToken);
+            // Only an agreement the step migrated, whose entitlements are still the copy of its hours, is compared, and
+            // only from its start: before it, the agreement covers nothing, which the entitlements say and the earlier
+            // hours never checked.
+            if (!AgreementEntitlementMapping.IsHoursCopy(agreement))
+            {
+                continue;
+            }
+
+            var dates = checks is null
+                ? DefaultChecks(agreement, nowUtc)
+                : checks.Where(check => string.Equals(check.AgreementId, agreement.ItemId, StringComparison.Ordinal)).Select(check => check.Date);
+
+            foreach (var date in dates.Where(date => date >= agreement.StartDate))
+            {
+                var before = AgreementBalanceSnapshot.Of(await AgreementBalanceService.ComputeHoursAsync(agreement, date, nowUtc, providers, _logger, cancellationToken));
+                var after = AgreementBalanceSnapshot.Of(AgreementBalanceService.ToHoursBalance(await AgreementBalanceService.ComputeEntitlementsAsync(agreement, date, nowUtc, providers, _logger, cancellationToken)));
+
+                report.Balances.Add(new AgreementBalanceCheck
+                {
+                    AgreementId = agreement.ItemId,
+                    Date = date,
+                    Before = before,
+                    After = after,
+                    Match = AgreementBalanceSnapshot.Same(before, after),
+                });
+            }
         }
+
+        // Counted only once the page is saved, so a page that runs again isn't counted twice.
+        await _session.SaveChangesAsync(cancellationToken);
+        Add(total, report);
+    }
+
+    private static void Add(AgreementEntitlementsReport total, AgreementEntitlementsReport page)
+    {
+        total.AgreementsRead += page.AgreementsRead;
+        total.Written += page.WrittenIds.Count;
+        total.SkippedNoHours += page.SkippedNoHoursIds.Count;
+        total.SkippedAlreadyMigrated += page.SkippedAlreadyMigratedIds.Count;
+        total.BalancesCompared += page.Balances.Count;
+        total.Mismatches += page.Balances.Count(check => !check.Match);
+        total.WrittenIds.AddRange(page.WrittenIds);
+        total.SkippedNoHoursIds.AddRange(page.SkippedNoHoursIds);
+        total.SkippedAlreadyMigratedIds.AddRange(page.SkippedAlreadyMigratedIds);
+        total.Balances.AddRange(page.Balances);
+        total.Differences.AddRange(page.Balances.Where(check => !check.Match).Take(AgreementEntitlementsReport.MaxDifferences - total.Differences.Count));
+    }
+
+    // Keeps and tells the report of a whole pass.
+    private async Task CompleteAsync(AgreementEntitlementsReport report, CancellationToken cancellationToken)
+    {
+        var previous = await _state.GetEntitlementsReportAsync();
 
         report.CompletedUtc = _clock.UtcNow;
         await _state.SaveEntitlementsReportAsync(report);
 
-        var summary = $"{report.AgreementsRead} agreements read, {report.WrittenIds.Count} written, {report.SkippedNoHoursIds.Count} without hours, {report.SkippedAlreadyMigratedIds.Count} already migrated; {report.Balances.Count} balances compared, {report.Mismatches} different.";
+        var summary = $"{report.AgreementsRead} agreements read, {report.Written} written, {report.SkippedNoHours} without hours, {report.SkippedAlreadyMigrated} already migrated; {report.BalancesCompared} balances compared, {report.Mismatches} different.";
 
         if (report.Verified)
         {
@@ -162,7 +263,14 @@ public sealed class AgreementEntitlementsStep : IResumableStep
             _logger.LogWarning(
                 "Agreement entitlements written from hours are not verified; agreements keep reading their hours. {Summary} Different: {Different}.",
                 summary,
-                string.Join(", ", report.Balances.Where(check => !check.Match).Select(check => $"{check.AgreementId} on {check.Date:yyyy-MM-dd}")));
+                string.Join(", ", report.Differences.Select(check => $"{check.AgreementId} on {check.Date:yyyy-MM-dd}")));
+        }
+
+        // The step runs again until it is verified: the administrators hear about differences once, when they are first
+        // found, and again only when a pass writes agreements.
+        if (report.Written == 0 && (report.Verified || previous is { Verified: false }))
+        {
+            return;
         }
 
         var result = new AgreementShapeStepResult
@@ -170,24 +278,15 @@ public sealed class AgreementEntitlementsStep : IResumableStep
             Step = StepName,
             Verified = report.Verified,
             Read = report.AgreementsRead,
-            Written = report.WrittenIds.Count,
+            Written = report.Written,
             Different = report.Mismatches,
             Summary = summary,
         };
 
-        // The step runs again every minute until it is verified: the administrators hear about differences once,
-        // when they are first found, and again only when a run writes agreements.
-        var news = report.WrittenIds.Count > 0 || (!report.Verified && (previous is null || previous.Verified));
-
-        if (news)
+        foreach (var observer in _observers)
         {
-            foreach (var observer in _observers)
-            {
-                await observer.ReportedAsync(result, cancellationToken);
-            }
+            await observer.ReportedAsync(result, cancellationToken);
         }
-
-        return report;
     }
 
     // Today in the agreement's time zone, and for a monthly allowance the 15th of the previous month too, so both the

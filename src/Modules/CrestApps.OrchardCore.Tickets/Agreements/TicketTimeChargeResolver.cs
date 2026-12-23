@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Agreements;
+using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Tickets.Core.Indexes;
 using CrestApps.OrchardCore.Tickets.Models;
@@ -21,10 +22,12 @@ internal sealed class TicketTimeChargeResolver : ITimeEntryChargeResolver
     private static readonly string _sourceRefPrefix = TicketTime.SourceRefOf(string.Empty);
 
     private readonly ISession _session;
+    private readonly IAgreementVersionService _versions;
 
-    public TicketTimeChargeResolver(ISession session)
+    public TicketTimeChargeResolver(ISession session, IAgreementVersionService versions)
     {
         _session = session;
+        _versions = versions;
     }
 
     /// <inheritdoc/>
@@ -47,6 +50,9 @@ internal sealed class TicketTimeChargeResolver : ITimeEntryChargeResolver
             return default;
         }
 
-        return new RecordRef(AgreementsConstants.RecordKind, part.AgreementId);
+        // The ticket keeps the agreement it was given; time logged after that agreement's end is its renewal's.
+        var version = await _versions.FindVersionAtAsync(part.AgreementId, entry.StartUtc, cancellationToken);
+
+        return new RecordRef(AgreementsConstants.RecordKind, version?.ItemId ?? part.AgreementId);
     }
 }

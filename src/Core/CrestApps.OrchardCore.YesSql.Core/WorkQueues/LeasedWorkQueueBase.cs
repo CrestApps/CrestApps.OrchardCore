@@ -13,6 +13,10 @@ namespace CrestApps.OrchardCore.YesSql.Core.WorkQueues;
 public abstract class LeasedWorkQueueBase<T> : ILeasedWorkQueue<T>
     where T : CatalogItem, ILeasedWorkItem
 {
+    private const int UpdateAttempts = 10;
+
+    private static readonly TimeSpan _updateDelay = TimeSpan.FromMilliseconds(20);
+
     /// <summary>
     /// Initializes a new instance of the <see cref="LeasedWorkQueueBase{T}"/> class.
     /// </summary>
@@ -179,6 +183,32 @@ public abstract class LeasedWorkQueueBase<T> : ILeasedWorkQueue<T>
         }, remove: false, cancellationToken);
 
         return settled is not null;
+    }
+
+    /// <inheritdoc/>
+    public async Task<T> UpdateAsync(string itemId, Func<T, bool> change, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(itemId);
+        ArgumentNullException.ThrowIfNull(change);
+
+        for (var attempt = 1; ; attempt++)
+        {
+            var changed = false;
+            var saved = await ChangeAsync(itemId, (item, _) => changed = change(item), remove: false, cancellationToken);
+
+            if (saved is not null || !changed)
+            {
+                return saved;
+            }
+
+            // The change was made to a copy another worker or person saved first.
+            if (attempt == UpdateAttempts)
+            {
+                throw new InvalidOperationException($"The work item '{itemId}' was changed by others {UpdateAttempts} times in a row while it was being updated.");
+            }
+
+            await Task.Delay(_updateDelay * attempt, cancellationToken);
+        }
     }
 
     /// <summary>

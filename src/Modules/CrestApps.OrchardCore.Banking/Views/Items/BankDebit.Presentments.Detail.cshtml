@@ -1,0 +1,39 @@
+@using OrchardCore.Modules
+
+@inject ILocalClock LocalClock
+
+@model ShapeViewModel<BankDebit>
+
+@{
+    var presentments = Model.Value.Presentments.Where(presentment => !string.IsNullOrEmpty(presentment.TraceNumber)).ToList();
+
+    async Task<string> LocalAsync(DateTime utc) => (await LocalClock.ConvertToLocalAsync(new DateTimeOffset(DateTime.SpecifyKind(utc, DateTimeKind.Utc)))).ToString("g");
+}
+@if (presentments.Count > 0)
+{
+    <div class="card mb-3">
+        <div class="card-header">@T["Presented to the bank"]</div>
+        <div class="card-body">
+            <ol class="mb-0">
+                @foreach (var presentment in presentments)
+                {
+                    <li>
+                        @T["Trace number {0}, for {1}.", presentment.TraceNumber, presentment.EffectiveDate?.ToString("d") ?? string.Empty]
+                        @if (presentment.TransmittedUtc is { } sent)
+                        {
+                            <span>@T["Sent {0}.", await LocalAsync(sent)]</span>
+                        }
+                        @if (presentment.ClearsOn is { } clears && string.IsNullOrEmpty(presentment.ReturnCode))
+                        {
+                            <span>@T["Clears {0}.", clears.ToString("d")]</span>
+                        }
+                        @if (presentment.ReturnedUtc is { } returned)
+                        {
+                            <span class="text-danger">@T["Returned {0} with {1}.", await LocalAsync(returned), presentment.ReturnCode]</span>
+                        }
+                    </li>
+                }
+            </ol>
+        </div>
+    </div>
+}

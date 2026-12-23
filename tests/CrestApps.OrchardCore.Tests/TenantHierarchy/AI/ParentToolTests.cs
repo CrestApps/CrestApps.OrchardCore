@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.TenantHierarchy.AI;
 using CrestApps.OrchardCore.TenantHierarchy.Core.Services;
 using CrestApps.OrchardCore.TenantHierarchy.Models;
+using CrestApps.OrchardCore.TenantHierarchy.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -186,6 +187,35 @@ public sealed class ParentToolTests
         Assert.True(results[0].GetProperty("changed").GetBoolean());
         Assert.False(results[1].GetProperty("changed").GetBoolean());
         Assert.Equal(ChildTenantRuntimeState.Suspended, harness.States["entry-north"]);
+    }
+
+    [Fact]
+    public async Task ChangeChildTenantState_KeepsAReason_AndHoldsAWorkflowsSuspension()
+    {
+        // Arrange
+        await using var harness = await ParentToolHarness.CreateAsync();
+        await harness.AddChildAsync("north");
+        var services = harness.Build();
+        var actor = new HierarchyActor(null, "Workflow: Overdue");
+        await services.GetRequiredService<ChildTenantAutomationService>().SuspendAsync(new ChildTenantTarget("north", default), actor, "Overdue");
+
+        // Act
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(new ChangeChildTenantStateTool(), services, new()
+        {
+            ["entryIds"] = new[] { "entry-north" },
+            ["action"] = "KeepSuspended",
+            ["reason"] = "Under investigation",
+        }));
+        var described = await InvokeAsync(new ListChildTenantsTool(), services, []);
+
+        // Assert
+        var suspension = (await harness.EntryStore.FindByEntryIdAsync("entry-north")).Suspension;
+
+        Assert.Equal("KeepSuspended", json.GetProperty("action").GetString());
+        Assert.Equal(1, json.GetProperty("changedCount").GetInt32());
+        Assert.Equal("Under investigation", suspension.HoldReason);
+        Assert.False(suspension.CanBeLiftedByAutomation);
+        Assert.Contains("Under investigation", described, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.AI.DataSources.Deployments;
 using CrestApps.OrchardCore.AI.DataSources.Recipes.Schemas;
 using CrestApps.OrchardCore.Recipes.Core;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,5 +15,6 @@ public sealed class RecipeSchemasStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IRecipeStep, AIDataSourceRecipeStep>();
+        services.AddRecordsDeploymentStepSchema(nameof(AIDataSourceDeploymentStep), "AI data sources", "Exports AI data sources.", nameof(AIDataSourceDeploymentStep.SourceIds));
     }
 }

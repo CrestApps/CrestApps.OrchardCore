@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.PhoneNumbers.Core.Models;
 
 namespace CrestApps.OrchardCore.PhoneNumbers.Verifications.Models;
@@ -31,6 +32,14 @@ public sealed class TwilioPhoneNumberVerificationSettings : IPhoneNumberVerifica
     public string ProtectedApiKeySecret { get; set; }
 
     /// <summary>
+    /// Gets or sets the name of the Orchard Core secret that holds the API key secret. It wins over the protected value.
+    /// </summary>
+    public string ApiKeySecretSecretName { get; set; }
+
+    internal StoredSecret StoredApiKeySecret
+        => new(ProtectedApiKeySecret, ApiKeySecretSecretName);
+
+    /// <summary>
     /// Gets or sets the Twilio Account SID used when <see cref="AuthenticationType"/> is
     /// <see cref="TwilioPhoneNumberVerificationAuthenticationType.AccountCredentials"/>.
     /// </summary>
@@ -41,6 +50,14 @@ public sealed class TwilioPhoneNumberVerificationSettings : IPhoneNumberVerifica
     /// <see cref="TwilioPhoneNumberVerificationAuthenticationType.AccountCredentials"/>.
     /// </summary>
     public string ProtectedAuthToken { get; set; }
+
+    /// <summary>
+    /// Gets or sets the name of the Orchard Core secret that holds the auth token. It wins over the protected value.
+    /// </summary>
+    public string AuthTokenSecretName { get; set; }
+
+    internal StoredSecret StoredAuthToken
+        => new(ProtectedAuthToken, AuthTokenSecretName);
 
     /// <summary>
     /// Gets or sets the optional ISO 3166-1 alpha-2 country code used when a phone number is submitted in national format.

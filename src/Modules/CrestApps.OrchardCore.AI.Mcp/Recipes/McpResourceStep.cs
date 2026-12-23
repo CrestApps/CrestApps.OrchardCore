@@ -10,8 +10,8 @@ using OrchardCore.Recipes.Models;
 namespace CrestApps.OrchardCore.AI.Mcp.Recipes;
 
 /// <summary>
-/// Imports MCP resources, matched by their item id. An update applies the display text and resource fields the recipe
-/// carries.
+/// Imports MCP resources, matched by their item id. An update applies the display text, resource fields and properties
+/// the recipe carries.
 /// </summary>
 internal sealed class McpResourceStep : CatalogRecipeStepBase<McpResource>
 {
@@ -44,7 +44,14 @@ internal sealed class McpResourceStep : CatalogRecipeStepBase<McpResource>
     {
         PopulateEntry(entry, token);
 
-        return _manager.UpdateAsync(entry);
+        // The handlers apply the properties, which protects the credentials. The resource fields are applied above, so
+        // they are not passed on.
+        var data = new JsonObject
+        {
+            [nameof(McpResource.Properties)] = token[nameof(McpResource.Properties)]?.DeepClone(),
+        };
+
+        return _manager.UpdateAsync(entry, data);
     }
 
     protected override async ValueTask<McpResource> NewAsync(JsonObject token, RecipeExecutionContext context)

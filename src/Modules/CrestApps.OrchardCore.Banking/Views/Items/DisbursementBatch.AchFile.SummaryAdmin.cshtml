@@ -1,0 +1,9 @@
+@using CrestApps.OrchardCore.Banking.AchOrigination
+@using Microsoft.AspNetCore.Authorization
+@inject IAuthorizationService AuthorizationService
+@model ShapeViewModel<DisbursementBatch>
+
+@if (await AuthorizationService.AuthorizeAsync(User, AchOriginationPermissions.ViewAchFiles))
+{
+    <a asp-area="CrestApps.OrchardCore.Banking" asp-controller="AchFiles" asp-action="Of" asp-route-ownerKind="@DisbursementsConstants.AchOwnerKind" asp-route-groupId="@Model.Value.ItemId" class="dropdown-item">@T["Show its ACH file"]</a>
+}

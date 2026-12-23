@@ -130,6 +130,48 @@ public sealed class CreditNoteCommandServiceTests
         Assert.False(again.Succeeded);
     }
 
+    [Fact]
+    public async Task ADraftOfAmounts_CreditsThoseLines_ButNeverMoreThanIsLeft()
+    {
+        // Arrange
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+        var invoice = await IssueAsync(harness, draft => draft.Lines.Add(new DocumentLine { Id = "line-2", Name = "Hosting", Quantity = 1m, UnitPrice = 30m }));
+
+        // Act
+        var drafted = await harness.InScopeAsync(services => services.GetRequiredService<ICreditNoteCommandService>().CreateDraftAsync(
+            invoice.ItemId,
+            new Dictionary<string, decimal> { ["line-1"] = 12.34m, ["line-2"] = 500m },
+            "Canceled early",
+            cancellationToken: TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.True(drafted.Succeeded, string.Join(" ", drafted.Errors));
+        Assert.Equal([("line-1", 12.34m), ("line-2", 30m)], drafted.CreditNote.Lines.Select(line => (line.CreditedLineId, line.Net)));
+        Assert.Equal((42.34m, "Canceled early"), (drafted.CreditNote.Totals.Total, drafted.CreditNote.Reason));
+    }
+
+    // What is left may be a charge of the whole invoice, such as shipping, which no line shows.
+    [Fact]
+    public async Task WithOnlyAChargeOfTheWholeInvoiceLeft_ADraftIsStillMade_ButNotOneOfAmounts()
+    {
+        // Arrange (a line of 100 and a charge of 15; the line is credited)
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+        var invoice = await IssueAsync(harness, draft => draft.Charges.Add(new DocumentCharge { Kind = DocumentChargeKind.Shipping, Name = "Shipping", Amount = 15m }));
+        var amounts = new Dictionary<string, decimal> { ["line-1"] = 100m };
+        var first = await harness.InScopeAsync(services => services.GetRequiredService<ICreditNoteCommandService>().CreateDraftAsync(invoice.ItemId, amounts, null, "note-1", TestContext.Current.CancellationToken));
+        await harness.InScopeAsync(services => services.GetRequiredService<ICreditNoteCommandService>().IssueAsync("note-1", TestContext.Current.CancellationToken));
+
+        // Act
+        var again = await harness.InScopeAsync(services => services.GetRequiredService<ICreditNoteCommandService>().CreateDraftAsync(invoice.ItemId, amounts, null, cancellationToken: TestContext.Current.CancellationToken));
+        var rest = await harness.InScopeAsync(services => services.GetRequiredService<ICreditNoteCommandService>().CreateDraftAsync(invoice.ItemId, TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.Equal("note-1", first.CreditNote.ItemId);
+        Assert.False(again.Succeeded);
+        Assert.True(rest.Succeeded, string.Join(" ", rest.Errors));
+        Assert.Empty(rest.CreditNote.Lines);
+    }
+
     private static async Task<Invoice> IssueAsync(InvoicingTestHarness harness, Action<Invoice> configure = null)
     {
         var draft = await harness.CreateDraftAsync(configure);

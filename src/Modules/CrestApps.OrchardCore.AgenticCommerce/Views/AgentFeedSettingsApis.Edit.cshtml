@@ -40,7 +40,7 @@
         <div class="ocat-wrapper" asp-validation-class-for="FeedApiTargets[i].BearerToken">
             <label asp-for="FeedApiTargets[i].BearerToken" class="ocat-label">@T["API key"]</label>
             <div class="ocat-end">
-                <input asp-for="FeedApiTargets[i].BearerToken" type="password" class="form-control" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-bwignore="true" placeholder="@(target.HasBearerToken ? T["A key is saved; enter a new one to replace it"] : T["The platform's key"])" />
+                <secret-input asp-for="FeedApiTargets[i].BearerToken" secret-name="AgentFeeds.ApiKey" />
                 <span asp-validation-for="FeedApiTargets[i].BearerToken" class="text-danger"></span>
             </div>
         </div>

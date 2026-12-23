@@ -1,0 +1,39 @@
+@using Microsoft.AspNetCore.Authorization
+@inject IAuthorizationService AuthorizationService
+@model ShapeViewModel<AchReturnItem>
+
+@{
+    var item = Model.Value;
+    var canManage = await AuthorizationService.AuthorizeAsync(User, AchOriginationPermissions.ManageAchReturns);
+    var canApply = canManage && item.Status == AchReturnItemStatus.Pending && await AuthorizationService.AuthorizeAsync(User, BankingPermissions.ManageBankAccounts);
+    var isNotice = item.Kind == AchReturnItemKind.NoticeOfChange;
+
+    // A return someone reviewed can still keep a payment from being recorded as paid, so it stays open to whoever may
+    // say what became of the payment.
+    var canReview = canManage && item.Status != AchReturnItemStatus.Applied && (item.Status != AchReturnItemStatus.Reviewed || (!isNotice && item.NotReturned.Count == 0));
+}
+
+@if (canApply)
+{
+    <a asp-action="Apply" asp-route-id="@item.ItemId" class="dropdown-item" data-title="@T["Apply the change"]" data-message="@T["Correct the bank account of {0} with what the bank sent? It may have to be checked again before money goes to it.", item.Name]" data-url-af="RemoveUrl UnsafeUrl">@T["Apply the change"]</a>
+}
+@if (canManage && item.Status != AchReturnItemStatus.Applied && !item.CanRetry && item.Kind == AchReturnItemKind.Return && !string.IsNullOrEmpty(item.OwnerId))
+{
+    <a asp-action="ApplyToPayment" asp-route-id="@item.ItemId" class="dropdown-item">@T["Apply to this payment"]</a>
+}
+@if (canReview && item.CanRetry)
+{
+    <a asp-action="Retry" asp-route-id="@item.ItemId" class="dropdown-item" data-title="@T["Try again"]" data-message="@T["Try the return or notice for {0} again? The feature of the payment must be on, and its bank file recorded as sent.", item.Name]" data-url-af="RemoveUrl UnsafeUrl">@T["Try again"]</a>
+}
+@if (!string.IsNullOrEmpty(item.FileId))
+{
+    <a asp-controller="AchFiles" asp-action="Details" asp-route-id="@item.FileId" class="dropdown-item">@T["Show the file"]</a>
+}
+@if (canReview)
+{
+    <a asp-action="Review" asp-route-id="@item.ItemId" class="dropdown-item">@(isNotice ? T["Record as reviewed"] : T["Settle the return"])</a>
+}
+@if (!canApply && !canReview && string.IsNullOrEmpty(item.FileId))
+{
+    <span class="dropdown-item-text text-secondary">@T["No action"]</span>
+}

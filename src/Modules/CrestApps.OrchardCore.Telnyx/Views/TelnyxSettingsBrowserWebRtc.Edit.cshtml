@@ -70,7 +70,15 @@
 <div class="ocat-wrapper" asp-validation-class-for="TurnCredential">
     <label asp-for="TurnCredential" class="ocat-label">@T["TURN credential"]</label>
     <div class="ocat-end">
-        <input type="password" class="form-control" asp-for="TurnCredential" autocomplete="new-password" placeholder="@(Model.HasTurnCredential ? T["A value is already stored. Enter a new value to replace it."].Value : string.Empty)" data-1p-ignore data-lpignore="true" data-bwignore="true" />
+        <secret-input asp-for="TurnCredential" secret-name="Telnyx.TurnCredential" />
+        <span asp-validation-for="TurnCredential" class="text-danger"></span>
+        @if (Model.HasTurnCredential)
+        {
+            <div class="form-check mt-1">
+                <input asp-for="RemoveTurnCredential" type="checkbox" class="form-check-input" />
+                <label asp-for="RemoveTurnCredential" class="form-check-label">@T["Remove the saved credential"]</label>
+            </div>
+        }
     </div>
 </div>
 

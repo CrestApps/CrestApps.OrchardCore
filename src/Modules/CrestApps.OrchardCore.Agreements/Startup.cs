@@ -1,5 +1,6 @@
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Accounts.Services;
 using CrestApps.OrchardCore.Agreements.Core.Indexes;
 using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Deployments;
@@ -12,6 +13,7 @@ using CrestApps.OrchardCore.Agreements.Reports;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.ContentTransfer;
 using CrestApps.OrchardCore.Rates;
+using CrestApps.OrchardCore.Rates.Services;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Reports;
@@ -48,9 +50,12 @@ public sealed class Startup : StartupBase
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<AgreementType>, AgreementTypeHandler>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<AgreementAmendment>, AgreementAmendmentHandler>());
 
-        // Lets the features that extend agreements, such as Agreements Billing, hear about a saved agreement.
+        // Lets the features that extend agreements, such as a billing feature, hear about a saved agreement.
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<Agreement>, AgreementObserversHandler>());
         services.AddPermissionProvider<AgreementsPermissionsProvider>();
+
+        // How much of their agreements accounts have used, and which end soon, as signals of the account's health.
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IAccountHealthSignalProvider, AgreementHealthSignalProvider>());
 
         // The accounts whose agreements a user may see: every account, or the ones they look after (plan 16.2).
         services.TryAddScoped<IAgreementAccessService, AgreementAccessService>();
@@ -62,7 +67,7 @@ public sealed class Startup : StartupBase
         services.AddIndexProvider<AgreementCoverageIndexProvider>();
         services.AddIndexProvider<AgreementAmendmentIndexProvider>();
         services.AddDisplayDriver<Agreement, AgreementLifecycleDisplayDriver>();
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<CrestApps.OrchardCore.Accounts.Services.IAccountHealthSignalProvider, AgreementHealthSignalProvider>());
+        services.AddDisplayDriver<Agreement, AgreementAmendmentDisplayDriver>();
         services.AddRecipeExecutionStep<AgreementAmendmentsRecipeStep>();
         services.AddScoped<IRecipeStep, AgreementAmendmentsRecipeStepSchema>();
         services.AddDeployment<AgreementAmendmentsDeploymentSource, AgreementAmendmentsDeploymentStep, AgreementAmendmentsDeploymentStepDisplayDriver>();
@@ -80,6 +85,7 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<Agreement, AgreementEntitlementsDisplayDriver>();
         services.AddNavigationProvider<AgreementsAdminMenu>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, AgreementsBackgroundTask>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, AgreementNoticesBackgroundTask>());
         services.AddScoped<IContentDisplayDriver, AccountAgreementsDisplayDriver>();
 
         services.AddRecipeExecutionStep<AgreementsRecipeStep>();
@@ -105,7 +111,6 @@ public sealed class AgreementNotificationsStartup : StartupBase
     {
         services.AddScoped<IAgreementObserver, AgreementAccountManagerNotifier>();
         services.AddScoped<IAgreementShapeReportObserver, AgreementShapeReportNotifier>();
-        services.AddScoped<IAgreementObserver, AgreementTopUpFailureRecorder>();
         services.AddNotificationType(
             AgreementsConstants.NotificationTypes.Hours,
             LocalizationSource.Create<AgreementNotificationsStartup>("Agreement hours"),
@@ -167,13 +172,13 @@ internal sealed class AgreementsPermissionsProvider : IPermissionProvider
 }
 
 /// <summary>
-/// Keeps agreements current: expires the ones past their end, and tells observers when one is about to end or passes
-/// 80% and 100% of its hours.
+/// Keeps agreements current: renews or expires the ones past their end, closes their periods that ended, and tells when
+/// one is about to end or passes 80% and 100% of its hours.
 /// </summary>
 [BackgroundTask(
     Title = "Agreements",
     Schedule = "10 * * * *",
-    Description = "Expires agreements past their end, and tells when one is about to end or passes 80% and 100% of its hours.",
+    Description = "Renews or expires agreements past their end, closes their periods that ended, and tells when one is about to end or passes 80% and 100% of its hours.",
     LockTimeout = 1_000,
     LockExpiration = 900_000)]
 public sealed class AgreementsBackgroundTask : IBackgroundTask
@@ -184,16 +189,32 @@ public sealed class AgreementsBackgroundTask : IBackgroundTask
 }
 
 /// <summary>
+/// Every two minutes: tells the features that listen to agreements what they couldn't be told at the time.
+/// </summary>
+[BackgroundTask(
+    Title = "Agreement notices",
+    Schedule = "*/2 * * * *",
+    Description = "Tells the features that follow agreements about changes they couldn't be told of at the time.",
+    LockTimeout = 3_000,
+    LockExpiration = 600_000)]
+internal sealed class AgreementNoticesBackgroundTask : IBackgroundTask
+{
+    /// <inheritdoc/>
+    public Task DoWorkAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken)
+        => serviceProvider.GetRequiredService<CrestApps.OrchardCore.Agreements.Core.Services.AgreementNotices>().TellDueAsync(cancellationToken);
+}
+
+/// <summary>
 /// Registers agreements as a rate card scope, and keeps the work roles and rate cards coverage rules name from being
 /// deleted.
 /// </summary>
-[RequireFeatures(CrestApps.OrchardCore.Rates.RatesConstants.Features.Rates)]
+[RequireFeatures(RatesConstants.Features.Rates)]
 public sealed class RatesStartup : StartupBase
 {
     /// <inheritdoc />
     public override void ConfigureServices(IServiceCollection services)
     {
-        services.AddRateScope<AgreementRateScopeProvider>(CrestApps.OrchardCore.Rates.RatesConstants.ScopeKinds.Agreement, LocalizationSource.Create<RatesStartup>("Agreement"), CrestApps.OrchardCore.Rates.Services.RateScopeOrders.Agreement);
+        services.AddRateScope<AgreementRateScopeProvider>(RatesConstants.ScopeKinds.Agreement, LocalizationSource.Create<RatesStartup>("Agreement"), RateScopeOrders.Agreement);
         services.AddRateUsage<AgreementCoverageRateUsage>();
     }
 }
@@ -207,17 +228,6 @@ public sealed class BusinessHoursStartup : StartupBase
     /// <inheritdoc />
     public override void ConfigureServices(IServiceCollection services)
         => services.AddScoped<IAgreementTimeWindow, BusinessHoursTimeWindow>();
-}
-
-/// <summary>
-/// Gives the accounting sync the prepaid revenue of block-hours and retainer agreements (PSA lane wp14).
-/// </summary>
-[RequireFeatures(AgreementsConstants.Features.Billing, CrestApps.OrchardCore.AccountingSync.AccountingSyncConstants.Features.AccountingSync)]
-public sealed class AccountingSyncStartup : StartupBase
-{
-    /// <inheritdoc />
-    public override void ConfigureServices(IServiceCollection services)
-        => services.AddPrepaidRevenueSource<CrestApps.OrchardCore.Agreements.Billing.AgreementPrepaidRevenueSource>();
 }
 
 /// <summary>

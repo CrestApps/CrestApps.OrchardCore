@@ -73,6 +73,10 @@ public sealed class TransactionDetailDisplayDriver : DisplayDriver<Transaction>
             ? await credit.GetBalanceAsync(payer, transaction.Currency)
             : 0m;
 
+        var scheduledChargePaymentMethod = transaction.AutoCharge is null
+            ? null
+            : await ScheduledChargePaymentMethod.DescribeAsync(_serviceProvider, transaction);
+
         void Fill(TransactionDetailViewModel model)
         {
             model.Transaction = transaction;
@@ -84,6 +88,7 @@ public sealed class TransactionDetailDisplayDriver : DisplayDriver<Transaction>
             model.ShowReceipts = showReceipts;
             model.CanHoldCredit = canHoldCredit;
             model.CreditBalance = creditBalance;
+            model.ScheduledChargePaymentMethod = scheduledChargePaymentMethod;
         }
 
         return Combine(

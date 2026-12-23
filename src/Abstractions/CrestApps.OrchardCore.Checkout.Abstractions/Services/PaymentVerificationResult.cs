@@ -63,4 +63,23 @@ public sealed class PaymentVerificationResult
     /// Gets or sets the gateway's fraud score of the payment, from 0 (safe) to 99, when it gives one.
     /// </summary>
     public int? RiskScore { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the provider couldn't be asked, or can't know yet, so that
+    /// <see cref="PaymentStatus.Unknown"/> doesn't mean it has no payment. A caller that would charge the same debt again
+    /// waits.
+    /// </summary>
+    public bool CouldNotCheck { get; set; }
+
+    /// <summary>
+    /// Gets or sets why the payment failed, in the provider's words, when <see cref="Status"/> is
+    /// <see cref="PaymentStatus.Failed"/>.
+    /// </summary>
+    public string FailureReason { get; set; }
+
+    /// <summary>
+    /// Gets or sets what can be done about the failure, one of <see cref="PaymentFailureKinds"/> or the provider's own
+    /// kind. <see langword="null"/> is handled like <see cref="PaymentFailureKinds.Retryable"/>.
+    /// </summary>
+    public string FailureKind { get; set; }
 }

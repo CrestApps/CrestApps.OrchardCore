@@ -1,7 +1,7 @@
 ---
 sidebar_label: Approvals
 title: Approvals
-description: "Decide what others ask you to approve, such as a pay run or a ticket, from Waiting for me or straight from the e-mail; set up who approves each type of request, in what stages and for which amounts; hand your approvals to someone while you are away; try a policy before you use it; and remind approvers while a request waits."
+description: "Approve pay runs, tickets and other requests, by e-mail too, set who approves each type and when, delegate while away and test policies."
 technical_manual:
   - modules/approvals
 ---

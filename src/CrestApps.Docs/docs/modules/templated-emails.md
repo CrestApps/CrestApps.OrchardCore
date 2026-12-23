@@ -1,7 +1,7 @@
 ---
 sidebar_label: Templated e-mails
 title: Templated e-mails
-description: "The shared templated e-mail sender in CrestApps.OrchardCore.Core: kinds of e-mail a site can write its own Liquid template of, grouped by the module that sends them, sources that keep those templates, the built e-mail as {{ Content }}, a layout per group, and sending in the recipient's culture."
+description: "Send templated e-mail from code: kinds a site can rewrite in Liquid, template sources, layouts and the recipient's culture."
 ---
 
 A module that sends people e-mails of a kind (an inspection's *booked*, an order's confirmation) builds the e-mail in code and lets the site write over it in Liquid. `CrestApps.OrchardCore.Core` holds the shared pieces; Commerce renders its templates through them.

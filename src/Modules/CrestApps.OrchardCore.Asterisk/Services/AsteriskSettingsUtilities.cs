@@ -132,7 +132,8 @@ internal static class AsteriskSettingsUtilities
             settings.PjsipCredentialLifetimeMinutes > 0 &&
             settings.PjsipContactExpirationSeconds > 0 &&
             !string.IsNullOrWhiteSpace(settings.PjsipRealtimeProviderInvariantName) &&
-            !string.IsNullOrWhiteSpace(settings.PjsipRealtimeConnectionString);
+            (settings is AsteriskSettings { StoredPjsipRealtimeConnectionString.IsSet: true } ||
+                !string.IsNullOrWhiteSpace(settings.PjsipRealtimeConnectionString));
 
     public static bool HasRequiredWebRtcConfiguration(AsteriskResolvedSettings settings)
         => settings is not null &&

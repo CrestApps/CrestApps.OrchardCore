@@ -9,7 +9,10 @@ namespace CrestApps.OrchardCore.Agreements.Services;
 public interface IAgreementLifecycleService
 {
     /// <summary>
-    /// Moves an agreement to a state.
+    /// Moves an agreement to a state. Canceling one also cancels its renewal when that hasn't started yet, and each is told
+    /// to the observers; a renewal that already started stays. Canceling a renewal that hasn't started turns off the
+    /// automatic renewal of the agreement it renews, as an amendment of it, so it isn't made again
+    /// (<see cref="AgreementCommandResult.NoLongerRenews"/>).
     /// </summary>
     /// <param name="agreementId">The agreement.</param>
     /// <param name="action">What to do.</param>
@@ -58,6 +61,12 @@ public sealed class AgreementCommandResult
     public Agreement Created { get; set; }
 
     /// <summary>
+    /// Gets or sets the agreement that no longer renews on its own because the command canceled its renewal before that
+    /// started; <see langword="null"/> when the command turned off no automatic renewal.
+    /// </summary>
+    public Agreement NoLongerRenews { get; set; }
+
+    /// <summary>
     /// Gets the errors.
     /// </summary>
     public List<string> Errors { get; } = [];
@@ -67,6 +76,12 @@ public sealed class AgreementCommandResult
     /// </summary>
     public bool Succeeded
         => Errors.Count == 0;
+
+    /// <summary>
+    /// Gets or sets whether the command failed only for now, as when someone else changed the agreement at the same time:
+    /// the same command can succeed when it is tried again.
+    /// </summary>
+    public bool CanRetry { get; set; }
 
     /// <summary>
     /// Fails the result.
@@ -99,6 +114,27 @@ public interface IAgreementRenewalService
     Task<AgreementCommandResult> RenewAsync(string agreementId, decimal? upliftPercent = null, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Works out the renewal of an agreement as <see cref="RenewAsync"/> would make it, without saving anything: the terms
+    /// a renewal proposal starts from.
+    /// </summary>
+    /// <param name="agreementId">The agreement.</param>
+    /// <param name="upliftPercent">The uplift, in percent; <see langword="null"/> uses the agreement's renewal policy.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The result, with the renewal, which isn't saved, in <see cref="AgreementCommandResult.Created"/>.</returns>
+    Task<AgreementCommandResult> PrepareRenewalAsync(string agreementId, decimal? upliftPercent = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Renews an agreement with terms that were agreed already, such as those of a signed proposal: the renewal is saved as
+    /// it is given, as the agreement's next version and in force from its own first day. Asking again with the same renewal
+    /// changes nothing, also when it was canceled or suspended meanwhile: it is returned as it is.
+    /// </summary>
+    /// <param name="agreementId">The agreement.</param>
+    /// <param name="renewal">The renewal, with its id, starting after the agreement ends.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The result, with the new version in <see cref="AgreementCommandResult.Created"/>.</returns>
+    Task<AgreementCommandResult> RenewWithAsync(string agreementId, Agreement renewal, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Renews every agreement that renews on its own and has ended.
     /// </summary>
     /// <param name="cancellationToken">A token to cancel the work.</param>
@@ -118,7 +154,7 @@ public interface IAgreementAmendmentService
     /// <param name="agreementId">The agreement.</param>
     /// <param name="change">The change.</param>
     /// <param name="reason">Why.</param>
-    /// <param name="effectiveDate">The day it takes effect; <see langword="null"/> for today.</param>
+    /// <param name="effectiveDate">The day it takes effect, today or earlier; <see langword="null"/> for today.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The result.</returns>
     Task<AgreementCommandResult> AmendAsync(string agreementId, Action<Agreement> change, string reason, DateOnly? effectiveDate = null, CancellationToken cancellationToken = default);
@@ -130,24 +166,37 @@ public interface IAgreementAmendmentService
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The amendments.</returns>
     Task<IReadOnlyList<AgreementAmendment>> ListAsync(string agreementId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Says in words what an amendment changed. Every page, report or message that shows an amendment uses this text.
+    /// </summary>
+    /// <param name="amendment">The amendment.</param>
+    /// <param name="includeMoney">Whether the reader may see prices and costs
+    /// (<see cref="AgreementsPermissions.ViewAgreementFinancials"/>); without them the recurring lines are left out too.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The changes.</returns>
+    Task<IReadOnlyList<string>> DescribeAsync(AgreementAmendment amendment, bool includeMoney, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
 /// Tops up agreements' entitlements (plan M09 C): a purchase valid for some months, bought by hand or automatically once
-/// per threshold and period, and billed when a billing bridge is on.
+/// per threshold and period. One with a price is charged by the billing feature (<see cref="IAgreementTopUpCharger"/>);
+/// without one it fails, so priced hours are never given for free.
 /// </summary>
 public interface IAgreementTopUpService
 {
     /// <summary>
-    /// Buys a top-up.
+    /// Buys a top-up, once for a request: the same request made again grants and charges nothing more.
     /// </summary>
     /// <param name="agreementId">The agreement.</param>
     /// <param name="entitlementId">The entitlement.</param>
+    /// <param name="requestId">The id of the request, the same each time it is tried, such as one a form posts. It becomes
+    /// the purchase's id.</param>
     /// <param name="amount">The amount, in the entitlement's unit; <see langword="null"/> uses its automatic top-up.</param>
     /// <param name="validMonths">How many months it is valid; <see langword="null"/> uses its automatic top-up.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The result.</returns>
-    Task<AgreementCommandResult> TopUpAsync(string agreementId, string entitlementId, decimal? amount = null, int? validMonths = null, CancellationToken cancellationToken = default);
+    Task<AgreementCommandResult> TopUpAsync(string agreementId, string entitlementId, string requestId, decimal? amount = null, int? validMonths = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Buys the automatic top-ups an agreement's entitlements are due for: one per entitlement whose period's use passed
@@ -160,8 +209,8 @@ public interface IAgreementTopUpService
 }
 
 /// <summary>
-/// Charges a top-up when it is bought, such as the Agreements Billing bridge making a billable item. When it fails, the
-/// failure is recorded as a payment issue when Checkout is on, otherwise the account manager is told.
+/// Charges a top-up when it is bought, such as a billing feature for agreements making a billable item. When it fails,
+/// the account manager is told.
 /// </summary>
 public interface IAgreementTopUpCharger
 {

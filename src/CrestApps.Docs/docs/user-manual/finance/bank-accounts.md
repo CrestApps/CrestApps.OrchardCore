@@ -1,7 +1,7 @@
 ---
 sidebar_label: Bank accounts
 title: Bank accounts
-description: "Keep the business's bank accounts and the accounts of the people it pays in one place, with account numbers hidden, checked before payments go to them, and shown in full only to people allowed to see them."
+description: "Keep business and payee bank accounts in one place, with numbers hidden, checked before payments and shown only to permitted people."
 technical_manual:
   - modules/banking
   - modules/plaid
@@ -58,12 +58,32 @@ Open the account and set **Status** under **Verification**:
 | **Unverified** | Entered, or its number changed, and not checked yet. |
 | **Verification sent** | A check was started and no answer has come back yet. |
 | **Verified** | Checked: payments can go to it. |
-| **Failed** | The check failed, or the bank sent a payment back. |
+| **Failed** | The check failed, the bank sent a payment back, or the number no longer works. |
 | **Closed** | No longer used. A closed account never opens again; add a new one instead. |
 
 Write in **Reason** how you checked it, such as "Called the bank". When a feature that checks accounts for you is on, the page offers a **Check With** button for it.
 
-Changing the routing number or the account number always takes the account back to **Unverified**.
+Changing the routing number or the account number always takes the account back to **Unverified**. Save the new number first, then check the account and set it to **Verified**.
+
+If the status changed while you had the account open, for example because a payment came back, saving the page leaves the new status alone. If you chose a status yourself, the page tells you what the status is now and saves nothing. Check whether your choice is still right, and save again.
+
+The same happens when the numbers changed meanwhile, for example because the bank corrected them, and you chose **Verified**: check the account with the numbers it has now, then choose **Verified** again. A new account number you typed is not shown again after such a message, so type it again.
+
+When you typed only one of the two numbers and they changed meanwhile, nothing is saved either: check that the other number on the page belongs to yours, and enter the account number again.
+
+### Check a corrected account
+
+A **Verified** account can also show **Check before paying**. Its number was corrected by a bank file that someone imported by hand. Debits go on, but no refund or deposit goes to the account.
+
+1. Ask the account holder for the new number, by a phone number you already have, and compare the last digits.
+2. Open the account, set it to **Unverified** and save.
+3. [Verify it](#check-an-account) again.
+
+### Check an account again
+
+You can check any account again: set it to **Unverified**, save, and [verify it](#check-an-account). As long as the numbers stay the same, a customer who pays from the account doesn't have to allow the payments again. Until it is verified, nothing new is taken from it: debits that were asked for wait, and so do invoices that are charged to it automatically. What was already sent to your bank goes on.
+
+If you enter another number, the customer has to allow the payments again.
 
 ## Link the bank instead
 
@@ -75,7 +95,7 @@ When **Plaid Bank Account Linking** is set up, the account holder can link their
 - To replace the numbers of an account you already have, open it and choose **Link your Bank instead**.
 - An administrator can open any account and choose **Link with Plaid** from the action bar's menu, for example while sitting with the account holder, who signs in to their own bank.
 
-If the bank can't give the numbers at once, nothing is saved and you can enter the numbers yourself. Some banks (such as Chase, PNC and US Bank) give an account number made for Plaid: if the account holder later removes Plaid's access at their bank, that number stops working, so the account goes back to **Unverified** with the reason, and no payment goes to it until it is linked again or the numbers are entered.
+If the bank can't give the numbers at once, nothing is saved and you can enter the numbers yourself. Some banks (such as Chase, PNC and US Bank) give an account number made for Plaid: if the account holder later removes Plaid's access at their bank, that number stops working, so the account becomes **Failed** with the reason. No payment goes to it, and payments from it end, until it is linked again or other numbers are entered and checked.
 
 ### Set up Plaid
 

@@ -1,7 +1,7 @@
 ---
 sidebar_label: Overview
 title: Knowledge Base
-description: "Your help center at /help: help articles in categories, who can read each one, a search box, related articles, and what readers said about each article. It works on its own or beside the Service Desk."
+description: "Your help center at /help: articles in categories, who can read them, search, related articles and reader feedback."
 technical_manual:
   - modules/knowledge-base
 ---

@@ -17,7 +17,7 @@ using YesSql.Services;
 namespace CrestApps.OrchardCore.Invoicing.Core.Services;
 
 /// <summary>
-/// The default <see cref="IBillingReviewService"/> (plan M17, R11): every change runs under the billing review lock and
+/// The default <see cref="IBillingReviewService"/>: every change runs under the billing review lock and
 /// re-reads the items inside it; posting puts each approved item on one draft invoice through the billing service,
 /// which marks it billed by that invoice, so an item posted once is never posted again; everything is saved before the
 /// lock is released and observers hear after.
@@ -224,16 +224,10 @@ public sealed class DefaultBillingReviewService : IBillingReviewService
             return result;
         }
 
-        List<BillableItem> superseded;
-
         await using (locker)
         {
             // Read inside the lock: a posting that ran before this one finished posting its items, and they are billed.
             var candidates = await ApprovedAsync(request, cancellationToken);
-
-            superseded = await SupersedeAsync(candidates, cancellationToken);
-            result.SupersededItemIds.AddRange(superseded.Select(item => item.ItemId));
-            candidates.RemoveAll(item => superseded.Contains(item));
 
             if (candidates.Count > 0)
             {
@@ -241,11 +235,6 @@ public sealed class DefaultBillingReviewService : IBillingReviewService
             }
 
             await _session.SaveChangesAsync(cancellationToken);
-        }
-
-        if (superseded.Count > 0)
-        {
-            await NotifyAsync(observer => observer.OnReviewedAsync(BillableReviewActions.NonBillable, superseded, cancellationToken));
         }
 
         if (result.PostedItemIds.Count > 0)
@@ -546,64 +535,6 @@ public sealed class DefaultBillingReviewService : IBillingReviewService
             .Where(item => item.ReviewState == BillableReviewState.Approved && !item.IsBilled && !item.Party.IsEmpty)];
     }
 
-    // One hour is billed once (plan M17): an agreement's total for a period (its overage) and the entries time posting
-    // billed one by one for the same agreement and period bill the same time. Billing review decides here, the only place
-    // items are posted: the entries win while neither is on an invoice; once one side is on an invoice, the other is
-    // taken off the bill.
-    private async Task<List<BillableItem>> SupersedeAsync(List<BillableItem> candidates, CancellationToken cancellationToken)
-    {
-        var superseded = new List<BillableItem>();
-        var time = nameof(DocumentLineKind.Time);
-        var nonBillable = nameof(BillableReviewState.NonBillable);
-
-        foreach (var agreementId in candidates.Where(item => item.Kind == DocumentLineKind.Time && !string.IsNullOrEmpty(item.AgreementId)).Select(item => item.AgreementId).Distinct(StringComparer.Ordinal))
-        {
-            var id = agreementId;
-            var all = (await _session.Query<BillableItem, BillableItemReviewIndex>(index => index.AgreementId == id && index.Kind == time && index.ReviewState != nonBillable, collection: InvoicingConstants.CollectionName)
-                .ListAsync(cancellationToken)).ToList();
-            var totals = all.Where(item => item.PeriodStart is not null && item.PeriodEnd is not null).ToList();
-
-            foreach (var total in totals)
-            {
-                var entries = all.Where(item => item.PeriodStart is null && item.Date >= total.PeriodStart && item.Date <= total.PeriodEnd).ToList();
-
-                if (entries.Count == 0)
-                {
-                    continue;
-                }
-
-                if (total.IsBilled)
-                {
-                    foreach (var entry in entries.Where(entry => !entry.IsBilled))
-                    {
-                        await SupersedeAsync(entry, S["The agreement's overage for {0:d} to {1:d} bills this time.", total.PeriodStart, total.PeriodEnd], superseded, cancellationToken);
-                    }
-                }
-                else
-                {
-                    await SupersedeAsync(total, S["The time of the period is billed by its entries."], superseded, cancellationToken);
-                }
-            }
-        }
-
-        return superseded;
-    }
-
-    private async Task SupersedeAsync(BillableItem item, string reason, List<BillableItem> superseded, CancellationToken cancellationToken)
-    {
-        if (superseded.Contains(item))
-        {
-            return;
-        }
-
-        var before = BillableItemValues.Of(item);
-
-        item.ReviewState = BillableReviewState.NonBillable;
-        Record(item, BillableReviewActions.NonBillable, reason, null, before);
-        await _items.UpdateAsync(item, null, cancellationToken);
-        superseded.Add(item);
-    }
-
     private async Task PostGroupsAsync(List<BillableItem> candidates, BillingReviewer reviewer, BillingPostResult result, CancellationToken cancellationToken)
     {
         var settings = await _siteService.GetSettingsAsync<InvoicingSettings>();
@@ -690,14 +621,14 @@ public sealed class DefaultBillingReviewService : IBillingReviewService
                 continue;
             }
 
-            if (invoice.ServiceStart is null || ordered.Min(item => item.PeriodStart ?? item.Date) < invoice.ServiceStart)
+            if (invoice.ServiceStart is null || ordered.Min(item => item.Date) < invoice.ServiceStart)
             {
-                invoice.ServiceStart = ordered.Min(item => item.PeriodStart ?? item.Date);
+                invoice.ServiceStart = ordered.Min(item => item.Date);
             }
 
-            if (invoice.ServiceEnd is null || ordered.Max(item => item.PeriodEnd ?? item.Date) > invoice.ServiceEnd)
+            if (invoice.ServiceEnd is null || ordered.Max(item => item.Date) > invoice.ServiceEnd)
             {
-                invoice.ServiceEnd = ordered.Max(item => item.PeriodEnd ?? item.Date);
+                invoice.ServiceEnd = ordered.Max(item => item.Date);
             }
 
             await InvoiceCalculation.ApplyAsync(_calculator, invoice, settings, issueDate: null, cancellationToken);

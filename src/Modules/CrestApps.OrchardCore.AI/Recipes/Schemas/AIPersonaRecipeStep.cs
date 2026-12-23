@@ -47,7 +47,7 @@ public sealed class AIPersonaRecipeStep : IRecipeStep
 
         return RecipeStepSchemaBuilders.BuildNamedStep(
             "AIPersonas",
-            [("personas", RecipeStepSchemaBuilders.Array(personaSchema, 1).Description("The AI personas to create or update."))],
+            [("personas", RecipeStepSchemaBuilders.Array(personaSchema).Description("The AI personas to create or update."))],
             ["personas"]);
     }
 }

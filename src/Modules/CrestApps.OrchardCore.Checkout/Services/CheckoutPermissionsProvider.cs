@@ -14,6 +14,7 @@ internal sealed class CheckoutPermissionsProvider : IPermissionProvider
     [
         CheckoutPermissions.ManageCoupons,
         CheckoutPermissions.ManageCheckoutSettings,
+        CheckoutPermissions.ManageOwnPaymentMethods,
     ];
 
     /// <inheritdoc/>
@@ -39,6 +40,11 @@ internal sealed class CheckoutPermissionsProvider : IPermissionProvider
             {
                 Name = CommerceConstants.StaffRoles.Marketing,
                 Permissions = [CheckoutPermissions.ManageCoupons],
+            },
+            new PermissionStereotype
+            {
+                Name = OrchardCoreConstants.Roles.Authenticated,
+                Permissions = [CheckoutPermissions.ManageOwnPaymentMethods],
             },
         ];
     }

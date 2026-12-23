@@ -1,5 +1,7 @@
 using CrestApps.Core;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Banking.AchOrigination.Models;
+using CrestApps.OrchardCore.Banking.AchOrigination.Services;
 using CrestApps.OrchardCore.Banking.Models;
 using CrestApps.OrchardCore.Banking.Services;
 using CrestApps.OrchardCore.Banking.Disbursements.Core.Handlers;
@@ -8,9 +10,12 @@ using CrestApps.OrchardCore.Banking.Disbursements.Core.Services;
 using CrestApps.OrchardCore.Banking.Disbursements.Models;
 using CrestApps.OrchardCore.Banking.Disbursements.Services;
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.SourceAccess;
+using CrestApps.OrchardCore.Tests.AchOrigination;
 using CrestApps.OrchardCore.Tests.Banking;
 using CrestApps.OrchardCore.Tests.Checks;
 using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -42,19 +47,26 @@ internal sealed class DisbursementsTestContext
         Manager = new DisbursementManager(Store, [new DisbursementHandler(clock.Object)], NullLogger<CatalogManager<Disbursement>>.Instance);
         Batches = new DisbursementBatchManager(BatchStore, [new DisbursementBatchHandler(clock.Object)], NullLogger<CatalogManager<DisbursementBatch>>.Instance);
 
+        Ach = new AchOriginationTestContext(Checks, Numbers, Locks);
+
         var services = new ServiceCollection();
 
         services.AddSingleton<IBankAccountManager>(Banking.Manager);
         services.AddSingleton<IBankAccountService>(Banking.Service);
         services.AddSingleton<IDisbursementManager>(Manager);
         services.AddSingleton<IDisbursementService>(provider => Service);
+        services.AddSingleton<IDisbursementBatchManager>(Batches);
+        services.AddSingleton<IDisbursementBatchObserver>(BatchObserver);
+        services.AddSingleton<IAchOriginatorProfileService>(Ach.ProfileService);
         services.AddSingleton<global::OrchardCore.Locking.Distributed.IDistributedLock>(Locks);
         Services = services.BuildServiceProvider();
+        Ach.Handlers.Add(new DisbursementAchEntryHandler(Services, RecipeRoundTrip.Localizer<DisbursementAchEntryHandler>()));
+        Ach.Observers.Add(new DisbursementAchFileObserver(Batches));
 
         Providers = new List<IDisbursementProvider>
         {
             new ManualDisbursementProvider(RecipeRoundTrip.Localizer<ManualDisbursementProvider>()),
-            new NachaDisbursementProvider(Banking.Manager, Banking.Service, Batches, new InMemoryNumberSequence(), Checks.LocalClock, clock.Object, RecipeRoundTrip.Localizer<NachaDisbursementProvider>()),
+            new NachaDisbursementProvider(Banking.Manager, Batches, Ach.ProfileService, Ach.FileService, Ach.Items, Checks.LocalClock, clock.Object, RecipeRoundTrip.Localizer<NachaDisbursementProvider>()),
             new CheckDisbursementProvider(Checks.Service, RecipeRoundTrip.Localizer<CheckDisbursementProvider>()),
         };
         Providers.AddRange(extraProviders);
@@ -65,7 +77,6 @@ internal sealed class DisbursementsTestContext
             BatchStore,
             Files,
             Banking.Manager,
-            Banking.Service,
             Providers,
             [Observer, new NachaPrenoteObserver(Banking.Manager, Banking.Service)],
             Banking.HttpContextAccessor,
@@ -73,14 +84,22 @@ internal sealed class DisbursementsTestContext
             new NoopDisbursementCommitter(),
             Checks.LocalClock,
             clock.Object,
+            Logger,
             RecipeRoundTrip.Localizer<DisbursementService>(),
             [BatchObserver]);
+
+        Registrar = new DisbursementBatchFileRegistrar(Ach.FileService, Ach.ProfileService, Manager, Files, Banking.Manager);
 
         Banking.Usages.Add(new DisbursementBankAccountUsage(Store, RecipeRoundTrip.Localizer<DisbursementBankAccountUsage>()));
         Checks.Observers.Add(new CheckDisbursementObserver(Services));
     }
 
     public ChecksTestContext Checks { get; }
+
+    /// <summary>
+    /// Gets the number sequences the bank file provider takes its trace numbers from.
+    /// </summary>
+    public InMemoryNumberSequence Numbers { get; } = new();
 
     /// <summary>
     /// Gets the locks of keys and batches, held in memory.
@@ -91,6 +110,11 @@ internal sealed class DisbursementsTestContext
     /// Gets the providers the service sends batches through: the built-in ones and those the test gave.
     /// </summary>
     public List<IDisbursementProvider> Providers { get; }
+
+    /// <summary>
+    /// Gets ACH Origination, whose files and returns the bank file provider goes through.
+    /// </summary>
+    public AchOriginationTestContext Ach { get; }
 
     public BankingTestContext Banking => Checks.Banking;
 
@@ -110,10 +134,38 @@ internal sealed class DisbursementsTestContext
 
     public DisbursementService Service { get; }
 
+    public RecordingLogger<DisbursementService> Logger { get; } = new();
+
+    /// <summary>
+    /// Gets what records the file of a batch released before files were recorded.
+    /// </summary>
+    public DisbursementBatchFileRegistrar Registrar { get; }
+
     public IServiceProvider Services { get; }
 
     public NachaPrenoteVerifier PrenoteVerifier()
         => new(Services, RecipeRoundTrip.Localizer<NachaPrenoteVerifier>());
+
+    /// <summary>
+    /// Forgets the recorded files, as if every batch was released before files were recorded.
+    /// </summary>
+    public void ForgetFiles()
+    {
+        Ach.Files.Entries.Clear();
+        Ach.Entries.Entries.Clear();
+        Ach.Contents.Contents.Clear();
+    }
+
+    /// <summary>
+    /// Records that a person uploaded the bank file of a released batch.
+    /// </summary>
+    public async Task SendFileAsync(DisbursementBatch batch)
+    {
+        var file = Ach.Files.Entries.Single(entry => entry.GroupId == batch.ItemId && entry.Status == AchFileStatus.Created);
+        var result = await Ach.FileService.MarkTransmittedAsync(file.ItemId, "pat");
+
+        Assert.True(result.Succeeded, result.Message);
+    }
 
     /// <summary>
     /// Adds one of the business's accounts, set up for bank files.
@@ -122,19 +174,7 @@ internal sealed class DisbursementsTestContext
     {
         var account = await Banking.CreateAsync("900000001", name: "Payroll funding");
 
-        account.Put(new NachaOriginSettings
-        {
-            Enabled = true,
-            ImmediateDestinationName = "FIRST BANK",
-            ImmediateOrigin = "1123456789",
-            ImmediateOriginName = "CONTOSO LTD",
-            CompanyName = "CONTOSO LTD",
-            CompanyIdentification = "1123456789",
-            CompanyEntryDescription = "PAYROLL",
-            IncludeOffset = offset,
-        });
-
-        await Banking.Manager.UpdateAsync(account);
+        await Ach.OriginatorAsync(account, offset);
 
         return account;
     }
@@ -152,6 +192,26 @@ internal sealed class DisbursementsTestContext
         }
 
         return account;
+    }
+
+    /// <summary>
+    /// Imports a bank's file that returns the payment with a trace number, and a notice of change when the test gives
+    /// the corrected data. The payment's file is recorded as sent first, as a bank answers only what it got.
+    /// </summary>
+    public async Task<AchReturnImportResult> ReturnAsync(Disbursement disbursement, string code, string correctedData = null, SourceAccessFilter access = null, bool applyNotices = true, bool markSent = true)
+    {
+        foreach (var file in Ach.Files.Entries.Where(entry => markSent && entry.GroupId == disbursement.BatchId && entry.Status == AchFileStatus.Created).ToList())
+        {
+            await Ach.FileService.MarkTransmittedAsync(file.ItemId, "pat");
+        }
+
+        return await Ach.ReturnService.ImportAsync(new AchReturnImportRequest
+        {
+            Content = AchReturnFiles.Build(new AchReturnFiles.Line(disbursement.TraceNumber, code, (long)(disbursement.Amount * 100), CorrectedData: correctedData)),
+            FileName = "returns.txt",
+            ApplyNotices = applyNotices,
+            Access = access,
+        }, TestContext.Current.CancellationToken);
     }
 
     public async Task<Disbursement> AchAsync(BankAccount origin, BankAccount payee, decimal amount = 1250.50m, string sourceId = "statement-1", string scope = null)
@@ -229,6 +289,9 @@ internal sealed class InMemoryDisbursementStore : InMemoryCatalog<Disbursement>,
 /// </summary>
 internal sealed class InMemoryDisbursementBatchStore : InMemoryCatalog<DisbursementBatch>, IDisbursementBatchStore
 {
+    public Task<DisbursementBatch> ReloadAsync(string id, CancellationToken cancellationToken = default)
+        => Task.FromResult(Entries.FirstOrDefault(batch => batch.ItemId == id));
+
     public Task<IReadOnlyList<DisbursementBatch>> ListReleasedAsync(string provider, DateTime releasedAfterUtc, CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<DisbursementBatch>>(Entries.Where(entry => entry.Provider == provider && entry.ReleasedUtc > releasedAfterUtc).OrderBy(entry => entry.ReleasedUtc).ToList());
 

@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Services;
+using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Moq;
 using OrchardCore.Modules;
@@ -91,7 +92,7 @@ public sealed class CallRecordingPrivacyTests
         var (token, expires) = links.Create("r-1", TimeSpan.FromHours(1));
         var (_, capped) = links.Create("r-1", TimeSpan.FromDays(30));
         var valid = links.Read(token);
-        var forged = links.Read(token[..^2] + (token[^1] == 'A' ? "BB" : "AA"));
+        var forged = links.Read(AlteredToken.Of(token));
         now = now.AddHours(2);
         var expired = links.Read(token);
 

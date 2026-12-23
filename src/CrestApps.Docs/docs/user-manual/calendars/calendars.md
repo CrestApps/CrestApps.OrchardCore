@@ -1,7 +1,7 @@
 ---
 sidebar_label: Calendars
 title: Calendars
-description: "Keep shared, personal, team, room, equipment and office calendars in one place, with repeating events, attendees and invitations, room and desk limits, team availability, sharing, reminders, subscription addresses and external calendars."
+description: "Shared, personal, team and room calendars with repeating events, invitations, booking limits, reminders and external calendars."
 technical_manual:
   - modules/calendars
 ---

@@ -64,6 +64,9 @@ public sealed class AgreementAuditData
 
     /// <summary>Gets or sets what else the event names: the renewal, amendment or top-up.</summary>
     public string Detail { get; set; }
+
+    /// <summary>Gets or sets what an amendment changed, in words and without prices and costs.</summary>
+    public string Changes { get; set; }
 }
 
 /// <summary>
@@ -73,11 +76,13 @@ internal sealed class AgreementAuditTrailHandler : CatalogEntryHandlerBase<Agree
 {
     private readonly IAuditTrailManager _auditTrailManager;
     private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly IServiceProvider _services;
 
-    public AgreementAuditTrailHandler(IAuditTrailManager auditTrailManager, IHttpContextAccessor httpContextAccessor)
+    public AgreementAuditTrailHandler(IAuditTrailManager auditTrailManager, IHttpContextAccessor httpContextAccessor, IServiceProvider services)
     {
         _auditTrailManager = auditTrailManager;
         _httpContextAccessor = httpContextAccessor;
+        _services = services;
     }
 
     public override Task CreatedAsync(CreatedContext<Agreement> context, CancellationToken cancellationToken = default)
@@ -95,19 +100,25 @@ internal sealed class AgreementAuditTrailHandler : CatalogEntryHandlerBase<Agree
     public Task OnHoursUsedAsync(Agreement agreement, int percent, AgreementBalance balance, CancellationToken cancellationToken = default)
         => Task.CompletedTask;
 
-    public Task OnStatusChangedAsync(Agreement agreement, AgreementStatus from, CancellationToken cancellationToken = default)
-        => RecordAsync(AgreementsAuditTrailEvents.StatusChanged, agreement, from.ToString());
+    public Task OnStatusChangedAsync(Agreement agreement, AgreementStatus from, AgreementStatus to, CancellationToken cancellationToken = default)
+        => RecordAsync(AgreementsAuditTrailEvents.StatusChanged, agreement, from.ToString(), to: to);
 
     public Task OnRenewedAsync(Agreement agreement, Agreement renewal, CancellationToken cancellationToken = default)
         => RecordAsync(AgreementsAuditTrailEvents.Renewed, agreement, detail: renewal?.Number ?? renewal?.ItemId);
 
-    public Task OnAmendedAsync(Agreement agreement, AgreementAmendment amendment, CancellationToken cancellationToken = default)
-        => RecordAsync(AgreementsAuditTrailEvents.Amended, agreement, detail: amendment is null ? null : $"{amendment.ItemId} #{amendment.Sequence}");
+    // The amendment service saves agreements, which this handler hears of, so it can't be in the constructor. Whoever reads
+    // the trail may not see prices.
+    public async Task OnAmendedAsync(Agreement agreement, AgreementAmendment amendment, CancellationToken cancellationToken = default)
+        => await RecordAsync(
+            AgreementsAuditTrailEvents.Amended,
+            agreement,
+            detail: amendment is null ? null : $"{amendment.ItemId} #{amendment.Sequence}",
+            changes: amendment is null ? null : string.Join("; ", await _services.GetRequiredService<IAgreementAmendmentService>().DescribeAsync(amendment, includeMoney: false, cancellationToken)));
 
     public Task OnToppedUpAsync(Agreement agreement, AgreementEntitlement entitlement, EntitlementPurchase purchase, CancellationToken cancellationToken = default)
         => RecordAsync(AgreementsAuditTrailEvents.ToppedUp, agreement, detail: entitlement?.Name);
 
-    private Task RecordAsync(string name, Agreement agreement, string from = null, string detail = null)
+    private Task RecordAsync(string name, Agreement agreement, string from = null, string detail = null, AgreementStatus? to = null, string changes = null)
     {
         var user = _httpContextAccessor.HttpContext?.User;
 
@@ -123,8 +134,9 @@ internal sealed class AgreementAuditTrailHandler : CatalogEntryHandlerBase<Agree
                 Name = agreement.Name,
                 AccountId = agreement.AccountId,
                 From = from,
-                To = agreement.Status.ToString(),
+                To = (to ?? agreement.Status).ToString(),
                 Detail = detail,
+                Changes = changes,
             }));
     }
 }

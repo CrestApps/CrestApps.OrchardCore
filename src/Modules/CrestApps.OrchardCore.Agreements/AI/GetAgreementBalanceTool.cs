@@ -191,7 +191,7 @@ internal sealed class GetAgreementBalanceTool : AIFunction
         List<object> entries = null;
         var entriesTruncated = false;
 
-        if (hours.Kind == AgreementHoursKind.None)
+        if (!AgreementEntitlementMapping.CoversHours(agreement))
         {
             balanceNote = "The agreement covers no hours.";
         }
@@ -274,6 +274,7 @@ internal sealed class GetAgreementBalanceTool : AIFunction
             },
             hours = hours.Hours,
             roundingMinutes = hours.RoundingMinutes,
+            entitlements = AgreementRecordKind.EntitlementsOf(agreement),
             balance,
             balanceNote,
             entries,

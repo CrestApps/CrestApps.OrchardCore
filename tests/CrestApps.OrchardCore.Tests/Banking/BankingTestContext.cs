@@ -6,9 +6,9 @@ using CrestApps.OrchardCore.Banking.Services;
 using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.Modules;
@@ -38,7 +38,8 @@ internal sealed class BankingTestContext
 
         var handler = new BankAccountHandler(Tracker, [Observer], HttpContextAccessor, clock.Object, RecipeRoundTrip.Localizer<BankAccountHandler>());
 
-        Manager = new BankAccountManager(Store, [handler], NullLogger<CatalogManager<BankAccount>>.Instance);
+        Handlers.Add(handler);
+        Manager = new BankAccountManager(Store, Handlers, NullLogger<CatalogManager<BankAccount>>.Instance);
         Service = new BankAccountService(
             Protector,
             [new UnitedStatesBankRoutingValidator()],
@@ -57,6 +58,11 @@ internal sealed class BankingTestContext
     /// <summary>
     /// Gets the modules whose records point to accounts; tests add to it.
     /// </summary>
+    /// <summary>
+    /// Gets the handlers of the bank account manager, to which a feature's test context adds its own.
+    /// </summary>
+    public List<ICatalogEntryHandler<BankAccount>> Handlers { get; } = [];
+
     public List<IBankAccountUsage> Usages { get; } = [];
 
     /// <summary>
@@ -132,25 +138,6 @@ internal sealed class InMemoryBankAccountStore : InMemoryCatalog<BankAccount>, I
 
         return Task.FromResult<IReadOnlyList<BankAccount>>(Entries.Where(entry => wanted.Contains(entry.Owner)).ToList());
     }
-}
-
-/// <summary>
-/// Keeps the messages written to it.
-/// </summary>
-/// <typeparam name="T">The category.</typeparam>
-internal sealed class RecordingLogger<T> : ILogger<T>
-{
-    public List<(LogLevel Level, string Message)> Entries { get; } = [];
-
-    public IDisposable BeginScope<TState>(TState state)
-        where TState : notnull
-        => null;
-
-    public bool IsEnabled(LogLevel logLevel)
-        => true;
-
-    public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception exception, Func<TState, Exception, string> formatter)
-        => Entries.Add((logLevel, formatter(state, exception)));
 }
 
 /// <summary>

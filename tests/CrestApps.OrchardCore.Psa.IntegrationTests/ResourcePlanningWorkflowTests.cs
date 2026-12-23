@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.ResourcePlanning.Models;
 using CrestApps.OrchardCore.ResourcePlanning.Services;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Staff.Services;
+using CrestApps.OrchardCore.Testing;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
@@ -18,7 +19,7 @@ using OrchardCore.Users.Models;
 namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 
 /// <summary>
-/// Resource planning on a real tenant set up from the Psa recipe (WP10, plan M12 G and O): a project task that needs a
+/// Resource planning on a real tenant set up from the Psa recipe: a project task that needs a
 /// work role shows as a role demand; booking confirmed hours of a technician for it fills the demand and the task is
 /// assigned to them; their capacity counts the hours; confirming more than they can work is refused without a reason;
 /// and cancelling the task releases its allocations. The tests run in the tenant's scope as the administrator user and
@@ -102,7 +103,7 @@ public sealed class ResourcePlanningWorkflowTests
     [Fact]
     public async Task TwoPlanners_BookTheSameHoursAtOnce_OnlyOneIsConfirmed()
     {
-        // Arrange (recipe R11/R16): a technician who can work eight hours on Monday, and two planners each confirming
+        // Arrange: a technician who can work eight hours on Monday, and two planners each confirming
         // five of them at the same moment, each still holding its unit of work open for a moment after booking, as a
         // request does while its page is drawn.
         var tenant = await _host.CreateTenantAsync(ResourcePlanningConstants.Features.ResourcePlanning);
@@ -133,11 +134,11 @@ public sealed class ResourcePlanningWorkflowTests
         Assert.Single(results, result => !result.Succeeded && result.RequiresOverride);
         Assert.Equal(300, Assert.Single(Assert.Single(capacity).Result.Cells).DemandMinutes);
     }
-    private Task<(string StaffMemberId, string UserId)> TechnicianAsync(PsaTenant tenant)
+    private Task<(string StaffMemberId, string UserId)> TechnicianAsync(TestTenant tenant)
         => _host.InTenantAsync(tenant, async services =>
         {
             var users = services.GetRequiredService<UserManager<IUser>>();
-            var created = await users.CreateAsync(new User { UserName = "tech-rp", Email = "tech-rp@example.com", EmailConfirmed = true }, PsaTestHost.AdminPassword);
+            var created = await users.CreateAsync(new User { UserName = "tech-rp", Email = "tech-rp@example.com", EmailConfirmed = true }, TestSiteLogin.Password);
 
             Assert.True(created.Succeeded, string.Join(" ", created.Errors.Select(error => error.Description)));
 
@@ -155,7 +156,7 @@ public sealed class ResourcePlanningWorkflowTests
             return (member.ItemId, user.UserId);
         });
 
-    private Task<(ProjectTask Task, DateOnly Start)> RoleDemandAsync(PsaTenant tenant)
+    private Task<(ProjectTask Task, DateOnly Start)> RoleDemandAsync(TestTenant tenant)
         => _host.InTenantAsync(tenant, async services =>
         {
             var today = DateOnly.FromDateTime(services.GetRequiredService<IClock>().UtcNow);
@@ -190,7 +191,7 @@ public sealed class ResourcePlanningWorkflowTests
     private static async Task<ClaimsPrincipal> AdministratorAsync(IServiceProvider services)
     {
         var users = services.GetRequiredService<UserManager<IUser>>();
-        var admin = await users.FindByNameAsync(PsaTestHost.AdminUserName);
+        var admin = await users.FindByNameAsync(TestSiteLogin.UserName);
 
         return await services.GetRequiredService<IUserClaimsPrincipalFactory<IUser>>().CreateAsync(admin);
     }

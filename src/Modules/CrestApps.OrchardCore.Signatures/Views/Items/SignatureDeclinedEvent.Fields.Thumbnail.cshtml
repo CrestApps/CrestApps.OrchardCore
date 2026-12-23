@@ -1,0 +1,7 @@
+@using CrestApps.OrchardCore.Signatures.Workflows
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<SignatureDeclinedEvent>
+
+<h4 class="card-title"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> @T["Signature Declined"]</h4>
+<p>@T["Starts when a person declines to sign a document. The input holds SignatureRequestId, OwnerKind, OwnerId, DocumentTitle, SignerName, SignerEmail, Status and DeclineReason."]</p>

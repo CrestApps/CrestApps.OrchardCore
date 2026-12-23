@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.AI.Workflows.ViewModels;
 
@@ -25,7 +26,7 @@ public class SendSignedWebhookTaskViewModel
     /// <summary>
     /// Gets or sets a new signing secret, or empty to keep the saved one.
     /// </summary>
-    public string Secret { get; set; }
+    public SecretInputViewModel Secret { get; set; }
 
     /// <summary>
     /// Gets or sets how many times a delivery is tried.

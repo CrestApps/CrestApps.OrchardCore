@@ -19,8 +19,8 @@ public sealed class MediaFieldSchema : FieldSchemaDefinitionBase
                     .Properties(
                         ("Hint", new JsonSchemaBuilder().Type(SchemaValueType.String)),
                         ("Required", new JsonSchemaBuilder().Type(SchemaValueType.Boolean)),
-                        ("Multiple", new JsonSchemaBuilder().Type(SchemaValueType.Boolean)),
-                        ("AllowMediaText", new JsonSchemaBuilder().Type(SchemaValueType.Boolean)),
+                        ("Multiple", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Default(true)),
+                        ("AllowMediaText", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Default(true)),
                         ("AllowAnchors", new JsonSchemaBuilder().Type(SchemaValueType.Boolean)),
                         ("AllowedExtensions", new JsonSchemaBuilder()
                             .Type(SchemaValueType.Array)

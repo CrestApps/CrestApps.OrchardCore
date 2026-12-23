@@ -60,6 +60,7 @@ public sealed class BankAccountLinkTests
         var context = new BankingTestContext();
         var account = await context.CreateAsync("555666777");
         Assert.True(context.Service.TrySetStatus(account, BankAccountStatus.Verified, "By hand"));
+        account.NeedsCheckBeforePayout = true;
 
         // Act
         var errors = context.Service.ApplyLink(account, "Linker", Linked("555666777"));
@@ -68,6 +69,7 @@ public sealed class BankAccountLinkTests
         Assert.Empty(errors);
         Assert.Equal(BankAccountStatus.Verified, account.Status);
         Assert.Equal("Linker", account.VerificationMethod);
+        Assert.True(account.CanReceivePayments());
     }
 
     [Fact]

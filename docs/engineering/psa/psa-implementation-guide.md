@@ -424,10 +424,10 @@ How it reads: October uses 200 of 600; 400 is unused, capped at 300 carried. Nov
 
 - **Read first:** `tests/CrestApps.OrchardCore.Commerce.IntegrationTests/` (fixture and host), `tests/CrestApps.OrchardCore.Telephony.PlaywrightTests/`.
 - **Steps:**
-    1. Create `tests/CrestApps.OrchardCore.Psa.IntegrationTests` (SQLite by default; SQL Server when the `PSA_SQLSERVER_CONNECTION` environment variable is set) with a tenant fixture that enables named features (the `Psa` recipe is used from WP03).
+    1. Create `tests/CrestApps.OrchardCore.Psa.IntegrationTests` (SQLite by default; SQL Server when the `CRESTAPPS_TEST_SQLSERVER_CONNECTION` environment variable is set) with a tenant fixture that enables named features (the `Psa` recipe is used from WP03).
     2. Create `tests/CrestApps.OrchardCore.Psa.PlaywrightTests` with one smoke test (sign in, open Service Desk). Add both projects to the solution.
     3. CI, SQLite: add a step to `.github/workflows/build_and_test.yml` after the Learning integration tests that runs the PSA integration project. That workflow is called by `pr_ci.yml` and `main_ci.yml`, so it runs on every pull request and push.
-    4. CI, SQL Server: add a job to `build_and_test.yml` with a `mcr.microsoft.com/mssql/server` service container, `if: github.event_name == 'push'` (main and release pushes), that sets `PSA_SQLSERVER_CONNECTION` and runs the same project. No workflow provisions SQL Server today, so this job is new.
+    4. CI, SQL Server: add a job to `build_and_test.yml` with a `mcr.microsoft.com/mssql/server` service container, `if: github.event_name == 'push'` (main and release pushes), that sets `CRESTAPPS_TEST_SQLSERVER_CONNECTION` and runs the same project. No workflow provisions SQL Server today, so this job is new.
     5. CI, Playwright: add the PSA Playwright project to the step in `.github/workflows/release_ci.yml` that runs the Telephony Playwright tests (the only workflow that installs browsers today). Pull requests do not run it: the agent runs it locally at the end of each work package and pastes the result into the pull request.
 - **Tests first:** `TenantFixture_CreatesTenantWithFeatures`; `TwoTenants_DoNotSeeEachOthersRecords` (tickets); `SqlServer_SkipsWithoutConnection` (the project still passes locally without SQL Server).
 - **Commit:** `WP01-T05 PSA integration and browser test projects`.
@@ -523,7 +523,7 @@ How it reads: October uses 200 of 600; 400 is unused, capped at 300 carried. Nov
 | T03 Catalog additions | On `TicketCategoryPart`: approval policy (Ticket Approvals before work), fulfilment template (child tickets), audience by account, displayed price; portal flow unchanged (types, then categories); audience enforced on submit | `Submit_CategoryOutsideAudience_Refused`; `Submit_WithPolicy_StartsApproval`; `Approved_CreatesFulfilmentChildren` |
 | T04 Escalation chains | `EscalationChain` per desk (steps: trigger warning/breach of a metric; actions notify team lead, user or role, reassign team, raise priority, raise level), editor in the Service Desk menu beside Desks and Statuses; an `IServiceLevelObserver` in Tickets runs each step once per timer | `Breach_RunsStepOnce`; `Warning_NotifiesTeamLead`; `Reassign_UsesTicketService` |
 | T05 SLA attainment | Data set: met ÷ completed by policy, metric, priority, account, period (R8); goal % per policy for reporting; report under Reports | Data set isolation probe; `Attainment_FromTimers_MatchesFixture` |
-| T06 Knowledge Base lifecycle | Owner, review date, states Draft → In review → Published → Retired with approval type `KnowledgeArticle` for governed categories; review reminder once; "Create article from ticket" with link kind `DocumentedBy`; known-error flag linking a problem ticket | `GovernedPublish_NeedsApproval`; `ReviewReminder_Once`; `InternalArticle_NotInSuggestApiForAnonymous`; KB probes |
+| T06 Knowledge Base lifecycle | Owner, review date, states Draft → In review → Published → Retired with approval type `KnowledgeArticle` for governed categories; the review as a kind of follow-up; "Create article from ticket" with link kind `DocumentedBy`; known-error flag linking a problem ticket | `GovernedPublish_NeedsApproval`; `KnowledgeArticleReviewFollowUpsTests`; `InternalArticle_NotInSuggestApiForAnonymous`; KB probes |
 | T07 Portal v1 | Create `CrestApps.OrchardCore.Psa.Portal`; portal shell built from registered sections: My tickets (existing Tickets Portal), Request a service (intake catalog), Help center (KB); portal administrator role per account (all the account's tickets, manage its portal users, approve catalog requests); portal administrators must enrol in two-factor sign-in and the account flag from WP03-T07 is shown on the account page; rate limits. Changed after review (D-20): there is no account flag; Accounts puts each account admin in the Portal Administrator role, and two-factor sign-in comes from Orchard Core's role setting, which the `Psa` recipe sets for that role | Portal probes in the isolation harness; `PortalAdmin_SeesAccountTickets`; `PortalUser_OwnTicketsOnly_WhenSharingOff`; `PortalAdminWithout2fa_SentToEnrolment` |
 | T08 End-to-end W4 | Playwright: ticket → SLA warning → escalation → solve | The test |
 
@@ -644,7 +644,7 @@ How it reads: October uses 200 of 600; 400 is unused, capped at 300 carried. Nov
 | Task | Steps | Tests first |
 | --- | --- | --- |
 | T01 Relationships | Link kinds (DependsOn, RunsOn, ConnectedTo, InstalledOn, Contains, BackedUpBy) on record links; relationship card on the asset page (`DetailAdmin` driver); impact query (depth 10); `IAssetUsage` for linked CIs | `Impact_DepthLimited`; `LinkedCi_CannotBeDeleted` |
-| T02 Lifecycle, keys, licenses | `ExternalKeys`, `LifecycleState`, `ManualFields`; `SoftwareLicense`; expiry notices once | `ExpiryNotice_Once` |
+| T02 Lifecycle, keys, licenses | `ExternalKeys`, `LifecycleState`, `ManualFields`; `SoftwareLicense`; warranty and license expiry as kinds of follow-up | `AssetExpiryFollowUpsTests` |
 | T03 Discovery seam and quantities | `IAssetDiscoverySource` upsert by external key respecting manual fields; `IAdditionQuantitySource` (active assets of types per account) | `UpsertTwice_NoChange`; `ManualField_Kept`; `Quantity_ActiveOfTypes` |
 | T04 Tickets.Assets | Link kind `AffectsAsset`; ticket panel; asset page card listing tickets | `Panel_HidesOtherAccountAsset` |
 | T05 Tickets.Changes | `ChangePart`, change type flag, state machine mapped to status categories, risk questionnaire (`ConditionRule`), approval type `Change` with policies by type and risk (CAB = team rule), standard changes from templates, emergency post-approval, change calendar type with overlap warnings (`.agents/skills/crestapps-calendar-types`) | State machine; `Normal_AllCabStages`; `Standard_SkipsApproval`; `Emergency_PostApproval`; `OverlapSameCi_Warns` |
@@ -780,8 +780,8 @@ How it reads: October uses 200 of 600; 400 is unused, capped at 300 carried. Nov
 | WP03 Rates and PSA skeleton | P2 | WP01 | Done | — |
 | WP04 Service operations | P3 | WP03 | Done, T07 changed | T07: two-factor sign-in from Orchard Core's role setting; account admins get the Portal Administrator role; no account flag |
 | WP05 E-mail | P3 | WP03, #817 | Done | — |
-| WP06 Agreements | P4 | WP03 | Done | — |
-| WP07 Quotes | P4 | WP06 | Done, Orders target deferred | Orders conversion target for quotes not built, deferred |
+| WP06 Agreements | P4 | WP03 | Done, T09 changed | T09: Agreement Billing (`CrestApps.OrchardCore.Agreements.Invoicing`) bills agreements, overage included, on invoices of its own; there is no `Agreements.Billing` feature |
+| WP07 Quotes | P4 | WP06 | Done, T03 changed, Orders target deferred | T03: an acceptance is kept as `AssentEvidence` of Signatures, and Proposals owns signing online. Orders conversion target for quotes not built, deferred |
 | WP08 Time approval | P5 | WP06 | Done | — |
 | WP09 Projects | P5 | WP08, WP02 | Done, API and webhooks deferred | M11 `api/projects/v1` and `project.*` webhooks not built, deferred |
 | WP10 Resource planning | P5 | WP09 | Done | — |

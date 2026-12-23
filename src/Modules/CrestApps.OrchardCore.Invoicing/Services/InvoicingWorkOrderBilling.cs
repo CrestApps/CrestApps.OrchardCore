@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
+using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.WorkOrders;
 using CrestApps.OrchardCore.WorkOrders.Models;
 using CrestApps.OrchardCore.WorkOrders.Services;
@@ -58,6 +59,9 @@ public sealed class InvoicingWorkOrderBilling : IWorkOrderBilling
             Contact = string.IsNullOrWhiteSpace(workOrder.Contact?.Name) && string.IsNullOrWhiteSpace(workOrder.Contact?.Email)
                 ? null
                 : ContactInfo.From(workOrder.Contact.Name, workOrder.Contact.Email, workOrder.Contact.Phone),
+
+            // Who asked for the job isn't who pays the account's bills.
+            ContactOnlyReceives = string.Equals(request.Payer.Kind, PartyKinds.Account, StringComparison.OrdinalIgnoreCase),
         };
 
         foreach (var line in request.Lines.Where(line => line.Quantity > 0m))

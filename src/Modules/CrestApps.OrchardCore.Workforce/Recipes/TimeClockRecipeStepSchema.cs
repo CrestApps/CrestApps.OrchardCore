@@ -20,7 +20,7 @@ internal sealed class TimeClockRecipeStepSchema : IRecipeStep
         _cached ??= Step(
             TimeClockRecipeStep.TimeClockStepName,
             "Creates or updates the time clock settings: pay periods, policies and kiosks matched by itemId then name, and pay codes matched by itemId then code. Pay periods and pay codes are saved as Pay Setup's pay schedules and pay codes; new recipes use the PaySchedules and PayCodes steps. Pay periods, pay codes and policies that are updated take every member of the entry, so a member left out goes back to its default.",
-            ("PayPeriods", Array(PayPeriods(), "The pay period calendars to create or update.")),
+            ("PayPeriods", Array(PayPeriods(), "The pay period calendars to create or update. An entry also takes the other members of an entry of the PaySchedules step.")),
             ("PayCodes", Array(PayCode(), "The pay codes to create or update.")),
             ("Policies", Array(Policy(), "The time clock policies to create or update. Pay periods are imported first, so a policy can name one of the same step.")),
             ("Kiosks", Array(Kiosk(), "The time clock kiosks to create or update. Only the configuration is imported: a kiosk's token is never exported or imported, so issue a new address on the kiosk's page.")),

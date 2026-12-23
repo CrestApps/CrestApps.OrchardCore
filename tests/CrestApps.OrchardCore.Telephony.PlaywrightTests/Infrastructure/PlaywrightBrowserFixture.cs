@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Telephony.PlaywrightTests.Infrastructure;
+using CrestApps.OrchardCore.Testing.Playwright;
 using Microsoft.Playwright;
 
 [assembly: AssemblyFixture(typeof(PlaywrightBrowserFixture))]
@@ -20,45 +21,18 @@ public sealed class PlaywrightBrowserFixture : IAsyncLifetime
 {
     private static readonly int _browserCount = Math.Clamp(Environment.ProcessorCount / 4, 1, 6);
 
-    private readonly List<IBrowser> _browsers = [];
-    private IPlaywright _playwright;
-    private int _nextBrowser = -1;
+    private BrowserPool _browsers;
 
     /// <summary>
     /// Returns the browser the next test opens its pages in, taking the browsers in turn.
     /// </summary>
     public IBrowser NextBrowser()
-        => _browsers[(int)((uint)Interlocked.Increment(ref _nextBrowser) % (uint)_browsers.Count)];
+        => _browsers.Next();
 
     /// <inheritdoc/>
     public async ValueTask InitializeAsync()
     {
-        var exitCode = Microsoft.Playwright.Program.Main(["install", "chromium"]);
-
-        if (exitCode != 0)
-        {
-            throw new InvalidOperationException($"Playwright browser installation failed with exit code {exitCode}.");
-        }
-
-        _playwright = await Playwright.CreateAsync();
-
-        _browsers.AddRange(await Task.WhenAll(Enumerable.Range(0, _browserCount).Select(_ => LaunchAsync(_playwright))));
-    }
-
-    /// <inheritdoc/>
-    public async ValueTask DisposeAsync()
-    {
-        foreach (var browser in _browsers)
-        {
-            await browser.DisposeAsync();
-        }
-
-        _playwright?.Dispose();
-    }
-
-    private static Task<IBrowser> LaunchAsync(IPlaywright playwright)
-    {
-        return playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
+        _browsers = await BrowserPool.StartAsync(_browserCount, new BrowserTypeLaunchOptions
         {
             Headless = true,
 
@@ -66,6 +40,15 @@ public sealed class PlaywrightBrowserFixture : IAsyncLifetime
             // scripted stand-in for getUserMedia no longer gets as far as the media adapter. Chromium's fake capture
             // device gives it a real track without a microphone or a permission prompt.
             Args = ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"],
-        });
+        }, required: true);
+    }
+
+    /// <inheritdoc/>
+    public async ValueTask DisposeAsync()
+    {
+        if (_browsers is not null)
+        {
+            await _browsers.DisposeAsync();
+        }
     }
 }

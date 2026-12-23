@@ -6,21 +6,22 @@ using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Parties.Services;
+using CrestApps.OrchardCore.Signatures.Models;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.Tests.Invoicing;
 
 /// <summary>
-/// A person's accepted estimates are exported with how they signed and accepted them; on erasure the estimate loses the
-/// name they signed with, the hash of the address they signed from and the address they accepted from, and keeps when it
-/// was signed and the hash of the signed document. An estimate made out to a business account is not theirs.
+/// A person's accepted estimates are exported with how they accepted them; on erasure the estimate loses the name they
+/// accepted with, their e-mail and the address and browser they used, and keeps when it was accepted and the hash of what
+/// was shown. An estimate made out to a business account is not theirs.
 /// </summary>
 public sealed class EstimatePersonalDataTests
 {
     private static readonly DateTime _signedUtc = new(2026, 12, 1, 15, 0, 0, DateTimeKind.Utc);
 
     [Fact]
-    public async Task Export_ListsTheSignature_AndAnonymize_RemovesTheNameAndAddresses_KeepingTheProof()
+    public async Task Export_ListsTheAcceptance_AndAnonymize_RemovesThePerson_KeepingTheProof()
     {
         // Arrange
         await using var harness = await InvoicingTestHarness.CreateAsync();
@@ -57,18 +58,18 @@ public sealed class EstimatePersonalDataTests
 
         // Assert
         var record = Assert.Single(export.Records);
-        Assert.Equal(("mine", "Pat Doe", "hash-of-address", "203.0.113.7"), (record.Id, record.Values["SignatureName"], record.Values["SignatureIpHash"], record.Values["AcceptanceIpAddress"]));
+        Assert.Equal(("mine", "Pat Doe", "owner@example.com"), (record.Id, record.Values["AcceptanceName"], record.Values["RecipientEmail"]));
 
         var stored = await harness.InScopeAsync(services => services.GetRequiredService<IEstimateStore>().FindByIdAsync("mine", TestContext.Current.CancellationToken).AsTask());
-        Assert.Equal(("[removed]", null, null), (stored.Signature.Name, stored.Signature.IpHash, stored.Signature.UserId));
-        Assert.Equal(("[removed]", null), (stored.Acceptance.Name, stored.Acceptance.IpAddress));
-        Assert.Equal((_signedUtc, "hash-of-document", "EST-mine"), (stored.Signature.SignedUtc, stored.Signature.DocumentSha256, stored.Number));
+        Assert.Equal(("[removed]", null, null, null), (stored.AcceptanceEvidence.SignerName, stored.AcceptanceEvidence.SignerEmail, stored.AcceptanceEvidence.SignerUserId, stored.AcceptanceEvidence.UserAgent));
+        Assert.Null(stored.RecipientEmail);
+        Assert.Equal((_signedUtc, "hash-of-document", "EST-mine"), (stored.AcceptanceEvidence.SignedUtc, stored.AcceptanceEvidence.DocumentSha256, stored.Number));
         Assert.Equal("[removed]", stored.BillTo.Contact.Name);
         Assert.Equal(1, result.Records[EstimatePersonalDataContributor.EstimateRecordKind]);
         Assert.Single(result.Warnings);
 
         var account = await harness.InScopeAsync(services => services.GetRequiredService<IEstimateStore>().FindByIdAsync("account", TestContext.Current.CancellationToken).AsTask());
-        Assert.Equal("Contoso Ltd.", account.Signature.Name);
+        Assert.Equal("Contoso Ltd.", account.AcceptanceEvidence.SignerName);
     }
 
     private static EstimatePersonalDataContributor Contributor(IServiceProvider services)
@@ -90,7 +91,7 @@ public sealed class EstimatePersonalDataTests
                 Party = party,
                 Contact = new ContactInfo { Name = name, Email = "pat@example.com", Address = new Address { AddressLine1 = "1 Main St" } },
             },
-            Signature = new EstimateSignature { Name = name, SignedUtc = _signedUtc, IpHash = "hash-of-address", DocumentSha256 = "hash-of-document", UserId = "user-1" },
-            Acceptance = new EstimateAcceptance { Name = name, AcceptedUtc = _signedUtc, IpAddress = "203.0.113.7", UserId = "user-1" },
+            RecipientEmail = "owner@example.com",
+            AcceptanceEvidence = new AssentEvidence { SignerName = name, SignerEmail = "pat@example.com", SignerUserId = "user-1", SignedUtc = _signedUtc, UserAgent = "Browser", DocumentSha256 = "hash-of-document" },
         };
 }

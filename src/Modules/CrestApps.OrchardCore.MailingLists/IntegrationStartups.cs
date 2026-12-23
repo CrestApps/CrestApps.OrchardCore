@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.ContentTransfer;
 using CrestApps.OrchardCore.MailingLists.ContentTransfer;
 using CrestApps.OrchardCore.MailingLists.Deployments;
 using CrestApps.OrchardCore.MailingLists.EmailChannel;
+using CrestApps.OrchardCore.MailingLists.Models;
 using CrestApps.OrchardCore.MailingLists.Recipes;
 using CrestApps.OrchardCore.MailingLists.Reports;
 using CrestApps.OrchardCore.MailingLists.Workflows;
@@ -15,6 +16,7 @@ using OrchardCore.DataSources;
 using OrchardCore.Deployment;
 using OrchardCore.Modules;
 using OrchardCore.Recipes;
+using OrchardCore.Settings.Deployment;
 using OrchardCore.Workflows.Helpers;
 
 namespace CrestApps.OrchardCore.MailingLists;
@@ -45,6 +47,12 @@ public sealed class DeploymentStartup : StartupBase
     {
         services.AddDeployment<MailingListsDeploymentSource, MailingListsDeploymentStep, MailingListsDeploymentStepDisplayDriver>();
         services.AddDeployment<MailingListMembersDeploymentSource, MailingListMembersDeploymentStep, MailingListMembersDeploymentStepDisplayDriver>();
+        services.AddSiteSettingsPropertyDeploymentStep<MailingListConsentSettings, DeploymentStartup>(
+            S => S["Mailing list consent settings"],
+            S => S["How mailing lists keep the network addresses in their proof of consent."]);
+        services.AddSiteSettingsPropertyDeploymentStep<MailingListEmailSettings, DeploymentStartup>(
+            S => S["Mailing list e-mail templates"],
+            S => S["The site's own templates of the mailing list e-mails and the layout around them."]);
     }
 }
 
@@ -61,6 +69,8 @@ public sealed class RecipesSchemaStartup : StartupBase
         services.AddScoped<IRecipeStep, MailingListMembersRecipeStepSchema>();
         services.AddDeploymentStepSchema<MailingListsDeploymentStepSchema>();
         services.AddDeploymentStepSchema<MailingListMembersDeploymentStepSchema>();
+        services.AddScoped<ISiteSettingsSchemaDefinition, MailingListConsentSettingsSchema>();
+        services.AddScoped<ISiteSettingsSchemaDefinition, MailingListEmailSettingsSchema>();
     }
 }
 

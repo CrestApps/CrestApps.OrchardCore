@@ -37,11 +37,11 @@ Every AI task has three outcomes:
 | Outcome | When it happens |
 | --- | --- |
 | **Done** | The AI answered. The answer is stored in the result property. |
-| **Drew blank** | The AI returned an empty answer. |
+| **Drew Blank** | The AI returned an empty answer. |
 | **Failed** | The profile was not found, the prompt was empty, or the AI service returned an error. |
 
 :::tip
-Connect **Failed** and **Drew blank** to something useful, such as a notification to an administrator, so a workflow never stops silently.
+Connect **Failed** and **Drew Blank** to something useful, such as a notification to an administrator, so a workflow never stops silently.
 :::
 
 ### AI Completion using Profile

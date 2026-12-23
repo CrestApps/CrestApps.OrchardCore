@@ -1,0 +1,11 @@
+@model ShapeViewModel<SignatureRequestRow>
+
+@{
+    var request = Model.Value.Request;
+}
+
+<span class="badge ta-badge fw-normal" title="@T["Sent"]"><i class="fa-regular fa-paper-plane" aria-hidden="true"></i> @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(request.CreatedUtc, DateTimeKind.Utc), Format: "g"))</span>
+@if (request.Evidence is { } evidence)
+{
+    <span class="badge ta-badge fw-normal" title="@T["Signed"]"><i class="fa-solid fa-signature" aria-hidden="true"></i> @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(evidence.SignedUtc, DateTimeKind.Utc), Format: "g"))</span>
+}

@@ -1,7 +1,7 @@
 ---
 sidebar_label: Troubleshooting
 title: Troubleshooting
-description: Answers to common problems by symptom, such as a missing menu, a phone that does not ring, calls without audio, texts that do not arrive, an AI that does not answer and an empty report.
+description: "Fix common problems by symptom: missing menus, a silent phone, calls without audio, undelivered texts, a quiet AI, empty reports."
 technical_manual:
   - contact-center/runbooks
   - contact-center/production-support

@@ -1,0 +1,18 @@
+@using CrestApps.OrchardCore.Banking.Services
+@inject IBankAccountManager BankAccounts
+@model ShapeViewModel<AchOriginatorProfile>
+
+@{
+    var profile = Model.Value;
+    var account = string.IsNullOrEmpty(profile.BankAccountId) ? null : await BankAccounts.FindByIdAsync(profile.BankAccountId);
+}
+
+@if (!profile.IsEnabled)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Status"]"><i class="fa-solid fa-circle-pause text-secondary me-1" aria-hidden="true"></i>@T["Off"]</span>
+}
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Bank account"]"><i class="fa-solid @(account is null ? "fa-triangle-exclamation text-danger" : "fa-building-columns text-secondary") me-1" aria-hidden="true"></i>@(account is null ? T["Its bank account is gone"].Value : account.Name)</span>
+@if (profile.AllowSameDay)
+{
+    <span class="badge ta-badge fw-normal"><i class="fa-solid fa-bolt text-secondary me-1" aria-hidden="true"></i>@T["Same day"]</span>
+}

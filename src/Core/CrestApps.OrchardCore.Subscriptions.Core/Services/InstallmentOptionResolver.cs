@@ -23,6 +23,7 @@ public sealed class InstallmentOptionResolver
     private readonly IEnumerable<IInstallmentOptionProvider> _providers;
     private readonly ICheckoutPaymentProviderResolver _providerResolver;
     private readonly IEnumerable<ICheckoutSavedPaymentMethodProvider> _savedPaymentMethodProviders;
+    private readonly IPaymentMethodOwnerResolver _paymentMethodOwnerResolver;
     private readonly ILogger _logger;
 
     /// <summary>
@@ -32,12 +33,15 @@ public sealed class InstallmentOptionResolver
     /// <param name="providerResolver">Resolves the payment providers, to tell whether one can keep a card.</param>
     /// <param name="savedPaymentMethodProviders">The providers that read back a kept card.</param>
     /// <param name="logger">The logger.</param>
+    /// <param name="paymentMethodOwnerResolver">Adds the parties that pay for a transaction's payer, or <see langword="null"/> when only the payer pays.</param>
     public InstallmentOptionResolver(
         IEnumerable<IInstallmentOptionProvider> providers,
         ICheckoutPaymentProviderResolver providerResolver,
         IEnumerable<ICheckoutSavedPaymentMethodProvider> savedPaymentMethodProviders,
-        ILogger<InstallmentOptionResolver> logger)
+        ILogger<InstallmentOptionResolver> logger,
+        IPaymentMethodOwnerResolver paymentMethodOwnerResolver = null)
     {
+        _paymentMethodOwnerResolver = paymentMethodOwnerResolver;
         _providers = providers;
         _providerResolver = providerResolver;
         _savedPaymentMethodProviders = savedPaymentMethodProviders;
@@ -46,13 +50,16 @@ public sealed class InstallmentOptionResolver
 
     /// <summary>
     /// Returns the options offered for the transaction, in the order the providers offered them, or none when the
-    /// transaction can't be paid in installments or no payment provider can keep the card.
+    /// transaction can't be paid in installments, someone other than its owner owes it, or no payment provider can keep the
+    /// card.
     /// </summary>
     /// <param name="transaction">The outstanding transaction.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     public async Task<IReadOnlyList<InstallmentOption>> GetOptionsAsync(Transaction transaction, CancellationToken cancellationToken = default)
     {
-        if (!InstallmentTransactionEligibility.CanSplit(transaction) || !CanKeepCards())
+        if (!InstallmentTransactionEligibility.CanSplit(transaction) ||
+            !CanKeepCards() ||
+            !await TransactionPaymentMethodOwners.IsPaidByItsOwnerAsync(transaction, _paymentMethodOwnerResolver, cancellationToken))
         {
             return [];
         }

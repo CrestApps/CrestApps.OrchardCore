@@ -1,7 +1,7 @@
 ---
 sidebar_label: Welcome Coupon
 title: Give New Subscribers a Welcome Coupon
-description: "Give each new address on a mailing list a one-time discount code from one of your coupons, at sign-up or once the address is confirmed, sent by e-mail or by your e-mail marketing service."
+description: "Give each new mailing list address a one-time discount code, at sign-up or on confirmation, by e-mail or your marketing service."
 technical_manual:
   - modules/mailing-lists
 ---

@@ -2,6 +2,7 @@
 @using CrestApps.OrchardCore.Payments
 @model TransactionPayViewModel
 @inject OrchardCore.Modules.ILocalClock LocalClock
+@inject IPaymentsInFlight PaymentsInFlight
 
 @functions {
     // Stored times are UTC; people read them in the site time zone.
@@ -11,6 +12,7 @@
 
 @{
     var transaction = Model.Transaction;
+    var inFlight = transaction.OutstandingAmount > 0m ? await PaymentsInFlight.FindAsync(transaction.ItemId) : null;
     var outstanding = $"{transaction.Currency} {CurrencyScale.Format(transaction.OutstandingAmount, transaction.Currency)}";
     var decimals = CurrencyScale.GetDecimalPlaces(transaction.Currency);
     var amountStep = decimals == 0 ? "1" : (1m / (decimal)Math.Pow(10, decimals)).ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -34,6 +36,8 @@ else if (transaction.Status == TransactionStatus.Canceled)
 }
 else
 {
+    <partial name="_TransactionPaymentNotice" model="@(new TransactionPaymentNoticeViewModel { InFlight = inFlight, Returned = transaction.GetReturnedPayment(), Currency = transaction.Currency })" />
+
     <div class="card mb-3 no-print">
         <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-3">
             <div>
@@ -44,7 +48,11 @@ else
                     <div class="text-muted small">@T["Due on {0:d}", await DocumentDates.ToSiteDueDateAsync(LocalClock, transaction.DueUtc.Value)]</div>
                 }
             </div>
-            @if (Model.CanPay)
+            @if (inFlight is not null)
+            {
+                <span class="badge text-bg-info">@T["Processing"]</span>
+            }
+            else if (Model.CanPay)
             {
                 <form asp-action="Pay" asp-route-token="@Model.Token" method="post">
                     <button type="submit" class="btn btn-primary btn-lg">@T["Pay {0}", outstanding]</button>
@@ -57,7 +65,7 @@ else
         </div>
     </div>
 
-    @if (Model.CanPay && transaction.AllowPartialPayment)
+    @if (Model.CanPay && inFlight is null && transaction.AllowPartialPayment)
     {
         @* Paying part of what is owed. The number is typed in the invariant format the browser's number field posts. *@
         <div class="card mb-3 no-print">

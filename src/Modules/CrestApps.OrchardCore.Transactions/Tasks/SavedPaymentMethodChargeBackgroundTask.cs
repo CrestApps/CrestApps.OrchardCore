@@ -13,7 +13,7 @@ namespace CrestApps.OrchardCore.Transactions.Tasks;
 [BackgroundTask(
     Title = "Saved card charges",
     Schedule = "30 * * * *",
-    Description = "Charges the transactions scheduled to be charged to a saved card, and retries the declined ones on the retry schedule.",
+    Description = "Charges the transactions scheduled to be charged to a saved payment method, and retries the declined ones on the retry schedule.",
     LockTimeout = 5_000,
     LockExpiration = 600_000)]
 public sealed class SavedPaymentMethodChargeBackgroundTask : IBackgroundTask

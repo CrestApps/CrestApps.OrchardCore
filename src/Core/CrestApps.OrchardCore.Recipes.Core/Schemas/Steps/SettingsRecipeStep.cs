@@ -20,7 +20,7 @@ public sealed class SettingsRecipeStep : IRecipeStep
         _schemaDefinitions = schemaDefinitions;
     }
 
-    public string Name => "settings";
+    public string Name => "Settings";
 
     /// <summary>
     /// Retrieves the schema async.
@@ -53,7 +53,7 @@ public sealed class SettingsRecipeStep : IRecipeStep
     {
         return new Dictionary<string, JsonSchemaBuilder>(StringComparer.Ordinal)
         {
-            ["name"] = RecipeStepSchemaBuilders.String().Const("settings").Description("Recipe step discriminator. Must be 'settings'."),
+            ["name"] = RecipeStepSchemaBuilders.StepName("Settings", "settings"),
             ["BaseUrl"] = AbsoluteUriOrEmpty().Description("Optional absolute base URL of the site, for example 'https://www.example.com'. A relative URL is rejected; an empty value or null clears it."),
             ["Calendar"] = RecipeStepSchemaBuilders.Nullable(RecipeStepSchemaBuilders.String()).Description("Optional calendar system identifier used by the site."),
             ["MaxPagedCount"] = RecipeStepSchemaBuilders.Integer().Description("Maximum number of items Orchard may return from paged queries."),

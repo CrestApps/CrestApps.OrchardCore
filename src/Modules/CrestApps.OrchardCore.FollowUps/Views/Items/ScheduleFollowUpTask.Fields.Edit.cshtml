@@ -1,0 +1,48 @@
+@model FollowUpTaskViewModel
+
+<p class="hint">@T["Starts a follow-up of a kind about a record, on the kind's schedule or the one given here. Scheduling again replaces the open follow-up of the same kind about the record. Writes the follow-up ID to the workflow output FollowUpId."]</p>
+<div class="ocat-wrapper">
+    <label asp-for="FollowUpKind" class="ocat-label">@T["Kind of follow-up"]</label>
+    <div class="ocat-end">
+        <input asp-for="FollowUpKind" class="form-control code" />
+        <span class="hint">@T["The technical name of the kind, such as ProposalFollowUp. Liquid."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="SubjectKind" class="ocat-label">@T["Record kind"]</label>
+    <div class="ocat-end">
+        <input asp-for="SubjectKind" class="form-control code" />
+        <span class="hint">@T["The kind of the record the follow-up is about, such as Estimate. Liquid."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="SubjectId" class="ocat-label">@T["Record ID"]</label>
+    <div class="ocat-end">
+        <input asp-for="SubjectId" class="form-control code" />
+        <span class="hint">@T["Liquid."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="RecipientKind" class="ocat-label">@T["Recipient"]</label>
+    <div class="ocat-end">
+        <div class="input-group">
+            <input asp-for="RecipientKind" class="form-control code" placeholder="User" aria-label="@T["Recipient kind"]" />
+            <input asp-for="RecipientId" class="form-control code" aria-label="@T["Recipient ID"]" />
+        </div>
+        <span class="hint">@T["Who the follow-up is for: the kind of party, such as User or Contact, and its ID. Empty for nobody in particular. Liquid."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="StartUtc" class="ocat-label">@T["Start"]</label>
+    <div class="ocat-end">
+        <input asp-for="StartUtc" class="form-control code" />
+        <span class="hint">@T["When the schedule starts, as an ISO 8601 UTC time. Empty for now. Liquid."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="Schedule" class="ocat-label">@T["Schedule"]</label>
+    <div class="ocat-end">
+        <input asp-for="Schedule" class="form-control code" />
+        <span class="hint">@T["Days after the start, such as 2, 5, 10, to use instead of the kind's schedule. Empty for the kind's. Liquid."]</span>
+    </div>
+</div>

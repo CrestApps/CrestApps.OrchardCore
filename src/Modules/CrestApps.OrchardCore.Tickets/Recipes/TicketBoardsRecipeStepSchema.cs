@@ -38,7 +38,7 @@ internal sealed class TicketBoardsRecipeStepSchema : RecipeStepSchemaBase
                                     .Required("Name", "StatusIds")
                                     .AdditionalProperties(true))
                                 .Description("The columns, from left to right.")),
-                            ("Query", new JsonSchemaBuilder().Type(SchemaValueType.Object).AdditionalProperties(true).Description("Which tickets it shows: DeskIds, TeamIds, ContentTypes, PriorityIds, Assignee, Search, Requester, AccountId, DueWithin and Sort. The columns decide the statuses.")),
+                            ("Query", TicketQuerySchema.Build("Which tickets it shows. The columns decide the statuses.")),
                             ("OwnerId", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The user who keeps it; empty for a shared board. Prefer OwnerUserName, since user ids differ from site to site.")),
                             ("OwnerUserName", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The user name of the user who keeps a personal board.")),
                             ("SharedWithTeamId", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The team it is shared with.")),

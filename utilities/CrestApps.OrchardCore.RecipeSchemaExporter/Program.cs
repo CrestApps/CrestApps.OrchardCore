@@ -302,48 +302,16 @@ internal sealed class Program
 
     private static IContentSchemaDefinition[] CreateContentSchemaDefinitions()
     {
-        return SchemaTypeCatalog.GetImplementations(typeof(IContentSchemaDefinition))
-            .SelectMany(CreateContentSchemaDefinitions)
-            .ToArray();
-    }
+        var definitions = StartupRegistrations.CreateDefinitions<IContentSchemaDefinition>();
+        var unnamed = definitions.FirstOrDefault(definition => string.IsNullOrEmpty(definition.Name));
 
-    // A definition registered once per content type, part or field type takes that name in its constructor,
-    // and lists the names it is registered for in a static string[] field, such as
-    // ConditionalFieldSettingsSchema.FieldTypes. Create one instance per name, as its startup does.
-    private static IEnumerable<IContentSchemaDefinition> CreateContentSchemaDefinitions(Type type)
-    {
-        var nameConstructor = type.GetConstructor(
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance,
-            [typeof(string)]);
-
-        if (nameConstructor is not null)
+        // Skipping it would drop its settings from the exported schemas without anyone noticing.
+        if (unnamed is not null)
         {
-            var names = type.GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)
-                .Where(field => field.FieldType == typeof(string[]))
-                .Select(field => (string[])field.GetValue(null))
-                .FirstOrDefault(values => values is { Length: > 0 });
-
-            if (names is not null)
-            {
-                foreach (var name in names)
-                {
-                    yield return (IContentSchemaDefinition)nameConstructor.Invoke([name]);
-                }
-
-                yield break;
-            }
+            throw new InvalidOperationException($"The content schema definition '{unnamed.GetType().FullName}' has no name. Register it from its module's startup with the name it describes.");
         }
 
-        var definition = (IContentSchemaDefinition)SchemaTypeCatalog.Create(type, null);
-
-        if (string.IsNullOrEmpty(definition.Name))
-        {
-            Console.Error.WriteLine($"Skipping the content schema definition '{type.FullName}': it has no name.");
-
-            yield break;
-        }
-
-        yield return definition;
+        return [.. definitions];
     }
 
     private static ISiteSettingsSchemaDefinition[] CreateSiteSettingsSchemaDefinitions()
@@ -499,7 +467,15 @@ internal sealed class Program
 
     private static void RegisterDeploymentStepSchemaDefinitions(IServiceCollection services)
     {
-        RegisterImplementations(services, typeof(IDeploymentStepSchemaDefinition));
+        var fromFactories = StartupRegistrations.GetFactoryDefinitions<IDeploymentStepSchemaDefinition>();
+        var factoryTypes = fromFactories.Select(definition => definition.GetType()).ToHashSet();
+
+        RegisterImplementations(services, typeof(IDeploymentStepSchemaDefinition), factoryTypes);
+
+        foreach (var definition in fromFactories)
+        {
+            services.AddSingleton(definition);
+        }
     }
 
     private static void RegisterAdminNodeSchemaDefinitions(IServiceCollection services)
@@ -522,9 +498,9 @@ internal sealed class Program
         RegisterImplementations(services, typeof(IPlacementNodeFilterSchemaDefinition));
     }
 
-    private static void RegisterImplementations(IServiceCollection services, Type definitionType)
+    private static void RegisterImplementations(IServiceCollection services, Type definitionType, HashSet<Type> except = null)
     {
-        foreach (var implementation in SchemaTypeCatalog.GetImplementations(definitionType))
+        foreach (var implementation in SchemaTypeCatalog.GetImplementations(definitionType).Where(type => except?.Contains(type) != true))
         {
             services.AddSingleton(definitionType, serviceProvider => SchemaTypeCatalog.Create(implementation, serviceProvider));
         }
@@ -564,14 +540,9 @@ internal sealed class Program
     }
 
     private static IEnumerable<string> GetDeploymentStepDefinitionNames()
-    {
-        var definitionType = typeof(IDeploymentStepSchemaDefinition);
-
-        return SchemaTypeCatalog.GetImplementations(definitionType)
-            .Select(type => (IDeploymentStepSchemaDefinition)SchemaTypeCatalog.Create(type, null))
+        => StartupRegistrations.CreateDefinitions<IDeploymentStepSchemaDefinition>()
             .Select(definition => definition.StepType)
             .Where(name => !string.IsNullOrWhiteSpace(name));
-    }
 
     private static IActivityLibrary CreateActivityLibrary()
     {

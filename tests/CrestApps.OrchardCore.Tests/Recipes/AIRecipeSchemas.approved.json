@@ -122,6 +122,41 @@
                     }
                   },
                   "additionalProperties": true
+                },
+                "SecretReferences": {
+                  "type": "object",
+                  "properties": {
+                    "Names": {
+                      "type": "object",
+                      "properties": {
+                        "ApiKey": {
+                          "type": "string",
+                          "description": "The name of the secret (OrchardCore.Secrets feature) that holds ApiKey. It wins over the value in the metadata. Create the secret with the \u0027Secrets\u0027 recipe step."
+                        },
+                        "BasicPassword": {
+                          "type": "string",
+                          "description": "The name of the secret (OrchardCore.Secrets feature) that holds BasicPassword. It wins over the value in the metadata. Create the secret with the \u0027Secrets\u0027 recipe step."
+                        },
+                        "OAuth2ClientSecret": {
+                          "type": "string",
+                          "description": "The name of the secret (OrchardCore.Secrets feature) that holds OAuth2ClientSecret. It wins over the value in the metadata. Create the secret with the \u0027Secrets\u0027 recipe step."
+                        },
+                        "OAuth2ClientCertificate": {
+                          "type": "string",
+                          "description": "The name of the secret (OrchardCore.Secrets feature) that holds OAuth2ClientCertificate. It wins over the value in the metadata. Create the secret with the \u0027Secrets\u0027 recipe step."
+                        },
+                        "OAuth2ClientCertificatePassword": {
+                          "type": "string",
+                          "description": "The name of the secret (OrchardCore.Secrets feature) that holds OAuth2ClientCertificatePassword. It wins over the value in the metadata. Create the secret with the \u0027Secrets\u0027 recipe step."
+                        }
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "additionalProperties": true,
+                  "description": "The secrets the record uses instead of credentials of its own, by the name of the credential. The names are exported; the values never are."
                 }
               },
               "additionalProperties": true
@@ -133,7 +168,6 @@
           ],
           "additionalProperties": true
         },
-        "minItems": 1,
         "description": "The A2A connections to create or update."
       }
     },
@@ -207,6 +241,39 @@
             "Properties": {
               "type": "object",
               "description": "Additional provider-specific data source metadata. No built-in metadata objects are currently exported here, but extra keys are allowed for future extensions.",
+              "properties": {
+                "SecretReferences": {
+                  "type": "object",
+                  "properties": {
+                    "Names": {
+                      "type": "object",
+                      "properties": {
+                        "ApiKey": {
+                          "type": "string",
+                          "description": "The name of the secret (OrchardCore.Secrets feature) that holds ApiKey. It wins over the value in the metadata. Create the secret with the \u0027Secrets\u0027 recipe step."
+                        },
+                        "Password": {
+                          "type": "string",
+                          "description": "The name of the secret (OrchardCore.Secrets feature) that holds Password. It wins over the value in the metadata. Create the secret with the \u0027Secrets\u0027 recipe step."
+                        },
+                        "Base64ApiKey": {
+                          "type": "string",
+                          "description": "The name of the secret (OrchardCore.Secrets feature) that holds Base64ApiKey. It wins over the value in the metadata. Create the secret with the \u0027Secrets\u0027 recipe step."
+                        },
+                        "ConnectionString": {
+                          "type": "string",
+                          "description": "The name of the secret (OrchardCore.Secrets feature) that holds ConnectionString. It wins over the value in the metadata. Create the secret with the \u0027Secrets\u0027 recipe step."
+                        }
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "additionalProperties": true,
+                  "description": "The secrets the record uses instead of credentials of its own, by the name of the credential. The names are exported; the values never are."
+                }
+              },
               "additionalProperties": true
             }
           },
@@ -215,7 +282,6 @@
           ],
           "additionalProperties": true
         },
-        "minItems": 1,
         "description": "The AI data sources to create or update."
       }
     },
@@ -304,11 +370,30 @@
                 },
                 "ApiKey": {
                   "type": "string",
-                  "description": "Contained-connection API key (AzureSpeech, ElevenLabs and Cartesia deployments), stored protected with the \u0027AIProviderConnection\u0027 data protection purpose. The value is read as a protected value when the deployment is used, so a key in clear text does not work: keep the protected value an exported plan carries (it only decrypts on a site that shares the exporting site\u0027s data protection keys), or leave it out and enter the key on the deployment in the admin."
+                  "description": "Contained-connection API key (AzureSpeech, ElevenLabs and Cartesia deployments), stored protected with the \u0027AIProviderConnection\u0027 data protection purpose. The value is read as a protected value when the deployment is used, so a key in clear text does not work. An exported plan has no key: name a secret in SecretReferences, or enter the key on the deployment in the admin. Leaving it out keeps the key, or the secret, of a deployment the site already has."
                 },
                 "IdentityId": {
                   "type": "string",
                   "description": "Optional client ID of a user-assigned managed identity. Used when AuthenticationType is ManagedIdentity."
+                },
+                "SecretReferences": {
+                  "type": "object",
+                  "properties": {
+                    "Names": {
+                      "type": "object",
+                      "properties": {
+                        "ApiKey": {
+                          "type": "string",
+                          "description": "The name of the secret (OrchardCore.Secrets feature) that holds ApiKey. It wins over the value in the metadata. Create the secret with the \u0027Secrets\u0027 recipe step."
+                        }
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "additionalProperties": true,
+                  "description": "The secrets the record uses instead of credentials of its own, by the name of the credential. The names are exported; the values never are."
                 },
                 "AIDeploymentMetadata": {
                   "type": "object",
@@ -597,7 +682,6 @@
           ],
           "additionalProperties": true
         },
-        "minItems": 1,
         "description": "The AI deployments to create or update."
       }
     },
@@ -683,7 +767,6 @@
           ],
           "additionalProperties": true
         },
-        "minItems": 1,
         "description": "The AI personas to create or update."
       }
     },
@@ -1883,7 +1966,6 @@
           ],
           "additionalProperties": true
         },
-        "minItems": 1,
         "description": "The AI profiles to create or update."
       }
     },
@@ -3128,7 +3210,6 @@
           ],
           "additionalProperties": true
         },
-        "minItems": 1,
         "description": "The AI profile templates to create or update."
       }
     },
@@ -3293,6 +3374,25 @@
                   },
                   "additionalProperties": true,
                   "description": "Metadata for Azure AI Inference connections."
+                },
+                "SecretReferences": {
+                  "type": "object",
+                  "properties": {
+                    "Names": {
+                      "type": "object",
+                      "properties": {
+                        "ApiKey": {
+                          "type": "string",
+                          "description": "The name of the secret (OrchardCore.Secrets feature) that holds ApiKey. It wins over the value in the metadata. Create the secret with the \u0027Secrets\u0027 recipe step."
+                        }
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "additionalProperties": true,
+                  "description": "The secrets the record uses instead of credentials of its own, by the name of the credential. The names are exported; the values never are."
                 }
               },
               "additionalProperties": true,
@@ -3304,7 +3404,6 @@
           ],
           "additionalProperties": true
         },
-        "minItems": 1,
         "description": "The AI provider connections to create or update."
       }
     },
@@ -3660,6 +3759,37 @@
                   },
                   "additionalProperties": true,
                   "description": "User-declared parameters for sources that opt into parameter support."
+                },
+                "SecretReferences": {
+                  "type": "object",
+                  "properties": {
+                    "Names": {
+                      "type": "object",
+                      "properties": {
+                        "ApiKey": {
+                          "type": "string",
+                          "description": "The name of the secret (OrchardCore.Secrets feature) that holds ApiKey. It wins over the value in the metadata. Create the secret with the \u0027Secrets\u0027 recipe step."
+                        },
+                        "BearerToken": {
+                          "type": "string",
+                          "description": "The name of the secret (OrchardCore.Secrets feature) that holds BearerToken. It wins over the value in the metadata. Create the secret with the \u0027Secrets\u0027 recipe step."
+                        },
+                        "Password": {
+                          "type": "string",
+                          "description": "The name of the secret (OrchardCore.Secrets feature) that holds Password. It wins over the value in the metadata. Create the secret with the \u0027Secrets\u0027 recipe step."
+                        },
+                        "ClientSecret": {
+                          "type": "string",
+                          "description": "The name of the secret (OrchardCore.Secrets feature) that holds ClientSecret. It wins over the value in the metadata. Create the secret with the \u0027Secrets\u0027 recipe step."
+                        }
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "additionalProperties": true,
+                  "description": "The secrets the record uses instead of credentials of its own, by the name of the credential. The names are exported; the values never are."
                 }
               },
               "additionalProperties": true,
@@ -3671,7 +3801,6 @@
           ],
           "additionalProperties": true
         },
-        "minItems": 1,
         "description": "The AI tool instances to create or update."
       }
     },
@@ -4985,6 +5114,41 @@
                     }
                   },
                   "additionalProperties": true
+                },
+                "SecretReferences": {
+                  "type": "object",
+                  "properties": {
+                    "Names": {
+                      "type": "object",
+                      "properties": {
+                        "ApiKey": {
+                          "type": "string",
+                          "description": "The name of the secret (OrchardCore.Secrets feature) that holds ApiKey. It wins over the value in the metadata. Create the secret with the \u0027Secrets\u0027 recipe step."
+                        },
+                        "BasicPassword": {
+                          "type": "string",
+                          "description": "The name of the secret (OrchardCore.Secrets feature) that holds BasicPassword. It wins over the value in the metadata. Create the secret with the \u0027Secrets\u0027 recipe step."
+                        },
+                        "OAuth2ClientSecret": {
+                          "type": "string",
+                          "description": "The name of the secret (OrchardCore.Secrets feature) that holds OAuth2ClientSecret. It wins over the value in the metadata. Create the secret with the \u0027Secrets\u0027 recipe step."
+                        },
+                        "OAuth2ClientCertificate": {
+                          "type": "string",
+                          "description": "The name of the secret (OrchardCore.Secrets feature) that holds OAuth2ClientCertificate. It wins over the value in the metadata. Create the secret with the \u0027Secrets\u0027 recipe step."
+                        },
+                        "OAuth2ClientCertificatePassword": {
+                          "type": "string",
+                          "description": "The name of the secret (OrchardCore.Secrets feature) that holds OAuth2ClientCertificatePassword. It wins over the value in the metadata. Create the secret with the \u0027Secrets\u0027 recipe step."
+                        }
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "additionalProperties": true,
+                  "description": "The secrets the record uses instead of credentials of its own, by the name of the credential. The names are exported; the values never are."
                 }
               },
               "additionalProperties": true
@@ -4992,7 +5156,6 @@
           },
           "additionalProperties": true
         },
-        "minItems": 1,
         "description": "The MCP connections to create or update."
       }
     },
@@ -5127,7 +5290,6 @@
           ],
           "additionalProperties": true
         },
-        "minItems": 1,
         "description": "The MCP prompts to create or update."
       }
     },
@@ -5287,6 +5449,10 @@
                       "type": "integer",
                       "description": "Optional SFTP server port. The usual default is 22."
                     },
+                    "HostKeyFingerprint": {
+                      "type": "string",
+                      "description": "Fingerprint of the server\u0027s host key, such as \u0027SHA256:...\u0027 as \u0027ssh-keygen -lf\u0027 prints it, or several separated by commas. The connection is refused without one, and when the server shows another key."
+                    },
                     "Username": {
                       "type": "string",
                       "description": "Username used to authenticate to the SFTP server."
@@ -5339,6 +5505,33 @@
                     }
                   },
                   "additionalProperties": true
+                },
+                "SecretReferences": {
+                  "type": "object",
+                  "properties": {
+                    "Names": {
+                      "type": "object",
+                      "properties": {
+                        "Password": {
+                          "type": "string",
+                          "description": "The name of the secret (OrchardCore.Secrets feature) that holds Password. It wins over the value in the metadata. Create the secret with the \u0027Secrets\u0027 recipe step."
+                        },
+                        "Passphrase": {
+                          "type": "string",
+                          "description": "The name of the secret (OrchardCore.Secrets feature) that holds Passphrase. It wins over the value in the metadata. Create the secret with the \u0027Secrets\u0027 recipe step."
+                        },
+                        "ProxyPassword": {
+                          "type": "string",
+                          "description": "The name of the secret (OrchardCore.Secrets feature) that holds ProxyPassword. It wins over the value in the metadata. Create the secret with the \u0027Secrets\u0027 recipe step."
+                        }
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "additionalProperties": true,
+                  "description": "The secrets the record uses instead of credentials of its own, by the name of the credential. The names are exported; the values never are."
                 }
               },
               "additionalProperties": true
@@ -5351,7 +5544,6 @@
           ],
           "additionalProperties": true
         },
-        "minItems": 1,
         "description": "The MCP resources to create or update."
       }
     },

@@ -42,6 +42,8 @@ public sealed class LegacyServiceAgreement : CatalogItem
 
     public decimal PricePerVisit { get; set; }
 
+    public string Currency { get; set; }
+
     public int ExpiringNoticeDays { get; set; } = 30;
 
     public DateTime? ExpiringNotifiedUtc { get; set; }

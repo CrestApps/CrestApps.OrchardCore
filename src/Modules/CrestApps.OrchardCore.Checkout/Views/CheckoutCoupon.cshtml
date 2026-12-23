@@ -48,7 +48,7 @@
             <div class="input-group">
                 <input asp-for="Code" class="form-control" autocomplete="off" placeholder="@(Model.Applied.Count > 0 ? T["Add another code"] : T["Enter a code"])" value="" />
                 <button type="submit"
-                        class="btn btn-outline-secondary"
+                        class="btn btn-secondary"
                         name="@CheckoutConstants.FormActions.FieldName"
                         value="@CheckoutConstants.FormActions.ApplyCoupon"
                         formnovalidate>@T["Apply"]</button>

@@ -32,6 +32,7 @@ public sealed class OpenIdClientSettingsSchema : SiteSettingsSchemaBase
                 ("ResponseType", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The response type expected from the identity provider (e.g., 'code', 'id_token token').")),
                 ("ResponseMode", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("fragment", "query", "form_post").Description("The response mode used when communicating with the identity provider.")),
                 ("StoreExternalTokens", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether to store external tokens for later retrieval.")),
+                ("PushedAuthorizationBehavior", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("UseIfAvailable", "Disable", "Require").Default("UseIfAvailable").Description("When the client sends a pushed authorization request (PAR): when the identity provider advertises a PAR endpoint, never, or always. With 'Require', the sign-in fails when the provider has no PAR endpoint.")),
                 ("Parameters", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(
                     new JsonSchemaBuilder().Type(SchemaValueType.Object).Properties(
                         ("Name", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The parameter name.")),

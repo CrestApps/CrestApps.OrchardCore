@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Recipes.Core;
+using CrestApps.OrchardCore.Recipes.Core.Schemas;
 using Json.Schema;
 
 namespace CrestApps.OrchardCore.Payroll.Recipes;
@@ -51,6 +52,7 @@ internal sealed class EmployersRecipeStepSchema : IRecipeStep
                             ("ItemId", Text("The employer's 26-character id; omit it to match by name or create one.")),
                             ("Name", Text("The name the employer is known by, unique.")),
                             ("LegalName", Text("The legal name printed on statements, checks and forms.")),
+                            ("ClosedYears", RecordSchemaBuilders.ListOf(new JsonSchemaBuilder().Type(SchemaValueType.Integer), "The years closed at year end: no pay run with a pay date in them is opened or processed.")),
                             ("TaxId", Text("The employer's own tax id, such as its employer identification number.")),
                             ("Address", new JsonSchemaBuilder().Type(SchemaValueType.Object | SchemaValueType.Null).Description("The address printed on statements and checks: AddressLine1, AddressLine2, City, Region (the state or province code, such as TX), PostalCode, Country (two letters).")),
                             ("LogoPath", Text("The logo, a path in the media library.")),

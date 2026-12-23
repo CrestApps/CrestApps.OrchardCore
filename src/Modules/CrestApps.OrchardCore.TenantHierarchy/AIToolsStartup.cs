@@ -49,7 +49,7 @@ public sealed class ParentAIToolsStartup : StartupBase
 
         services.AddCoreAITool<ChangeChildTenantStateTool>(ChangeChildTenantStateTool.TheName)
             .WithTitle(S["Change child tenant state"])
-            .WithDescription(S["Suspends, resumes or reloads one or more child tenants. Suspending takes the site offline for its users; a tenant pending removal must be restored before it can be resumed."])
+            .WithDescription(S["Suspends, resumes or reloads one or more child tenants, or keeps them suspended when a workflow suspended them. Suspending takes the site offline for its users; a tenant pending removal must be restored before it can be resumed."])
             .WithCategory(S["Tenant hierarchy"])
             .AsSecurity()
             .RequirePermission(TenantHierarchyPermissions.ManageChildTenants)

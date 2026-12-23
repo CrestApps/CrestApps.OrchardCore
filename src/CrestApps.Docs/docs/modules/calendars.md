@@ -1,7 +1,7 @@
 ---
 sidebar_label: Calendars
 title: Calendars
-description: "A shared calendar foundation for Orchard Core: calendar types registered in code, events with time zones, repeats and attendees, conflict limits for rooms and desks, free/busy, sharing, reminders, iCalendar feeds and subscriptions, workflows, an HTTP API and AI tools."
+description: "Shared calendars with time zones, repeating events, attendees, booking limits, free/busy, reminders, iCalendar feeds, workflows and an API."
 user_manual:
   - user-manual/calendars/calendars
 ---

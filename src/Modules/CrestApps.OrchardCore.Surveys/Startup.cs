@@ -57,6 +57,7 @@ public sealed class Startup : StartupBase
             .AddIndexProvider<BankQuestionTagIndexProvider>()
             .AddIndexProvider<SurveyCollectorIndexProvider>()
             .AddIndexProvider<SurveyResponseIndexProvider>()
+            .AddIndexNumberReading()
             .AddIndexProvider<SurveyParticipationIndexProvider>()
             .AddIndexProvider<SurveyInvitationIndexProvider>()
             .AddIndexProvider<SurveyInvitationOptOutIndexProvider>()

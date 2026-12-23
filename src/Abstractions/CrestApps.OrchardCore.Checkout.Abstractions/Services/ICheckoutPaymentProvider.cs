@@ -47,7 +47,9 @@ public interface ICheckoutPaymentProvider
     /// Cancels or compensates the remote resource created for an attempt that is being abandoned or rolled
     /// back (for example after a later obligation in the same checkout failed). The returned result is only
     /// treated as compensated when the provider confirms it, so a failed void or refund is never silently
-    /// assumed to have succeeded.
+    /// assumed to have succeeded. Every provider must honor <see cref="CancelPaymentContext.VoidOnly"/>, not only one that
+    /// charges saved payment methods: the sweep that expires abandoned checkouts, and a scheduled charge that replaces a
+    /// payment the payer left open, cancel with the provider the payer used.
     /// </summary>
     /// <param name="context">The cancel-payment context.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>

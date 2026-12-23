@@ -44,7 +44,7 @@ public sealed class WorkflowsToolsStartup : StartupBase
             .WithDescription(S["Builds a new workflow from a list of operations (add activities, connect their outcomes, declare variables, set the execution settings) and saves it disabled, so nothing runs until setWorkflowTypeEnabled turns it on. It generates the activity IDs, refuses unknown activities, settings and outcomes with the closest valid names, and says which checks it could not run; validateOnly checks without saving. Changing an existing workflow is not possible yet: it returns the designer link."])
             .WithCategory(S["Workflow management"])
             .AsWrite()
-            .RequirePermission(WorkflowsPermissions.ManageWorkflows)
+            .RequirePolicy<EditWorkflowDraftPolicy>()
             .Selectable();
 
         services.AddCoreAITool<ListWorkflowTypeVersionsTool>(ListWorkflowTypeVersionsTool.TheName)

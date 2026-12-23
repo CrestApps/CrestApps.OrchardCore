@@ -1,0 +1,29 @@
+@model PaymentAuthorizationSentViewModel
+
+<zone Name="Title">
+    <breadcrumb name="PaymentAuthorizationsSent" title="@T["Signing link for {0}", Model.Authorization.SignerName]">
+        <breadcrumb-item id="PaymentAuthorizationsIndex" action="Index" controller="PaymentAuthorizations" area="@PaymentAuthorizationsConstants.Features.PaymentAuthorizations" permission="@PaymentAuthorizationsPermissions.ViewPaymentAuthorizations.Name">@T["Payment authorizations"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+@if (Model.EmailFailed)
+{
+    <div class="alert alert-warning" role="alert">@T["The link could not be e-mailed. Copy it and send it to {0}: it is shown only once, and anyone who has it can sign.", Model.Authorization.SignerName]</div>
+}
+else
+{
+    <div class="alert alert-success" role="status">@T["The signing link is ready. Copy it and send it to {0}: it is shown only once, and anyone who has it can sign.", Model.Authorization.SignerName]</div>
+}
+
+<div class="ocat-wrapper">
+    <label class="ocat-label" for="payment-authorization-sign-url">@T["Signing link"]</label>
+    <div class="ocat-end">
+        <input id="payment-authorization-sign-url" class="form-control" value="@Model.SignUrl" readonly data-payment-authorization-sign-url />
+        <span class="hint">@T["It works once. Send a new link from the authorization if it is lost. The authorization says that you were shown this link."]</span>
+    </div>
+</div>
+
+<div class="action-bar-bottom">
+    <a class="btn btn-primary" asp-action="Details" asp-route-id="@Model.Authorization.ItemId">@T["View the authorization"]</a>
+    <a class="btn btn-secondary cancel" role="button" asp-action="Index">@T["Back to payment authorizations"]</a>
+</div>

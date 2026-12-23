@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.Contents;
+using OrchardCore.Contents.Security;
 using OrchardCore.Security;
 
 namespace CrestApps.OrchardCore.ContentAccessControl.Handlers;
@@ -37,7 +38,7 @@ public sealed class RoleBasedContentItemAuthorizationHandler : AuthorizationHand
         }
 
         // Every permission that reads the item meets the restriction, its securable type's own included
-        // (ViewContent_Handbook, ViewOwnContent_Handbook...), or a restricted item would leak through it.
+        // (View_Handbook, ViewOwn_Handbook...), or a restricted item would leak through it.
         if (context.Resource == null || !IsReading(requirement.Permission?.Name))
         {
             return;
@@ -75,7 +76,7 @@ public sealed class RoleBasedContentItemAuthorizationHandler : AuthorizationHand
         if (ContentAccessRoles.IsInAnyRole(user, roleNames))
         {
             // A picked role lets its people view the item; listing and previewing still need their own permission.
-            if (IsViewing(requirement.Permission.Name))
+            if (IsViewing(requirement.Permission.Name, contentItem.ContentType))
             {
                 context.Succeed(requirement);
             }
@@ -88,7 +89,7 @@ public sealed class RoleBasedContentItemAuthorizationHandler : AuthorizationHand
 
     /// <summary>
     /// Whether a permission reads content: viewing, previewing or listing it, whether one's own or anyone's, in general
-    /// or for a securable type (<c>ViewContent_Handbook</c>). Compared by name, so a type's own permission meets the
+    /// or for a securable type (<c>View_Handbook</c>). Compared by name, so a type's own permission meets the
     /// restriction too.
     /// </summary>
     /// <param name="name">The permission's name.</param>
@@ -97,23 +98,31 @@ public sealed class RoleBasedContentItemAuthorizationHandler : AuthorizationHand
         => !string.IsNullOrEmpty(name) && _reading.Contains(RootName(name));
 
     /// <summary>
-    /// Whether a permission views content, in general or for a securable type: the ones a picked role grants.
+    /// Whether a permission views content, in general or for the item's own type: the ones a picked role grants.
     /// </summary>
     /// <param name="name">The permission's name.</param>
+    /// <param name="contentType">The content type of the item.</param>
     /// <returns>Whether it views content.</returns>
-    internal static bool IsViewing(string name)
-        => !string.IsNullOrEmpty(name) && RootName(name) == CommonPermissions.ViewContent.Name;
+    internal static bool IsViewing(string name, string contentType)
+        => name == CommonPermissions.ViewContent.Name || name == TypePermissionName(CommonPermissions.ViewContent.Name, contentType);
 
-    // A securable type's permission is the general one's name, an underscore and the type: ViewContent_Handbook.
+    // Orchard Core shortens the name of most type permissions: ViewContent becomes View_Handbook, though ListContent
+    // becomes ListContent_Handbook. So the names come from Orchard Core instead of being put together here.
+    private static string TypePermissionName(string name, string contentType)
+        => ContentTypePermissionsHelper.CreateDynamicPermissionOf(name, contentType).Name;
+
+    // What comes before the type in the name of a type's permission: View in View_Handbook.
     private static string RootName(string name)
         => name.Split('_', 2)[0];
 
-    private static readonly HashSet<string> _reading = new(StringComparer.Ordinal)
-    {
-        CommonPermissions.ViewContent.Name,
-        CommonPermissions.ViewOwnContent.Name,
-        CommonPermissions.PreviewContent.Name,
-        CommonPermissions.PreviewOwnContent.Name,
-        CommonPermissions.ListContent.Name,
-    };
+    private static readonly HashSet<string> _reading = new(
+        new[]
+        {
+            CommonPermissions.ViewContent.Name,
+            CommonPermissions.ViewOwnContent.Name,
+            CommonPermissions.PreviewContent.Name,
+            CommonPermissions.PreviewOwnContent.Name,
+            CommonPermissions.ListContent.Name,
+        }.SelectMany(name => new[] { name, RootName(TypePermissionName(name, "Type")) }),
+        StringComparer.Ordinal);
 }

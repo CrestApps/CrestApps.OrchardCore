@@ -9,7 +9,7 @@ namespace CrestApps.OrchardCore.Customers.Core.Services;
 /// <summary>
 /// Bills a commerce customer (party kind <see cref="PartyKinds.Customer"/>) from their customer record: their name,
 /// e-mail and phone, their default billing address, their default shipping address when it is another one, their tax
-/// id and whether they are exempt.
+/// id and whether they are exempt, and the user whose saved payment methods pay what the record owes.
 /// </summary>
 public sealed class CustomerBillingProfileSource : IPartyBillingProfileSource
 {
@@ -65,5 +65,11 @@ public sealed class CustomerBillingProfileSource : IPartyBillingProfileSource
         }
 
         profile.TaxExempt |= customer.IsTaxExempt;
+
+        // The cards a signed-in buyer keeps at checkout are kept on their user, so they pay what their customer record owes.
+        if (!string.IsNullOrEmpty(customer.UserId) && profile.PaymentMethodOwner.IsEmpty)
+        {
+            profile.PaymentMethodOwner = new PartyRef(PartyKinds.User, customer.UserId);
+        }
     }
 }

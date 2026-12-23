@@ -1,6 +1,6 @@
 name: Full - CI
 
-# The slow lane: the Windows build and test jobs, the Telephony browser tests and the Contact Center distributed tests.
+# The slow lane: the Windows build and test jobs, the Telephony and site browser tests and the Contact Center distributed tests.
 # PR - CI runs the Linux jobs on every push; this workflow runs the rest when it matters:
 #
 # - The merge queue runs it for every group, on both operating systems, and the group merges only if the Merge gate
@@ -10,8 +10,9 @@ name: Full - CI
 # - Approve the pull request.
 # - Run it by hand from the Actions tab for any branch (both operating systems).
 #
-# A merge queue group that only changes documentation skips the suites (Classify Changes decides): it runs Validate
-# Documentation instead when the documentation site changed. A group where every pull request carries the
+# A merge queue group that only changes documentation or other text files skips the suites (Classify Changes
+# decides): it runs Validate Documentation instead when the documentation site changed. Approving such a pull request
+# skips them too. A group where every pull request carries the
 # `skip-full-ci` label skips them too. Main - CI still runs everything after such a merge.
 #
 # Main - CI runs all of it again after every merge, and Release - CI before every release.
@@ -31,8 +32,8 @@ permissions:
   contents: read
 
 jobs:
-  # In the merge queue, decides whether the group needs the suites (see classify_changes.yml). Every other event gets
-  # `full` without a checkout.
+  # In the merge queue and on a review, decides whether the suites are needed (see classify_changes.yml). Every other
+  # event gets `full` without a checkout.
   changes:
     name: Classify changes
     permissions:
@@ -48,7 +49,8 @@ jobs:
     if: >-
       (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'full-ci')
         && (github.event.action != 'labeled' || github.event.label.name == 'full-ci'))
-      || (github.event_name == 'pull_request_review' && github.event.review.state == 'approved')
+      || (github.event_name == 'pull_request_review' && github.event.review.state == 'approved'
+        && needs.changes.outputs.mode != 'docs-only')
       || (github.event_name == 'merge_group' && needs.changes.outputs.mode == 'full')
       || github.event_name == 'workflow_dispatch'
     # On the job rather than the workflow, so an event that does not qualify (another label, a review that only

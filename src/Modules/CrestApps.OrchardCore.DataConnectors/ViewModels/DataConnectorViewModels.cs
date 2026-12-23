@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using OrchardCore.Admin;
 using OrchardCore.DataSources;
 using OrchardCore.DisplayManagement;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.DataConnectors.ViewModels;
 
@@ -257,7 +258,7 @@ public class HttpConnectionViewModel
     /// <summary>
     /// Gets or sets a new API key; empty keeps the stored one.
     /// </summary>
-    public string ApiKey { get; set; }
+    public SecretInputViewModel ApiKey { get; set; }
 
     /// <summary>
     /// Gets or sets the user name.
@@ -267,12 +268,12 @@ public class HttpConnectionViewModel
     /// <summary>
     /// Gets or sets a new password; empty keeps the stored one.
     /// </summary>
-    public string Password { get; set; }
+    public SecretInputViewModel Password { get; set; }
 
     /// <summary>
     /// Gets or sets a new bearer token; empty keeps the stored one.
     /// </summary>
-    public string BearerToken { get; set; }
+    public SecretInputViewModel BearerToken { get; set; }
 
     /// <summary>
     /// Gets or sets the OAuth 2.0 token endpoint.
@@ -292,7 +293,7 @@ public class HttpConnectionViewModel
     /// <summary>
     /// Gets or sets a new client secret; empty keeps the stored one.
     /// </summary>
-    public string ClientSecret { get; set; }
+    public SecretInputViewModel ClientSecret { get; set; }
 
     /// <summary>
     /// Gets or sets the scopes.
@@ -327,6 +328,11 @@ public class HttpConnectionViewModel
     public bool HasPassword { get; set; }
 
     /// <summary>
+    /// Gets or sets whether to remove the stored password, or the reference to the secret that holds it.
+    /// </summary>
+    public bool RemovePassword { get; set; }
+
+    /// <summary>
     /// Gets or sets a value indicating whether a bearer token is stored.
     /// </summary>
     [BindNever]
@@ -337,6 +343,11 @@ public class HttpConnectionViewModel
     /// </summary>
     [BindNever]
     public bool HasClientSecret { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether to remove the stored client secret, or the reference to the secret that holds it.
+    /// </summary>
+    public bool RemoveClientSecret { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether the connection is to Elasticsearch, which offers fewer kinds of

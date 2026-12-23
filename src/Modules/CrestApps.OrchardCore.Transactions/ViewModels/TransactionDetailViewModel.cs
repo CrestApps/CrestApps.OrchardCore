@@ -53,4 +53,10 @@ public class TransactionDetailViewModel
     /// Gets or sets the payer's customer credit in the transaction's currency, when they can hold credit.
     /// </summary>
     public decimal CreditBalance { get; set; }
+
+    /// <summary>
+    /// Gets or sets the payment method the scheduled charge would be made to now, or <see langword="null"/> when no charge is
+    /// scheduled or the payer keeps none that can be charged.
+    /// </summary>
+    public string ScheduledChargePaymentMethod { get; set; }
 }

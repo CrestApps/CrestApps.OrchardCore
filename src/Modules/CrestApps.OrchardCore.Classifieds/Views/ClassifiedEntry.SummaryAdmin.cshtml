@@ -2,9 +2,10 @@
 @using OrchardCore.DisplayManagement
 @* The row of the List layout. The actions sit beside the whole row, centred on it, and everything else is
    stacked in the column left of them, so the description stops where the actions begin. The Grid layout does
-   not use this template: it renders the zones of the row in the columns the index view declares. *@
+   not use this template: it renders the zones of the row in the columns the index view declares.
+   The actions hold a text field, which would leave no room for the text on a phone, so there they go below it. *@
 <div class="row g-0 align-items-center">
-    <div class="col">
+    <div class="col-12 col-md">
         <div class="title d-flex align-items-center">
             @if (Model.Checkbox != null)
             {
@@ -38,7 +39,7 @@
             @await DisplayAsync(Model.Description)
         }
     </div>
-    <div class="col-auto d-flex justify-content-end ps-2">
+    <div class="col-12 col-md-auto d-grid d-md-flex justify-content-md-end ps-md-2 mt-2 mt-md-0">
         @* The Actions and ActionsMenu zones, in the actions layout configured in the admin settings (Buttons or Menu). *@
         @await DisplayAsync(await Factory.CreateAdminListActionsAsync((IShape)Model))
     </div>

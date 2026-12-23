@@ -1,7 +1,7 @@
 ---
 sidebar_label: Pay schedules and pay codes
 title: Pay schedules and pay codes
-description: "Set how often people are paid and when, with the overtime week and pay dates, and the pay codes hours and amounts are paid under, shared by the time clock and payroll."
+description: "Set how often people are paid, the overtime week, pay dates and the pay codes shared by the time clock and payroll."
 technical_manual:
   - modules/payroll
 ---

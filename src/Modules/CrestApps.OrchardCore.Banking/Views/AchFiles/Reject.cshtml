@@ -1,0 +1,29 @@
+@using CrestApps.OrchardCore.Currencies
+@using Microsoft.AspNetCore.Mvc.Localization
+@model AchFileRejectViewModel
+
+@{
+    var file = Model.File;
+}
+
+<zone Name="Title">
+    <breadcrumb name="AchFilesReject" title="@T["Mark rejected or not sent"]">
+        <breadcrumb-item id="AchFiles" action="Index" controller="AchFiles" area="CrestApps.OrchardCore.Banking" permission="@AchOriginationPermissions.ViewAchFiles.Name">@T["ACH files"]</breadcrumb-item>
+        <breadcrumb-item id="AchFile" action="Details" controller="AchFiles" area="CrestApps.OrchardCore.Banking" asp-route-id="@file.ItemId">@file.FileName</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<div class="alert alert-warning">
+    <p class="mb-1">@T.Plural(file.EntryCount, "The payment of the file is closed: no money moved for it. This can't be undone.", "The {0} payments of the file are closed: no money moved for them. This can't be undone.")</p>
+    <p class="mb-0">@T["Check with your bank first that it did not process the file."]</p>
+</div>
+
+<form method="post" class="no-multisubmit">
+    @Html.ValidationSummary()
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-danger" type="submit">@T["Mark rejected or not sent"]</button>
+        <a class="btn btn-secondary cancel" role="button" asp-action="Details" asp-route-id="@file.ItemId">@T["Cancel"]</a>
+    </div>
+</form>

@@ -10,7 +10,7 @@ description: Azure Communication Services channel support for the Orchard Core O
 | **Feature Name** | Omnichannel - Azure Communication Services |
 | **Feature ID** | `CrestApps.OrchardCore.Omnichannel.AzureCommunicationServices` |
 
-Enables Orchard Core's Azure Communication Services email and SMS providers alongside the base [Omnichannel](./) feature.
+Enables Orchard Core's Azure Communication Services email and SMS providers alongside the base [Omnichannel](index.md) feature.
 
 ## When to enable this feature
 
@@ -42,11 +42,11 @@ Provider selection remains tenant-specific. Enabling this feature registers the 
 
 ## Inbound events
 
-Azure Communication Services delivery and inbound-message events are normally delivered through Azure Event Grid. Enable [Omnichannel - Azure Event Grid](./event-grid) and configure its authenticated webhook when inbound ACS events must enter the Omnichannel event pipeline.
+Azure Communication Services delivery and inbound-message events are normally delivered through Azure Event Grid. Enable [Omnichannel - Azure Event Grid](event-grid.md) and configure its authenticated webhook when inbound ACS events must enter the Omnichannel event pipeline.
 
 ## How it fits with the other Omnichannel docs
 
-- Use [Omnichannel Communications](./) for the shared base concepts and webhook entry point.
-- Use [Management (CRM)](./management) for campaigns, subject flows, activities, contact management, and bulk operations.
-- Use [SMS Automation](./sms) when you need AI-driven SMS activity handling.
-- Use [Azure Event Grid](./event-grid) when inbound events are delivered through Event Grid instead of direct provider delivery.
+- Use [Omnichannel Communications](index.md) for the shared base concepts and webhook entry point.
+- Use [Management (CRM)](management.md) for campaigns, subject flows, activities, contact management, and bulk operations.
+- Use [SMS Automation](sms.md) when you need AI-driven SMS activity handling.
+- Use [Azure Event Grid](event-grid.md) when inbound events are delivered through Event Grid instead of direct provider delivery.

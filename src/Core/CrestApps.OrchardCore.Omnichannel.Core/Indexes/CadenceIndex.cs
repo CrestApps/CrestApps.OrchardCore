@@ -1,3 +1,4 @@
+using CrestApps.Core.Data.YesSql;
 using CrestApps.Core.Data.YesSql.Indexes;
 
 namespace CrestApps.OrchardCore.Omnichannel.Core.Indexes;
@@ -5,7 +6,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Core.Indexes;
 /// <summary>
 /// Represents the index over <see cref="Models.Cadence"/> for listing and lookup.
 /// </summary>
-public sealed class CadenceIndex : CatalogItemIndex
+public sealed class CadenceIndex : CatalogItemIndex, IDisplayTextAwareIndex
 {
     /// <summary>
     /// Gets or sets the display text (name) of the schedule.

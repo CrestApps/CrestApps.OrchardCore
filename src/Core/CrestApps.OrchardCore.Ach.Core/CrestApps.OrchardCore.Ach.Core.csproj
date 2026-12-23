@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>CrestApps.OrchardCore.Ach</RootNamespace>
+    <Title>CrestApps OrchardCore ACH Core</Title>
+    <Description>
+      $(CrestAppsDescription)
+
+      Writes and reads Nacha ACH files: credits and debits (PPD, CCD and WEB; service classes 200, 220 and 225; same-day
+      batches; offset entries), return files with every return code from R01 to R85 including dishonored and contested
+      returns, notifications of change C01 to C13, the return classifier, the Federal Reserve banking calendar and a
+      manual file transport. It references no module, so any module that originates ACH entries reuses it.
+    </Description>
+    <PackageTags>$(PackageTags) ACH Nacha Banking Core</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="CrestApps.OrchardCore.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Abstractions\CrestApps.OrchardCore.Ach.Abstractions\CrestApps.OrchardCore.Ach.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -13,8 +13,8 @@ This repository currently includes sample clients for the Orchard-hosted AI inte
 
 | Sample | Description |
 | --- | --- |
-| [MCP Client Sample](mcp-client) | ASP.NET Core sample client for the Orchard MCP server |
-| [A2A Client Sample](a2a-client) | ASP.NET Core sample client for A2A-enabled agent hosts |
+| [MCP Client Sample](mcp-client.md) | ASP.NET Core sample client for the Orchard MCP server |
+| [A2A Client Sample](a2a-client.md) | ASP.NET Core sample client for A2A-enabled agent hosts |
 
 ## Startup projects
 

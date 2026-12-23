@@ -1,6 +1,5 @@
 using CrestApps.OrchardCore.Addresses;
 using CrestApps.OrchardCore.Core.Security;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrchardCore.Settings;
@@ -18,6 +17,14 @@ public sealed class TaxJarSettings
     /// Gets or sets the protected API token.
     /// </summary>
     public string ApiKey { get; set; }
+
+    /// <summary>
+    /// Gets or sets the name of the Orchard Core secret that holds the API token. It wins over the protected value.
+    /// </summary>
+    public string ApiKeySecretName { get; set; }
+
+    internal StoredSecret StoredApiKey
+        => new(ApiKey, ApiKeySecretName);
 
     /// <summary>
     /// Gets or sets whether TaxJar's sandbox answers, for a sandbox token.
@@ -50,13 +57,13 @@ public sealed class TaxJarOptions
 internal sealed class TaxJarOptionsConfiguration : IConfigureOptions<TaxJarOptions>
 {
     private readonly ISiteService _siteService;
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly ILogger _logger;
 
-    public TaxJarOptionsConfiguration(ISiteService siteService, IDataProtectionProvider dataProtectionProvider, ILogger<TaxJarOptionsConfiguration> logger)
+    public TaxJarOptionsConfiguration(ISiteService siteService, IServiceProvider serviceProvider, ILogger<TaxJarOptionsConfiguration> logger)
     {
         _siteService = siteService;
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _logger = logger;
     }
 
@@ -66,6 +73,6 @@ internal sealed class TaxJarOptionsConfiguration : IConfigureOptions<TaxJarOptio
 
         options.UseSandbox = settings.UseSandbox;
         options.Countries = [.. (settings.Countries ?? []).Where(CountryCodeUtility.IsCountryCode).Select(CountryCodeUtility.Normalize)];
-        options.ApiKey = _dataProtectionProvider.UnprotectSettingOrDefault(TaxJarSettings.ProtectionPurpose, settings.ApiKey, _logger, "TaxJar token");
+        options.ApiKey = _serviceProvider.ReadOptionsSecret<TaxJarOptions>(TaxJarSettings.ProtectionPurpose, settings.StoredApiKey, _logger);
     }
 }

@@ -19,7 +19,7 @@ dotnet tests/CrestApps.OrchardCore.Psa.IntegrationTests/bin/Release/net11.0/Cres
 
 What it does:
 
-1. Sets up a tenant from the `Psa` recipe (with Agreements Billing, Time Approvals and Dispatch) in the integration
+1. Sets up a tenant from the `Psa` recipe (with Agreement Billing, Time Approvals and Dispatch) in the integration
    host, on SQLite.
 2. Fills it with a scaled copy of the reference data set from `PsaReferenceDataGenerator` (the generator the benchmarks
    use, linked into the project): the accounts as `Account` content items, each with an active agreement and an hours

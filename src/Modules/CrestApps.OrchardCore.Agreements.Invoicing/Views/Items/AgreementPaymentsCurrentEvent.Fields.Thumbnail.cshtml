@@ -1,0 +1,7 @@
+@using CrestApps.OrchardCore.Agreements.Invoicing.Workflows
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<AgreementPaymentsCurrentEvent>
+
+<h4 class="card-title"><i class="fa-solid fa-file-invoice-dollar" aria-hidden="true"></i> @T["Agreement Payments Current"]</h4>
+<p>@T["Starts when no invoice of an agreement is overdue any more."]</p>

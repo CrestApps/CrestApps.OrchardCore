@@ -2,7 +2,7 @@
 sidebar_label: Building Front-End Assets
 sidebar_position: 3
 title: Building Front-End Assets
-description: How the modules' JavaScript and CSS are built from source, the commands to run, the Assets.json format, and how to add a script, a stylesheet or a third-party library to a module.
+description: "Build the modules' JavaScript and CSS from source: the commands, the Assets.json format, and how to add a script, stylesheet or library."
 ---
 
 # Building Front-End Assets

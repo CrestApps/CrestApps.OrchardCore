@@ -1,0 +1,64 @@
+@using CrestApps.OrchardCore.Signatures.Models
+@{
+    // The document of a signature request, as the signer and the admin read it. Request (required), Tinted.
+    //
+    // The box scrolls down, so a long document keeps the form near. A table wider than the screen scrolls sideways on its
+    // own, with a shadow at the edge that has more, and takes the focus so the arrow keys scroll it too.
+    var request = (SignatureRequest)Model.Request;
+    var tinted = Model.Tinted is true;
+}
+
+<style at="Head">
+    .signature-document { overflow-wrap: break-word; }
+    .signature-document table {
+        display: block;
+        width: fit-content;
+        max-width: 100%;
+        overflow-x: auto;
+        margin-bottom: 1rem;
+        border-collapse: collapse;
+        overflow-wrap: normal;
+    }
+    .signature-document th, .signature-document td {
+        padding: .5rem .75rem;
+        border: 1px solid var(--bs-border-color);
+        vertical-align: top;
+    }
+    .signature-document th { text-align: start; }
+    .signature-document table[data-scrolls] { box-shadow: inset -1.25rem 0 .75rem -1rem rgba(var(--bs-body-color-rgb), .35); }
+    .signature-document table[data-scrolls=end] { box-shadow: inset 1.25rem 0 .75rem -1rem rgba(var(--bs-body-color-rgb), .35); }
+</style>
+
+<section class="signature-document border rounded p-3 overflow-auto @(tinted ? "bg-body-tertiary" : null)" style="max-height: 28rem" tabindex="0" aria-label="@T["The text of {0}", request.DocumentTitle]">
+    @if (request.DocumentIsHtml)
+    {
+        @Html.Raw(request.DocumentText)
+    }
+    else
+    {
+        <div style="white-space: pre-wrap">@request.DocumentText</div>
+    }
+</section>
+
+<script at="Foot">
+    (function () {
+        const update = (table) => {
+            const hidden = table.scrollWidth - table.clientWidth;
+
+            if (hidden <= 1) {
+                table.removeAttribute('data-scrolls');
+                table.removeAttribute('tabindex');
+
+                return;
+            }
+
+            table.tabIndex = 0;
+            table.dataset.scrolls = Math.abs(table.scrollLeft) >= hidden - 1 ? 'end' : 'start';
+        };
+
+        document.querySelectorAll('.signature-document table').forEach((table) => {
+            table.addEventListener('scroll', () => update(table), { passive: true });
+            new ResizeObserver(() => update(table)).observe(table);
+        });
+    })();
+</script>

@@ -132,6 +132,13 @@
                 personaSelect.addEventListener('change', refreshDefaultVoiceLabel);
             }
 
+            function escapeHtml(value) {
+                var element = document.createElement('div');
+                element.textContent = value == null ? '' : String(value);
+
+                return element.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+            }
+
             function setVoiceOptions(html) {
                 if (voiceSelect) {
                     voiceSelect.innerHTML = html;
@@ -152,7 +159,7 @@
                     return;
                 }
 
-                var html = '<option value="">@T["Default voice"]</option>';
+                var html = '<option value="">' + @Json.Serialize(T["Default voice"].Value) + '</option>';
                 var request = ++voicesRequest;
 
                 try {
@@ -167,9 +174,9 @@
                         });
 
                         Object.keys(grouped).sort().forEach(function (group) {
-                            html += '<optgroup label="' + group + '">';
+                            html += '<optgroup label="' + escapeHtml(group) + '">';
                             grouped[group].forEach(function (voice) {
-                                html += '<option value="' + voice.id + '">' + voice.name + '</option>';
+                                html += '<option value="' + escapeHtml(voice.id) + '">' + escapeHtml(voice.name) + '</option>';
                             });
                             html += '</optgroup>';
                         });

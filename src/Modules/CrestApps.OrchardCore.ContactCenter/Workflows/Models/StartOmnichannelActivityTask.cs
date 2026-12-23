@@ -73,10 +73,12 @@ public sealed class StartOmnichannelActivityTask : TaskActivity<StartOmnichannel
     /// <inheritdoc/>
     public override IEnumerable<Outcome> GetPossibleOutcomes(WorkflowExecutionContext workflowContext, ActivityContext activityContext)
     {
+        // A saved workflow stores these names and Orchard Core compares them with the returned one, casing included,
+        // so they stay in Title Case. Renaming one disconnects the branches that use it.
         return
         [
             new Outcome(S["Done"]),
-            new Outcome(S["Already started"]),
+            new Outcome(S["Already Started"]),
             new Outcome(S["Failed"]),
             new Outcome(S["Declined"]),
         ];

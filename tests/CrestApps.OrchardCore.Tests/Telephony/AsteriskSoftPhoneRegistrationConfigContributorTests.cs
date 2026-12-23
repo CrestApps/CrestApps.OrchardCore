@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Asterisk;
 using CrestApps.OrchardCore.Asterisk.Models;
 using CrestApps.OrchardCore.Asterisk.Services;
 using CrestApps.OrchardCore.Telephony.Models;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Hosting;
@@ -185,7 +186,7 @@ public sealed class AsteriskSoftPhoneRegistrationConfigContributorTests
         string environmentName = null)
         => new(
             SiteServiceFactory.Create(new AsteriskSettings()),
-            Mock.Of<IDataProtectionProvider>(),
+            SecretServices.Create(Mock.Of<IDataProtectionProvider>()),
             Options.Create(options),
             issuer,
             clock,

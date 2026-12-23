@@ -4,6 +4,7 @@ using System.Net;
 using System.Security.Claims;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Agreements;
+using CrestApps.OrchardCore.Agreements.Invoicing;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Services;
@@ -16,6 +17,7 @@ using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Reports;
 using CrestApps.OrchardCore.Reports.Models;
 using CrestApps.OrchardCore.Reports.Services;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tickets;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.TimeTracker;
@@ -23,12 +25,8 @@ using CrestApps.OrchardCore.TimeTracker.Core.Services;
 using CrestApps.OrchardCore.TimeTracker.Models;
 using CrestApps.OrchardCore.TimeTracker.Services;
 using CrestApps.OrchardCore.Users;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 using OrchardCore.ContentManagement;
 using OrchardCore.DataSources;
 using OrchardCore.Environment.Shell;
@@ -40,8 +38,8 @@ using YesSql;
 namespace CrestApps.OrchardCore.Psa.IntegrationTests.Performance;
 
 /// <summary>
-/// The load and soak run of WP16-T04: a PSA tenant on SQLite is filled with a scaled copy of the reference data set
-/// (<see cref="PsaReferenceDataGenerator"/>), then the budgets of plan section 23 that a single machine can measure are
+/// The load and soak run: a PSA tenant on SQLite is filled with a scaled copy of the reference data set
+/// (<see cref="PsaReferenceDataGenerator"/>), then the performance budgets that a single machine can measure are
 /// timed and compared with their p95 budget. The numbers are written to the test output; record them in
 /// <c>docs/engineering/psa/performance.md</c>.
 /// </summary>
@@ -164,7 +162,7 @@ public sealed class PsaLoadTests
         {
             var users = services.GetRequiredService<UserManager<IUser>>();
             var user = new User { UserName = "load-tech", Email = "load-tech@example.com", EmailConfirmed = true, RoleNames = ["Administrator"] };
-            var created = await users.CreateAsync(user, PsaTestHost.AdminPassword);
+            var created = await users.CreateAsync(user, TestSiteLogin.Password);
 
             Assert.True(created.Succeeded, string.Join(" ", created.Errors.Select(error => error.Description)));
 
@@ -302,7 +300,7 @@ public sealed class PsaLoadTests
         // Act: every row of each data set, as the administrator, as the KPIs read them.
         await _host.InTenantAsync(seeded.Tenant, async services =>
         {
-            var user = await services.GetRequiredService<UserManager<IUser>>().FindByNameAsync(PsaTestHost.AdminUserName);
+            var user = await services.GetRequiredService<UserManager<IUser>>().FindByNameAsync(TestSiteLogin.UserName);
             var admin = await services.GetRequiredService<IUserClaimsPrincipalFactory<IUser>>().CreateAsync(user);
             var manager = services.GetRequiredService<IDataSourceManager>();
 
@@ -354,7 +352,7 @@ public sealed class PsaLoadTests
         // Act: the KPI reports computed from the tickets and time of the data set, as the report page runs them.
         await _host.InTenantAsync(seeded.Tenant, async services =>
         {
-            var user = await services.GetRequiredService<UserManager<IUser>>().FindByNameAsync(PsaTestHost.AdminUserName);
+            var user = await services.GetRequiredService<UserManager<IUser>>().FindByNameAsync(TestSiteLogin.UserName);
             var admin = await services.GetRequiredService<IUserClaimsPrincipalFactory<IUser>>().CreateAsync(user);
             var reports = services.GetRequiredService<IReportManager>();
 
@@ -395,7 +393,7 @@ public sealed class PsaLoadTests
             }
 
             var generator = PsaReferenceDataGenerator.Create(Scale);
-            var tenant = await _host.CreateTenantAsync(AgreementsConstants.Features.Billing, TimeTrackerConstants.Features.Approvals, global::CrestApps.OrchardCore.Dispatch.DispatchConstants.Features.Dispatch);
+            var tenant = await _host.CreateTenantAsync(AgreementInvoicingConstants.Features.Area, TimeTrackerConstants.Features.Approvals, global::CrestApps.OrchardCore.Dispatch.DispatchConstants.Features.Dispatch);
             var watch = Stopwatch.StartNew();
 
             // The load run measures pages, not the session policy, so its idle and absolute limits are turned off.
@@ -410,7 +408,7 @@ public sealed class PsaLoadTests
                 }
             });
 
-            var adminId = await _host.InTenantAsync(tenant, async services => ((User)await services.GetRequiredService<UserManager<IUser>>().FindByNameAsync(PsaTestHost.AdminUserName)).UserId);
+            var adminId = await _host.InTenantAsync(tenant, async services => ((User)await services.GetRequiredService<UserManager<IUser>>().FindByNameAsync(TestSiteLogin.UserName)).UserId);
 
             foreach (var accounts in generator.Accounts().Chunk(250))
             {
@@ -503,7 +501,7 @@ public sealed class PsaLoadTests
                         {
                             ItemId = global::CrestApps.Core.UniqueId.GenerateId(),
                             UserId = adminId,
-                            UserName = PsaTestHost.AdminUserName,
+                            UserName = TestSiteLogin.UserName,
                             StageId = RemoteSupport,
                             StartUtc = generated.StartUtc,
                             EndUtc = generated.StartUtc.AddMinutes(generated.Minutes),
@@ -542,37 +540,17 @@ public sealed class PsaLoadTests
         return statuses.FirstOrDefault(status => status.Category == category) ?? statuses[0];
     }
 
-    private async Task<Measurement> MeasurePageAsync(PsaTenant tenant, string name, string path, double budgetMs)
+    private async Task<Measurement> MeasurePageAsync(TestTenant tenant, string name, string path, double budgetMs)
     {
-        var settings = _host.GetSettings(tenant.Name);
-        var cookies = await _host.InTenantAsync(tenant, async services =>
-        {
-            var user = await services.GetRequiredService<UserManager<IUser>>().FindByNameAsync(PsaTestHost.AdminUserName);
-            var principal = await services.GetRequiredService<IUserClaimsPrincipalFactory<IUser>>().CreateAsync(user);
-            var options = services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>().Get(IdentityConstants.ApplicationScheme);
-            var now = DateTimeOffset.UtcNow;
-            var value = options.TicketDataFormat.Protect(new AuthenticationTicket(principal, new AuthenticationProperties { IssuedUtc = now, ExpiresUtc = now.AddHours(1) }, IdentityConstants.ApplicationScheme));
-            var context = new DefaultHttpContext();
-
-            options.CookieManager.AppendResponseCookie(context, options.Cookie.Name, value, new CookieOptions());
-
-            return context.Response.Headers.SetCookie.Select(header => header.Split(';', 2)[0]).ToList();
-        });
-
-        using var handler = new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false };
-        using var client = new HttpClient(handler) { BaseAddress = _host.BaseAddress, Timeout = TimeSpan.FromMinutes(2) };
+        using var client = await _host.CreateClientAsync(tenant);
         var timings = new List<double>();
         var status = HttpStatusCode.OK;
 
         // Two warm-up requests compile the views and fill the caches; the samples after them are timed.
         for (var sample = 0; sample < Samples + 2; sample++)
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, $"{settings.RequestUrlPrefix}/{path}");
-
-            request.Headers.Add("Cookie", string.Join("; ", cookies));
-
             var watch = Stopwatch.StartNew();
-            using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+            using var response = await client.GetAsync(path, TestContext.Current.CancellationToken);
             await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken);
             watch.Stop();
 
@@ -602,7 +580,7 @@ public sealed class PsaLoadTests
         }
     }
 
-    private sealed record Seeded(PsaTenant Tenant, PsaReferenceDataSize Size, string TicketId, string AgreementId, TimeSpan SeedTime);
+    private sealed record Seeded(TestTenant Tenant, PsaReferenceDataSize Size, string TicketId, string AgreementId, TimeSpan SeedTime);
 
     private sealed record Measurement(string Name, double P50, double P95, double Max, int Count, double BudgetMs)
     {

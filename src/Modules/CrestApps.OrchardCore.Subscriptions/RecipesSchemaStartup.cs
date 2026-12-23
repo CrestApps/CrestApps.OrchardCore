@@ -30,7 +30,10 @@ public sealed class RolesRecipesSchemaStartup : StartupBase
 {
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
-        => services.AddScoped<ISiteSettingsSchemaDefinition, SubscriptionRoleSettingsSchema>();
+    {
+        services.AddScoped<ISiteSettingsSchemaDefinition, SubscriptionRoleSettingsSchema>();
+        services.AddScoped<IContentSchemaDefinition, SubscriptionEntitlementPartSchemaDefinition>();
+    }
 }
 
 /// <summary>

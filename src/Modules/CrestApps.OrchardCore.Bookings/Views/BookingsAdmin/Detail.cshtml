@@ -168,7 +168,11 @@
                                 break;
                         }
                     </p>
-                    @if (balance.Status is BookingBalanceStatus.Scheduled or BookingBalanceStatus.Failed)
+                    @if (Model.IsBalanceBeingPaid)
+                    {
+                        <p class="mb-0" data-booking-balance-processing>@T["A payment of it is being processed. It is recorded when it clears, and nothing else is charged until then."]</p>
+                    }
+                    else if (balance.Status is BookingBalanceStatus.Scheduled or BookingBalanceStatus.Failed)
                     {
                         <form asp-action="ChargeBalance" asp-route-itemId="@booking.ItemId" method="post">
                             <button type="submit" class="btn btn-outline-secondary btn-sm">@T["Charge the card now"]</button>
@@ -192,7 +196,16 @@
             </div>
         }
 
-        @if (Model.Cancellation is { } cancellation)
+        @if (Model.Cancellation is not null && Model.IsBalanceBeingPaid)
+        {
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h5 class="card-title">@T["Cancel"]</h5>
+                    <p class="small mb-0" data-booking-cancel-blocked>@T["A payment of this booking's balance is still being processed, so the booking can't be canceled yet. Wait until the payment clears or fails."]</p>
+                </div>
+            </div>
+        }
+        else if (Model.Cancellation is { } cancellation)
         {
             <div class="card mb-4">
                 <div class="card-body">
@@ -216,7 +229,7 @@
             </div>
         }
 
-        @if (Model.SeriesCancellation is { } seriesCancellation)
+        @if (Model.SeriesCancellation is { } seriesCancellation && !Model.IsBalanceBeingPaid)
         {
             <div class="card mb-4">
                 <div class="card-body">

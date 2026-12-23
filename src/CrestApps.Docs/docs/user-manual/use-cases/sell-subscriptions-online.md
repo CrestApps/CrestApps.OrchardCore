@@ -1,7 +1,7 @@
 ---
 sidebar_label: Sell Subscriptions Online
 title: Sell Subscriptions Online
-description: Sell plans that renew every month or year through an online checkout, with card, wallet or pay-later payments, coupons, taxes, receipts, and a page where subscribers manage their own plans.
+description: "Sell monthly or yearly plans through online checkout, with coupons, taxes, receipts and a page where subscribers manage plans."
 technical_manual:
   - modules/subscriptions
   - modules/checkout

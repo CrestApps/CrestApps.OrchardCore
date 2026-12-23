@@ -47,7 +47,7 @@
 
                 if (i == visible)
                 {
-                    @Html.Raw($"<div class=\"collapse{(extraSelected ? " show" : string.Empty)}\" id=\"{id}-more\">")
+                    @:<div class="collapse@(extraSelected ? " show" : string.Empty)" id="@(id)-more">
                 }
 
                 <div class="form-check product-facet-option">

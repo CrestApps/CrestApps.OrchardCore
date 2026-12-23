@@ -24,6 +24,7 @@ await templateManager.ApplyAsync(document, templateId);
 
 var html = await htmlRenderer.RenderAsync(document);
 var pdf = await pdfRenderer.RenderAsync(document); // Business Documents PDF only.
+var exact = await pdfRenderer.RenderExactAsync(document); // No PDF when a character can't be written.
 ```
 
 In a view: `@await DisplayAsync(await New.BusinessDocument(Document: document))`. A theme overrides one kind with `BusinessDocument-{Kind}.cshtml`.

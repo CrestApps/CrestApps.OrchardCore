@@ -1,7 +1,7 @@
 ---
 sidebar_label: Contact Center Adherence
 title: Contact Center Adherence
-description: "Give every contact center agent a worker, clock agents in when they sign in, and watch whether agents follow their published schedule: the real-time board, a worker's day, exceptions, rule sets and alerts."
+description: "Clock agents in when they sign in and watch schedule adherence: the real-time board, exceptions, rule sets and alerts."
 technical_manual:
   - modules/workforce-contact-center
 ---

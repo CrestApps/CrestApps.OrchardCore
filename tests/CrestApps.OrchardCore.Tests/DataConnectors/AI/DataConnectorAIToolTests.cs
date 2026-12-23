@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.DataConnectors.Models;
 using CrestApps.OrchardCore.DataConnectors.Services;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Agent.AIModels;
+using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -38,7 +39,7 @@ public sealed class DataConnectorAIToolTests
         .Add(DataConnectorConstants.Connectors.MediaFiles, DataConnectorCapabilities.Live | DataConnectorCapabilities.Import | DataConnectorCapabilities.Discovery)
         .Add(DataConnectorConstants.Connectors.SqlServer, DataConnectorCapabilities.Live | DataConnectorCapabilities.Import | DataConnectorCapabilities.IncrementalImport | DataConnectorCapabilities.Discovery);
 
-    private readonly DataConnectionSecretManager _secrets = new(new EphemeralDataProtectionProvider(), NullLogger<DataConnectionSecretManager>.Instance);
+    private readonly DataConnectionSecretManager _secrets = new(SecretServices.Create(new EphemeralDataProtectionProvider()), NullLogger<DataConnectionSecretManager>.Instance);
     private readonly FakeDataSourceManager _dataSources = new();
     private readonly FixedClock _clock = new();
 

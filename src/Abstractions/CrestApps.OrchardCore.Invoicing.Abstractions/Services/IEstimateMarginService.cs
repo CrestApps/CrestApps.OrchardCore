@@ -3,7 +3,7 @@ using CrestApps.OrchardCore.Invoicing.Models;
 namespace CrestApps.OrchardCore.Invoicing.Services;
 
 /// <summary>
-/// Works out the margin and the discount of an estimate (plan M10): what the lines in the offer bring in against what
+/// Works out the margin and the discount of an estimate: what the lines in the offer bring in against what
 /// they cost, and how much the discounts take off their list price, and whether either crosses the thresholds of
 /// <see cref="EstimateApprovalSettings"/>, so the estimate needs approval before it is sent. The result holds costs:
 /// show it only to people who may see costs.

@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -20,13 +21,15 @@ public sealed class MyEstimatesController : Controller
     public const string RouteName = "InvoicingMyEstimates";
 
     private readonly EstimatePortalService _portal;
+    private readonly IAuthorizationService _authorizationService;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MyEstimatesController"/> class.
     /// </summary>
-    public MyEstimatesController(EstimatePortalService portal)
+    public MyEstimatesController(EstimatePortalService portal, IAuthorizationService authorizationService)
     {
         _portal = portal;
+        _authorizationService = authorizationService;
     }
 
     /// <summary>
@@ -34,7 +37,9 @@ public sealed class MyEstimatesController : Controller
     /// </summary>
     [HttpGet("my-estimates", Name = RouteName)]
     public async Task<IActionResult> Index()
-        => View(await _portal.ListAsync(User.FindFirstValue(ClaimTypes.NameIdentifier), HttpContext.RequestAborted));
+        => await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ViewOwnInvoices)
+            ? View(await _portal.ListAsync(User.FindFirstValue(ClaimTypes.NameIdentifier), HttpContext.RequestAborted))
+            : Forbid();
 
     /// <summary>
     /// Opens one of the customer's estimates on its signed page.
@@ -42,7 +47,8 @@ public sealed class MyEstimatesController : Controller
     [HttpGet("my-estimates/{estimateId}")]
     public async Task<IActionResult> Open(string estimateId, [FromServices] EstimateShareLinkService links)
     {
-        if (await _portal.FindAsync(User.FindFirstValue(ClaimTypes.NameIdentifier), estimateId, HttpContext.RequestAborted) is not { } estimate)
+        if (!await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ViewOwnInvoices) ||
+            await _portal.FindAsync(User.FindFirstValue(ClaimTypes.NameIdentifier), estimateId, HttpContext.RequestAborted) is not { } estimate)
         {
             return NotFound();
         }

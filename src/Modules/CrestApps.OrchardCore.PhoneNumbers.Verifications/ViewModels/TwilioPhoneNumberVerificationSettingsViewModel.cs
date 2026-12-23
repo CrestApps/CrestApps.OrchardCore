@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.PhoneNumbers.Verifications.Models;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.PhoneNumbers.Verifications.ViewModels;
 
@@ -26,7 +27,7 @@ public class TwilioPhoneNumberVerificationSettingsViewModel
     /// <summary>
     /// Gets or sets the Twilio API key secret used for API key authentication.
     /// </summary>
-    public string ApiKeySecret { get; set; }
+    public SecretInputViewModel ApiKeySecret { get; set; }
 
     /// <summary>
     /// Gets or sets the Twilio Account SID used for account credential authentication.
@@ -36,7 +37,7 @@ public class TwilioPhoneNumberVerificationSettingsViewModel
     /// <summary>
     /// Gets or sets the Twilio Auth Token used for account credential authentication.
     /// </summary>
-    public string AuthToken { get; set; }
+    public SecretInputViewModel AuthToken { get; set; }
 
     /// <summary>
     /// Gets or sets the optional ISO 3166-1 alpha-2 country code used when a phone number is submitted in national format.

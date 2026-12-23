@@ -2,6 +2,8 @@ using CrestApps.Core;
 using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
+using CrestApps.OrchardCore.Invoicing.Models;
+using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Rates.Models;
 using CrestApps.OrchardCore.Records;
@@ -12,14 +14,15 @@ using CrestApps.OrchardCore.TimeTracker.Services;
 namespace CrestApps.OrchardCore.TimeTracker.Approvals.Services;
 
 /// <summary>
-/// The cover of time charged to an agreement (plan M09 rules 4, 5 and 9), read from the agreement's kind and its
+/// The cover of time charged to an agreement, read from the agreement's kind and its
 /// entitlement balances:
 /// <list type="bullet">
 /// <item>A fixed-price agreement covers all its time: its price is billed by its milestones.</item>
 /// <item>An Unlimited entitlement covers all.</item>
-/// <item>An Hours entitlement covers what each entry counted less its overage, as the balance service counts the usage
-/// the modules the time is logged on report (tickets, project tasks), each entry rounded by the agreement's rounding in
-/// start order. Time no usage provider counts draws nothing, so it is not covered: it is billed.</item>
+/// <item>An Hours entitlement covers every entry that counts in its hours, in full, also past what is included: the
+/// overage is billed by Agreement Billing, at the agreement's rate and once per closed period, never by posting. An entry
+/// counts when a usage provider reported it (tickets, project tasks), or when Agreement Billing keeps it
+/// (<see cref="IBillableCoverage"/>), such as time that waits for a renewal. Other time draws nothing, so it is billed.</item>
 /// <item>A Money entitlement (a retainer) covers what its remaining amount buys at each entry's rate: an entry posted
 /// before is covered as the balance counted it (<see cref="TimeAgreementUsageProvider"/> reports posted time as money);
 /// an entry posted now draws what its period has left, in start order.</item>
@@ -32,11 +35,13 @@ internal sealed class AgreementTimeCoverageProvider : ITimeChargeCoverageProvide
 {
     private readonly IAgreementManager _agreements;
     private readonly IAgreementBalanceService _balances;
+    private readonly IEnumerable<IBillableCoverage> _coverages;
 
-    public AgreementTimeCoverageProvider(IAgreementManager agreements, IAgreementBalanceService balances)
+    public AgreementTimeCoverageProvider(IAgreementManager agreements, IAgreementBalanceService balances, IEnumerable<IBillableCoverage> coverages)
     {
         _agreements = agreements;
         _balances = balances;
+        _coverages = coverages;
     }
 
     public string RecordKind => AgreementsConstants.RecordKind;
@@ -84,7 +89,7 @@ internal sealed class AgreementTimeCoverageProvider : ITimeChargeCoverageProvide
         if (hours.Count > 0)
         {
             coverage.Kind = TimeCoverageKind.Hours;
-            coverage.CoveredMinutes = CoverHours(hours, entries);
+            coverage.CoveredMinutes = await CoverHoursAsync(agreement, hours, entries, coverage.RoundingMinutes, cancellationToken);
 
             return coverage;
         }
@@ -108,8 +113,8 @@ internal sealed class AgreementTimeCoverageProvider : ITimeChargeCoverageProvide
         return coverage;
     }
 
-    // Each entry is covered for what the balance counted of it less its overage; an entry no provider counted, none.
-    private static Dictionary<string, int> CoverHours(List<EntitlementBalance> hours, IReadOnlyList<TimeEntry> entries)
+    // An entry that counts in the hours is the agreement's, overage included: Agreement Billing bills that.
+    private async Task<Dictionary<string, int>> CoverHoursAsync(Agreement agreement, List<EntitlementBalance> hours, IReadOnlyList<TimeEntry> entries, int rounding, CancellationToken cancellationToken)
     {
         var usage = hours
             .SelectMany(balance => balance.Periods)
@@ -120,14 +125,41 @@ internal sealed class AgreementTimeCoverageProvider : ITimeChargeCoverageProvide
 
         foreach (var entry in entries)
         {
-            var match = usage.FirstOrDefault(counted => counted.Usage.StartUtc == entry.StartUtc
+            var isCounted = usage.Exists(counted => counted.Usage.StartUtc == entry.StartUtc
                 && string.Equals(counted.Usage.UserId, entry.UserId, StringComparison.Ordinal)
                 && string.Equals(counted.Usage.SourceRef, entry.SourceRef, StringComparison.Ordinal));
 
-            covered[entry.ItemId] = match is null ? 0 : (int)Math.Round(Math.Max(0m, match.Counted - match.Overage));
+            covered[entry.ItemId] = isCounted || await IsKeptAsync(agreement, entry, cancellationToken)
+                ? TimeEntryPostingCalculator.RoundUp(TimeAgreementUsageProvider.MinutesOf(entry), rounding)
+                : 0;
         }
 
         return covered;
+    }
+
+    private async Task<bool> IsKeptAsync(Agreement agreement, TimeEntry entry, CancellationToken cancellationToken)
+    {
+        var candidate = new BillableCandidate
+        {
+            Source = TimeEntryPostingService.SourceType,
+            Id = entry.ItemId,
+            OriginId = entry.OriginId,
+            Date = TimeApprovalDays.DayOf(entry.StartUtc, agreement.TimeZoneId),
+            StartUtc = entry.StartUtc,
+            LoggedUtc = entry.ReleasedUtc ?? entry.CreatedUtc,
+            Kind = DocumentLineKind.Time,
+            ChargedTo = entry.ChargedTo,
+        };
+
+        foreach (var coverage in _coverages)
+        {
+            if (await coverage.IsCoveredAsync(candidate, cancellationToken))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // An entry the balance counts already (posted before) is covered for what it drew; the others draw what their period

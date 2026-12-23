@@ -23,7 +23,7 @@ public sealed class CancelTransactionAutoChargeToolTests
         var answer = await TransactionActionToolContext.InvokeAsync(new CancelTransactionAutoChargeTool(), _context.Build(), Arguments());
 
         // Assert
-        Assert.Equal("Nothing was canceled: no card charge is scheduled on this transaction.", answer);
+        Assert.Equal("Nothing was canceled: no charge of a saved payment method is scheduled on this transaction.", answer);
         Assert.Empty(_context.Charges.Invocations);
     }
 

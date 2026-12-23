@@ -10,6 +10,7 @@ using CrestApps.OrchardCore.BusinessDocuments.Navigation;
 using CrestApps.OrchardCore.BusinessDocuments.Recipes;
 using CrestApps.OrchardCore.BusinessDocuments.Services;
 using CrestApps.OrchardCore.Core.Deployments;
+using CrestApps.OrchardCore.Numbering;
 using CrestApps.OrchardCore.Recipes.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -23,6 +24,7 @@ using OrchardCore.Navigation;
 using OrchardCore.Recipes;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
+using OrchardCore.Settings.Deployment;
 using YesSql.Indexes;
 
 namespace CrestApps.OrchardCore.BusinessDocuments;
@@ -67,6 +69,9 @@ public sealed class DeploymentStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddDeployment<BusinessDocumentTemplatesDeploymentSource, BusinessDocumentTemplatesDeploymentStep, SummaryDeploymentStepDisplayDriver<BusinessDocumentTemplatesDeploymentStep>>();
+        services.AddSiteSettingsPropertyDeploymentStep<NumberSeriesSettings, DeploymentStartup>(
+            S => S["Number series settings"],
+            S => S["The format of the numbers of each series, such as invoices."]);
     }
 }
 
@@ -81,6 +86,7 @@ public sealed class RecipeSchemasStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IRecipeStep, BusinessDocumentTemplatesRecipeStepSchema>();
+        services.AddRecordsDeploymentStepSchema(nameof(BusinessDocumentTemplatesDeploymentStep), "Document templates", "Exports the business document templates.");
         services.AddScoped<ISiteSettingsSchemaDefinition, NumberSeriesSettingsSchema>();
     }
 }

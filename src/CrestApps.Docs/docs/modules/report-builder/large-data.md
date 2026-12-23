@@ -1,7 +1,7 @@
 ---
 sidebar_label: Large Data
 title: Report Builder and Large Data
-description: How the Report Builder stays fast and complete over large data sets - bounded memory, row limits, date push-down, grouping in the source, join key narrowing, and scheduled views.
+description: "How the Report Builder stays fast on large data: bounded memory, row limits, date push-down, grouping in the source and scheduled views."
 user_manual:
   - user-manual/report-builder/views
   - user-manual/report-builder/filters

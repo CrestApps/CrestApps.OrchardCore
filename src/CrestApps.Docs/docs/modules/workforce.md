@@ -1,7 +1,7 @@
 ---
 sidebar_label: Workforce
 title: Workforce
-description: "Workforce management on the shared calendar: staff members (with or without a user account) scheduled as workers, the team hierarchy and manager scoping, activity codes, team Workforce calendars, calendar access by team, the busy time of breaks inside shifts, shift planning with templates, rotations, coverage, auto-scheduling, publishing, open shifts and shift trades, time off with accrual, balances, allotments and a waitlist, labor rules with overrides and predictability pay, the My Work portal with web push, a time clock with timesheets and payroll export, recipes and the contracts other modules build on."
+description: "Schedule workers on shared calendars: shift planning, auto-scheduling, trades, time off, labor rules, time clock and payroll export."
 user_manual:
   - user-manual/workforce/workers-and-teams
   - user-manual/workforce/shift-planning
@@ -262,7 +262,7 @@ The **Workforce Time Clock** feature (`CrestApps.OrchardCore.Workforce.TimeClock
 
 **Attendance.** `IAttendanceService` pages exceptions, excuses and confirms them, sums a worker's points in the policy's window, and handles `PunchCorrection` requests: approving one records the punch. When new exceptions take a worker's points to the policy's threshold, every `IAttendancePointsHandler` runs; the built-in one tells the worker's line manager.
 
-**Payroll.** The time clock hands locked timesheets to payroll as pay inputs (`TimeClockPayInputSource`, an `IPayInputSource` of Payroll's Pay Setup): one input per timesheet, pay code, day, activity and job, with the rate from the staff member's Pay card. The export to an outside payroll system is a data pipeline over the **Pay inputs** data set (see [Payroll](./payroll)); a pay run or a pipeline that takes a timesheet records its id in `ExportBatchIds`, and the predictability pay the timesheet pays becomes `Exported` (and `Approved` again when it is given back). The files the earlier export wrote stay under **Past payroll exports** to download.
+**Payroll.** The time clock hands locked timesheets to payroll as pay inputs (`TimeClockPayInputSource`, an `IPayInputSource` of Payroll's Pay Setup): one input per timesheet, pay code, day, activity and job, with the rate from the staff member's Pay card. The export to an outside payroll system is a data pipeline over the **Pay inputs** data set (see [Payroll](payroll.md)); a pay run or a pipeline that takes a timesheet records its id in `ExportBatchIds`, and the predictability pay the timesheet pays becomes `Exported` (and `Approved` again when it is given back). The files the earlier export wrote stay under **Past payroll exports** to download.
 
 **Time Tracker.** Punches stay the clock's record, and `AddWorkforceTimeClockTimeTracker()` keeps each worker's day in [Time Tracker](./time-tracker.md) too. After every punch, correction and removal (`ITimePunchObserver`), `TimeClockDaySync` rebuilds the worker's entries from a day before to a day after it with `ITimeTrackerService.SyncAsync`, pairing punches as timesheets do but without rounding. The entries carry `ManagedBy = "Workforce.TimeClock"`, the start punch as `SourceRef` and the job as their note; an open stretch older than 16 hours is a missed punch and is left out. A span's stage is its activity code's `StageId`; a meal or a break uses the first meal or break code's stage, and work with no activity the first work code's. `TimeClockStageSeeder` gives every activity code a stage when the feature starts (one with the same code or name, or a new one in the `Paid` and `Worked` categories), and `ActivityCodeStageHandler` does it for new codes. `TimeClockExternalClock` (an `IExternalTimeClock`) tells Time Tracker that it keeps the time of every worker with a login who isn't terminated, so My Time links to My Work and the entries are corrected through punches. `TimeClockTrackerBackfillBackgroundTask` brings in punches made before, 25 workers every five minutes, once. Workers without a login aren't kept in Time Tracker.
 
@@ -330,7 +330,7 @@ A kiosk's address is a secret: the deployment step never writes its token, and t
 }
 ```
 
-The time clock's pay periods and pay codes are Pay Setup's pay schedules and pay codes (see [Payroll](./payroll)). The step still reads `PayPeriods` and `PayCodes` and saves them through Pay Setup, with a code's `windowStart`, `windowEnd` and `weekdays` going into its `WorkforcePayCodeSettings`; new recipes use the `PaySchedules` and `PayCodes` steps. `PayrollCsv` becomes the draft data pipeline `workforcepayrollcsv0000001` (through Orchard's `DataPipelines` step, when Data Pipelines is on); the deployment step no longer writes it, since the pipeline is exported with the other pipelines.
+The time clock's pay periods and pay codes are Pay Setup's pay schedules and pay codes (see [Payroll](payroll.md)). The step still reads `PayPeriods` and `PayCodes` and saves them through Pay Setup, with a code's `windowStart`, `windowEnd` and `weekdays` going into its `WorkforcePayCodeSettings`; new recipes use the `PaySchedules` and `PayCodes` steps. `PayrollCsv` becomes the draft data pipeline `workforcepayrollcsv0000001` (through Orchard's `DataPipelines` step, when Data Pipelines is on); the deployment step no longer writes it, since the pipeline is exported with the other pipelines.
 
 ```json
 {

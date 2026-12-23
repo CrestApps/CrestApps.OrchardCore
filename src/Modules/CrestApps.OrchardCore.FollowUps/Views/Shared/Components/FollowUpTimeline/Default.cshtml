@@ -1,0 +1,146 @@
+@using System.Globalization
+@model FollowUpTimelineViewModel
+
+<div class="card mb-3 follow-up-timeline" data-subject="@Model.Subject">
+    <h2 class="card-header h6 mb-0">@T["Follow-ups"]</h2>
+    @if (Model.RecordDeleted)
+    {
+        <div class="card-body">
+            <p class="alert alert-warning py-2 px-3 mb-0 follow-up-record-deleted">
+                <i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i>
+                @T["This record was deleted. Its follow-ups send nothing more, and only their steps are shown."]
+            </p>
+        </div>
+    }
+    @if (Model.Entries.Count == 0)
+    {
+        <div class="card-body">
+            <p class="mb-0 text-muted">@T["No follow-up has been scheduled for this record."]</p>
+        </div>
+    }
+    <ul class="list-group list-group-flush">
+        @foreach (var entry in Model.Entries)
+        {
+            var followUp = entry.FollowUp;
+            var (css, icon, label) = followUp.State switch
+            {
+                FollowUpState.Paused => ("text-warning", "fa-circle-pause", T["Paused"]),
+                FollowUpState.Completed => ("text-success", "fa-circle-check", T["Completed"]),
+                FollowUpState.Canceled => ("text-secondary", "fa-ban", T["Canceled"]),
+                _ => ("text-primary", "fa-clock", T["Active"]),
+            };
+
+            <li class="list-group-item follow-up" data-follow-up-id="@followUp.ItemId" data-state="@followUp.State">
+                <div class="d-flex flex-wrap align-items-start gap-2">
+                    <div class="flex-grow-1">
+                        <h3 class="h6 mb-1">
+                            @entry.KindName
+                            <span class="badge ta-badge fw-normal ms-1"><i class="fa-solid @icon @css me-1" aria-hidden="true"></i>@label</span>
+                        </h3>
+                        <div class="small text-muted">
+                            @if (!string.IsNullOrEmpty(entry.RecipientName))
+                            {
+                                <span>@T["To {0}", entry.RecipientName] · </span>
+                            }
+                            <span>@T["Started {0}", entry.Anchor.ToString("g", CultureInfo.CurrentCulture)]</span>
+                            @if (entry.ScheduledByName is not null)
+                            {
+                                <span> · @T["Scheduled by {0}", entry.ScheduledByName]</span>
+                            }
+                            @if (followUp.State == FollowUpState.Paused && entry.Paused is { } paused)
+                            {
+                                var pausedAt = paused.ToString("g", CultureInfo.CurrentCulture);
+
+                                <span> · @(entry.ChangedByName is null ? T["Paused {0}", pausedAt] : T["Paused by {0} {1}", entry.ChangedByName, pausedAt])</span>
+                            }
+                            @if (followUp.State == FollowUpState.Canceled && entry.Closed is { } closed)
+                            {
+                                var closedAt = closed.ToString("g", CultureInfo.CurrentCulture);
+
+                                <span> · @(entry.ChangedByName is null ? T["Canceled {0}", closedAt] : T["Canceled by {0} {1}", entry.ChangedByName, closedAt])</span>
+                            }
+                            @if (!Model.RecordDeleted && !string.IsNullOrEmpty(followUp.StateReason) && followUp.State is FollowUpState.Paused or FollowUpState.Canceled)
+                            {
+                                <span> · @followUp.StateReason</span>
+                            }
+                        </div>
+                    </div>
+                    @if (Model.CanCancel && followUp.IsOpen)
+                    {
+                        <div class="d-flex flex-wrap gap-1">
+                            @if (Model.CanManage && followUp.State == FollowUpState.Active)
+                            {
+                                <a asp-action="Pause" asp-controller="FollowUps" asp-route-area="@FollowUpsConstants.Features.FollowUps" asp-route-id="@followUp.ItemId" asp-route-returnUrl="@Model.ReturnUrl"
+                                   class="btn btn-sm btn-secondary" data-url-af="UnsafeUrl"><i class="fa-solid fa-pause me-1" aria-hidden="true"></i>@T["Pause"]</a>
+                            }
+                            else if (Model.CanManage)
+                            {
+                                <a asp-action="Resume" asp-controller="FollowUps" asp-route-area="@FollowUpsConstants.Features.FollowUps" asp-route-id="@followUp.ItemId" asp-route-returnUrl="@Model.ReturnUrl"
+                                   class="btn btn-sm btn-primary" data-url-af="UnsafeUrl"><i class="fa-solid fa-play me-1" aria-hidden="true"></i>@T["Resume"]</a>
+                            }
+                            <a asp-action="Cancel" asp-controller="FollowUps" asp-route-area="@FollowUpsConstants.Features.FollowUps" asp-route-id="@followUp.ItemId" asp-route-returnUrl="@Model.ReturnUrl"
+                               class="btn btn-sm btn-outline-danger" data-url-af="RemoveUrl UnsafeUrl"
+                               data-title="@T["Cancel this follow-up?"]" data-message="@T["Its remaining steps will not be sent. This can't be undone."]" data-ok-text="@T["Cancel follow-up"]" data-cancel-text="@T["Keep it"]">@T["Cancel"]</a>
+                        </div>
+                    }
+                </div>
+                @if (entry.NothingSends)
+                {
+                    <p class="alert alert-warning py-2 px-3 mt-2 mb-0 follow-up-nothing-sends">
+                        <i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i>
+                        @T["Its steps wait: no feature that is turned on sends this kind of follow-up. Turn on the feature it belongs to, or Workflows when a workflow sends it."]
+                    </p>
+                }
+                @if (entry.NeverOpen)
+                {
+                    <p class="alert alert-warning py-2 px-3 mt-2 mb-0 follow-up-never-open">
+                        <i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i>
+                        @T["Its steps can't be sent: the send window is never open. Check its times and business hours under Settings, Follow-ups."]
+                    </p>
+                }
+                <ol class="list-unstyled mt-2 mb-0 follow-up-steps">
+                    @foreach (var item in entry.Steps)
+                    {
+                        var step = item.Step;
+                        var (stepCss, stepIcon, stepLabel) = step.Status switch
+                        {
+                            FollowUpStepStatus.Sent => ("text-success", "fa-solid fa-circle-check", T["Sent"]),
+                            FollowUpStepStatus.Skipped => ("text-secondary", "fa-solid fa-forward", T["Skipped"]),
+                            FollowUpStepStatus.Canceled => ("text-secondary", "fa-solid fa-ban", T["Canceled"]),
+                            FollowUpStepStatus.Failed => ("text-danger", "fa-solid fa-triangle-exclamation", T["Not sent"]),
+                            _ when item.IsNext && followUp.State == FollowUpState.Paused => ("text-warning", "fa-solid fa-circle-pause", T["On hold"]),
+                            _ when item.IsNext => ("text-primary", "fa-solid fa-circle-dot", T["Next"]),
+                            _ => ("text-muted", "fa-regular fa-circle", T["Scheduled"]),
+                        };
+
+                        <li class="d-flex gap-2 py-1 follow-up-step" data-status="@step.Status">
+                            <i class="@stepIcon @stepCss mt-1" aria-hidden="true"></i>
+                            <div>
+                                <span class="fw-semibold">@T["Step {0}", step.Number]</span>
+                                <span>@stepLabel</span>
+                                <span class="text-muted">
+                                    @if (item.Completed is { } completed && step.Status != FollowUpStepStatus.Scheduled)
+                                    {
+                                        @completed.ToString("g", CultureInfo.CurrentCulture)
+                                    }
+                                    else
+                                    {
+                                        @T["due {0}", item.Due.ToString("g", CultureInfo.CurrentCulture)]
+                                    }
+                                </span>
+                                @if (item.IsNext && entry.NextTry is { } nextTry)
+                                {
+                                    <span class="text-danger">· @T["the last try failed; next try {0}", nextTry.ToString("g", CultureInfo.CurrentCulture)]</span>
+                                }
+                                @if (!Model.RecordDeleted && !string.IsNullOrEmpty(step.Note))
+                                {
+                                    <span class="text-muted">· @step.Note</span>
+                                }
+                            </div>
+                        </li>
+                    }
+                </ol>
+            </li>
+        }
+    </ul>
+</div>

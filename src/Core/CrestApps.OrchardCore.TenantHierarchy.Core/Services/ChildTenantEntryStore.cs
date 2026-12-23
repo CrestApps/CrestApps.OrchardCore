@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.TenantHierarchy.Core.Indexes;
 using CrestApps.OrchardCore.TenantHierarchy.Models;
 using YesSql;
@@ -69,6 +70,76 @@ public sealed class ChildTenantEntryStore
     }
 
     /// <summary>
+    /// Finds an entry by the opaque tenant name of its child tenant.
+    /// </summary>
+    /// <param name="tenantName">The tenant name.</param>
+    public Task<ChildTenantEntry> FindByTenantNameAsync(string tenantName)
+    {
+        if (string.IsNullOrEmpty(tenantName))
+        {
+            return Task.FromResult<ChildTenantEntry>(null);
+        }
+
+        return _session.Query<ChildTenantEntry, ChildTenantEntryIndex>(index => index.TenantName == tenantName, Collection)
+            .FirstOrDefaultAsync();
+    }
+
+    /// <summary>
+    /// Finds the entry an automated request created.
+    /// </summary>
+    /// <param name="creationKey">The key of the request.</param>
+    public Task<ChildTenantEntry> FindByCreationKeyAsync(string creationKey)
+    {
+        if (string.IsNullOrEmpty(creationKey))
+        {
+            return Task.FromResult<ChildTenantEntry>(null);
+        }
+
+        return _session.Query<ChildTenantEntry, ChildTenantEntryIndex>(index => index.CreationKey == creationKey, Collection)
+            .FirstOrDefaultAsync();
+    }
+
+    /// <summary>
+    /// Lists the child tenants that belong to a record, ordered by display name.
+    /// </summary>
+    /// <param name="owner">The record.</param>
+    public async Task<IReadOnlyList<ChildTenantEntry>> ListByOwnerAsync(RecordRef owner)
+    {
+        if (owner.IsEmpty)
+        {
+            return [];
+        }
+
+        var kind = OwnerReference.GetKindKey(owner);
+        var id = owner.Id;
+        var entries = await _session.Query<ChildTenantEntry, ChildTenantEntryIndex>(index => index.OwnerKind == kind && index.OwnerId == id, Collection)
+            .OrderBy(index => index.DisplayName)
+            .ListAsync();
+
+        // SQL Server and MySQL compare text without regard to case, and two ids that differ in case are two records.
+        return [.. entries.Where(entry => OwnerReference.AreSame(entry.Owner, owner))];
+    }
+
+    /// <summary>
+    /// Reads an entry from the database again, past the copy this session loaded earlier, to see what another request
+    /// saved in the meantime. Call it once the lock on the child tenant is held, and with nothing unsaved on the entry.
+    /// </summary>
+    /// <param name="entryId">The entry identifier.</param>
+    public async Task<ChildTenantEntry> ReloadAsync(string entryId)
+    {
+        var loaded = await FindByEntryIdAsync(entryId);
+
+        if (loaded is null)
+        {
+            return null;
+        }
+
+        _session.Detach(loaded, Collection);
+
+        return await FindByEntryIdAsync(entryId);
+    }
+
+    /// <summary>
     /// Finds the entries with the given identifiers.
     /// </summary>
     /// <param name="entryIds">The entry identifiers.</param>
@@ -115,6 +186,36 @@ public sealed class ChildTenantEntryStore
             index => index.Status == status && index.RetainUntilUtc <= utcNow,
             Collection)
             .Take(50)
+            .ListAsync();
+    }
+
+    /// <summary>
+    /// Lists the entries whose creation or removal has not ended: those that were created before a time and are still
+    /// being set up, and those being removed. The ones another request works on right now are among them.
+    /// </summary>
+    /// <param name="createdBeforeUtc">The time.</param>
+    public Task<IReadOnlyList<ChildTenantEntry>> ListUnfinishedAsync(DateTime createdBeforeUtc)
+    {
+        var provisioning = nameof(ChildTenantStatus.Provisioning);
+        var removing = nameof(ChildTenantStatus.Removing);
+
+        return _session.Query<ChildTenantEntry, ChildTenantEntryIndex>(
+            index => (index.Status == provisioning && index.CreatedUtc <= createdBeforeUtc) || index.Status == removing,
+            Collection)
+            .Take(50)
+            .ListAsync();
+    }
+
+    /// <summary>
+    /// Lists the entries whose setup account may still be able to sign in although their setup is not under way.
+    /// </summary>
+    public Task<IReadOnlyList<ChildTenantEntry>> ListWithOpenSetupAccountAsync()
+    {
+        var provisioning = nameof(ChildTenantStatus.Provisioning);
+
+        return _session.Query<ChildTenantEntry, ChildTenantEntryIndex>(
+            index => index.IsSetupAccountOpen == true && index.Status != provisioning,
+            Collection)
             .ListAsync();
     }
 

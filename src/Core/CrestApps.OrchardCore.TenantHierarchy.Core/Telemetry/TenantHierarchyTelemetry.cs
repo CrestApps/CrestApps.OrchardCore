@@ -134,7 +134,10 @@ public static class TenantHierarchyTelemetry
         }
         catch (Exception ex)
         {
-            telemetry.Fail(ex);
+            // The message of an exception can carry a connection string, so the span and the metric have its type only.
+            telemetry.SetOutcome(CrestAppsOrchardCoreTelemetry.GetOutcome(ex));
+            telemetry.AddMetricTag(CrestAppsOrchardCoreTelemetry.ErrorTypeTag, ex.GetType().FullName);
+            telemetry.Activity?.SetStatus(ActivityStatusCode.Error, ex.GetType().FullName);
 
             throw;
         }

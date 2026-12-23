@@ -1,4 +1,6 @@
+using System.Text.Json;
 using CrestApps.OrchardCore.Addresses.Models;
+using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Parties.Models;
@@ -114,6 +116,131 @@ public sealed class InvoicePrepaymentTests
         Assert.Equal(70m, final.Totals.Total);
         Assert.Equal(paid.ItemId, final.Lines.Single(line => line.Kind == DocumentLineKind.Deposit).SourceId);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnEstimatesDeposit_IsForItsOwnWork_UntilThereIsNoneToInvoice(bool isCanceled)
+    {
+        // Arrange: 30 of 100 paid before the work of an estimate.
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+        var (estimateId, deposit) = await PayEstimateDepositAsync(harness);
+
+        // Act
+        var before = await AvailableAsync(harness);
+        var ended = await EstimateAsync(harness, commands => isCanceled
+            ? commands.CancelAsync(estimateId, null, TestContext.Current.CancellationToken)
+            : commands.ConvertAsync(estimateId, EstimateConversion.Full, TestContext.Current.CancellationToken));
+        var after = await AvailableAsync(harness);
+
+        // Assert: another document is offered it only when its own work won't be invoiced any more.
+        Assert.Empty(before);
+        Assert.True(ended.Succeeded, string.Join(" ", ended.Errors));
+        Assert.Equal(isCanceled ? [deposit.ItemId] : [], after.Select(invoice => invoice.ItemId));
+    }
+
+    [Fact]
+    public async Task ADepositTakenOffAnotherInvoice_IsNotTakenOffTheFinalOne_AndItSaysSo()
+    {
+        // Arrange
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+        var (estimateId, deposit) = await PayEstimateDepositAsync(harness);
+        var other = await harness.CreateDraftAsync(BillToCustomer);
+        var deducted = await ServiceAsync(harness, service => service.DeductAsync(other.ItemId, deposit.ItemId, TestContext.Current.CancellationToken));
+
+        // Act
+        var work = await EstimateAsync(harness, commands => commands.ConvertAsync(estimateId, EstimateConversion.Full, TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.True(deducted.Succeeded && work.Succeeded, string.Join(" ", [.. deducted.Errors, .. work.Errors]));
+        var final = await harness.FindInvoiceAsync(work.Invoice.ItemId);
+        Assert.Equal(100m, final.Totals.Total);
+        Assert.DoesNotContain(final.Lines, line => line.Kind == DocumentLineKind.Deposit);
+        Assert.Contains(work.Estimate.History, entry => entry.Message?.Contains(deposit.Number, StringComparison.Ordinal) == true);
+    }
+
+    [Fact]
+    public async Task ADepositTakenOffTwoInvoicesAtOnce_IsTakenOffOne()
+    {
+        // Arrange
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+        var (estimateId, deposit) = await PayEstimateDepositAsync(harness);
+        var other = await harness.CreateDraftAsync(BillToCustomer);
+
+        // Act
+        var work = EstimateAsync(harness, commands => commands.ConvertAsync(estimateId, EstimateConversion.Full, TestContext.Current.CancellationToken));
+        await Task.WhenAll(work, ServiceAsync(harness, service => service.DeductAsync(other.ItemId, deposit.ItemId, TestContext.Current.CancellationToken)));
+
+        // Assert
+        var invoices = new[] { await harness.FindInvoiceAsync((await work).Invoice.ItemId), await harness.FindInvoiceAsync(other.ItemId) };
+        Assert.Equal(-30m, Assert.Single(invoices.SelectMany(invoice => invoice.Lines), line => line.Kind == DocumentLineKind.Deposit).UnitPrice);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task WhatIsWorkedOutOnAnInvoiceOrARevision_LeavesTheEstimateAsItWasSent(bool isRevised)
+    {
+        // Arrange: a charge, which the calculator writes amounts on.
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+        var estimate = await SendEstimateAsync(harness, draft => draft.Charges = [new DocumentCharge { Id = "shipping", Name = "Shipping", Amount = 10m }]);
+
+        // Act
+        var (before, after) = await harness.InScopeAsync(async services =>
+        {
+            var commands = services.GetRequiredService<IEstimateCommandService>();
+            var stored = await services.GetRequiredService<IEstimateStore>().FindByIdAsync(estimate.ItemId, TestContext.Current.CancellationToken);
+            var charges = JsonSerializer.Serialize(stored.Charges);
+            var result = isRevised
+                ? await commands.ReviseAsync(estimate.ItemId, TestContext.Current.CancellationToken)
+                : await commands.ConvertAsync(estimate.ItemId, EstimateConversion.Full, TestContext.Current.CancellationToken);
+
+            Assert.True(result.Succeeded, string.Join(" ", result.Errors));
+
+            var charge = isRevised ? result.Estimate.Charges[0] : result.Invoice.Charges[0];
+            (charge.Amount, charge.Net, charge.TaxAmount) = (99m, 99m, 9m);
+
+            return (charges, JsonSerializer.Serialize(stored.Charges));
+        });
+
+        // Assert
+        Assert.Equal(before, after);
+    }
+
+    private static async Task<(string EstimateId, Invoice Deposit)> PayEstimateDepositAsync(InvoicingTestHarness harness)
+    {
+        var estimate = await SendEstimateAsync(harness, draft => draft.DepositPercent = 30m);
+        var deposit = await EstimateAsync(harness, commands => commands.ConvertAsync(estimate.ItemId, EstimateConversion.Deposit, TestContext.Current.CancellationToken));
+
+        Assert.True(deposit.Succeeded, string.Join(" ", deposit.Errors));
+
+        return (estimate.ItemId, await IssueAndPayAsync(harness, deposit.Invoice.ItemId, 30m));
+    }
+
+    private static async Task<Estimate> SendEstimateAsync(InvoicingTestHarness harness, Action<Estimate> configure)
+    {
+        var estimate = await harness.InScopeAsync(async services =>
+        {
+            var manager = services.GetRequiredService<IEstimateManager>();
+            var draft = await manager.NewAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+            draft.Currency = "USD";
+            draft.BillTo = new DocumentParty { Party = _customer, Contact = new ContactInfo { Name = "Fabrikam Ltd.", Email = "ap@fabrikam.example" } };
+            draft.Lines.Add(new DocumentLine { Id = "line-1", Name = "Consulting", Quantity = 2m, UnitPrice = 50m });
+            configure(draft);
+            await manager.CreateAsync(draft, TestContext.Current.CancellationToken);
+
+            return draft;
+        });
+        var sent = await EstimateAsync(harness, commands => commands.SendAsync(estimate.ItemId, TestContext.Current.CancellationToken));
+
+        Assert.True(sent.Succeeded, string.Join(" ", sent.Errors));
+
+        return sent.Estimate;
+    }
+
+    private static Task<IReadOnlyList<Invoice>> AvailableAsync(InvoicingTestHarness harness)
+        => harness.InScopeAsync(services => services.GetRequiredService<IInvoicePrepaymentService>().ListAvailableAsync(_customer, "USD", TestContext.Current.CancellationToken));
 
     private static void BillToCustomer(Invoice invoice)
         => invoice.BillTo = new DocumentParty { Party = _customer, Contact = new ContactInfo { Name = "Fabrikam Ltd.", Email = "ap@fabrikam.example" } };

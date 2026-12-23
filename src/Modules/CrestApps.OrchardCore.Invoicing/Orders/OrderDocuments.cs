@@ -1090,7 +1090,7 @@ internal sealed class OrderEstimateObserver : IEstimateObserver
 
         var orderService = _serviceProvider.GetRequiredService<IOrderService>();
 
-        await orderService.AddNoteAsync(order, S["The buyer accepted estimate {0}.", estimate.Number], OrderNoteKind.Event, estimate.Acceptance?.Name, cancellationToken);
+        await orderService.AddNoteAsync(order, S["The buyer accepted estimate {0}.", estimate.Number], OrderNoteKind.Event, estimate.GetAcceptanceEvidence()?.SignerName, cancellationToken);
         await _orders.UpdateAsync(order, cancellationToken: cancellationToken);
         await _session.SaveChangesAsync(cancellationToken);
     }

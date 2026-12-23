@@ -24,41 +24,41 @@ The shared platform underneath these modules is documented at **[core.crestapps.
 
 The AI modules add Orchard admin experiences and feature wiring on top of CrestApps.Core AI services.
 
-- **[Artificial Intelligence Suite](ai/)** - module map and Orchard-specific scope
-- **[AI Services](ai/overview)** - foundational Orchard AI features and admin surfaces
-- **[AI Chat](ai/chat)** - chat UI and profile-driven conversations
-- **[AI Chat Interactions](ai/chat-interactions)** - ad-hoc chat experiences without requiring a profile
-- **[AI Providers](ai/providers/)** - provider modules such as OpenAI, Azure OpenAI, Azure AI Inference, and Ollama
-- **[AI Documents](ai/documents/)** - document upload, parsing, storage, and indexing modules
-- **[AI Data Sources](ai/data-sources/)** - external knowledge source integrations
-- **[MCP](ai/mcp/)** - Orchard Core MCP client, server, and resource modules
-- **[A2A](ai/a2a/)** - Orchard Core client and host support for the Agent-to-Agent protocol
+- **[Artificial Intelligence Suite](ai/index.md)** - module map and Orchard-specific scope
+- **[AI Services](ai/overview.md)** - foundational Orchard AI features and admin surfaces
+- **[AI Chat](ai/chat.md)** - chat UI and profile-driven conversations
+- **[AI Chat Interactions](ai/chat-interactions.md)** - ad-hoc chat experiences without requiring a profile
+- **[AI Providers](ai/providers/index.md)** - provider modules such as OpenAI, Azure OpenAI, Azure AI Inference, and Ollama
+- **[AI Documents](ai/documents/index.md)** - document upload, parsing, storage, and indexing modules
+- **[AI Data Sources](ai/data-sources/index.md)** - external knowledge source integrations
+- **[MCP](ai/mcp/index.md)** - Orchard Core MCP client, server, and resource modules
+- **[A2A](ai/a2a/index.md)** - Orchard Core client and host support for the Agent-to-Agent protocol
 
 ### Standard modules
 
-- **[Content Access Control](modules/content-access-control)**
-- **[Recipes](modules/recipes)**
-- **[Resources](modules/resources)**
-- **[Roles](modules/roles)**
-- **[SignalR](modules/signalr)**
-- **[Time Zones](modules/time-zones)**
-- **[Users](modules/users)**
+- **[Content Access Control](modules/content-access-control.md)**
+- **[Recipes](modules/recipes.md)**
+- **[Resources](modules/resources.md)**
+- **[Roles](modules/roles.md)**
+- **[SignalR](modules/signalr.md)**
+- **[Time Zones](modules/time-zones.md)**
+- **[Users](modules/users.md)**
 
 ### Omnichannel Communications
 
-- **[Omnichannel overview](omnichannel/)**
-- **[Event Grid integration](omnichannel/event-grid)**
-- **[Management UI](omnichannel/management)**
-- **[SMS automation](omnichannel/sms)**
+- **[Omnichannel overview](omnichannel/index.md)**
+- **[Event Grid integration](omnichannel/event-grid.md)**
+- **[Management UI](omnichannel/management.md)**
+- **[SMS automation](omnichannel/sms.md)**
 
 ### Samples
 
-- **[Samples overview](samples/)**
-- **[MCP client sample](samples/mcp-client)**
-- **[A2A client sample](samples/a2a-client)**
+- **[Samples overview](samples/index.md)**
+- **[MCP client sample](samples/mcp-client.md)**
+- **[A2A client sample](samples/a2a-client.md)**
 
 ## Start here
 
-1. Follow **[Getting Started](getting-started)** to build the repo or add packages to your own Orchard solution.
+1. Follow **[Getting Started](getting-started.md)** to build the repo or add packages to your own Orchard solution.
 2. Use the Orchard docs on this site to enable the right modules and configure the admin experience.
 3. Jump to **[core.crestapps.com](https://core.crestapps.com)** when you need framework-level implementation guidance.

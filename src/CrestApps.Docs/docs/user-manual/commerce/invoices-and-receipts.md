@@ -1,7 +1,7 @@
 ---
 sidebar_label: Invoices and Receipts
 title: Invoices and Receipts
-description: How customers are invoiced for payments they make themselves, how the pay link in a reminder works, and how receipts and refund notices are sent, printed and branded.
+description: "How customers are invoiced, how the pay link in a reminder works, and how receipts and refund notices are sent, printed and branded."
 technical_manual:
   - modules/transactions
   - modules/receipts

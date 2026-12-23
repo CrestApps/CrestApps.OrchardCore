@@ -12,7 +12,7 @@ internal abstract class DisbursementEventSchemaBase : WorkflowActivitySchemaDefi
 
     protected const string BatchInput = " Input: BatchId, Provider, SourceBankAccountId, SourceBankAccountName, EffectiveDate, Count, TotalAmount, Currency, Status, PreviousStatus, SourceKind, AccessScope, FileName, ProviderReference, Change, Reason, Settled and Actor.";
 
-    protected const string ReturnsInput = " Input: Returned, Problems (how many lines could not be applied), ProblemMessages and Actor.";
+    protected const string ReturnsInput = " Input: Returned, Problems (how many lines could not be applied, dishonored or contested returns, and controls that do not match the file), ProblemMessages (the first 100 of them) and Actor.";
 
     protected override string Category => "Disbursements";
 

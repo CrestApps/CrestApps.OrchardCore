@@ -114,7 +114,7 @@ internal sealed class TicketKit : IAsyncDisposable
                 await TimelineIndexSchema.CreateAsync(schema);
                 await ServiceLevelsIndexSchema.CreateAsync(schema);
             },
-            [new TicketIndexProvider(), new TicketTimeElapsedMarkIndexProvider(), new TicketEmailOutboxIndexProvider(), new TicketProtectedItemIndexProvider(), new TicketLinkIndexProvider(), new TimelineEntryIndexProvider(), new ServiceLevelPolicyIndexProvider(), new ServiceLevelTimerIndexProvider()],
+            [new TicketIndexProvider(), new TicketSettingsRecordIndexProvider<TicketDesk, TicketDeskIndex>(), new TicketTimeElapsedMarkIndexProvider(), new TicketEmailOutboxIndexProvider(), new TicketProtectedItemIndexProvider(), new TicketLinkIndexProvider(), new TimelineEntryIndexProvider(), new ServiceLevelPolicyIndexProvider(), new ServiceLevelTimerIndexProvider()],
             [TimelineConstants.CollectionName, ServiceLevelsConstants.CollectionName, TicketsConstants.CollectionName]);
 
         if (withPolicy)

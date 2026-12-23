@@ -1,4 +1,5 @@
 @model WaiverSignatureDetailsViewModel
+@inject CrestApps.OrchardCore.Signatures.Services.IAssentEvidenceFactory AssentEvidenceFactory
 
 @{
     var signature = Model.Row.Signature;
@@ -92,6 +93,29 @@
             }
         </div>
     </div>
+
+    @if (signature.Evidence is { } evidence)
+    {
+        var address = AssentEvidenceFactory.RevealAddress(evidence);
+
+        <div class="ocat-wrapper">
+            <span class="ocat-label">@T["Evidence"]</span>
+            <div class="ocat-end" data-waiver-evidence>
+                <div class="text-break"><span class="text-body-secondary">@T["Text SHA-256:"]</span> <code>@evidence.DocumentSha256</code></div>
+                <div><span class="text-body-secondary">@T["Network address:"]</span> @(address ?? (evidence.Address is null ? T["Not kept"].Value : T["Kept as a hash"].Value))</div>
+                @if (!string.IsNullOrEmpty(evidence.UserAgent))
+                {
+                    <div class="text-break"><span class="text-body-secondary">@T["Browser:"]</span> @evidence.UserAgent</div>
+                }
+                @if (!string.IsNullOrEmpty(evidence.SignatureRequestId))
+                {
+                    <div>
+                        <a asp-area="CrestApps.OrchardCore.Signatures" asp-controller="SignatureRequests" asp-action="Details" asp-route-id="@evidence.SignatureRequestId">@T["Signed through a signing link"]</a>
+                    </div>
+                }
+            </div>
+        </div>
+    }
 
     @if (Model.Version is not null)
     {

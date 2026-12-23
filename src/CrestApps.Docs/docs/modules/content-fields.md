@@ -95,7 +95,7 @@ When the field value is submitted, the display driver uses `IPhoneNumberService`
 
 ### AddressField
 
-Feature **Address Field** (`CrestApps.OrchardCore.ContentFields.Address`), depending on [Addresses](addresses) (`CrestApps.OrchardCore.Addresses`), `OrchardCore.ContentFields` and `OrchardCore.ContentTypes`. It is a feature of its own so the CrestApps Content Fields feature does not depend on Addresses.
+Feature **Address Field** (`CrestApps.OrchardCore.ContentFields.Address`), depending on [Addresses](addresses.md) (`CrestApps.OrchardCore.Addresses`), `OrchardCore.ContentFields` and `OrchardCore.ContentTypes`. It is a feature of its own so the CrestApps Content Fields feature does not depend on Addresses.
 
 A content field holding the shared `Address` value from the Addresses module. A content type can have several, for example a Home and a Work address.
 

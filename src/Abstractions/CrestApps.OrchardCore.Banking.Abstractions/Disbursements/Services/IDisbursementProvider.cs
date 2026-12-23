@@ -36,4 +36,35 @@ public interface IDisbursementProvider
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>What the provider did.</returns>
     Task<DisbursementSubmitResult> SubmitAsync(DisbursementBatch batch, IReadOnlyList<Disbursement> disbursements, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Checks a batch before it is made, so a batch the provider can't send, such as one that arrives on a day banks are
+    /// closed, is refused while the person can still change it.
+    /// </summary>
+    /// <param name="batch">The batch, not saved yet.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>Why the batch can't be made; empty when it can.</returns>
+    Task<IReadOnlyList<string>> CheckBatchAsync(DisbursementBatch batch, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<string>>([]);
+
+    /// <summary>
+    /// Checks whether a released batch may be recorded as paid. A provider that knows the money can't have moved, such as
+    /// one whose bank file was not sent yet, says why, and one that sends later than the release says when it did.
+    /// </summary>
+    /// <param name="batch">The batch.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>What the provider knows.</returns>
+    Task<DisbursementSettleCheck> CheckSettleAsync(DisbursementBatch batch, CancellationToken cancellationToken = default)
+        => Task.FromResult(new DisbursementSettleCheck());
+
+    /// <summary>
+    /// Finds the submitted disbursements of a batch that must not be recorded as paid yet, though the rest of the batch
+    /// may be, such as those a return that waits for a person names.
+    /// </summary>
+    /// <param name="batch">The batch.</param>
+    /// <param name="disbursements">The batch's submitted disbursements.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The ids of the disbursements to leave as they are.</returns>
+    Task<IReadOnlyCollection<string>> ListHeldAsync(DisbursementBatch batch, IReadOnlyList<Disbursement> disbursements, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyCollection<string>>([]);
 }

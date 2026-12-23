@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Customers.Models;
+using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Subscriptions.Core;
 using CrestApps.OrchardCore.Subscriptions.Core.Handlers;
 using CrestApps.OrchardCore.Subscriptions.Core.Models;
@@ -113,6 +114,24 @@ public sealed class InstallmentOptionsTests
 
         // Assert
         Assert.Empty(options);
+    }
+
+    [Theory]
+    [InlineData(PartyKinds.Account, "account-1", false)]
+    [InlineData(PartyKinds.User, "customer-2", false)]
+    [InlineData(PartyKinds.User, "customer-1", true)]
+    public async Task Resolver_OffersOptions_OnlyToWhoeverOwesTheBalance(string payerKind, string payerId, bool offered)
+    {
+        // Arrange: the buyer placed it; the payer owes it.
+        var resolver = CreateResolver(new FixedProvider(Source, Option("3-Monthly", 3)));
+        var transaction = CreateTransaction();
+        transaction.SetPayer(new PartyRef(payerKind, payerId));
+
+        // Act
+        var options = await resolver.GetOptionsAsync(transaction, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(offered, options.Count > 0);
     }
 
     [Fact]

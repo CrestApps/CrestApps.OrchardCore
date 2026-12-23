@@ -1,7 +1,8 @@
-﻿using System.Net;
+using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Mailbox;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models;
@@ -9,10 +10,12 @@ using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Transports;
 using MailKit.Security;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.Modules;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.Tests.Omnichannel.Messaging.Email;
 
@@ -266,6 +269,12 @@ public sealed class EmailConnectionTesterTests
             => protectedSecret is not null && protectedSecret.StartsWith("protected:", StringComparison.Ordinal)
                 ? protectedSecret["protected:".Length..]
                 : null;
+
+        public Task<string> ReadAsync(StoredSecret stored)
+            => Task.FromResult(Unprotect(stored.ProtectedValue));
+
+        public Task<StoredSecret> ApplyAsync(StoredSecret stored, SecretInputViewModel posted, ModelStateDictionary modelState, string htmlFieldName, bool remove)
+            => throw new NotSupportedException();
     }
 
     // A server on the loopback address that greets whoever connects with a line that is not a mail server's, then

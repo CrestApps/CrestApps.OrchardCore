@@ -204,9 +204,16 @@
             <div class="card mb-3">
                 <div class="card-header">@T["Actions"]</div>
                 <div class="card-body d-grid gap-2">
-                    <a class="btn btn-primary" asp-action="Edit" asp-route-itemId="@plan.ItemId">@T["Edit"]</a>
+                    @if (Model.IsManagedElsewhere)
+                    {
+                        <p class="mb-0">@T["This plan follows the record it bills, such as an agreement. Change that record to change what the plan bills, or to stop it."]</p>
+                    }
+                    else
+                    {
+                        <a class="btn btn-primary" asp-action="Edit" asp-route-itemId="@plan.ItemId">@T["Edit"]</a>
+                    }
 
-                    @if (plan.Status == RecurringPlanStatus.Draft)
+                    @if (plan.Status == RecurringPlanStatus.Draft && !Model.IsManagedElsewhere)
                     {
                         <form asp-action="Activate" asp-route-itemId="@plan.ItemId" method="post" class="d-grid">
                             <button type="submit" class="btn btn-success">@T["Start the plan"]</button>
@@ -218,19 +225,25 @@
                         <form asp-action="RunNow" asp-route-itemId="@plan.ItemId" method="post" class="d-grid">
                             <button type="submit" class="btn btn-success">@T["Run what is due now"]</button>
                         </form>
-                        <form asp-action="Pause" asp-route-itemId="@plan.ItemId" method="post" class="d-grid">
-                            <button type="submit" class="btn btn-outline-secondary">@T["Pause"]</button>
-                        </form>
+                        @if (!Model.IsManagedElsewhere)
+                        {
+                            <form asp-action="Pause" asp-route-itemId="@plan.ItemId" method="post" class="d-grid">
+                                <button type="submit" class="btn btn-outline-secondary">@T["Pause"]</button>
+                            </form>
+                        }
                     }
 
-                    @if (plan.Status == RecurringPlanStatus.Paused)
+                    @if (plan.Status == RecurringPlanStatus.Paused && !Model.IsManagedElsewhere)
                     {
                         <form asp-action="Resume" asp-route-itemId="@plan.ItemId" method="post" class="d-grid">
                             <button type="submit" class="btn btn-success">@T["Resume from today"]</button>
                         </form>
                     }
 
-                    @if (plan.Status == RecurringPlanStatus.Draft)
+                    @if (Model.IsManagedElsewhere)
+                    {
+                    }
+                    else if (plan.Status == RecurringPlanStatus.Draft)
                     {
                         <form asp-action="Delete" asp-route-itemId="@plan.ItemId" method="post" class="d-grid">
                             <button type="submit" class="btn btn-outline-danger" data-url-af="RemoveUrl">@T["Delete"]</button>

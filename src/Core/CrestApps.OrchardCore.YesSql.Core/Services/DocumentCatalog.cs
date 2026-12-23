@@ -23,6 +23,10 @@ public class DocumentCatalog<T, TIndex> : ICatalog<T>
     where TIndex : CatalogItemIndex
 {
     private static readonly MethodInfo _stringContains = typeof(string).GetMethod(nameof(string.Contains), [typeof(string)]);
+    private static readonly string[] _nameColumns =
+        typeof(INameAwareIndex).IsAssignableFrom(typeof(TIndex)) ? [nameof(INameAwareIndex.Name)]
+        : typeof(IDisplayTextAwareIndex).IsAssignableFrom(typeof(TIndex)) ? [nameof(IDisplayTextAwareIndex.DisplayText)]
+        : [];
 
     /// <summary>
     /// Gets or sets the YesSql collection name used for storing documents.
@@ -33,6 +37,15 @@ public class DocumentCatalog<T, TIndex> : ICatalog<T>
     /// Gets a value indicating whether updates use YesSql document-version concurrency checks.
     /// </summary>
     protected virtual bool CheckConcurrency => false;
+
+    /// <summary>
+    /// Gets the index columns a list's search text (<see cref="QueryContext.Name"/>) is looked for in: a record is listed
+    /// when one of them contains it, sorted by the first one. By default it is the name of an
+    /// <see cref="INameAwareIndex"/> or the display text of an <see cref="IDisplayTextAwareIndex"/>. A catalog whose
+    /// records show something else too, such as a number, adds its column.
+    /// </summary>
+    protected virtual IReadOnlyList<string> SearchedColumns
+        => _nameColumns;
 
     /// <summary>
     /// The YesSql session used for database operations.
@@ -127,13 +140,9 @@ public class DocumentCatalog<T, TIndex> : ICatalog<T>
                 // that contain the text, all of it when none does.
                 query = query.NoIndexOptimizations();
 
-                if (typeof(INameAwareIndex).IsAssignableFrom(typeof(TIndex)))
+                if (SearchedColumns is { Count: > 0 } columns)
                 {
-                    query = FilterByText(query, nameof(INameAwareIndex.Name), context.Name, context.Sorted);
-                }
-                else if (typeof(IDisplayTextAwareIndex).IsAssignableFrom(typeof(TIndex)))
-                {
-                    query = FilterByText(query, nameof(IDisplayTextAwareIndex.DisplayText), context.Name, context.Sorted);
+                    query = FilterByText(query, columns, context.Name, context.Sorted);
                 }
             }
 
@@ -161,17 +170,17 @@ public class DocumentCatalog<T, TIndex> : ICatalog<T>
     // The condition is written against the catalog's own index type, because YesSql reads the table to query from the
     // type of the lambda's parameter: a lambda over an interface, such as INameAwareIndex, looks for a table that does
     // not exist.
-    private static IQuery<T> FilterByText(IQuery<T> query, string property, string text, bool sorted)
+    private static IQuery<T> FilterByText(IQuery<T> query, IReadOnlyList<string> columns, string text, bool sorted)
     {
         var index = Expression.Parameter(typeof(TIndex), "index");
-        var column = IndexProperty(index, property);
+        var contains = columns
+            .Select(column => (Expression)Expression.Call(IndexProperty(index, column), _stringContains, Expression.Constant(text)))
+            .Aggregate(Expression.OrElse);
 
-        var filtered = query.With(Expression.Lambda<Func<TIndex, bool>>(
-            Expression.Call(column, _stringContains, Expression.Constant(text)),
-            index));
+        var filtered = query.With(Expression.Lambda<Func<TIndex, bool>>(contains, index));
 
         return sorted
-            ? filtered.OrderBy(Expression.Lambda<Func<TIndex, object>>(column, index))
+            ? filtered.OrderBy(Expression.Lambda<Func<TIndex, object>>(IndexProperty(index, columns[0]), index))
             : filtered;
     }
 

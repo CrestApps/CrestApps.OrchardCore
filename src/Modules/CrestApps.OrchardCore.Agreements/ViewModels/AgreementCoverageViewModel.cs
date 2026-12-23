@@ -60,6 +60,17 @@ public class CoverageRuleRowViewModel
 
     public bool IsNew { get; set; }
 
+    /// <summary>
+    /// Gets or sets the place of the stored rule the row edits, so what the page can't show of it is kept.
+    /// </summary>
+    public int? Position { get; set; }
+
+    /// <summary>
+    /// Gets or sets the names of the rule's filters whose feature is off: they still limit it, and are kept.
+    /// </summary>
+    [BindNever]
+    public IReadOnlyList<string> KeptFilters { get; set; } = [];
+
     public bool AddCatchAll { get; set; }
 
     public string[] ValuesOf(string kind)

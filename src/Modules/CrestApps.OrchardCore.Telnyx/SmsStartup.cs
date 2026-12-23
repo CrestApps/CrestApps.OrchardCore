@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Telnyx.Drivers;
 using CrestApps.OrchardCore.Telnyx.Endpoints;
 using CrestApps.OrchardCore.Telnyx.Services;
@@ -30,6 +31,7 @@ public sealed class SmsStartup : StartupBase
             .Services
             .AddTransient<IConfigureOptions<TelnyxSmsOptions>, TelnyxSmsOptionsConfiguration>()
             .AddSignalOptionsChangeTokenSource<TelnyxSmsOptions>()
+            .AddSecretOptionsCache<TelnyxSmsOptions>()
             // Orchard Core reads its SMS provider list through IOptionsMonitor; this lets a saved Telnyx SMS setting
             // rebuild it.
             .AddSignalOptionsChangeTokenSource<SmsProviderOptions>();

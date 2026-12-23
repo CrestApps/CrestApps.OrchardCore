@@ -5,4 +5,4 @@
 @model ActivityViewModel<AgreementStatusChangedEvent>
 
 <header><h4><i class="fa-solid fa-file-signature" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Agreement Status Changed"])</h4></header>
-<p class="hint">@T["Starts when an agreement's state changes; FromStatus holds the earlier state. Input: AgreementId, Number, Name, Status, Kind, AccountId, StartDate, EndDate and Version."]</p>
+<p class="hint">@T["Starts when an agreement's state changes; FromStatus holds the earlier state. Input: AgreementId, Number, Name, Status, Kind, AccountId, StartDate, EndDate and VersionNumber."]</p>

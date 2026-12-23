@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
+using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.PersonalData;
 using Microsoft.Extensions.Localization;
 using OrchardCore.ContentManagement;
@@ -11,7 +12,8 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.Services;
 
 /// <summary>
 /// Exports and anonymizes the CRM contacts and leads of a person, found by their email or a phone number no other contact
-/// has. It adds nothing to the person it is asked about, because an inbox or a number on a contact may be shared.
+/// has. It adds only those contacts themselves to the person it is asked about, so that other modules find what they keep
+/// for them, and never an email or a number of a contact, because an inbox or a number may be shared.
 /// Erasing keeps the contact, so its activities and the reports built on them still add up, and clears only its known
 /// personal-data fields (see <see cref="CrmContactPersonalDataFields"/>): the display text and title, the name fields,
 /// the emails and phone numbers, any field holding one of those, and the AI memory note about the contact. Its
@@ -44,6 +46,16 @@ internal sealed class CrmContactPersonalDataContributor : IPersonalDataContribut
 
         // The AI memory store is registered by the AI feature, which may be off.
         _memories = memoryStores?.FirstOrDefault();
+    }
+
+    public async Task IdentifyAsync(PersonalDataSubject subject, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(subject);
+
+        foreach (var contact in await _contacts.FindAsync(subject, cancellationToken))
+        {
+            subject.AddParty(new PartyRef(PartyKinds.Contact, contact.ContentItemId));
+        }
     }
 
     public async Task ExportAsync(PersonalDataExportContext context, CancellationToken cancellationToken = default)

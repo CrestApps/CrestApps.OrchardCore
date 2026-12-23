@@ -93,4 +93,27 @@ public static class DisbursementsConstants
     /// The source kind of the zero-amount test entries that verify bank accounts.
     /// </summary>
     public const string PrenoteSourceKind = "Prenote";
+
+    /// <summary>
+    /// The source kind of the small deposits that check whether someone controls a bank account. They go to an account that
+    /// isn't verified yet, are always less than a dollar, and their amounts are the secret the account holder proves they
+    /// know, so no page, report, event, export or message shows them.
+    /// </summary>
+    public const string AccountCheckSourceKind = "AccountCheck";
+
+    /// <summary>
+    /// The amount every small deposit of an account check stays below.
+    /// </summary>
+    public const decimal AccountCheckAmountLimit = 1m;
+
+    /// <summary>
+    /// The entry description the Nacha rules ask for on the small deposits of an account check.
+    /// </summary>
+    public const string AccountCheckEntryDescription = "ACCTVERIFY";
+
+    /// <summary>
+    /// The kind of record a disbursement is to ACH Origination, which names the handler that closes it when the bank
+    /// returns its entry. Never change it: files and entries are stored with it.
+    /// </summary>
+    public const string AchOwnerKind = "Disbursement";
 }

@@ -23,6 +23,7 @@ public sealed class SetUserRolesToolTests
         var result = await AgentToolTestContext.InvokeAsync(new SetUserRolesTool(), services, new()
         {
             ["userId"] = "user-jane",
+            ["userName"] = "jane",
             ["add"] = new[] { "author", "Moderator" },
             ["remove"] = new[] { "Editor", "Administrator" },
         });
@@ -58,6 +59,7 @@ public sealed class SetUserRolesToolTests
         var result = await AgentToolTestContext.InvokeAsync(new SetUserRolesTool(), services, new()
         {
             ["userId"] = AgentToolTestContext.UserId,
+            ["userName"] = AgentToolTestContext.UserName,
             ["add"] = new[] { "Administrator" },
         });
 
@@ -82,12 +84,65 @@ public sealed class SetUserRolesToolTests
         await AgentToolTestContext.InvokeAsync(new SetUserRolesTool(), services, new()
         {
             ["userId"] = "user-jane",
+            ["userName"] = "jane",
             ["add"] = new[] { "Author", "Moderator" },
         });
 
         // Assert
         Assert.Equal(new[] { "Author", "Editor", "Moderator" }, harness.Jane.RoleNames.Order(StringComparer.Ordinal));
         Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
+    }
+
+    [Fact]
+    public async Task SetUserRoles_WhenTheUserNameDiffersOnlyInCaseAndSpaces_ChangesTheRoles()
+    {
+        // Arrange
+        var harness = new UserRoleToolHarness();
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SetUserRolesTool(), services, new()
+        {
+            ["userId"] = "user-jane",
+            ["userName"] = " Jane ",
+            ["add"] = new[] { "Author" },
+        });
+
+        // Assert
+        Assert.True(AgentToolTestContext.ReadJson(result).GetProperty("changed").GetBoolean());
+        Assert.Contains("Author", harness.Jane.RoleNames);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(" ")]
+    [InlineData("sam")]
+    public async Task SetUserRoles_WhenTheUserNameIsMissingOrDoesNotMatchTheId_Refuses(string userName)
+    {
+        // Arrange
+        var harness = new UserRoleToolHarness();
+
+        using var services = harness.Build();
+
+        var arguments = new Dictionary<string, object>
+        {
+            ["userId"] = "user-jane",
+            ["add"] = new[] { "Administrator" },
+        };
+
+        if (userName is not null)
+        {
+            arguments["userName"] = userName;
+        }
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SetUserRolesTool(), services, arguments);
+
+        // Assert
+        Assert.StartsWith("Nothing was changed: userName does not match the user with this ID", result, StringComparison.Ordinal);
+        Assert.Equal(new[] { "Editor" }, harness.Jane.RoleNames);
+        harness.VerifyNothingChanged();
     }
 
     [Theory]
@@ -105,6 +160,7 @@ public sealed class SetUserRolesToolTests
         var result = await AgentToolTestContext.InvokeAsync(new SetUserRolesTool(), services, new()
         {
             ["userId"] = "user-jane",
+            ["userName"] = "jane",
             ["add"] = new[] { roleName },
         });
 
@@ -126,6 +182,7 @@ public sealed class SetUserRolesToolTests
         var result = await AgentToolTestContext.InvokeAsync(new SetUserRolesTool(), services, new()
         {
             ["userId"] = "user-root",
+            ["userName"] = "root",
             ["remove"] = new[] { "Administrator" },
         });
 
@@ -149,6 +206,7 @@ public sealed class SetUserRolesToolTests
         var result = await AgentToolTestContext.InvokeAsync(new SetUserRolesTool(), services, new()
         {
             ["userId"] = "user-root",
+            ["userName"] = "root",
             ["remove"] = new[] { "Administrator" },
         });
 
@@ -172,6 +230,7 @@ public sealed class SetUserRolesToolTests
         var result = await AgentToolTestContext.InvokeAsync(new SetUserRolesTool(), services, new()
         {
             ["userId"] = "user-jane",
+            ["userName"] = "jane",
             ["remove"] = new[] { "Editor" },
         });
 
@@ -195,6 +254,7 @@ public sealed class SetUserRolesToolTests
         var result = await AgentToolTestContext.InvokeAsync(new SetUserRolesTool(), services, new()
         {
             ["userId"] = "user-jane",
+            ["userName"] = "jane",
             ["add"] = new[] { "Author" },
         });
 

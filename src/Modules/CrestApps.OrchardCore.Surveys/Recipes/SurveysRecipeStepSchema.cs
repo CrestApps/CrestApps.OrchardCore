@@ -28,9 +28,30 @@ internal sealed class SurveysRecipeStepSchema : IRecipeStep
     /// <inheritdoc />
     public ValueTask<JsonSchema> GetSchemaAsync(CancellationToken cancellationToken = default)
     {
-        var survey = SurveyModelSchemaBuilder.Build(
+        var survey = SurveyModelSchemaBuilder.BuildRecord(
                 typeof(Survey),
-                [],
+                [
+                    ("ItemId", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("A 26-character unique id; omit it to make one. Never a readable name.")),
+                    ("Name", new JsonSchemaBuilder().Type(SchemaValueType.String).MinLength(1).Description("The unique technical name: lowercase letters, digits and dashes. A survey on the site with the same name is updated.")),
+                    ("Draft", _definitions.BuildDefinition()),
+                    ("OwnerUserName", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The user name of the owner; set when the record is created, or on one that has no owner yet.")),
+                    ("PublishedVersionNumber", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Minimum(0).Description("The number of the published version, set once every version exists; 0 before the first publish.")),
+                    ("Versions", RecipeStepSchemaBuilders.Array(new JsonSchemaBuilder()
+                        .Type(SchemaValueType.Object)
+                        .Properties(
+                            ("ItemId", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("A 26-character unique id; omit it to make one.")),
+                            ("Number", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Minimum(1).Description("The version number. A number the survey already has is skipped: versions never change.")),
+                            ("Definition", _definitions.BuildDefinition()),
+                            ("PublishedUtc", new JsonSchemaBuilder().Type(SchemaValueType.String).Format(Formats.DateTime).Description("When it was published, in UTC.")),
+                            ("PublishedByUserName", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The user name of who published it.")),
+                            ("Notes", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The publish notes.")),
+                            ("ContentHash", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The SHA-256 of the canonical definition.")))
+                        .Required("Number")
+                        .AdditionalProperties(true)).Description("The published versions.")),
+                    ("Collectors", RecipeStepSchemaBuilders.Array(SurveyModelSchemaBuilder.Build(typeof(SurveyCollector), [], nameof(SurveyCollector.SurveyId), nameof(SurveyCollector.CreatedUtc), nameof(SurveyCollector.ModifiedUtc), nameof(SurveyCollector.OwnerId), nameof(SurveyCollector.Author))
+                        .Description("A link or other collector. Token and PasswordHash are exported only with secrets; without them a new token is made."))
+                        .Description("The collectors.")),
+                ],
                 nameof(Survey.AnonymitySecret),
                 nameof(Survey.PublishedVersionId),
                 nameof(Survey.CreatedUtc),
@@ -39,27 +60,6 @@ internal sealed class SurveysRecipeStepSchema : IRecipeStep
                 nameof(Survey.Author),
                 nameof(Survey.Draft),
                 nameof(Survey.DeletingUtc))
-            .Properties(
-                ("ItemId", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("A 26-character unique id; omit it to make one. Never a readable name.")),
-                ("Name", new JsonSchemaBuilder().Type(SchemaValueType.String).MinLength(1).Description("The unique technical name: lowercase letters, digits and dashes. A survey on the site with the same name is updated.")),
-                ("Draft", _definitions.BuildDefinition()),
-                ("OwnerUserName", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The user name of the owner; set when the record is created, or on one that has no owner yet.")),
-                ("PublishedVersionNumber", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Minimum(0).Description("The number of the published version, set once every version exists; 0 before the first publish.")),
-                ("Versions", RecipeStepSchemaBuilders.Array(new JsonSchemaBuilder()
-                    .Type(SchemaValueType.Object)
-                    .Properties(
-                        ("ItemId", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("A 26-character unique id; omit it to make one.")),
-                        ("Number", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Minimum(1).Description("The version number. A number the survey already has is skipped: versions never change.")),
-                        ("Definition", _definitions.BuildDefinition()),
-                        ("PublishedUtc", new JsonSchemaBuilder().Type(SchemaValueType.String).Format(Formats.DateTime).Description("When it was published, in UTC.")),
-                        ("PublishedByUserName", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The user name of who published it.")),
-                        ("Notes", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The publish notes.")),
-                        ("ContentHash", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The SHA-256 of the canonical definition.")))
-                    .Required("Number")
-                    .AdditionalProperties(true)).Description("The published versions.")),
-                ("Collectors", RecipeStepSchemaBuilders.Array(SurveyModelSchemaBuilder.Build(typeof(SurveyCollector), [], nameof(SurveyCollector.SurveyId), nameof(SurveyCollector.CreatedUtc), nameof(SurveyCollector.ModifiedUtc), nameof(SurveyCollector.OwnerId), nameof(SurveyCollector.Author))
-                    .Description("A link or other collector. Token and PasswordHash are exported only with secrets; without them a new token is made."))
-                    .Description("The collectors.")))
             .Required("Name");
 
         return ValueTask.FromResult(RecipeStepSchemaBuilders.BuildNamedStep(

@@ -1,0 +1,7 @@
+@using CrestApps.OrchardCore.Banking.BankDebits.Workflows
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<BankDebitTransmittedEvent>
+
+<h4 class="card-title"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> @T["Bank Debit Transmitted"]</h4>
+<p>@T["Starts when the bank file of a debit was sent to the bank."]</p>

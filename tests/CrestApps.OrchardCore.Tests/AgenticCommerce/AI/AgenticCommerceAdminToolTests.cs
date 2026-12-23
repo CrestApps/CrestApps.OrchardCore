@@ -193,6 +193,21 @@ public sealed class AgenticCommerceAdminToolTests
     }
 
     [Fact]
+    public async Task GetAgentFeedStatus_APasswordKeptInASecret_CountsAsAPassword()
+    {
+        // Arrange
+        _feedSettings.Sftp = new AgentFeedSftpSettings { Enabled = true, Host = "sftp.example.com", Username = "store", PasswordSecretName = "AgentFeeds.SftpPassword" };
+
+        var services = Build(configure: collection => collection.AddSingleton<IDocumentManager<AgentFeedStatusDocument>>(new InMemoryDocumentManager<AgentFeedStatusDocument>()));
+
+        // Act
+        var result = await InvokeAsync(GetAgentFeedStatusTool.TheName, services, []);
+
+        // Assert
+        Assert.True(AgentToolTestContext.ReadJson(result).GetProperty("sftp").GetProperty("hasPassword").GetBoolean());
+    }
+
+    [Fact]
     public async Task PushAgentFeeds_SaysNothingWasPushed_WhenNoPushIsSetUp()
     {
         // Act

@@ -1,7 +1,7 @@
 ---
 sidebar_label: Signing keys
 title: Signing keys
-description: "The shared signing keys: key sets registered with AddSigningKeySet, kept in Orchard Core Secrets, published as a JSON Web Key Set through ISigningKeyRing, and rotated by one daily task."
+description: "Signing key sets kept in Orchard Core Secrets, published as a JSON Web Key Set and rotated by a daily task."
 ---
 
 The shared signing keys give a module a key pair that signs what it sends out (a token, a credential, a webhook) and the public keys a verifier reads, published as a JSON Web Key Set (JWKS) and rotated on a schedule. It is two libraries, not a feature:
@@ -11,7 +11,7 @@ The shared signing keys give a module a key pair that signs what it sends out (a
 | `CrestApps.OrchardCore.SigningKeys.Abstractions` | `ISigningKeyRing`, `SigningKey`, `SigningKeyAlgorithms`, `SigningKeySetOptions`, `SigningKeyOptions`, `ISigningKeyImportSource`, `SigningKeyImport` and `AddSigningKeySet`. |
 | `CrestApps.OrchardCore.SigningKeys.Core` | The key ring, the daily rotation task, the tenant event that makes each set's first key, and `AddSigningKeys()`. |
 
-Three modules use it: [Agentic Commerce](./agentic-commerce)'s merchant keys (ES256), [Learning External Tools](./learning-lti)' LTI platform key (RS256) and [Learning Digital Credentials](./learning-credentials)' signing key (RS256). Never keep key pairs in a document of your own, protect them with Data Protection, or write another rotation task or JWKS publisher.
+Three modules use it: [Agentic Commerce](agentic-commerce.md)'s merchant keys (ES256), [Learning External Tools](learning-lti.md)' LTI platform key (RS256) and [Learning Digital Credentials](learning-credentials.md)' signing key (RS256). Never keep key pairs in a document of your own, protect them with Data Protection, or write another rotation task or JWKS publisher.
 
 ## Registering a key set
 

@@ -135,6 +135,8 @@ public sealed class AgentWorkspacePhoneStatusTests
                 services.AddSingleton(provider);
             }
 
+            services.AddScoped<IAgentPhoneStatusService, AgentPhoneStatusService>();
+
             var result = await AgentWorkspaceEndpoints.HandleStateAsync(
                 new AlwaysAllowAuthorizationService(),
                 _agentManager.Object,

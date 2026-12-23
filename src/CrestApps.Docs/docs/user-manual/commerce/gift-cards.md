@@ -1,7 +1,7 @@
 ---
 sidebar_label: Gift cards
 title: Gift cards
-description: Sell gift cards as products, issue them by hand, follow and change what's left on each one, email them, and see how buyers pay with them at checkout and what happens on a refund.
+description: "Sell or issue gift cards, check and change balances, email them, and see how buyers pay with them and how refunds work."
 technical_manual:
   - modules/carts-and-orders
   - modules/checkout

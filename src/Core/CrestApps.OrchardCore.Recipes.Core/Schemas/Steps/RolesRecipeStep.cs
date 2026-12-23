@@ -58,7 +58,7 @@ public sealed class RolesRecipeStep : IRecipeStep
         var builder = new JsonSchemaBuilder()
             .Type(SchemaValueType.Object)
             .Properties(
-                ("name", new JsonSchemaBuilder().Type(SchemaValueType.String).Const("Roles").Description("Recipe step discriminator. Must be 'Roles'.")),
+                ("name", RecipeStepSchemaBuilders.StepName("Roles", "roles")),
                 ("Roles", new JsonSchemaBuilder()
                     .Type(SchemaValueType.Array)
                     .Items(new JsonSchemaBuilder()
@@ -73,8 +73,9 @@ public sealed class RolesRecipeStep : IRecipeStep
                                 .Description("Permissions assigned to the role. Well-known permissions are surfaced as suggestions, but any valid permission name is allowed, including dynamic per-content-type permissions (for example, 'EditContent_Article') and permissions provided by third-party modules.")),
                             ("PermissionBehavior", new JsonSchemaBuilder()
                                 .Type(SchemaValueType.String)
-                                .Enum("Add", "Replace", "Remove")
-                                .Description("How permissions are merged: Add (default), Replace, or Remove.")))
+                                .Enum("Replace", "Add", "Remove")
+                                .Default("Replace")
+                                .Description("What the step does with the permissions of an existing role: 'Replace' (the default) removes the permissions the step doesn't list, 'Add' adds the listed ones, and 'Remove' removes the listed ones.")))
                         .Required("Name")
                         .AdditionalProperties(true))
                     .MinItems(1)

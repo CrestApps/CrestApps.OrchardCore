@@ -60,6 +60,7 @@ public sealed class UsageStartup : StartupBase
         services
             .AddIndexProvider<UsageMeterIndexProvider>()
             .AddIndexProvider<UsageRecordIndexProvider>()
+            .AddIndexNumberReading()
             .AddDataMigration<UsageMigrations>()
             .AddRecipeExecutionStep<UsageMetersStep>()
             .AddDisplayDriver<UsageMeter, UsageMeterDisplayDriver>()

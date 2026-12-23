@@ -1,0 +1,53 @@
+@model PaymentAuthorizationsIndexViewModel
+
+<zone Name="Title">
+    <breadcrumb name="PaymentAuthorizationsIndex" title="@T["Payment authorizations"]" />
+</zone>
+
+@if (Model.PayerName is not null)
+{
+    <div class="alert alert-info d-flex flex-wrap align-items-center gap-2" role="status">
+        <span class="me-auto text-break">@T["Showing the authorizations of {0}.", Model.PayerName]</span>
+        <a class="btn btn-sm btn-secondary" asp-action="Index">@T["Show every payer"]</a>
+    </div>
+}
+
+<form asp-action="Index" method="post" class="no-multisubmit" data-list-management data-client-side-search="false">
+    <input type="submit" name="submit.Filter" id="submitFilter" class="visually-hidden" />
+    <input type="hidden" asp-for="Options.Payer" />
+
+    <div class="card text-bg-theme mb-3 position-sticky action-bar">
+        <div class="card-body">
+            <div class="row gx-2">
+                <div class="col">
+                    <div class="input-group">
+                        <input id="search-box" asp-for="Options.Search" class="form-control" placeholder="@T["Search by payer, signer or method"]" type="search" autofocus autocomplete="off" />
+                        <button type="submit" name="submit.Filter" class="btn btn-outline-secondary" title="@T["Search"]" aria-label="@T["Search"]"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
+                    </div>
+                </div>
+                @if (Model.CanManage)
+                {
+                    <div class="col-auto">
+                        <a class="btn btn-secondary create" role="button" asp-action="Create" asp-route-payer="@Model.Options.Payer">@T["Request authorization"]</a>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <admin-list name="PaymentAuthorizations" context="Model.List"
+                show-select-all="false"
+                empty-message="@T["<strong>Nothing here!</strong> No payment authorization fits. Request one to ask a payer what may be charged."]">
+        <admin-list-list item-css-class="list-group-item" />
+        <admin-list-grid>
+            <admin-list-column name="Payer" position="10" title="@T["Payer"]" />
+            <admin-list-column name="Method" position="20" title="@T["Payment method"]" />
+            <admin-list-column name="Allows" position="30" title="@T["Allows"]" />
+            <admin-list-column name="Status" position="40" title="@T["Status"]" width="auto" />
+            <admin-list-column name="Dates" position="50" title="@T["Dates"]" width="auto" />
+            <admin-list-column type="Actions" title="@T["Actions"]" />
+        </admin-list-grid>
+    </admin-list>
+</form>
+
+<script asp-name="list-management-ui" at="Foot"></script>

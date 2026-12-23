@@ -5,7 +5,14 @@
 }
 
 <span class="badge @css fw-normal"><partial name="_AgreementStatusName" model="Model.Value.Status" /></span>
-@if (Model.Value.Hours is { Kind: not AgreementHoursKind.None } hours)
+@foreach (var entitlement in CrestApps.OrchardCore.Agreements.Core.Services.AgreementBalanceService.EntitlementsOf(Model.Value).Where(entitlement => entitlement.Kind == EntitlementKind.Hours))
 {
-    <span class="badge ta-badge fw-normal">@(hours.Kind == AgreementHoursKind.Block ? T["{0} hours", hours.Hours] : T["{0} hours a month", hours.Hours])</span>
+    var hours = (entitlement.Amount / 60).ToString("0.##", System.Globalization.CultureInfo.CurrentCulture);
+    <span class="badge ta-badge fw-normal">@(entitlement.Period switch
+    {
+        EntitlementPeriod.Month => T["{0} hours a month", hours],
+        EntitlementPeriod.Quarter => T["{0} hours a quarter", hours],
+        EntitlementPeriod.Year => T["{0} hours a year", hours],
+        _ => T["{0} hours", hours],
+    })</span>
 }

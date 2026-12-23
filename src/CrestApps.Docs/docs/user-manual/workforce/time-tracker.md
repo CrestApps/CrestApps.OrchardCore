@@ -1,7 +1,7 @@
 ---
 sidebar_label: Time Tracker
 title: Time Tracker
-description: "Set up the stages people clock into and the categories their time counts toward, clock in and switch stage through the day, correct time with a reason, and report the hours of each category."
+description: "Set up stages and time categories, clock in and switch stages, correct time with a reason and report hours by category."
 technical_manual:
   - modules/time-tracker
 ---

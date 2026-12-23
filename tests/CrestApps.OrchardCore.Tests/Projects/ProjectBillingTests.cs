@@ -1,6 +1,5 @@
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
-using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Projects;
 using CrestApps.OrchardCore.Projects.Billing;
 using CrestApps.OrchardCore.Projects.Models;
@@ -14,8 +13,8 @@ using Moq;
 namespace CrestApps.OrchardCore.Tests.Projects;
 
 /// <summary>
-/// Project billing and close blockers (WP09-T06): a project with time not approved yet doesn't close without a reason,
-/// and a milestone's billable item has one id whatever posts it.
+/// Project billing and close blockers: a project with time not approved yet doesn't close without a reason,
+/// and an achieved milestone is billed by the project's agreement.
 /// </summary>
 public sealed class ProjectBillingTests
 {
@@ -84,7 +83,6 @@ public sealed class ProjectBillingTests
 
         await using var kit = await ProjectsKit.CreateAsync(services => services
             .AddSingleton(agreements.Object)
-            .AddSingleton(Mock.Of<IBillableItemManager>())
             .AddProjectCloseCheck<ProjectUnbilledCloseCheck>());
         var project = await kit.AddProjectAsync(item =>
         {
@@ -110,16 +108,44 @@ public sealed class ProjectBillingTests
     }
 
     [Fact]
-    public void MilestoneItemId_SameForTheSameMilestone()
+    public async Task AnAchievedMilestone_MakesTheAgreementsMilestoneBillable_AndNoChargeOfItsOwn()
     {
-        // Act
-        var first = ProjectMilestoneBillingService.ItemIdOf("agr-1", "ms-1");
-        var again = ProjectMilestoneBillingService.ItemIdOf("agr-1", "ms-1");
-        var other = ProjectMilestoneBillingService.ItemIdOf("agr-1", "ms-2");
+        // Arrange: a fixed-price project whose billing milestone is due on the agreement's second milestone.
+        var agreement = new Agreement
+        {
+            ItemId = "agr-1",
+            AccountId = "acme",
+            Currency = "USD",
+            Milestones = [new AgreementMilestone { Id = "am-1", Name = "Deposit", Amount = 1000m }, new AgreementMilestone { Id = "am-2", Name = "Design", Amount = 5000m }],
+        };
+        var agreements = new Mock<IAgreementManager>();
+        agreements.Setup(manager => manager.FindByIdAsync("agr-1", It.IsAny<CancellationToken>())).ReturnsAsync(agreement);
+
+        var milestones = new Mock<IAgreementMilestoneService>();
+        milestones.Setup(service => service.MarkAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<MilestoneStatus>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AgreementCommandResult());
+
+        await using var kit = await ProjectsKit.CreateAsync(services => services
+            .AddSingleton(agreements.Object)
+            .AddSingleton(milestones.Object)
+            .AddScoped<ProjectMilestoneBillingService>());
+        var project = await kit.AddProjectAsync(item =>
+        {
+            item.BillingMethod = ProjectBillingMethod.FixedPrice;
+            item.AgreementId = "agr-1";
+        });
+        var milestone = (await kit.AddTaskAsync(project.ItemId, "Design signed off", 0, task => task.BillingTrigger = true)).Value;
+        agreement.Milestones[1].DueOn = ProjectTime.SourceRefOf(milestone.ItemId);
+
+        // Act: once before it is achieved, and once after.
+        var early = await kit.RunAsync(services => services.GetRequiredService<ProjectMilestoneBillingService>().MarkBillableAsync(milestone.ItemId, TestContext.Current.CancellationToken));
+        await kit.RunAsync(services => services.GetRequiredService<IProjectTaskService>().AchieveMilestoneAsync(milestone.ItemId, "pm", TestContext.Current.CancellationToken));
+        var achieved = await kit.RunAsync(services => services.GetRequiredService<ProjectMilestoneBillingService>().MarkBillableAsync(milestone.ItemId, TestContext.Current.CancellationToken));
 
         // Assert
-        Assert.Equal(26, first.Length);
-        Assert.Equal(first, again);
-        Assert.NotEqual(first, other);
+        Assert.False(early);
+        Assert.True(achieved);
+        milestones.Verify(service => service.MarkAsync("agr-1", "am-2", MilestoneStatus.Billable, null, It.IsAny<CancellationToken>()), Times.Once);
+        milestones.VerifyNoOtherCalls();
     }
 }

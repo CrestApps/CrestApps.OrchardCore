@@ -1,13 +1,13 @@
 ---
 sidebar_label: Learning Certifications
 title: Learning Certifications
-description: "Certification paths for the CrestApps Learning module: a Skills certification earned from courses and assessments, issued with a number and a verification page, renewed in a window as a new cycle, lapsed and revoked."
+description: "Certifications earned from courses and assessments, issued with a number and verification page, renewed, lapsed and revoked."
 user_manual:
   - user-manual/learning/certifications
   - user-manual/learning/competencies
 ---
 
-**Learning Certifications** (`CrestApps.OrchardCore.Learning.Certifications`, with `Learning.Certifications.Abstractions` and `Learning.Certifications.Core`) lets people earn a [Skills](./skills) certification through [Learning](./learning). It depends on Learning and on **Skills: Issued Certificates**; with [Learning Assessments](./learning-assessments) on, a passed quiz can be a requirement too.
+**Learning Certifications** (`CrestApps.OrchardCore.Learning.Certifications`, with `Learning.Certifications.Abstractions` and `Learning.Certifications.Core`) lets people earn a [Skills](skills.md) certification through [Learning](learning.md). It depends on Learning and on **Skills: Issued Certificates**; with [Learning Assessments](learning-assessments.md) on, a passed quiz can be a requirement too.
 
 <YouTube video="learning-certification-paths" title="Narrated video of certification paths" />
 
@@ -79,7 +79,7 @@ The course completion panel (Learning's `ICourseCompletionLinkProvider`) lists e
 
 Education credits are kept in the module too. An **education credit type** (`EducationCreditType`), such as CEU, CPD hours or PDU, has a name, a unit and whether people can record external learning of it. **Learning** → **Education credits** lists and edits them (`ManageEducationCredits`).
 
-- The **Education credits** part (`EducationCreditsPart`, attachable, put on the Course type by the migration) lists the credits a content item awards: a type, an amount and how many months they count. A completed course awards them once per enrollment, and only when the completion supports what is issued on it (`CompletionEvidence.SupportsIssuing`): a failed completion, one under review, or one resting on a required item's result reported by the browser (a learning package's own status, unless the item allows it) earns no credits, since credits can meet a credits requirement. With [Learning Programs](./learning-programs) on, a learning path with the part awards them once per path progress, under the same rule for its courses.
+- The **Education credits** part (`EducationCreditsPart`, attachable, put on the Course type by the migration) lists the credits a content item awards: a type, an amount and how many months they count. A completed course awards them once per enrollment, and only when the completion supports what is issued on it (`CompletionEvidence.SupportsIssuing`): a failed completion, one under review, or one resting on a required item's result reported by the browser (a learning package's own status, unless the item allows it) earns no credits, since credits can meet a credits requirement. With [Learning Programs](learning-programs.md) on, a learning path with the part awards them once per path progress, under the same rule for its courses.
 - Credits are posted to the education credit ledger, a quantity ledger (`IQuantityLedger<TLedger>`) of its own collection (`LearningCreditLedger`): the account is the user, the bucket the credit type, and the idempotency key the source, its record and the type.
 - **External learning** (`ExternalLearningSubmission`) is learning done elsewhere that a person records on **My education credits** (`/learning/credits`, an entry of the storefront account menu) with an optional evidence file, kept in the protected file area `ExternalLearningEvidence`. A person with **Accept or reject external learning** reviews it under **Learning** → **External learning**; accepting posts the credits.
 - The **Education credits earned** requirement (`CreditsEarned`) asks for a number of credits of a type earned in the cycle: its target is the credit type and its minimum the number. Posting credits checks the paths that ask for the type at once, and the hourly upkeep catches up with `ListAccountsSinceAsync`.
@@ -91,7 +91,7 @@ Education credits are kept in the module too. An **education credit type** (`Edu
 
 <YouTube video="learning-competencies" title="Narrated video of competencies" />
 
-The **Learning Competencies** feature (`CrestApps.OrchardCore.Learning.Competencies`, in this module) maps competencies onto [Skills](./skills): a competency is a skill and a competency framework is the skill's `Category`, so Skills needed no new record. It depends on Learning and Skills only, not on certification paths.
+The **Learning Competencies** feature (`CrestApps.OrchardCore.Learning.Competencies`, in this module) maps competencies onto [Skills](skills.md): a competency is a skill and a competency framework is the skill's `Category`, so Skills needed no new record. It depends on Learning and Skills only, not on certification paths.
 
 - The **Competencies** part (`CompetenciesPart`, attachable) lists the skills a content item grants (`SkillIds`) and the level (`Proficiency`, 1 to 5, default 3). Its migration (`CompetenciesMigrations`) puts it on the Course type, and on the Learning Path type when that type exists. Its editor is a card with a selectpicker of the enabled skills grouped by category.
 - `CompetencyEnrollmentObserver` grants a completed course's competencies, and `LearningPathCompetenciesObserver` (Learning Programs, registered by `PathCompetenciesStartup` when this feature is on) a completed path's. Both grant only when the completion supports issuing (`CompletionEvidence.SupportsIssuing`, `ILearningPathService.SupportsIssuingAsync`), the rule credentials and credits follow.
@@ -99,7 +99,7 @@ The **Learning Competencies** feature (`CrestApps.OrchardCore.Learning.Competenc
 - **My competencies** (`/learning/competencies`, `MyCompetenciesController`, an entry of the storefront account menu framed by it) lists `ISkillAssignmentService.GetEffectiveAsync` for the user today, by category.
 - Register the observer outside the feature with `services.AddLearningCompetenciesCore()`.
 
-The frameworks are loaded with the Skills import through ContentTransfer (a Moodle competency framework export) or the `Skills` recipe step, and the Skills **Skill holders** report shows who holds which competency; see [Skills](./skills#import-skills-from-a-file).
+The frameworks are loaded with the Skills import through ContentTransfer (a Moodle competency framework export) or the `Skills` recipe step, and the Skills **Skill holders** report shows who holds which competency; see [Skills](skills.md#import-skills-from-a-file).
 
 ## Integrations
 

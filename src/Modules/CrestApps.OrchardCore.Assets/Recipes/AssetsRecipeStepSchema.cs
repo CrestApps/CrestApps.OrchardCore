@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Assets.Models;
 using CrestApps.OrchardCore.Recipes.Core;
+using CrestApps.OrchardCore.Recipes.Core.Schemas;
 using Json.Schema;
 using static CrestApps.OrchardCore.Assets.Recipes.AssetsSchemaBuilder;
 
@@ -79,12 +80,16 @@ internal sealed class AssetsRecipeStepSchema : IRecipeStep
                 ("Source", Text("The system, such as a discovery source's name.")),
                 ("Key", Text("Its key in that system."))), "The keys other systems know it by; each source and key names one asset.")),
             ("ManualFields", Strings("The fields a person set by hand, which discovery doesn't overwrite.")),
-            ("WarrantyNoticeSentFor", OptionalDate("The warranty end date a notice was sent for.")),
             ("Fleet", OptionalObject(
                 "Its fleet data, for vehicles, equipment and tools the business owns.",
                 ("Schedulable", Flag("Whether it is booked for visits, with its own Equipment calendar that refuses double-booking.")),
                 ("CalendarId", Text("The id of its Equipment calendar.")),
                 ("Plate", Text("The registration plate.")),
                 ("Vin", Text("The vehicle identification number.")),
-                ("Capacity", Text("What it can carry or hold.")))));
+                ("Capacity", Text("What it can carry or hold.")),
+                ("FuelType", Text("The fuel type.")),
+                ("HomeBase", RecordSchemaBuilders.PostalAddress("Where it is kept overnight.")),
+                ("DefaultDriverWorkerId", Text("The worker who drives it by default.")),
+                ("CarriesStock", Flag("Whether it carries stock, kept at its own Inventory location.")),
+                ("StockLocationId", Text("The id of its Inventory location.")))));
 }

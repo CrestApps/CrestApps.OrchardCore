@@ -1,3 +1,4 @@
+using CrestApps.Core.Data.YesSql;
 using CrestApps.Core.Data.YesSql.Indexes;
 
 namespace CrestApps.OrchardCore.ContactCenter.Core.Indexes;
@@ -5,7 +6,7 @@ namespace CrestApps.OrchardCore.ContactCenter.Core.Indexes;
 /// <summary>
 /// Represents the YesSql index used to query dialer profiles.
 /// </summary>
-public sealed class DialerProfileIndex : CatalogItemIndex
+public sealed class DialerProfileIndex : CatalogItemIndex, INameAwareIndex
 {
     /// <summary>
     /// Gets or sets the document identifier.

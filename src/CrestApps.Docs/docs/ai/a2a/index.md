@@ -20,8 +20,8 @@ The A2A modules bring the **Agent-to-Agent protocol** into Orchard Core so tenan
 
 | Feature | Feature ID | Purpose |
 | --- | --- | --- |
-| [A2A Client](client) | `CrestApps.OrchardCore.AI.A2A` | Connect to remote A2A hosts and surface their agents to Orchard AI features |
-| [A2A Host](host) | `CrestApps.OrchardCore.AI.A2A.Host` | Expose Orchard-managed agent profiles through A2A |
+| [A2A Client](client.md) | `CrestApps.OrchardCore.AI.A2A` | Connect to remote A2A hosts and surface their agents to Orchard AI features |
+| [A2A Host](host.md) | `CrestApps.OrchardCore.AI.A2A.Host` | Expose Orchard-managed agent profiles through A2A |
 
 ## Scope split
 

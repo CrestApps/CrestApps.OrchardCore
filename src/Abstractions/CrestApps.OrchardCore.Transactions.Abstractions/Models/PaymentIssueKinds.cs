@@ -34,4 +34,27 @@ public static class PaymentIssueKinds
     /// card needed its holder's approval), so the owner was asked to pay it themselves.
     /// </summary>
     public const string AutoChargeFailed = "AutoChargeFailed";
+
+    /// <summary>
+    /// A payment that had cleared was returned by the payer's bank, such as a bank debit returned for insufficient funds,
+    /// so what it paid is owed again.
+    /// </summary>
+    public const string PaymentReturned = "PaymentReturned";
+
+    /// <summary>
+    /// The payment provider never said whether it took a payment. Nothing else is charged for the debt until someone
+    /// looks the payment up at the provider.
+    /// </summary>
+    public const string PaymentUnresolved = "PaymentUnresolved";
+
+    /// <summary>
+    /// A payment cleared for a transaction that owes nothing any more, because it was paid another way or canceled while
+    /// the payment was settling. The money was taken and pays nothing until someone refunds it.
+    /// </summary>
+    public const string PaymentNotApplied = "PaymentNotApplied";
+
+    /// <summary>
+    /// A notice about a payment of an account reached nobody, because the account has no billing contact.
+    /// </summary>
+    public const string PayerNotTold = "PayerNotTold";
 }

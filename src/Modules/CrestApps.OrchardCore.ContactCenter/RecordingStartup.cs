@@ -62,6 +62,7 @@ public sealed class RecordingStartup : StartupBase
             .AddScoped<ICallRecordingCatalog, CallRecordingCatalog>()
             .AddScoped<IContactCenterEventHandler, CallRecordingErasureHandler>()
             .AddIndexProvider<CallRecordingIndexProvider>()
+            .AddIndexNumberReading()
             .AddDataMigration<CallRecordingIndexMigrations>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, SecurePauseAutoResumeBackgroundTask>());
 

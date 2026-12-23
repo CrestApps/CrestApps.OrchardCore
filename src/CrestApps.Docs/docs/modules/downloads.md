@@ -1,7 +1,7 @@
 ---
 sidebar_label: Digital Downloads
 title: Digital Downloads
-description: Files kept privately on products, entitlements given when an order is paid, expiring download links with a download limit, and revoking them on cancel or refund.
+description: "Sell private files with entitlements on paid orders, expiring download links with limits, and revocation on cancel or refund."
 user_manual: user-manual/commerce/digital-downloads
 ---
 

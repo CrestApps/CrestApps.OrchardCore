@@ -61,6 +61,7 @@ public static class InvoicingServiceCollectionExtensions
         services.TryAddScoped<IInvoicePrepaymentService, DefaultInvoicePrepaymentService>();
 
         // An invoice marked to be charged automatically is charged to the payer's saved card, or sent when it can't be.
+        services.TryAddScoped<InvoiceAutoCharge>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IInvoiceObserver, InvoiceAutoCharge>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IInvoiceObserver, InvoiceScheduleStarter>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ITransactionEventHandler, InvoiceAutoCharge>());
@@ -105,7 +106,7 @@ public static class InvoicingServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Registers billing review (plan M17): the review and posting service, the built-in Combined and Subject grouping
+    /// Registers billing review: the review and posting service, the built-in Combined and Subject grouping
     /// policies, and the posting rules' store and manager. Needs <see cref="AddInvoicingBilling"/>. The feature that
     /// imports posting rules registers their rules (<c>BillingPostingRuleHandler</c>), so a recipe and the editor check
     /// the same set.
@@ -134,10 +135,12 @@ public static class InvoicingServiceCollectionExtensions
     {
         services.TryAddScoped<IEstimateStore, EstimateStore>();
         services.TryAddScoped<IEstimateManager, EstimateManager>();
+        services.AddAssentEvidence();
         services.TryAddScoped<IEstimateCommandService, DefaultEstimateCommandService>();
         services.TryAddScoped<IEstimateMarginService, DefaultEstimateMarginService>();
         services.TryAddScoped<EstimateShareLinkService>();
         services.TryAddScoped<EstimatePortalService>();
+        services.TryAddScoped<EstimateAmountText>();
         services.TryAddScoped<EstimateSender>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<Estimate>, EstimateHandler>());
         services.AddNumberSeries(

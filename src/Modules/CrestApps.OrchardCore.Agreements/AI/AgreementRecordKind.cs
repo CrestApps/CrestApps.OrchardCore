@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Agreements.Core.Services;
 using System.Globalization;
 using CrestApps.Core.Models;
 using CrestApps.OrchardCore.Accounts.Services;
@@ -107,12 +108,27 @@ internal static class AgreementRecordKind
                 hours = hours.Hours,
                 roundingMinutes = hours.RoundingMinutes,
             },
+            entitlements = EntitlementsOf(agreement),
             expiringNoticeDays = agreement.ExpiringNoticeDays,
             notesExcerpt = notes is { Length: > NotesExcerptLength } ? notes[..NotesExcerptLength] : notes,
             notesLength = notes?.Length ?? 0,
             otherTerms = agreement.Properties?.Keys.Order(StringComparer.Ordinal).ToList() ?? [],
         };
     }
+
+    /// <summary>
+    /// Describes what an agreement gives: hours for hours, else an amount or a count, each period.
+    /// </summary>
+    /// <param name="agreement">The agreement.</param>
+    /// <returns>Its entitlements.</returns>
+    public static IReadOnlyList<object> EntitlementsOf(Agreement agreement)
+        => [.. AgreementBalanceService.EntitlementsOf(agreement).Select(entitlement => (object)new
+        {
+            name = entitlement.Name,
+            gives = entitlement.Kind.ToString(),
+            amount = entitlement.Kind == EntitlementKind.Hours ? entitlement.Amount / 60 : entitlement.Amount,
+            each = entitlement.Period.ToString(),
+        })];
 
     private static string Day(DateOnly? day)
         => day?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);

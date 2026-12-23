@@ -40,6 +40,7 @@ public sealed class TicketAgreementsStartup : StartupBase
         services.AddDataMigration<CrestApps.OrchardCore.Tickets.Migrations.TicketAgreementCoverageMigrations>();
         services.AddDisplayDriver<Agreement, TicketAgreementTermsDisplayDriver>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IAgreementTermsValidator, TicketAgreementTermsValidator>());
+        services.AddAgreementPartDescriber<TicketAgreementPartDescriber>();
         services.AddContentPart<TicketPart>()
             .UseDisplayDriver<TicketAgreementDisplayDriver>();
     }

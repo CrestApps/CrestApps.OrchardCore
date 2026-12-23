@@ -28,15 +28,30 @@ internal sealed class SurveyQuestionBanksRecipeStepSchema : IRecipeStep
     /// <inheritdoc />
     public ValueTask<JsonSchema> GetSchemaAsync(CancellationToken cancellationToken = default)
     {
-        var question = SurveyModelSchemaBuilder.Build(typeof(BankQuestion), [], nameof(BankQuestion.BankId), nameof(BankQuestion.Question), nameof(BankQuestion.CreatedUtc), nameof(BankQuestion.ModifiedUtc), nameof(BankQuestion.OwnerId), nameof(BankQuestion.Author))
-            .Properties(("Question", _definitions.BuildQuestion()))
+        var question = SurveyModelSchemaBuilder.BuildRecord(
+                typeof(BankQuestion),
+                [
+                    ("Question", _definitions.BuildQuestion()),
+                ],
+                nameof(BankQuestion.BankId),
+                nameof(BankQuestion.Question),
+                nameof(BankQuestion.CreatedUtc),
+                nameof(BankQuestion.ModifiedUtc),
+                nameof(BankQuestion.OwnerId),
+                nameof(BankQuestion.Author))
             .Description("A question of the bank, matched by id, then by SourceIdentifier.");
 
-        var bank = SurveyModelSchemaBuilder.Build(typeof(QuestionBank), [], nameof(QuestionBank.CreatedUtc), nameof(QuestionBank.ModifiedUtc), nameof(QuestionBank.OwnerId), nameof(QuestionBank.Author))
-            .Properties(
-                ("Name", new JsonSchemaBuilder().Type(SchemaValueType.String).MinLength(1).Description("The unique technical name.")),
-                ("OwnerUserName", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The user name of the owner; set when the record is created, or on one that has no owner yet.")),
-                ("Questions", RecipeStepSchemaBuilders.Array(question).Description("The questions.")))
+        var bank = SurveyModelSchemaBuilder.BuildRecord(
+                typeof(QuestionBank),
+                [
+                    ("Name", new JsonSchemaBuilder().Type(SchemaValueType.String).MinLength(1).Description("The unique technical name.")),
+                    ("OwnerUserName", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The user name of the owner; set when the record is created, or on one that has no owner yet.")),
+                    ("Questions", RecipeStepSchemaBuilders.Array(question).Description("The questions.")),
+                ],
+                nameof(QuestionBank.CreatedUtc),
+                nameof(QuestionBank.ModifiedUtc),
+                nameof(QuestionBank.OwnerId),
+                nameof(QuestionBank.Author))
             .Required("Name");
 
         return ValueTask.FromResult(RecipeStepSchemaBuilders.BuildNamedStep(

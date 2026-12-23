@@ -1,7 +1,7 @@
 ---
 sidebar_label: E-mail Preferences Page
 title: The E-mail Preferences Page
-description: "What people see when they click the unsubscribe link in a mailing list or campaign e-mail: leave one list, or stop all your marketing e-mail, while the e-mails they asked for still come."
+description: "What people see after clicking unsubscribe in a mailing or campaign e-mail: leave one list or stop all marketing e-mail."
 technical_manual:
   - modules/consent
 ---

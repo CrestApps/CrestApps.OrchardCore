@@ -40,7 +40,9 @@
             }
             else
             {
-                <input asp-for="TestPrivateSecret" class="form-control" type="text" placeholder="@(Model.HasTestPrivateSecret ? T["A secret key is stored. Provide a new value to replace it."].Value : "sk_test_...")" data-stripe-secret />
+                <div data-stripe-secret>
+                    <secret-input asp-for="TestPrivateSecret" secret-name="Stripe.TestSecretKey" placeholder="sk_test_..." />
+                </div>
                 <span asp-validation-for="TestPrivateSecret"></span>
             }
         </div>
@@ -84,8 +86,15 @@
                 }
                 else
                 {
-                    <input asp-for="TestWebhookSecret" class="form-control" type="text" placeholder="@(Model.HasTestWebhookSecret ? T["A signing secret is stored. Provide a new value to replace it."].Value : "whsec_...")" />
+                    <secret-input asp-for="TestWebhookSecret" secret-name="Stripe.TestWebhookSecret" placeholder="whsec_..." />
                     <span asp-validation-for="TestWebhookSecret"></span>
+                    @if (Model.HasTestWebhookSecret)
+                    {
+                        <div class="form-check mt-1">
+                            <input asp-for="RemoveTestWebhookSecret" type="checkbox" class="form-check-input" />
+                            <label asp-for="RemoveTestWebhookSecret" class="form-check-label">@T["Remove the saved secret"]</label>
+                        </div>
+                    }
                     <span class="hint">@T["Filled in automatically when you connect. Set it manually only for local development with the Stripe CLI."]</span>
                 }
             </div>

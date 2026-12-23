@@ -18,6 +18,7 @@ internal static class AgreementsRecipeSchemas
                     ("Kind", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Hours", "Money", "Incidents", "Unlimited").Description("What it gives.")),
                     ("Amount", new JsonSchemaBuilder().Type(SchemaValueType.Number).Minimum(0).Description("Minutes for Hours, an amount for Money, a count for Incidents; per period, or for the whole agreement.")),
                     ("Period", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Term", "Month", "Quarter", "Year").Description("The period the amount is given for.")),
+                    ("From", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Format(Formats.Date).Description("The first day it counts, for one added while the agreement was in force; empty is the agreement's first day.")),
                     ("Rollover", new JsonSchemaBuilder()
                         .Type(SchemaValueType.Object | SchemaValueType.Null)
                         .Properties(
@@ -95,7 +96,23 @@ internal static class AgreementsRecipeSchemas
                     ("Timing", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Advance", "Arrears").Description("Billed at the start or the end of the period.")),
                     ("ProRata", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("None", "Daily").Description("How a part period is billed.")),
                     ("Start", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Format(Formats.Date).Description("The line's first day.")),
-                    ("End", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Format(Formats.Date).Description("The line's last day.")))
+                    ("End", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Format(Formats.Date).Description("The line's last day.")),
+                    ("TaxCategoryCode", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The tax category it is invoiced with; empty is the product's.")),
+                    ("TaxTreatment", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Enum("Taxable", "Exempt", "ZeroRated", "ReverseCharge", "OutOfScope", null).Description("How it is taxed whatever its category; empty is as its category says.")),
+                    ("TaxTreatmentReason", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("Why it is taxed so, as the invoices say.")))
                 .AdditionalProperties(true))
             .Description("The recurring lines billed each period.");
+
+    /// <summary>
+    /// The schema of how an agreement renews.
+    /// </summary>
+    public static JsonSchemaBuilder RenewalPolicy()
+        => new JsonSchemaBuilder()
+            .Type(SchemaValueType.Object | SchemaValueType.Null)
+            .Properties(
+                ("AutoRenew", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Renews on its own at its end.")),
+                ("ByProposal", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Renews when the client signs a renewal proposal; needs the Proposals feature, and never together with AutoRenew.")),
+                ("UpliftPercent", new JsonSchemaBuilder().Type(SchemaValueType.Number).Description("What the recurring lines' prices are raised by, in percent.")),
+                ("TermMonths", new JsonSchemaBuilder().Type(SchemaValueType.Integer | SchemaValueType.Null).Minimum(1).Description("How many months the renewal runs; empty repeats the agreement's own length.")))
+            .Description("How it renews.");
 }

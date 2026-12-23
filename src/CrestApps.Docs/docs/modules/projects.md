@@ -10,7 +10,7 @@ user_manual:
 | --- | --- | --- |
 | **Projects** | `CrestApps.OrchardCore.Projects` | Projects, phases, tasks and milestones, project types, the scheduler, budgets, baselines, change orders, the **Projects** menu, the task board source, the Time Tracker charge resolver and cost source hooks, recipe and deployment steps, workflow events and tasks, and the Projects report data source. |
 | **Project templates** | `CrestApps.OrchardCore.Projects.Templates` | Project templates, projects made from them, and the Estimates conversion target that turns an accepted quote's labor section into a project. |
-| **Project Billing** | `CrestApps.OrchardCore.Projects.Billing` | Bills a fixed-price project's milestones through its agreement and keeps a project with billed milestones not invoiced from closing without a reason. Depends on Agreements Billing. |
+| **Project Billing** | `CrestApps.OrchardCore.Projects.Billing` | Bills a fixed-price project's milestones through its agreement and keeps a project with billable milestones not invoiced from closing without a reason. Depends on [Agreement Billing](agreements-invoicing.md). |
 | **Projects API** | `CrestApps.OrchardCore.Projects.Api` | The JSON API `api/projects/v1`: projects, their tasks and the time on them, with the caller's project scope. |
 
 Projects is the building block for fixed-scope work. Its contracts are in `CrestApps.OrchardCore.Projects.Abstractions`, its stores, scheduler and commands in `CrestApps.OrchardCore.Projects.Core`.
@@ -64,7 +64,7 @@ The calendar is the project's Business Hours schedule (its weekly windows, close
 | Extension point | Register with | Use |
 | --- | --- | --- |
 | `IProjectCostSource` | `services.AddProjectCostSource<T>()` | Actual costs of a project's work. |
-| `IProjectCloseCheck` | `services.AddProjectCloseCheck<T>()` | What keeps a project from closing; closing needs a reason, kept on the project, to pass over the blockers. Built in: open tasks; with Time Tracker, time not approved; with Project Billing, billed milestones not invoiced. |
+| `IProjectCloseCheck` | `services.AddProjectCloseCheck<T>()` | What keeps a project from closing; closing needs a reason, kept on the project, to pass over the blockers. Built in: open tasks; with Time Tracker, time not approved; with Project Billing, billable milestones not invoiced. |
 | `IProjectObserver` | `services.AddProjectObserver<T>()` | Created, status changed, closed, task status changed, rescheduled, milestone achieved, budget threshold, baseline captured, change order changed. |
 
 Projects also registers record sources `Project` and `ProjectTask` (so tickets can link to tasks), timeline and attachment access for `Project`, the Rates scope `Project`, the board source `ProjectTask`, the Time Tracker charge resolver (time on a task is charged to the project's agreement, else to the agreement `IAgreementCoverageService` finds for the account), and with Time Approval the project-manager approver rule (`ITimeApprovalApproverSource`). Time logged on a task has source `ProjectTask` and source ref `ProjectTask:{taskId}` (`ProjectTime`); its `ITimeEntryValidator` refuses such time on a closed or cancelled project wherever it is entered (the task's Log Time page, My Week, the timesheet or the API).
@@ -75,7 +75,7 @@ Projects also registers record sources `Project` and `ProjectTask` (so tickets c
 
 ## Milestone billing
 
-With **Project Billing** on, achieving a milestone marked to bill, on a fixed-price project with an agreement, makes billable the agreement milestone whose `DueOn` names it (`ProjectTask:{taskId}`): one billable item with the agreement's source, under the agreement's billing lock, whose id comes from the agreement and milestone, so it is made once. If that fails (the agreement is busy or the item is refused), the close check `ProjectUnbilledCloseCheck` reports the achieved milestone as not billed and tries billing it again after the check, so the project doesn't close with the milestone unbilled.
+With **Project Billing** on, achieving a milestone marked to bill, on a fixed-price project with an agreement, marks billable the agreement milestone whose `DueOn` names it (`ProjectTask:{taskId}`, through `IAgreementMilestoneService`), and [Agreement Billing](agreements-invoicing.md) puts it on an invoice, once. Projects makes no charge of its own. If marking it fails (such as while the agreement is busy), the close check `ProjectUnbilledCloseCheck` reports the achieved milestone as not billed and tries again after the check, so the project doesn't close with the milestone unbilled.
 
 ## Recipes, deployments, workflows and reports
 

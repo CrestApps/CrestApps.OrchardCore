@@ -1,0 +1,14 @@
+@model SignatureSettingsViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="ConsentText">
+    <label asp-for="ConsentText" class="ocat-label">@T["Consent text"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="ConsentText" class="form-control" rows="4" maxlength="4000" placeholder="@Model.DefaultConsentText"></textarea>
+        <span asp-validation-for="ConsentText" class="text-danger"></span>
+        <span class="hint">@T["Shown under the agreement box of every signing page. Leave it empty to use the built-in text shown above. Each signature keeps the text and the version it was shown."]</span>
+        @if (!string.IsNullOrWhiteSpace(Model.ConsentText))
+        {
+            <span class="hint">@T["Current version: {0}. Saving a different text makes a new version.", Model.ConsentTextVersion]</span>
+        }
+    </div>
+</div>

@@ -23,6 +23,25 @@ public sealed class DisbursementBatchStore : DocumentCatalog<DisbursementBatch, 
     }
 
     /// <inheritdoc />
+    protected override bool CheckConcurrency => true;
+
+    /// <inheritdoc />
+    public async Task<DisbursementBatch> ReloadAsync(string id, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(id);
+
+        if (await FindByIdAsync(id, cancellationToken) is not { } known)
+        {
+            return null;
+        }
+
+        // The session answers with the copy it already has; forgetting it makes the next query read the database.
+        Session.Detach(known, CollectionName);
+
+        return await FindByIdAsync(id, cancellationToken);
+    }
+
+    /// <inheritdoc />
     public async Task<IReadOnlyList<DisbursementBatch>> ListReleasedAsync(string provider, DateTime releasedAfterUtc, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(provider);

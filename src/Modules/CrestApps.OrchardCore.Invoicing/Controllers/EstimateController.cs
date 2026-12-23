@@ -4,9 +4,11 @@ using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Invoicing.ViewModels;
+using CrestApps.OrchardCore.Signatures.Core.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Modules;
 using OrchardCore.RateLimits;
@@ -15,8 +17,7 @@ namespace CrestApps.OrchardCore.Invoicing.Controllers;
 
 /// <summary>
 /// The public page of an estimate, opened by its signed link: the customer reads it, downloads its PDF, and accepts or
-/// declines it while it is valid, choosing its optional lines and signing with a typed name. No sign-in is needed. The page
-/// is built from <see cref="EstimatePublicCopy"/>, so no cost, margin or staff note reaches it.
+/// declines it while it is valid, choosing its optional lines. No sign-in is needed.
 /// </summary>
 [Feature(InvoicingConstants.Features.Estimates)]
 [RateLimitGroup(InvoicingConstants.EstimatePublicRateLimitGroup)]
@@ -51,25 +52,37 @@ public sealed class EstimateController : Controller
     /// </summary>
     public async Task<IActionResult> Show(string token, [FromServices] IInvoiceDocumentBuilder builder)
     {
-        var stored = await FindAsync(token);
+        var estimate = await FindAsync(token);
 
-        if (stored is null)
+        if (estimate is null)
         {
             return View("Invalid");
         }
 
-        var estimate = EstimatePublicCopy.ForCustomer(stored);
+        // An estimate another module has signed opens on that module's page.
+        foreach (var provider in HttpContext.RequestServices.GetServices<IEstimatePageProvider>())
+        {
+            if (await provider.GetPageUrlAsync(estimate, token, HttpContext.RequestAborted) is { Length: > 0 } pageUrl)
+            {
+                return LocalRedirect(pageUrl);
+            }
+        }
+
         var today = await GetTodayAsync();
         var expired = estimate.Status == EstimateStatus.Expired || estimate.Status == EstimateStatus.Sent && estimate.ExpiryDate is { } expiry && expiry < today;
+
+        var document = await builder.BuildAsync(estimate, HttpContext.RequestAborted);
 
         return View(new EstimatePublicViewModel
         {
             Estimate = estimate,
-            Document = await builder.BuildAsync(estimate, HttpContext.RequestAborted),
+            Document = document,
+            DocumentSha256 = AssentHashing.Sha256(EstimateAcceptanceText.Write(estimate, document)),
             Token = token,
             PdfUrl = Url.RouteUrl(InvoicingConstants.RouteNames.EstimateView + "Pdf", new { token }),
-            CanAnswer = estimate.Status == EstimateStatus.Sent && !expired,
+            CanAnswer = estimate.Status == EstimateStatus.Sent && !expired && !estimate.RequiresSignature,
             IsExpired = expired,
+            AcceptanceStatement = GetAcceptanceStatement(estimate),
         });
     }
 
@@ -85,7 +98,7 @@ public sealed class EstimateController : Controller
             return NotFound();
         }
 
-        var pdf = await pdfService.GetAsync(EstimatePublicCopy.ForCustomer(estimate), HttpContext.RequestAborted);
+        var pdf = await pdfService.GetAsync(estimate, HttpContext.RequestAborted);
 
         return File(pdf.Content, "application/pdf", pdf.FileName);
     }
@@ -112,11 +125,12 @@ public sealed class EstimateController : Controller
     }
 
     /// <summary>
-    /// Accepts the estimate with the options the customer chose, signed with the name they typed.
+    /// Accepts the estimate, with the name the customer typed. Options changed since the page was shown are saved first, and
+    /// the estimate is shown again with their totals: only what the customer read is accepted.
     /// </summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Accept(string token, string name, bool agree, string[] selected)
+    public async Task<IActionResult> Accept(string token, string name, string shown, string[] selected)
     {
         var estimate = await FindAsync(token);
 
@@ -125,22 +139,24 @@ public sealed class EstimateController : Controller
             return NotFound();
         }
 
-        if (!agree)
+        if (HasOtherChoices(estimate, selected))
         {
-            await _notifier.WarningAsync(H["Tick the box to agree to the estimate and its terms, then accept it."]);
+            var chosen = await _commands.ChooseOptionsAsync(estimate.ItemId, selected ?? [], await GetTodayAsync(), HttpContext.RequestAborted);
+
+            await NotifyAsync(chosen, H["You changed the options. Check the totals below, then accept the estimate."]);
 
             return RedirectToRoute(InvoicingConstants.RouteNames.EstimateView, new { token });
         }
 
-        // Only an estimate with options sends the customer's choice; one without keeps its lines as they are.
-        var hasOptions = estimate.Lines.Any(line => line.EstimateOptions?.Optional == true);
         var result = await _commands.AcceptAsync(estimate.ItemId, new EstimateAcceptanceRequest
         {
             Name = name,
-            IpAddress = HttpContext.Connection.RemoteIpAddress?.ToString(),
+            IpAddress = (await HttpContext.RequestServices.GetRequiredService<IClientIPAddressAccessor>().GetIPAddressAsync())?.ToString(),
+            UserAgent = Request.Headers.UserAgent.ToString(),
             UserId = User.Identity?.IsAuthenticated == true ? User.FindFirstValue(ClaimTypes.NameIdentifier) : null,
+            StatementShown = GetAcceptanceStatement(estimate),
+            DocumentShownSha256 = shown,
             Today = await GetTodayAsync(),
-            SelectedOptionIds = hasOptions ? selected ?? [] : null,
         }, HttpContext.RequestAborted);
 
         // An estimate that stands for something paid through its own checkout, such as an order's quote, is paid there.
@@ -181,6 +197,14 @@ public sealed class EstimateController : Controller
         return RedirectToRoute(InvoicingConstants.RouteNames.EstimateView, new { token });
     }
 
+    // Whether the options ticked on the page differ from the saved ones. What an estimate that waits for a signature, or was
+    // answered already, offers is fixed: the command service says so.
+    private static bool HasOtherChoices(Estimate estimate, string[] selected)
+        => estimate.Status == EstimateStatus.Sent &&
+            !estimate.RequiresSignature &&
+            estimate.Lines.Any(line => line?.EstimateOptions is { Optional: true } options &&
+                options.Selected != (selected?.Contains(line.Id, StringComparer.Ordinal) == true));
+
     private async Task NotifyAsync(EstimateCommandResult result, LocalizedHtmlString success)
     {
         if (result.Succeeded)
@@ -196,12 +220,17 @@ public sealed class EstimateController : Controller
         }
     }
 
+    // One place, so the evidence of an acceptance keeps the very statement the page shows. An estimate without terms shows
+    // none.
+    private string GetAcceptanceStatement(Estimate estimate)
+        => string.IsNullOrWhiteSpace(estimate.Terms) ? null : H["By accepting, you agree to the terms printed on the estimate."].Value;
+
     private async Task<Estimate> FindAsync(string token)
     {
         var id = _links.GetEstimateId(token);
 
-        // A draft has no public page.
-        return string.IsNullOrEmpty(id) || await _estimates.FindByIdAsync(id, HttpContext.RequestAborted) is not { } estimate || estimate.Status == EstimateStatus.Draft
+        // One that was never sent has no public page.
+        return string.IsNullOrEmpty(id) || await _estimates.FindByIdAsync(id, HttpContext.RequestAborted) is not { } estimate || !EstimatePortalService.IsSent(estimate)
             ? null
             : estimate;
     }

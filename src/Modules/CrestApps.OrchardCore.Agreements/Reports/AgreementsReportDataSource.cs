@@ -131,6 +131,10 @@ public sealed class AgreementRegisterDataSet : IndexedReportDataSet<Agreement, A
         columns.Text(nameof(Agreement.Kind), nameof(AgreementIndex.Kind));
     }
 
+    // Grouping in the database reads the whole index, and the rows are narrowed to the agreements a person may see.
+    /// <inheritdoc/>
+    protected override bool CanAggregate => false;
+
     /// <inheritdoc/>
     protected override Task<Func<IQueryIndex<AgreementIndex>, IQueryIndex<AgreementIndex>>> RestrictAsync(DataSourceContext context, CancellationToken cancellationToken)
         => AgreementReportScope.RestrictAgreementsAsync(_access, context, cancellationToken);

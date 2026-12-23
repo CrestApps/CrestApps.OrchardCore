@@ -1,7 +1,7 @@
 ---
 sidebar_label: AI tools and assistant
 title: AI tools and assistant
-description: "The ticket AI tools AI profiles can use, and the AI assistant on a ticket: suggested replies, triage with a bounded priority, the profile it uses and what it sends to the AI provider."
+description: "The AI tools for tickets and the assistant on a ticket: suggested replies and triage, the profile it uses and what it sends the AI provider."
 user_manual: user-manual/service-desk/ai-assistant
 ---
 

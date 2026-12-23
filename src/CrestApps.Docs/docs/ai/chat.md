@@ -30,7 +30,7 @@ The video shows how an administrator and staff use the chat page, the admin chat
 
 The **AI Chat** feature adds profile-driven chat capabilities to **AI Services**. Once enabled, any chat-type AI profile with the **Show On Admin Menu** option appears under **Artificial Intelligence** in the admin menu. The menu entry requires `QueryAnyAIProfile` (or the per-profile `QueryAIProfile_{profileName}` permission), and the menu is cached and invalidated whenever a profile is saved.
 
-AI profiles are source-agnostic in the admin UI. **Add profile** opens the **New AI profile** picker: **Blank profile** opens the profile editor directly, and every other card creates the profile from a profile template (see [Creating a profile from a starting point](profile-templates#creating-a-profile-from-a-starting-point)). Either way, the selected chat and utility deployments determine which client and model are used.
+AI profiles are source-agnostic in the admin UI. **Add profile** opens the **New AI profile** picker: **Blank profile** opens the profile editor directly, and every other card creates the profile from a profile template (see [Creating a profile from a starting point](profile-templates.md#creating-a-profile-from-a-starting-point)). Either way, the selected chat and utility deployments determine which client and model are used.
 
 ### AI Profile and Template Editor Layout
 

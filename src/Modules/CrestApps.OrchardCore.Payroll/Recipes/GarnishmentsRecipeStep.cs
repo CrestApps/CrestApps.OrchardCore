@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Core.Recipes;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Recipes.Core;
+using CrestApps.OrchardCore.Recipes.Core.Schemas;
 using Json.Schema;
 
 namespace CrestApps.OrchardCore.Payroll.Recipes;
@@ -58,6 +59,8 @@ internal sealed class GarnishmentsRecipeStepSchema : IRecipeStep
                             ("Amount", Number("The amount each pay.")),
                             ("Percent", Number("The percent of disposable earnings each pay.")),
                             ("LimitPercent", Number("The most, as a percent of disposable earnings, the order may take with the orders before it of its limit group.")),
+                            ("OtherDependents", RecordSchemaBuilders.Flag("Whether the person supports another spouse or child, which lowers what a support order may take.")),
+                            ("ArrearsOver12Weeks", RecordSchemaBuilders.Flag("Whether the support owed is more than 12 weeks late, which raises what a support order may take.")),
                             ("ProtectedWeeklyAmount", Number("The pay a week left to the person before a creditor order takes anything.")),
                             ("ExemptAmount", Number("The pay each period exempt from a tax levy.")),
                             ("TotalOwed", Number("The total owed, or null.")),

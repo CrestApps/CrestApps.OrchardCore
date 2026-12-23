@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/Targets/CrestApps.OrchardCore.Cms.Core.Targets/CrestApps.OrchardCore.Cms.Core.Targets.csproj" />
+    <ProjectReference Include="../CrestApps.OrchardCore.Testing/CrestApps.OrchardCore.Testing.csproj" />
   </ItemGroup>
 
   <ItemGroup>

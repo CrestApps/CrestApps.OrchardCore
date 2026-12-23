@@ -96,6 +96,7 @@ public sealed class RecipesSchemaStartup : StartupBase
     {
         services.AddScoped<IRecipeStep, LearningExternalToolsRecipeStepSchema>();
         services.AddDeploymentStepSchema<LearningExternalToolsDeploymentStepSchema>();
+        services.AddScoped<IContentSchemaDefinition, ExternalToolItemPartSchemaDefinition>();
     }
 }
 

@@ -21,8 +21,18 @@ internal sealed class RecordingTransactionEventHandler : ITransactionEventHandle
 
     public List<(string TransactionId, string ReversalId, string ReversedId)> Reversed { get; } = [];
 
+    // Why the charges of a saved payment method that will be tried again were not taken, as the payer is told.
+    public List<string> DeclineReasons { get; } = [];
+
     public int Count
         => Created.Count + StatusChanges.Count + Canceled.Count + Overdue.Count + Refunded.Count + Reversed.Count;
+
+    public Task AutoChargeDeclinedAsync(Transaction transaction, string reason, DateTime nextAttemptUtc, CancellationToken cancellationToken = default)
+    {
+        DeclineReasons.Add(reason);
+
+        return Task.CompletedTask;
+    }
 
     public Task ReversedAsync(Transaction transaction, TransactionEvent reversal, TransactionEvent reversed, CancellationToken cancellationToken = default)
     {

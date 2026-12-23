@@ -1,0 +1,3 @@
+@model CrestApps.OrchardCore.TenantHierarchy.Drivers.OwnerChildTenantsCardViewModel
+
+@await Component.InvokeAsync("OwnerChildTenants", new { kind = Model.Kind, id = Model.Id })

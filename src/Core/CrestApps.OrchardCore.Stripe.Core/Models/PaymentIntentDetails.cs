@@ -68,6 +68,12 @@ public sealed class PaymentIntentDetails
     public string SetupFutureUsage { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the site made the charge without the customer present, as the PaymentIntent's own metadata says.
+    /// Nobody can finish such a payment in a browser.
+    /// </summary>
+    public bool IsOffSessionCharge { get; set; }
+
+    /// <summary>
     /// Gets or sets the explanation of the most recent failed confirmation, when any.
     /// </summary>
     public string LastPaymentErrorMessage { get; set; }

@@ -10,7 +10,7 @@ internal sealed class ReportDesignsDeploymentStepSchema : DeploymentStepSchemaDe
 {
     public override string StepType => nameof(ReportDesignsDeploymentStep);
 
-    protected override string DisplayText => "Designed Reports and Views";
+    protected override string DisplayText => "Designed reports and views";
 
     protected override string Description => "Exports designed reports, the views they read and their report groups. Share links are never exported.";
 

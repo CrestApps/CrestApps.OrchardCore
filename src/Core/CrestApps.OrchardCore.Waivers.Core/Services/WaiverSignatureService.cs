@@ -2,6 +2,9 @@ using System.ComponentModel.DataAnnotations;
 using CrestApps.Core;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Parties.Services;
+using CrestApps.OrchardCore.Signatures.Core.Services;
+using CrestApps.OrchardCore.Signatures.Models;
+using CrestApps.OrchardCore.Signatures.Services;
 using CrestApps.OrchardCore.Waivers.Models;
 using CrestApps.OrchardCore.Waivers.Services;
 using Microsoft.Extensions.Localization;
@@ -16,15 +19,13 @@ namespace CrestApps.OrchardCore.Waivers.Core.Services;
 /// </summary>
 internal sealed class WaiverSignatureService : IWaiverSignatureService
 {
-    private const string DrawnSignaturePrefix = "data:image/png;base64,";
     private const int MaxNameLength = 200;
-
-    private static readonly byte[] _pngSignature = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
 
     private readonly WaiverDocumentStore _documentStore;
     private readonly WaiverSignatureStore _signatureStore;
     private readonly IPartyMembershipService _partyMembership;
     private readonly IEnumerable<IWaiverSignatureObserver> _observers;
+    private readonly IAssentEvidenceFactory _evidence;
     private readonly IClock _clock;
     private readonly ILogger _logger;
 
@@ -35,6 +36,7 @@ internal sealed class WaiverSignatureService : IWaiverSignatureService
         WaiverSignatureStore signatureStore,
         IPartyMembershipService partyMembership,
         IEnumerable<IWaiverSignatureObserver> observers,
+        IAssentEvidenceFactory evidence,
         IClock clock,
         ILogger<WaiverSignatureService> logger,
         IStringLocalizer<WaiverSignatureService> stringLocalizer)
@@ -43,6 +45,7 @@ internal sealed class WaiverSignatureService : IWaiverSignatureService
         _signatureStore = signatureStore;
         _partyMembership = partyMembership;
         _observers = observers;
+        _evidence = evidence;
         _clock = clock;
         _logger = logger;
         S = stringLocalizer;
@@ -53,12 +56,26 @@ internal sealed class WaiverSignatureService : IWaiverSignatureService
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        if (!string.IsNullOrEmpty(request.SignatureRequestId)
+            && await _signatureStore.FindByIdAsync(request.SignatureRequestId, cancellationToken) is { } recorded)
+        {
+            return new WaiverSignResult
+            {
+                Signature = recorded,
+            };
+        }
+
         var errors = new List<ValidationResult>();
         var document = string.IsNullOrWhiteSpace(request.DocumentId)
             ? null
             : await _documentStore.FindByIdAsync(request.DocumentId, cancellationToken);
 
-        if (document is null || !document.CanBeSigned())
+        // A signing link was sent for one version, and the person signed that text: the signature is of that version, even
+        // when a newer one was published since (compliance then asks them to sign again, as for anyone), and it is kept
+        // even when the waiver was turned off since. It was given, so it is never dropped here.
+        var throughLink = request.Evidence is not null;
+
+        if (document is null || (!throughLink && !document.CanBeSigned()))
         {
             errors.Add(new ValidationResult(S["This document can't be signed now."], [nameof(WaiverSignRequest.DocumentId)]));
 
@@ -68,14 +85,19 @@ internal sealed class WaiverSignatureService : IWaiverSignatureService
             };
         }
 
-        var version = document.GetCurrentVersion();
+        var version = throughLink ? document.GetVersion(request.VersionNumber) : document.GetCurrentVersion();
 
-        if (request.VersionNumber != version.Number)
+        if (version is null || request.VersionNumber != version.Number)
         {
             errors.Add(new ValidationResult(S["The text changed while you read it. Read the new version, then sign it."], [nameof(WaiverSignRequest.VersionNumber)]));
+
+            return new WaiverSignResult
+            {
+                Errors = errors,
+            };
         }
 
-        if (string.IsNullOrWhiteSpace(request.SignerUserId))
+        if (!throughLink && string.IsNullOrWhiteSpace(request.SignerUserId))
         {
             errors.Add(new ValidationResult(S["Sign in to sign."], [nameof(WaiverSignRequest.SignerUserId)]));
         }
@@ -89,13 +111,19 @@ internal sealed class WaiverSignatureService : IWaiverSignatureService
 
         var self = new PartyRef(PartyKinds.User, request.SignerUserId);
         var party = request.SignedFor.IsEmpty && string.IsNullOrEmpty(request.SignedFor.Kind) ? self : request.SignedFor;
-        var onBehalf = party != self;
+        var onBehalf = throughLink ? request.Relationship != WaiverSignerRelationship.Self : party != self;
+
+        if (throughLink && party.IsEmpty)
+        {
+            errors.Add(new ValidationResult(S["Choose the person the signature is for."], [nameof(WaiverSignRequest.SignedFor)]));
+        }
+
         var signedForName = onBehalf ? CleanName(request.SignedForName) : signerName;
         var relationship = onBehalf ? request.Relationship : WaiverSignerRelationship.Self;
 
         if (onBehalf)
         {
-            if (!document.AllowSigningOnBehalf)
+            if (!throughLink && !document.AllowSigningOnBehalf)
             {
                 errors.Add(new ValidationResult(S["Each person signs this document for themself."], [nameof(WaiverSignRequest.SignedFor)]));
             }
@@ -118,8 +146,16 @@ internal sealed class WaiverSignatureService : IWaiverSignatureService
 
         string typed = null;
         string drawn = null;
+        var method = request.Method;
 
-        if (request.Method is not (WaiverSignatureMethods.Typed or WaiverSignatureMethods.Drawn) || !document.SignatureMethods.HasFlag(request.Method))
+        if (throughLink)
+        {
+            // Signatures checked the signature on the signing page; the waiver keeps it the way waivers keep one.
+            method = request.Evidence.Method == AssentMethod.Drawn ? WaiverSignatureMethods.Drawn : WaiverSignatureMethods.Typed;
+            typed = method == WaiverSignatureMethods.Typed ? CleanName(request.Evidence.TypedName ?? request.Evidence.SignerName) : null;
+            drawn = method == WaiverSignatureMethods.Drawn ? request.Evidence.DrawnImage : null;
+        }
+        else if (request.Method is not (WaiverSignatureMethods.Typed or WaiverSignatureMethods.Drawn) || !document.SignatureMethods.HasFlag(request.Method))
         {
             errors.Add(new ValidationResult(S["Choose a way to sign this document."], [nameof(WaiverSignRequest.Method)]));
         }
@@ -136,7 +172,7 @@ internal sealed class WaiverSignatureService : IWaiverSignatureService
         {
             drawn = request.DrawnSignature?.Trim();
 
-            if (!IsDrawnSignature(drawn))
+            if (!DrawnSignatureImage.IsValid(drawn, WaiversConstants.MaxDrawnSignatureLength))
             {
                 errors.Add(new ValidationResult(S["Draw your signature in the box."], [nameof(WaiverSignRequest.DrawnSignature)]));
             }
@@ -155,9 +191,28 @@ internal sealed class WaiverSignatureService : IWaiverSignatureService
             party = new PartyRef(WaiversConstants.DependentPartyKind, UniqueId.GenerateId());
         }
 
+        // The evidence is kept the way every signature is: the SHA-256 of the text signed, the statement agreed to,
+        // the browser and the address (Signatures). A signature made through a link already has it.
+        var evidence = request.Evidence ?? await _evidence.CreateAsync(new AssentCapture
+        {
+            Method = method == WaiverSignatureMethods.Drawn ? AssentMethod.Drawn : AssentMethod.Typed,
+            SignerName = signerName,
+            SignerUserId = request.SignerUserId,
+            SignerParty = self,
+            DocumentTitle = document.Name,
+            DocumentVersion = version.Number.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            DocumentText = version.Body,
+            ConsentText = S["I have read the text above and I agree to it."],
+            ConsentTextVersion = 0,
+            TypedName = typed,
+            DrawnImage = drawn,
+            RemoteAddress = request.RemoteAddress,
+            UserAgent = request.UserAgent,
+        }, cancellationToken);
+
         var signature = new WaiverSignature
         {
-            ItemId = UniqueId.GenerateId(),
+            ItemId = string.IsNullOrEmpty(request.SignatureRequestId) ? UniqueId.GenerateId() : request.SignatureRequestId,
             DocumentId = document.ItemId,
             VersionNumber = version.Number,
             SignedFor = party,
@@ -165,10 +220,11 @@ internal sealed class WaiverSignatureService : IWaiverSignatureService
             SignerUserId = request.SignerUserId,
             SignerName = signerName,
             Relationship = relationship,
-            Method = request.Method,
+            Method = method,
             TypedSignature = typed,
             DrawnSignature = drawn,
-            SignedUtc = _clock.UtcNow,
+            SignedUtc = throughLink ? evidence.SignedUtc : _clock.UtcNow,
+            Evidence = evidence,
         };
 
         await _signatureStore.CreateAsync(signature, cancellationToken);
@@ -272,28 +328,6 @@ internal sealed class WaiverSignatureService : IWaiverSignatureService
     /// <inheritdoc/>
     public Task<IReadOnlyList<WaiverSignature>> ListForAsync(PartyRef party, CancellationToken cancellationToken = default)
         => _signatureStore.ListForPartyAsync(party, documentIds: null, cancellationToken);
-
-    /// <summary>
-    /// Gets whether a value is a PNG picture sent as a data URL, small enough to keep.
-    /// </summary>
-    /// <param name="value">The value.</param>
-    /// <returns><see langword="true"/> when it is a PNG data URL.</returns>
-    internal static bool IsDrawnSignature(string value)
-    {
-        if (string.IsNullOrEmpty(value)
-            || value.Length > WaiversConstants.MaxDrawnSignatureLength
-            || !value.StartsWith(DrawnSignaturePrefix, StringComparison.Ordinal))
-        {
-            return false;
-        }
-
-        var data = value.AsSpan(DrawnSignaturePrefix.Length);
-        var bytes = new byte[(data.Length * 3 / 4) + 3];
-
-        return Convert.TryFromBase64Chars(data, bytes, out var written)
-            && written > _pngSignature.Length
-            && bytes.AsSpan(0, _pngSignature.Length).SequenceEqual(_pngSignature);
-    }
 
     private static string CleanName(string value)
         => string.IsNullOrWhiteSpace(value)

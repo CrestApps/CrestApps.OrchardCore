@@ -1,7 +1,7 @@
 ---
 sidebar_label: Webhooks
 title: Webhooks
-description: The webhooks building block, both ways. Outbound, modules declare and publish events that are signed, queued in a delivery outbox and retried through the egress guard. Inbound, the provider webhook inbox durably accepts authenticated callbacks, de-duplicates redeliveries and processes them from storage with retries.
+description: "Outbound webhooks that are signed, queued and retried, and an inbox that accepts, de-duplicates and processes provider callbacks."
 ---
 
 | | |

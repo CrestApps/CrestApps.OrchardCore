@@ -84,10 +84,13 @@ public sealed class ServiceAgreementUpgrade
 
         var existing = string.IsNullOrEmpty(legacy.ItemId) ? null : await _agreements.FindByIdAsync(legacy.ItemId, cancellationToken);
 
-        return (await ToAgreementAsync(legacy, cancellationToken, existing), existing is null);
+        // One the recipe doesn't name stays: the agreement's own, or the site's for a new one.
+        var hasTimeZone = node.Any(pair => string.Equals(pair.Key, nameof(LegacyServiceAgreement.TimeZoneId), StringComparison.OrdinalIgnoreCase));
+
+        return (await ToAgreementAsync(legacy, cancellationToken, existing, hasTimeZone), existing is null);
     }
 
-    private async Task<Agreement> ToAgreementAsync(LegacyServiceAgreement legacy, CancellationToken cancellationToken, Agreement agreement = null)
+    private async Task<Agreement> ToAgreementAsync(LegacyServiceAgreement legacy, CancellationToken cancellationToken, Agreement agreement = null, bool hasTimeZone = true)
     {
         if (agreement is null)
         {
@@ -105,10 +108,11 @@ public sealed class ServiceAgreementUpgrade
         agreement.AccountId = legacy.AccountId;
         agreement.StartDate = legacy.StartDate == default ? agreement.StartDate : legacy.StartDate;
         agreement.EndDate = legacy.EndDate;
-        agreement.TimeZoneId = legacy.TimeZoneId;
+        agreement.TimeZoneId = hasTimeZone ? legacy.TimeZoneId : agreement.TimeZoneId;
         agreement.ExpiringNoticeDays = legacy.ExpiringNoticeDays;
         agreement.ExpiringNotifiedUtc = legacy.ExpiringNotifiedUtc;
         agreement.Notes = legacy.Notes;
+        agreement.Currency = string.IsNullOrWhiteSpace(legacy.Currency) ? agreement.Currency : legacy.Currency.Trim().ToUpperInvariant();
 
         if (legacy.CreatedUtc != default)
         {

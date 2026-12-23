@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Dispatch.Models;
+using CrestApps.OrchardCore.Recipes.Core.Schemas;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.SiteSettings;
 using Json.Schema;
 
@@ -21,6 +22,7 @@ internal sealed class DispatchSettingsSchema : SiteSettingsSchemaBase
                 (nameof(DispatchSettings.HorizonDays), Integer("How many days ahead candidates are looked for. Defaults to 7.")),
                 (nameof(DispatchSettings.BufferMinutes), Integer("The minutes kept free between two visits on top of the travel. Defaults to 10.")),
                 (nameof(DispatchSettings.StrictTerritory), Flag("Whether a worker must belong to the visit's territory.")),
+                (nameof(DispatchSettings.TechnicianCapabilities), RecordSchemaBuilders.TextList("The staff capabilities that make a person a technician who can be sent on visits; Technician when empty.")),
                 (nameof(DispatchSettings.TimeZoneId), Text("The IANA time zone the board shows; the site's when empty.")),
                 (nameof(DispatchSettings.Objective), new JsonSchemaBuilder()
                     .Type(SchemaValueType.Object)

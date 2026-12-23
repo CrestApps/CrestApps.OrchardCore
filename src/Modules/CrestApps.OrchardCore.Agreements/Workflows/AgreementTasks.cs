@@ -1,5 +1,7 @@
 using System.Globalization;
+using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Services;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
@@ -14,21 +16,29 @@ namespace CrestApps.OrchardCore.Agreements.Workflows;
 
 /// <summary>
 /// A workflow task that runs a command on an agreement. Its settings are Liquid; it ends Done or Failed, with the errors
-/// in the last result.
+/// in the last result. Nobody signed in, it acts for the site, whose administrator made the workflow; otherwise it may do
+/// what the user may.
 /// </summary>
+/// <remarks>
+/// A workflow that anyone can start, such as from a public URL, therefore changes agreements for them too, and may have a
+/// customer charged: it must check who calls it before this task.
+/// </remarks>
 /// <typeparam name="TActivity">The task.</typeparam>
 public abstract class AgreementTaskActivity<TActivity> : TaskActivity<TActivity>
     where TActivity : ITask
 {
+    private readonly IServiceProvider _services;
     private readonly IWorkflowExpressionEvaluator _expressionEvaluator;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AgreementTaskActivity{TActivity}"/> class.
     /// </summary>
+    /// <param name="services">The services.</param>
     /// <param name="expressionEvaluator">The expression evaluator.</param>
     /// <param name="stringLocalizer">The localizer.</param>
-    protected AgreementTaskActivity(IWorkflowExpressionEvaluator expressionEvaluator, IStringLocalizer stringLocalizer)
+    protected AgreementTaskActivity(IServiceProvider services, IWorkflowExpressionEvaluator expressionEvaluator, IStringLocalizer stringLocalizer)
     {
+        _services = services;
         _expressionEvaluator = expressionEvaluator;
         S = stringLocalizer;
     }
@@ -73,6 +83,20 @@ public abstract class AgreementTaskActivity<TActivity> : TaskActivity<TActivity>
     }
 
     /// <summary>
+    /// Runs a command on an agreement, for the user who is signed in or else for the site.
+    /// </summary>
+    /// <param name="command">The command.</param>
+    /// <returns>Its result.</returns>
+    protected async Task<AgreementCommandResult> RunAsync(Func<Task<AgreementCommandResult>> command)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+
+        using var asSite = _services.GetRequiredService<AgreementChanges>().ActAsSiteUnlessSignedIn();
+
+        return await command();
+    }
+
+    /// <summary>
     /// Ends the task by a command's result.
     /// </summary>
     /// <param name="result">The result.</param>
@@ -94,12 +118,19 @@ public abstract class AgreementTaskActivity<TActivity> : TaskActivity<TActivity>
             workflowContext.Output["AgreementId"] = result.Created.ItemId;
         }
 
+        if (result.NoLongerRenews is { } renewed)
+        {
+            workflowContext.Output["NoLongerRenewsId"] = renewed.ItemId;
+            workflowContext.Output["Message"] = S["The agreement {0} no longer renews on its own, because its renewal {1} was canceled before it started.", renewed.Number, result.Agreement.Number].Value;
+        }
+
         return Outcome("Done");
     }
 }
 
 /// <summary>
-/// Activates, sends for signature, signs, suspends, resumes or cancels an agreement.
+/// Activates, sends for signature, signs, suspends, resumes or cancels an agreement. With nobody signed in it acts for the
+/// site, so a workflow that anyone can start must check who calls it.
 /// </summary>
 public sealed class ChangeAgreementStatusTask : AgreementTaskActivity<ChangeAgreementStatusTask>
 {
@@ -108,8 +139,8 @@ public sealed class ChangeAgreementStatusTask : AgreementTaskActivity<ChangeAgre
     /// <summary>
     /// Initializes a new instance of the <see cref="ChangeAgreementStatusTask"/> class.
     /// </summary>
-    public ChangeAgreementStatusTask(IAgreementLifecycleService lifecycle, IWorkflowExpressionEvaluator expressionEvaluator, IStringLocalizer<ChangeAgreementStatusTask> stringLocalizer)
-        : base(expressionEvaluator, stringLocalizer)
+    public ChangeAgreementStatusTask(IAgreementLifecycleService lifecycle, IServiceProvider services, IWorkflowExpressionEvaluator expressionEvaluator, IStringLocalizer<ChangeAgreementStatusTask> stringLocalizer)
+        : base(services, expressionEvaluator, stringLocalizer)
     {
         _lifecycle = lifecycle;
     }
@@ -136,12 +167,15 @@ public sealed class ChangeAgreementStatusTask : AgreementTaskActivity<ChangeAgre
             return Outcome("Failed");
         }
 
-        return Finish(await _lifecycle.ApplyAsync(await EvaluateAsync(AgreementId, workflowContext), action), workflowContext);
+        var agreementId = await EvaluateAsync(AgreementId, workflowContext);
+
+        return Finish(await RunAsync(() => _lifecycle.ApplyAsync(agreementId, action)), workflowContext);
     }
 }
 
 /// <summary>
-/// Renews an agreement with an uplift.
+/// Renews an agreement with an uplift. With nobody signed in it acts for the site, so a workflow that anyone can start must
+/// check who calls it.
 /// </summary>
 public sealed class RenewAgreementTask : AgreementTaskActivity<RenewAgreementTask>
 {
@@ -150,8 +184,8 @@ public sealed class RenewAgreementTask : AgreementTaskActivity<RenewAgreementTas
     /// <summary>
     /// Initializes a new instance of the <see cref="RenewAgreementTask"/> class.
     /// </summary>
-    public RenewAgreementTask(IAgreementRenewalService renewals, IWorkflowExpressionEvaluator expressionEvaluator, IStringLocalizer<RenewAgreementTask> stringLocalizer)
-        : base(expressionEvaluator, stringLocalizer)
+    public RenewAgreementTask(IAgreementRenewalService renewals, IServiceProvider services, IWorkflowExpressionEvaluator expressionEvaluator, IStringLocalizer<RenewAgreementTask> stringLocalizer)
+        : base(services, expressionEvaluator, stringLocalizer)
     {
         _renewals = renewals;
     }
@@ -173,12 +207,15 @@ public sealed class RenewAgreementTask : AgreementTaskActivity<RenewAgreementTas
     {
         var uplift = decimal.TryParse(await EvaluateAsync(UpliftPercent, workflowContext), NumberStyles.Number, CultureInfo.InvariantCulture, out var value) ? value : (decimal?)null;
 
-        return Finish(await _renewals.RenewAsync(await EvaluateAsync(AgreementId, workflowContext), uplift), workflowContext);
+        var agreementId = await EvaluateAsync(AgreementId, workflowContext);
+
+        return Finish(await RunAsync(() => _renewals.RenewAsync(agreementId, uplift)), workflowContext);
     }
 }
 
 /// <summary>
-/// Tops up an agreement's entitlement.
+/// Tops up an agreement's entitlement. With nobody signed in it acts for the site, so a workflow that anyone can start must
+/// check who calls it.
 /// </summary>
 public sealed class TopUpAgreementTask : AgreementTaskActivity<TopUpAgreementTask>
 {
@@ -187,8 +224,8 @@ public sealed class TopUpAgreementTask : AgreementTaskActivity<TopUpAgreementTas
     /// <summary>
     /// Initializes a new instance of the <see cref="TopUpAgreementTask"/> class.
     /// </summary>
-    public TopUpAgreementTask(IAgreementTopUpService topUps, IWorkflowExpressionEvaluator expressionEvaluator, IStringLocalizer<TopUpAgreementTask> stringLocalizer)
-        : base(expressionEvaluator, stringLocalizer)
+    public TopUpAgreementTask(IAgreementTopUpService topUps, IServiceProvider services, IWorkflowExpressionEvaluator expressionEvaluator, IStringLocalizer<TopUpAgreementTask> stringLocalizer)
+        : base(services, expressionEvaluator, stringLocalizer)
     {
         _topUps = topUps;
     }
@@ -229,7 +266,20 @@ public sealed class TopUpAgreementTask : AgreementTaskActivity<TopUpAgreementTas
         var amount = decimal.TryParse(await EvaluateAsync(Amount, workflowContext), NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed) ? parsed : (decimal?)null;
         var months = int.TryParse(await EvaluateAsync(ValidMonths, workflowContext), NumberStyles.Integer, CultureInfo.InvariantCulture, out var count) ? count : (int?)null;
 
-        return Finish(await _topUps.TopUpAsync(await EvaluateAsync(AgreementId, workflowContext), await EvaluateAsync(EntitlementId, workflowContext), amount, months), workflowContext);
+        // Each top-up the workflow buys here has its own id, and one it tries again after a failure keeps it.
+        var counter = "AgreementTopUps." + activityContext.ActivityRecord.ActivityId;
+        var bought = workflowContext.Properties.TryGetValue(counter, out var value) && int.TryParse(Convert.ToString(value, CultureInfo.InvariantCulture), NumberStyles.Integer, CultureInfo.InvariantCulture, out var earlier) ? earlier : 0;
+        var requestId = string.Create(CultureInfo.InvariantCulture, $"{workflowContext.WorkflowId}:{activityContext.ActivityRecord.ActivityId}:{bought + 1}");
+        var agreementId = await EvaluateAsync(AgreementId, workflowContext);
+        var entitlementId = await EvaluateAsync(EntitlementId, workflowContext);
+        var result = await RunAsync(() => _topUps.TopUpAsync(agreementId, entitlementId, requestId, amount, months));
+
+        if (result.Succeeded)
+        {
+            workflowContext.Properties[counter] = bought + 1;
+        }
+
+        return Finish(result, workflowContext);
     }
 }
 

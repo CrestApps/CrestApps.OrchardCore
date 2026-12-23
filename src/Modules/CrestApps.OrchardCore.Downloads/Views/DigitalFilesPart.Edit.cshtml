@@ -120,13 +120,13 @@
                     var response = await fetch(root.dataset.uploadUrl, { method: 'POST', body: data, credentials: 'same-origin' });
 
                     if (!response.ok) {
-                        showError('@T["{0} could not be uploaded.", "__name__"]'.replace('__name__', input.files[i].name));
+                        showError((@Json.Serialize(T["{0} could not be uploaded."].Value)).replace('{0}', () => input.files[i].name));
                         continue;
                     }
 
                     add(await response.json());
                 } catch (e) {
-                    showError('@T["{0} could not be uploaded.", "__name__"]'.replace('__name__', input.files[i].name));
+                    showError((@Json.Serialize(T["{0} could not be uploaded."].Value)).replace('{0}', () => input.files[i].name));
                 }
             }
 

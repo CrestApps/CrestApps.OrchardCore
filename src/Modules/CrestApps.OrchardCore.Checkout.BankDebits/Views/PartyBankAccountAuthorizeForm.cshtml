@@ -1,0 +1,62 @@
+@{
+    var form = (AuthorizeBankPaymentsViewModel)Model.Form;
+    var errors = ViewContext.ViewData.ModelState.Values.SelectMany(entry => entry.Errors).Select(error => error.ErrorMessage).ToArray();
+}
+
+<form method="post" class="no-multisubmit" data-bank-account-authorize>
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="TransactionId" value="@form.TransactionId" />
+    @if (errors.Length > 0)
+    {
+        <div class="alert alert-danger" role="alert">
+            @foreach (var error in errors)
+            {
+                <div>@error</div>
+            }
+        </div>
+    }
+    <fieldset class="mb-4">
+        <legend class="h6">@T["Which payments do you allow?"]</legend>
+        @if (form.TransactionId is not null)
+        {
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="radio" name="AllowsAll" id="allow-one" value="false" checked="@(!form.AllowsAll)" />
+                <label class="form-check-label" for="allow-one">@T["Only this payment: {0}, {1}", form.BalanceTitle, form.BalanceAmount]</label>
+            </div>
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="radio" name="AllowsAll" id="allow-all" value="true" checked="@form.AllowsAll" />
+                <label class="form-check-label" for="allow-all">@T["Everything {0} owes, when it is due or when you pay it", form.PartyName]</label>
+            </div>
+        }
+        else
+        {
+            <input type="hidden" name="AllowsAll" value="true" />
+            <p class="mb-2">@T["Everything {0} owes, when it is due or when you pay it.", form.PartyName]</p>
+        }
+        <label class="form-label" for="MaxAmount">@(form.TransactionId is null ? T["The most one payment may take, in US dollars"] : T["The most one payment may take, in US dollars, when you allow everything"])</label>
+        <input class="form-control w-auto mw-100" id="MaxAmount" name="MaxAmount" type="number" inputmode="decimal" min="0.01" step="0.01" value="@form.MaxAmount" />
+    </fieldset>
+    <fieldset class="mb-4">
+        <legend class="h6">@T["Who owns the bank account?"]</legend>
+        <div class="form-check mb-2">
+            <input class="form-check-input" type="radio" name="HolderType" id="holder-business" value="@nameof(BankAccountHolderType.Business)" checked="@(form.HolderType == BankAccountHolderType.Business)" />
+            <label class="form-check-label" for="holder-business">@T["A business, and I may sign for it"]</label>
+        </div>
+        <div class="form-check">
+            <input class="form-check-input" type="radio" name="HolderType" id="holder-consumer" value="@nameof(BankAccountHolderType.Consumer)" checked="@(form.HolderType == BankAccountHolderType.Consumer)" />
+            <label class="form-check-label" for="holder-consumer">@T["A person: it is a personal account"]</label>
+        </div>
+    </fieldset>
+    @if (form.AsksSignerName)
+    {
+        <div class="mb-4">
+            <label class="form-label" for="SignerName">@T["Your full name"]</label>
+            <input class="form-control" id="SignerName" name="SignerName" type="text" autocomplete="name" required maxlength="200" value="@form.SignerName" />
+        </div>
+    }
+    <p class="text-body-secondary">@T["On the next page you read the authorization and sign it. Nothing can be taken before that, and you can revoke it at any time. Go back to your payment once it is signed."]</p>
+    <div class="d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-primary">@T["Read and sign"]</button>
+        <a class="btn btn-outline-secondary" href="@Url.RouteUrl(CheckoutBankDebitsConstants.RouteNames.BankAccounts, new { kind = form.Party.Kind, id = form.Party.Id })">@T["Cancel"]</a>
+    </div>
+</form>

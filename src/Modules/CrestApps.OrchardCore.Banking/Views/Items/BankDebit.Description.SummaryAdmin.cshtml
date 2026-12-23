@@ -1,0 +1,35 @@
+@using CrestApps.OrchardCore.Ach
+@using OrchardCore.Modules
+
+@inject ILocalClock LocalClock
+@inject Microsoft.Extensions.Localization.IStringLocalizer<BankDebit> Localizer
+
+@model ShapeViewModel<BankDebit>
+
+@{
+    var debit = Model.Value;
+    var created = (await LocalClock.ConvertToLocalAsync(new DateTimeOffset(DateTime.SpecifyKind(debit.CreatedUtc, DateTimeKind.Utc)))).ToString("g");
+}
+<div class="admin-list-secondary">
+    @if (!string.IsNullOrEmpty(debit.Description))
+    {
+        <span>@debit.Description · </span>
+    }
+    @T["account ending in {0}", debit.AccountLastFour] · @T["asked for {0}", created]
+    @if (debit.Status is BankDebitStatus.Transmitted or BankDebitStatus.Settling && debit.Current?.ClearsOn is { } clears)
+    {
+        <span> · @T["clears {0}", clears.ToString("d")]</span>
+    }
+    else if (debit.Status == BankDebitStatus.Created && debit.NotBefore is { } from)
+    {
+        <span> · @T["not before {0}", from.ToString("d")]</span>
+    }
+    @if (debit.Status == BankDebitStatus.Created && !string.IsNullOrEmpty(debit.WaitingReason))
+    {
+        <span> · @T["last left out of a bank file: {0}", debit.WaitingReason]</span>
+    }
+    @if (!string.IsNullOrEmpty(debit.ReturnCode))
+    {
+        <span> · @debit.ReturnCode @AchReturnCodes.Describe(debit.ReturnCode, Localizer)</span>
+    }
+</div>

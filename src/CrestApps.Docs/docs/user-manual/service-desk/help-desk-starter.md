@@ -1,7 +1,7 @@
 ---
 sidebar_label: Help Desk Starter Recipe
 title: Start From the Help Desk Recipe
-description: "Run the Help desk starter recipe for working business hours, a service level, two desks, an IT request type with categories and questions, and example workflows."
+description: "Run the Help desk starter recipe for business hours, a service level, two desks, an IT request type and example workflows."
 technical_manual:
   - modules/tickets
 ---

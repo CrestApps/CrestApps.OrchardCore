@@ -120,6 +120,22 @@ public sealed class BusinessDocumentHtmlRendererTests
     }
 
     [Fact]
+    public async Task RenderAsync_ShowsThePictureOfASection_AndNothingThatIsNotAPicture()
+    {
+        // Arrange
+        var document = BusinessDocumentSamples.CreateInvoice();
+        document.Sections.Add(new BusinessDocumentSection { Title = "Signature", Image = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1], ImageDescription = "Pat's \"signature\"" });
+        document.Sections.Add(new BusinessDocumentSection { Title = "Other", Image = [1, 2, 3] });
+
+        // Act
+        var html = await CreateRenderer().RenderAsync(document, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Contains("<img src=\"data:image/png;base64,iVBORw0KGgoB\" alt=\"Pat&#x27;s &quot;signature&quot;\"", html, StringComparison.Ordinal);
+        Assert.Single(html.Split("<img ").Skip(1));
+    }
+
+    [Fact]
     public async Task RenderAsync_IgnoresACultureThatDoesNotExist()
     {
         // Arrange

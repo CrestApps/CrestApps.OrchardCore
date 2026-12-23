@@ -8,11 +8,12 @@ namespace CrestApps.OrchardCore.TenantHierarchy.Drivers;
 
 /// <summary>
 /// Builds the editor of a child tenant in cards: its name, address and description, then the setup recipe when it is
-/// created or its details when it is edited.
+/// created, or its owner and its details when it is edited.
 /// </summary>
 internal sealed class ChildTenantEditDisplayDriver : DisplayDriver<ChildTenantEditViewModel>
 {
     private static readonly LocalizationSource _setupRecipeSource = LocalizationSource.Create<ChildTenantEditDisplayDriver>("Setup recipe");
+    private static readonly LocalizationSource _ownerSource = LocalizationSource.Create<ChildTenantEditDisplayDriver>("Owner");
     private static readonly LocalizationSource _detailsSource = LocalizationSource.Create<ChildTenantEditDisplayDriver>("Details");
 
     internal readonly IStringLocalizer S;
@@ -37,8 +38,11 @@ internal sealed class ChildTenantEditDisplayDriver : DisplayDriver<ChildTenantEd
         }
         else
         {
+            results.Add(Initialize<ChildTenantEditViewModel>("ChildTenantOwner_Edit", m => Populate(model, m))
+                .Location(l => l.Zone("Content", "2").Card(_ownerSource, "15"))
+                .RenderWhen(() => Task.FromResult(model.OwnerKinds.Count > 0 || model.Owner is not null)));
             results.Add(Initialize<ChildTenantEditViewModel>("ChildTenantDetails_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(_detailsSource, "20")));
+                .Location(l => l.Zone("Content", "3").Card(_detailsSource, "20")));
         }
 
         return Combine([.. results]);
@@ -46,7 +50,7 @@ internal sealed class ChildTenantEditDisplayDriver : DisplayDriver<ChildTenantEd
 
     public override async Task<IDisplayResult> UpdateAsync(ChildTenantEditViewModel model, UpdateEditorContext context)
     {
-        await context.Updater.TryUpdateModelAsync(model, Prefix, m => m.DisplayName, m => m.Slug, m => m.Description, m => m.RecipeName);
+        await context.Updater.TryUpdateModelAsync(model, Prefix, m => m.DisplayName, m => m.Slug, m => m.Description, m => m.RecipeName, m => m.OwnerKind, m => m.OwnerValues);
 
         return Edit(model, context);
     }
@@ -64,6 +68,10 @@ internal sealed class ChildTenantEditDisplayDriver : DisplayDriver<ChildTenantEd
         model.Slug = source.Slug;
         model.Description = source.Description;
         model.RecipeName = source.RecipeName;
+        model.OwnerKind = source.OwnerKind;
+        model.OwnerValues = source.OwnerValues;
+        model.Owner = source.Owner;
+        model.OwnerKinds = source.OwnerKinds;
         model.Recipes = source.Recipes;
         model.RecipeDescriptions = source.RecipeDescriptions;
         model.HostPattern = source.HostPattern;

@@ -14,7 +14,7 @@ namespace CrestApps.OrchardCore.Plaid.Services;
 /// Links a bank with Plaid Link and Plaid Auth: a link token opens Plaid Link in the browser, the public token it returns
 /// is exchanged for an access token, and <c>/auth/get</c> gives the account's ACH numbers. The item is removed at once,
 /// unless the account number is one the bank made for Plaid; then it is kept, its access token protected, so the
-/// account can be taken back to unverified if the person takes back Plaid's access.
+/// account can be set to failed if the person takes back Plaid's access.
 /// </summary>
 public sealed class PlaidBankAccountLinkProvider : IBankAccountLinkProvider
 {
@@ -236,6 +236,7 @@ public sealed class PlaidBankAccountLinkProvider : IBankAccountLinkProvider
             return;
         }
 
+        // After the numbers were written: an account whose numbers are newer than its item doesn't have Plaid's any more.
         await _store.SaveAsync(new PlaidItem
         {
             ItemId = state.ItemId,

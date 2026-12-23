@@ -7,9 +7,15 @@ namespace CrestApps.OrchardCore.Parties.Services;
 /// </summary>
 public static class PartyDirectoryExtensions
 {
+    // A source gives the parties whose name holds the text, in an order of its own, so the one whose whole name it is can
+    // come after many others.
+    private const int FirstOptions = 10;
+    private const int MostOptions = 1000;
+
     /// <summary>
     /// Finds the one party of a kind that a text names: the party whose id it is, or else the parties whose whole name it
-    /// is, compared without case. An import uses it to read an account written by name or by id.
+    /// is, compared without case. An import uses it to read an account written by name or by id. When more parties hold the
+    /// text than are looked through, the name is reported as matching more than one: the party must be named by its id.
     /// </summary>
     /// <param name="directory">The party directory.</param>
     /// <param name="kind">The kind of party, such as <see cref="PartyKinds.Account"/>.</param>
@@ -34,9 +40,21 @@ public static class PartyDirectoryExtensions
             return new PartyLookup(byId, 1);
         }
 
-        var matches = (await directory.SearchAsync(kind, value, 10, cancellationToken))
+        var options = await directory.SearchAsync(kind, value, FirstOptions, cancellationToken);
+
+        if (options.Count >= FirstOptions)
+        {
+            options = await directory.SearchAsync(kind, value, MostOptions, cancellationToken);
+        }
+
+        var matches = options
             .Where(option => string.Equals(option.Name?.Trim(), value, StringComparison.OrdinalIgnoreCase))
             .ToList();
+
+        if (options.Count >= MostOptions)
+        {
+            return new PartyLookup(default, Math.Max(2, matches.Count));
+        }
 
         return matches.Count == 1
             ? new PartyLookup(new PartyRef(kind, matches[0].Id), 1)

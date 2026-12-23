@@ -4,8 +4,9 @@ using CrestApps.OrchardCore.Banking.Disbursements.Core;
 namespace CrestApps.OrchardCore.Banking.DirectDeposit;
 
 /// <summary>
-/// What a business's bank needs on the bank files (Nacha) sent from one of the business's own accounts: kept on the
-/// <c>BankAccount</c> in its properties and edited on the account page.
+/// The bank file (Nacha) settings that used to be kept in the properties of a <c>BankAccount</c>. They are only read, to
+/// move them to an originator profile of ACH Origination: accounts saved by an earlier version, and recipes written for
+/// one, still carry them under this name.
 /// </summary>
 public sealed class NachaOriginSettings
 {

@@ -1,7 +1,7 @@
 ---
 sidebar_label: Certifications
 title: Certifications
-description: "Let people earn a certification by completing courses and passing quizzes, see who holds it, renew it before it expires, design the printed certificate, and check a certificate in public."
+description: "Award certifications for completing courses and quizzes, track holders and renewals, design certificates and verify them publicly."
 technical_manual:
   - modules/learning-certifications
   - modules/skills

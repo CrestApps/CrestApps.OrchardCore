@@ -7,6 +7,19 @@
 
 @{
     string Money(decimal amount, string currency) => string.IsNullOrEmpty(currency) ? amount.ToString("N2") : MoneyFormatter.Format(amount, currency);
+
+    string StatusText(EstimateStatus status) => status switch
+    {
+        EstimateStatus.Draft => T["Draft"].Value,
+        EstimateStatus.PendingApproval => T["Waiting for approval"].Value,
+        EstimateStatus.Sent => T["Sent"].Value,
+        EstimateStatus.Accepted => T["Accepted"].Value,
+        EstimateStatus.Declined => T["Declined"].Value,
+        EstimateStatus.Expired => T["Expired"].Value,
+        EstimateStatus.Invoiced => T["Invoiced"].Value,
+        EstimateStatus.Canceled => T["Canceled"].Value,
+        _ => status.ToString(),
+    };
 }
 
 @if (Model.OneTimeAmount.HasValue || Model.RecurringAmount.HasValue)
@@ -37,7 +50,7 @@ else
                     {
                         <span class="badge text-bg-primary ms-1">@T["Primary"]</span>
                     }
-                    <span class="badge text-bg-light ms-1">@quote.Status</span>
+                    <span class="badge ta-badge fw-normal ms-1">@StatusText(quote.Status)</span>
                 </span>
                 <span class="small text-muted">
                     @Money(quote.Totals?.Total ?? 0m, quote.Currency)

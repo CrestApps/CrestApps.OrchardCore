@@ -10,8 +10,8 @@ Version 1.2 included the following non-provider modules. Each page is generated 
 
 | Module | Page |
 | --- | --- |
-| Content Access Control | [Content Access Control](./content-access-control) |
-| Resources | [Resources](./resources) |
-| Roles | [Roles](./roles) |
-| SignalR | [SignalR](./signalr) |
-| Users | [Users](./users) |
+| Content Access Control | [Content Access Control](content-access-control.md) |
+| Resources | [Resources](resources.md) |
+| Roles | [Roles](roles.md) |
+| SignalR | [SignalR](signalr.md) |
+| Users | [Users](users.md) |

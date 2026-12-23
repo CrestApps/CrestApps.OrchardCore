@@ -29,7 +29,7 @@ public sealed class RecipesRecipeStep : IRecipeStep
         _shellFeaturesManager = shellFeaturesManager;
     }
 
-    public string Name => "recipes";
+    public string Name => "Recipes";
 
     /// <summary>
     /// Retrieves the schema async.
@@ -61,15 +61,18 @@ public sealed class RecipesRecipeStep : IRecipeStep
         return new JsonSchemaBuilder()
             .Type(SchemaValueType.Object)
             .Properties(
-                ("name", new JsonSchemaBuilder().Type(SchemaValueType.String).Const("recipes").Description("Recipe step discriminator. Must be 'recipes'.")),
+                ("name", RecipeStepSchemaBuilders.StepName("Recipes", "recipes")),
                 ("Values", new JsonSchemaBuilder()
                     .Type(SchemaValueType.Array)
                     .Items(new JsonSchemaBuilder()
                         .Type(SchemaValueType.Object)
                         .Properties(
-                            ("executionid", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("Unique execution identifier used to track the nested recipe execution.")),
+                            ("executionid", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("An identifier of the nested recipe execution. It can be omitted: Orchard Core doesn't read it.")),
                             ("name", new JsonSchemaBuilder().Type(SchemaValueType.String).Examples(RecipeStepSchemaBuilders.Suggestions(recipeNames)).Description("Name of the non-startup recipe to execute.")))
-                        .Required("executionid", "name")
+                        // The step ignores the case of the members, and recipes also write 'Name'.
+                        .AnyOf(
+                            new JsonSchemaBuilder().Required("name"),
+                            new JsonSchemaBuilder().Required("Name"))
                         .AdditionalProperties(true))
                     .Description("Referenced recipes to execute from this step.")))
             .Required("name", "Values")

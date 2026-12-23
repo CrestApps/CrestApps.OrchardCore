@@ -48,6 +48,25 @@ public sealed class AgreementAmendmentsStepTests
         Assert.Equal(["Notes"], amendment.Changes);
     }
 
+    // What is kept already follows no rule of a new change: neither its day nor who gave no reason matters.
+    [Theory]
+    [InlineData("2020-01-31")]
+    [InlineData("2027-06-01")]
+    public async Task TheStep_BringsAnAmendmentIn_WhateverItsDay_AndWithoutAReasonGiven(string day)
+    {
+        // Arrange: the text a save without a reason is kept with.
+        await using var harness = await CreateHarnessAsync();
+        var step = Step($$"""{ "ItemId": "{{AmendmentId}}", "AgreementId": "agreement-1", "Sequence": 1, "EffectiveDate": "{{day}}", "Reason": "Changed without a reason given." }""");
+
+        // Act
+        var errors = await harness.RunAsync(services => RecipeRoundTrip.RunAsync(new AgreementAmendmentsRecipeStep(services.GetRequiredService<ICatalogManager<AgreementAmendment>>()), step));
+        var amendment = await harness.RunAsync(async services => await services.GetRequiredService<ICatalogManager<AgreementAmendment>>().FindByIdAsync(AmendmentId));
+
+        // Assert
+        Assert.Empty(errors);
+        Assert.Equal(DateOnly.Parse(day, System.Globalization.CultureInfo.InvariantCulture), amendment.EffectiveDate);
+    }
+
     [Theory]
     [InlineData("""{ "Sequence": 1, "Reason": "Branch added" }""")]
     [InlineData("""{ "AgreementId": "agreement-1", "Sequence": 1 }""")]

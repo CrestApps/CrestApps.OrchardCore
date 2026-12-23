@@ -44,7 +44,7 @@ public sealed class DataPipelinesRecipeStep : RecipeStepSchemaBase
                 ("Title", RecipeStepSchemaBuilders.String().Description("The title of the step shown in the designer.")),
                 ("X", RecipeStepSchemaBuilders.Integer().Description("The horizontal position of the step in the designer.")),
                 ("Y", RecipeStepSchemaBuilders.Integer().Description("The vertical position of the step in the designer.")),
-                ("Properties", RecipeStepSchemaBuilders.Object(additionalProperties: true)
+                ("Properties", RecipeStepSchemaBuilders.Object(DataPipelineStepSettingsSchemas.Build())
                     .Description("The settings of the step, under the name of their type, for example { \"DataSourceStepSettings\": { \"Source\": \"Contents\", \"DataSet\": \"BlogPost\" } }. Settings whose names start with 'Protected' hold secrets, which are not exported: enter them again before publishing.")),
             ],
             ["StepId", "Type"]);

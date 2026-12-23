@@ -49,8 +49,8 @@ public sealed class ActivityReservationSharedDatabaseTests
             var distributedLock = CreateOverlappingLock(() => Interlocked.Increment(ref lockAcquisitionCount));
             await using var firstSession = store.CreateSession();
             await using var secondSession = store.CreateSession();
-            await using var firstProvider = CreateServiceProvider(firstSession, readGate, distributedLock, seed);
-            await using var secondProvider = CreateServiceProvider(secondSession, readGate, distributedLock, seed);
+            await using var firstProvider = CreateServiceProvider(firstSession, readGate.SignalAndWaitAsync, distributedLock, seed);
+            await using var secondProvider = CreateServiceProvider(secondSession, readGate.SignalAndWaitAsync, distributedLock, seed);
 
             // Act
             var firstReservationTask = firstProvider
@@ -90,6 +90,186 @@ public sealed class ActivityReservationSharedDatabaseTests
         {
             TemporarySqliteDatabase.DisposeAndDelete(store, databasePath);
         }
+    }
+
+    [Fact]
+    public async Task ReserveAsync_WhenAnotherWriterReservesAfterTheQueueItemIsRead_KeepsTheLiveReservation()
+    {
+        // The lock lease is taken as expired, so both writers are inside the critical section. The second writer is
+        // held between reading the queue item as Waiting and looking for orphans until the first one has committed, so
+        // the reservation it then finds is live, not an orphan.
+        // Arrange
+        var databasePath = Path.Combine(Path.GetTempPath(), $"contact-center-stale-read-{Guid.NewGuid():N}.db");
+        var store = await CreateStoreAsync(databasePath);
+
+        try
+        {
+            var seed = await SeedAsync(store);
+            var secondHasRead = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var firstHasCommitted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            await using var firstSession = store.CreateSession();
+            await using var secondSession = store.CreateSession();
+            await using var firstProvider = CreateServiceProvider(firstSession, () => Task.CompletedTask, CreateAlwaysGrantingLock(), seed);
+            await using var secondProvider = CreateServiceProvider(
+                secondSession,
+                () =>
+                {
+                    secondHasRead.TrySetResult();
+
+                    return firstHasCommitted.Task;
+                },
+                CreateAlwaysGrantingLock(),
+                seed);
+
+            // Act
+            var secondAttemptTask = CaptureReservationAttemptAsync(secondProvider
+                .GetRequiredService<IActivityReservationService>()
+                .ReserveAsync(seed.QueueItem, seed.Agent, 30, TestContext.Current.CancellationToken));
+            await secondHasRead.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+
+            var firstAttempt = await CaptureReservationAttemptAsync(firstProvider
+                .GetRequiredService<IActivityReservationService>()
+                .ReserveAsync(seed.QueueItem, seed.Agent, 30, TestContext.Current.CancellationToken));
+            firstHasCommitted.TrySetResult();
+            var secondAttempt = await secondAttemptTask;
+
+            // Assert
+            Assert.Null(firstAttempt.Exception);
+            await AssertLiveReservationAsync(store, firstAttempt.Reservation);
+            Assert.IsType<ConcurrencyException>(secondAttempt.Exception);
+        }
+        finally
+        {
+            TemporarySqliteDatabase.DisposeAndDelete(store, databasePath);
+        }
+    }
+
+    [Fact]
+    public async Task ReserveAsync_WhenTheSessionReadTheQueueItemBeforeTheLock_KeepsTheLiveReservation()
+    {
+        // Routing reads the item it is about to offer before the reservation waits for the lock, and a session returns
+        // the document it already tracks. The read made under the lock is then as old as the first one, so a stale
+        // Waiting needs no expired lease: here the two reservations never overlap.
+        // Arrange
+        var databasePath = Path.Combine(Path.GetTempPath(), $"contact-center-tracked-read-{Guid.NewGuid():N}.db");
+        var store = await CreateStoreAsync(databasePath);
+
+        try
+        {
+            var seed = await SeedAsync(store);
+            await using var firstSession = store.CreateSession();
+            await using var secondSession = store.CreateSession();
+            await using var firstProvider = CreateServiceProvider(firstSession, () => Task.CompletedTask, CreateAlwaysGrantingLock(), seed);
+            await using var secondProvider = CreateServiceProvider(secondSession, () => Task.CompletedTask, CreateAlwaysGrantingLock(), seed);
+            var routedItem = await secondProvider
+                .GetRequiredService<IQueueItemManager>()
+                .FindByIdAsync(seed.QueueItem.ItemId, TestContext.Current.CancellationToken);
+
+            // Act
+            var firstAttempt = await CaptureReservationAttemptAsync(firstProvider
+                .GetRequiredService<IActivityReservationService>()
+                .ReserveAsync(seed.QueueItem, seed.Agent, 30, TestContext.Current.CancellationToken));
+            var secondAttempt = await CaptureReservationAttemptAsync(secondProvider
+                .GetRequiredService<IActivityReservationService>()
+                .ReserveAsync(routedItem, seed.Agent, 30, TestContext.Current.CancellationToken));
+
+            // Assert
+            Assert.Null(firstAttempt.Exception);
+            await AssertLiveReservationAsync(store, firstAttempt.Reservation);
+            Assert.IsType<ConcurrencyException>(secondAttempt.Exception);
+        }
+        finally
+        {
+            TemporarySqliteDatabase.DisposeAndDelete(store, databasePath);
+        }
+    }
+
+    [Theory]
+    [InlineData(ReservationStatus.Pending, "agent-gone")]
+    [InlineData(ReservationStatus.Accepted, "agent-gone")]
+    [InlineData(ReservationStatus.Pending, "agent-1")]
+    [InlineData(ReservationStatus.Accepted, "agent-1")]
+    public async Task ReserveAsync_WhenAWaitingItemHasAnOrphanedReservation_CancelsItAndReservesTheSameQueueItem(
+        ReservationStatus orphanStatus,
+        string orphanAgentId)
+    {
+        // Arrange
+        var databasePath = Path.Combine(Path.GetTempPath(), $"contact-center-orphan-{Guid.NewGuid():N}.db");
+        var store = await CreateStoreAsync(databasePath);
+
+        try
+        {
+            // When the orphan is the offered agent's own, it also still holds them, and they are released first.
+            var seed = await SeedAsync(store, agentActiveReservationId: orphanAgentId == "agent-1" ? "orphan-1" : null);
+            await CreateReservationAsync(store, "orphan-1", seed.QueueItem.ActivityItemId, orphanAgentId, orphanStatus);
+            await using var session = store.CreateSession();
+            await using var provider = CreateServiceProvider(session, () => Task.CompletedTask, CreateAlwaysGrantingLock(), seed);
+
+            // Act
+            var attempt = await CaptureReservationAttemptAsync(provider
+                .GetRequiredService<IActivityReservationService>()
+                .ReserveAsync(seed.QueueItem, seed.Agent, 30, TestContext.Current.CancellationToken));
+
+            // Assert
+            Assert.Null(attempt.Exception);
+            await AssertLiveReservationAsync(store, attempt.Reservation, "orphan-1");
+        }
+        finally
+        {
+            TemporarySqliteDatabase.DisposeAndDelete(store, databasePath);
+        }
+    }
+
+    [Fact]
+    public async Task ReserveAsync_WhenTheAgentCannotTakeTheWork_StillCancelsTheOrphanedReservation()
+    {
+        // Arrange
+        var databasePath = Path.Combine(Path.GetTempPath(), $"contact-center-orphan-only-{Guid.NewGuid():N}.db");
+        var store = await CreateStoreAsync(databasePath);
+
+        try
+        {
+            var seed = await SeedAsync(store, agentActiveReservationId: "reservation-other");
+            await CreateReservationAsync(store, "orphan-1", seed.QueueItem.ActivityItemId, "agent-gone", ReservationStatus.Pending);
+            await using var session = store.CreateSession();
+            await using var provider = CreateServiceProvider(session, () => Task.CompletedTask, CreateAlwaysGrantingLock(), seed);
+
+            // Act
+            var reservation = await provider
+                .GetRequiredService<IActivityReservationService>()
+                .ReserveAsync(seed.QueueItem, seed.Agent, 30, TestContext.Current.CancellationToken);
+
+            // Assert
+            Assert.Null(reservation);
+            await using var verificationSession = store.CreateSession();
+            var orphan = await CreateReservationManager(verificationSession).FindByIdAsync("orphan-1", TestContext.Current.CancellationToken);
+            var queueItem = Assert.Single(await CreateQueueItemManager(verificationSession).GetAllAsync(TestContext.Current.CancellationToken));
+            Assert.Equal(ReservationStatus.Canceled, orphan.Status);
+            Assert.Equal(QueueItemStatus.Waiting, queueItem.Status);
+        }
+        finally
+        {
+            TemporarySqliteDatabase.DisposeAndDelete(store, databasePath);
+        }
+    }
+
+    private static async Task AssertLiveReservationAsync(IStore store, ActivityReservation expected, params string[] canceledIds)
+    {
+        Assert.NotNull(expected);
+
+        await using var session = store.CreateSession();
+        var reservations = await CreateReservationManager(session).GetAllAsync(TestContext.Current.CancellationToken);
+        var queueItem = Assert.Single(await CreateQueueItemManager(session).GetAllAsync(TestContext.Current.CancellationToken));
+        var agent = Assert.Single(await CreateAgentProfileManager(session).GetAllAsync(TestContext.Current.CancellationToken));
+
+        var live = Assert.Single(reservations, reservation => reservation.Status != ReservationStatus.Canceled);
+        Assert.Equal(expected.ItemId, live.ItemId);
+        Assert.Equal(ReservationStatus.Pending, live.Status);
+        Assert.Equal(canceledIds, reservations.Where(reservation => reservation.Status == ReservationStatus.Canceled).Select(reservation => reservation.ItemId));
+        Assert.Equal(QueueItemStatus.Reserved, queueItem.Status);
+        Assert.Equal(expected.ItemId, queueItem.ReservationId);
+        Assert.Equal(AgentPresenceStatus.Reserved, agent.PresenceStatus);
+        Assert.Equal(expected.ItemId, agent.ActiveReservationId);
     }
 
     [Fact]
@@ -398,7 +578,9 @@ public sealed class ActivityReservationSharedDatabaseTests
         await transaction.CommitAsync(TestContext.Current.CancellationToken);
     }
 
-    private static async Task<(QueueItem QueueItem, AgentProfile Agent)> SeedAsync(IStore store)
+    private static async Task<(QueueItem QueueItem, AgentProfile Agent)> SeedAsync(
+        IStore store,
+        string agentActiveReservationId = null)
     {
         await using var session = store.CreateSession();
         var queueItemManager = CreateQueueItemManager(session);
@@ -414,6 +596,7 @@ public sealed class ActivityReservationSharedDatabaseTests
         agent.ItemId = "agent-1";
         agent.UserId = "user-1";
         agent.PresenceStatus = AgentPresenceStatus.Available;
+        agent.ActiveReservationId = agentActiveReservationId;
         await agentManager.CreateAsync(agent, cancellationToken: TestContext.Current.CancellationToken);
         await session.SaveChangesAsync(TestContext.Current.CancellationToken);
 
@@ -422,7 +605,7 @@ public sealed class ActivityReservationSharedDatabaseTests
 
     private static ServiceProvider CreateServiceProvider(
         ISession session,
-        AsyncGate readGate,
+        Func<Task> afterQueueItemRead,
         IDistributedLock distributedLock,
         (QueueItem QueueItem, AgentProfile Agent) seed)
     {
@@ -433,7 +616,7 @@ public sealed class ActivityReservationSharedDatabaseTests
             .Returns<string, CancellationToken>(async (itemId, cancellationToken) =>
             {
                 var item = await queueItemManager.FindByIdAsync(itemId, cancellationToken);
-                await readGate.SignalAndWaitAsync();
+                await afterQueueItemRead();
 
                 return item;
             });

@@ -22,6 +22,6 @@ public sealed class BooleanConditionSchema : RuleConditionSchemaDefinitionBase
     /// <inheritdoc />
     protected override IEnumerable<(string Name, JsonSchemaBuilder Schema)> GetPropertyDefinitions(RuleConditionSchemaContext context)
     {
-        yield return ("Value", RuleConditionSchemaBuilders.Boolean("Whether the condition evaluates to true or false. Defaults to true."));
+        yield return ("Value", RuleConditionSchemaBuilders.Boolean("Whether the condition evaluates to true or false. Defaults to true.").Default(true));
     }
 }

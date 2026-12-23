@@ -2,7 +2,7 @@
 sidebar_label: Contact Center
 sidebar_position: 0
 title: Contact Center
-description: Provider-agnostic contact center orchestration for Orchard Core - interactions, queues, routing, presence, and outbound dialing on top of the Telephony and Omnichannel modules.
+description: "Provider-agnostic contact center for Orchard Core: interactions, queues, routing, presence and outbound dialing on Telephony and Omnichannel."
 user_manual:
   - user-manual/agent-workspace
   - user-manual/calls

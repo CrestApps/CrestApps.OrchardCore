@@ -1,4 +1,5 @@
-using CrestApps.OrchardCore.Banking.Models;
+using CrestApps.OrchardCore.Banking.AchOrigination;
+using CrestApps.OrchardCore.Banking.AchOrigination.Models;
 using CrestApps.OrchardCore.Banking.Disbursements.AuditTrail;
 using CrestApps.OrchardCore.Banking.Checks;
 using CrestApps.OrchardCore.Core.FileStorage;
@@ -28,8 +29,10 @@ using OrchardCore.DataPipelines.Steps;
 using OrchardCore.DataSources;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
+using OrchardCore.Notifications;
 using OrchardCore.Recipes;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Workflows.Helpers;
@@ -74,8 +77,11 @@ public sealed class NachaStartup : StartupBase
     /// <inheritdoc />
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddDataMigration<DirectDepositFeatureDependenciesMigrations>();
         services.AddDisbursementsNacha();
-        services.AddDisplayDriver<BankAccount, NachaOriginSettingsDisplayDriver>();
+        services.AddAchOriginationObserver<DisbursementAchFileObserver>();
+        services.AddDisplayDriver<DisbursementBatch, DisbursementBatchAchFileDisplayDriver>();
+        services.AddDisplayDriver<AchOriginatedFile, AchFileDisbursementsDisplayDriver>();
     }
 }
 
@@ -90,7 +96,25 @@ public sealed class NachaDataPipelinesStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<ReadDisbursementBatchFileStep>();
+        services.AddScoped<UnconfirmedAchFileNotifier>();
         services.Configure<DataPipelineStepTypeOptions>(options => options.Add(DataPipelineStepTypeDescriptor.Create<ReadDisbursementBatchFileStep>()));
+    }
+}
+
+/// <summary>
+/// Lets people choose how they are told that a delivered bank file could not be recorded as sent.
+/// </summary>
+[Feature(DisbursementsConstants.Features.DirectDeposit)]
+[RequireFeatures(OrchardCoreFeatureIds.DataPipelines, OrchardCoreFeatureIds.Notifications)]
+public sealed class NachaNotificationsStartup : StartupBase
+{
+    /// <inheritdoc />
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddNotificationType(
+            AchOriginationConstants.UnconfirmedFileNotificationType,
+            LocalizationSource.Create<NachaNotificationsStartup>("Bank files to check"),
+            type => type.Description = LocalizationSource.Create<NachaNotificationsStartup>("When a data pipeline you published delivered a bank file and it could not be recorded as sent."));
     }
 }
 

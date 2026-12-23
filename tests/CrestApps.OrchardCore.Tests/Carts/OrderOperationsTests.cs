@@ -89,6 +89,54 @@ public sealed class OrderOperationsTests
         Assert.Equal("Scratched strap", refund.Reason);
     }
 
+    [Theory]
+    [InlineData("the order's own payment")]
+    [InlineData("a payment of what is still owed")]
+    public async Task CancelingAnOrder_WithAPaymentOnItsWay_IsRefusedBeforeAnythingChanges(string onItsWay)
+    {
+        // Arrange
+        var order = PaidOrder();
+        var pending = new PaymentAttempt { ItemId = "a2", SessionId = "session-1", State = PaymentAttemptState.Pending, IsOffSession = true, ProviderKey = "test", Currency = "USD" };
+        var commands = new Mock<ITransactionCommandService>(MockBehavior.Strict);
+        var transactions = new Mock<ITransactionStore>();
+        transactions
+            .Setup(value => value.PageAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<TransactionQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new PageResult<Transaction>
+            {
+                Count = 1,
+                Entries = [new Transaction { ItemId = "tx-1", Status = TransactionStatus.Outstanding, TotalAmount = 100m, Amount = 100m, Currency = "USD" }],
+            });
+
+        var attempts = new Mock<IPaymentAttemptStore>();
+        attempts
+            .Setup(value => value.GetBySessionAsync("session-1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(onItsWay == "the order's own payment" ? [pending] : []);
+
+        var inFlight = new Mock<IPaymentsInFlight>();
+        inFlight
+            .Setup(value => value.FindAsync("tx-1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(onItsWay == "the order's own payment" ? null : pending);
+
+        var refundService = new Mock<ICheckoutRefundService>(MockBehavior.Strict);
+        var services = new ServiceCollection()
+            .AddSingleton(commands.Object)
+            .AddSingleton(transactions.Object)
+            .AddSingleton(attempts.Object)
+            .AddSingleton(inFlight.Object)
+            .AddSingleton(refundService.Object)
+            .BuildServiceProvider();
+        var status = order.Status;
+
+        // Act
+        var result = await Operations(services).CancelAsync(order, "Out of stock", refund: true, restock: true, "admin", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(result.Succeeded);
+        Assert.Contains("still being processed", Assert.Single(result.Errors), StringComparison.Ordinal);
+        Assert.Equal(status, order.Status);
+        Assert.Empty(_handler.Cancels);
+    }
+
     [Fact]
     public async Task CancelingAPayLaterOrder_CancelsWhatIsStillOwed_AndSaysWhoDidIt()
     {

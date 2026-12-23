@@ -6,7 +6,9 @@ using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
 using CrestApps.OrchardCore.Tickets.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
 using OrchardCore.ContentManagement;
+using OrchardCore.Modules;
 using YesSql;
 using ISession = YesSql.ISession;
 
@@ -77,6 +79,32 @@ public sealed class TicketAgreementTests
         Assert.Null(afterClear);
         // Both entries carry the test clock's time, so their order on the timeline isn't what's checked.
         Assert.Equal(["Gold support → Silver support", "Silver support → "], changes.Select(change => change.From + " → " + change.To).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task ATicketSolvedAgain_KeepsWhenItWasFirstSolved()
+    {
+        // Arrange
+        var now = new DateTime(2026, 11, 2, 12, 0, 0, DateTimeKind.Utc);
+        var clock = new Mock<IClock>();
+        clock.SetupGet(value => value.UtcNow).Returns(() => now);
+        await using var kit = await TicketKit.CreateAsync(configureServices: services => services.AddSingleton(clock.Object));
+        var ticketId = (await CreateAsync(kit, "contoso")).ContentItemId;
+
+        // Act
+        await UpdateAsync(kit, ticketId, new TicketUpdate { StatusId = TicketKit.Solved.ItemId });
+        var first = (await kit.GetAsync(ticketId)).GetOrCreate<TicketPart>();
+        now = now.AddDays(1);
+        var reopened = await UpdateAsync(kit, ticketId, new TicketUpdate { StatusId = TicketKit.Pending.ItemId });
+        var open = (await kit.GetAsync(ticketId)).GetOrCreate<TicketPart>();
+        await UpdateAsync(kit, ticketId, new TicketUpdate { StatusId = TicketKit.Solved.ItemId });
+        var again = (await kit.GetAsync(ticketId)).GetOrCreate<TicketPart>();
+
+        // Assert
+        Assert.True(reopened.Succeeded, string.Join(" ", reopened.Errors));
+        Assert.NotNull(first.FirstSolvedUtc);
+        Assert.Equal(first.FirstSolvedUtc, open.FirstSolvedUtc);
+        Assert.Equal((first.FirstSolvedUtc, (DateTime?)now), (again.FirstSolvedUtc, again.SolvedUtc));
     }
 
     private static async Task<ContentItem> CreateAsync(TicketKit kit, string accountId)

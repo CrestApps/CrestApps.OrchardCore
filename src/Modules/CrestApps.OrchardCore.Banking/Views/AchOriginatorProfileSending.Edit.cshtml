@@ -1,0 +1,47 @@
+@model AchOriginatorProfileViewModel
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="CompanyEntryDescription">
+    <label asp-for="CompanyEntryDescription" class="ocat-label">@T["Entry description"]</label>
+    <div class="ocat-limited">
+        <input asp-for="CompanyEntryDescription" class="form-control" maxlength="10" />
+        <span asp-validation-for="CompanyEntryDescription" class="text-danger"></span>
+        <span class="hint">@T["What the payment is, such as PAYROLL, when a batch doesn't say. Shown on the payee's bank statement. Ten characters at most."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="CompanyDiscretionaryData">
+    <label asp-for="CompanyDiscretionaryData" class="ocat-label">@T["Discretionary data"]</label>
+    <div class="ocat-limited">
+        <input asp-for="CompanyDiscretionaryData" class="form-control" maxlength="20" />
+        <span asp-validation-for="CompanyDiscretionaryData" class="text-danger"></span>
+        <span class="hint">@T["For your own or your bank's use. Leave it empty unless your bank asks for it."]</span>
+    </div>
+</div>
+@if (Model.TransportOptions.Count > 1 || !string.IsNullOrEmpty(Model.TransportName))
+{
+    <div class="ocat-wrapper" asp-validation-class-for="TransportName">
+        <label asp-for="TransportName" class="ocat-label">@T["Files are sent"]</label>
+        <div class="ocat-end">
+            <select asp-for="TransportName" asp-items="Model.TransportOptions" class="form-select"></select>
+            <span asp-validation-for="TransportName" class="text-danger"></span>
+            <span class="hint">@T["How the files reach the bank."]</span>
+        </div>
+    </div>
+}
+<div class="ocat-wrapper" asp-validation-class-for="AllowSameDay">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="AllowSameDay" class="form-check-input" />
+            <label asp-for="AllowSameDay" class="form-check-label">@T["Allow same-day entries"]</label>
+            <span class="hint dashed">@T["Payments may arrive the day the file is sent. Banks charge for it and take the file only until a cut-off time, so turn it on only when your bank agreed to it."]</span>
+        </div>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="IncludeOffset">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="IncludeOffset" class="form-check-input" />
+            <label asp-for="IncludeOffset" class="form-check-label">@T["Add an offset entry"]</label>
+            <span class="hint dashed">@T["Ends each batch with an entry on this account for its total. Turn it on only when your bank asks for it."]</span>
+        </div>
+    </div>
+</div>

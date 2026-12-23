@@ -77,6 +77,22 @@ public interface ICheckoutEngine
     Task<CheckoutCompletionResult> CancelAsync(string sessionId, string reason, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Closes a checkout whose payment the customer began and didn't finish, so the same debt can be charged another way.
+    /// It is closed only when the provider confirms that nothing was taken and nothing can be any more. Unlike
+    /// <see cref="CancelAsync"/>, it never gives money back.
+    /// </summary>
+    /// <param name="sessionId">The checkout session id.</param>
+    /// <param name="reason">The reason recorded for audit.</param>
+    /// <param name="cancellationToken">A token used to cancel the operation.</param>
+    /// <returns><see cref="CheckoutCompletionStatus.Canceled"/> when the checkout is closed and no payment of it is open, and
+    /// <see cref="CheckoutCompletionStatus.Pending"/> when the payment was taken, may still be taken, or couldn't be checked;
+    /// the checkout then stays as it is.</returns>
+    /// <remarks>By default it reports that the checkout couldn't be closed, so an engine written before it existed never lets
+    /// a debt be charged twice.</remarks>
+    Task<CheckoutCompletionResult> CloseUnpaidAsync(string sessionId, string reason, CancellationToken cancellationToken = default)
+        => Task.FromResult(new CheckoutCompletionResult { Status = CheckoutCompletionStatus.Pending });
+
+    /// <summary>
     /// Closes a checkout the customer abandoned, releasing whatever the provider was holding for it.
     /// </summary>
     /// <param name="sessionId">The checkout session id.</param>

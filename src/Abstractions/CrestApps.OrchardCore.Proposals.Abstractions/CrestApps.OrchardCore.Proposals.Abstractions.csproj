@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>CrestApps.OrchardCore.Proposals</RootNamespace>
+    <Title>CrestApps OrchardCore Proposals Abstractions</Title>
+    <Description>
+      $(CrestAppsDescription)
+
+      Public contracts for proposals: estimates a client signs online and that become an agreement and its first invoice.
+      The terms staff choose, the offer that is frozen when the proposal is sent, how far its conversion is, the service
+      that converts a signed proposal, and the observer told when it is done.
+    </Description>
+    <PackageTags>$(PackageTags) Proposals Estimates Agreements Signatures Invoicing Abstractions</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CrestApps.Core.Abstractions" />
+    <PackageReference Include="OrchardCore.Abstractions" />
+    <PackageReference Include="OrchardCore.Infrastructure.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CrestApps.OrchardCore.Abstractions\CrestApps.OrchardCore.Abstractions.csproj" />
+    <ProjectReference Include="..\CrestApps.OrchardCore.Agreements.Abstractions\CrestApps.OrchardCore.Agreements.Abstractions.csproj" />
+    <ProjectReference Include="..\CrestApps.OrchardCore.Agreements.Invoicing.Abstractions\CrestApps.OrchardCore.Agreements.Invoicing.Abstractions.csproj" />
+    <ProjectReference Include="..\CrestApps.OrchardCore.Invoicing.Abstractions\CrestApps.OrchardCore.Invoicing.Abstractions.csproj" />
+    <ProjectReference Include="..\CrestApps.OrchardCore.Parties.Abstractions\CrestApps.OrchardCore.Parties.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

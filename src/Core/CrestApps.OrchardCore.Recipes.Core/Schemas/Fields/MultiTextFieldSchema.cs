@@ -27,7 +27,8 @@ public sealed class MultiTextFieldSchema : FieldSchemaDefinitionBase
                                     ("name", new JsonSchemaBuilder().Type(SchemaValueType.String)),
                                     ("value", new JsonSchemaBuilder().Type(SchemaValueType.String)),
                                     ("default", new JsonSchemaBuilder().Type(SchemaValueType.Boolean)))
-                                .AdditionalProperties(false))))
+                                // The names of the members can also be written in Pascal case.
+                                .AdditionalProperties(true))))
                     .AdditionalProperties(false)))
             .AdditionalProperties(true);
     }

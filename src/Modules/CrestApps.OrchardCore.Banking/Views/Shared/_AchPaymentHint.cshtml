@@ -1,0 +1,17 @@
+@model AchOriginatedEntry
+
+@* What tells payments with one trace number apart. *@
+<span class="hint d-block">
+    @if (Model.EffectiveDate is { } arrival)
+    {
+        <span>@T["Arrives {0}.", arrival.ToString("d")]</span>
+    }
+    @if (!string.IsNullOrEmpty(Model.RoutingNumber))
+    {
+        <span>@T["Bank {0}.", Model.RoutingNumber]</span>
+    }
+    @if (!string.IsNullOrEmpty(Model.AccountNumberLastFour))
+    {
+        <span>@T["Account ending in {0}.", Model.AccountNumberLastFour]</span>
+    }
+</span>

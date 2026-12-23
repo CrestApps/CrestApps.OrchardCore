@@ -133,8 +133,8 @@
 
                     if (defaultOption) {
                         defaultOption.textContent = metadata.defaultValue
-                            ? '@T["Use deployment default"] (' + metadata.defaultValue + ')'
-                            : '@T["Use deployment default"]';
+                            ? @Json.Serialize(T["Use deployment default"].Value) + ' (' + metadata.defaultValue + ')'
+                            : @Json.Serialize(T["Use deployment default"].Value);
                     }
 
                     var lowered = allowed ? allowed.map(function (v) { return String(v).toLowerCase(); }) : null;
@@ -177,8 +177,8 @@
                     }
 
                     input.placeholder = metadata.defaultValue
-                        ? '@T["Use deployment default"] (' + metadata.defaultValue + ')'
-                        : '@T["Use deployment default"]';
+                        ? @Json.Serialize(T["Use deployment default"].Value) + ' (' + metadata.defaultValue + ')'
+                        : @Json.Serialize(T["Use deployment default"].Value);
                 }
 
                 function refresh() {
@@ -214,8 +214,8 @@
                             applyNumeric(input, metadata);
                         } else {
                             input.placeholder = metadata.defaultValue
-                                ? '@T["Use deployment default"] (' + metadata.defaultValue + ')'
-                                : '@T["Use deployment default"]';
+                                ? @Json.Serialize(T["Use deployment default"].Value) + ' (' + metadata.defaultValue + ')'
+                                : @Json.Serialize(T["Use deployment default"].Value);
                         }
                     });
                 }

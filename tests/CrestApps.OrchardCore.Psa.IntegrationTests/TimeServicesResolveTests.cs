@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Projects;
 using CrestApps.OrchardCore.Projects.Services;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.TimeTracker;
 using CrestApps.OrchardCore.TimeTracker.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -31,7 +32,7 @@ public sealed class TimeServicesResolveTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var tenant = await _host.CreateTenantFromRecipeAsync(
-            PsaTestHost.BlankRecipeName,
+            OrchardTestHost.BlankRecipe,
             TimeTrackerConstants.Features.Approvals,
             ProjectsConstants.Features.Projects,
             AgreementsConstants.Features.Agreements)

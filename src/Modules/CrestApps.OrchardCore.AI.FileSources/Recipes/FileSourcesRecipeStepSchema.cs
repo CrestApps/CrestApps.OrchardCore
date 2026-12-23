@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.AI.Core.Recipes;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Steps;
 using Json.Schema;
 
@@ -26,6 +27,6 @@ internal sealed class FileSourcesRecipeStepSchema : RecordsRecipeStepSchemaBase
             ("AIDataSourceId", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The id of the AI data source the files are indexed into. Import the data sources first.")),
             ("Enabled", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether the file source runs.")),
             ("ReindexIntervalMinutes", new JsonSchemaBuilder().Type(SchemaValueType.Integer | SchemaValueType.Null).Description("How often the files are read again, in minutes.")),
-            ("Properties", new JsonSchemaBuilder().Type(SchemaValueType.Object).Description("The connector's settings, such as the folder to read. Passwords and keys left out keep the stored ones.")),
+            ("Properties", new JsonSchemaBuilder().Type(SchemaValueType.Object).Properties(("SecretReferences", AIConnectionMetadataSchemaBuilders.BuildSecretReferencesSchema(AIConnectionMetadataSchemaBuilders.FileTransferCredentials))).Description("The connector's settings, such as the folder to read. Passwords and keys left out keep the stored ones.")),
         ];
 }

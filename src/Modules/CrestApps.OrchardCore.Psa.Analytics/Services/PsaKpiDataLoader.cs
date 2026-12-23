@@ -107,7 +107,8 @@ public sealed class PsaKpiDataLoader
         await LoadStaffAsync(data, user, period, timeEntries, cancellationToken);
         await LoadTicketsAsync(data, user, cancellationToken);
         await LoadAgreementsAsync(data, user, period, recurringLines, money, Local, cancellationToken);
-        await LoadBillingAsync(data, user, invoices, billingItems, money, Local, cancellationToken);
+        var projectTasks = await Read("Projects", "ProjectTasks");
+        await LoadBillingAsync(data, user, invoices, billingItems, projectTasks, money, Local, cancellationToken);
 
         foreach (var row in await Read("Expenses", "ExpenseItems"))
         {
@@ -128,7 +129,7 @@ public sealed class PsaKpiDataLoader
             }
         }
 
-        await LoadProjectsAsync(data, user, period, money, cancellationToken);
+        await LoadProjectsAsync(data, user, period, projectTasks, money, cancellationToken);
 
         foreach (var row in await Read("Changes", "Changes"))
         {
@@ -376,11 +377,20 @@ public sealed class PsaKpiDataLoader
     // reporting currency. What was paid is dated by the payments and the credit notes; what is no longer due without
     // either (an adjustment or a write-off) is dated on the issue day. Unbilled work is the approved items not on an
     // invoice, at the rate of their day.
-    private async Task LoadBillingAsync(PsaKpiData data, ClaimsPrincipal user, IReadOnlyList<KpiRow> invoices, IReadOnlyList<KpiRow> items, MoneyConverter money, Func<DateTime, DateOnly> local, CancellationToken cancellationToken)
+    private async Task LoadBillingAsync(PsaKpiData data, ClaimsPrincipal user, IReadOnlyList<KpiRow> invoices, IReadOnlyList<KpiRow> items, IReadOnlyList<KpiRow> projectTasks, MoneyConverter money, Func<DateTime, DateOnly> local, CancellationToken cancellationToken)
     {
         var itemsByInvoice = items
             .Where(row => !string.IsNullOrEmpty(row.Text("InvoiceId")))
             .ToLookup(row => row.Text("InvoiceId"), StringComparer.Ordinal);
+
+        // Agreement Billing makes its invoices itself, without billable items: their lines say what they bill.
+        var agreementLines = (await ReadAsync(data, "Invoicing", "InvoiceLines", user, [], cancellationToken))
+            .Where(row => AgreementInvoiceLines.AgreementOf(row.Text("SourceType"), row.Text("SourceId")) is not null)
+            .ToLookup(row => row.Text("InvoiceId") ?? string.Empty, StringComparer.Ordinal);
+        var milestoneProjects = AgreementInvoiceLines.ProjectsByMilestone(
+            (await ReadAsync(data, "Agreements", "AgreementMilestones", user, [], cancellationToken))
+                .Select(row => (row.Text("AgreementId"), row.Text("MilestoneId"), row.Text("DueOn"))),
+            projectTasks.Select(row => (row.Text("TaskId"), row.Text("Number"), row.Text("ProjectId"))));
         var payments = (await ReadAsync(data, "Invoicing", "InvoicePayments", user, [], cancellationToken))
             .ToLookup(row => row.Text("InvoiceId") ?? string.Empty, StringComparer.Ordinal);
         var credits = (await ReadAsync(data, "Invoicing", "CreditNotes", user, [], cancellationToken))
@@ -417,6 +427,11 @@ public sealed class PsaKpiDataLoader
                     item.Text("AgreementId"),
                     item.Text("ProjectId"),
                     ToReporting(item.Decimal("Amount") ?? 0)))
+                .Concat(agreementLines[id].Select(line => new KpiInvoiceLine(
+                    null,
+                    AgreementInvoiceLines.AgreementOf(line.Text("SourceType"), line.Text("SourceId")),
+                    AgreementInvoiceLines.ProjectOf(line.Text("SourceId"), milestoneProjects),
+                    ToReporting((line.Decimal("Net") ?? 0) - (line.Decimal("DocumentDiscount") ?? 0)))))
                 .ToList();
             var totalInReporting = row.Decimal("TotalInBaseCurrency") is { } baseTotal && MoneyConverter.Same(row.Text("BaseCurrency"), data.Currency)
                 ? baseTotal
@@ -476,7 +491,7 @@ public sealed class PsaKpiDataLoader
         }
     }
 
-    private async Task LoadProjectsAsync(PsaKpiData data, ClaimsPrincipal user, KpiPeriod period, MoneyConverter money, CancellationToken cancellationToken)
+    private async Task LoadProjectsAsync(PsaKpiData data, ClaimsPrincipal user, KpiPeriod period, IReadOnlyList<KpiRow> projectTasks, MoneyConverter money, CancellationToken cancellationToken)
     {
         var budgets = new Dictionary<string, decimal>(StringComparer.Ordinal);
 
@@ -491,7 +506,7 @@ public sealed class PsaKpiDataLoader
         }
 
         // Percent complete by effort: the tasks' percent complete weighted by their estimates.
-        var progress = (await ReadAsync(data, "Projects", "ProjectTasks", user, [], cancellationToken))
+        var progress = projectTasks
             .GroupBy(row => row.Text("ProjectId"), StringComparer.Ordinal)
             .ToDictionary(
                 group => group.Key ?? string.Empty,

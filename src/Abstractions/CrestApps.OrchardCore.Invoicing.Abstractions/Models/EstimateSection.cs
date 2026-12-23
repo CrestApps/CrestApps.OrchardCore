@@ -37,7 +37,7 @@ public sealed class EstimateSection
     /// Gets whether the section is in the offer: it is not optional, or it is chosen.
     /// </summary>
     public bool IsIncluded
-        => Heading?.EstimateOptions is not { Optional: true, Selected: false };
+        => EstimateSections.IsLineChosen(Heading);
 
     /// <summary>
     /// Gets the name of the conversion target accepting turns the section into, or <see langword="null"/>.
@@ -54,7 +54,7 @@ public sealed class EstimateSection
 }
 
 /// <summary>
-/// Reads the sections, optional lines and recurring lines of an estimate (plan M10), the one way the totals, the
+/// Reads the sections, optional lines and recurring lines of an estimate, the one way the totals, the
 /// conversions and the pages read them.
 /// </summary>
 public static class EstimateSections
@@ -112,9 +112,9 @@ public static class EstimateSections
         => string.IsNullOrEmpty(sectionId) ? null : Of(estimate).FirstOrDefault(section => string.Equals(section.Id, sectionId, StringComparison.Ordinal));
 
     /// <summary>
-    /// Tells whether a line is chosen within its section: it is not optional, or the customer chose it.
+    /// Tells whether a line is chosen within its section: it is not optional, or it is chosen.
     /// </summary>
-    /// <param name="line">The line.</param>
+    /// <param name="line">The line, or a section's heading.</param>
     public static bool IsLineChosen(DocumentLine line)
         => line?.EstimateOptions is not { Optional: true, Selected: false };
 
@@ -127,14 +127,14 @@ public static class EstimateSections
 
     /// <summary>
     /// Gets every line in the offer, in order, with the headings of the sections in it: what the customer is asked to
-    /// accept.
+    /// accept. The heading of a section whose lines are all left out is left out too.
     /// </summary>
     /// <param name="estimate">The estimate.</param>
     public static IEnumerable<DocumentLine> IncludedLines(Estimate estimate)
     {
         foreach (var section in Of(estimate))
         {
-            if (!section.IsIncluded)
+            if (!section.IsIncluded || section.Lines.Count > 0 && !section.IncludedLines.Any())
             {
                 continue;
             }
@@ -152,22 +152,8 @@ public static class EstimateSections
     }
 
     /// <summary>
-    /// Gets the lines in the offer that bill once: what the one-time totals and an invoice made from the estimate
-    /// hold, with the headings and text lines of the sections in the offer.
-    /// </summary>
-    /// <param name="estimate">The estimate.</param>
-    public static IEnumerable<DocumentLine> OneTimeLines(Estimate estimate)
-        => IncludedLines(estimate).Where(line => !IsRecurring(line));
-
-    /// <summary>
-    /// Gets the recurring lines in the offer.
-    /// </summary>
-    /// <param name="estimate">The estimate.</param>
-    public static IEnumerable<DocumentLine> RecurringLines(Estimate estimate)
-        => IncludedLines(estimate).Where(IsRecurring);
-
-    /// <summary>
-    /// Gets the lines that carry an amount but are not in the offer: optional lines and sections not chosen.
+    /// Gets the lines that carry an amount but are not in the offer: optional lines and the lines of optional sections
+    /// that are not chosen.
     /// </summary>
     /// <param name="estimate">The estimate.</param>
     public static IEnumerable<DocumentLine> LeftOutLines(Estimate estimate)
@@ -176,6 +162,29 @@ public static class EstimateSections
 
         return (estimate.Lines ?? []).Where(line => line is not null && line.HasAmount && !included.Contains(line));
     }
+
+    /// <summary>
+    /// Gets the lines in the offer that bill once: what the one-time totals and an invoice made from the estimate
+    /// hold, with the headings and text lines. The heading of a section whose lines in the offer are all recurring, or
+    /// all left out, is left out too, so an invoice never prints a heading with nothing under it.
+    /// </summary>
+    /// <param name="estimate">The estimate.</param>
+    public static IEnumerable<DocumentLine> OneTimeLines(Estimate estimate)
+    {
+        var emptyHeadings = Of(estimate)
+            .Where(section => section.Heading is not null && section.Lines.Count > 0 && section.IncludedLines.All(IsRecurring))
+            .Select(section => section.Heading)
+            .ToHashSet();
+
+        return IncludedLines(estimate).Where(line => !IsRecurring(line) && !emptyHeadings.Contains(line));
+    }
+
+    /// <summary>
+    /// Gets the recurring lines in the offer.
+    /// </summary>
+    /// <param name="estimate">The estimate.</param>
+    public static IEnumerable<DocumentLine> RecurringLines(Estimate estimate)
+        => IncludedLines(estimate).Where(IsRecurring);
 
     /// <summary>
     /// Gets how many months one period of a frequency is.

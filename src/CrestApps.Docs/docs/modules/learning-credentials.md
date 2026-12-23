@@ -1,12 +1,12 @@
 ---
 sidebar_label: Digital Credentials
 title: Learning Digital Credentials (Open Badges 3.0)
-description: "Open Badges 3.0 credentials (issuer) on the W3C Verifiable Credentials Data Model 2.0 for the CrestApps Learning module: credential definitions, awards by rule or by hand, the signed credential, public endpoints, the verification page and revocation through a Bitstring Status List."
+description: "Open Badges 3.0 credentials for Learning: definitions, awards, signed credentials, public verification and revocation."
 user_manual:
   - user-manual/learning/digital-credentials
 ---
 
-**Learning Digital Credentials** (`CrestApps.OrchardCore.Learning.Credentials`, with `Learning.Credentials.Abstractions` and `Learning.Credentials.Core`) awards digital credentials for learning done in [Learning](./learning). It implements Open Badges 3.0 (issuer) on the W3C Verifiable Credentials Data Model 2.0, with the JSON Web Token proof format and a W3C Bitstring Status List for revocation. It makes no certification or conformance claim (see [Conformance](#conformance)).
+**Learning Digital Credentials** (`CrestApps.OrchardCore.Learning.Credentials`, with `Learning.Credentials.Abstractions` and `Learning.Credentials.Core`) awards digital credentials for learning done in [Learning](learning.md). It implements Open Badges 3.0 (issuer) on the W3C Verifiable Credentials Data Model 2.0, with the JSON Web Token proof format and a W3C Bitstring Status List for revocation. It makes no certification or conformance claim (see [Conformance](#conformance)).
 
 <YouTube video="learning-digital-credentials" title="Video overview of defining a digital credential, choosing what awards it and the first award" />
 
@@ -16,7 +16,7 @@ user_manual:
 | --- | --- | --- |
 | Digital Credentials | `CrestApps.OrchardCore.Learning.Credentials` | Learning, Secrets (`OrchardCore.Secrets`) |
 
-A digital credential is not a Staff badge (the staff member's employee number and PIN) and not a Skills certificate. A [Learning Certifications](./learning-certifications) certificate is a numbered record with a PDF; a digital credential is a signed, portable statement a learner keeps in a wallet. A definition can align to a Skills certification, and a certification issued can award a credential.
+A digital credential is not a Staff badge (the staff member's employee number and PIN) and not a Skills certificate. A [Learning Certifications](learning-certifications.md) certificate is a numbered record with a PDF; a digital credential is a signed, portable statement a learner keeps in a wallet. A definition can align to a Skills certification, and a certification issued can award a credential.
 
 ## Credential definitions
 

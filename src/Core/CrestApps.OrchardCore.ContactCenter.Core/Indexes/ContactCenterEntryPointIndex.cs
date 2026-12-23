@@ -1,3 +1,4 @@
+using CrestApps.Core.Data.YesSql;
 using CrestApps.Core.Data.YesSql.Indexes;
 
 namespace CrestApps.OrchardCore.ContactCenter.Core.Indexes;
@@ -5,7 +6,7 @@ namespace CrestApps.OrchardCore.ContactCenter.Core.Indexes;
 /// <summary>
 /// Represents the YesSql index used to query inbound entry points.
 /// </summary>
-public sealed class ContactCenterEntryPointIndex : CatalogItemIndex
+public sealed class ContactCenterEntryPointIndex : CatalogItemIndex, INameAwareIndex
 {
     /// <summary>
     /// Gets or sets the document identifier.

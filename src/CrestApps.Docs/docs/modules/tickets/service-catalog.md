@@ -9,8 +9,8 @@ The service catalog is the portal's ticket types and categories (decision D-14):
 
 | Value | Use |
 | --- | --- |
-| `ApprovalSteps`, `ApprovalWaitingStatusId` | Approval before work, with [Ticket Approvals](approvals) on: up to three steps, each with approvers and **The requester's manager**. A category with steps is used instead of the ticket type's steps (`TicketApprovalStarter`) |
-| `FulfilmentTemplateId` | A [ticket template](templates) whose child tickets open under the request once it may go ahead: when the request is approved, or at once when it needs no approval. With Ticket Templates on |
+| `ApprovalSteps`, `ApprovalWaitingStatusId` | Approval before work, with [Ticket Approvals](approvals.md) on: up to three steps, each with approvers and **The requester's manager**. A category with steps is used instead of the ticket type's steps (`TicketApprovalStarter`) |
+| `FulfilmentTemplateId` | A [ticket template](templates.md) whose child tickets open under the request once it may go ahead: when the request is approved, or at once when it needs no approval. With Ticket Templates on |
 | `AccountIds` | The accounts the category is offered to; empty offers it to every account. Sub-categories inherit it |
 | `DisplayedPrice` | Text shown with the category in the portal and the web form, such as "$120 per laptop"; nothing is charged |
 
@@ -22,7 +22,7 @@ The portal lists only the categories offered to the requester's account (`Ticket
 
 ## Approval and fulfilment
 
-With Ticket Approvals on, a new ticket whose category has approval steps waits for them as a ticket type's approval does ([Approvals](approvals)). `ITicketObserver.ApprovalDecidedAsync` is told when the last step approves or a step refuses.
+With Ticket Approvals on, a new ticket whose category has approval steps waits for them as a ticket type's approval does ([Approvals](approvals.md)). `ITicketObserver.ApprovalDecidedAsync` is told when the last step approves or a step refuses.
 
 With Ticket Templates on, `TicketFulfilmentObserver` opens the fulfilment template's child tickets (`ITicketTemplateService.CreateChildrenAsync`), each linked to the request as its parent, on the request's desk and for its requester and account:
 

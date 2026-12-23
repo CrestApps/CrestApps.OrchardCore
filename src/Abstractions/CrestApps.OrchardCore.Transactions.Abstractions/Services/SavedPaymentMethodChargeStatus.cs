@@ -18,8 +18,9 @@ public enum SavedPaymentMethodChargeStatus
     Succeeded = 1,
 
     /// <summary>
-    /// The provider accepted the charge but has not confirmed it yet. The reconciliation sweep records it on the
-    /// transaction once it settles, so it must not be charged again meanwhile.
+    /// The provider accepted the charge but has not confirmed it yet, or never answered, so the money may have been taken.
+    /// The reconciliation sweep records it on the transaction once it settles, so it must not be charged again meanwhile,
+    /// and the debt is not paid yet.
     /// </summary>
     Pending = 2,
 

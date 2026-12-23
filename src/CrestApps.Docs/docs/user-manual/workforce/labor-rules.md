@@ -1,7 +1,7 @@
 ---
 sidebar_label: Labor Rules
 title: Labor Rules
-description: "Combine labor rules such as the most hours a week, rest between shifts and breaks into rule sets for teams and workers, set each to warn, block or need an override, check schedules before publishing, and approve the predictability pay owed for late changes."
+description: "Set rules on weekly hours, rest and breaks to warn, block or require overrides, check schedules and approve predictability pay."
 technical_manual:
   - modules/workforce
 ---

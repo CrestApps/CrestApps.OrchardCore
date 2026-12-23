@@ -13,4 +13,8 @@
     <PackageTags>$(PackageTags) PersonalData Privacy GDPR Abstractions</PackageTags>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\CrestApps.OrchardCore.Parties.Abstractions\CrestApps.OrchardCore.Parties.Abstractions.csproj" />
+  </ItemGroup>
+
 </Project>

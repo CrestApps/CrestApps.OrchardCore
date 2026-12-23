@@ -55,6 +55,11 @@ public sealed class AgreementType : CatalogItem
     public List<AgreementAddition> Additions { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets how a new agreement made from it renews.
+    /// </summary>
+    public AgreementRenewalPolicy RenewalPolicy { get; set; } = new();
+
+    /// <summary>
     /// Gets or sets whether it is offered when making an agreement.
     /// </summary>
     public bool Enabled { get; set; } = true;

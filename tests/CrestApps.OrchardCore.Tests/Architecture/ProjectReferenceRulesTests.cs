@@ -93,6 +93,37 @@ public sealed class ProjectReferenceRulesTests
             string.Join(", ", offenders) + ".");
     }
 
+    /// <summary>
+    /// The ACH library is the Nacha format and rules with no module behind it, so Banking, a bank debit bridge or any
+    /// other originator reuses it. It references only its own projects: never Banking, Checkout or another domain.
+    /// </summary>
+    [Fact]
+    public void AchProjects_ReferenceOnlyEachOther()
+    {
+        var offenders = new List<string>();
+        var sourceRoot = Path.Combine(FindRepositoryRoot(), "src");
+        var achProjects = Directory.EnumerateFiles(sourceRoot, "CrestApps.OrchardCore.Ach.*.csproj", SearchOption.AllDirectories)
+            .Where(project => !IsBuildOutput(project))
+            .ToList();
+
+        Assert.Equal(["CrestApps.OrchardCore.Ach.Abstractions", "CrestApps.OrchardCore.Ach.Core"], achProjects.Select(Path.GetFileNameWithoutExtension).Order(StringComparer.Ordinal));
+
+        foreach (var project in achProjects)
+        {
+            foreach (var reference in ReadProjectReferenceNames(project))
+            {
+                if (!reference.StartsWith("CrestApps.OrchardCore.Ach.", StringComparison.Ordinal))
+                {
+                    offenders.Add($"{Path.GetFileNameWithoutExtension(project)} -> {reference}");
+                }
+            }
+        }
+
+        Assert.True(offenders.Count == 0,
+            "The ACH library must not depend on the modules that originate entries. Offending references: " +
+            string.Join(", ", offenders) + ".");
+    }
+
     [Fact]
     public void AbstractionProjects_OnlyReferenceOtherAbstractions()
     {

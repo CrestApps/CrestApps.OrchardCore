@@ -2,7 +2,7 @@
 sidebar_label: Messaging Routing Rules
 sidebar_position: 34
 title: Messaging Routing Rules - Give Unowned Conversations to an Agent
-description: Hand text conversations nobody owns, such as a reply to a workflow text or a broadcast, to an agent automatically, and choose who is eligible and how one is picked.
+description: "Automatically assign unowned text conversations, such as replies to broadcasts, and choose who is eligible and how one is picked."
 technical_manual:
   - omnichannel/messaging-workspace
 ---

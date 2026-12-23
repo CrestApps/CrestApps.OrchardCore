@@ -1,7 +1,7 @@
 ---
 sidebar_label: Conversation Workflows
 title: AI Conversations and Workflows
-description: The conversation scope, conversation variables, the AI Conversation Starting and AI Tool Called events, the Workflow tool source, and the inputs AI conversation workflows receive.
+description: "The conversation scope, variables, the AI Conversation Starting and AI Tool Called events, the Workflow tool source and the inputs workflows receive."
 user_manual:
   - user-manual/ai/conversation-workflows
 ---

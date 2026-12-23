@@ -21,6 +21,7 @@ public sealed class AuditTrailTrimmingSettingsSchema : SiteSettingsSchemaBase
             .Description("Configuration for automatic trimming of old audit trail entries.")
             .Properties(
                 ("RetentionDays", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Description("The number of days to retain audit trail entries before trimming.").Default(10)),
+                ("LastRunUtc", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("Runtime state: the UTC date and time of the last trimming. Omit it from recipes.")),
                 ("Disabled", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether automatic trimming is disabled.")))
             .AdditionalProperties(false);
 }

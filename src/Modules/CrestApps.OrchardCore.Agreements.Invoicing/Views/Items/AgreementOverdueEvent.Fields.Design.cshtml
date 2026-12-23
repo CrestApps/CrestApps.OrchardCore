@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.Agreements.Invoicing.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<AgreementOverdueEvent>
+
+<header><h4><i class="fa-solid fa-file-invoice-dollar" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Agreement Overdue"])</h4></header>
+<p class="hint">@T["Starts when an agreement that was paid up has an overdue invoice. Input: AgreementId, Number, Name, Status, Kind, AccountId, StartDate, EndDate, VersionNumber, CollectionMode and InvoiceId (of an overdue invoice)."]</p>

@@ -1,0 +1,7 @@
+@model ShapeViewModel<PaymentAuthorizationRow>
+
+<a asp-action="Details"
+   asp-controller="PaymentAuthorizations"
+   asp-route-area="@PaymentAuthorizationsConstants.Features.PaymentAuthorizations"
+   asp-route-id="@Model.Value.Authorization.ItemId"
+   class="btn btn-primary btn-sm">@T["View"]</a>

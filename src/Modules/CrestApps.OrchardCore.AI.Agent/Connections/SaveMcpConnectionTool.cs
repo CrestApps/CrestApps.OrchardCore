@@ -164,13 +164,13 @@ public sealed class SaveMcpConnectionTool : AIFunction
                     : ConnectionToolSupport.GetMcpConnectionEditPath(services, connection.ItemId));
             }
 
-            if (!isNew && RemoteConnectionAuth.MovesCredentials(stored, stored.Endpoint?.ToString(), endpoint.ToString()))
+            if (!isNew && RemoteConnectionAuth.MovesCredentials(stored, RemoteAuthFields.From(connection, stored).Secrets, stored.Endpoint?.ToString(), endpoint.ToString()))
             {
                 return $"Nothing was saved: the connection stores credentials, and moving it to another host would send them there. Change the address on the admin page, where the credentials are entered again: {ConnectionToolSupport.GetMcpConnectionEditPath(services, connection.ItemId)}";
             }
         }
 
-        var fields = RemoteAuthFields.From(stored);
+        var fields = RemoteAuthFields.From(connection, stored);
         var auth = RemoteConnectionAuth.Apply(arguments, fields, isNew);
 
         if (auth.Error is not null)
@@ -214,7 +214,7 @@ public sealed class SaveMcpConnectionTool : AIFunction
         }
 
         var metadata = new SseMcpConnectionMetadata { Endpoint = endpoint };
-        fields.WriteTo(metadata);
+        fields.WriteTo(connection, metadata);
 
         if (hasTitle)
         {
@@ -249,7 +249,7 @@ public sealed class SaveMcpConnectionTool : AIFunction
             transport = connection.Source,
             endpoint = metadata.Endpoint?.ToString(),
             changed = isNew ? null : changes,
-            authentication = RemoteConnectionAuth.Describe(metadata),
+            authentication = RemoteConnectionAuth.Describe(connection, metadata),
             editPath = ConnectionToolSupport.GetMcpConnectionEditPath(services, connection.ItemId),
             note = isNew
                 ? "The connection was created with anonymous access. If the server needs a key or other credential, a person enters it on the editPath page. Tick the connection on a profile's Capabilities tab to use its tools."

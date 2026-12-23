@@ -1,4 +1,5 @@
 using CrestApps.Core;
+using CrestApps.OrchardCore.Banking.AchOrigination.Services;
 using CrestApps.OrchardCore.Banking.DirectDeposit;
 using CrestApps.OrchardCore.Banking.Disbursements;
 using CrestApps.OrchardCore.Banking.Disbursements.Models;
@@ -35,6 +36,7 @@ internal sealed class PlaidTransferDisbursementProvider : IDisbursementProvider
     private readonly ISensitiveValueProtector _protector;
     private readonly IBankAccountManager _bankAccounts;
     private readonly IBankAccountService _bankAccountService;
+    private readonly IEnumerable<IAchOriginatorProfileService> _originators;
     private readonly ISiteService _siteService;
     private readonly ILocalClock _localClock;
     private readonly IClock _clock;
@@ -50,6 +52,7 @@ internal sealed class PlaidTransferDisbursementProvider : IDisbursementProvider
     /// <param name="protector">The protector of access tokens.</param>
     /// <param name="bankAccounts">The bank accounts.</param>
     /// <param name="bankAccountService">The bank account rules, which read account numbers.</param>
+    /// <param name="originators">Finds the ACH originator of an account; empty when ACH Origination is off.</param>
     /// <param name="siteService">The site settings.</param>
     /// <param name="localClock">The site's clock.</param>
     /// <param name="clock">The clock.</param>
@@ -61,6 +64,7 @@ internal sealed class PlaidTransferDisbursementProvider : IDisbursementProvider
         ISensitiveValueProtector protector,
         IBankAccountManager bankAccounts,
         IBankAccountService bankAccountService,
+        IEnumerable<IAchOriginatorProfileService> originators,
         ISiteService siteService,
         ILocalClock localClock,
         IClock clock,
@@ -72,6 +76,7 @@ internal sealed class PlaidTransferDisbursementProvider : IDisbursementProvider
         _protector = protector;
         _bankAccounts = bankAccounts;
         _bankAccountService = bankAccountService;
+        _originators = originators;
         _siteService = siteService;
         _localClock = localClock;
         _clock = clock;
@@ -185,7 +190,7 @@ internal sealed class PlaidTransferDisbursementProvider : IDisbursementProvider
 
         // As on a bank file: the batch's entry description, else the source account's, such as PAYROLL.
         var source = string.IsNullOrEmpty(batch.SourceBankAccountId) ? null : await _bankAccounts.FindByIdAsync(batch.SourceBankAccountId, cancellationToken);
-        var accountDescription = source is not null && source.TryGet<NachaOriginSettings>(out var origin) ? origin.CompanyEntryDescription : null;
+        var accountDescription = await FindAccountDescriptionAsync(source, cancellationToken);
         var description = !string.IsNullOrWhiteSpace(batch.EntryDescription)
             ? batch.EntryDescription.Trim()
             : !string.IsNullOrWhiteSpace(accountDescription) ? accountDescription.Trim() : "PAYMENT";
@@ -342,4 +347,17 @@ internal sealed class PlaidTransferDisbursementProvider : IDisbursementProvider
             ?? exception.Error?.ErrorMessage
             ?? exception.ErrorCode
             ?? exception.StatusCode.ToString();
+
+    // From the account's ACH originator, or, where ACH Origination is off, from the settings the account still carries.
+    private async Task<string> FindAccountDescriptionAsync(BankAccount source, CancellationToken cancellationToken)
+    {
+        if (source is null)
+        {
+            return null;
+        }
+
+        return _originators.FirstOrDefault() is { } originators
+            ? await originators.FindEntryDescriptionAsync(source, cancellationToken)
+            : source.TryGet<NachaOriginSettings>(out var settings) ? settings.CompanyEntryDescription : null;
+    }
 }

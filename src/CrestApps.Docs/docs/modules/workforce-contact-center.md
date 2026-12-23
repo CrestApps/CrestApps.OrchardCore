@@ -1,7 +1,7 @@
 ---
 sidebar_label: Workforce for Contact Center
 title: Workforce for Contact Center
-description: "Contact center workforce management on the Workforce module: a worker for every agent, punches from agent sign-in, and real-time and daily adherence with rule sets, exceptions, alerts and report data sets."
+description: "Workforce management for agents: punches from sign-in, real-time and daily adherence, rule sets, exceptions, alerts and reports."
 user_manual:
   - user-manual/workforce/contact-center-adherence
   - user-manual/workforce/contact-center-forecasting

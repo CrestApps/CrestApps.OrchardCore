@@ -1,24 +1,19 @@
-using CrestApps.Core.Handlers;
-using CrestApps.Core.Models;
 using CrestApps.OrchardCore.Invoicing;
 using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
-using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Parties.Models;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.ContentManagement;
 using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Lists.Models;
-using OrchardCore.Modules;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Omnichannel.Managements.Quotes;
 
 /// <summary>
-/// Links opportunities and the estimates quoted for them (plan M04 item 4): a quote is created from an opportunity for
+/// Links opportunities and the estimates quoted for them: a quote is created from an opportunity for
 /// its account, and the opportunity keeps the one-time and monthly recurring amounts of its primary quote: the accepted
 /// one, else the newest one still open.
 /// </summary>
@@ -33,7 +28,16 @@ public sealed class OpportunityQuoteService
     private readonly IContentManager _contentManager;
     private readonly ISiteService _siteService;
 
-    public OpportunityQuoteService(IEstimateManager estimates, IContentManager contentManager, ISiteService siteService)
+    /// <summary>
+    /// Initializes a new instance of the <see cref="OpportunityQuoteService"/> class.
+    /// </summary>
+    /// <param name="estimates">The estimates.</param>
+    /// <param name="contentManager">The content manager.</param>
+    /// <param name="siteService">The site settings.</param>
+    public OpportunityQuoteService(
+        IEstimateManager estimates,
+        IContentManager contentManager,
+        ISiteService siteService)
     {
         _estimates = estimates;
         _contentManager = contentManager;
@@ -99,7 +103,8 @@ public sealed class OpportunityQuoteService
     }
 
     /// <summary>
-    /// Copies the amounts of an opportunity's primary quote onto the opportunity, or clears them when it has none.
+    /// Copies the amounts of an opportunity's primary quote onto its published version, or clears them when it has none. A
+    /// draft someone is working on is left alone: it gets the amounts once it is published.
     /// </summary>
     /// <param name="opportunityId">The opportunity's content item id.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
@@ -107,7 +112,7 @@ public sealed class OpportunityQuoteService
     public async Task<bool> SyncAsync(string opportunityId, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrEmpty(opportunityId) ||
-            await _contentManager.GetAsync(opportunityId, VersionOptions.Latest) is not { } opportunity ||
+            await _contentManager.GetAsync(opportunityId, VersionOptions.Published) is not { } opportunity ||
             !opportunity.TryGet<OpportunityPart>(out var part))
         {
             return false;
@@ -145,55 +150,5 @@ public sealed class OpportunityQuoteService
         }
 
         ShellScope.AddDeferredTask(scope => scope.ServiceProvider.GetRequiredService<OpportunityQuoteService>().SyncAsync(opportunityId));
-    }
-}
-
-/// <summary>
-/// Keeps an opportunity's quote amounts in step when one of its quotes is sent, answered, expires or is invoiced.
-/// </summary>
-internal sealed class OpportunityQuoteObserver : IEstimateObserver
-{
-    public Task SentAsync(Estimate estimate, CancellationToken cancellationToken = default)
-        => Sync(estimate);
-
-    public Task AcceptedAsync(Estimate estimate, CancellationToken cancellationToken = default)
-        => Sync(estimate);
-
-    public Task DeclinedAsync(Estimate estimate, CancellationToken cancellationToken = default)
-        => Sync(estimate);
-
-    public Task ExpiredAsync(Estimate estimate, CancellationToken cancellationToken = default)
-        => Sync(estimate);
-
-    public Task ConvertedAsync(Estimate estimate, Invoice invoice, CancellationToken cancellationToken = default)
-        => Sync(estimate);
-
-    private static Task Sync(Estimate estimate)
-    {
-        OpportunityQuoteService.SyncLater(estimate?.OpportunityId);
-
-        return Task.CompletedTask;
-    }
-}
-
-/// <summary>
-/// Keeps an opportunity's quote amounts in step when one of its draft quotes is created, changed or deleted.
-/// </summary>
-internal sealed class OpportunityQuoteHandler : CatalogEntryHandlerBase<Estimate>
-{
-    public override Task CreatedAsync(CreatedContext<Estimate> context, CancellationToken cancellationToken = default)
-        => Sync(context.Model);
-
-    public override Task UpdatedAsync(UpdatedContext<Estimate> context, CancellationToken cancellationToken = default)
-        => Sync(context.Model);
-
-    public override Task DeletedAsync(DeletedContext<Estimate> context, CancellationToken cancellationToken = default)
-        => Sync(context.Model);
-
-    private static Task Sync(Estimate estimate)
-    {
-        OpportunityQuoteService.SyncLater(estimate?.OpportunityId);
-
-        return Task.CompletedTask;
     }
 }

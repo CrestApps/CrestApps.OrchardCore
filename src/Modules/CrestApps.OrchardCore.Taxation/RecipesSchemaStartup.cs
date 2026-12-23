@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Deployment;
 using CrestApps.OrchardCore.Taxation.Deployments;
+using CrestApps.OrchardCore.Taxation.Deployments.Steps;
 using CrestApps.OrchardCore.Taxation.Recipes;
 using CrestApps.OrchardCore.Taxation.Schemas;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,6 +25,9 @@ public sealed class RecipesSchemaStartup : StartupBase
         services.AddScoped<IRecipeStep, ExemptionCertificateRecipeStepSchema>();
         services.AddDeploymentStepSchema<MerchantTaxRegistrationDeploymentStepSchema>();
         services.AddDeploymentStepSchema<ExemptionCertificateDeploymentStepSchema>();
+        services.AddRecordsDeploymentStepSchema(nameof(TaxCategoryDeploymentStep), "Tax categories", "Exports the tax categories.");
+        services.AddRecordsDeploymentStepSchema(nameof(TaxRuleDeploymentStep), "Tax rules", "Exports the tax rules.");
+        services.AddRecordsDeploymentStepSchema(nameof(TaxTypeDeploymentStep), "Tax types", "Exports the tax types.");
 
         services.AddScoped<IContentSchemaDefinition, TaxationPartSchemaDefinition>();
         services.AddScoped<ISiteSettingsSchemaDefinition, TaxOriginSettingsSchema>();
@@ -55,5 +59,7 @@ public sealed class TaxTablesRecipesSchemaStartup : StartupBase
     {
         services.AddScoped<IRecipeStep, TaxJurisdictionRecipeStep>();
         services.AddScoped<IRecipeStep, TaxTableRecipeStep>();
+        services.AddRecordsDeploymentStepSchema(nameof(TaxJurisdictionDeploymentStep), "Tax jurisdictions", "Exports the tax jurisdictions.");
+        services.AddRecordsDeploymentStepSchema(nameof(TaxTableDeploymentStep), "Tax tables", "Exports the tax tables.");
     }
 }

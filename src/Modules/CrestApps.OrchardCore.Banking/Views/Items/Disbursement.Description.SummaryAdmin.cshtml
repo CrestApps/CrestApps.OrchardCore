@@ -1,4 +1,5 @@
-@using CrestApps.OrchardCore.Currencies
+@using CrestApps.OrchardCore.Ach
+@using CrestApps.OrchardCore.Banking.Disbursements.Core.Services
 @inject Microsoft.Extensions.Localization.IStringLocalizer<Disbursement> Localizer
 @model ShapeViewModel<Disbursement>
 
@@ -7,7 +8,7 @@
 }
 
 <div class="admin-list-secondary">
-    @CurrencyScale.FormatForDisplay(disbursement.Amount, disbursement.Currency) @disbursement.Currency
+    @AccountCheckAmounts.Display(disbursement.SourceKind, disbursement.Amount, disbursement.Currency) @disbursement.Currency
     @if (disbursement.EffectiveDate is { } date)
     {
         <span> · @T["arrives {0}", date.ToString("d")]</span>
@@ -22,6 +23,6 @@
     }
     @if (!string.IsNullOrEmpty(disbursement.FailureReason) || !string.IsNullOrEmpty(disbursement.FailureCode))
     {
-        <span class="text-danger"> · @disbursement.FailureCode @(disbursement.FailureReason ?? CrestApps.OrchardCore.Banking.DirectDeposit.NachaReasonCodes.Describe(disbursement.FailureCode, Localizer)?.Value)</span>
+        <span class="text-danger"> · @disbursement.FailureCode @(disbursement.FailureReason ?? AchReturnCodes.Describe(disbursement.FailureCode, Localizer)?.Value)</span>
     }
 </div>

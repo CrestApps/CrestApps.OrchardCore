@@ -1,0 +1,3 @@
+@model ShapeViewModel<BankDebit>
+
+<a asp-controller="BankDebits" asp-action="Details" asp-route-id="@Model.Value.ItemId" class="btn btn-sm btn-primary">@T["Show"]</a>

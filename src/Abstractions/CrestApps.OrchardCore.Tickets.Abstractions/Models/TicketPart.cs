@@ -101,6 +101,11 @@ public sealed class TicketPart : ContentPart
     public DateTime? SolvedUtc { get; set; }
 
     /// <summary>
+    /// Gets or sets when the ticket was first solved, in UTC. Solving it again after it is reopened keeps it.
+    /// </summary>
+    public DateTime? FirstSolvedUtc { get; set; }
+
+    /// <summary>
     /// Gets or sets when the ticket was closed, in UTC.
     /// </summary>
     public DateTime? ClosedUtc { get; set; }

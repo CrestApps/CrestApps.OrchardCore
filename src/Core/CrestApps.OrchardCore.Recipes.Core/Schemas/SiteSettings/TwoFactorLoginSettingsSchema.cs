@@ -22,7 +22,6 @@ public sealed class TwoFactorLoginSettingsSchema : SiteSettingsSchemaBase
             .Properties(
                 ("RequireTwoFactorAuthentication", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether to require two-factor authentication for all users.")),
                 ("AllowRememberClientTwoFactorAuthentication", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether to allow users to remember their two-factor authentication on a device.")),
-                ("NumberOfRecoveryCodesToGenerate", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Description("The number of recovery codes to generate.").Default(5)),
-                ("UseSiteTheme", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether to use the site theme for the two-factor authentication pages.")))
+                ("NumberOfRecoveryCodesToGenerate", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Description("The number of recovery codes to generate.").Default(5)))
             .AdditionalProperties(false);
 }

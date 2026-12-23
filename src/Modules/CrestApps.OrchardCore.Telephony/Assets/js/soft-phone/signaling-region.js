@@ -28,6 +28,7 @@ export var SIGNALING_REGIONS = [
     { value: 'us-west', label: 'US West' },
     { value: 'us-central', label: 'US Central' },
     { value: 'us-east', label: 'US East' },
+    { value: 'sv', label: 'Silicon Valley' },
     { value: 'ca-central', label: 'Canada Central' },
     { value: 'eu', label: 'Europe' },
     { value: 'apac', label: 'Asia Pacific' },

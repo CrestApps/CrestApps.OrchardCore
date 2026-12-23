@@ -5,14 +5,15 @@ using CrestApps.OrchardCore.Invoicing.Services;
 namespace CrestApps.OrchardCore.Invoicing.Core.Services;
 
 /// <summary>
-/// Works out the amounts of an estimate (plan M10): the one-time totals of the one-time lines in the offer (with the
-/// document's charges), the totals of its recurring lines per frequency, and the amount of each line the customer may
-/// still choose, so every line shows what it costs.
+/// Works out the amounts of an estimate: the one-time totals of the one-time lines in the offer, with the document's
+/// charges, the totals of its recurring lines per frequency, and the amount of each optional line left out, so every line
+/// shows what it costs.
 /// </summary>
 public static class EstimateCalculation
 {
     /// <summary>
-    /// Runs the line pricers, then calculates the estimate and stores its tax breakdown and totals on it.
+    /// Runs the line pricers, then calculates the estimate and stores its tax breakdown and totals on it: what a draft is
+    /// saved and sent with.
     /// </summary>
     /// <param name="calculator">The document calculator.</param>
     /// <param name="pricers">The estimate line pricers.</param>
@@ -29,13 +30,34 @@ public static class EstimateCalculation
         DateOnly? issueDate,
         CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(calculator);
         ArgumentNullException.ThrowIfNull(estimate);
 
         foreach (var pricer in pricers ?? [])
         {
             await pricer.PriceAsync(estimate, cancellationToken);
         }
+
+        await ApplyAsync(calculator, estimate, settings, issueDate, cancellationToken);
+    }
+
+    /// <summary>
+    /// Calculates the estimate at the prices its lines have, and stores its tax breakdown and totals on it.
+    /// </summary>
+    /// <param name="calculator">The document calculator.</param>
+    /// <param name="estimate">The estimate.</param>
+    /// <param name="settings">The invoicing settings, for cash rounding.</param>
+    /// <param name="issueDate">The date the taxes are worked out for.</param>
+    /// <param name="cancellationToken">A token to cancel the calculation.</param>
+    /// <returns>A task.</returns>
+    public static async Task ApplyAsync(
+        IDocumentCalculator calculator,
+        Estimate estimate,
+        InvoicingSettings settings,
+        DateOnly? issueDate,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(calculator);
+        ArgumentNullException.ThrowIfNull(estimate);
 
         Normalize(estimate);
 

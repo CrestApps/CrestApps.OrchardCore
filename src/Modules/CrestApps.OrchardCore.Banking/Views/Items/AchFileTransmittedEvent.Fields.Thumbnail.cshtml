@@ -1,0 +1,7 @@
+@using CrestApps.OrchardCore.Banking.AchOrigination.Workflows
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<AchFileTransmittedEvent>
+
+<h4 class="card-title"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> @T["ACH File Transmitted"]</h4>
+<p>@T["Starts when a bank file was sent."]</p>

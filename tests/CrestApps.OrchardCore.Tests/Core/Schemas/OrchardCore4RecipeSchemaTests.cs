@@ -75,6 +75,97 @@ public sealed class OrchardCore4RecipeSchemaTests
     }
 
     [Fact]
+    public async Task AdminSchemesRecipeStep_AcceptsAnExportedScheme()
+    {
+        // Arrange
+        var schema = await new AdminSchemesRecipeStep().GetSchemaAsync(TestContext.Current.CancellationToken);
+
+        // Act & Assert
+        Assert.True(Evaluate(
+            schema,
+            """
+            {
+                "name": "AdminSchemes",
+                "Schemes": [
+                    {
+                        "ItemId": "ocean",
+                        "Name": "Ocean",
+                        "Position": 3,
+                        "Primary": "#0a58ca",
+                        "Deep": "#06357a",
+                        "Ink": "#031b3e",
+                        "Accent": "#6ea8fe",
+                        "LightMenu": false,
+                        "ContentWidth": 1320,
+                        "FontScale": 1.0625
+                    }
+                ],
+                "DefaultSchemeId": "ocean"
+            }
+            """));
+        Assert.True(Evaluate(schema, """{ "name": "AdminSchemes", "DefaultSchemeId": null }"""));
+        Assert.False(Evaluate(schema, """{ "name": "AdminSchemes", "Schemes": [ { "Name": "Ocean", "Primary": "blue", "Deep": "#06357a", "Ink": "#031b3e", "Accent": "#6ea8fe" } ] }"""));
+        Assert.False(Evaluate(schema, """{ "name": "AdminSchemes", "Schemes": [ { "Name": "Ocean" } ] }"""));
+    }
+
+    [Theory]
+    [InlineData("Crop")]
+    [InlineData(2)]
+    public async Task MediaProfilesRecipeStep_AcceptsTheNameAndTheNumberOfAMode(object mode)
+    {
+        // Arrange
+        var schema = await new MediaProfilesRecipeStep().GetSchemaAsync(TestContext.Current.CancellationToken);
+
+        // Act & Assert
+        Assert.True(Evaluate(schema, $$"""{ "name": "MediaProfiles", "MediaProfiles": { "banner": { "Width": 640, "Mode": {{JsonSerializer.Serialize(mode)}}, "AutoOrient": false } } }"""));
+    }
+
+    [Theory]
+    [InlineData("indexes")]
+    [InlineData("Indexes")]
+    public async Task CreateOrUpdateIndexProfileRecipeStep_AcceptsTheDocumentedProfile(string property)
+    {
+        // Arrange
+        var schema = await new CreateOrUpdateIndexProfileRecipeStep().GetSchemaAsync(TestContext.Current.CancellationToken);
+
+        // Act & Assert
+        Assert.True(Evaluate(
+            schema,
+            $$"""
+            {
+                "name": "CreateOrUpdateIndexProfile",
+                "{{property}}": [
+                    {
+                        "Name": "BlogPosts",
+                        "IndexName": "blogposts",
+                        "ProviderName": "Lucene",
+                        "Type": "Content",
+                        "Properties": {
+                            "ContentIndexMetadata": { "IndexLatest": false, "IndexedContentTypes": [ "BlogPost" ], "Culture": "any" },
+                            "LuceneIndexMetadata": { "AnalyzerName": "standard" }
+                        }
+                    }
+                ]
+            }
+            """));
+        Assert.False(Evaluate(schema, """{ "name": "CreateOrUpdateIndexProfile" }"""));
+    }
+
+    [Theory]
+    [InlineData("XForwardedFor", true)]
+    [InlineData("XForwardedFor, XForwardedProto", true)]
+    [InlineData("All", true)]
+    [InlineData("Forwarded", false)]
+    public async Task ReverseProxySettingsSchema_AcceptsCombinedHeaders(string value, bool expected)
+    {
+        // Arrange
+        var schema = (await new ReverseProxySettingsSchema().GetSchemaAsync(TestContext.Current.CancellationToken)).Build();
+
+        // Act & Assert
+        Assert.Equal(expected, Evaluate(schema, $$"""{ "ForwardedHeaders": "{{value}}" }"""));
+    }
+
+    [Fact]
     public async Task DataPipelinesRecipeStep_AcceptsTheDocumentedPipeline()
     {
         // Arrange
@@ -190,8 +281,9 @@ public sealed class OrchardCore4RecipeSchemaTests
                 "ShowBreadcrumb": false,
                 "MenuBehavior": "Persistent",
                 "ListLayout": "Grid",
-                "ActionsLayout": "Menu",
-                "AllowUserListLayoutSelection": true
+                "ActionsLayout": "SplitButton",
+                "AllowUserListLayoutSelection": true,
+                "SuccessNotificationDismissalSeconds": 0
             }
             """));
         Assert.False(Evaluate(schema, """{ "ListActionsLayout": "Menu" }"""));

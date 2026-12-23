@@ -1,0 +1,7 @@
+@model ShapeViewModel<SignatureRequestRow>
+
+<a asp-action="Details"
+   asp-controller="SignatureRequests"
+   asp-route-area="@SignaturesConstants.Features.Signatures"
+   asp-route-id="@Model.Value.Request.ItemId"
+   class="btn btn-primary btn-sm">@T["View"]</a>

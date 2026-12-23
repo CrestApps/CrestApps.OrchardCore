@@ -1,16 +1,13 @@
-using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.FileProviders;
-using OrchardCore.Modules.FileProviders;
 using OrchardCore.Seo;
 
 namespace CrestApps.OrchardCore.AI.Agent.Seo;
 
 /// <summary>
-/// Returns the robots.txt content the site serves: the physical file when the site has one, otherwise what the robots
-/// providers build from the settings, in the order the site writes them.
+/// Returns the robots.txt content the site serves: the static file when the site has one, otherwise the file Orchard
+/// Core builds from the settings and from what other features add.
 /// </summary>
 public sealed class GetRobotsTxtTool : AIFunction
 {
@@ -52,15 +49,9 @@ public sealed class GetRobotsTxtTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments);
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
-        var services = arguments.Services;
-
-        // The site serves a robots.txt file of its static files as it is, and the settings then have no effect.
-        var file = services.GetService<IStaticFileProvider>()?.GetFileInfo(SeoConstants.RobotsFileName);
-        var fromFile = file?.Exists == true;
-        var content = fromFile
-            ? await ReadAsync(file, cancellationToken)
-            : await BuildAsync(services);
-
+        var robotsFile = await arguments.Services.GetRequiredService<IRobotsFileService>().GetAsync();
+        var fromFile = robotsFile.IsStaticFile;
+        var content = await robotsFile.ReadContentAsync(cancellationToken);
         var truncated = content.Length > MaxLength;
 
         return AgentToolResults.Json(new
@@ -78,35 +69,5 @@ public sealed class GetRobotsTxtTool : AIFunction
                 ? "A physical robots.txt file is in the static files of the site. It is served as it is, and the robots settings have no effect until the file is removed."
                 : "The content is built from the robots settings (Settings, Search, Search Engine Optimization, Robots) and from what other features add, such as the sitemaps.",
         });
-    }
-
-    private static async Task<string> ReadAsync(IFileInfo file, CancellationToken cancellationToken)
-    {
-        await using var stream = file.CreateReadStream();
-        using var reader = new StreamReader(stream);
-
-        // One character more than the limit shows that the file is longer.
-        var buffer = new char[MaxLength + 1];
-        var length = await reader.ReadBlockAsync(buffer.AsMemory(), cancellationToken);
-
-        return new string(buffer, 0, length);
-    }
-
-    private static async Task<string> BuildAsync(IServiceProvider services)
-    {
-        var content = new StringBuilder();
-
-        // The order of the site: the provider registered last writes first.
-        foreach (var provider in services.GetServices<IRobotsProvider>().Reverse())
-        {
-            var item = (await provider.GetContentAsync())?.Trim();
-
-            if (!string.IsNullOrEmpty(item))
-            {
-                content.AppendLine(item);
-            }
-        }
-
-        return content.ToString();
     }
 }

@@ -1,5 +1,6 @@
 using CrestApps.Core.Models;
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Signatures.Models;
 
 namespace CrestApps.OrchardCore.Waivers.Models;
 
@@ -64,6 +65,13 @@ public sealed class WaiverSignature : CatalogItem
     /// Gets or sets when it was signed, in UTC.
     /// </summary>
     public DateTime SignedUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets the evidence of the signature, kept the way every signature is (Signatures): the SHA-256 of the
+    /// text signed, the statement agreed to, the browser and the network address. <see langword="null"/> for a signature
+    /// made before the evidence was kept; its other fields stay readable as they are.
+    /// </summary>
+    public AssentEvidence Evidence { get; set; }
 
     /// <summary>
     /// Gets or sets when it was withdrawn, in UTC, or <see langword="null"/> while it stands.

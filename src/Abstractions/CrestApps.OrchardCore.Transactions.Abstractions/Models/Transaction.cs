@@ -254,6 +254,13 @@ public sealed class Transaction : CatalogItem, ITimestampedModel
     public DateTime? UpcomingReminderSentUtc { get; set; }
 
     /// <summary>
+    /// Gets or sets the UTC time a notice about the transaction first found nobody to send it to, because the account
+    /// that pays it has no billing contact. It is set once, so staff are told once
+    /// (<see cref="Services.IUnreachablePayerReporter"/>).
+    /// </summary>
+    public DateTime? PayerNotToldUtc { get; set; }
+
+    /// <summary>
     /// Gets or sets the UTC time the reminder sweep first found the transaction unpaid after the day it was due, and
     /// raised <see cref="Services.ITransactionEventHandler.BecameOverdueAsync"/>. It is set once and never cleared, so
     /// a transaction is reported overdue only once.

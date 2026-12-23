@@ -10,7 +10,12 @@
     ];
 }
 
-<p class="hint">@T["Tells the crawlers of AI companies in robots.txt whether they may read the site. Nothing is written until you choose a policy. Robots.txt is a request: well-behaved crawlers follow it, others may not."]</p>
+<p class="hint">@T["Tells the crawlers of AI companies in robots.txt whether they may read the site. Nothing is written until you choose a policy. Robots.txt is a request: well-behaved crawlers follow it, others may not."] <a href="~/robots.txt" target="_blank" rel="noopener noreferrer">@T["Open robots.txt"]</a></p>
+
+@if (Model.SharedUserAgents.Count > 0)
+{
+    <div class="alert alert-info" role="alert">@T["Additional rules, or another feature, also has rules for {0}. They are written in the same group as the rules you choose here, so check the result in robots.txt.", string.Join(", ", Model.SharedUserAgents)]</div>
+}
 
 <div class="ocat-wrapper" asp-validation-class-for="Preset">
     <label asp-for="Preset" class="ocat-label">@T["Preset"]</label>
@@ -60,7 +65,7 @@
 
 <div class="ocat-wrapper">
     <div class="ocat-end-offset">
-        <span class="hint">@T["An allowed crawler gets a group of its own and then follows only that group, so the admin path and the Allow and Disallow rules of the User-agent: * group, such as those in Additional rules above, are copied into it."]</span>
+        <span class="hint">@T["An allowed crawler gets a group of its own and then follows only that group, so the admin path and the Allow and Disallow rules of the User-agent: * group, such as those in Additional rules, are copied into it. A Disallow: / rule is not copied, because you allow the crawler here."]</span>
     </div>
 </div>
 

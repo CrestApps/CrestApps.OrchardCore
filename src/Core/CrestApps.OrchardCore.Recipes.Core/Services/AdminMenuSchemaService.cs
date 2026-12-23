@@ -115,6 +115,7 @@ public sealed class AdminMenuSchemaService : IAdminMenuSchemaService
                     .Description("The admin menu name shown in the admin menus list.")),
                 ("Enabled", new JsonSchemaBuilder()
                     .Type(SchemaValueType.Boolean)
+                    .Default(true)
                     .Description("Whether the admin menu is active. Defaults to true.")),
                 ("MenuItems", new JsonSchemaBuilder()
                     .Type(SchemaValueType.Array)
@@ -223,6 +224,7 @@ public sealed class AdminMenuSchemaService : IAdminMenuSchemaService
                 .Description("A stable unique identifier for the node. When omitted, one is generated when the recipe runs.")),
             ("Enabled", new JsonSchemaBuilder()
                 .Type(SchemaValueType.Boolean)
+                .Default(true)
                 .Description("Whether the node is active. Defaults to true.")),
             ("MenuName", new JsonSchemaBuilder()
                 .Type(SchemaValueType.String | SchemaValueType.Null)

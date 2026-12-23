@@ -41,4 +41,15 @@ public interface IPartySource
     /// <returns>The contact details by id.</returns>
     Task<IReadOnlyDictionary<string, ContactInfo>> GetContactInfoAsync(IReadOnlyCollection<string> ids, CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyDictionary<string, ContactInfo>>(new Dictionary<string, ContactInfo>());
+
+    /// <summary>
+    /// Finds the parties whose own e-mail address is this one, whatever its case. A request to export or erase a person's
+    /// data finds the records kept for them this way. A source whose parties have no address returns nothing, which is the
+    /// default.
+    /// </summary>
+    /// <param name="email">The e-mail address.</param>
+    /// <param name="cancellationToken">A token to cancel the lookup.</param>
+    /// <returns>The ids of the parties.</returns>
+    Task<IReadOnlyList<string>> FindIdsByEmailAsync(string email, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<string>>([]);
 }

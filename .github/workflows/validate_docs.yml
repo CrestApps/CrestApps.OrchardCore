@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - '.github/workflows/validate_docs.yml'
+      - '.github/workflows/deploy_docs.yml'
       - 'src/**'
       - 'tests/**'
   # Full - CI calls it for a merge queue group that only changes documentation.

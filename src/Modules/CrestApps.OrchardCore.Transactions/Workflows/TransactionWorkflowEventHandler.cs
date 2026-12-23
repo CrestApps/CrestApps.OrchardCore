@@ -53,6 +53,17 @@ internal sealed class TransactionWorkflowEventHandler : TransactionEventHandlerB
         return TriggerAsync(nameof(TransactionEntryReversedEvent), transaction, input);
     }
 
+    public override Task PaymentReturnedAsync(Transaction transaction, TransactionEvent reversal, TransactionEvent payment, CancellationToken cancellationToken = default)
+    {
+        var input = TransactionWorkflowInput.ToDictionary(transaction, reversal);
+        input["Reason"] = reversal?.Reason;
+        input["ReturnCode"] = reversal?.Reference;
+        input["PaymentAttemptId"] = reversal?.PaymentAttemptId;
+        input["ReversedEventId"] = payment?.Id;
+
+        return TriggerAsync(nameof(TransactionPaymentReturnedEvent), transaction, input);
+    }
+
     public Task PaymentRecordedAsync(TransactionPaymentRecordedContext context, CancellationToken cancellationToken = default)
         => TriggerAsync(nameof(TransactionPaymentRecordedEvent), context.Transaction, TransactionWorkflowInput.ToDictionary(context.Transaction, context.Payment));
 

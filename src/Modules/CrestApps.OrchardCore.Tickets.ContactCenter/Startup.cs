@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Tickets.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Tickets.ContactCenter;
@@ -19,6 +20,7 @@ public sealed class Startup : StartupBase
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.Configure<TicketLinkOptions>(options => options.RecordKindNames[TicketsContactCenterConstants.ActivityRecordKind] = LocalizationSource.Create<Startup>("Contact center activity"));
         services.AddDisplayDriver<TicketDesk, TicketDeskQueueDisplayDriver>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ITicketObserver, TicketQueueRouter>());
         services.AddScoped<IContactCenterEventHandler, TicketOfferAcceptedHandler>();

@@ -2,7 +2,7 @@
 sidebar_label: Chat Notifications
 sidebar_position: 14
 title: Chat UI Notifications
-description: Send transient notification system messages (typing indicators, transfer status, session endings, and custom notifications) to the chat UI from C# — no JavaScript required.
+description: "Send notices such as typing indicators, transfer status, session endings and your own messages to the chat from C#, with no JavaScript."
 ---
 
 | | |

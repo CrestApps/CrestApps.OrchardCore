@@ -1,0 +1,18 @@
+@using CrestApps.OrchardCore.Currencies
+@model TransactionPaymentNoticeViewModel
+@inject OrchardCore.Modules.ILocalClock LocalClock
+
+@* What the payer needs to know about a payment that is being processed or that their bank returned. *@
+
+@if (Model.InFlight is { } inFlight)
+{
+    <div class="alert alert-info no-print" role="status">
+        @T["Your payment of {0} {1} is being processed. This can take a few days. You don't need to pay again; if it doesn't go through, we'll let you know.", inFlight.Currency, CurrencyScale.Format(inFlight.ExpectedAmount + inFlight.ExpectedTaxAmount, inFlight.Currency)]
+    </div>
+}
+else if (Model.Returned is { } returned)
+{
+    <div class="alert alert-warning no-print" role="status">
+        @T["Your bank returned your payment of {0} {1} on {2}, so it is owed again. Please pay with another payment method, or contact your bank.", Model.Currency, CurrencyScale.Format(returned.Amount ?? 0m, Model.Currency), (await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(returned.CreatedUtc, DateTimeKind.Utc))).DateTime.ToString("d")]
+    </div>
+}

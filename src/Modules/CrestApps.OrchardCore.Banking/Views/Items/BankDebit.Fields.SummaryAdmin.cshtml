@@ -1,0 +1,6 @@
+@using CrestApps.OrchardCore.Currencies
+
+@model ShapeViewModel<BankDebit>
+
+<a asp-controller="BankDebits" asp-action="Details" asp-route-id="@Model.Value.ItemId" class="fw-semibold">@Model.Value.PayerName</a>
+<span class="ms-1">@CurrencyScale.FormatForDisplay(Model.Value.Amount, Model.Value.Currency) @Model.Value.Currency</span>

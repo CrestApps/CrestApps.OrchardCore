@@ -1,3 +1,5 @@
+using OrchardCore.Secrets;
+
 namespace CrestApps.OrchardCore.Telnyx.ViewModels;
 
 /// <summary>
@@ -13,7 +15,7 @@ public class TelnyxSmsSettingsViewModel
     /// <summary>
     /// Gets or sets the Telnyx API key. Left blank on load; enter a value only to replace the stored key.
     /// </summary>
-    public string ApiKey { get; set; }
+    public SecretInputViewModel ApiKey { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether an API key is already stored.

@@ -38,6 +38,7 @@ public static class TransactionsServiceCollectionExtensions
 
         services.TryAddScoped<IFinancialDocumentNumberGenerator, SequentialFinancialDocumentNumberGenerator>();
         services.TryAddScoped<ITransactionInvoiceService, TransactionInvoiceService>();
+        services.TryAddScoped<IUnreachablePayerReporter, DefaultUnreachablePayerReporter>();
 
         // The ledger travels between sites in the Transactions recipe step, written and read as it is.
         services.TryAddScoped<TransactionLedgerExporter>();

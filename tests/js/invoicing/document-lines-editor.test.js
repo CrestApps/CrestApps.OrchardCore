@@ -105,7 +105,14 @@ describe('hasAmount', () => {
     });
 });
 
-// An estimate's one-time total leaves out recurring lines and optional lines or sections not chosen (plan M10).
+// An estimate's one-time total leaves out recurring lines, which have a total of their own.
+describe('isOneTime', () => {
+    it('counts lines with an amount and leaves out recurring lines, headings and text', () => {
+        expect(['Item', 'Time', 'Fee', 'Recurring', 'Section', 'Text'].map(kind => lines.isOneTime(kind))).toEqual([true, true, true, false, false, false]);
+    });
+});
+
+// Nor does it count the optional lines and sections that are not chosen.
 describe('counted', () => {
     it('counts one-time lines and leaves out recurring lines', () => {
         expect(lines.counted([{ kind: 'Item' }, { kind: 'Recurring' }, { kind: 'Labor' }])).toEqual([true, false, true]);

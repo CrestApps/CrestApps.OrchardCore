@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.AI.DataSources.AzureAI.ViewModels;
 
@@ -31,7 +32,7 @@ public class EditAzureAISearchAIDataSourceViewModel
     /// <summary>
     /// Gets or sets the API key.
     /// </summary>
-    public string ApiKey { get; set; }
+    public SecretInputViewModel ApiKey { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether an API key is already stored.

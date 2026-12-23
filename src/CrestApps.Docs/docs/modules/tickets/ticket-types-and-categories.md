@@ -1,7 +1,7 @@
 ---
 sidebar_label: Ticket types and categories
 title: Ticket types and categories
-description: "Ticket types and the Ticket part's settings, the New ticket page and the Details card, categories from a taxonomy with the routing they give, and the questions that show only when they apply."
+description: "Ticket types and settings, the New ticket page, categories that route tickets, and questions that show only when they apply."
 user_manual:
   - user-manual/service-desk/ticket-types-and-categories
   - user-manual/service-desk/open-a-ticket

@@ -40,6 +40,29 @@ public class ChildTenantEditViewModel
     public string RecipeName { get; set; }
 
     /// <summary>
+    /// Gets or sets the kind of record that was chosen as the owner, or one of the other choices of
+    /// <see cref="ChildTenantOwnerService"/>.
+    /// </summary>
+    public string OwnerKind { get; set; }
+
+    /// <summary>
+    /// Gets or sets the record picked for each kind, by kind.
+    /// </summary>
+    public Dictionary<string, string> OwnerValues { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the record the child tenant belongs to, as the user may see it, or <see langword="null"/>.
+    /// </summary>
+    [BindNever]
+    public ChildTenantOwner Owner { get; set; }
+
+    /// <summary>
+    /// Gets or sets the kinds of record the owner can be picked from.
+    /// </summary>
+    [BindNever]
+    public List<SelectListItem> OwnerKinds { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets the setup recipes the policy allows.
     /// </summary>
     [BindNever]

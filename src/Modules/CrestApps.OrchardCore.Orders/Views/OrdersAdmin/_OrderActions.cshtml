@@ -52,7 +52,7 @@
 
             @if (canCancel)
             {
-                <form asp-action="Cancel" asp-route-orderId="@order.ItemId" method="post" class="mb-4" onsubmit="return confirm('@T["Cancel this order? This can't be undone."]');">
+                <form asp-action="Cancel" asp-route-orderId="@order.ItemId" method="post" class="mb-4">
                     <h6>@T["Cancel the order"]</h6>
                     <div class="mb-2">
                         <label class="form-label" for="cancel-note">@T["Why"]</label>
@@ -72,7 +72,7 @@
                             <label class="form-check-label" for="cancel-restock">@T["Put the items back in stock"]</label>
                         </div>
                     }
-                    <button type="submit" class="btn btn-outline-danger">@T["Cancel order"]</button>
+                    <button type="submit" class="btn btn-outline-danger" data-url-af="RemoveUrl" data-title="@T["Cancel the order"]" data-message="@T["Cancel this order? This can't be undone."]" data-ok-text="@T["Yes"]" data-cancel-text="@T["No"]">@T["Cancel order"]</button>
                 </form>
             }
 

@@ -19,17 +19,16 @@ namespace CrestApps.OrchardCore.Seo.Drivers;
 
 /// <summary>
 /// Settings › Search › Search Engine Optimization › Robots, below Orchard Core's own rules: what <c>robots.txt</c>
-/// tells AI crawlers, and a preview of the file the site serves.
+/// tells AI crawlers. Orchard Core's own Preview card on that page shows the file the site serves.
 /// </summary>
 internal sealed class AICrawlerSettingsDisplayDriver : SiteDisplayDriver<AICrawlerSettings>
 {
     private static readonly LocalizationSource _policiesCard = LocalizationSource.Create<AICrawlerSettingsDisplayDriver>("AI crawlers");
     private static readonly LocalizationSource _crawlersCard = LocalizationSource.Create<AICrawlerSettingsDisplayDriver>("AI crawler list");
-    private static readonly LocalizationSource _previewCard = LocalizationSource.Create<AICrawlerSettingsDisplayDriver>("Preview");
 
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
-    private readonly RobotsTxtReader _robotsTxtReader;
+    private readonly IEnumerable<IRobotsHandler> _robotsHandlers;
     private readonly AICrawlerOptions _crawlerOptions;
 
     internal readonly IStringLocalizer S;
@@ -39,19 +38,19 @@ internal sealed class AICrawlerSettingsDisplayDriver : SiteDisplayDriver<AICrawl
     /// </summary>
     /// <param name="httpContextAccessor">The HTTP context accessor.</param>
     /// <param name="authorizationService">The authorization service.</param>
-    /// <param name="robotsTxtReader">The reader of the <c>robots.txt</c> the site serves.</param>
+    /// <param name="robotsHandlers">The handlers that build <c>robots.txt</c>.</param>
     /// <param name="crawlerOptions">The known AI crawlers.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public AICrawlerSettingsDisplayDriver(
         IHttpContextAccessor httpContextAccessor,
         IAuthorizationService authorizationService,
-        RobotsTxtReader robotsTxtReader,
+        IEnumerable<IRobotsHandler> robotsHandlers,
         IOptions<AICrawlerOptions> crawlerOptions,
         IStringLocalizer<AICrawlerSettingsDisplayDriver> stringLocalizer)
     {
         _httpContextAccessor = httpContextAccessor;
         _authorizationService = authorizationService;
-        _robotsTxtReader = robotsTxtReader;
+        _robotsHandlers = robotsHandlers;
         _crawlerOptions = crawlerOptions.Value;
         S = stringLocalizer;
     }
@@ -63,25 +62,16 @@ internal sealed class AICrawlerSettingsDisplayDriver : SiteDisplayDriver<AICrawl
     /// <inheritdoc/>
     public override IDisplayResult Edit(ISite site, AICrawlerSettings settings, BuildEditorContext context)
         => Combine(
-            Initialize<AICrawlerSettingsViewModel>("AICrawlerSettings_Edit", model => Populate(model, settings))
+            Initialize<AICrawlerSettingsViewModel>("AICrawlerSettings_Edit", async model =>
+            {
+                Populate(model, settings);
+                model.SharedUserAgents = await GetSharedUserAgentsAsync(settings);
+            })
                 .Location(l => l.Zone("Content", "5").Card(_policiesCard, "20"))
                 .RenderWhen(AuthorizeAsync)
                 .OnGroup(SettingsGroupId),
             Initialize<AICrawlerSettingsViewModel>("AICrawlerSettingsCrawlers_Edit", model => Populate(model, settings))
                 .Location(l => l.Zone("Content", "5").Card(_crawlersCard, "30"))
-                .RenderWhen(AuthorizeAsync)
-                .OnGroup(SettingsGroupId),
-            Initialize<AICrawlerSettingsViewModel>("AICrawlerSettingsPreview_Edit", async model =>
-            {
-                var (content, fromFile) = await _robotsTxtReader.ReadAsync();
-
-                model.RobotsPreview = content;
-                model.RobotsFileOverrides = fromFile;
-                model.ConflictingUserAgents = fromFile
-                    ? []
-                    : await GetConflictingUserAgentsAsync(settings);
-            })
-                .Location(l => l.Zone("Content", "5").Card(_previewCard, "40"))
                 .RenderWhen(AuthorizeAsync)
                 .OnGroup(SettingsGroupId));
 
@@ -228,17 +218,30 @@ internal sealed class AICrawlerSettingsDisplayDriver : SiteDisplayDriver<AICrawl
     }
 
     /// <summary>
-    /// Gets the AI crawlers that get a group from these settings and a group of their own from another provider, such
-    /// as Orchard Core's Additional rules. A crawler merges the groups that name it, so its rules become hard to
-    /// predict.
+    /// Gets the AI crawlers that these settings write rules for and that also have rules from another handler, such as
+    /// Orchard Core's Additional rules. Both end up in the same group of <c>robots.txt</c>.
     /// </summary>
-    private async Task<IReadOnlyList<string>> GetConflictingUserAgentsAsync(AICrawlerSettings settings)
+    private async Task<IReadOnlyList<string>> GetSharedUserAgentsAsync(AICrawlerSettings settings)
     {
         var (allowed, disallowed) = AICrawlerRobotsWriter.GetGroups(settings, AICrawlerRobotsWriter.Combine(_crawlerOptions.Crawlers, settings.CustomCrawlers));
-        var others = RobotsTxtRules.Parse(await _robotsTxtReader.ReadWithoutAICrawlersAsync()).NamedUserAgents;
+
+        if (allowed.Count == 0 && disallowed.Count == 0)
+        {
+            return [];
+        }
+
+        var others = new RobotsBuilder();
+
+        foreach (var handler in _robotsHandlers)
+        {
+            if (handler is not AICrawlerRobotsHandler)
+            {
+                await handler.BuildAsync(others);
+            }
+        }
 
         return allowed.Concat(disallowed)
-            .Where(others.Contains)
+            .Intersect(others.Groups.Select(group => group.UserAgent), StringComparer.OrdinalIgnoreCase)
             .Order(StringComparer.OrdinalIgnoreCase)
             .ToList();
     }

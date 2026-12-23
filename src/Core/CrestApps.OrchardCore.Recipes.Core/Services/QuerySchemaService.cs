@@ -111,7 +111,10 @@ public sealed class QuerySchemaService : IQuerySchemaService
 
             if (descriptor.RequiredProperties.Count > 0)
             {
-                thenBuilder = thenBuilder.Required(descriptor.RequiredProperties.ToArray());
+                // Deployment plans export the members of the source nested in 'Properties'.
+                thenBuilder = thenBuilder.AnyOf(
+                    new JsonSchemaBuilder().Required(descriptor.RequiredProperties.ToArray()),
+                    new JsonSchemaBuilder().Required("Properties"));
             }
 
             conditionals.Add(new JsonSchemaBuilder()
@@ -136,7 +139,11 @@ public sealed class QuerySchemaService : IQuerySchemaService
                     .Description("The optional return schema of the query, used to shape the results when content items are not returned. It supports script expressions such as [js: ...].")),
                 ("ReturnContentItems", new JsonSchemaBuilder()
                     .Type(SchemaValueType.Boolean)
-                    .Description("Whether the query returns full content items instead of the raw source results.")))
+                    .Description("Whether the query returns full content items instead of the raw source results.")),
+                ("Properties", new JsonSchemaBuilder()
+                    .Type(SchemaValueType.Object)
+                    .AdditionalProperties(true)
+                    .Description("The members of the source as deployment plans export them, under the name of their type, for example { \"SqlQueryMetadata\": { \"Template\": \"...\" } }. In hand-written recipes, set them on the query instead.")))
             .Required("Name", "Source")
             .AdditionalProperties(true)
             .Description("A query to create or update.");

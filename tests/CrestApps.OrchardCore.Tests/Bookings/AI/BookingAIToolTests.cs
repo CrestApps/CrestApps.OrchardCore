@@ -275,9 +275,69 @@ public sealed class BookingAIToolTests
 
         // Assert
         Assert.False(json.GetProperty("charged").GetBoolean());
-        Assert.StartsWith("The card wasn't charged", json.GetProperty("message").GetString(), StringComparison.Ordinal);
+        Assert.StartsWith("The balance wasn't charged", json.GetProperty("message").GetString(), StringComparison.Ordinal);
         Assert.StartsWith("Nothing was charged again", repeated, StringComparison.Ordinal);
         _transactions.Verify(manager => manager.FindByIdAsync("transaction-1", It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    // Paid, waived or canceled before the charge, or while it waited for its turn.
+    [Theory]
+    [InlineData("paid", false)]
+    [InlineData("paid", true)]
+    [InlineData("waived", true)]
+    [InlineData("canceled", false)]
+    [InlineData("canceled", true)]
+    [InlineData("booking canceled", true)]
+    public async Task ChargeBookingBalance_WhenNothingIsOwedAnyMore_NeverSaysThatItWasCharged(string change, bool isMeanwhile)
+    {
+        // Arrange
+        var transaction = new Transaction { ItemId = "transaction-1", TotalAmount = 300m, Currency = "USD", Status = TransactionStatus.Outstanding, AutoCharge = new TransactionAutoCharge() };
+        var stored = _balance;
+        _transactions.Setup(manager => manager.FindByIdAsync("transaction-1", It.IsAny<CancellationToken>())).ReturnsAsync(transaction);
+        _balances.Setup(store => store.FindByIdAsync("balance-1", It.IsAny<CancellationToken>())).ReturnsAsync(() => stored);
+
+        var charges = new Mock<ISavedPaymentMethodChargeService>();
+        charges.Setup(service => service.ChargeAsync("transaction-1", It.IsAny<CancellationToken>())).ReturnsAsync(() =>
+        {
+            LetGo();
+
+            return new SavedPaymentMethodChargeResult { Transaction = transaction };
+        });
+
+        if (!isMeanwhile)
+        {
+            LetGo();
+        }
+
+        var services = Build(charges: charges.Object);
+        var arguments = new Dictionary<string, object> { ["bookingId"] = "booking-1", ["amount"] = 300m, ["currency"] = "USD", ["idempotencyKey"] = "charge-1" };
+
+        // Act
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(ChargeBookingBalanceTool.TheName, services, arguments));
+
+        // Assert
+        var isCanceled = change.EndsWith("canceled", StringComparison.Ordinal);
+        Assert.False(json.GetProperty("charged").GetBoolean());
+        Assert.Equal(
+            isCanceled
+                ? "The balance was canceled and is no longer owed. Nothing was charged. Do not charge it again."
+                : "The balance is already settled. Nothing more was charged. Do not charge it again.",
+            json.GetProperty("message").GetString());
+        Assert.Equal(isCanceled ? BookingBalanceStatus.Canceled : BookingBalanceStatus.Paid, stored.Status);
+
+        void LetGo()
+        {
+            transaction.AutoCharge = null;
+            transaction.AmountPaid = change == "paid" ? 300m : 0m;
+            transaction.AmountAdjusted = change is "waived" or "booking canceled" ? 300m : 0m;
+            transaction.Status = change == "canceled" ? TransactionStatus.Canceled : TransactionStatus.Paid;
+
+            // Canceling a booking cancels its balance too, and waives what the invoice asks for.
+            if (change == "booking canceled")
+            {
+                stored = new BookingBalance { ItemId = "balance-1", OrderId = "order-1", TransactionId = "transaction-1", Amount = 300m, Currency = "USD", Status = BookingBalanceStatus.Canceled };
+            }
+        }
     }
 
     [Fact]
@@ -333,7 +393,7 @@ public sealed class BookingAIToolTests
     private void VerifyNoRefund()
         => _refunder.Verify(refunder => refunder.RefundAsync(It.IsAny<Order>(), It.IsAny<decimal>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
 
-    private ServiceProvider Build(bool signedIn = true, Func<Permission, object, bool> authorize = null)
+    private ServiceProvider Build(bool signedIn = true, Func<Permission, object, bool> authorize = null, ISavedPaymentMethodChargeService charges = null)
     {
         var services = AgentToolTestContext.CreateServices(signedIn, authorize);
         var site = new Mock<ISite>();
@@ -378,7 +438,8 @@ public sealed class BookingAIToolTests
             clock.Object,
             NullLogger<BookingBalanceCharger>.Instance,
             new PassThroughStringLocalizer<BookingBalanceCharger>(),
-            Array.Empty<IBookingPaymentHandler>()));
+            Array.Empty<IBookingPaymentHandler>(),
+            charges));
         services.AddSingleton(new BookingDates(_slotStore.Object, capacity, clock.Object, new PassThroughStringLocalizer<BookingDates>()));
 
         return services.BuildServiceProvider();

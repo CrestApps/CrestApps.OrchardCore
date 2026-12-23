@@ -1,7 +1,7 @@
 ---
 sidebar_label: Desks
 title: Desks
-description: "Set up each desk: who it serves, its ticket types, how new tickets are assigned, its business hours and service level, what happens to solved tickets, who is told, and its priority matrix, time and AI choices."
+description: "Set up each desk: who it serves, ticket types, assignment, business hours, service level, notifications, priorities and AI."
 technical_manual:
   - modules/tickets/desks-and-settings
   - modules/tickets/assignment-and-life-cycle

@@ -82,7 +82,9 @@ public static class AgreementAdditionCalculator
 
         var (start, end) = PeriodOf(addition.Frequency, periodStart);
         var first = Max(start, addition.Start ?? agreement.StartDate, agreement.StartDate);
-        var last = Min(end, addition.End ?? agreement.EndDate ?? end, agreement.EndDate ?? end);
+
+        // A canceled agreement bills through the day it was canceled, though its agreed end is later.
+        var last = Min(end, addition.End ?? end, AgreementPeriods.LastDayOf(agreement) ?? end);
 
         if (last < first || renewed && addition.ProRata != AdditionProRata.Daily && agreement.EndDate is { } agreementEnd && agreementEnd < end)
         {

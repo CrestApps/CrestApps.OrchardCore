@@ -338,7 +338,7 @@ public sealed class AsteriskContactCenterVoiceMediaProviderTests
 
         var provider = new AsteriskContactCenterVoiceMediaProvider(
             SiteServiceFactory.Create(settings),
-            dataProtectionProvider,
+            SecretServices.Create(dataProtectionProvider),
             options,
             shellSettings,
             new StubHttpClientFactory(new StubHttpMessageHandler(HttpStatusCode.OK)),
@@ -378,7 +378,7 @@ public sealed class AsteriskContactCenterVoiceMediaProviderTests
 
         return new AsteriskContactCenterVoiceMediaProvider(
             SiteServiceFactory.Create(settings),
-            dataProtectionProvider,
+            SecretServices.Create(dataProtectionProvider),
             options,
             shellSettings,
             new StubHttpClientFactory(handler),
@@ -407,7 +407,7 @@ public sealed class AsteriskContactCenterVoiceMediaProviderTests
 
         return new AsteriskContactCenterVoiceMediaProvider(
             SiteServiceFactory.Create(new AsteriskSettings()),
-            new EphemeralDataProtectionProvider(),
+            SecretServices.Create(new EphemeralDataProtectionProvider()),
             options,
             shellSettings,
             new StubHttpClientFactory(handler),

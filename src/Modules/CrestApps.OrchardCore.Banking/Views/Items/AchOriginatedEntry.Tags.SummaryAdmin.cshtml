@@ -1,0 +1,20 @@
+@using CrestApps.OrchardCore.Ach
+@model ShapeViewModel<AchOriginatedEntry>
+@inject Microsoft.Extensions.Localization.IStringLocalizer<AchOriginatedEntry> Localizer
+
+@{
+    var entry = Model.Value;
+}
+
+@if (!string.IsNullOrEmpty(entry.ReturnCode))
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@AchReturnCodes.Describe(entry.ReturnCode, Localizer)"><i class="fa-solid fa-rotate-left text-danger me-1" aria-hidden="true"></i>@T["Returned: {0}", entry.ReturnCode]</span>
+}
+else if (entry.IsRejected)
+{
+    <span class="badge ta-badge fw-normal"><i class="fa-solid fa-ban text-secondary me-1" aria-hidden="true"></i>@T["Not paid"]</span>
+}
+else
+{
+    <span class="badge ta-badge fw-normal"><i class="fa-solid fa-circle-minus text-secondary me-1" aria-hidden="true"></i>@T["No return"]</span>
+}

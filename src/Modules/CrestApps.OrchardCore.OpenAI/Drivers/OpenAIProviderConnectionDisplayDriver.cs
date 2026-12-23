@@ -5,7 +5,6 @@ using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.OpenAI.Core;
 using CrestApps.OrchardCore.OpenAI.ViewModels;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
@@ -18,20 +17,20 @@ internal sealed class OpenAIProviderConnectionDisplayDriver : DisplayDriver<AIPr
 {
     private static readonly LocalizationSource _connectionSource = LocalizationSource.Create<OpenAIProviderConnectionDisplayDriver>("Connection");
 
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
 
     internal readonly IStringLocalizer S;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="OpenAIProviderConnectionDisplayDriver"/> class.
     /// </summary>
-    /// <param name="dataProtectionProvider">The data protection provider.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public OpenAIProviderConnectionDisplayDriver(
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IStringLocalizer<OpenAIProviderConnectionDisplayDriver> stringLocalizer)
     {
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         S = stringLocalizer;
     }
 
@@ -47,7 +46,10 @@ internal sealed class OpenAIProviderConnectionDisplayDriver : DisplayDriver<AIPr
             var metadata = connection.GetOrCreate<OpenAIConnectionMetadata>();
 
             model.Endpoint = metadata.Endpoint?.ToString();
-            model.HasApiKey = ProtectedSettingExtensions.HasSecret(metadata.ApiKey);
+
+            var apiKey = connection.GetStoredSecret(nameof(metadata.ApiKey), metadata.ApiKey);
+            model.ApiKey = apiKey.ToInput();
+            model.HasApiKey = apiKey.IsSet;
         }).Location(l => l.Zone("Content", "5").Card(_connectionSource, "20"));
     }
 
@@ -77,14 +79,15 @@ internal sealed class OpenAIProviderConnectionDisplayDriver : DisplayDriver<AIPr
             metadata.Endpoint = endpoint;
         }
 
-        var hasNewKey = !string.IsNullOrWhiteSpace(model.ApiKey);
+        var apiKey = await _serviceProvider.ApplySecretAsync(AIConstants.ConnectionProtectorName, connection.GetStoredSecret(nameof(metadata.ApiKey), metadata.ApiKey), model.ApiKey, context.Updater.ModelState, $"{Prefix}.{nameof(model.ApiKey)}");
 
-        if (string.IsNullOrEmpty(metadata.ApiKey) && !hasNewKey)
+        if (!apiKey.IsSet)
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["API key is required field."]);
         }
 
-        metadata.ApiKey = _dataProtectionProvider.ApplySecret(AIConstants.ConnectionProtectorName, metadata.ApiKey, model.ApiKey);
+        metadata.ApiKey = apiKey.ProtectedValue;
+        connection.SetSecretName(nameof(metadata.ApiKey), apiKey.SecretName);
 
         connection.Put(metadata);
 

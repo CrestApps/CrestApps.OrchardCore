@@ -60,6 +60,11 @@ public sealed class AgreementTypesTests
         Assert.Equal(agreement.StartDate.AddMonths(12).AddDays(-1), agreement.EndDate);
         var entitlement = Assert.Single(agreement.Entitlements);
         Assert.NotEqual("tpl", entitlement.Id);
+
+        // The form is filled from the type again when it is posted, and finds its entitlements by their ids.
+        var again = new Agreement();
+        AgreementTypeService.Apply(type, again);
+        Assert.Equal(agreement.Entitlements.Select(item => item.Id), again.Entitlements.Select(item => item.Id));
         Assert.Equal(600, entitlement.Amount);
         Assert.Equal((RolloverMode.CarryCapped, 50, 1), (entitlement.Rollover.Mode, entitlement.Rollover.CapPercent, entitlement.Rollover.ExpiresAfterPeriods));
     }

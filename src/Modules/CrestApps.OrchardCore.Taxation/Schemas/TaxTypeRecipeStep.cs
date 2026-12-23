@@ -29,7 +29,7 @@ public sealed class TaxTypeRecipeStep : IRecipeStep
             .Properties(
                 ("ItemId", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The stable identifier of the tax type. Preserved across environments.")),
                 ("Name", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The name of the tax type (for example 'SalesTax' or 'VAT'). Stored on tax lines.")),
-                ("Description", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("An optional description of the tax type.")))
+                ("Description", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("An optional description of the tax type.")))
             .Required("Name")
             .AdditionalProperties(true);
 
@@ -40,7 +40,6 @@ public sealed class TaxTypeRecipeStep : IRecipeStep
                 ("TaxTypes", new JsonSchemaBuilder()
                     .Type(SchemaValueType.Array)
                     .Items(itemSchema)
-                    .MinItems(1)
                     .Description("The tax types to create or update.")))
             .Required("name", "TaxTypes")
             .AdditionalProperties(true)

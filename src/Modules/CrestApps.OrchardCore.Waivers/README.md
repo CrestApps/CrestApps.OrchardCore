@@ -9,6 +9,7 @@ Waivers and consent forms people sign, such as a liability waiver, a media conse
 - Each signature records who signed, for whom, which version, when and how, and can be withdrawn with a reason.
 - Other modules gate a registration or a check-in on `IWaiverComplianceService` and send people through what is still
   needed with `WaiverLinks.Sign`.
+- The **Waiver Signing Links** feature sends a waiver as a single-use link signed without an account, through Signatures.
 - The `WaiverDocuments` and `WaiverSignatures` recipe and deployment steps import and export the records.
 
 See the [documentation](https://orchardcore.crestapps.com/docs/modules/waivers).

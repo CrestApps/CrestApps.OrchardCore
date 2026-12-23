@@ -12,6 +12,6 @@ The response-handler pipeline is documented on the **CrestApps.Core** site becau
 
 Use the Orchard docs in this repository for the modules that expose handler-backed chat experiences, especially:
 
-- [AI Chat](chat)
-- [AI Chat Interactions](chat-interactions)
-- [Copilot Integration](copilot)
+- [AI Chat](chat.md)
+- [AI Chat Interactions](chat-interactions.md)
+- [Copilot Integration](copilot.md)

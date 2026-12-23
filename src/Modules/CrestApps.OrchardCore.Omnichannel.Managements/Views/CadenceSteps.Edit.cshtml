@@ -126,11 +126,11 @@
     if (!container || !addButton || !template) { return; }
 
     var stepsName = container.getAttribute('data-steps-name');
-    var aiLabel = '@T["AI guidance (optional)"]';
-    var definedLabel = '@T["Message text"]';
-    var aiKind = '@T["AI-generated"]';
-    var definedKind = '@T["Defined message"]';
-    var stepWord = '@T["Step"]';
+    var aiLabel = @Json.Serialize(T["AI guidance (optional)"].Value);
+    var definedLabel = @Json.Serialize(T["Message text"].Value);
+    var aiKind = @Json.Serialize(T["AI-generated"].Value);
+    var definedKind = @Json.Serialize(T["Defined message"].Value);
+    var stepWord = @Json.Serialize(T["Step"].Value);
 
     function setFor(row, labelSelector, controlSelector, id) {
         var label = row.querySelector(labelSelector);

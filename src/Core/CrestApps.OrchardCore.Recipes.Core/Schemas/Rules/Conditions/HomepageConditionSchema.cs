@@ -22,6 +22,6 @@ public sealed class HomepageConditionSchema : RuleConditionSchemaDefinitionBase
     /// <inheritdoc />
     protected override IEnumerable<(string Name, JsonSchemaBuilder Schema)> GetPropertyDefinitions(RuleConditionSchemaContext context)
     {
-        yield return ("Value", RuleConditionSchemaBuilders.Boolean("When true, matches the homepage. When false, matches any page that is not the homepage. Defaults to true."));
+        yield return ("Value", RuleConditionSchemaBuilders.Boolean("When true, matches the homepage. When false, matches any page that is not the homepage. Defaults to true.").Default(true));
     }
 }

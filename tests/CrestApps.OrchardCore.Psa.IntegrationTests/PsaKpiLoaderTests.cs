@@ -2,7 +2,6 @@ using System.Security.Claims;
 using CrestApps.OrchardCore.Accounts;
 using CrestApps.OrchardCore.Accounts.Models;
 using CrestApps.OrchardCore.Agreements;
-using CrestApps.OrchardCore.Agreements.Billing;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.ExchangeRates.Models;
@@ -17,6 +16,7 @@ using CrestApps.OrchardCore.Reports.Models;
 using CrestApps.OrchardCore.Reports.Services;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Staff.Services;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
@@ -58,18 +58,15 @@ public sealed class PsaKpiLoaderTests
         var pastPeriod = new KpiPeriod(today.AddDays(-20), today.AddDays(-1));
 
         // Act
-        var calculator = await _host.InTenantAsync(tenant, async services =>
-        {
-            var data = await services.GetRequiredService<PsaKpiDataLoader>().LoadAsync(await AdminAsync(services), period, TimeZoneInfo.Utc, "USD", TestContext.Current.CancellationToken);
-
-            return new PsaKpiCalculator(data, TimeZoneInfo.Utc);
-        });
+        var data = await _host.InTenantAsync(tenant, async services =>
+            await services.GetRequiredService<PsaKpiDataLoader>().LoadAsync(await AdminAsync(services), period, TimeZoneInfo.Utc, "USD", TestContext.Current.CancellationToken));
+        var calculator = new PsaKpiCalculator(data, TimeZoneInfo.Utc);
         var recurring = calculator.RecurringRevenue(period);
         var unbilled = calculator.UnbilledWip(today);
         var pastDso = calculator.Dso(pastPeriod, pastPeriod.End);
         var dsoToday = calculator.Dso(period, today);
         var utilization = calculator.Utilization(period);
-        var renewedBills = await AgreementInvoicesAsync(tenant, records.RenewedId);
+        var billedToday = await OwedOnInvoicesOfAsync(tenant, today);
 
         // Assert: recurring revenue at the end is what bills today, in dollars: 10 x 75 + 3 contacts x 20, the renewal's
         // 200, and 100 euros at 1.10. The draft, the agreement waiting for a signature, the cancelled one and the version
@@ -85,16 +82,19 @@ public sealed class PsaKpiLoaderTests
         Assert.Equal(2, unbilled.Items);
         Assert.Contains(calculator.Issues, issue => issue.Kind == KpiDataIssueKind.NoExchangeRate && issue.Currency == "GBP" && issue.DataSet == "BillingReviewItems");
 
-        // Renewing A5 makes Agreements Billing invoice what A5's plan had due within its term, and nothing before. Its plan
-        // began with the month A5 was activated in (this month); when that month began on or before A5's last day, A5
-        // ended in it and was renewed before it billed it, so the renewal, in force for the rest of the month, bills it
-        // whole and A5 nothing (lines billed whole are never billed by both). A5 bills nothing either way.
-        Assert.Empty(renewedBills);
-
-        // The 1,000 euro invoice issued 15 days ago was still owed at the end of yesterday: it was paid today.
+        // The 1,000 euro invoice issued 15 days ago was still owed at the end of yesterday: it was paid today. What is owed
+        // today is what Agreement Billing invoiced today, when the agreements were activated.
         Assert.Equal(1100m, pastDso.Receivables);
         Assert.Equal(1100m, pastDso.CreditSales);
-        Assert.Equal(0m, dsoToday.Receivables);
+        Assert.True(billedToday > 0m);
+        Assert.Equal(billedToday, dsoToday.Receivables);
+
+        // Every line Agreement Billing invoiced is credited to its agreement, though it makes no billable item.
+        var invoicedToday = data.Invoices.Where(invoice => invoice.IssueDate == today).SelectMany(invoice => invoice.Lines).ToList();
+        Assert.NotEmpty(invoicedToday);
+        Assert.All(invoicedToday, line => Assert.NotNull(line.Agreement));
+        Assert.Contains(invoicedToday, line => line.Agreement == records.ManagedServicesId);
+        Assert.Equal(billedToday, invoicedToday.Sum(line => line.Amount));
 
         // Capacity covers the whole period, not the four weeks from today.
         var person = Assert.Single(utilization.Staff, row => row.Staff == records.TechnicianUserId);
@@ -136,9 +136,8 @@ public sealed class PsaKpiLoaderTests
         Assert.Contains("kpi-tech", cells);
 
         var agreements = Assert.Single(financial.Sections, section => section.Title == "Agreement profitability");
-        var agreement = Assert.Single(agreements.Rows);
-        Assert.Contains("Managed services A1", agreement.Cells[0], StringComparison.Ordinal);
-        Assert.DoesNotContain(records.ManagedServicesId, agreement.Cells[0], StringComparison.Ordinal);
+        Assert.Single(agreements.Rows, row => row.Cells[0].Contains("Managed services A1", StringComparison.Ordinal));
+        Assert.DoesNotContain(agreements.Rows, row => row.Cells[0].Contains(records.ManagedServicesId, StringComparison.Ordinal));
 
         // The pounds with no rate are said, first, on the financial report only.
         var issues = financial.Sections[0];
@@ -147,9 +146,9 @@ public sealed class PsaKpiLoaderTests
         Assert.DoesNotContain(kpis.Sections, section => section.Title == "Incomplete data");
     }
 
-    private sealed record Seeded(DateOnly Today, string ManagedServicesId, string TechnicianUserId, string RenewedId, DateOnly RenewedEnd);
+    private sealed record Seeded(DateOnly Today, string ManagedServicesId, string TechnicianUserId);
 
-    private async Task<Seeded> SeedAsync(PsaTenant tenant)
+    private async Task<Seeded> SeedAsync(TestTenant tenant)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var today = await _host.InTenantAsync(tenant, services => Task.FromResult(DateOnly.FromDateTime(services.GetRequiredService<IClock>().UtcNow)));
@@ -160,6 +159,9 @@ public sealed class PsaKpiLoaderTests
             var siteService = services.GetRequiredService<ISiteService>();
             var site = await siteService.LoadSiteSettingsAsync();
             site.Put(new ExchangeRateSettings { BaseCurrency = "USD", Currencies = ["EUR"] });
+
+            // Agreement Billing dates its invoices by the site's day, and the KPIs here are read by UTC days.
+            site.TimeZoneId = "UTC";
             await siteService.UpdateSiteSettingsAsync(site);
 
             var rates = services.GetRequiredService<IExchangeRateManager>();
@@ -220,8 +222,7 @@ public sealed class PsaKpiLoaderTests
         await ApplyAsync(tenant, cancelled, AgreementAction.Cancel);
 
         // A5: ended ten days ago and was renewed, at the same price.
-        var renewedEnd = today.AddDays(-10);
-        var renewed = await AgreementAsync(tenant, "Renewed A5", accountId, "USD", today.AddDays(-200), renewedEnd, new AgreementAddition { Id = "a", Description = "Firewall", Quantity = 1, UnitPrice = 200m });
+        var renewed = await AgreementAsync(tenant, "Renewed A5", accountId, "USD", today.AddDays(-200), today.AddDays(-10), new AgreementAddition { Id = "a", Description = "Firewall", Quantity = 1, UnitPrice = 200m });
         await ApplyAsync(tenant, renewed, AgreementAction.Activate);
         var renewal = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IAgreementRenewalService>().RenewAsync(renewed, 0, cancellationToken));
         Assert.True(renewal.Succeeded, string.Join(" ", renewal.Errors));
@@ -244,27 +245,27 @@ public sealed class PsaKpiLoaderTests
         var notBillable = await ItemAsync(tenant, party, "USD", 500m, today.AddDays(-5), null);
         await ReviewAsync(tenant, approve: [approvedDollars, approvedEuros, approvedPounds], nonBillable: [notBillable]);
 
-        return new Seeded(today, managed, technicianUserId, renewed, renewedEnd);
+        return new Seeded(today, managed, technicianUserId);
     }
 
-    // The invoices Agreements Billing made for an agreement's recurring lines.
-    private Task<List<Invoice>> AgreementInvoicesAsync(PsaTenant tenant, string agreementId)
+    // What is still owed on the invoices issued on a day, in dollars.
+    private Task<decimal> OwedOnInvoicesOfAsync(TestTenant tenant, DateOnly day)
         => _host.InTenantAsync(tenant, async services => (await services.GetRequiredService<IInvoiceManager>().GetAllAsync(TestContext.Current.CancellationToken))
-            .Where(invoice => invoice.Lines.Any(line => line.SourceType == AgreementBillingService.SourceType && (line.SourceId?.StartsWith(agreementId + ":", StringComparison.Ordinal) ?? false)))
-            .ToList());
+            .Where(invoice => invoice.Status == InvoiceStatus.Open && invoice.IssueDate == day)
+            .Sum(invoice => invoice.AmountDue * (invoice.Currency == "EUR" ? EuroRate : 1m)));
 
-    private Task<string> UserAsync(PsaTenant tenant, string userName)
+    private Task<string> UserAsync(TestTenant tenant, string userName)
         => _host.InTenantAsync(tenant, async services =>
         {
             var users = services.GetRequiredService<UserManager<IUser>>();
-            var created = await users.CreateAsync(new User { UserName = userName, Email = $"{userName}@example.com", EmailConfirmed = true }, PsaTestHost.AdminPassword);
+            var created = await users.CreateAsync(new User { UserName = userName, Email = $"{userName}@example.com", EmailConfirmed = true }, TestSiteLogin.Password);
 
             Assert.True(created.Succeeded, string.Join(" ", created.Errors.Select(error => error.Description)));
 
             return ((User)await users.FindByNameAsync(userName)).UserId;
         });
 
-    private Task<string> AgreementAsync(PsaTenant tenant, string name, string accountId, string currency, DateOnly start, DateOnly? end, params AgreementAddition[] lines)
+    private Task<string> AgreementAsync(TestTenant tenant, string name, string accountId, string currency, DateOnly start, DateOnly? end, params AgreementAddition[] lines)
         => _host.InTenantAsync(tenant, async services =>
         {
             var manager = services.GetRequiredService<IAgreementManager>();
@@ -282,14 +283,14 @@ public sealed class PsaKpiLoaderTests
             return agreement.ItemId;
         });
 
-    private async Task ApplyAsync(PsaTenant tenant, string agreementId, AgreementAction action)
+    private async Task ApplyAsync(TestTenant tenant, string agreementId, AgreementAction action)
     {
         var result = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IAgreementLifecycleService>().ApplyAsync(agreementId, action, TestContext.Current.CancellationToken));
 
         Assert.True(result.Succeeded, $"{action}: {string.Join(" ", result.Errors)}");
     }
 
-    private Task<string> ItemAsync(PsaTenant tenant, PartyRef party, string currency, decimal amount, DateOnly date, string agreementId)
+    private Task<string> ItemAsync(TestTenant tenant, PartyRef party, string currency, decimal amount, DateOnly date, string agreementId)
         => _host.InTenantAsync(tenant, async services =>
         {
             var manager = services.GetRequiredService<IBillableItemManager>();
@@ -308,7 +309,7 @@ public sealed class PsaKpiLoaderTests
             return item.ItemId;
         });
 
-    private async Task ReviewAsync(PsaTenant tenant, IEnumerable<string> approve, IEnumerable<string> nonBillable = null)
+    private async Task ReviewAsync(TestTenant tenant, IEnumerable<string> approve, IEnumerable<string> nonBillable = null)
     {
         var reviewer = new BillingReviewer("reviewer", "Reviewer");
         var approved = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IBillingReviewService>().ApproveAsync(approve, reviewer, TestContext.Current.CancellationToken));
@@ -324,7 +325,7 @@ public sealed class PsaKpiLoaderTests
     }
 
     // Posts the item to a draft invoice, issues it on the day given (at that day's rate) and records a payment today.
-    private async Task InvoiceAndPayAsync(PsaTenant tenant, string itemId, DateOnly issueDate, decimal paid)
+    private async Task InvoiceAndPayAsync(TestTenant tenant, string itemId, DateOnly issueDate, decimal paid)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var posted = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IBillingReviewService>().PostAsync(new BillingPostRequest { CutOffDate = issueDate, ItemIds = [itemId] }, cancellationToken));
@@ -348,7 +349,7 @@ public sealed class PsaKpiLoaderTests
 
     private static async Task<ClaimsPrincipal> AdminAsync(IServiceProvider services)
     {
-        var user = await services.GetRequiredService<UserManager<IUser>>().FindByNameAsync(PsaTestHost.AdminUserName);
+        var user = await services.GetRequiredService<UserManager<IUser>>().FindByNameAsync(TestSiteLogin.UserName);
 
         return await services.GetRequiredService<IUserClaimsPrincipalFactory<IUser>>().CreateAsync(user);
     }

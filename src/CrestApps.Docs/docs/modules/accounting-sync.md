@@ -35,14 +35,14 @@ A failure that can be retried is tried again after 1 minute, doubling up to 6 ho
 
 `AccountingMapping` pairs a local record with its id at the package, by kind: `Customer` (a party, `Account:{id}`), `Item` (a product id or a line kind, `kind:Labor`), `TaxCode` (a tax category). Customers and items are mapped by the sync the first time it sends them. **Commerce > Accounting sync > Mappings** (`/Admin/accounting-sync/mappings`) lists and edits them; the **AccountingMappings** recipe and deployment steps import and export them.
 
-## Deferred revenue (D-09)
+## Deferred revenue
 
 The platform recognizes no revenue. A module that sells prepaid work registers an `IPrepaidRevenueSource` (`AddPrepaidRevenueSource<T>()`):
 
 - `IsPrepaidAsync(invoice, line)` says whether an invoice line is prepaid; such a line posts to the **Deferred revenue item**.
 - `ListUsageAsync(from, to)` lists the usage of prepaid entitlements in periods that ended between two days, valued at what was prepaid. Each nightly run queues one release per period (key `{provider}:release:{usage key}`): a journal from the **Deferred revenue account** to the **Revenue account**, dated the period's end.
 
-Agreements registers `AgreementPrepaidRevenueSource` when Agreements Billing and Accounting Sync are on: the recurring lines of block-hours and retainer agreements and their top-ups are prepaid; each unit a period used or let expire is valued at what paid for it: a unit of the allowance (or carried from an earlier period) at the recurring fee for one period over the period's allowance, when the agreement has one prepaid entitlement, and a unit of a top-up at the top-up's price over its amount (money at itself). The recurring lines are found by their invoice lines' source `Agreement`, which the recurring plan keeps. Overage is billed on its own and not released.
+[Agreement Billing](agreements-invoicing.md) registers `AgreementPrepaidRevenueSource` when Accounting Sync is on: the recurring lines of block-hours and retainer agreements and their top-ups are prepaid; each unit a period used or let expire is valued at what paid for it: a unit of the allowance (or carried from an earlier period) at the recurring fee for one period over the period's allowance, when the agreement has one prepaid entitlement, and a unit of a top-up at the top-up's price over its amount (money at itself). The prepaid lines are found by their invoice lines' source `Agreement`, `{agreementId}|{key of the charge}`. Overage is billed on its own and not released.
 
 ## Providers
 

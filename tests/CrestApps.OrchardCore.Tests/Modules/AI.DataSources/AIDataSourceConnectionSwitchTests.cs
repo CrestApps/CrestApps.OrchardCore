@@ -16,6 +16,7 @@ using CrestApps.OrchardCore.DataConnectors;
 using CrestApps.OrchardCore.DataConnectors.Http;
 using CrestApps.OrchardCore.DataConnectors.Models;
 using CrestApps.OrchardCore.Tests.DataConnectors;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.Authorization;
@@ -51,7 +52,7 @@ public sealed class AIDataSourceConnectionSwitchTests
             Authentication = new HttpAuthenticationSettings { Type = HttpAuthenticationType.ApiKey, ApiKeyName = "api-key" },
         });
 
-        var driver = new AzureAISearchAIDataSourceDisplayDriver(_protection, CreatePicker(connection), new PassThroughStringLocalizer<AzureAISearchAIDataSourceDisplayDriver>());
+        var driver = new AzureAISearchAIDataSourceDisplayDriver(SecretServices.Create(_protection), CreatePicker(connection), new PassThroughStringLocalizer<AzureAISearchAIDataSourceDisplayDriver>());
         var protectedKey = _protection.ProtectSetting(AIDataSourceProtectionConstants.SourceSecretPurpose, "own-key");
         var dataSource = new AIDataSource { ItemId = "ds-1", Source = AIDataSourceSourceTypes.AzureAISearch };
         dataSource.Put(new AzureAISearchSourceMetadata
@@ -105,7 +106,7 @@ public sealed class AIDataSourceConnectionSwitchTests
             Authentication = new HttpAuthenticationSettings { Type = HttpAuthenticationType.Basic, UserName = "elastic" },
         });
 
-        var driver = new ElasticsearchAIDataSourceDisplayDriver(_protection, Options.Create(new ElasticsearchDataSourceOptions()), CreatePicker(connection), new PassThroughStringLocalizer<ElasticsearchAIDataSourceDisplayDriver>());
+        var driver = new ElasticsearchAIDataSourceDisplayDriver(SecretServices.Create(_protection), Options.Create(new ElasticsearchDataSourceOptions()), CreatePicker(connection), new PassThroughStringLocalizer<ElasticsearchAIDataSourceDisplayDriver>());
         var protectedPassword = _protection.ProtectSetting(AIDataSourceProtectionConstants.SourceSecretPurpose, "own-pass");
         var dataSource = new AIDataSource { ItemId = "ds-2", Source = AIDataSourceSourceTypes.Elasticsearch };
         dataSource.Put(new ElasticsearchSourceMetadata

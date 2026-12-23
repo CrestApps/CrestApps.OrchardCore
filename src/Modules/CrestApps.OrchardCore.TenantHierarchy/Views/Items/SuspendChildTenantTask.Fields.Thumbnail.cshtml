@@ -1,0 +1,10 @@
+@using CrestApps.OrchardCore.TenantHierarchy.Workflows
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<SuspendChildTenantTask>
+
+<h4 class="card-title">
+    <i class="fa-solid fa-circle-pause" aria-hidden="true"></i>
+    @T["Suspend Child Tenant"]
+</h4>
+<p>@T["Makes sure the child tenant, or the child tenants of an owner, are suspended."]</p>

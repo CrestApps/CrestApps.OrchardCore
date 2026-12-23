@@ -2,9 +2,9 @@ using System.Globalization;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.PhoneNumbers.Core;
 using CrestApps.OrchardCore.PhoneNumbers.Verifications.Models;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Modules;
 using OrchardCore.Settings;
@@ -22,7 +22,7 @@ public sealed class VeriphonePhoneNumberVerificationProvider : IPhoneNumberVerif
 
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly ISiteService _siteService;
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly IPhoneNumberService _phoneNumberService;
     private readonly IClock _clock;
     private readonly ILogger _logger;
@@ -32,21 +32,21 @@ public sealed class VeriphonePhoneNumberVerificationProvider : IPhoneNumberVerif
     /// </summary>
     /// <param name="httpClientFactory">The HTTP client factory.</param>
     /// <param name="siteService">The site service used to read provider settings.</param>
-    /// <param name="dataProtectionProvider">The data protection provider used to decrypt secrets.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="phoneNumberService">The phone number service used to resolve time zones.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="logger">The logger.</param>
     public VeriphonePhoneNumberVerificationProvider(
         IHttpClientFactory httpClientFactory,
         ISiteService siteService,
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IPhoneNumberService phoneNumberService,
         IClock clock,
         ILogger<VeriphonePhoneNumberVerificationProvider> logger)
     {
         _httpClientFactory = httpClientFactory;
         _siteService = siteService;
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _phoneNumberService = phoneNumberService;
         _clock = clock;
         _logger = logger;
@@ -58,8 +58,7 @@ public sealed class VeriphonePhoneNumberVerificationProvider : IPhoneNumberVerif
         ArgumentException.ThrowIfNullOrWhiteSpace(phoneNumber);
 
         var settings = await _siteService.GetSettingsAsync<VeriphonePhoneNumberVerificationSettings>();
-        var protector = _dataProtectionProvider.CreateProtector(ProtectorPurpose);
-        var apiKey = Unprotect(protector, settings.ProtectedApiKey);
+        var apiKey = await _serviceProvider.ReadSecretAsync(ProtectorPurpose, settings.StoredApiKey, _logger);
 
         if (string.IsNullOrWhiteSpace(apiKey))
         {
@@ -205,25 +204,6 @@ public sealed class VeriphonePhoneNumberVerificationProvider : IPhoneNumberVerif
         }
 
         return phoneNumber;
-    }
-
-    private string Unprotect(IDataProtector protector, string protectedValue)
-    {
-        if (string.IsNullOrWhiteSpace(protectedValue))
-        {
-            return null;
-        }
-
-        try
-        {
-            return protector.Unprotect(protectedValue);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to decrypt a Veriphone secret. The value may have been encrypted with a different key.");
-
-            return null;
-        }
     }
 
     private static Uri BuildRequestUri(string phoneNumber)

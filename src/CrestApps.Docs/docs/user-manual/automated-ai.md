@@ -2,7 +2,7 @@
 sidebar_label: Automated AI SMS & Voice
 sidebar_position: 18
 title: Automated AI SMS and Voice Campaigns
-description: Set up an AI profile and an automatic activity load so the AI texts or calls your contacts, follows up, picks the disposition, and hands off to a person when needed.
+description: "Set up AI to text or call your contacts automatically, follow up, pick the disposition and hand off to a person when needed."
 technical_manual:
   - omnichannel/sms
   - telephony/telnyx

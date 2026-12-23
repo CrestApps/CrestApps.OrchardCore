@@ -1,7 +1,7 @@
 ---
 sidebar_label: Mailchimp
 title: Keep a Mailing List in Mailchimp
-description: "Connect your site to Mailchimp and keep a mailing list in a Mailchimp audience: sign-ups go to Mailchimp, Mailchimp can send the confirmation e-mail, and unsubscribes and bounces in Mailchimp come back to the site."
+description: "Keep a mailing list in a Mailchimp audience: sign-ups, confirmation e-mails, unsubscribes and bounces stay in step with your site."
 technical_manual:
   - modules/mailing-lists-mailchimp
 ---

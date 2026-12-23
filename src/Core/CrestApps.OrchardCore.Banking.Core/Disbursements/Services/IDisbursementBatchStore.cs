@@ -9,6 +9,15 @@ namespace CrestApps.OrchardCore.Banking.Disbursements.Core.Services;
 public interface IDisbursementBatchStore : ICatalog<DisbursementBatch>
 {
     /// <summary>
+    /// Finds a batch as the database has it now, not as this unit of work read it before. Read it inside the lock that
+    /// guards the change.
+    /// </summary>
+    /// <param name="id">The batch's id.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The batch, or <see langword="null"/>.</returns>
+    Task<DisbursementBatch> ReloadAsync(string id, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Lists the batches of a provider released after a time, oldest first.
     /// </summary>
     /// <param name="provider">The provider.</param>

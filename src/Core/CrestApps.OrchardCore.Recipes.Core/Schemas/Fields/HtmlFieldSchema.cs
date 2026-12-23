@@ -19,7 +19,7 @@ public sealed class HtmlFieldSchema : FieldSchemaDefinitionBase
                     .Properties(
                         ("Hint", new JsonSchemaBuilder().Type(SchemaValueType.String)),
                         ("Required", new JsonSchemaBuilder().Type(SchemaValueType.Boolean)),
-                        ("SanitizeHtml", new JsonSchemaBuilder().Type(SchemaValueType.Boolean)))
+                        ("SanitizeHtml", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Default(true)))
                     .AdditionalProperties(false)),
                 ("HtmlFieldMonacoEditorSettings", new JsonSchemaBuilder()
                     .Type(SchemaValueType.Object)

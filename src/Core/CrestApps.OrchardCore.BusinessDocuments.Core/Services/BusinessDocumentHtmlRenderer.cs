@@ -342,7 +342,9 @@ public sealed class BusinessDocumentHtmlRenderer : IBusinessDocumentHtmlRenderer
     {
         foreach (var section in document.Sections ?? [])
         {
-            if (section is null || (string.IsNullOrWhiteSpace(section.Title) && string.IsNullOrWhiteSpace(section.Text)))
+            var imageType = GetImageType(section?.Image);
+
+            if (section is null || (string.IsNullOrWhiteSpace(section.Title) && string.IsNullOrWhiteSpace(section.Text) && imageType is null))
             {
                 continue;
             }
@@ -359,9 +361,25 @@ public sealed class BusinessDocumentHtmlRenderer : IBusinessDocumentHtmlRenderer
                 html.Append("<div style=\"font-size:13px;white-space:pre-line;\">").Append(Encode(section.Text)).Append("</div>");
             }
 
+            if (imageType is not null)
+            {
+                html.Append("<img src=\"data:").Append(imageType).Append(";base64,").Append(Convert.ToBase64String(section.Image)).Append("\" alt=\"")
+                    .Append(Encode(section.ImageDescription ?? string.Empty))
+                    .Append("\" style=\"display:block;max-width:240px;max-height:90px;\" />");
+            }
+
             html.Append("</div>");
         }
     }
+
+    // Read from the content, never from a name: only the formats the PDF draws too.
+    private static string GetImageType(ReadOnlySpan<byte> image)
+        => image switch
+        {
+            [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, ..] => "image/png",
+            [0xFF, 0xD8, 0xFF, ..] => "image/jpeg",
+            _ => null,
+        };
 
     private void AppendFooter(StringBuilder html, BusinessDocument document)
     {

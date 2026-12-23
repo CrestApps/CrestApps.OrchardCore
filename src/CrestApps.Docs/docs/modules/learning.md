@@ -1,7 +1,7 @@
 ---
 sidebar_label: Learning
 title: Learning
-description: "Courses built from Orchard Core content, an outline of sections and lessons, enrollments with grants, progress and completion, release rules, learner pages, lesson files behind Secure Media, reports, workflows, recipes and webhooks."
+description: "Build courses from Orchard Core content, with lessons, enrollments, progress, release rules, learner pages, reports and workflows."
 user_manual:
   - user-manual/learning/courses
   - user-manual/learning/enrollments
@@ -36,7 +36,7 @@ It works with other features when they are on:
 | Workflows | Eight events and six tasks (see below). |
 | Data Pipelines | The `Learning` data source and the **Enroll learners** destination step. |
 | Reports | The Course completion, Learner transcript and Inactive learners reports. |
-| Notifications | Enrolled (also when a request is approved), Enrollment request declined, Course due soon, Course overdue, Completion needs review and Enrollment request to approve notices, each a registered notification type a person can switch off or send by e-mail or text message, also on the site's notification preferences page (`/notifications/preferences`) of the [Users](./users#site-notifications) module. A request to enroll (`LearningConstants.NotificationTypes.EnrollmentRequested`) goes to the course's instructors and assistants, or, for a course without them, to the users of the roles that grant **Manage enrollments** and of the Administrator role. Learners who don't use the admin read them on the site: the bell of the Notifications module in the site's navbar, and the **Notifications** page (`/notifications`, in the user menu) of the [Users](./users#site-notifications) module. Each notice links to its record with a `~/` URL. |
+| Notifications | Enrolled (also when a request is approved), Enrollment request declined, Course due soon, Course overdue, Completion needs review and Enrollment request to approve notices, each a registered notification type a person can switch off or send by e-mail or text message, also on the site's notification preferences page (`/notifications/preferences`) of the [Users](users.md#site-notifications) module. A request to enroll (`LearningConstants.NotificationTypes.EnrollmentRequested`) goes to the course's instructors and assistants, or, for a course without them, to the users of the roles that grant **Manage enrollments** and of the Administrator role. Learners who don't use the admin read them on the site: the bell of the Notifications module in the site's navbar, and the **Notifications** page (`/notifications`, in the user menu) of the [Users](users.md#site-notifications) module. Each notice links to its record with a `~/` URL. |
 | Audit Trail | Changes people make to enrollments by hand, with their reason, and every export of learner records. |
 | Webhooks | `learning.enrollment.created` and `learning.course.completed`. |
 | Staff | The Instructor capability, a **Learning** section on the staff profile and **My learning** on a staff member's page. |
@@ -72,19 +72,19 @@ Lessons are contained in their course through Orchard's List part, so **New** on
 
 <YouTube video="learning-course-grades" title="Video of the course grade" />
 
-`Code`, `Summary`, `Level`, `EstimatedMinutes`, `NeverCompletes` (a course without completion criteria: it never completes, while the progress is kept), `EnrollmentMode` (`Closed`, `Open`, `Key`, `Approval`), the enrollment key (stored as a salted hash outside the content item, in `LearningSecretStore`, never shown again; five wrong keys for one course within 15 minutes lock that person out of it for 15 minutes), `AccessDays` (how long a self enrollment gives access, counted from the day the learner enrolls; empty for no end; other enrollments, such as those made by staff or by an order, keep the access end their source gives, if any), `PassMark`, `GradeCategories` (gradebook categories with a weight and a number of lowest scores to drop; see [Learning Assessments](./learning-assessments#gradebook)), `Prerequisites` (see [Course prerequisites](#course-prerequisites)), `CompletionCriteria` and `Staff` (a user and a role: `Instructor`, `Assistant`, `Grader` or `Observer`).
+`Code`, `Summary`, `Level`, `EstimatedMinutes`, `NeverCompletes` (a course without completion criteria: it never completes, while the progress is kept), `EnrollmentMode` (`Closed`, `Open`, `Key`, `Approval`), the enrollment key (stored as a salted hash outside the content item, in `LearningSecretStore`, never shown again; five wrong keys for one course within 15 minutes lock that person out of it for 15 minutes), `AccessDays` (how long a self enrollment gives access, counted from the day the learner enrolls; empty for no end; other enrollments, such as those made by staff or by an order, keep the access end their source gives, if any), `PassMark`, `GradeCategories` (gradebook categories with a weight and a number of lowest scores to drop; see [Learning Assessments](learning-assessments.md#gradebook)), `Prerequisites` (see [Course prerequisites](#course-prerequisites)), `CompletionCriteria` and `Staff` (a user and a role: `Instructor`, `Assistant`, `Grader` or `Observer`).
 
 The admin's course pickers (the prerequisites, the courses of a learning path set, the courses of a Learning workflow event and the course of a learning product's grant row) use the `ItemSelector` component with the course search `/Admin/learning/course-picker/search?query=&exceptId=` (route `LearningCourseSearch`, `CoursePickerController`, backed by `CourseLookup.SearchCoursesAsync`): the latest version of each course whose title contains the text, 50 at most, titles only. It needs **Manage the courses you teach**, **View enrollments** or **View learning reports**. The editors render only the chosen courses, so a site with hundreds of courses never lists them all.
 
 ### Course prerequisites
 
-A `CoursePrerequisite` has a `Kind` and an `Id`. An enrollment (`IEnrollmentService`, unless the request sets `IgnorePrerequisites`) and the cart of [Learning Commerce](./learning-commerce) check every prerequisite through `CoursePrerequisites.MeetsAsync` with the registered `ICoursePrerequisiteEvaluator`s. A prerequisite whose kind no evaluator answers is not met, so a course never opens to someone it should not. The kinds are constants in `CoursePrerequisiteKinds`:
+A `CoursePrerequisite` has a `Kind` and an `Id`. An enrollment (`IEnrollmentService`, unless the request sets `IgnorePrerequisites`) and the cart of [Learning Commerce](learning-commerce.md) check every prerequisite through `CoursePrerequisites.MeetsAsync` with the registered `ICoursePrerequisiteEvaluator`s. A prerequisite whose kind no evaluator answers is not met, so a course never opens to someone it should not. The kinds are constants in `CoursePrerequisiteKinds`:
 
 | Kind | Id | Met when | Answered by |
 | --- | --- | --- | --- |
 | `Course` | the course's content item id | the learner completed the course at least once | `CompletedCoursePrerequisiteEvaluator`, always |
-| `Certification` | a [Skills](./skills) certification id | the learner holds a valid certificate of it today, in the site's time zone (not pending, expired, revoked or starting later) | `CertificationCoursePrerequisiteEvaluator`, while the Skills feature is on |
-| `Skill` | a [Skills](./skills) skill id | the learner holds the skill today, at any level, under any subject that names them (such as their staff profile) | `SkillCoursePrerequisiteEvaluator`, while the Skills feature is on |
+| `Certification` | a [Skills](skills.md) certification id | the learner holds a valid certificate of it today, in the site's time zone (not pending, expired, revoked or starting later) | `CertificationCoursePrerequisiteEvaluator`, while the Skills feature is on |
+| `Skill` | a [Skills](skills.md) skill id | the learner holds the skill today, at any level, under any subject that names them (such as their staff profile) | `SkillCoursePrerequisiteEvaluator`, while the Skills feature is on |
 
 The course editor chooses course prerequisites on the **Course** card. While the Skills feature is on, a **Certification and skill prerequisites** card chooses the certifications and skills (`CourseSkillPrerequisitesDisplayDriver`); each editor keeps the kinds it does not edit, so a prerequisite imported by a recipe survives a save. With Skills off, a `Certification` or `Skill` prerequisite stays on the course and is not met. Another module answers a kind of its own by registering an `ICoursePrerequisiteEvaluator` with `TryAddEnumerable`.
 
@@ -261,7 +261,7 @@ With **Learner Pages** on, `/learning/catalog` (route `LearningCatalog`, for peo
 
 ## Imported courses
 
-`CoursePart.SourceIdentifier` and `CourseItemPart.SourceIdentifier` keep where a course or a course item was imported from, such as `moodle:1a2b3c4d5e6f:course:12` and `...:cm:345`, and `LearningSourceIndex` (migration step 5) finds the latest version by it, so an importer updates what an earlier import made. The [Moodle import](./learning-assessments#moodle-import) uses them.
+`CoursePart.SourceIdentifier` and `CourseItemPart.SourceIdentifier` keep where a course or a course item was imported from, such as `moodle:1a2b3c4d5e6f:course:12` and `...:cm:345`, and `LearningSourceIndex` (migration step 5) finds the latest version by it, so an importer updates what an earlier import made. The [Moodle import](learning-assessments.md#moodle-import) uses them.
 
 ## Permissions
 
@@ -278,7 +278,7 @@ With **Learner Pages** on, `/learning/catalog` (route `LearningCatalog`, for peo
 | Export learner records | Yes | |
 | Access learning | Yes | Authenticated |
 
-The **Learning roles** recipe creates Learning Administrator, Course Author, Instructor, Grader, Training Manager and Learner roles. They get no site-wide Surveys permission (which would reach every survey of the site): only the own-survey ones, and the Learning access providers give them the surveys course items own (see [Learning Assessments](./learning-assessments)).
+The **Learning roles** recipe creates Learning Administrator, Course Author, Instructor, Grader, Training Manager and Learner roles. They get no site-wide Surveys permission (which would reach every survey of the site): only the own-survey ones, and the Learning access providers give them the surveys course items own (see [Learning Assessments](learning-assessments.md)).
 
 ## Workflows
 

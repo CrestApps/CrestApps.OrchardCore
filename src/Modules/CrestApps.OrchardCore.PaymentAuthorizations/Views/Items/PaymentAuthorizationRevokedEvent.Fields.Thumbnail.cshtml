@@ -1,0 +1,7 @@
+@using CrestApps.OrchardCore.PaymentAuthorizations.Workflows
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<PaymentAuthorizationRevokedEvent>
+
+<h4 class="card-title"><i class="fa-solid fa-file-circle-xmark" aria-hidden="true"></i> @T["Payment Authorization Revoked"]</h4>
+<p>@T["Starts when a granted payment authorization is revoked. The input holds PaymentAuthorizationId, PayerKind, PayerId, PayerName, Rail, SourceKind, SourceId, MaxAmount, Currency, Frequency and Status."]</p>

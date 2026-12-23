@@ -60,4 +60,12 @@ internal sealed class WorkOrderAgreementTermsValidator : IAgreementTermsValidato
 
         return Task.FromResult<IReadOnlyList<ValidationResult>>(errors);
     }
+
+    /// <inheritdoc/>
+    public IEnumerable<decimal> GetAmounts(Agreement agreement)
+    {
+        ArgumentNullException.ThrowIfNull(agreement);
+
+        return agreement.TryGet<WorkOrderAgreementTerms>(out var terms) && terms is { Pricing: AgreementPricing.PerVisit, PricePerVisit: > 0m } ? [terms.PricePerVisit] : [];
+    }
 }

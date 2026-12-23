@@ -92,6 +92,15 @@ public sealed class AgreementCoverageService : IAgreementCoverageService
     {
         ArgumentNullException.ThrowIfNull(agreement);
 
+        // Once the rules written from other modules' terms are verified, an agreement covers what its rules say: without
+        // rules, nothing, whatever terms it still keeps.
+        var state = _services.GetService<IAgreementShapeState>();
+
+        if (state is not null && await state.CoverageVerifiedAsync())
+        {
+            return agreement.CoverageRules ?? [];
+        }
+
         var fallback = _fallbacks.SelectMany(source => source.GetRules(agreement) ?? []).ToList();
 
         if (agreement.CoverageRules is not { Count: > 0 } rules)
@@ -100,12 +109,7 @@ public sealed class AgreementCoverageService : IAgreementCoverageService
         }
 
         // An agreement that still has terms reads them until the step that wrote its rules is verified (D-19).
-        if (fallback.Count == 0 || _services.GetService<IAgreementShapeState>() is not { } state || await state.CoverageVerifiedAsync())
-        {
-            return rules;
-        }
-
-        return fallback;
+        return fallback.Count == 0 || state is null ? rules : fallback;
     }
 
     private bool IgnoresCase(string kind)

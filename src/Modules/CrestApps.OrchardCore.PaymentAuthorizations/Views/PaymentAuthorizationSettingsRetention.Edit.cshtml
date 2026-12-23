@@ -1,0 +1,11 @@
+@model PaymentAuthorizationSettingsViewModel
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="RetentionYears">
+    <label asp-for="RetentionYears" class="ocat-label">@T["Years to keep an authorization"]</label>
+    <div class="ocat-limited">
+        <input asp-for="RetentionYears" class="form-control" type="number" min="1" max="@PaymentAuthorizationSettings.MaxRetentionYears" />
+        <span asp-validation-for="RetentionYears" class="text-danger"></span>
+        <span class="hint">@T["Counted from the day it is revoked or ends. After that, the authorization, its evidence and its signed copy are deleted, and a short audit record stays. An authorization in force is never deleted. Ask your attorney how long you have to keep them."]</span>
+        <span class="hint">@T["A change applies to authorizations that end from now on."]</span>
+    </div>
+</div>

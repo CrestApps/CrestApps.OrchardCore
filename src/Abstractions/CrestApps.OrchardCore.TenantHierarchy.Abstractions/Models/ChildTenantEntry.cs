@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.Records;
+
 namespace CrestApps.OrchardCore.TenantHierarchy.Models;
 
 /// <summary>
@@ -42,6 +44,18 @@ public sealed class ChildTenantEntry
     public string Description { get; set; }
 
     /// <summary>
+    /// Gets or sets the record of the parent tenant the child tenant belongs to, such as a customer, a contract or a
+    /// building. It is empty when the child tenant belongs to no record, as every entry saved before owners existed.
+    /// </summary>
+    public RecordRef Owner { get; set; }
+
+    /// <summary>
+    /// Gets or sets the key of the automated request that created the child tenant, so repeating the request finds this
+    /// entry instead of creating a second child tenant. It is <see langword="null"/> when a person created it.
+    /// </summary>
+    public string CreationKey { get; set; }
+
+    /// <summary>
     /// Gets or sets the host of the child tenant.
     /// </summary>
     public string Host { get; set; }
@@ -55,6 +69,18 @@ public sealed class ChildTenantEntry
     /// Gets or sets the life cycle status of the child tenant.
     /// </summary>
     public ChildTenantStatus Status { get; set; }
+
+    /// <summary>
+    /// Gets or sets who suspended the child tenant and why. It is <see langword="null"/> while the child tenant runs, and
+    /// for one the platform suspended or that was suspended before this was recorded.
+    /// </summary>
+    public ChildTenantSuspension Suspension { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the removal that is under way discards a child tenant whose setup failed.
+    /// Such a removal never takes a site that exists.
+    /// </summary>
+    public bool IsDiscarded { get; set; }
 
     /// <summary>
     /// Gets or sets the last error, when <see cref="Status"/> is <see cref="ChildTenantStatus.Failed"/>.
@@ -82,6 +108,13 @@ public sealed class ChildTenantEntry
     public string BootstrapUserId { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether the bootstrap administrator may still be able to sign in. It is saved
+    /// before the site first runs and cleared once the account is disabled. Entries saved before this was recorded have
+    /// <see langword="false"/>, which says nothing about their account: a failure to disable it was only logged.
+    /// </summary>
+    public bool IsSetupAccountOpen { get; set; }
+
+    /// <summary>
     /// Gets or sets when the entry was created.
     /// </summary>
     public DateTime CreatedUtc { get; set; }
@@ -100,4 +133,10 @@ public sealed class ChildTenantEntry
     /// Gets or sets when a child tenant pending removal is removed.
     /// </summary>
     public DateTime? RetainUntilUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the audit trail records that a due removal was not carried out because
+    /// the site was turned on again, so it is recorded once.
+    /// </summary>
+    public bool IsRemovalBlocked { get; set; }
 }

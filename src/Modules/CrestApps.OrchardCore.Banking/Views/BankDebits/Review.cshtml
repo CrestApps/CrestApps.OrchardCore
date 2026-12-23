@@ -1,0 +1,20 @@
+@model BankDebitReviewViewModel
+
+<zone Name="Title">
+    <breadcrumb name="BankDebitsReview" title="@T["Record as reviewed"]">
+        <breadcrumb-item id="BankDebits" action="Index" controller="BankDebits" area="CrestApps.OrchardCore.Banking" permission="@BankDebitsPermissions.ViewBankDebits.Name">@T["Bank debits"]</breadcrumb-item>
+        <breadcrumb-item id="BankDebit" action="Details" controller="BankDebits" area="CrestApps.OrchardCore.Banking" asp-route-id="@Model.Debit.ItemId">@Model.Debit.PayerName</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<div class="alert alert-info">@T["This changes no payment and collects nothing. It only takes the debit off the list of those that need a person."]</div>
+
+<form method="post" class="no-multisubmit">
+    @Html.ValidationSummary()
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit">@T["Record as reviewed"]</button>
+        <a class="btn btn-secondary cancel" role="button" asp-action="Details" asp-route-id="@Model.Debit.ItemId">@T["Cancel"]</a>
+    </div>
+</form>

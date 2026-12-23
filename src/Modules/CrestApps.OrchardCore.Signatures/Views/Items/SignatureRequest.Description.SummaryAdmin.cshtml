@@ -1,0 +1,13 @@
+@model ShapeViewModel<SignatureRequestRow>
+
+@{
+    var request = Model.Value.Request;
+}
+
+<div class="text-body-secondary small">
+    <i class="fa-solid fa-user" aria-hidden="true"></i> @request.Signer.Name
+    @if (!string.IsNullOrEmpty(request.Signer.Email))
+    {
+        <span>· @request.Signer.Email</span>
+    }
+</div>

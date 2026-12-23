@@ -1,7 +1,7 @@
 ---
 sidebar_label: Set up your store
 title: Set up your store
-description: "Go from a new site to your first sale: start from the Online store setup, then follow Commerce → Set Up Your Store through your store's details, currency, payments, shipping, taxes, a first product and a test order, and add roles for your staff."
+description: "Go from a new site to your first sale: store details, currency, payments, shipping, taxes, a first product, a test order and staff roles."
 technical_manual:
   - modules/store-setup
 ---

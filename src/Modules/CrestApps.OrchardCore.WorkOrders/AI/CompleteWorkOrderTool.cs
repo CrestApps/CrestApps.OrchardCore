@@ -78,7 +78,7 @@ internal sealed class CompleteWorkOrderTool : WorkOrderToolBase
             status = result.WorkOrder.Status.ToString(),
             completedAt = await WorkOrderToolSupport.LocalAsync(services, result.WorkOrder.CompletedUtc),
             billableAmount = billable ? amount : 0,
-            currency = type?.Currency ?? "USD",
+            currency = WorkOrderService.CurrencyOf(result.WorkOrder, type),
             billingRequested,
             adminPath = WorkOrderToolSupport.WorkOrderPath(services, result.WorkOrder.ItemId),
         });

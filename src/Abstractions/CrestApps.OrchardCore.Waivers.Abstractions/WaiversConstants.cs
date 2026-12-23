@@ -17,6 +17,11 @@ public static class WaiversConstants
     public const string DependentPartyKind = "Dependent";
 
     /// <summary>
+    /// The record kind of a waiver document: the owner of the signature requests of a waiver, and of their signed copies.
+    /// </summary>
+    public const string DocumentRecordKind = "WaiverDocument";
+
+    /// <summary>
     /// The most bytes a drawn signature may take, as the PNG data URL the browser sends.
     /// </summary>
     public const int MaxDrawnSignatureLength = 400_000;
@@ -56,5 +61,11 @@ public static class WaiversConstants
         /// Waivers and consent forms.
         /// </summary>
         public const string Waivers = "CrestApps.OrchardCore.Waivers";
+
+        /// <summary>
+        /// Signing links: a waiver sent to a person as a single-use link they sign without an account, through
+        /// Signatures.
+        /// </summary>
+        public const string SigningLinks = "CrestApps.OrchardCore.Waivers.SigningLinks";
     }
 }

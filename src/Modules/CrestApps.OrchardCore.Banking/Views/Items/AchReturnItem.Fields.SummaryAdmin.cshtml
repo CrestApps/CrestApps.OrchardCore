@@ -1,0 +1,11 @@
+@using CrestApps.OrchardCore.Ach
+@model ShapeViewModel<AchReturnItem>
+@inject Microsoft.Extensions.Localization.IStringLocalizer<AchReturnItem> Localizer
+
+@{
+    var item = Model.Value;
+    var description = item.Kind == AchReturnItemKind.NoticeOfChange ? AchChangeCodes.Describe(item.Code, Localizer) : AchReturnCodes.Describe(item.Code, Localizer);
+}
+
+<span class="fw-semibold">@(string.IsNullOrEmpty(item.Name) ? T["Unknown payment"].Value : item.Name)</span>
+<span class="text-secondary ms-1">@item.Code @description</span>

@@ -50,8 +50,9 @@
     <div class="ocat-end-offset">
         <div class="form-check">
             <input type="checkbox" class="form-check-input" asp-for="AutoCharge" />
-            <label class="form-check-label" asp-for="AutoCharge">@T["Charge the customer's saved card"]</label>
-            <span class="hint dashed">@T["When issued, the invoice is charged to the customer's default saved card: at once when it is due, or on its due date. A declined card is tried again on the retry schedule of the transaction settings; when no card can be charged, the invoice is e-mailed to the customer to pay instead."]</span>
+            <label class="form-check-label" asp-for="AutoCharge">@T["Charge the customer's saved payment method"]</label>
+            <span asp-validation-for="AutoCharge" class="d-block"></span>
+            <span class="hint dashed">@T["When issued, the invoice is charged to the customer's default saved payment method: at once when it is due, or on its due date. A declined charge is tried again on the retry schedule of the transaction settings; when none can be charged, the invoice is e-mailed to the customer to pay instead."]</span>
         </div>
     </div>
 </div>

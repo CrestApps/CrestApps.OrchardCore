@@ -1,7 +1,7 @@
 ---
 sidebar_label: Digital downloads
 title: Digital downloads
-description: Sell files such as ebooks or software, keep them private, and let buyers download them after paying through links that expire and can be used a set number of times.
+description: "Sell ebooks, software and other files, keep them private and deliver them through expiring links with a download limit."
 technical_manual:
   - modules/downloads
 ---

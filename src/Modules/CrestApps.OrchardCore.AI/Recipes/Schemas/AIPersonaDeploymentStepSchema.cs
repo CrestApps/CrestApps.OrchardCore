@@ -10,7 +10,7 @@ public sealed class AIPersonaDeploymentStepSchema : DeploymentStepSchemaDefiniti
 {
     public override string StepType => "AIPersonaDeploymentStep";
 
-    protected override string DisplayText => "AI Personas";
+    protected override string DisplayText => "AI personas";
 
     protected override string Description => "Exports all or the selected saved AI personas. Persona files ship with the code and are not exported.";
 

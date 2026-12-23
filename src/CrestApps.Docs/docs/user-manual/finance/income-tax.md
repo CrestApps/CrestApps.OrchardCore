@@ -1,7 +1,7 @@
 ---
 sidebar_label: Income tax
 title: Income tax rules, country packs and the pay preview
-description: "Set up the taxes on income that payroll withholds and pays, for any country and at every level, with dated income tax rules; add a country's rules and forms with its pack (United States, Canada); choose the tax provider; and preview what a person will be paid."
+description: "Set up income taxes payroll withholds for any country, add the US or Canada packs, choose a tax provider and preview pay."
 technical_manual:
   - modules/taxation
   - modules/payroll

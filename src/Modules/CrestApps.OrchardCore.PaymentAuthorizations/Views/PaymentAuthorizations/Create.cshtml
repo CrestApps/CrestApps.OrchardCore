@@ -1,0 +1,18 @@
+@model RequestPaymentAuthorizationViewModel
+
+<zone Name="Title">
+    <breadcrumb name="PaymentAuthorizationsRequest" title="@T["Request a payment authorization"]">
+        <breadcrumb-item id="PaymentAuthorizationsIndex" action="Index" controller="PaymentAuthorizations" area="@PaymentAuthorizationsConstants.Features.PaymentAuthorizations" permission="@PaymentAuthorizationsPermissions.ViewPaymentAuthorizations.Name">@T["Payment authorizations"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form asp-action="Create" method="post" class="no-multisubmit">
+    @Html.ValidationSummary(true, string.Empty, new { @class = "alert alert-danger" })
+
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <button type="submit" class="btn btn-primary">@T["Request signature"]</button>
+        <a class="btn btn-secondary cancel" role="button" asp-action="Index">@T["Cancel"]</a>
+    </div>
+</form>

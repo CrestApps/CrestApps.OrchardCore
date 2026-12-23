@@ -18,7 +18,7 @@ A **file source** reads a folder on a schedule and ingests every file it finds i
 source. Each file's text, figures, charts, and tables are stored as separately retrievable knowledge, so an
 AI profile attached to that data source can answer from the folder's contents and cite the figure it used.
 
-Where [AI Documents](./documents/) covers files a user uploads through a chat surface, a file source covers
+Where [AI Documents](documents/index.md) covers files a user uploads through a chat surface, a file source covers
 files that already live somewhere — a folder on the server, an FTP drop, an SFTP export — and keeps the
 knowledge base in step with them without anyone uploading anything.
 
@@ -35,7 +35,7 @@ The video shows an administrator creating the index, a data source and a file so
    - **AI File Sources - SFTP** (`CrestApps.OrchardCore.AI.FileSources.Sftp`) for SFTP.
 
 Enabling a connector adds its own section to the file source editor; it does not start an MCP server. The
-separate [MCP FTP](./mcp/ftp) and [MCP SFTP](./mcp/sftp) resource features are unrelated to ingestion.
+separate [MCP FTP](mcp/ftp.md) and [MCP SFTP](mcp/sftp.md) resource features are unrelated to ingestion.
 
 Managing file sources requires the **Manage file sources** (`ManageFileSources`) permission. The screens live
 under **Artificial intelligence** → **File sources**.
@@ -106,11 +106,17 @@ Both connectors share the remote folder fields:
 **FTP** adds the host, port (21 when empty), username, password, encryption mode, data connection type, an
 *accept any certificate* switch, connect and read timeouts in milliseconds, and a retry count.
 
-**SFTP** adds the host, port, username, and either a password or a private key with an optional passphrase,
+**SFTP** adds the host, port, the [fingerprint of the server's host key](./mcp/sftp.md#host-key-fingerprint), username, and either a password or a private key with an optional passphrase,
 plus optional proxy settings, a connection timeout, and a keep-alive interval.
 
 A stored password, private key, or passphrase is never sent back to the editor. Leaving the field blank on
 save keeps the stored value; type a new one to replace it.
+
+A stored credential is only sent to the server it was entered for. When you change the host or the port, enter
+the password of the new server, or tick **Remove the saved password** if it needs none. For SFTP, enter the
+password or the private key again when you change the host, the port or the proxy, and the proxy password when
+you change the proxy. A credential kept in a [secret](../modules/credentials-and-secrets.md) stays selected,
+but you need the **View secrets** permission to save it for another server.
 
 Both feed the same ingestion pipeline as the local connector, so the shared fields above behave identically.
 
@@ -186,7 +192,7 @@ The `FileSources` recipe step creates or updates file sources. A file source is 
           "Enabled": true,
           "ReindexIntervalMinutes": 60,
           "Properties": {
-            "SftpConnectionMetadata": { "Host": "sftp.example.com", "Username": "reader" },
+            "SftpConnectionMetadata": { "Host": "sftp.example.com", "HostKeyFingerprint": "SHA256:...", "Username": "reader" },
             "RemoteFileSourceMetadata": { "RootPath": "/policies", "Recursive": true }
           }
         }
@@ -196,10 +202,12 @@ The `FileSources` recipe step creates or updates file sources. A file source is 
 }
 ```
 
-The **File sources** deployment step (Artificial Intelligence category) exports every file source. Passwords, private keys, passphrases, tokens and other secrets are never exported: they are protected with the keys of the site that stored them. When a recipe updates a file source and leaves a secret out, the stored secret is kept; after importing a new FTP or SFTP file source, open it and enter its password or key.
+The **File sources** deployment step (Artificial Intelligence category) exports every file source. Passwords, private keys, passphrases, tokens and other secrets are never exported: they are protected with the keys of the site that stored them. When a recipe updates a file source and leaves a secret out, the stored secret is kept as long as the file source stays on the same server; after importing a new FTP or SFTP file source, open it and enter its password or key.
+
+A recipe that changes the host or the port of an FTP or SFTP file source, or the proxy of an SFTP one, removes the stored credentials and the names of their secrets, so they are never sent to another server. It can name the [secrets](../modules/credentials-and-secrets.md) of the new server in `SecretReferences`; otherwise open the file source afterwards and enter its password or key. An SFTP file source left without a password or key is saved with its new address, and the step reports an error. The [API](conversations-api.md) works the same way, except that it refuses to save an SFTP file source without a password or key. When the feature of a connector is disabled, any change to its settings removes the credentials stored with them.
 
 ## Related
 
-- [AI Data Sources](./data-sources/) — the data source the ingested knowledge lands in.
-- [AI Documents](./documents/) — user-uploaded files on a chat surface.
+- [AI Data Sources](data-sources/index.md) — the data source the ingested knowledge lands in.
+- [AI Documents](documents/index.md) — user-uploaded files on a chat surface.
 - [Model Capabilities](model-capabilities.md) — the `vision` and `utility` slots ingestion draws on.

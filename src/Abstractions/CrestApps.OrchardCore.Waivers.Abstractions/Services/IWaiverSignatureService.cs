@@ -11,7 +11,8 @@ public interface IWaiverSignatureService
 {
     /// <summary>
     /// Records a signature of the current version of a document. The caller checks first that the signer may sign for
-    /// the person, with <see cref="CanSignForAsync"/>.
+    /// the person, with <see cref="CanSignForAsync"/>. A signature made through a signing link is recorded once: asked again
+    /// for the same <see cref="WaiverSignRequest.SignatureRequestId"/>, it returns the signature recorded before.
     /// </summary>
     /// <param name="request">The signature.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>

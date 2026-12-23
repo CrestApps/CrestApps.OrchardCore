@@ -1,7 +1,7 @@
 ---
 sidebar_label: Learning statements
 title: Learning statements
-description: "See the learning statements that courses and learning tools store on your site: who did what and when, with the score and result, and statements that were voided."
+description: "See the learning statements courses and tools store on your site: who did what, when, with scores, including voided ones."
 technical_manual:
   - modules/learning-xapi
 ---

@@ -94,7 +94,9 @@ function readFrontMatter(text) {
     return result;
 }
 
-const userSidebarIds = collectSidebarDocIds(sidebars.userManualSidebar ?? []);
+// The videos have a sidebar of their own and are part of the User Manual.
+const USER_SIDEBARS = ['userManualSidebar', 'videosSidebar'];
+const userSidebarIds = USER_SIDEBARS.flatMap((name) => collectSidebarDocIds(sidebars[name] ?? []));
 const technicalSidebarIds = collectSidebarDocIds(sidebars.technicalSidebar ?? []);
 const sidebarOf = new Map();
 
@@ -109,8 +111,8 @@ for (const [name, ids] of [['userManualSidebar', userSidebarIds], ['technicalSid
 }
 
 for (const name of Object.keys(sidebars)) {
-    if (name !== 'userManualSidebar' && name !== 'technicalSidebar') {
-        fail('sidebars.js', `unexpected sidebar "${name}"; every page belongs to userManualSidebar or technicalSidebar.`);
+    if (!USER_SIDEBARS.includes(name) && name !== 'technicalSidebar') {
+        fail('sidebars.js', `unexpected sidebar "${name}"; every page belongs to userManualSidebar, videosSidebar or technicalSidebar.`);
     }
 }
 
@@ -143,7 +145,10 @@ for (const id of sidebarOf.keys()) {
 for (const [id, {file, text, frontMatter}] of docs) {
     const isUserManual = id.startsWith(USER_MANUAL_PREFIX);
 
-    if (!sidebarOf.has(id) && frontMatter.unlisted !== 'true') {
+    // A page reached from the footer only shows its manual's menu without being listed in it.
+    const shownIn = isUserManual ? 'userManualSidebar' : 'technicalSidebar';
+
+    if (!sidebarOf.has(id) && frontMatter.unlisted !== 'true' && frontMatter.displayed_sidebar !== shownIn) {
         fail(file, 'is not listed in sidebars.js. Add it to userManualSidebar or technicalSidebar.');
     }
 

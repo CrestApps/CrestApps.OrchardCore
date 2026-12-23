@@ -28,6 +28,10 @@ Keep the casing of acronyms, product names and technical terms in both casings: 
 - Write "and", never an ampersand (`&`, `&amp;`): `Save and configure`, not `Save & Configure`. A product or proper name that contains one is the only exception.
 - Leave placeholders (`{0}`), HTML and format strings as they are. In a Title Case string, a placeholder keeps its position: `Set {0} Property`.
 
+## Outcome names of workflow activities
+
+`new Outcome(S["Already Started"])` is text on the screen and also the outcome's name, which saved workflows store and Orchard Core compares, casing included, with the name the activity returns. Never recase the outcome of an existing activity. Write a new one in sentence case, the same in the declaration, in every `Outcome("...")` it returns and in its recipe schema. `WorkflowActivityOutcomeNamesArchitectureTests` guards this.
+
 ## Naming other parts of the screen
 
 A text sometimes refers to another menu, tab, button, page, card, field, option, outcome or feature. Write its exact on-screen text in single quotes, so a word such as *New* or *Search* isn't read as ordinary text.

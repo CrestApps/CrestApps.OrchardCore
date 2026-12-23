@@ -27,10 +27,10 @@ The `crestapps-repeater` script gives a list edited in a form **Add** and **Remo
 
 The `CommerceAdminListFilters` shape (made with `IShapeFactory.CreateAdminListFiltersAsync`) renders the filters at the end of an admin list's toolbar, and the `crestapps-admin-list-filters` script (earlier named `commerce-admin-list`, which still works) submits the filter form when one changes. A theme overrides one list's filters with `CommerceAdminListFilters-{ListName}.cshtml`. They moved here from Commerce Foundation, so a module that is not part of commerce lists its records without depending on Commerce.
 
-## Documentation
-
-See [Resources](../../CrestApps.Docs/docs/modules/resources.md) in the technical manual.
-
 ## Record links
 
 Typed links between records of any modules (`IRecordLinkService`, kinds registered with `AddRecordLinkKind`), stored in this feature's `RecordLinks` collection, with the `RecordLinks` view component, a `RecordLinks` recipe step, a **Record links** deployment step and data source, and the **Record Link Created**/**Record Link Removed** workflow events and **Link Records**/**Unlink Records** tasks. See [Record links](../../CrestApps.Docs/docs/modules/resources.md#record-links).
+
+## Documentation
+
+See [Resources](../../CrestApps.Docs/docs/modules/resources.md) in the technical manual.

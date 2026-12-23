@@ -61,7 +61,7 @@ public abstract class AgreementEventActivity : EventActivity
             ["AccountId"] = agreement.AccountId,
             ["StartDate"] = agreement.StartDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             ["EndDate"] = agreement.EndDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            ["Version"] = agreement.Version,
+            ["VersionNumber"] = agreement.VersionNumber,
         };
 
     /// <summary>
@@ -175,7 +175,7 @@ public sealed class AgreementRenewedEvent(IStringLocalizer<AgreementRenewedEvent
     public override LocalizedString DisplayText => S["Agreement Renewed"];
 }
 
-/// <summary>Starts when an agreement is amended; input AmendmentId, Sequence and Reason.</summary>
+/// <summary>Starts when an agreement is amended; input AmendmentId, Sequence, Reason and Changes.</summary>
 public sealed class AgreementAmendedEvent(IStringLocalizer<AgreementAmendedEvent> stringLocalizer) : AgreementEventActivity(stringLocalizer)
 {
     /// <inheritdoc/>
@@ -272,6 +272,17 @@ public sealed class AgreementWorkflowHandler : CatalogEntryHandlerBase<Agreement
 /// </summary>
 public sealed class AgreementWorkflowObserver : IAgreementObserver
 {
+    private readonly IServiceProvider _services;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="AgreementWorkflowObserver"/> class.
+    /// </summary>
+    /// <param name="services">The services.</param>
+    public AgreementWorkflowObserver(IServiceProvider services)
+    {
+        _services = services;
+    }
+
     /// <inheritdoc/>
     public Task OnExpiringAsync(Agreement agreement, CancellationToken cancellationToken = default)
     {
@@ -299,11 +310,11 @@ public sealed class AgreementWorkflowObserver : IAgreementObserver
     }
 
     /// <inheritdoc/>
-    public Task OnStatusChangedAsync(Agreement agreement, AgreementStatus from, CancellationToken cancellationToken = default)
+    public Task OnStatusChangedAsync(Agreement agreement, AgreementStatus from, AgreementStatus to, CancellationToken cancellationToken = default)
     {
-        AgreementEventActivity.Trigger(nameof(AgreementStatusChangedEvent), agreement, new Dictionary<string, object> { ["FromStatus"] = from.ToString() });
+        AgreementEventActivity.Trigger(nameof(AgreementStatusChangedEvent), agreement, new Dictionary<string, object> { ["FromStatus"] = from.ToString(), ["Status"] = to.ToString() });
 
-        var specific = agreement.Status switch
+        var specific = to switch
         {
             AgreementStatus.Active => nameof(AgreementActivatedEvent),
             AgreementStatus.Paused => nameof(AgreementSuspendedEvent),
@@ -313,7 +324,7 @@ public sealed class AgreementWorkflowObserver : IAgreementObserver
 
         if (specific is not null)
         {
-            AgreementEventActivity.Trigger(specific, agreement);
+            AgreementEventActivity.Trigger(specific, agreement, new Dictionary<string, object> { ["Status"] = to.ToString() });
         }
 
         return Task.CompletedTask;
@@ -328,11 +339,18 @@ public sealed class AgreementWorkflowObserver : IAgreementObserver
     }
 
     /// <inheritdoc/>
-    public Task OnAmendedAsync(Agreement agreement, AgreementAmendment amendment, CancellationToken cancellationToken = default)
+    public async Task OnAmendedAsync(Agreement agreement, AgreementAmendment amendment, CancellationToken cancellationToken = default)
     {
-        AgreementEventActivity.Trigger(nameof(AgreementAmendedEvent), agreement, new Dictionary<string, object> { ["AmendmentId"] = amendment.ItemId, ["Sequence"] = amendment.Sequence, ["Reason"] = amendment.Reason });
+        // A workflow may send it to anyone, so prices and costs are left out.
+        var changes = await _services.GetRequiredService<IAgreementAmendmentService>().DescribeAsync(amendment, includeMoney: false, cancellationToken);
 
-        return Task.CompletedTask;
+        AgreementEventActivity.Trigger(nameof(AgreementAmendedEvent), agreement, new Dictionary<string, object>
+        {
+            ["AmendmentId"] = amendment.ItemId,
+            ["Sequence"] = amendment.Sequence,
+            ["Reason"] = amendment.Reason,
+            ["Changes"] = string.Join("; ", changes),
+        });
     }
 
     /// <inheritdoc/>

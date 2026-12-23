@@ -10,7 +10,7 @@ Version 1.2 included provider modules for Azure AI Inference, OpenAI-compatible 
 
 | Provider | Page |
 | --- | --- |
-| Azure AI Inference | [Azure AI Inference](./azure-ai-inference) |
-| OpenAI-compatible APIs | [OpenAI](./openai) |
-| Azure OpenAI | [Azure OpenAI](./azure-openai) |
-| Ollama | [Ollama](./ollama) |
+| Azure AI Inference | [Azure AI Inference](azure-ai-inference.md) |
+| OpenAI-compatible APIs | [OpenAI](openai.md) |
+| Azure OpenAI | [Azure OpenAI](azure-openai.md) |
+| Ollama | [Ollama](ollama.md) |

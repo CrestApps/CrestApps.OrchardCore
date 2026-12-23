@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
+using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Tests.Checkout;
 
@@ -14,6 +15,11 @@ namespace CrestApps.OrchardCore.Tests.Checkout;
 internal sealed class InMemoryPaymentAttemptStore : IPaymentAttemptStore
 {
     private readonly Dictionary<string, PaymentAttempt> _attempts = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets or sets the clock an attempt's times are stamped with, as the tenant's store does. Nothing is stamped without it.
+    /// </summary>
+    public IClock Clock { get; init; }
 
     public InMemoryPaymentAttemptStore(params PaymentAttempt[] seed)
     {
@@ -35,6 +41,11 @@ internal sealed class InMemoryPaymentAttemptStore : IPaymentAttemptStore
             attempt.ItemId = UniqueId.GenerateId();
         }
 
+        if (Clock is not null)
+        {
+            attempt.CreatedUtc = attempt.UpdatedUtc = Clock.UtcNow;
+        }
+
         _attempts[attempt.ItemId] = attempt;
 
         return ValueTask.CompletedTask;
@@ -42,6 +53,7 @@ internal sealed class InMemoryPaymentAttemptStore : IPaymentAttemptStore
 
     public ValueTask UpdateAsync(PaymentAttempt attempt, CancellationToken cancellationToken = default)
     {
+        attempt.UpdatedUtc = Clock?.UtcNow ?? attempt.UpdatedUtc;
         _attempts[attempt.ItemId] = attempt;
 
         return ValueTask.CompletedTask;

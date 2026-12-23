@@ -30,8 +30,8 @@ public sealed class TaxCategoryRecipeStep : IRecipeStep
                 ("ItemId", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The stable identifier of the category. Preserved across environments.")),
                 ("Name", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The display name of the category.")),
                 ("Code", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The unique code of the category (for example 'Electronics').")),
-                ("ParentCode", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The code of the parent category, forming a hierarchy.")),
-                ("Description", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("A description of the category.")),
+                ("ParentCode", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The code of the parent category, forming a hierarchy.")),
+                ("Description", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("A description of the category.")),
                 ("ExternalCodes", new JsonSchemaBuilder()
                     .Type(SchemaValueType.Object)
                     .AdditionalProperties(new JsonSchemaBuilder().Type(SchemaValueType.String))
@@ -46,7 +46,6 @@ public sealed class TaxCategoryRecipeStep : IRecipeStep
                 ("TaxCategories", new JsonSchemaBuilder()
                     .Type(SchemaValueType.Array)
                     .Items(itemSchema)
-                    .MinItems(1)
                     .Description("The tax categories to create or update.")))
             .Required("name", "TaxCategories")
             .AdditionalProperties(true)

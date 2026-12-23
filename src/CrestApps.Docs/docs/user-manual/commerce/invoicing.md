@@ -160,13 +160,15 @@ An estimate that asked for a deposit works the same way: the deposit invoice mad
 
 <YouTube video="invoicing-invoices" title="Video of splitting an invoice into payments" start={231} end={262} />
 
-With **Installment plans** enabled, an invoice can be paid in parts that fall due on their own dates. In the invoice editor, under **Payment schedule**, choose once whether the parts are **Amounts** or **Percents of the total**, then click **Add payment** for each part and give it a **Due** date and its value; the cross removes a part. Below the parts, **Allocated** and **Left to allocate** show what is still to share out (amounts must add up to the total, percents to 100). When you issue the invoice, each part becomes a payment of its own: the customer can pay it from its pay link, is reminded about it, and, if you ticked **Charge the customer's saved card**, it is charged on its date. The invoice's page lists the parts and their status, the PDF prints them, and the invoice is partly paid as each part is paid. To stop the schedule, void the invoice while nothing is paid.
+With **Installment plans** enabled, an invoice can be paid in parts that fall due on their own dates. In the invoice editor, under **Payment schedule**, choose once whether the parts are **Amounts** or **Percents of the total**, then click **Add payment** for each part and give it a **Due** date and its value; the cross removes a part. Below the parts, **Allocated** and **Left to allocate** show what is still to share out (amounts must add up to the total, percents to 100). When you issue the invoice, each part becomes a payment of its own: the customer can pay it from its pay link, is reminded about it, and, if you ticked **Charge the customer's saved payment method**, it is charged on its date. The invoice's page lists the parts and their status, the PDF prints them, and the invoice is partly paid as each part is paid. To stop the schedule, void the invoice while nothing is paid.
 
 ## Charge an invoice to the customer's saved card
 
 <YouTube video="invoicing-sending-and-payments" title="Video of recording a payment and charging the saved card" start={221} end={265} />
 
-Tick **Charge the customer's saved card** in the invoice editor, or choose **Issues the invoice and charges the customer's saved payment method** on a recurring plan. When the invoice is issued, it is charged to the customer's default saved card: at once when it is due, or on the morning of its due date. A declined card is tried again on the retry schedule set under **Settings** → **Commerce** → **Transactions**. When the customer has no saved card (customers billed by name and e-mail only never do), or every try is declined, the invoice is e-mailed to them to pay instead. The invoice's transaction shows the scheduled charge; see [Transactions](transactions.md#a-balance-charged-to-a-saved-card).
+Tick **Charge the customer's saved payment method** in the invoice editor, or choose **Issues the invoice and charges the customer's saved payment method** on a recurring plan. When the invoice is issued, it is charged to the customer's default saved card: at once when it is due, or on the morning of its due date. A declined card is tried again on the retry schedule set under **Settings** → **Commerce** → **Transactions**. When the customer has no saved card (customers billed by name and e-mail only never do), or every try is declined, the invoice is e-mailed to them to pay instead. The invoice's transaction shows the scheduled charge; see [Transactions](transactions.md#a-balance-charged-to-a-saved-card).
+
+A payment that takes a few days shows as **Payment processing** on the invoice, and as **Processing** on the customer's **My invoices** page. The customer can't pay the invoice again meanwhile, and no reminder or late fee goes out. When the customer's bank takes a payment back, the invoice shows **Payment returned** and is owed again. See [A payment being processed](transactions.md#a-payment-being-processed).
 
 ## Estimates
 
@@ -179,6 +181,10 @@ With **Invoicing Estimates** enabled, **Commerce** → **Estimates** lists the q
 3. The customer opens the link, reads the estimate, and types their name to **Accept** it, or **Decline** it. If they answer by phone or e-mail, use **Mark accepted** or **Mark declined** on its page. **E-mail it again** sends it once more, and **Cancel the estimate** cancels it.
 4. **Make the invoice** puts the estimate on a draft invoice; **Invoice the deposit** makes a deposit invoice first. Check the draft and issue it.
 
+To group the lines, add a **Section heading** line: the lines under it are its section. For a service you bill each month, quarter or year, set the line to **Recurring**. Recurring lines are shown under the one-time total and are never on the invoice of the estimate.
+
+To have the customer sign online and to get an agreement from the recurring lines, send it as a [proposal](proposals.md).
+
 To bill a large job as it goes, use **Invoice in part** on the estimate's page: enter the percent of each line done (for example 30), and click **Invoice these percents**. A draft invoice bills that share; the card shows how much of each line is invoiced, and no line can be billed past 100%. Voiding one of these invoices makes its share billable again.
 
 To change a sent estimate, click **Revise**: you get a copy to change, sent as **EST-1001-2**, and the old one is canceled; its page then offers **Open the revision that replaced it**. An estimate nobody answered expires the day after **Valid until**. How long estimates are valid by default is set under **Settings** → **Commerce** → **Invoicing**.
@@ -188,14 +194,14 @@ To change a sent estimate, click **Revise**: you get a copy to change, sent as *
 An estimate can be a full quote. On each line, **Quote options** (the sliders button) lets you:
 
 - tick **Optional** so the customer chooses whether they want it, and **Included** to offer it already chosen; on a **Section heading** line it makes the whole section optional;
-- make a **Recurring** line billed **Monthly**, **Quarterly** or **Yearly**, for a number of months. Recurring lines are shown under the one-time total, as **Recurring each month** and so on, and are never on the invoice of the work;
+- make a **Recurring** line billed **Monthly**, **Quarterly** or **Yearly**, for a number of months;
 - make a **Labor** line for a **Work role** (and a **Stage**): with Rates on, its hourly price comes from the rate cards for the customer. Type another price to override it; clear it to take the card's price again;
 - type the **Unit cost**, if you may see costs. The customer never sees it;
 - on a section heading, choose what accepting makes of the section, such as **Agreement**, or **Order** for a section of products when the store takes orders.
 
 When the margin or discount of a quote crosses what **Settings** → **Commerce** → **Invoicing** → **Estimate approval** allows, it can't be sent yet: click **Submit for approval**. An approver (with Approvals on, the people its policy names; or anyone with **Approve estimate margins** on the estimate's page) approves or rejects it. Once approved, send it as it is; changing its lines or prices asks for approval again. A line with a price but no cost always asks for approval, since its margin is unknown, and so do optional lines that would bring the margin below the lowest allowed if the customer chose them. People who may see costs see a **Margin** card on its page.
 
-The customer opens the link, ticks the options they want, clicks **Update totals** to see the new totals, types their name, ticks the box and clicks **Accept and sign**. The estimate keeps their signature: the name, the time and a fingerprint of the document they signed. Its page shows it, and warns if the estimate no longer matches what was signed.
+The customer opens the link, ticks the options they want, clicks **Update totals** to see the new totals, types their name and clicks **Accept**. The **Accepted** card of the estimate's page shows who accepted it and a fingerprint (SHA-256) of what the estimate said then.
 
 When the quote is accepted, each section that names what it becomes is made into it once, such as a draft agreement with the section's recurring services. The estimate's page and its document show what each section comes to, in the estimate's currency, under the section. The **Sections** card of the estimate's page shows what each section became, with a link to it, and lets you **Convert** a section or **Try again** if it failed, saying why it failed.
 
@@ -246,7 +252,7 @@ A charge or hours on an invoice are billed: they aren't offered again, and bille
 
 ## Review and post billing
 
-**Commerce** → **Billing review** is where everything you will bill waits: agreement charges and overage, approved time, project milestones, rebillable expenses and charges entered by hand. Filter by customer, agreement, project, period, source or state, then for each item or for the ones you tick:
+**Commerce** → **Billing review** is where the work you will bill waits: approved time, rebillable expenses and charges entered by hand. What an agreement itself bills (its recurring charges, overage and milestones) goes on invoices through [Agreement Billing](../administration/agreement-billing.md) instead. Filter by customer, agreement, project, period, source or state, then for each item or for the ones you tick:
 
 - **Approve** it for the next posting.
 - **Adjust** the quantity, description or (with **Adjust billable rates**) the price, with a reason; the item keeps what it was before and after.
@@ -256,13 +262,11 @@ For the items you tick, choose the action from the list's **Actions** menu. **Ma
 
 Click **Post to invoices**, choose the day in **Post work up to**, and the approved items up to that day go on draft invoices: one per customer and currency, split further when the customer's billing profile says so (by agreement, by project or by subject). Posting again never bills an item twice. Before an invoice is issued, **Reverse** takes an item off it and back to the queue.
 
-When an agreement's overage and the same hours posted one by one would both bill the same time, billing review bills it once and marks the other non-billable with the reason.
-
 **Commerce** → **Billing posting rules** approves the items of a source you trust automatically, up to an amount, and can post them at once.
 
 ## Invoices in other currencies
 
-With **Exchange rates** on and a reporting currency set (see [Exchange rates](exchange-rates)), an invoice issued in another currency records the rate of its issue day, and reports on invoices can total in your reporting currency.
+With **Exchange rates** on and a reporting currency set (see [Exchange rates](exchange-rates.md)), an invoice issued in another currency records the rate of its issue day, and reports on invoices can total in your reporting currency.
 
 ## Bill usage
 

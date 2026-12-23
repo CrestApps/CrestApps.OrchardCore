@@ -2,9 +2,9 @@
 using CrestApps.Core.AI.OpenAI.Azure;
 using CrestApps.Core.Azure.Models;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Extensions;
 using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.OpenAI.Azure.ViewModels;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
@@ -18,20 +18,20 @@ internal sealed class AzureSpeechDeploymentDisplayDriver : DisplayDriver<AIDeplo
     private static readonly LocalizationSource _connectionSource = LocalizationSource.Create<AzureSpeechDeploymentDisplayDriver>("Connection");
     private static readonly LocalizationSource _authenticationSource = LocalizationSource.Create<AzureSpeechDeploymentDisplayDriver>("Authentication");
 
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
 
     internal readonly IStringLocalizer S;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AzureSpeechDeploymentDisplayDriver"/> class.
     /// </summary>
-    /// <param name="dataProtectionProvider">The data protection provider.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public AzureSpeechDeploymentDisplayDriver(
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IStringLocalizer<AzureSpeechDeploymentDisplayDriver> stringLocalizer)
     {
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         S = stringLocalizer;
     }
 
@@ -61,7 +61,8 @@ internal sealed class AzureSpeechDeploymentDisplayDriver : DisplayDriver<AIDeplo
         }
 
         model.IdentityId = GetPropertyString(deployment, "IdentityId");
-        model.HasApiKey = !string.IsNullOrEmpty(GetPropertyString(deployment, "ApiKey"));
+        model.ApiKey = deployment.GetStoredApiKey().ToInput();
+        model.HasApiKey = deployment.GetStoredApiKey().IsSet;
 
         model.AuthenticationTypes =
         [
@@ -98,17 +99,17 @@ internal sealed class AzureSpeechDeploymentDisplayDriver : DisplayDriver<AIDeplo
         var trimmedIdentityId = model.IdentityId?.Trim();
         deployment.Properties["IdentityId"] = string.IsNullOrEmpty(trimmedIdentityId) ? null : trimmedIdentityId;
 
-        var hasNewKey = !string.IsNullOrWhiteSpace(model.ApiKey);
-        var existingKey = GetPropertyString(deployment, "ApiKey");
-
-        if (model.AuthenticationType == AzureAuthenticationType.ApiKey && string.IsNullOrEmpty(existingKey) && !hasNewKey)
+        // The key is on screen only for this type. Its secret may be gone, which must not stop another type from saving.
+        if (model.AuthenticationType == AzureAuthenticationType.ApiKey)
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["API key is required."]);
-        }
+            var apiKey = await _serviceProvider.ApplySecretAsync(AIConstants.ConnectionProtectorName, deployment.GetStoredApiKey(), model.ApiKey, context.Updater.ModelState, $"{Prefix}.{nameof(model.ApiKey)}");
 
-        if (hasNewKey)
-        {
-            deployment.Properties["ApiKey"] = _dataProtectionProvider.ProtectSetting(AIConstants.ConnectionProtectorName, model.ApiKey.Trim());
+            if (!apiKey.IsSet)
+            {
+                context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["API key is required."]);
+            }
+
+            deployment.SetStoredApiKey(apiKey);
         }
 
         return Edit(deployment, context);

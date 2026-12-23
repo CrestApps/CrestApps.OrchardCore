@@ -88,7 +88,18 @@ public sealed class DefaultCreditNoteCommandService : ICreditNoteCommandService
         => $"{InvoicingConstants.CreditNoteDocumentKind}:{creditNoteId}";
 
     /// <inheritdoc/>
-    public async Task<CreditNoteCommandResult> CreateDraftAsync(string invoiceId, CancellationToken cancellationToken = default)
+    public Task<CreditNoteCommandResult> CreateDraftAsync(string invoiceId, CancellationToken cancellationToken = default)
+        => DraftAsync(invoiceId, null, null, null, cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<CreditNoteCommandResult> CreateDraftAsync(string invoiceId, IReadOnlyDictionary<string, decimal> amounts, string reason, string creditNoteId = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(amounts);
+
+        return DraftAsync(invoiceId, amounts, reason, creditNoteId, cancellationToken);
+    }
+
+    private async Task<CreditNoteCommandResult> DraftAsync(string invoiceId, IReadOnlyDictionary<string, decimal> amounts, string reason, string creditNoteId, CancellationToken cancellationToken)
     {
         var result = new CreditNoteCommandResult();
 
@@ -141,7 +152,7 @@ public sealed class DefaultCreditNoteCommandService : ICreditNoteCommandService
 
         var creditNote = new CreditNote
         {
-            ItemId = IdGenerator.GenerateId(),
+            ItemId = string.IsNullOrEmpty(creditNoteId) ? IdGenerator.GenerateId() : creditNoteId,
             InvoiceId = invoice.ItemId,
             InvoiceNumber = invoice.Number,
             BillTo = invoice.BillTo,
@@ -153,6 +164,7 @@ public sealed class DefaultCreditNoteCommandService : ICreditNoteCommandService
             Culture = invoice.Culture,
             TemplateId = invoice.TemplateId,
             Reference = invoice.Number,
+            Reason = reason,
             Disposition = await GetDefaultDispositionAsync(invoice, cancellationToken),
             CreatedUtc = _clock.UtcNow,
         };
@@ -164,7 +176,29 @@ public sealed class DefaultCreditNoteCommandService : ICreditNoteCommandService
                 continue;
             }
 
-            creditNote.Lines.Add(CreditNoteLines.ForLine(line, left, invoice.Currency));
+            if (amounts is null)
+            {
+                creditNote.Lines.Add(CreditNoteLines.ForLine(line, left, invoice.Currency));
+
+                continue;
+            }
+
+            if (!amounts.TryGetValue(line.Id, out var amount) || amount <= 0m)
+            {
+                continue;
+            }
+
+            // Never more than what is left of the line, which a credit note issued by hand may have lowered. What is left
+            // includes tax, as the prices of the credit note do when the invoice's do.
+            var most = invoice.PricesIncludeTax || line.Total <= 0m ? left : line.Net * left / line.Total;
+
+            creditNote.Lines.Add(CreditNoteLines.ForPartOf(line, Math.Min(amount, most), invoice.Currency));
+        }
+
+        // Without amounts the draft is made anyway: what is left may be a charge of the whole invoice, which no line shows.
+        if (amounts is not null && creditNote.Lines.Count == 0)
+        {
+            return result.Fail(S["Everything on this invoice has been credited already."]);
         }
 
         await InvoiceCalculation.ApplyAsync(_calculator, creditNote, await GetSettingsAsync(), invoice.IssueDate, cancellationToken);

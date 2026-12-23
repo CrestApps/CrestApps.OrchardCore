@@ -1,0 +1,18 @@
+@using System.Globalization
+@using CrestApps.OrchardCore.Omnichannel.Managements.ViewModels
+
+@model OpportunityQuotesViewModel
+
+@if (Model.RecurringAmount is > 0m)
+{
+    <span class="badge ta-badge fw-normal" title="@T["Recurring each month, from the primary quote"]">
+        <i class="fa-solid fa-rotate text-secondary me-1" aria-hidden="true"></i>@Model.RecurringAmount.Value.ToString("N2", CultureInfo.CurrentCulture) @Model.Currency
+    </span>
+}
+
+@if (Model.OneTimeAmount is > 0m)
+{
+    <span class="badge ta-badge fw-normal" title="@T["One-time total, from the primary quote"]">
+        <i class="fa-solid fa-file-invoice-dollar text-secondary me-1" aria-hidden="true"></i>@Model.OneTimeAmount.Value.ToString("N2", CultureInfo.CurrentCulture) @Model.Currency
+    </span>
+}

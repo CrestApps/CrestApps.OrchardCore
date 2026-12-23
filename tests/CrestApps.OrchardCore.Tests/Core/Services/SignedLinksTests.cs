@@ -39,7 +39,7 @@ public sealed class SignedLinksTests
         var token = tokens.Protect(Purpose, "order-1", TimeSpan.FromHours(1));
 
         // Act
-        var altered = tokens.Unprotect(Purpose, string.Concat(token.AsSpan(0, token.Length - 2), token.EndsWith('A') ? "BB" : "AA"));
+        var altered = tokens.Unprotect(Purpose, AlteredToken.Of(token));
         _clock.UtcNow = _clock.UtcNow.AddHours(1).AddMinutes(1);
 
         // Assert

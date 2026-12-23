@@ -17,6 +17,7 @@ using CrestApps.OrchardCore.Projects.Core.Services;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
 using CrestApps.OrchardCore.Psa.Portal;
+using CrestApps.OrchardCore.Testing;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
@@ -31,7 +32,7 @@ using OrchardCore.Users.Models;
 namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 
 /// <summary>
-/// The client portal's v2 sections (WP14-T04) on a real tenant: agreements and balances, projects with milestones and change
+/// The client portal's sections on a real tenant: agreements and balances, projects with milestones and change
 /// orders, and quotes. A portal user of one account can't read, guess or enumerate another account's records through the
 /// pages or the services behind them, and never sees prices, costs or budgets that are internal.
 /// </summary>
@@ -174,7 +175,7 @@ public sealed class PortalSectionsTests
         Assert.False(again.Succeeded);
     }
 
-    private async Task<Seeded> SeedAsync(PsaTenant tenant, string accountId, string name)
+    private async Task<Seeded> SeedAsync(TestTenant tenant, string accountId, string name)
     {
         var seeded = await _host.InTenantAsync(tenant, async services =>
         {
@@ -251,12 +252,12 @@ public sealed class PortalSectionsTests
         return estimate;
     }
 
-    private Task CreateUserAsync(PsaTenant tenant, string userName)
+    private Task CreateUserAsync(TestTenant tenant, string userName)
         => _host.InTenantAsync(tenant, async services =>
         {
             var user = new User { UserName = userName, Email = $"{userName}@example.com", EmailConfirmed = true, IsEnabled = true };
             var users = services.GetRequiredService<UserManager<IUser>>();
-            var result = await users.CreateAsync(user, PsaTestHost.AdminPassword);
+            var result = await users.CreateAsync(user, TestSiteLogin.Password);
 
             Assert.True(result.Succeeded, string.Join("; ", result.Errors.Select(error => error.Description)));
 
@@ -264,10 +265,10 @@ public sealed class PortalSectionsTests
             await users.SetTwoFactorEnabledAsync(user, true);
         });
 
-    private Task<string> UserIdAsync(PsaTenant tenant, string userName)
+    private Task<string> UserIdAsync(TestTenant tenant, string userName)
         => _host.InTenantAsync(tenant, async services => ((User)await services.GetRequiredService<UserManager<IUser>>().FindByNameAsync(userName)).UserId);
 
-    private Task<string> CreateAccountAsync(PsaTenant tenant, string name, params (string UserName, AccountMemberRole Role)[] members)
+    private Task<string> CreateAccountAsync(TestTenant tenant, string name, params (string UserName, AccountMemberRole Role)[] members)
         => _host.InTenantAsync(tenant, async services =>
         {
             var users = services.GetRequiredService<UserManager<IUser>>();
@@ -289,7 +290,7 @@ public sealed class PortalSectionsTests
         });
 
     // Asks for a page signed in as the user (or signed out), without following redirects.
-    private async Task<(HttpStatusCode Status, string Body, string Location)> GetAsync(PsaTenant tenant, string userName, string path)
+    private async Task<(HttpStatusCode Status, string Body, string Location)> GetAsync(TestTenant tenant, string userName, string path)
     {
         var settings = _host.GetSettings(tenant.Name);
         var cookies = userName is null ? [] : await _host.InTenantAsync(tenant, async services =>

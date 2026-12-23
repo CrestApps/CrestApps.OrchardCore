@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using CrestApps.Core.AI.Capabilities;
 using CrestApps.Core.AI.Deployments;
 using CrestApps.Core.AI.Models;
@@ -187,6 +188,21 @@ public sealed class AIVoiceLibraryController : Controller
 
         var deployment = await _deploymentManager.FindByNameAsync(deploymentName, HttpContext.RequestAborted);
 
-        return deployment is null ? null : await _libraryResolver.GetLibraryAsync(deployment, HttpContext.RequestAborted);
+        if (deployment is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            return await _libraryResolver.GetLibraryAsync(deployment, HttpContext.RequestAborted);
+        }
+        catch (CryptographicException)
+        {
+            // The key was stored with other data protection keys, or its secret was deleted.
+            await _notifier.ErrorAsync(H["The API key of the deployment '{0}' can't be read. Enter it again, or choose its secret again, on the deployment.", deployment.Name]);
+
+            return null;
+        }
     }
 }

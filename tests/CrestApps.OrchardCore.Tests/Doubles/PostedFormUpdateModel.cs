@@ -33,11 +33,12 @@ internal sealed class PostedFormUpdateModel : IUpdateModel
     /// </summary>
     /// <param name="posted">The view model whose values the form posts.</param>
     /// <param name="isNew">Whether the editor is creating the record.</param>
+    /// <param name="groupId">The group the editor shows.</param>
     /// <returns>The update context.</returns>
-    public static UpdateEditorContext CreateContext(object posted, bool isNew = false)
+    public static UpdateEditorContext CreateContext(object posted, bool isNew = false, string groupId = "")
         => new(
             Mock.Of<IShape>(),
-            groupId: string.Empty,
+            groupId,
             isNew,
             htmlFieldPrefix: string.Empty,
             Mock.Of<IShapeFactory>(),

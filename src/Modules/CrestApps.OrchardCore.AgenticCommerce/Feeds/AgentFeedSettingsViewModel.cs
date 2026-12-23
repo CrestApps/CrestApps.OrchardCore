@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.AgenticCommerce.Feeds;
 
@@ -20,7 +21,7 @@ public class AgentFeedSettingsViewModel
     /// <summary>
     /// Gets or sets a new password, or none to keep the one stored.
     /// </summary>
-    public string SftpPassword { get; set; }
+    public SecretInputViewModel SftpPassword { get; set; }
 
     public bool RemoveSftpPassword { get; set; }
 
@@ -34,7 +35,9 @@ public class AgentFeedSettingsViewModel
     /// <summary>
     /// Gets or sets a new passphrase of the private key, or none to keep the one stored.
     /// </summary>
-    public string SftpPrivateKeyPassphrase { get; set; }
+    public SecretInputViewModel SftpPrivateKeyPassphrase { get; set; }
+
+    public bool RemoveSftpPrivateKeyPassphrase { get; set; }
 
     public string SftpHostKeyFingerprint { get; set; }
 

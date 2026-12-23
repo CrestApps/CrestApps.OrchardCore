@@ -1,0 +1,7 @@
+@using CrestApps.OrchardCore.PaymentAuthorizations.Workflows
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<PaymentAuthorizationGrantedEvent>
+
+<h4 class="card-title"><i class="fa-solid fa-file-circle-check" aria-hidden="true"></i> @T["Payment Authorization Granted"]</h4>
+<p>@T["Starts when a payer signs a payment authorization. The input holds PaymentAuthorizationId, PayerKind, PayerId, PayerName, Rail, SourceKind, SourceId, MaxAmount, Currency, Frequency and Status."]</p>

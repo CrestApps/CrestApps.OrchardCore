@@ -1,7 +1,7 @@
 ---
 sidebar_label: Time Clock
 title: Time Clock
-description: "Clock in and out from My Work or a kiosk, set how time is rounded and paid with time clock policies, pay schedules and pay codes, approve timesheets, handle attendance exceptions and points, and export locked timesheets for payroll."
+description: "Clock in from My Work or a kiosk, set rounding and pay rules, approve timesheets, handle exceptions and export for payroll."
 technical_manual:
   - modules/workforce
 ---

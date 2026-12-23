@@ -1,7 +1,18 @@
 @model InvoiceDocumentPageViewModel
+@inject CrestApps.OrchardCore.Invoicing.Services.InvoicePaymentStates PaymentStates
+@inject CrestApps.OrchardCore.Payments.IMoneyFormatter MoneyFormatter
+@inject OrchardCore.Modules.ILocalClock LocalClock
+
+@{
+    var title = Model.Source is Invoice { Kind: InvoiceKind.DebitNote }
+        ? T["Debit note {0}", Model.Source.Number]
+        : Model.Source is Invoice { Kind: InvoiceKind.Prepayment }
+            ? T["Deposit invoice {0}", Model.Source.Number]
+            : T["Invoice {0}", Model.Source.Number];
+}
 
 <zone Name="Title">
-    <breadcrumb name="InvoicingMyInvoice" title="@(Model.Source is Invoice { Kind: InvoiceKind.DebitNote } ? T["Debit note {0}", Model.Source.Number] : Model.Source is Invoice { Kind: InvoiceKind.Prepayment } ? T["Deposit invoice {0}", Model.Source.Number] : T["Invoice {0}", Model.Source.Number])">
+    <breadcrumb name="InvoicingMyInvoice" title="@title">
         <breadcrumb-item id="CommerceAccount" url="@Url.RouteUrl(CrestApps.OrchardCore.Commerce.CommerceConstants.Account.HomeRouteName)">@T["Your account"]</breadcrumb-item>
         <breadcrumb-item id="InvoicingMyInvoices" url="@Model.BackUrl">@T["Invoices"]</breadcrumb-item>
     </breadcrumb>
@@ -9,7 +20,10 @@
 
 @{
     var invoice = (Invoice)Model.Source;
-    var owed = Model.CanPay;
+    var (inFlight, returned) = await PaymentStates.GetAsync(invoice);
+
+    // Nobody pays while an earlier payment is still being processed.
+    var owed = Model.CanPay && inFlight is null;
 }
 
 <style>
@@ -35,6 +49,21 @@
         }
     }
 </style>
+
+<h1 class="h3 mb-3 no-print">@title</h1>
+
+@if (inFlight is not null)
+{
+    <div class="alert alert-info no-print" role="status">
+        @T["Your payment of {0} is being processed. This can take a few days. You don't need to pay again; if it doesn't go through, we'll let you know.", MoneyFormatter.Format(inFlight.ExpectedAmount + inFlight.ExpectedTaxAmount, inFlight.Currency)]
+    </div>
+}
+else if (returned is not null)
+{
+    <div class="alert alert-warning no-print" role="status">
+        @T["Your bank returned your payment of {0} on {1}, so it is owed again. Please pay with another payment method, or contact your bank.", MoneyFormatter.Format(returned.Amount ?? 0m, invoice.Currency), (await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(returned.CreatedUtc, DateTimeKind.Utc))).DateTime.ToString("d")]
+    </div>
+}
 
 <div class="d-flex flex-wrap gap-2 mb-3 no-print">
     @if (owed)

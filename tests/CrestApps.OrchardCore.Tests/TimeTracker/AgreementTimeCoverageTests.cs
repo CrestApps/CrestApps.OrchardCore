@@ -3,6 +3,8 @@ using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
+using CrestApps.OrchardCore.Invoicing.Models;
+using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Rates.Models;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.TimeTracker.Approvals.Projects;
@@ -132,23 +134,57 @@ public sealed class AgreementTimeCoverageTests
             Entitlements = [new AgreementEntitlement { Id = "hrs", Kind = EntitlementKind.Hours, Amount = 45, Period = EntitlementPeriod.Month }],
         };
 
+        var versions = new Mock<IAgreementVersionService>();
+        versions.Setup(service => service.ListIdsAsync(It.IsAny<Agreement>(), It.IsAny<CancellationToken>())).ReturnsAsync(["agr"]);
+
         // Act
         var (usage, cover) = await kit.Harness.RunAsync(async services =>
         {
-            var project = ActivatorUtilities.CreateInstance<ProjectTimeAgreementUsageProvider>(services);
+            var project = ActivatorUtilities.CreateInstance<ProjectTimeAgreementUsageProvider>(services, versions.Object);
             var listed = await project.ListAsync(agreement, _nine.AddDays(-1), _nine.AddDays(1), TestContext.Current.CancellationToken);
             var entry = await services.GetRequiredService<ITimeTrackerService>().FindAsync("e1");
 
             return (listed, await Provider(agreement, project).GetCoverageAsync(Ref("agr"), [entry], TestContext.Current.CancellationToken));
         }, commit: false);
 
-        // Assert
+        // Assert: the 15 minutes over the month's hours are the agreement's too. Agreement Billing bills them once the month
+        // is over, so posting the time bills none of it.
         Assert.True(added.Succeeded, string.Join(" ", added.Errors));
         Assert.Equal(60d, Assert.Single(usage).Minutes);
-        Assert.Equal(45, cover.CoveredMinutes["e1"]);
+        Assert.Equal("e1", usage[0].EntryId);
+        Assert.Equal(60, cover.CoveredMinutes["e1"]);
+    }
+
+    [Fact]
+    public async Task Hours_TimeAgreementBillingKeeps_IsNotBilledByPosting()
+    {
+        // Arrange: time after the agreement's last day, which no balance counts but which waits for a renewal.
+        var coverage = new Mock<IBillableCoverage>();
+        coverage.Setup(service => service.IsCoveredAsync(It.IsAny<BillableCandidate>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((BillableCandidate candidate, CancellationToken _) => candidate.Id == "e1");
+        var provider = Provider(
+            new Agreement
+            {
+                ItemId = "agr",
+                Kind = AgreementKinds.BlockHours,
+                StartDate = new DateOnly(2026, 1, 1),
+                EndDate = new DateOnly(2026, 11, 30),
+                Entitlements = [new AgreementEntitlement { Id = "hrs", Kind = EntitlementKind.Hours, Amount = 600, Period = EntitlementPeriod.Month }],
+            },
+            [coverage.Object]);
+
+        // Act
+        var cover = await provider.GetCoverageAsync(Ref("agr"), [Entry("e1", _nine, 60, 150m), Entry("e2", _nine, 30, 150m)], TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(60, cover.CoveredMinutes["e1"]);
+        Assert.Equal(0, cover.CoveredMinutes.GetValueOrDefault("e2"));
     }
 
     private static AgreementTimeCoverageProvider Provider(Agreement agreement, params IAgreementUsageProvider[] usage)
+        => Provider(agreement, [], usage);
+
+    private static AgreementTimeCoverageProvider Provider(Agreement agreement, IBillableCoverage[] coverages, params IAgreementUsageProvider[] usage)
     {
         agreement.TimeZoneId ??= "America/New_York";
 
@@ -156,7 +192,7 @@ public sealed class AgreementTimeCoverageTests
         manager.Setup(value => value.FindByIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync((string id, CancellationToken _) => id == agreement.ItemId ? agreement : null);
         var balances = new AgreementBalanceService(null, null, usage, Mock.Of<IClock>(clock => clock.UtcNow == _nine.AddDays(5)), NullLogger<AgreementBalanceService>.Instance);
 
-        return new AgreementTimeCoverageProvider(manager.Object, balances);
+        return new AgreementTimeCoverageProvider(manager.Object, balances, coverages);
     }
 
     private static RecordRef Ref(string id)

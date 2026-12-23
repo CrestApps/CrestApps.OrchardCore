@@ -53,7 +53,7 @@ public sealed class InvoicingReportDataSource : RecordDataSource, IDataSource
 
 internal static class InvoicingReportFields
 {
-    // Narrows a read of the invoice index to the invoices billed to the accounts the reader may see (plan 16.2), or
+    // Narrows a read of the invoice index to the invoices billed to the accounts the reader may see, or
     // returns null when they may see none.
     public static async Task<Func<IQueryIndex<InvoiceIndex>, IQueryIndex<InvoiceIndex>>> RestrictAsync(IInvoiceAccessService access, DataSourceContext context, CancellationToken cancellationToken)
     {
@@ -170,10 +170,10 @@ public sealed class InvoicesReportDataSet : IndexedReportDataSet<Invoice, Invoic
         => (InvoicingReportFields.CreatedUtcField, index => index.CreatedUtc);
 
     /// <inheritdoc/>
-    /// <inheritdoc/>
     protected override Task<Func<IQueryIndex<InvoiceIndex>, IQueryIndex<InvoiceIndex>>> RestrictAsync(DataSourceContext context, CancellationToken cancellationToken)
         => InvoicingReportFields.RestrictAsync(_access, context, cancellationToken);
 
+    /// <inheritdoc/>
     protected override IReadOnlyDictionary<string, Expression<Func<InvoiceIndex, string>>> KeyColumns =>
         new Dictionary<string, Expression<Func<InvoiceIndex, string>>>(StringComparer.Ordinal)
         {
@@ -253,15 +253,17 @@ public sealed class InvoiceLinesReportDataSet : IndexedReportDataSet<Invoice, In
         AddField(nameof(DocumentLine.TaxAmount), S["Tax"], DataFieldType.Decimal, row => row.Child.TaxAmount, line).Description = inCurrency;
         AddField(nameof(DocumentLine.Total), S["Total"], DataFieldType.Decimal, row => row.Child.Total, line).Description = inCurrency;
         AddField(nameof(DocumentLine.TaxCategoryCode), S["Tax category"], DataFieldType.Text, row => row.Child.TaxCategoryCode, line);
+        AddField(nameof(DocumentLine.SourceType), S["Billed from"], DataFieldType.Text, row => row.Child.SourceType, line);
+        AddField(nameof(DocumentLine.SourceId), S["Billed from ID"], DataFieldType.Text, row => row.Child.SourceId, line).Identifier();
 
         CompleteDescription();
     }
 
     /// <inheritdoc/>
-    /// <inheritdoc/>
     protected override Task<Func<IQueryIndex<InvoiceIndex>, IQueryIndex<InvoiceIndex>>> RestrictAsync(DataSourceContext context, CancellationToken cancellationToken)
         => InvoicingReportFields.RestrictAsync(_access, context, cancellationToken);
 
+    /// <inheritdoc/>
     protected override IReadOnlyDictionary<string, Expression<Func<InvoiceIndex, string>>> KeyColumns =>
         new Dictionary<string, Expression<Func<InvoiceIndex, string>>>(StringComparer.Ordinal)
         {
@@ -322,10 +324,10 @@ public sealed class InvoiceTaxesReportDataSet : IndexedReportDataSet<Invoice, In
     }
 
     /// <inheritdoc/>
-    /// <inheritdoc/>
     protected override Task<Func<IQueryIndex<InvoiceIndex>, IQueryIndex<InvoiceIndex>>> RestrictAsync(DataSourceContext context, CancellationToken cancellationToken)
         => InvoicingReportFields.RestrictAsync(_access, context, cancellationToken);
 
+    /// <inheritdoc/>
     protected override IReadOnlyDictionary<string, Expression<Func<InvoiceIndex, string>>> KeyColumns =>
         new Dictionary<string, Expression<Func<InvoiceIndex, string>>>(StringComparer.Ordinal)
         {

@@ -1,0 +1,55 @@
+@using System.Globalization
+@model AgreementBillingTermsViewModel
+@{
+    var byDefault = Model.DefaultCollectionMode == AgreementCollectionMode.AutoPay
+        ? T["As in the settings: automatically"]
+        : T["As in the settings: by hand"];
+}
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="CollectionMode">
+    <label asp-for="CollectionMode" class="ocat-label">@T["Collected"]</label>
+    <div class="ocat-limited">
+        @if (Model.CanChange)
+        {
+            <select asp-for="CollectionMode" class="form-select">
+                <option value="">@byDefault</option>
+                <option value="@AgreementCollectionMode.Manual">@T["By hand"]</option>
+                <option value="@AgreementCollectionMode.AutoPay">@T["Automatically"]</option>
+            </select>
+        }
+        else
+        {
+            var chosen = Model.CollectionMode switch
+            {
+                null => byDefault,
+                AgreementCollectionMode.AutoPay => T["Automatically"],
+                _ => T["By hand"],
+            };
+            <input id="@Html.IdFor(model => model.CollectionMode)" type="text" value="@chosen.Value" class="form-control" readonly />
+        }
+        <span asp-validation-for="CollectionMode"></span>
+        <span class="hint">@T["By hand, invoices are issued and the account pays them itself. Automatically, they are also charged to the account's default payment method, and so are those it still owes."]</span>
+        @if (!Model.CanChange)
+        {
+            <span class="hint">@T["Only those who may issue invoices change how the agreement is collected and from when."]</span>
+        }
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="BillFrom">
+    <label asp-for="BillFrom" class="ocat-label">@T["Billed from"]</label>
+    <div class="ocat-limited">
+        @if (Model.IsBilled || !Model.CanChange)
+        {
+            <input id="@Html.IdFor(model => model.BillFrom)" type="text" value="@Model.BillFrom?.ToString("d", CultureInfo.CurrentCulture)" class="form-control" readonly />
+            <span asp-validation-for="BillFrom"></span>
+            <span class="hint">@(Model.IsBilled ? T["The first day billed. It can't change once something is billed."] : T["The first day billed. Empty bills a new agreement from its start."])</span>
+        }
+        else
+        {
+            <input asp-for="BillFrom" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+            <span asp-validation-for="BillFrom"></span>
+            <span class="hint">@T["What was due before this day isn't billed here. Empty bills a new agreement for everything, and one that started more than a month ago from the day its billing starts."]</span>
+        }
+    </div>
+</div>

@@ -1,6 +1,5 @@
 using System.Net;
 using System.Security.Claims;
-using System.Text.RegularExpressions;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Approvals.Core.Services;
 using CrestApps.OrchardCore.Approvals.Models;
@@ -8,6 +7,7 @@ using CrestApps.OrchardCore.Approvals.Services;
 using CrestApps.OrchardCore.Expenses;
 using CrestApps.OrchardCore.Expenses.Models;
 using CrestApps.OrchardCore.Expenses.Services;
+using CrestApps.OrchardCore.Testing;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
@@ -30,7 +30,7 @@ namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 /// sign-in, as the site requires; one who hasn't is sent to set it up before deciding anything.
 /// </remarks>
 [Collection(PsaCollection.Name)]
-public sealed partial class ApprovalDecisionLinkPageTests
+public sealed class ApprovalDecisionLinkPageTests
 {
     private const string AccountId = "acc-link";
 
@@ -71,18 +71,16 @@ public sealed partial class ApprovalDecisionLinkPageTests
         // Act: open the page, then post its form as a browser would, with the antiforgery cookie and field it wrote.
         using var page = await SendAsync(tenant, HttpMethod.Get, token, signIn, form: null);
         var html = await page.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        var field = AntiforgeryField().Match(html);
         var antiforgery = page.Headers.TryGetValues("Set-Cookie", out var values)
             ? values.Select(value => value.Split(';', 2)[0]).Where(value => value.Contains("Antiforgery", StringComparison.OrdinalIgnoreCase)).ToList()
             : [];
 
         Assert.Equal(HttpStatusCode.OK, page.StatusCode);
-        Assert.True(field.Success, "The decision form has no antiforgery field.");
 
         using var posted = await SendAsync(tenant, HttpMethod.Post, token, [.. signIn, .. antiforgery], new Dictionary<string, string>
         {
             ["Note"] = "Fine.",
-            ["__RequestVerificationToken"] = WebUtility.HtmlDecode(field.Groups["token"].Value),
+            ["__RequestVerificationToken"] = OrchardTestHost.AntiforgeryToken(html),
         });
         var answer = await posted.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
@@ -120,11 +118,8 @@ public sealed partial class ApprovalDecisionLinkPageTests
         Assert.Empty(request.Decisions);
     }
 
-    [GeneratedRegex("name=\"__RequestVerificationToken\"[^>]*value=\"(?<token>[^\"]+)\"")]
-    private static partial Regex AntiforgeryField();
-
     // A submitted expense report under the receipt limit, pending in Approvals, and an Approve link for the approver.
-    private async Task<(string RequestId, string Token)> PendingLinkAsync(PsaTenant tenant, string employeeName, User approver)
+    private async Task<(string RequestId, string Token)> PendingLinkAsync(TestTenant tenant, string employeeName, User approver)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var employee = await UserAsync(tenant, employeeName, "Field Technician");
@@ -151,7 +146,7 @@ public sealed partial class ApprovalDecisionLinkPageTests
         });
     }
 
-    private async Task<HttpResponseMessage> SendAsync(PsaTenant tenant, HttpMethod method, string token, List<string> cookies, Dictionary<string, string> form)
+    private async Task<HttpResponseMessage> SendAsync(TestTenant tenant, HttpMethod method, string token, List<string> cookies, Dictionary<string, string> form)
     {
         var settings = _host.GetSettings(tenant.Name);
         using var handler = new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false };
@@ -177,7 +172,7 @@ public sealed partial class ApprovalDecisionLinkPageTests
     }
 
     // The sign-in cookie of a user, made as the site makes it.
-    private Task<List<string>> SignInCookiesAsync(PsaTenant tenant, User user)
+    private Task<List<string>> SignInCookiesAsync(TestTenant tenant, User user)
         => _host.InTenantAsync(tenant, async services =>
         {
             var principal = await PrincipalAsync(services, user);
@@ -191,11 +186,11 @@ public sealed partial class ApprovalDecisionLinkPageTests
             return context.Response.Headers.SetCookie.Select(header => header.Split(';', 2)[0]).ToList();
         });
 
-    private Task<User> UserAsync(PsaTenant tenant, string name, string role, bool twoFactor = false)
+    private Task<User> UserAsync(TestTenant tenant, string name, string role, bool twoFactor = false)
         => _host.InTenantAsync(tenant, async services =>
         {
             var users = services.GetRequiredService<UserManager<IUser>>();
-            var created = await users.CreateAsync(new User { UserName = name, Email = $"{name}@example.com", EmailConfirmed = true, RoleNames = [role] }, PsaTestHost.AdminPassword);
+            var created = await users.CreateAsync(new User { UserName = name, Email = $"{name}@example.com", EmailConfirmed = true, RoleNames = [role] }, TestSiteLogin.Password);
 
             Assert.True(created.Succeeded, string.Join(" ", created.Errors.Select(error => error.Description)));
 

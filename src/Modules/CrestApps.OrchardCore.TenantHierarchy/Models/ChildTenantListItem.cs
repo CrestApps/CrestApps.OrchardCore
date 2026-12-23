@@ -13,6 +13,11 @@ public sealed class ChildTenantListItem
     public ChildTenantInfo Info { get; set; }
 
     /// <summary>
+    /// Gets or sets the record the child tenant belongs to, as the user may see it, or <see langword="null"/>.
+    /// </summary>
+    public ChildTenantOwner Owner { get; set; }
+
+    /// <summary>
     /// Gets or sets the labels of the parent.
     /// </summary>
     public HierarchyLabels Labels { get; set; }

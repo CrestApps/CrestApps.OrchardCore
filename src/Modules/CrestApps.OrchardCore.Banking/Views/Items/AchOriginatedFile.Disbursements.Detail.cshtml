@@ -1,0 +1,8 @@
+@model ShapeViewModel<AchOriginatedFile>
+
+<div class="card mb-3">
+    <div class="card-header">@T["Made from"]</div>
+    <div class="card-body">
+        <a asp-area="CrestApps.OrchardCore.Banking" asp-controller="Disbursements" asp-action="Index" asp-route-BatchId="@Model.Value.GroupId">@T["Show the disbursements of its batch"]</a>
+    </div>
+</div>

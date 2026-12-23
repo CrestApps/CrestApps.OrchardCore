@@ -33,16 +33,9 @@
     <div class="ocat-wrapper" asp-validation-class-for="Password">
         <label asp-for="Password" class="ocat-label @(!Model.HasPassword ? "ocat-label-required" : "")">@T["ARI password"]</label>
         <div class="ocat-end">
-            <input asp-for="Password" class="form-control" type="password" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-bwignore="true" />
+            <secret-input asp-for="Password" secret-name="Asterisk.Password" />
             <span asp-validation-for="Password"></span>
-            @if (Model.HasPassword)
-            {
-                <span class="hint">@T["An encrypted ARI password is already saved. Leave this empty to keep the existing value, or enter a new password to replace it."]</span>
-            }
-            else
-            {
-                <span class="hint">@T["Enter the Asterisk ARI password. This value is encrypted before it is stored."]</span>
-            }
+            <span class="hint">@T["The password of the Asterisk ARI user."]</span>
         </div>
     </div>
 

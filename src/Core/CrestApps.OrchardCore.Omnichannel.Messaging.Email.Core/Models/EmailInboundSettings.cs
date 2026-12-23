@@ -19,6 +19,11 @@ public sealed class EmailInboundSettings
     public string MailgunSigningKey { get; set; }
 
     /// <summary>
+    /// Gets or sets the name of the Orchard Core secret that holds the Mailgun signing key. It wins over the protected value.
+    /// </summary>
+    public string MailgunSigningKeySecretName { get; set; }
+
+    /// <summary>
     /// Gets or sets the Amazon SNS topics allowed to deliver Amazon SES mail, by ARN. When any are listed, a message
     /// from another topic is refused, so an SNS subscription to a topic the tenant does not own is never confirmed. Empty
     /// accepts any topic signed by Amazon SNS that knows the webhook key.

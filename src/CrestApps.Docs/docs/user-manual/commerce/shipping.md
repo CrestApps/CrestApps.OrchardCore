@@ -1,7 +1,7 @@
 ---
 sidebar_label: Shipping
 title: Shipping
-description: Set where you ship, the shipping methods buyers in each place can choose, what each charges, and product weights; offer store pickup and local delivery; quote carriers' rates and buy their labels.
+description: "Set where you ship, methods and charges, product weights, store pickup, local delivery, and carrier quotes and labels."
 technical_manual:
   - modules/shipping
 ---

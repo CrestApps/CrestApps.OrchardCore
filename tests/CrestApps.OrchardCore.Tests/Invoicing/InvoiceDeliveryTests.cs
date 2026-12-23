@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Invoicing;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
+using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
@@ -163,7 +164,7 @@ public sealed class InvoiceDeliveryTests
 
         // Assert
         Assert.Equal("invoice-1", links.GetInvoiceId(token));
-        Assert.Null(links.GetInvoiceId(token[..^2] + "xx"));
+        Assert.Null(links.GetInvoiceId(AlteredToken.Of(token)));
         Assert.Null(links.GetInvoiceId(null));
     }
 

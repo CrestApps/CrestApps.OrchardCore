@@ -72,7 +72,19 @@
 
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
 
-            const markers = points.map(point => L.marker([point.lat, point.lng]).addTo(map).bindPopup(point.url ? `<a href="${point.url}">${point.title.replace(/</g, '&lt;')}</a>` : point.title.replace(/</g, '&lt;')));
+            // Leaflet writes a string as HTML, and the title is what the seller typed.
+            const element = point => {
+                const label = document.createElement(point.url ? 'a' : 'span');
+
+                label.textContent = point.title;
+
+                if (point.url) {
+                    label.href = point.url;
+                }
+
+                return label;
+            };
+            const markers = points.map(point => L.marker([point.lat, point.lng]).addTo(map).bindPopup(element(point)));
 
             map.fitBounds(L.featureGroup(markers).getBounds().pad(0.2), { maxZoom: 13 });
         })();

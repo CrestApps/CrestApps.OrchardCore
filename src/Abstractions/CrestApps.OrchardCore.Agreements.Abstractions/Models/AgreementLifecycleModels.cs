@@ -13,6 +13,12 @@ public sealed class AgreementRenewalPolicy
     public bool AutoRenew { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the agreement renews when the client signs a renewal proposal, made ahead of its end by a
+    /// feature that carries it out (<see cref="AgreementRenewalOptions"/>). Never together with <see cref="AutoRenew"/>.
+    /// </summary>
+    public bool ByProposal { get; set; }
+
+    /// <summary>
     /// Gets or sets the uplift applied to the recurring lines' prices on renewal, in percent.
     /// </summary>
     public decimal UpliftPercent { get; set; }

@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.Core.Security;
+
 namespace CrestApps.OrchardCore.AgenticCommerce.Feeds;
 
 /// <summary>
@@ -31,6 +33,14 @@ public sealed class AgentFeedSftpSettings
     public string Password { get; set; }
 
     /// <summary>
+    /// Gets or sets the name of the Orchard Core secret that holds the password. It wins over the protected value.
+    /// </summary>
+    public string PasswordSecretName { get; set; }
+
+    internal StoredSecret StoredPassword
+        => new(Password, PasswordSecretName);
+
+    /// <summary>
     /// Gets or sets the private key in OpenSSH or PEM form, protected with
     /// <see cref="AgentFeedSettings.ProtectionPurpose"/>, or none.
     /// </summary>
@@ -41,6 +51,14 @@ public sealed class AgentFeedSftpSettings
     /// none.
     /// </summary>
     public string PrivateKeyPassphrase { get; set; }
+
+    /// <summary>
+    /// Gets or sets the name of the Orchard Core secret that holds the private key passphrase. It wins over the protected value.
+    /// </summary>
+    public string PrivateKeyPassphraseSecretName { get; set; }
+
+    internal StoredSecret StoredPrivateKeyPassphrase
+        => new(PrivateKeyPassphrase, PrivateKeyPassphraseSecretName);
 
     /// <summary>
     /// Gets or sets the server's SHA-256 host key fingerprint the push checks before it signs in, or none to accept any.

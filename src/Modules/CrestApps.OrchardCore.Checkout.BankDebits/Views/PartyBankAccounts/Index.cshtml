@@ -1,0 +1,18 @@
+@model IShape
+
+@*
+    The bank accounts of a party the signed-in person pays for, in the storefront account. The list is the
+    PartyBankAccounts shape, so a theme can override it.
+*@
+
+@{
+    var title = T["Bank accounts of {0}", (Model as PartyBankAccountsViewModel)?.PartyName];
+}
+
+<zone Name="Title">
+    <breadcrumb name="PartyBankAccounts" title="@title">
+        <breadcrumb-item id="CommerceAccount" url="@Url.RouteUrl(CrestApps.OrchardCore.Commerce.CommerceConstants.Account.HomeRouteName)">@T["Your account"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+@await DisplayAsync(await New.CommerceAccountPage(Title: title, Content: Model))

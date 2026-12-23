@@ -5,7 +5,7 @@ description: "Ticket Approvals: up to three approval steps on a ticket type, who
 user_manual: user-manual/service-desk/approvals
 ---
 
-The **Ticket Approvals** feature (`CrestApps.OrchardCore.Tickets.Approvals`) lets a ticket type ask for approval before work goes on, such as a manager's and then finance's for new equipment. On the type's **Ticket** part settings, **Approval** has up to three steps (`TicketApprovalSettings`): each a name, approvers chosen with the user picker, and **The requester's manager** (the user of the manager on the requester's staff record, with [Staff](../staff) on, through `ITicketRequesterManagerSource`); and **Status while waiting**, a waiting or on-hold status such as *Waiting for approval* (the first waiting status when none is chosen).
+The **Ticket Approvals** feature (`CrestApps.OrchardCore.Tickets.Approvals`) lets a ticket type ask for approval before work goes on, such as a manager's and then finance's for new equipment. On the type's **Ticket** part settings, **Approval** has up to three steps (`TicketApprovalSettings`): each a name, approvers chosen with the user picker, and **The requester's manager** (the user of the manager on the requester's staff record, with [Staff](../staff.md) on, through `ITicketRequesterManagerSource`); and **Status while waiting**, a waiting or on-hold status such as *Waiting for approval* (the first waiting status when none is chosen).
 
 <YouTube video="service-desk-approvals" title="Video overview of ticket approvals: setting up the steps, a ticket that waits, approving, refusing and canceling" />
 

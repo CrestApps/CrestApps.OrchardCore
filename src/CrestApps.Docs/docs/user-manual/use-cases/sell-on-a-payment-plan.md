@@ -1,7 +1,7 @@
 ---
 sidebar_label: Sell on a Payment Plan
 title: Sell on a Payment Plan
-description: Take a down payment by card today and collect the rest in scheduled payments, charged to the customer's card or invoiced with a link that pays it, with reminders, receipts and refunds along the way.
+description: "Take a down payment by card and collect the rest in scheduled payments, with payment links, reminders, receipts and refunds."
 technical_manual:
   - modules/installment-plans
   - modules/transactions

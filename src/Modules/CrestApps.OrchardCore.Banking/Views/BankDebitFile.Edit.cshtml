@@ -1,0 +1,18 @@
+@model BankDebitFileViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="OriginatorId">
+    <label asp-for="OriginatorId" class="ocat-label ocat-label-required">@T["ACH originator"]</label>
+    <div class="ocat-end">
+        <select asp-for="OriginatorId" class="form-select" asp-items="Model.OriginatorOptions"></select>
+        <span asp-validation-for="OriginatorId" class="text-danger"></span>
+        <span class="hint">@T["The money arrives in its bank account."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="EffectiveDate">
+    <label asp-for="EffectiveDate" class="ocat-label">@T["Day the money moves"]</label>
+    <div class="ocat-limited">
+        <input asp-for="EffectiveDate" asp-format="{0:yyyy-MM-dd}" class="form-control" type="date" />
+        <span asp-validation-for="EffectiveDate" class="text-danger"></span>
+        <span class="hint">@T["Leave it empty for the next banking day."]</span>
+    </div>
+</div>

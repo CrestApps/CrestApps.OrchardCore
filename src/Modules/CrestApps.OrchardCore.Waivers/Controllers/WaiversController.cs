@@ -1,11 +1,14 @@
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Core.Controllers;
 using CrestApps.OrchardCore.Core.Models;
+using CrestApps.OrchardCore.Signatures.Models;
 using CrestApps.OrchardCore.Waivers.Core.Services;
 using CrestApps.OrchardCore.Waivers.Models;
+using CrestApps.OrchardCore.Waivers.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
@@ -73,14 +76,33 @@ public sealed class WaiversController : CatalogAdminController<WaiverDocument>
     /// <inheritdoc/>
     protected override async Task<bool> CanDeleteAsync(WaiverDocument model)
     {
-        if (await _signatureStore.CountForDocumentAsync(model.ItemId, HttpContext.RequestAborted) == 0)
+        if (await _signatureStore.CountForDocumentAsync(model.ItemId, HttpContext.RequestAborted) > 0)
         {
-            return true;
+            await Notifier.WarningAsync(H["'{0}' has been signed, so it is kept as a record. Retire it instead: clear 'In use'.", model.Name]);
+
+            return false;
         }
 
-        await Notifier.WarningAsync(H["'{0}' has been signed, so it is kept as a record. Retire it instead: clear 'In use'.", model.Name]);
+        // The signing links feature is optional.
+        var requests = HttpContext.RequestServices.GetService<IWaiverSigningLinkService>() is { } links
+            ? await links.ListBlockingAsync(model.ItemId, HttpContext.RequestAborted)
+            : [];
 
-        return false;
+        if (requests.Any(request => request.Status == SignatureRequestStatus.Signed))
+        {
+            await Notifier.WarningAsync(H["'{0}' was signed through a signing link, so it is kept as a record. Retire it instead: clear 'In use'.", model.Name]);
+
+            return false;
+        }
+
+        if (requests.Count > 0)
+        {
+            await Notifier.WarningAsync(H.Plural(requests.Count, "A person still has a signing link to '{1}'. Revoke the signature request first, then delete the waiver.", "{0} people still have a signing link to '{1}'. Revoke their signature requests first, then delete the waiver.", model.Name));
+
+            return false;
+        }
+
+        return true;
     }
 
     /// <summary>

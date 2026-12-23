@@ -50,8 +50,8 @@
         const voiceSelect = document.getElementById('@Html.IdFor(x => x.DefaultTextToSpeechVoiceId)');
         let currentVoiceId = '@(Model.DefaultTextToSpeechVoiceId ?? "")';
 
-        const defaultVoiceOption = '<option value="">@T["Default voice"]</option>';
-        const unknownLanguage = '@T["Unknown"]';
+        const defaultVoiceOption = '<option value="">' + @Json.Serialize(T["Default voice"].Value) + '</option>';
+        const unknownLanguage = @Json.Serialize(T["Unknown"].Value);
 
         function resetVoices() {
             voiceSelect.innerHTML = defaultVoiceOption;

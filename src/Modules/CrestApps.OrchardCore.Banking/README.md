@@ -1,6 +1,6 @@
 # Banking
 
-Everything about banking in one module: bank accounts, printed checks, money sent out (disbursements) and direct deposit by ACH bank files, as four features.
+Everything about banking in one module: bank accounts, printed checks, money sent out (disbursements), ACH bank files with their returns, and direct deposit, as five features.
 
 ## Features
 
@@ -9,9 +9,10 @@ Everything about banking in one module: bank accounts, printed checks, money sen
 | `CrestApps.OrchardCore.Banking` | Bank Accounts | CrestApps Resources |
 | `CrestApps.OrchardCore.Banking.Checks` | Checks | Bank Accounts |
 | `CrestApps.OrchardCore.Banking.Disbursements` | Disbursements | Bank Accounts |
-| `CrestApps.OrchardCore.Banking.DirectDeposit` | Direct Deposit (ACH, US dollar accounts) | Disbursements |
+| `CrestApps.OrchardCore.Banking.AchOrigination` | ACH Origination | Bank Accounts |
+| `CrestApps.OrchardCore.Banking.DirectDeposit` | Direct Deposit (ACH, US dollar accounts) | Disbursements, ACH Origination |
 
-Projects: `CrestApps.OrchardCore.Banking.Abstractions`, `CrestApps.OrchardCore.Banking.Core` and `CrestApps.OrchardCore.Banking`, with the namespaces `CrestApps.OrchardCore.Banking` (bank accounts), `.Checks`, `.Disbursements` and `.DirectDeposit`.
+Projects: `CrestApps.OrchardCore.Banking.Abstractions`, `CrestApps.OrchardCore.Banking.Core` and `CrestApps.OrchardCore.Banking`, with the namespaces `CrestApps.OrchardCore.Banking` (bank accounts), `.Checks`, `.Disbursements`, `.AchOrigination` and `.DirectDeposit`.
 
 ### Bank Accounts
 
@@ -94,6 +95,17 @@ Register an `ICheckVoucherSource` for the source kind to print the stub. For pre
 - Technical: `src/CrestApps.Docs/docs/modules/banking.md` (the Checks section)
 - User manual: `src/CrestApps.Docs/docs/user-manual/finance/checks.md`
 
+## ACH Origination
+
+What any module needs to send or collect US dollars by ACH bank file.
+
+- **Originators**: the values the bank gave the business for one of its accounts, limits per file and day, same-day entries (off) and return rate alerts.
+- **The record of every file** (`IAchFileService`): made once per record it is made for, one trace number series per originating bank, stored encrypted, with the status Created, Transmitting, Transmitted, Acknowledged and Rejected.
+- **Returns and notices of change** (`IAchReturnService`): matched by trace number and applied once; dishonored and contested returns wait for a person. A module closes its own payment with an `IAchEntryHandler`.
+- The **ACH return rates** report; the workflow events ACH File Transmitted, ACH Return Received and ACH Notice of Change Received and the Apply ACH Returns task; the `AchOriginatorProfiles` recipe step and its deployment step.
+
+See the [ACH Origination documentation](https://orchardcore.crestapps.com/docs/modules/ach-origination).
+
 ## Disbursements and Direct Deposit
 
 Money the business sends out, for any module that pays people or businesses: pay deposits, vendor payments, refunds.
@@ -107,7 +119,7 @@ Money the business sends out, for any module that pays people or businesses: pay
 
 ### Installation
 
-Enable **Disbursements** (and **Direct Deposit** for bank files) in **Tools > Features**. Fill in **Bank file (ACH)** on the business's bank account the files leave from.
+Enable **Disbursements** (and **Direct Deposit** for bank files) in **Tools > Features**. Add an ACH originator (**Banking** → **ACH originators**) for the business's bank account the files leave from.
 
 ### Usage
 

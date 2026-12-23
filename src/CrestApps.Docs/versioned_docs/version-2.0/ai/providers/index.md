@@ -22,10 +22,10 @@ A provider is a module that implements the connection layer between CrestApps AI
 
 | Provider | Module | Description |
 |----------|--------|-------------|
-| [Azure AI Inference](azure-ai-inference) | `CrestApps.OrchardCore.AzureAIInference` | GitHub models via Azure AI Inference |
-| [Azure OpenAI](azure-openai) | `CrestApps.OrchardCore.OpenAI.Azure` | Azure OpenAI Service integration |
-| [Ollama](ollama) | `CrestApps.OrchardCore.Ollama` | Local model support via Ollama |
-| [OpenAI](openai) | `CrestApps.OrchardCore.OpenAI` | OpenAI and any OpenAI-compatible provider |
+| [Azure AI Inference](azure-ai-inference.md) | `CrestApps.OrchardCore.AzureAIInference` | GitHub models via Azure AI Inference |
+| [Azure OpenAI](azure-openai.md) | `CrestApps.OrchardCore.OpenAI.Azure` | Azure OpenAI Service integration |
+| [Ollama](ollama.md) | `CrestApps.OrchardCore.Ollama` | Local model support via Ollama |
+| [OpenAI](openai.md) | `CrestApps.OrchardCore.OpenAI` | OpenAI and any OpenAI-compatible provider |
 
 > **Tip:** Most modern AI providers offer APIs that follow the **OpenAI API standard**. For these providers, use the **OpenAI** provider type when configuring their connections and endpoints. This includes DeepSeek, Google Gemini, Together AI, vLLM, and many more.
 

@@ -29,7 +29,7 @@ A portal administrator also sees:
 - **Approvals**: the account's requests waiting for their approval, to approve or refuse with a comment.
 - **People**: the account's portal users, to invite, make an admin or a member, or remove. The account always keeps one admin: make someone else an admin before the last one steps down or leaves.
 - **My invoices**: the account's invoices, to read, download and pay.
-- **Quotes**: the quotes sent to the account, each opening on its page to accept and sign or decline, with Estimates on.
+- **Quotes**: the quotes sent to the account, each opening on its page to accept or decline, with Estimates on.
 - On a project, the **Approve** and **Reject** buttons of a change order waiting for approval. The decision is final: an approved change order is added to the project's budget at once.
 
 Customers never see your prices on agreements, your costs, a project's budget or a change order's amount, or anything of another account.
@@ -49,4 +49,4 @@ In the user menu on your site's pages, **Profile** opens a person's profile in t
 
 ## Let customers approve their own requests
 
-In a catalog category's **Approval** (see [service catalog](service-catalog)), check **The account's administrators** on a step. A request of that category waits for one of the requester's account administrators, who decides it under **Approvals** in the portal.
+In a catalog category's **Approval** (see [service catalog](service-catalog.md)), check **The account's administrators** on a step. A request of that category waits for one of the requester's account administrators, who decides it under **Approvals** in the portal.

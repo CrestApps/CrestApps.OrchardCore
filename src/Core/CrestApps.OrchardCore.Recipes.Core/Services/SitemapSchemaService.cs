@@ -119,6 +119,7 @@ public sealed class SitemapSchemaService : ISitemapSchemaService
                     .Description("The sitemap name.")),
                 ("Enabled", new JsonSchemaBuilder()
                     .Type(SchemaValueType.Boolean)
+                    .Default(true)
                     .Description("Whether the sitemap is included in routing. Defaults to true.")),
                 ("Path", new JsonSchemaBuilder()
                     .Type(SchemaValueType.String)

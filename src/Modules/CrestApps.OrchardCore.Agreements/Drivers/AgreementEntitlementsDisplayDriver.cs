@@ -1,7 +1,11 @@
+using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Agreements.ViewModels;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Localization;
@@ -18,13 +22,25 @@ internal sealed class AgreementEntitlementsDisplayDriver : DisplayDriver<Agreeme
     private static readonly LocalizationSource _entitlementsSource = LocalizationSource.Create<AgreementEntitlementsDisplayDriver>("Entitlements");
 
     private readonly IAgreementBalanceService _balances;
+    private readonly AgreementBillingOptions _billing;
+    private readonly IAuthorizationService _authorizationService;
+    private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IClock _clock;
 
     internal readonly IStringLocalizer S;
 
-    public AgreementEntitlementsDisplayDriver(IAgreementBalanceService balances, IClock clock, IStringLocalizer<AgreementEntitlementsDisplayDriver> stringLocalizer)
+    public AgreementEntitlementsDisplayDriver(
+        IAgreementBalanceService balances,
+        IOptions<AgreementBillingOptions> billing,
+        IClock clock,
+        IAuthorizationService authorizationService,
+        IHttpContextAccessor httpContextAccessor,
+        IStringLocalizer<AgreementEntitlementsDisplayDriver> stringLocalizer)
     {
         _balances = balances;
+        _billing = billing.Value;
+        _authorizationService = authorizationService;
+        _httpContextAccessor = httpContextAccessor;
         _clock = clock;
         S = stringLocalizer;
     }
@@ -51,7 +67,7 @@ internal sealed class AgreementEntitlementsDisplayDriver : DisplayDriver<Agreeme
         var rows = model.Rows ?? [];
         var keys = AgreementRepeaterRows.KeysOfKept(rows, await AgreementRepeaterRows.ReadPostedKeysAsync(context.Updater, $"{Prefix}.{nameof(model.Rows)}"), AgreementEntitlementRows.Keeps);
 
-        agreement.Entitlements = AgreementEntitlementRows.Apply(agreement.Entitlements, rows, _clock.UtcNow);
+        agreement.Entitlements = AgreementEntitlementRows.Apply(agreement.Entitlements, rows, _clock.UtcNow, await _authorizationService.CanSeeAgreementMoneyAsync(_httpContextAccessor));
         agreement.Hours ??= new AgreementHours();
         agreement.Hours.RoundingMinutes = model.RoundingMinutes;
 
@@ -79,10 +95,18 @@ internal sealed class AgreementEntitlementsDisplayDriver : DisplayDriver<Agreeme
             model.RoundingMinutes = agreement.Hours?.RoundingMinutes ?? 0;
             model.Rows = [.. (agreement.Entitlements ?? []).Select(AgreementEntitlementRows.ToRow)];
             model.RowKeys = postedKeys;
+            model.Billing = _billing;
+            model.HasDates = true;
+            model.Currency = agreement.Currency;
+            model.ShowMoney = await _authorizationService.CanSeeAgreementMoneyAsync(_httpContextAccessor);
 
             if (!context.IsNew && agreement.Entitlements is { Count: > 0 })
             {
                 model.Balances = await _balances.GetEntitlementBalancesAsync(agreement);
+
+                // Before its last period is settled, it is known when late work will be over.
+                var until = agreement.PeriodsSettled ? agreement.LateWorkUntil : AgreementPeriods.LastDayOf(agreement)?.AddDays(AgreementsConstants.LateWorkDays);
+                model.LateWorkUntil = until >= AgreementPeriods.DayOf(agreement, _clock.UtcNow) ? until : null;
             }
         }).Location(l => l.Zone("Content", "2").Card(_entitlementsSource, "20"));
     }

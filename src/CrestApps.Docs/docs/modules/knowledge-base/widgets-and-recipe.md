@@ -1,7 +1,7 @@
 ---
 sidebar_label: Widgets and Recipe
 title: Knowledge Base Widgets and Recipe
-description: "The help center's widgets (search, categories, related articles), the zones the help center and article pages render on any theme, and the Knowledge Base recipe that places them."
+description: "Search, category and related article widgets, the zones help center pages render, and the recipe that places the widgets."
 user_manual: user-manual/knowledge-base/help-center
 ---
 

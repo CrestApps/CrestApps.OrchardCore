@@ -26,7 +26,7 @@ internal sealed class TicketViewsRecipeStepSchema : RecipeStepSchemaBase
                             ("OwnerId", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The user who made it; empty for a shared view.")),
                             ("SharedWithTeamId", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The team it is shared with.")),
                             ("Order", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Description("Where it is listed.")),
-                            ("Query", new JsonSchemaBuilder().Type(SchemaValueType.Object).AdditionalProperties(true).Description("Which tickets it lists: Search, DeskIds, Categories, StatusIds, PriorityIds, TeamIds, Assignee, ContentTypes, Requester, AccountId, DueWithin, Sort, Skip and Take.")),
+                            ("Query", TicketQuerySchema.Build("Which tickets it lists.")),
                             ("CreatedUtc", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Format(Formats.DateTime).Description("When it was created, in UTC.")),
                             ("ModifiedUtc", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Format(Formats.DateTime).Description("When it last changed, in UTC.")),
                             ("Properties", new JsonSchemaBuilder().Type(SchemaValueType.Object | SchemaValueType.Null).Description("More values of the ticket view, by name.")))

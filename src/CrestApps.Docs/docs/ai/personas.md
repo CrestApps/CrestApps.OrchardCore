@@ -215,7 +215,7 @@ leaving the key out keeps the current link.
 With the **CrestApps Recipes** feature (`CrestApps.OrchardCore.Recipes`) enabled, the tenant exposes JSON schemas for
 the `AIPersonas` step and for the **AI personas** deployment step (`AIPersonaDeploymentStep`, with `IncludeAll` and
 `PersonaIds`), and the `AIProfile` step schema describes `PersonaId` and `AIPersonaMetadata`. Recipe tooling and AI
-assistants use them to validate and suggest persona recipes. See [Recipes](../modules/recipes).
+assistants use them to validate and suggest persona recipes. See [Recipes](../modules/recipes.md).
 
 ## Registering personas in code
 
@@ -311,7 +311,7 @@ For any other source, implement `IAIPersonaProvider` and register it with
 
 ## Related docs
 
-- [AI Profile Templates](profile-templates)
-- [AI Prompt Templates](prompt-templates)
-- [Realtime Voice](realtime-voice)
-- [AI Chat Interactions](chat-interactions)
+- [AI Profile Templates](profile-templates.md)
+- [AI Prompt Templates](prompt-templates.md)
+- [Realtime Voice](realtime-voice.md)
+- [AI Chat Interactions](chat-interactions.md)

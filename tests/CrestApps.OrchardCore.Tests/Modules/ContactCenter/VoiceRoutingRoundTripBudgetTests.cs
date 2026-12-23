@@ -1,8 +1,12 @@
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Models;
+using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
+using OrchardCore.Environment.Shell;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Tests.Modules.ContactCenter;
@@ -123,7 +127,11 @@ public sealed class VoiceRoutingRoundTripBudgetTests
                 SessionManager.Object,
                 InteractionManager.Object,
                 new OptionsWrapper<AgentAvailabilityOptions>(new AgentAvailabilityOptions()),
-                clock.Object);
+                clock.Object,
+                new AgentPhoneStatusService([]),
+                new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions())),
+                new ShellSettings { Name = "Default" },
+                NullLogger<AgentAvailabilityService>.Instance);
         }
 
         public AgentAvailabilityService Service { get; }

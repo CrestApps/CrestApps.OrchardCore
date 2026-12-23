@@ -73,7 +73,7 @@ public sealed class BillableItem : CatalogItem
     public DateTime CreatedUtc { get; set; }
 
     /// <summary>
-    /// Gets or sets where the item stands in billing review (plan M17): waiting, approved to post, not billed, deferred,
+    /// Gets or sets where the item stands in billing review: waiting, approved to post, not billed, deferred,
     /// or posted to an invoice. An item an invoice bills reads as <see cref="BillableReviewState.Posted"/> whatever is
     /// kept here (<see cref="EffectiveReviewState"/>).
     /// </summary>
@@ -99,17 +99,6 @@ public sealed class BillableItem : CatalogItem
     /// Gets or sets the project the work or cost was for, when any.
     /// </summary>
     public string ProjectId { get; set; }
-
-    /// <summary>
-    /// Gets or sets the first day of the period an item bills in total, such as the month of an agreement's overage;
-    /// <see langword="null"/> for an item of one day.
-    /// </summary>
-    public DateOnly? PeriodStart { get; set; }
-
-    /// <summary>
-    /// Gets or sets the last day of the period the item bills in total.
-    /// </summary>
-    public DateOnly? PeriodEnd { get; set; }
 
     /// <summary>
     /// Gets or sets the price a reviewer set for each, in place of the cost plus the markup; <see langword="null"/> when
@@ -151,7 +140,7 @@ public sealed class BillableItem : CatalogItem
 }
 
 /// <summary>
-/// Where a billable item stands in billing review (plan M17).
+/// Where a billable item stands in billing review.
 /// </summary>
 public enum BillableReviewState
 {
@@ -321,6 +310,23 @@ public sealed class BillableCandidate
 
     public DateOnly Date { get; set; }
 
+    /// <summary>
+    /// Gets or sets when the work started, in UTC, for whoever counts its day in another time zone than
+    /// <see cref="Date"/>; <see langword="null"/> when only the day is known.
+    /// </summary>
+    public DateTime? StartUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets the id of the entry it was cut from, when it is a piece of one; <see langword="null"/> otherwise.
+    /// </summary>
+    public string OriginId { get; set; }
+
+    /// <summary>
+    /// Gets or sets when the work was logged, or when an invoice that billed it last let it go, in UTC, for whoever counts
+    /// work only for so long after it was done; <see langword="null"/> when it isn't known.
+    /// </summary>
+    public DateTime? LoggedUtc { get; set; }
+
     public DocumentLineKind Kind { get; set; }
 
     public string Description { get; set; }
@@ -334,6 +340,12 @@ public sealed class BillableCandidate
     public string Currency { get; set; }
 
     public string TaxCategoryCode { get; set; }
+
+    /// <summary>
+    /// Gets or sets the record the work was charged to, such as an agreement whose hours it uses, so a feature that bills
+    /// that record can say it is covered (<see cref="Services.IBillableCoverage"/>); empty when there is none.
+    /// </summary>
+    public RecordRef ChargedTo { get; set; }
 }
 
 /// <summary>

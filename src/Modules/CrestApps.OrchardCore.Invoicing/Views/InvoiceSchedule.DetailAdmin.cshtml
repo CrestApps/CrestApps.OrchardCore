@@ -64,7 +64,11 @@
                             {
                                 <span class="badge text-bg-warning">@T["Due"]</span>
                             }
-                            @if (payment?.AutoCollection is { } collection)
+                            @if (payment?.AutoCharge is { ChargesDefaultPaymentMethod: true })
+                            {
+                                <span class="text-muted small d-block">@T["Charged to the payer's default payment method on its date"]</span>
+                            }
+                            else if (payment?.AutoCollection is { } collection)
                             {
                                 <span class="text-muted small d-block">@T["Charged to {0}", collection.PaymentMethodDescription]</span>
                             }

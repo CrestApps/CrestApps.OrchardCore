@@ -111,6 +111,12 @@ public sealed class PdfFontFace
     public bool SimulatesBold { get; }
 
     /// <summary>
+    /// Gets or sets where <see cref="Prepare"/> notes the text it is given and the characters the font can't write, for a
+    /// document that must not lose any; <see langword="null"/>, the default, when no one asks.
+    /// </summary>
+    public PdfTextCoverage Coverage { get; set; }
+
+    /// <summary>
     /// Creates a face from a TrueType font file.
     /// </summary>
     /// <param name="builder">The document the face writes in.</param>
@@ -179,6 +185,17 @@ public sealed class PdfFontFace
         return CanEmbed(file, characters, requireText: false);
     }
 
+    /// <summary>
+    /// Gets whether a TrueType font file has the characters of plain text and all of the given ones.
+    /// </summary>
+    /// <param name="file">The TrueType file.</param>
+    /// <param name="characters">The characters.</param>
+    /// <returns><see langword="true"/> when it has them; <see cref="CanUse"/> checks that PdfPig can write with it.</returns>
+    internal static bool Has(byte[] file, string characters)
+    {
+        return Parse(file) is { } font && characters.All(character => GetTrueTypeWidth(font, character) is not null);
+    }
+
     private static bool CanEmbed(byte[] file, string characters, bool requireText)
     {
         var parsed = Parse(file, requireText);
@@ -214,6 +231,24 @@ public sealed class PdfFontFace
     /// <param name="value">The value.</param>
     /// <returns>The text the font can write.</returns>
     public string Prepare(string value)
+        => PrepareCore(value, Coverage);
+
+    /// <summary>
+    /// Gets whether the font writes a value as it is: every character has a glyph, and none of it runs from right to left
+    /// or needs its letters joined, which the writer doesn't do.
+    /// </summary>
+    /// <param name="value">The value.</param>
+    /// <returns><see langword="true"/> when <see cref="Prepare"/> loses nothing of it.</returns>
+    public bool CanWrite(string value)
+    {
+        var coverage = new PdfTextCoverage();
+
+        PrepareCore(value, coverage);
+
+        return coverage.IsComplete;
+    }
+
+    private string PrepareCore(string value, PdfTextCoverage coverage)
     {
         var text = PdfText.Clean(value);
 
@@ -223,6 +258,7 @@ public sealed class PdfFontFace
         }
 
         text = Compose(text);
+        coverage?.Add(text);
 
         StringBuilder builder = null;
 
@@ -238,6 +274,7 @@ public sealed class PdfFontFace
             }
 
             builder ??= new StringBuilder(text.Length).Append(text, 0, index);
+            coverage?.AddMissing(text, index);
 
             // A question mark would show an invisible character, such as a byte order mark, or an accent the font
             // cannot write.

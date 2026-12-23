@@ -6,11 +6,14 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Core.Extensions;
 using CrestApps.OrchardCore.AI.DataSources.Deployments;
 using CrestApps.OrchardCore.AI.DataSources.Recipes;
 using CrestApps.OrchardCore.AI.Deployments.Sources;
 using CrestApps.OrchardCore.AI.Deployments.Steps;
 using CrestApps.OrchardCore.AI.Recipes;
+using CrestApps.OrchardCore.Core.Handlers;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -241,6 +244,36 @@ public sealed class AICatalogRecipeRoundTripTests
         Assert.Equal("gpt-4o-2024", entry["ModelName"]!.GetValue<string>());
         Assert.Empty(context.Errors);
         manager.Verify(x => x.CreateAsync(It.Is<AIDeployment>(d => d.Name == "gpt-4o" && d.Source == "OpenAI" && d.ItemId == deployment.ItemId), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    // Another site can't decrypt the key, and it would replace the secret the deployment uses there.
+    [Fact]
+    public async Task AIDeploymentDeploymentSource_LeavesTheApiKeyOut_SoTheDestinationKeepsItsSecret()
+    {
+        // Arrange
+        var deployment = new AIDeployment { ItemId = "1", Name = "voices", Source = "ElevenLabs" };
+        deployment.SetStoredApiKey(new StoredSecret("protected-here", null));
+        deployment.Properties["Region"] = "eu";
+
+        var catalog = new Mock<INamedSourceCatalog<AIDeployment>>();
+        catalog
+            .Setup(x => x.GetAllAsync(It.IsAny<CancellationToken>()))
+            .Returns(() => ValueTask.FromResult<IReadOnlyCollection<AIDeployment>>([deployment]));
+
+        var result = new DeploymentPlanResult(Mock.Of<IFileBuilder>(), new RecipeDescriptor());
+        var destination = new AIDeployment { ItemId = "2", Name = "voices", Source = "ElevenLabs" };
+        destination.SetStoredApiKey(new StoredSecret(null, "ElevenLabs.ApiKey"));
+
+        // Act
+        await new AIDeploymentDeploymentSource(catalog.Object).ProcessDeploymentStepAsync(new AIDeploymentDeploymentStep { IncludeAll = true }, result);
+
+        var exported = Assert.Single(Assert.Single(result.Steps)["Deployments"]!.AsArray())!;
+        await new ImportedCredentialHandler<AIDeployment>().UpdatingAsync(new UpdatingContext<AIDeployment>(destination, exported), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.DoesNotContain("protected-here", exported.ToJsonString(), StringComparison.Ordinal);
+        Assert.Equal("eu", exported["Properties"]!["Region"]!.GetValue<string>());
+        Assert.Equal(new StoredSecret(null, "ElevenLabs.ApiKey"), destination.GetStoredApiKey());
     }
 
     [Fact]

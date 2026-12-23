@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Core.Deployments;
 using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Deployment;
+using CrestApps.OrchardCore.Transactions.Core;
 using CrestApps.OrchardCore.Transactions.Core.Services;
 using Json.Schema;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,6 +12,7 @@ using OrchardCore.Modules;
 using OrchardCore.Recipes;
 using OrchardCore.Recipes.Models;
 using OrchardCore.Recipes.Services;
+using OrchardCore.Settings.Deployment;
 
 namespace CrestApps.OrchardCore.Transactions.Recipes;
 
@@ -126,7 +128,12 @@ public sealed class TransactionsDeploymentStartup : StartupBase
 {
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
-        => services.AddDeployment<TransactionsDeploymentSource, TransactionsDeploymentStep, SummaryDeploymentStepDisplayDriver<TransactionsDeploymentStep>>();
+    {
+        services.AddDeployment<TransactionsDeploymentSource, TransactionsDeploymentStep, SummaryDeploymentStepDisplayDriver<TransactionsDeploymentStep>>();
+        services.AddSiteSettingsPropertyDeploymentStep<TransactionReminderSettings, TransactionsDeploymentStartup>(
+            S => S["Transaction reminder settings"],
+            S => S["When payers are reminded of what they owe, and when a declined charge is tried again."]);
+    }
 }
 
 /// <summary>

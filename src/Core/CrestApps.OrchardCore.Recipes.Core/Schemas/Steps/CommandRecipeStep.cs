@@ -8,7 +8,7 @@ namespace CrestApps.OrchardCore.Recipes.Core.Schemas.Steps;
 public sealed class CommandRecipeStep : IRecipeStep
 {
     private JsonSchema _cached;
-    public string Name => "command";
+    public string Name => "Command";
 
     /// <summary>
     /// Retrieves the schema async.
@@ -25,7 +25,7 @@ public sealed class CommandRecipeStep : IRecipeStep
         return new JsonSchemaBuilder()
             .Type(SchemaValueType.Object)
             .Properties(
-                ("name", new JsonSchemaBuilder().Type(SchemaValueType.String).Const("command").Description("Recipe step discriminator. Must be 'command'.")),
+                ("name", RecipeStepSchemaBuilders.StepName("Command", "command")),
                 ("Commands", new JsonSchemaBuilder()
                     .Type(SchemaValueType.Array)
                     .Items(new JsonSchemaBuilder().Type(SchemaValueType.String))

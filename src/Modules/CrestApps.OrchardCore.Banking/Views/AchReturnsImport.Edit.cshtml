@@ -1,0 +1,29 @@
+@model AchReturnsImportViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="File">
+    <label for="File" class="ocat-label">@T["File"]</label>
+    <div class="ocat-end">
+        <input type="file" id="File" name="File" class="form-control" accept=".txt,.ach,.ret,text/plain" />
+        <span asp-validation-for="File" class="text-danger"></span>
+        <span class="hint">@T["The file your bank sends with returned entries and notices of change, in the Nacha format. Importing the same file again changes nothing."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="Text">
+    <label asp-for="Text" class="ocat-label">@T["Or paste its text"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="Text" class="form-control font-monospace" rows="6" wrap="off" spellcheck="false" autocomplete="off"></textarea>
+        <span class="hint">@T["Used when no file is chosen. Keep every line as the bank sent it."]</span>
+    </div>
+</div>
+@if (Model.CanApplyNotices)
+{
+    <div class="ocat-wrapper">
+        <div class="ocat-end-offset">
+            <div class="form-check">
+                <input asp-for="ApplyNotices" class="form-check-input" />
+                <label asp-for="ApplyNotices" class="form-check-label">@T["Apply notices of change now"]</label>
+                <span class="hint dashed">@T["Corrects each bank account at once with what the bank sent. Off, the notices wait in the list until you apply them one by one."]</span>
+            </div>
+        </div>
+    </div>
+}

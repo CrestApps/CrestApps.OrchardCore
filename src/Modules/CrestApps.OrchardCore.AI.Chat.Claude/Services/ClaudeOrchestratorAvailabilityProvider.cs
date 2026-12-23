@@ -37,7 +37,7 @@ internal sealed class ClaudeOrchestratorAvailabilityProvider : IOrchestratorAvai
     {
         var settings = await _siteService.GetSettingsAsync<ClaudeSettings>();
 
-        return settings.IsConfigured()
+        return settings.IsConfigured(await _siteService.GetSettingsAsync<ClaudeSecretSettings>())
             ? new OrchestratorAvailability()
             : new OrchestratorAvailability
             {

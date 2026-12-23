@@ -16,4 +16,10 @@ public sealed class TransactionAutoCollection
     /// Gets or sets a description of the payment method for a person, for example <c>Visa •••• 4242</c>.
     /// </summary>
     public string PaymentMethodDescription { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether it is the payment method the buyer's own checkout kept, which is theirs even
+    /// when somebody else owes the transaction.
+    /// </summary>
+    public bool KeptAtCheckout { get; set; }
 }

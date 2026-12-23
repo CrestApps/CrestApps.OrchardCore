@@ -101,6 +101,9 @@ public sealed class AgreementsStartup : StartupBase
     {
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ITimeChargeCoverageProvider, AgreementTimeCoverageProvider>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IAgreementUsageProvider, TimeAgreementUsageProvider>());
+
+        // Posting draws retainers by the time it bills, so agreements may have them.
+        services.AddAgreementBilling(options => options.MoneyEntitlements = true);
     }
 }
 

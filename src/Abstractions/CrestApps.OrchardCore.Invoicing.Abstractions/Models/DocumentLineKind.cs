@@ -51,7 +51,7 @@ public enum DocumentLineKind
     Section = 8,
 
     /// <summary>
-    /// Hours of work of a work role, priced by the rate cards on an estimate (plan M10).
+    /// Hours of work of a work role, priced by the rate cards on an estimate.
     /// </summary>
     Labor = 9,
 

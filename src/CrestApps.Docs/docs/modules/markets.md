@@ -1,7 +1,7 @@
 ---
 sidebar_label: Markets
 title: Markets
-description: "Markets: groups of countries with their own currency, exchange rate, price rounding, culture and tax treatment; the IShopperCurrency seam that prices products, carts and shipping in the shopper's currency; IProductSaleRestriction for products not sold in a market; the storefront market picker; and the market query value and X-Market header for API clients."
+description: "Sell by market: currencies, exchange rates, rounding, culture and tax per group of countries, a market picker and product restrictions."
 user_manual: user-manual/commerce/markets
 ---
 

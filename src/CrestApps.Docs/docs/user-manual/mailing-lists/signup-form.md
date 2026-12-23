@@ -1,7 +1,7 @@
 ---
 sidebar_label: Sign-up Form
 title: Put a Newsletter Sign-up Form on a Page
-description: "Add a Mailing List Sign-up widget to any page so visitors, signed in or not, can join one or more mailing lists, with a hidden trap, a challenge and a limit to keep robots out."
+description: "Add a sign-up widget to any page so visitors can join mailing lists, with protection that keeps robots out."
 technical_manual:
   - modules/mailing-lists
 ---

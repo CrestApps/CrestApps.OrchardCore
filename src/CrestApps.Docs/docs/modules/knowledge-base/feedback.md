@@ -1,7 +1,7 @@
 ---
 sidebar_label: Feedback
 title: Knowledge Base Feedback
-description: "How readers' \"Was this helpful?\" answers are stored, the Knowledge Base Feedback report, the feedback data set for Data Pipelines and the Report Builder, its permission and personal data."
+description: "How \"Was this helpful?\" answers are stored, the feedback report and data set, and the permission and personal data that apply."
 user_manual: user-manual/knowledge-base/feedback
 ---
 

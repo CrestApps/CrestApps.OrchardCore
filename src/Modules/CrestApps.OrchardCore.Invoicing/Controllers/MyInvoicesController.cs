@@ -137,6 +137,7 @@ public sealed class MyInvoicesController : Controller
         }
 
         var transactionIds = new List<string>();
+        string lastItemId = null;
         var paidElsewhere = new List<(Invoice Invoice, string PayUrl)>();
         var availability = HttpContext.RequestServices.GetRequiredService<InvoiceLedgerAvailability>();
 
@@ -157,6 +158,7 @@ public sealed class MyInvoicesController : Controller
                 }
 
                 transactionIds.Add(invoice.TransactionId);
+                lastItemId = invoice.ItemId;
             }
         }
 
@@ -185,7 +187,12 @@ public sealed class MyInvoicesController : Controller
             return RedirectToRoute(InvoicingConstants.RouteNames.MyInvoices);
         }
 
-        var request = new StartCheckoutRequest { ReferenceType = TransactionsConstants.ReferenceTypes.Transaction };
+        // Back to what was paid: a payment that takes days shows there as being processed.
+        var request = new StartCheckoutRequest
+        {
+            ReferenceType = TransactionsConstants.ReferenceTypes.Transaction,
+            ReturnUrl = transactionIds.Count == 1 ? Url.Action(nameof(Show), new { itemId = lastItemId }) : Url.RouteUrl(InvoicingConstants.RouteNames.MyInvoices),
+        };
 
         if (transactionIds.Count == 1)
         {

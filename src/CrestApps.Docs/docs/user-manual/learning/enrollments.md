@@ -1,7 +1,7 @@
 ---
 sidebar_label: Enrollments
 title: Enrollments
-description: "Enroll learners, approve requests, follow each person's progress, complete a lesson by hand, change dates or status with a reason, and report on completion and inactive learners."
+description: "Enroll learners, approve requests, follow progress, complete lessons by hand, change dates or status and report on completion."
 technical_manual:
   - modules/learning
 ---

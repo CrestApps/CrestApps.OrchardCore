@@ -23,6 +23,9 @@ public sealed class DisbursementStore : DocumentCatalog<Disbursement, Disburseme
     }
 
     /// <inheritdoc />
+    protected override bool CheckConcurrency => true;
+
+    /// <inheritdoc />
     public Task<Disbursement> FindByIdempotencyKeyAsync(string key, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(key);

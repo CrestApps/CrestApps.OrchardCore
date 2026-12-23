@@ -1,10 +1,19 @@
 using System.Security.Claims;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.OrchardCore.AI.Mcp.Handlers;
+using CrestApps.OrchardCore.AI.Mcp.Models;
+using CrestApps.OrchardCore.AI.Mcp.Services;
+using CrestApps.OrchardCore.Core.Security;
+using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Tests.SigningKeys;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using OrchardCore.Modules;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.Tests.Mcp;
 
@@ -227,8 +236,120 @@ public sealed class McpApiKeyAuthenticationHandlerTests
     }
 
     // ───────────────────────────────────────────────────────────────
+    // ApiKey mode — the key is kept in an Orchard Core secret
+    // ───────────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task ApiKeyMode_KeyInASecret_FollowsTheSecret()
+    {
+        var secrets = new InMemorySecretManager();
+        await secrets.SaveSecretAsync("McpServer.ApiKey", new TextSecret { Text = "first-key" });
+
+        AssertValidTicket(await AuthenticateWithSecretAsync(secrets, "first-key"));
+
+        // Changed: the old key stops working at once, without saving the settings again.
+        await secrets.SaveSecretAsync("McpServer.ApiKey", new TextSecret { Text = "second-key" });
+
+        Assert.False((await AuthenticateWithSecretAsync(secrets, "first-key")).Succeeded);
+        AssertValidTicket(await AuthenticateWithSecretAsync(secrets, "second-key"));
+
+        // Deleted: nothing signs in, not even with the key the settings held before the secret.
+        await secrets.RemoveSecretAsync("McpServer.ApiKey");
+
+        Assert.Contains("not configured", (await AuthenticateWithSecretAsync(secrets, "second-key")).Failure.Message, StringComparison.Ordinal);
+        Assert.Contains("not configured", (await AuthenticateWithSecretAsync(secrets, "old-key")).Failure.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ApiKeyMode_KeyInASecret_CallWithoutAKey_DoesNotReadTheSecret()
+    {
+        var secrets = new InMemorySecretManager();
+        await secrets.SaveSecretAsync("McpServer.ApiKey", new TextSecret { Text = "secret-key" });
+
+        // An anonymous call must not set off a read of the secret store, such as a call to an Azure Key Vault.
+        var result = await AuthenticateWithSecretAsync(secrets, presentedKey: null);
+
+        Assert.True(result.None);
+        Assert.Equal(0, secrets.Reads);
+
+        // A call that presents a key reads the secret, so the count above does follow the reads.
+        AssertValidTicket(await AuthenticateWithSecretAsync(secrets, "secret-key"));
+        Assert.True(secrets.Reads > 0);
+    }
+
+    // Anyone can send a key, even a wrong one. Read for each of those calls, the key would make each a request to the
+    // secret store, so it is read again only after a few seconds.
+    [Fact]
+    public async Task ApiKeyMode_KeyInASecret_IsReadAgainOnlyAfterItsLifetime()
+    {
+        var secrets = new InMemorySecretManager();
+        await secrets.SaveSecretAsync("McpServer.ApiKey", new TextSecret { Text = "first-key" });
+        var clock = new MutableClock();
+        var cache = new McpServerApiKeyCache(clock);
+
+        Assert.False((await AuthenticateWithSecretAsync(secrets, "wrong-key", cache)).Succeeded);
+        AssertValidTicket(await AuthenticateWithSecretAsync(secrets, "first-key", cache));
+        Assert.Equal(1, secrets.Reads);
+
+        // Changed: the old key works until the one read before is older than the lifetime.
+        await secrets.SaveSecretAsync("McpServer.ApiKey", new TextSecret { Text = "second-key" });
+        AssertValidTicket(await AuthenticateWithSecretAsync(secrets, "first-key", cache));
+
+        clock.UtcNow += McpServerApiKeyCache.Lifetime;
+
+        Assert.False((await AuthenticateWithSecretAsync(secrets, "first-key", cache)).Succeeded);
+        AssertValidTicket(await AuthenticateWithSecretAsync(secrets, "second-key", cache));
+        Assert.Equal(2, secrets.Reads);
+
+        // Deleted: once the lifetime is over, nothing signs in, and the missing secret too is read only once a lifetime.
+        await secrets.RemoveSecretAsync("McpServer.ApiKey");
+        clock.UtcNow += McpServerApiKeyCache.Lifetime;
+
+        Assert.Contains("not configured", (await AuthenticateWithSecretAsync(secrets, "second-key", cache)).Failure.Message, StringComparison.Ordinal);
+        Assert.Contains("not configured", (await AuthenticateWithSecretAsync(secrets, "second-key", cache)).Failure.Message, StringComparison.Ordinal);
+        Assert.Equal(3, secrets.Reads);
+    }
+
+    [Fact]
+    public async Task ApiKeyMode_KeyInASecretWhileSecretsIsOff_SignsNobodyIn()
+    {
+        var result = await AuthenticateWithSecretAsync(secrets: null, "old-key");
+
+        Assert.Contains("not configured", result.Failure.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ApiKeyMode_KeyFromTheConfiguration_WinsOverTheSecret()
+    {
+        var secrets = new InMemorySecretManager();
+        await secrets.SaveSecretAsync("McpServer.ApiKey", new TextSecret { Text = "secret-key" });
+
+        AssertValidTicket(await AuthenticateWithSecretAsync(secrets, "configured-key", configuredKey: "configured-key"));
+        Assert.False((await AuthenticateWithSecretAsync(secrets, "secret-key", configuredKey: "configured-key")).Succeeded);
+    }
+
+    // ───────────────────────────────────────────────────────────────
     // Helpers
     // ───────────────────────────────────────────────────────────────
+
+    private static Task<AuthenticateResult> AuthenticateWithSecretAsync(ISecretManager secrets, string presentedKey, string configuredKey = null)
+        => AuthenticateWithSecretAsync(secrets, presentedKey, new McpServerApiKeyCache(new StubClock()), configuredKey);
+
+    private static Task<AuthenticateResult> AuthenticateWithSecretAsync(ISecretManager secrets, string presentedKey, McpServerApiKeyCache cache, string configuredKey = null)
+    {
+        var dataProtectionProvider = new EphemeralDataProtectionProvider();
+
+        return AuthenticateAsync(
+            new McpServerOptions { AuthenticationType = McpServerAuthenticationType.ApiKey, ApiKey = configuredKey },
+            presentedKey is null ? null : $"Bearer {presentedKey}",
+            new McpServerSettings
+            {
+                ApiKey = dataProtectionProvider.ProtectSetting(McpServerSettings.ProtectionPurpose, "old-key"),
+                ApiKeySecretName = "McpServer.ApiKey",
+            },
+            SecretServices.Create(dataProtectionProvider, secrets),
+            cache);
+    }
 
     private static void AssertValidTicket(AuthenticateResult result)
     {
@@ -240,9 +361,12 @@ public sealed class McpApiKeyAuthenticationHandlerTests
 
     private static async Task<AuthenticateResult> AuthenticateAsync(
         McpServerOptions serverOptions,
-        string authorizationHeader)
+        string authorizationHeader,
+        McpServerSettings settings = null,
+        IServiceProvider services = null,
+        McpServerApiKeyCache cache = null)
     {
-        var httpContext = new DefaultHttpContext();
+        var httpContext = new DefaultHttpContext { RequestServices = services };
 
         if (authorizationHeader != null)
         {
@@ -260,6 +384,8 @@ public sealed class McpApiKeyAuthenticationHandlerTests
         var handler = new McpApiKeyAuthenticationHandler(
             authOptionsMonitor,
             serverOptionsMonitor,
+            SiteServiceFactory.Create(settings ?? new McpServerSettings()),
+            cache ?? new McpServerApiKeyCache(new StubClock()),
             NullLoggerFactory.Instance,
             System.Text.Encodings.Web.UrlEncoder.Default);
 
@@ -272,6 +398,19 @@ public sealed class McpApiKeyAuthenticationHandlerTests
         where T : class, new()
     {
         return new TestOptionsMonitor<T>(value);
+    }
+
+    private sealed class MutableClock : IClock
+    {
+        public DateTime UtcNow { get; set; } = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
+        public ITimeZone GetTimeZone(string timeZoneId) => throw new NotSupportedException();
+
+        public ITimeZone[] GetTimeZones() => throw new NotSupportedException();
+
+        public ITimeZone GetSystemTimeZone() => throw new NotSupportedException();
+
+        public DateTimeOffset ConvertToTimeZone(DateTimeOffset dateTimeOffset, ITimeZone timeZone) => throw new NotSupportedException();
     }
 
     private sealed class TestOptionsMonitor<T> : IOptionsMonitor<T>

@@ -8,15 +8,14 @@ using Microsoft.Extensions.Localization;
 namespace CrestApps.OrchardCore.Invoicing.Core.Services;
 
 /// <summary>
-/// Exports the estimates made out to a person, with how they accepted or signed them, and on erasure scrubs their
-/// contact details, the name they signed with, the hash of the address they signed from and the address they accepted
-/// from.
+/// Exports the estimates made out to a person, with how they accepted them, and on erasure scrubs their contact details,
+/// the name they signed with, and the browser and address they accepted from.
 /// </summary>
 /// <remarks>
 /// A person's estimates are those made out to them as a user, to their customer record or to them as a guest; one made
 /// out to a business account is the business's record and is left alone, as with invoices. Erasure keeps the number,
-/// amounts, dates, when it was signed and the hash of the signed document, which show the business that the estimate
-/// was accepted, and says so on the result.
+/// amounts, dates, when it was accepted and the text that was accepted, which show the business what was agreed, and says
+/// so on the result.
 /// </remarks>
 public sealed class EstimatePersonalDataContributor : ICommercePersonalDataContributor
 {
@@ -54,8 +53,7 @@ public sealed class EstimatePersonalDataContributor : ICommercePersonalDataContr
         foreach (var estimate in await FindAsync(subject, cancellationToken))
         {
             subject.AddName(estimate.BillTo?.Contact?.Name);
-            subject.AddName(estimate.Signature?.Name);
-            subject.AddName(estimate.Acceptance?.Name);
+            subject.AddName(estimate.GetAcceptanceEvidence()?.SignerName);
             subject.AddEmail(estimate.BillTo?.Contact?.Email);
         }
     }
@@ -68,6 +66,7 @@ public sealed class EstimatePersonalDataContributor : ICommercePersonalDataContr
         foreach (var estimate in await FindAsync(context.Subject, cancellationToken))
         {
             var contact = estimate.BillTo?.Contact;
+            var acceptance = estimate.GetAcceptanceEvidence();
 
             context.Export.Records.Add(new CommercePersonalDataRecord
             {
@@ -82,14 +81,12 @@ public sealed class EstimatePersonalDataContributor : ICommercePersonalDataContr
                     ["Total"] = (estimate.Totals?.Total ?? 0m).ToString(CultureInfo.InvariantCulture),
                     ["BillToName"] = contact?.Name,
                     ["BillToEmail"] = contact?.Email,
+                    [nameof(Estimate.RecipientEmail)] = estimate.RecipientEmail,
                     ["BillToPhone"] = contact?.Phone.ToString() is { Length: > 0 } phone ? phone : null,
                     ["BillToAddress"] = contact?.Address?.ToString(),
-                    ["SignatureName"] = estimate.Signature?.Name,
-                    ["SignedUtc"] = estimate.Signature?.SignedUtc.ToString("O", CultureInfo.InvariantCulture),
-                    ["SignatureIpHash"] = estimate.Signature?.IpHash,
-                    ["AcceptanceName"] = estimate.Acceptance?.Name,
-                    ["AcceptedUtc"] = estimate.Acceptance?.AcceptedUtc.ToString("O", CultureInfo.InvariantCulture),
-                    ["AcceptanceIpAddress"] = estimate.Acceptance?.IpAddress,
+                    ["AcceptanceName"] = acceptance?.SignerName,
+                    ["AcceptedUtc"] = acceptance?.SignedUtc.ToString("O", CultureInfo.InvariantCulture),
+                    ["AcceptanceUserAgent"] = acceptance?.UserAgent,
                     [nameof(Estimate.DeclineReason)] = estimate.DeclineReason,
                 },
             });
@@ -108,29 +105,22 @@ public sealed class EstimatePersonalDataContributor : ICommercePersonalDataContr
             Anonymize(estimate, context);
             await _estimates.UpdateAsync(estimate, cancellationToken);
             context.Result.Count(EstimateRecordKind);
-            keptAcceptance |= estimate.Signature is not null || estimate.Acceptance is not null;
+            keptAcceptance |= estimate.HasAcceptance();
         }
 
         if (keptAcceptance)
         {
-            context.Result.Warnings.Add(S["The numbers, amounts and dates of the person's accepted estimates, when they were signed and the hash of the signed document were kept: they show the business that the estimate was accepted."].Value);
+            context.Result.Warnings.Add(S["The numbers, amounts and dates of the person's accepted estimates, when they were accepted and the text that was accepted were kept: they show the business that the estimate was accepted."].Value);
         }
     }
 
     /// <summary>
-    /// Removes the person's details from one estimate: its bill-to, notes and history, the signature's name and address
-    /// hash, and the acceptance's name and address.
+    /// Removes the person's details from one estimate: its bill-to, notes and history, and who accepted it from where. The
+    /// text they accepted stays, because its fingerprint proves what the business and the customer agreed.
     /// </summary>
     internal static void Anonymize(Estimate estimate, CommercePersonalDataAnonymizeContext context)
     {
         InvoicingPersonalDataContributor.Anonymize(estimate, context);
-
-        if (estimate.Signature is { } signature)
-        {
-            signature.Name = context.ReplaceName(signature.Name);
-            signature.IpHash = null;
-            signature.UserId = null;
-        }
 
         if (estimate.Acceptance is { } acceptance)
         {
@@ -139,6 +129,19 @@ public sealed class EstimatePersonalDataContributor : ICommercePersonalDataContr
             acceptance.UserId = null;
         }
 
+        if (estimate.AcceptanceEvidence is { } evidence)
+        {
+            evidence.SignerName = context.ReplaceName(evidence.SignerName);
+            evidence.TypedName = context.ReplaceName(evidence.TypedName);
+            evidence.SignerEmail = null;
+            evidence.SignerUserId = null;
+            evidence.OtherSignedInUserId = null;
+            evidence.DrawnImage = null;
+            evidence.UserAgent = null;
+            evidence.Address = null;
+        }
+
+        estimate.RecipientEmail = null;
         estimate.DeclineReason = context.Scrub(estimate.DeclineReason);
     }
 

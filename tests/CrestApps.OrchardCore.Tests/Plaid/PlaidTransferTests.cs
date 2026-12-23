@@ -266,6 +266,7 @@ public sealed class PlaidTransferTests
             plaid.Protector,
             disbursements.Banking.Manager,
             disbursements.Banking.Service,
+            [disbursements.Ach.ProfileService],
             siteService.Object,
             disbursements.Checks.LocalClock,
             clock.Object,

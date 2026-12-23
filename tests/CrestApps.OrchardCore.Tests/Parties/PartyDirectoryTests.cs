@@ -66,6 +66,25 @@ public sealed class PartyDirectoryTests
         Assert.True(new Asset { OwnerKind = AssetOwnerKind.Internal, OwnerId = "x" }.ToParty().IsEmpty);
     }
 
+    [Theory]
+    [InlineData(30, 1, true, 1)]
+    [InlineData(30, 2, false, 2)]
+    [InlineData(1200, 1, false, 2)]
+    public async Task FindOne_FindsTheWholeName_BehindManyThatHoldIt_OrSaysItIsAmbiguous(int others, int named, bool found, int matches)
+    {
+        // Arrange: "Contoso" comes after the others whose name holds it.
+        var parties = Enumerable.Range(0, others).Select(number => ("o" + number, "Another Contoso " + number))
+            .Concat(Enumerable.Range(0, named).Select(number => ("c" + number, "Contoso")));
+        var directory = new PartyDirectory([new Source(PartyKinds.Account, [.. parties])]);
+
+        // Act
+        var lookup = await directory.FindOneAsync(PartyKinds.Account, " contoso ", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal((found, matches), (lookup.Found, lookup.Matches));
+        Assert.Equal(found ? new PartyRef(PartyKinds.Account, "c0") : default, lookup.Party);
+    }
+
     private sealed class Source(string kind, params (string Id, string Name)[] parties) : IPartySource
     {
         public int NameLookups { get; private set; }

@@ -1,7 +1,7 @@
 ---
 sidebar_label: AI Search
 title: Let AI Answer from Your Knowledge Base
-description: "Step by step: index your help articles, turn them into an AI knowledge base, give it to an AI profile, and let visitors ask it questions on your website, or staff in the admin chat, with links back to the articles."
+description: "Turn your help articles into an AI knowledge base and let visitors or staff ask it questions, with links to the articles."
 technical_manual:
   - modules/knowledge-base/ai-search
 ---

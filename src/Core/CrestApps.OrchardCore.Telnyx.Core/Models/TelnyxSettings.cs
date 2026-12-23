@@ -18,6 +18,11 @@ public sealed class TelnyxSettings
     public string ApiKey { get; set; }
 
     /// <summary>
+    /// Gets or sets the name of the Orchard Core secret that holds the API key. It wins over the protected value.
+    /// </summary>
+    public string ApiKeySecretName { get; set; }
+
+    /// <summary>
     /// Gets or sets the identifier of the Telnyx Call Control (Voice API) application used to place and
     /// control calls. It is the <c>connection_id</c> supplied to the calls API.
     /// </summary>
@@ -103,6 +108,11 @@ public sealed class TelnyxSettings
     /// Gets or sets the optional protected TURN credential advertised alongside <see cref="IceUrls"/>.
     /// </summary>
     public string TurnCredential { get; set; }
+
+    /// <summary>
+    /// Gets or sets the name of the Orchard Core secret that holds the TURN credential. It wins over the protected value.
+    /// </summary>
+    public string TurnCredentialSecretName { get; set; }
 
     /// <summary>
     /// Gets or sets the ICE transport policy advertised to the browser (for example <c>all</c> or

@@ -526,6 +526,7 @@ internal sealed class LateFeePoliciesRecipeStepSchema : IRecipeStep
                         .Properties(
                             ("ItemId", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The policy's 26-character id. When it matches a stored policy, that policy is updated.")),
                             ("Name", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The policy's name.")),
+                            ("Description", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("A note for staff about when the policy applies.")),
                             ("Enabled", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether the policy charges fees.")),
                             ("Kind", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Integer).Description("Flat or Percent.")),
                             ("Amount", new JsonSchemaBuilder().Type(SchemaValueType.Number).Description("The fixed amount of each fee, in the invoice's currency.")),

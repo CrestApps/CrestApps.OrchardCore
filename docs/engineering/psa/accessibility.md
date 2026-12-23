@@ -20,7 +20,7 @@ Playwright suite on a site set up from the `Psa` recipe:
 
 ```powershell
 dotnet build tests/CrestApps.OrchardCore.Psa.PlaywrightTests -c Release
-$env:PSA_PLAYWRIGHT_REQUIRED = 'true'
+$env:CRESTAPPS_PLAYWRIGHT_REQUIRED = 'true'
 dotnet tests/CrestApps.OrchardCore.Psa.PlaywrightTests/bin/Release/net11.0/CrestApps.OrchardCore.Psa.PlaywrightTests.dll -class "*PsaAccessibilityTests"
 ```
 

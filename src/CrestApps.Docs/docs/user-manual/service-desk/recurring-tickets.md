@@ -18,7 +18,7 @@ Some work comes back on a calendar: a monthly server check, a quarterly review, 
 
 ## Set up a recurring ticket
 
-1. Make the [ticket template](ticket-templates) each occurrence opens.
+1. Make the [ticket template](ticket-templates.md) each occurrence opens.
 2. Go to **Service desk** → **Recurring tickets** and select **Add recurring ticket**.
 3. In **General**, give it a **Name**, choose the **Ticket template** and leave **Open tickets** checked.
 4. In **Schedule**, write the **Repeat rule**, such as `FREQ=MONTHLY;BYMONTHDAY=1` for the first of each month or `FREQ=WEEKLY;BYDAY=MO` for every Monday, and choose the **First occurrence**, the **Time of day** and the **Time zone**.

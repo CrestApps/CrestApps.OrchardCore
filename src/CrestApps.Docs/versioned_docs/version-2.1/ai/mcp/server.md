@@ -417,6 +417,6 @@ This video was recorded on a later version; some names and screens differ.
 ## Related documentation
 
 - [MCP overview](/docs/ai/mcp)
-- [MCP client](client)
-- [FTP resource type](ftp)
-- [SFTP resource type](sftp)
+- [MCP client](client.md)
+- [FTP resource type](ftp.md)
+- [SFTP resource type](sftp.md)

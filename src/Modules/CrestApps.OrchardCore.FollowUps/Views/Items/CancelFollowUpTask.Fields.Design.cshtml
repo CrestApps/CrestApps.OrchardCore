@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.FollowUps.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<CancelFollowUpTask>
+
+<header><h4><i class="fa-solid fa-calendar-xmark" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Cancel Follow-up Task"])</h4></header>
+<p class="hint">@T["Cancels the open follow-ups of a kind about a record."]</p>

@@ -6,7 +6,6 @@ using CrestApps.OrchardCore.AI.DataSources.Elasticsearch.Models;
 using CrestApps.OrchardCore.AI.DataSources.Elasticsearch.Services;
 using CrestApps.OrchardCore.AI.DataSources.Elasticsearch.ViewModels;
 using CrestApps.OrchardCore.Core.Security;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Handlers;
@@ -20,7 +19,7 @@ internal sealed class ElasticsearchAIDataSourceDisplayDriver : DisplayDriver<AID
 {
     private static readonly LocalizationSource _connectionSource = LocalizationSource.Create<ElasticsearchAIDataSourceDisplayDriver>("Connection");
 
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly ElasticsearchDataSourceOptions _options;
     private readonly AIDataSourceConnectionPicker _connectionPicker;
 
@@ -29,17 +28,17 @@ internal sealed class ElasticsearchAIDataSourceDisplayDriver : DisplayDriver<AID
     /// <summary>
     /// Initializes a new instance of the <see cref="ElasticsearchAIDataSourceDisplayDriver"/> class.
     /// </summary>
-    /// <param name="dataProtectionProvider">The data protection provider.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="options">The global Elasticsearch data source options.</param>
     /// <param name="connectionPicker">The data connection picker.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public ElasticsearchAIDataSourceDisplayDriver(
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IOptions<ElasticsearchDataSourceOptions> options,
         AIDataSourceConnectionPicker connectionPicker,
         IStringLocalizer<ElasticsearchAIDataSourceDisplayDriver> stringLocalizer)
     {
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _options = options.Value;
         _connectionPicker = connectionPicker;
         S = stringLocalizer;
@@ -74,9 +73,12 @@ internal sealed class ElasticsearchAIDataSourceDisplayDriver : DisplayDriver<AID
             model.Username = metadata.Username;
             model.ApiKeyId = metadata.ApiKeyId;
             model.CertificateFingerprint = metadata.CertificateFingerprint;
-            model.HasPassword = ProtectedSettingExtensions.HasSecret(metadata.Password);
-            model.HasApiKey = ProtectedSettingExtensions.HasSecret(metadata.ApiKey);
-            model.HasBase64ApiKey = ProtectedSettingExtensions.HasSecret(metadata.Base64ApiKey);
+            model.Password = dataSource.GetStoredSecret(nameof(metadata.Password), metadata.Password).ToInput();
+            model.HasPassword = dataSource.GetStoredSecret(nameof(metadata.Password), metadata.Password).IsSet;
+            model.ApiKey = dataSource.GetStoredSecret(nameof(metadata.ApiKey), metadata.ApiKey).ToInput();
+            model.HasApiKey = dataSource.GetStoredSecret(nameof(metadata.ApiKey), metadata.ApiKey).IsSet;
+            model.Base64ApiKey = dataSource.GetStoredSecret(nameof(metadata.Base64ApiKey), metadata.Base64ApiKey).ToInput();
+            model.HasBase64ApiKey = dataSource.GetStoredSecret(nameof(metadata.Base64ApiKey), metadata.Base64ApiKey).IsSet;
             model.HasDefaultConnection = _options.HasConnection;
             model.UseDefaultConnection = _options.HasConnection && !HasStoredConnection(metadata) && model.DataConnectionId is null;
         }).Location(l => l.Zone("Content", "11").Card(_connectionSource, "20"));
@@ -128,6 +130,7 @@ internal sealed class ElasticsearchAIDataSourceDisplayDriver : DisplayDriver<AID
             {
                 IndexName = model.IndexName?.Trim(),
             });
+            dataSource.Remove<SecretReferences>();
 
             return Edit(dataSource, context);
         }
@@ -135,6 +138,18 @@ internal sealed class ElasticsearchAIDataSourceDisplayDriver : DisplayDriver<AID
         var environmentType = NormalizeEnvironmentType(model.EnvironmentType);
         var authenticationType = NormalizeAuthenticationType(model.AuthenticationType);
         var existingMetadata = dataSource.GetOrCreate<ElasticsearchSourceMetadata>();
+
+        // Only the credentials of the chosen authentication type are kept.
+        var password = string.Equals(authenticationType, ElasticsearchSourceMetadata.BasicAuthenticationType, StringComparison.OrdinalIgnoreCase)
+            ? await _serviceProvider.ApplySecretAsync(AIDataSourceProtectionConstants.SourceSecretPurpose, dataSource.GetStoredSecret(nameof(existingMetadata.Password), existingMetadata.Password), model.Password, context.Updater.ModelState, $"{Prefix}.{nameof(model.Password)}")
+            : default;
+        var apiKey = string.Equals(authenticationType, ElasticsearchSourceMetadata.ApiKeyAuthenticationType, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(authenticationType, ElasticsearchSourceMetadata.KeyIdAndKeyAuthenticationType, StringComparison.OrdinalIgnoreCase)
+            ? await _serviceProvider.ApplySecretAsync(AIDataSourceProtectionConstants.SourceSecretPurpose, dataSource.GetStoredSecret(nameof(existingMetadata.ApiKey), existingMetadata.ApiKey), model.ApiKey, context.Updater.ModelState, $"{Prefix}.{nameof(model.ApiKey)}")
+            : default;
+        var base64ApiKey = string.Equals(authenticationType, ElasticsearchSourceMetadata.Base64ApiKeyAuthenticationType, StringComparison.OrdinalIgnoreCase)
+            ? await _serviceProvider.ApplySecretAsync(AIDataSourceProtectionConstants.SourceSecretPurpose, dataSource.GetStoredSecret(nameof(existingMetadata.Base64ApiKey), existingMetadata.Base64ApiKey), model.Base64ApiKey, context.Updater.ModelState, $"{Prefix}.{nameof(model.Base64ApiKey)}")
+            : default;
 
         if (string.Equals(environmentType, ElasticsearchSourceMetadata.SelfManagedEnvironmentType, StringComparison.OrdinalIgnoreCase) &&
             string.IsNullOrWhiteSpace(model.Url))
@@ -160,22 +175,20 @@ internal sealed class ElasticsearchAIDataSourceDisplayDriver : DisplayDriver<AID
                 context.Updater.ModelState.AddModelError(Prefix, nameof(model.Username), S["Username is required for basic authentication."]);
             }
 
-            if (string.IsNullOrWhiteSpace(existingMetadata.Password) && string.IsNullOrWhiteSpace(model.Password))
+            if (!password.IsSet)
             {
                 context.Updater.ModelState.AddModelError(Prefix, nameof(model.Password), S["Password is required for basic authentication."]);
             }
         }
 
         if (string.Equals(authenticationType, ElasticsearchSourceMetadata.ApiKeyAuthenticationType, StringComparison.OrdinalIgnoreCase) &&
-            string.IsNullOrWhiteSpace(existingMetadata.ApiKey) &&
-            string.IsNullOrWhiteSpace(model.ApiKey))
+            !apiKey.IsSet)
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["API key is required for API key authentication."]);
         }
 
         if (string.Equals(authenticationType, ElasticsearchSourceMetadata.Base64ApiKeyAuthenticationType, StringComparison.OrdinalIgnoreCase) &&
-            string.IsNullOrWhiteSpace(existingMetadata.Base64ApiKey) &&
-            string.IsNullOrWhiteSpace(model.Base64ApiKey))
+            !base64ApiKey.IsSet)
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.Base64ApiKey), S["A base64 API key is required for base64 API key authentication."]);
         }
@@ -187,7 +200,7 @@ internal sealed class ElasticsearchAIDataSourceDisplayDriver : DisplayDriver<AID
                 context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKeyId), S["API key ID is required for key ID and key authentication."]);
             }
 
-            if (string.IsNullOrWhiteSpace(existingMetadata.ApiKey) && string.IsNullOrWhiteSpace(model.ApiKey))
+            if (!apiKey.IsSet)
             {
                 context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["API key is required for key ID and key authentication."]);
             }
@@ -213,21 +226,17 @@ internal sealed class ElasticsearchAIDataSourceDisplayDriver : DisplayDriver<AID
             Username = string.Equals(authenticationType, ElasticsearchSourceMetadata.BasicAuthenticationType, StringComparison.OrdinalIgnoreCase)
                 ? model.Username?.Trim()
                 : null,
-            Password = string.Equals(authenticationType, ElasticsearchSourceMetadata.BasicAuthenticationType, StringComparison.OrdinalIgnoreCase)
-                ? _dataProtectionProvider.ApplySecret(AIDataSourceProtectionConstants.SourceSecretPurpose, existingMetadata.Password, model.Password)
-                : null,
-            ApiKey = string.Equals(authenticationType, ElasticsearchSourceMetadata.ApiKeyAuthenticationType, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(authenticationType, ElasticsearchSourceMetadata.KeyIdAndKeyAuthenticationType, StringComparison.OrdinalIgnoreCase)
-                ? _dataProtectionProvider.ApplySecret(AIDataSourceProtectionConstants.SourceSecretPurpose, existingMetadata.ApiKey, model.ApiKey)
-                : null,
-            Base64ApiKey = string.Equals(authenticationType, ElasticsearchSourceMetadata.Base64ApiKeyAuthenticationType, StringComparison.OrdinalIgnoreCase)
-                ? _dataProtectionProvider.ApplySecret(AIDataSourceProtectionConstants.SourceSecretPurpose, existingMetadata.Base64ApiKey, model.Base64ApiKey)
-                : null,
+            Password = password.ProtectedValue,
+            ApiKey = apiKey.ProtectedValue,
+            Base64ApiKey = base64ApiKey.ProtectedValue,
             ApiKeyId = string.Equals(authenticationType, ElasticsearchSourceMetadata.KeyIdAndKeyAuthenticationType, StringComparison.OrdinalIgnoreCase)
                 ? model.ApiKeyId?.Trim()
                 : null,
             CertificateFingerprint = model.CertificateFingerprint?.Trim(),
         });
+        dataSource.SetSecretName(nameof(ElasticsearchSourceMetadata.Password), password.SecretName);
+        dataSource.SetSecretName(nameof(ElasticsearchSourceMetadata.ApiKey), apiKey.SecretName);
+        dataSource.SetSecretName(nameof(ElasticsearchSourceMetadata.Base64ApiKey), base64ApiKey.SecretName);
 
         return Edit(dataSource, context);
     }

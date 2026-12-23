@@ -27,4 +27,13 @@ public static class CheckoutPermissions
     public static readonly Permission ManageCheckoutSettings = new(
         "ManageCheckoutSettings",
         LocalizationSource.Create("Manage checkout settings", typeof(CheckoutPermissions)));
+
+    /// <summary>
+    /// The permission a signed-in customer needs to manage the saved payment methods of the parties they pay for, such as
+    /// the account they are a billing admin of: list them, add one, choose the default and remove one. Which parties they
+    /// pay for is decided by the party's members, not by this permission.
+    /// </summary>
+    public static readonly Permission ManageOwnPaymentMethods = new(
+        "ManageOwnPaymentMethods",
+        LocalizationSource.Create("Manage the saved payment methods of the parties you pay for", typeof(CheckoutPermissions)));
 }

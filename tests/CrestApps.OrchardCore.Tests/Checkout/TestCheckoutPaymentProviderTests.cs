@@ -276,6 +276,57 @@ public sealed class TestCheckoutPaymentProviderTests
         Assert.False(result.RequiresAuthentication);
     }
 
+    [Theory]
+    [InlineData(10.06, PaymentStatus.Processing, PaymentStatus.Succeeded)]
+    [InlineData(10.07, PaymentStatus.Succeeded, PaymentStatus.Succeeded)]
+    [InlineData(10.09, PaymentStatus.Processing, PaymentStatus.Failed)]
+    public async Task AnOffSessionCharge_CanBehaveLikeABankDebit(double amount, PaymentStatus atFirst, PaymentStatus later)
+    {
+        // Arrange
+        var clock = new TestClock(_now);
+        var provider = CreateProvider(clock);
+        var attempt = CreateAttempt((decimal)amount);
+        attempt.IsOffSession = true;
+        attempt.CreatedUtc = _now;
+
+        var begun = await provider.BeginAsync(
+            new BeginPaymentContext { Attempt = attempt, ProviderData = CheckoutPaymentDataKeys.ForOffSessionCharge(await KeepPaymentMethodAsync(provider)) },
+            TestContext.Current.CancellationToken);
+        attempt.ProviderReference = begun.ProviderReference;
+
+        // Act
+        var first = await provider.VerifyAsync(new VerifyPaymentContext { Attempt = attempt }, TestContext.Current.CancellationToken);
+        attempt.State = PaymentAttemptState.Succeeded;
+        var returnedAtFirst = provider.IsReturnedByTheBank(attempt);
+        clock.UtcNow += TestCheckoutPaymentProvider.PendingSettlementDelay;
+        var second = await provider.VerifyAsync(new VerifyPaymentContext { Attempt = attempt }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(begun.Succeeded);
+        Assert.Equal((atFirst, later), (first.Status, second.Status));
+        Assert.Equal(later == PaymentStatus.Failed ? PaymentFailureKinds.MethodInvalid : null, second.FailureKind);
+        Assert.False(returnedAtFirst);
+        Assert.Equal(amount == 10.07, provider.IsReturnedByTheBank(attempt));
+    }
+
+    [Fact]
+    public async Task AnOffSessionChargeEndingIn08_IsNeverAnswered()
+    {
+        // Arrange
+        var provider = CreateProvider();
+        var attempt = CreateAttempt(10.08m);
+
+        // Act
+        var begun = await provider.BeginAsync(
+            new BeginPaymentContext { Attempt = attempt, ProviderData = CheckoutPaymentDataKeys.ForOffSessionCharge(await KeepPaymentMethodAsync(provider)) },
+            TestContext.Current.CancellationToken);
+        var verified = await provider.VerifyAsync(new VerifyPaymentContext { Attempt = attempt }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal((false, true, false), (begun.Succeeded, begun.OutcomeUnknown, begun.Declined));
+        Assert.Equal(PaymentStatus.Unknown, verified.Status);
+    }
+
     [Fact]
     public async Task BeginAsync_APaymentEndingIn03MadeByThePayer_Succeeds()
     {

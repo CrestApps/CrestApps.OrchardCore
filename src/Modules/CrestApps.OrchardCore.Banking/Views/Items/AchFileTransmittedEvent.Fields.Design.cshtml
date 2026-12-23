@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.Banking.AchOrigination.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<AchFileTransmittedEvent>
+
+<header><h4><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["ACH File Transmitted"])</h4></header>
+<p class="hint">@T["Starts when a bank file was sent to the bank, by the site or by a person who recorded it. Input: FileId, FileName, OriginatorId, OriginatorName, OwnerKind, GroupId, SourceKind, EntryCount, TotalCredits, TotalDebits, Reference and Actor."]</p>

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The shared host of the repository's site-level tests: a real Orchard Core host on a loopback port, tenants set up from
+    a setup recipe on SQLite or SQL Server, code run inside a tenant, recipes run from JSON, users, and a cookie HTTP
+    client that signs in. Integration test projects and the browser tests build on it instead of writing their own host.
+  -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>false</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.SqlClient" />
+    <PackageReference Include="OrchardCore.Application.Cms.Core.Targets" />
+  </ItemGroup>
+
+</Project>

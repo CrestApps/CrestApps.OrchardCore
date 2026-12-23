@@ -1,5 +1,6 @@
 @model BankAccountViewModel
 
+<input type="hidden" asp-for="ShownNumbersVersion" />
 <div class="ocat-wrapper" asp-validation-class-for="BankName">
     <label asp-for="BankName" class="ocat-label">@T["Bank name"]</label>
     <div class="ocat-end">
@@ -24,6 +25,7 @@
 <div class="ocat-wrapper" asp-validation-class-for="RoutingNumber">
     <label asp-for="RoutingNumber" class="ocat-label @(Model.IsOwnAccount ? "ocat-label-required" : null)">@T["Routing number"]</label>
     <div class="ocat-end">
+        <input type="hidden" asp-for="ShownRoutingNumber" />
         <input asp-for="RoutingNumber" class="form-control" maxlength="40" inputmode="numeric" />
         <span asp-validation-for="RoutingNumber" class="text-danger"></span>
         <span class="hint">@T["The bank's number, printed at the bottom left of a check. In the United States it has nine digits."]</span>

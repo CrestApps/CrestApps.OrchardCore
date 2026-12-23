@@ -13,7 +13,7 @@ description: Configure the Twilio Lookup provider for the Phone Number Verificat
 
 ## Purpose
 
-The **Twilio Phone Number Verification** feature verifies phone numbers using the [Twilio Lookup v2 API](https://www.twilio.com/docs/lookup/v2-api). It is a provider for the [Phone Number Verifications](phone-number-verifications) framework: it calls Twilio Lookup and maps the response into the framework's provider-agnostic result model.
+The **Twilio Phone Number Verification** feature verifies phone numbers using the [Twilio Lookup v2 API](https://www.twilio.com/docs/lookup/v2-api). It is a provider for the [Phone Number Verifications](phone-number-verifications.md) framework: it calls Twilio Lookup and maps the response into the framework's provider-agnostic result model.
 
 Enabling this feature automatically enables the core **Phone Number Verifications** feature and registers the Twilio provider under the key `Twilio`, making it selectable as the default provider.
 

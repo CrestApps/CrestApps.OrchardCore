@@ -1,4 +1,6 @@
 using CrestApps.OrchardCore.Addresses.Models;
+using CrestApps.OrchardCore.Emails;
+using CrestApps.OrchardCore.Omnichannel.Core.Indexes;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Parties.Services;
 using OrchardCore.ContentManagement;
@@ -101,5 +103,18 @@ public sealed class ContactPartySource : IPartySource
         }
 
         return contacts;
+    }
+
+    /// <inheritdoc/>
+    public async Task<IReadOnlyList<string>> FindIdsByEmailAsync(string email, CancellationToken cancellationToken = default)
+    {
+        if (EmailAddresses.Normalize(email) is not { } address)
+        {
+            return [];
+        }
+
+        var contacts = await _session.QueryIndex<OmnichannelContactIndex>(index => index.Latest && index.NormalizedPrimaryEmailAddress == address).ListAsync(cancellationToken);
+
+        return [.. contacts.Select(contact => contact.ContentItemId).Distinct(StringComparer.Ordinal)];
     }
 }

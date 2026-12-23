@@ -1,0 +1,6 @@
+# Every crawler may read the whole site, AI crawlers included.
+User-agent: *
+Allow: /
+
+# AI assistants: https://orchardcore.crestapps.com/llms.txt lists every page as Markdown.
+Sitemap: https://orchardcore.crestapps.com/sitemap.xml

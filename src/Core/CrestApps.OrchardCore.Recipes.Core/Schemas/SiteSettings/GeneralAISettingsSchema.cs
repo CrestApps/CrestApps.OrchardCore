@@ -28,6 +28,8 @@ public sealed class GeneralAISettingsSchema : SiteSettingsSchemaBase
                 ("OverrideEnableDistributedCaching", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether to override the distributed caching setting.")),
                 ("EnableDistributedCaching", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether to enable distributed caching for AI responses.")),
                 ("OverrideEnableOpenTelemetry", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether to override the OpenTelemetry setting.")),
-                ("EnableOpenTelemetry", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether to enable OpenTelemetry tracing for AI operations.")))
+                ("EnableOpenTelemetry", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether to enable OpenTelemetry tracing for AI operations.")),
+                ("OverrideEnableSensitiveData", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether EnableSensitiveData overrides the configured value.")),
+                ("EnableSensitiveData", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether prompts, completions and tool arguments are written to the telemetry. They can hold personal data.")))
             .AdditionalProperties(false);
 }

@@ -1,0 +1,8 @@
+@model ShapeViewModel<WaiverDocument>
+
+<a asp-action="RequestSignature"
+   asp-controller="WaiverSigningLinks"
+   asp-route-area="CrestApps.OrchardCore.Waivers"
+   asp-route-id="@Model.Value.ItemId"
+   class="dropdown-item"
+   data-request-waiver-signature>@T["Request a signature"]</a>

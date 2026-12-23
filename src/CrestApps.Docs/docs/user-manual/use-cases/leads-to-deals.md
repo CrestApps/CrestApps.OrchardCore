@@ -1,7 +1,7 @@
 ---
 sidebar_label: Leads to Deals
 title: Turn Leads into Deals
-description: Keep prospects apart from your customers as leads, call and text them, convert the ones that qualify into contacts, and track the deals as opportunities under accounts.
+description: "Call and text prospects as leads, convert those that qualify into contacts, and track deals as opportunities under accounts."
 technical_manual:
   - omnichannel/crm
 ---

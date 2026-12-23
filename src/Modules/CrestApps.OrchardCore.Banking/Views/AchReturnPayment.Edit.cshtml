@@ -1,0 +1,22 @@
+@using CrestApps.OrchardCore.Banking.Disbursements.Core.Services
+@model AchReturnPaymentViewModel
+
+<div class="ocat-wrapper" role="radiogroup" aria-labelledby="payment-label" asp-validation-class-for="OwnerId">
+    <span id="payment-label" class="ocat-label ocat-label-required">@T["Payment"]</span>
+    <div class="ocat-end">
+        @for (var index = 0; index < Model.Payments.Count; index++)
+        {
+            var payment = Model.Payments[index];
+            var id = "payment-" + index;
+
+            <div class="form-check">
+                <input class="form-check-input" type="radio" asp-for="OwnerId" id="@id" value="@payment.OwnerId" />
+                <label class="form-check-label" for="@id">
+                    @T["{0} to {1}", AccountCheckAmounts.Display(payment.SourceKind, payment.Amount, "USD") + " USD", payment.Name]
+                    <partial name="_AchPaymentHint" model="payment" />
+                </label>
+            </div>
+        }
+        <span asp-validation-for="OwnerId" class="text-danger"></span>
+    </div>
+</div>

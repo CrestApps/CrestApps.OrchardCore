@@ -53,6 +53,7 @@ public abstract class SiteSettingsSchemaBase : ISiteSettingsSchemaDefinition
     /// </summary>
     /// <param name="credential">The credential, for example "SMTP password".</param>
     protected static JsonSchemaBuilder SecretName(string credential)
-        => RecipeStepSchemaBuilders.String()
+        => new JsonSchemaBuilder()
+            .Type(SchemaValueType.String | SchemaValueType.Null)
             .Description($"The name of the secret (OrchardCore.Secrets feature) that holds the {credential}. When it is set, it takes precedence over the protected value. Create the secret with the 'Secrets' recipe step.");
 }

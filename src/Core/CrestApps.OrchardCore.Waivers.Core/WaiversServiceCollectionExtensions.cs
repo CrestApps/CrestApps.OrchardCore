@@ -38,6 +38,7 @@ public static class WaiversServiceCollectionExtensions
         services.TryAddScoped<WaiverSignatureManager>();
         services.TryAddScoped<ICatalogManager<WaiverSignature>>(provider => provider.GetRequiredService<WaiverSignatureManager>());
 
+        services.AddAssentEvidence();
         services.TryAddScoped<IWaiverSignatureService, WaiverSignatureService>();
         services.TryAddScoped<IWaiverComplianceService, WaiverComplianceService>();
 
@@ -47,6 +48,21 @@ public static class WaiversServiceCollectionExtensions
             WaiversPermissions.ViewWaiverSignatures);
         services.AddPartyMemberSource<DependentPartyMemberSource>();
         services.AddPersonalDataContributor<WaiverPersonalDataContributor>();
+        services.AddSignatureRequestEraser<WaiverSignatureRequestEraser>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Adds the service that sends waivers as signing links. It needs the Signatures feature.
+    /// </summary>
+    /// <param name="services">The services.</param>
+    /// <returns>The services.</returns>
+    public static IServiceCollection AddWaiverSigningLinks(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.TryAddScoped<IWaiverSigningLinkService, WaiverSigningLinkService>();
 
         return services;
     }

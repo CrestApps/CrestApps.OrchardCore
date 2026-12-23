@@ -5,7 +5,7 @@ namespace CrestApps.OrchardCore.Agreements.Workflows;
 
 internal abstract class AgreementEventSchemaBase : WorkflowActivitySchemaDefinitionBase
 {
-    protected const string Input = " Input: AgreementId, Number, Name, Status, Kind, AccountId, StartDate, EndDate (yyyy-MM-dd) and Version.";
+    protected const string Input = " Input: AgreementId, Number, Name, Status, Kind, AccountId, StartDate, EndDate (yyyy-MM-dd) and VersionNumber.";
 
     protected override string Category => "Agreements";
 
@@ -102,7 +102,7 @@ internal sealed class AgreementAmendedEventSchema : AgreementEventSchemaBase
 
     protected override string DisplayText => "Agreement Amended";
 
-    protected override string Description => "Starts when an agreement is amended; AmendmentId, Sequence and Reason describe the change." + Input;
+    protected override string Description => "Starts when an agreement is amended; AmendmentId, Sequence, Reason and Changes (what changed, without prices and costs) describe the change." + Input;
 }
 
 internal sealed class AgreementThresholdReachedEventSchema : AgreementEventSchemaBase
@@ -145,6 +145,8 @@ internal abstract class AgreementTaskSchemaBase : WorkflowActivitySchemaDefiniti
 {
     protected const string Liquid = " A plain string that supports Liquid.";
 
+    protected const string ActsForSite = " With nobody signed in it acts for the site: a workflow that anyone can start must check who calls it.";
+
     protected override string Category => "Agreements";
 
     protected override IEnumerable<string> Outcomes => ["Done", "Failed"];
@@ -156,7 +158,7 @@ internal sealed class ChangeAgreementStatusTaskSchema : AgreementTaskSchemaBase
 
     protected override string DisplayText => "Change Agreement Status";
 
-    protected override string Description => "Activates, sends for signature, signs, suspends, resumes or cancels an agreement, by the moves its state allows.";
+    protected override string Description => "Activates, sends for signature, signs, suspends, resumes or cancels an agreement, by the moves its state allows. Canceling a renewal that hasn't started also turns off the automatic renewal of the agreement it renews: the outputs NoLongerRenewsId and Message say so." + ActsForSite;
 
     protected override IEnumerable<(string Name, JsonSchemaBuilder Schema)> GetPropertyDefinitions(WorkflowActivitySchemaContext context)
     {
@@ -171,7 +173,7 @@ internal sealed class RenewAgreementTaskSchema : AgreementTaskSchemaBase
 
     protected override string DisplayText => "Renew Agreement";
 
-    protected override string Description => "Renews an agreement as a new version with its recurring lines raised by the uplift. Writes AgreementId (the new version) to the workflow output.";
+    protected override string Description => "Renews an agreement as a new version with its recurring lines raised by the uplift. Writes AgreementId (the new version) to the workflow output." + ActsForSite;
 
     protected override IEnumerable<(string Name, JsonSchemaBuilder Schema)> GetPropertyDefinitions(WorkflowActivitySchemaContext context)
     {
@@ -186,7 +188,7 @@ internal sealed class TopUpAgreementTaskSchema : AgreementTaskSchemaBase
 
     protected override string DisplayText => "Top Up Agreement";
 
-    protected override string Description => "Buys a top-up of an agreement's entitlement, valid for some months from today.";
+    protected override string Description => "Buys a top-up of an agreement's entitlement, valid for some months from today." + ActsForSite;
 
     protected override IEnumerable<(string Name, JsonSchemaBuilder Schema)> GetPropertyDefinitions(WorkflowActivitySchemaContext context)
     {

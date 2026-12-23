@@ -29,6 +29,7 @@ public sealed class OpenIdClientSettingsRecipeStep : RecipeStepSchemaBase
                     "id_token token").Description("OpenID Connect response type sent to the provider.")),
                 ("ResponseMode", RecipeStepSchemaBuilders.String().Enum("form_post", "fragment", "query").Description("How the provider should return the response payload.")),
                 ("StoreExternalTokens", RecipeStepSchemaBuilders.Boolean().Description("Whether external access and refresh tokens should be stored for later use.")),
+                ("PushedAuthorizationBehavior", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("UseIfAvailable", "Disable", "Require").Default("UseIfAvailable").Description("When the client sends a pushed authorization request (PAR): when the identity provider advertises a PAR endpoint, never, or always. With 'Require', the sign-in fails when the provider has no PAR endpoint.")),
                 ("Parameters", RecipeStepSchemaBuilders.Array(
                     RecipeStepSchemaBuilders.Object(
                         [

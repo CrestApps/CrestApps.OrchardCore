@@ -1,7 +1,7 @@
 ---
 sidebar_label: Tax returns
 title: Tax registrations, tax returns and e-filing
-description: "Record where your business is registered for sales and use tax and how often it files, see each period's return with its due date, prepare it from your books, mark it ready and filed, record its payments, amend it, and file it electronically."
+description: "Record where you collect sales tax and how often you file, then prepare, file, pay, amend and e-file each return."
 technical_manual:
   - modules/taxation
 ---

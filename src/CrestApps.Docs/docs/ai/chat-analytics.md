@@ -2,7 +2,7 @@
 sidebar_label: AI Chat Session Analytics
 sidebar_position: 3
 title: AI Chat Session Analytics
-description: Comprehensive analytics and reporting for AI chat sessions in Orchard Core, including conversation metrics, performance tracking, user segmentation, and feedback analysis.
+description: "Analytics for AI chat sessions in Orchard Core: conversation metrics, performance tracking, user segmentation and feedback analysis."
 user_manual:
   - user-manual/ai/analytics
 ---

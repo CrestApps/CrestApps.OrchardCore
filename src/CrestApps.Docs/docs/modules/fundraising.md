@@ -1,7 +1,7 @@
 ---
 sidebar_label: Fundraising
 title: Fundraising
-description: "Fundraising: campaigns donors give their own amount to, from suggested amounts or their own and in honor of someone, with progress toward a goal on the campaign's page and a tax receipt for each donation, emailed and kept in the donor's account."
+description: "Donation campaigns with suggested or own amounts, gifts in honor of someone, progress toward a goal and emailed tax receipts."
 user_manual: user-manual/commerce/fundraising
 ---
 
@@ -50,7 +50,7 @@ The part is in `CartOptions.ChooseOnProductPageParts`, so product cards send sho
 - **`RefundAsync`** takes a refund off the order's donations, in proportion to each.
 - **`GetProgressAsync`** adds up what's been given and not refunded, in the campaign's currency, and counts the donors.
 
-`FundraisingSettings` (**Settings** → **Commerce** → **Fundraising**, `ManageFundraising`) holds the organization named on receipts (the site's name when empty), its tax ID, the receipt statement, and whether receipts are emailed.
+`FundraisingSettings` (**Settings** → **Commerce** → **Fundraising**, `ManageFundraising`) holds the organization named on receipts (the site's name when empty), its tax ID, the receipt statement (none when cleared), and whether receipts are emailed.
 
 ## Pages
 

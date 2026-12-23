@@ -111,15 +111,15 @@ public sealed class RecipeSchemaService
                     !stepObj.TryGetPropertyValue("properties", out var propsNode) ||
                     propsNode is not JsonObject propsObj ||
                     !propsObj.TryGetPropertyValue("name", out var nameNode) ||
-                    nameNode is not JsonObject nameObj ||
-                    !nameObj.TryGetPropertyValue("const", out var constNode))
+                    nameNode is not JsonObject nameObj)
                 {
                     continue;
                 }
 
-                var constValue = constNode?.GetValue<string>();
+                // A step is told apart by its name, or by the casings of its name that recipes use.
+                var keyword = nameObj.ContainsKey("const") ? "const" : "enum";
 
-                if (string.IsNullOrEmpty(constValue))
+                if (nameObj[keyword] is not { } nameValue)
                 {
                     continue;
                 }
@@ -132,7 +132,7 @@ public sealed class RecipeSchemaService
                         {
                             ["name"] = new JsonObject
                             {
-                                ["const"] = constValue,
+                                [keyword] = nameValue.DeepClone(),
                             },
                         },
                         ["required"] = new JsonArray("name"),
@@ -171,9 +171,9 @@ public sealed class RecipeSchemaService
             .Properties(
                 ("name", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("A unique name for the recipe.")),
                 ("displayName", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("A display name for the recipe.")),
-                ("description", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("A description for the recipe.")),
+                ("description", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("What the recipe does, in a sentence or two: the admin lists it with the recipes. Leave notes for maintainers in JSON comments.")),
                 ("author", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The author of the recipe.")),
-                ("website", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The website URL associated with the recipe.")),
+                ("website", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The website of the recipe, as an absolute http or https URL.")),
                 ("version", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The version of the recipe.")),
                 ("isSetupRecipe", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether this recipe is a setup recipe.")),
                 ("exportUtc", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The UTC date/time when the recipe was exported.")),

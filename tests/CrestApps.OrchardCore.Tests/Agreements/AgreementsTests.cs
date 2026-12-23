@@ -2,15 +2,18 @@ using CrestApps.Core.Handlers;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Core.Indexes;
+using CrestApps.OrchardCore.Agreements.Core.Models;
 using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Numbering;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.YesSql.Core.WorkQueues;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.Modules;
+using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Tests.Agreements;
 
@@ -167,6 +170,11 @@ public sealed class AgreementsTests
 
         public DateTime Now { get; set; } = _noon;
 
+        /// <summary>
+        /// Gets or sets the site's time zone, which new agreements take.
+        /// </summary>
+        public string SiteZone { get; set; } = "UTC";
+
         public List<(string AgreementId, DateTime StartUtc, double Minutes)> Usage { get; } = [];
 
         public List<string> Told { get; } = [];
@@ -176,6 +184,9 @@ public sealed class AgreementsTests
             var kit = new Kit();
             var clock = new Mock<IClock>();
             clock.SetupGet(value => value.UtcNow).Returns(() => kit.Now);
+
+            var siteService = new Mock<ISiteService>();
+            siteService.Setup(value => value.GetSiteSettingsAsync()).ReturnsAsync(() => Mock.Of<ISite>(site => site.TimeZoneId == kit.SiteZone));
 
             var provider = new Mock<IAgreementUsageProvider>();
             provider.SetupGet(value => value.Name).Returns("Test");
@@ -200,14 +211,16 @@ public sealed class AgreementsTests
                     services.AddScoped<ICatalogEntryHandler<AgreementType>, AgreementTypeHandler>();
                     services.AddScoped<ICatalogEntryHandler<AgreementAmendment>, AgreementAmendmentHandler>();
                     services.AddScoped<ICatalogEntryHandler<Agreement>, AgreementHandler>();
+                    services.AddScoped<ICatalogEntryHandler<Agreement>, AgreementObserversHandler>();
                     services.AddSingleton(clock.Object);
+                    services.AddSingleton(siteService.Object);
                     services.AddSingleton<INumberSequence, InMemoryNumberSequence>();
                     services.AddSingleton(provider.Object);
                     services.AddSingleton(observer.Object);
                     configure?.Invoke(services);
                 },
                 AgreementsIndexSchema.CreateAsync,
-                [new AgreementIndexProvider(), new AgreementTypeIndexProvider(), new AgreementCoverageIndexProvider(), new AgreementAmendmentIndexProvider()],
+                [new AgreementIndexProvider(), new AgreementTypeIndexProvider(), new AgreementCoverageIndexProvider(), new AgreementAmendmentIndexProvider(), new LeasedWorkItemIndexProvider<AgreementNotice>(AgreementsConstants.CollectionName)],
                 [AgreementsConstants.CollectionName]);
 
             return kit;
@@ -218,6 +231,7 @@ public sealed class AgreementsTests
             {
                 var manager = services.GetRequiredService<IAgreementManager>();
                 var agreement = await manager.NewAsync();
+                agreement.Currency = "USD";
 
                 configure(agreement);
 

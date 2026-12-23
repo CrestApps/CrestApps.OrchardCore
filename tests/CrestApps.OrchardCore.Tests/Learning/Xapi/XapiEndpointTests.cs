@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.Learning.Xapi;
 using CrestApps.OrchardCore.Learning.Xapi.Core.Http;
 using CrestApps.OrchardCore.Learning.Xapi.Core.Services;
+using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -258,7 +259,7 @@ public sealed class XapiEndpointTests
         var value = await lrs.RunAsync(services => Task.FromResult(services.GetRequiredService<XapiLaunchTokens>().CreateBasicValue(scope)));
         var credential = await AuthenticateAsync(lrs, "Basic " + value);
         var token = Encoding.UTF8.GetString(Convert.FromBase64String(value)).Split(':', 2)[1];
-        var tampered = Convert.ToBase64String(Encoding.UTF8.GetBytes(XapiLaunchTokens.BasicUserName + ":" + token[..^2] + "AA"));
+        var tampered = Convert.ToBase64String(Encoding.UTF8.GetBytes(XapiLaunchTokens.BasicUserName + ":" + AlteredToken.Of(token)));
 
         Assert.True(credential.IsLaunch);
         Assert.Equal("session-1", credential.Launch.SessionId);

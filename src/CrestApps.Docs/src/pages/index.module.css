@@ -263,3 +263,25 @@
 [data-theme='dark'] .area {
   border-color: rgba(208, 219, 227, 0.12);
 }
+
+/* On a phone the area buttons fill more than a screen, so a link to the area cards replaces them. */
+.heroJump {
+  display: none;
+}
+
+@media screen and (max-width: 576px) {
+  .heroFacts {
+    display: none;
+  }
+
+  .heroJump {
+    display: inline-block;
+    color: #ffffff;
+    font-weight: 600;
+    text-decoration: underline;
+  }
+
+  .heroJump:hover {
+    color: var(--crestapps-amber);
+  }
+}

@@ -1,0 +1,31 @@
+@model FollowUpTaskViewModel
+
+<p class="hint">@T["Cancels the open follow-ups of a kind about a record, so their remaining steps are never sent. Writes how many were canceled to the workflow output CanceledFollowUps."]</p>
+<div class="ocat-wrapper">
+    <label asp-for="FollowUpKind" class="ocat-label">@T["Kind of follow-up"]</label>
+    <div class="ocat-end">
+        <input asp-for="FollowUpKind" class="form-control code" />
+        <span class="hint">@T["The technical name of the kind, such as ProposalFollowUp. Liquid."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="SubjectKind" class="ocat-label">@T["Record kind"]</label>
+    <div class="ocat-end">
+        <input asp-for="SubjectKind" class="form-control code" />
+        <span class="hint">@T["The kind of the record the follow-up is about, such as Estimate. Liquid."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="SubjectId" class="ocat-label">@T["Record ID"]</label>
+    <div class="ocat-end">
+        <input asp-for="SubjectId" class="form-control code" />
+        <span class="hint">@T["Liquid."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="Reason" class="ocat-label">@T["Reason"]</label>
+    <div class="ocat-end">
+        <input asp-for="Reason" class="form-control" />
+        <span class="hint">@T["Shown on the follow-up's timeline, such as 'The proposal was accepted.' Liquid."]</span>
+    </div>
+</div>

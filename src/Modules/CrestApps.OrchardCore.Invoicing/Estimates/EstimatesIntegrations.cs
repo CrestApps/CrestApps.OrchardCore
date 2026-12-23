@@ -10,6 +10,7 @@ using CrestApps.OrchardCore.Invoicing.Core.Indexes;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Deployments;
 using CrestApps.OrchardCore.Invoicing.Models;
+using CrestApps.OrchardCore.Invoicing.Recipes;
 using CrestApps.OrchardCore.Invoicing.Reports;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Invoicing.Workflows;
@@ -60,15 +61,13 @@ internal static class EstimateWorkflowInput
             ["BillToName"] = estimate.BillTo?.Contact?.Name,
             ["BillToEmail"] = estimate.BillTo?.Contact?.Email,
             ["ExpiryDate"] = estimate.ExpiryDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            ["AcceptedBy"] = estimate.Acceptance?.Name,
+            ["AcceptedBy"] = estimate.GetAcceptanceEvidence()?.SignerName,
             ["DeclineReason"] = estimate.DeclineReason,
             ["InvoiceIds"] = estimate.InvoiceIds.ToArray(),
             ["MonthlyRecurringTotal"] = estimate.MonthlyRecurringTotal,
             ["OpportunityId"] = estimate.OpportunityId,
             ["ApprovalStatus"] = estimate.MarginApproval?.Status.ToString(),
             ["ApprovalNote"] = estimate.MarginApproval?.Note,
-            ["SignedBy"] = estimate.Signature?.Name,
-            ["DocumentSha256"] = estimate.Signature?.DocumentSha256,
             ["Conversions"] = estimate.Conversions.Select(conversion => new Dictionary<string, object>(StringComparer.Ordinal)
             {
                 ["SectionId"] = conversion.SectionId,
@@ -243,6 +242,7 @@ internal sealed class EstimateWorkflowObserver : IEstimateObserver
             input["Target"] = conversion.Target;
             input["TargetRef"] = conversion.TargetRef;
         }
+
         var correlationId = estimate.ItemId;
 
         if (ShellScope.Current is null)
@@ -305,7 +305,7 @@ internal sealed class EstimateWebhookObserver : IEstimateObserver
                 billToId = party.IsEmpty ? null : party.Id,
                 billToName = estimate.BillTo?.Contact?.Name,
                 expiryDate = estimate.ExpiryDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                acceptedBy = estimate.Acceptance?.Name,
+                acceptedBy = estimate.GetAcceptanceEvidence()?.SignerName,
                 invoiceIds = estimate.InvoiceIds.ToArray(),
             },
             details,
@@ -631,11 +631,14 @@ internal sealed class EstimatesRecipeStepSchema : IRecipeStep
                     .Items(new JsonSchemaBuilder()
                         .Type(SchemaValueType.Object)
                         .Properties(
+                        [
                             ("ItemId", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The estimate's 26-character id. A draft with this id is replaced; a sent estimate with this id is kept as it is.")),
                             ("Number", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The estimate's number, kept as it is. Required on a sent estimate.")),
                             ("Status", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Integer).Description("Draft, Sent, Accepted, Declined, Expired, Canceled, Invoiced or PendingApproval.")),
                             ("ExpiryDate", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The last day it can be accepted, yyyy-MM-dd.")),
-                            ("Lines", new JsonSchemaBuilder().Type(SchemaValueType.Array).Description("The lines, as on an invoice.")))
+                            .. InvoicingDocumentSchema.GetDocumentMembers(),
+                            .. InvoicingDocumentSchema.GetEstimateMembers(),
+                        ])
                         .Required("ItemId")
                         .AdditionalProperties(true))
                     .Description("The estimates to import, as an Estimates deployment step writes them.")))
@@ -662,7 +665,7 @@ public sealed class EstimatesRecipeSchemasStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IRecipeStep, EstimatesRecipeStepSchema>();
-        services.AddScoped<ISiteSettingsSchemaDefinition, CrestApps.OrchardCore.Invoicing.Recipes.EstimateApprovalSettingsSchema>();
+        services.AddScoped<ISiteSettingsSchemaDefinition, EstimateApprovalSettingsSchema>();
         services.AddDeploymentStepSchema<EstimatesDeploymentStepSchema>();
     }
 }
@@ -695,7 +698,7 @@ public sealed class EstimatesReportDataSet : IndexedReportDataSet<Estimate, Esti
         AddField(nameof(Estimate.Reference), S["Reference"], DataFieldType.Text, record => record.Reference, estimate);
         AddField("BillToId", S["Customer ID"], DataFieldType.Text, record => record.BillTo?.Party is { IsEmpty: false } party ? party.Id : null, estimate).Identifier();
         AddField("BillToName", S["Customer"], DataFieldType.Text, record => record.BillTo?.Contact?.Name, estimate);
-        AddField("AcceptedBy", S["Accepted by"], DataFieldType.Text, record => record.Acceptance?.Name, estimate);
+        AddField("AcceptedBy", S["Accepted by"], DataFieldType.Text, record => record.GetAcceptanceEvidence()?.SignerName, estimate);
         AddField(nameof(Estimate.OpportunityId), S["Opportunity ID"], DataFieldType.Text, record => record.OpportunityId, estimate).Identifier();
         AddField("Invoiced", S["Invoiced"], DataFieldType.Boolean, record => record.Status == EstimateStatus.Invoiced, estimate);
 
@@ -711,7 +714,6 @@ public sealed class EstimatesReportDataSet : IndexedReportDataSet<Estimate, Esti
         AddField("CreatedUtc", S["Created"], DataFieldType.DateTime, record => record.CreatedUtc, dates);
         AddField(nameof(Estimate.SentUtc), S["Sent"], DataFieldType.DateTime, record => record.SentUtc, dates);
         AddField(nameof(Estimate.ClosedUtc), S["Answered or expired"], DataFieldType.DateTime, record => record.ClosedUtc, dates);
-        AddField("SignedUtc", S["Signed"], DataFieldType.DateTime, record => record.Signature?.SignedUtc, dates);
 
         CompleteDescription();
     }
@@ -721,7 +723,7 @@ public sealed class EstimatesReportDataSet : IndexedReportDataSet<Estimate, Esti
 }
 
 /// <summary>
-/// One row per estimate with its revenue, cost, margin and discount (plan M10, L), for people who may see costs
+/// One row per estimate with its revenue, cost, margin and discount, for people who may see costs
 /// (<see cref="RatesPermissions.ViewCostRates"/>): the average margin of quotes, and quotes needing approval.
 /// </summary>
 public sealed class EstimateMarginsReportDataSet : IndexedReportDataSet<Estimate, EstimateIndex>, IInvoicingReportDataSet

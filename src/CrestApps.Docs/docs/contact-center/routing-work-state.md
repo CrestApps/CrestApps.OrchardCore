@@ -1,7 +1,7 @@
 ---
 sidebar_label: Routing Work State
 title: Routing Work State and the CRM Activity
-description: Which document owns assignment, reservation, and attempt state for contact center work, why the CRM activity still carries the same fields, and which of the two a routing decision must read.
+description: "Which document owns assignment, reservation and attempt state for contact center work, and which one a routing decision must read."
 ---
 
 The CRM `OmnichannelActivity` is the universal work item. It is created by the CRM, edited by people in the admin UI, listed and filtered by CRM screens, and reported on by the enterprise report catalog. The contact center also needs to record, for the same piece of work, who currently holds it, which reservation offered it, when that offer expires, and how many dial attempts it has consumed.

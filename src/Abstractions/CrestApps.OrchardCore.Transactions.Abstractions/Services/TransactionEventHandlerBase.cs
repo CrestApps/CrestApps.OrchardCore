@@ -33,10 +33,18 @@ public abstract class TransactionEventHandlerBase : ITransactionEventHandler
         => Task.CompletedTask;
 
     /// <inheritdoc/>
+    public virtual Task PaymentReturnedAsync(Transaction transaction, TransactionEvent reversal, TransactionEvent payment, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+
+    /// <inheritdoc/>
     public virtual Task AutoChargeAbandonedAsync(Transaction transaction, string reason, CancellationToken cancellationToken = default)
         => Task.CompletedTask;
 
     /// <inheritdoc/>
     public virtual Task AutoChargeDeclinedAsync(Transaction transaction, string reason, DateTime nextAttemptUtc, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+
+    /// <inheritdoc/>
+    public virtual Task AutoChargeHeldAsync(Transaction transaction, string reason, CancellationToken cancellationToken = default)
         => Task.CompletedTask;
 }

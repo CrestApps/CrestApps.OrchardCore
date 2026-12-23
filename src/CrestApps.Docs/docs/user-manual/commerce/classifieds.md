@@ -1,7 +1,7 @@
 ---
 sidebar_label: Classifieds
 title: Classifieds
-description: "Let visitors post listings from your site, such as ads, directory entries or properties: approve them before they show, let them run for a term and be renewed, let people search them near where they are, and sell upgrades that feature them."
+description: "Let visitors post listings: approve them, set how long they run, search them by location and sell upgrades that feature them."
 technical_manual:
   - modules/classifieds
 ---

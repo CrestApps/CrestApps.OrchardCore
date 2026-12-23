@@ -143,5 +143,6 @@ public sealed class RecipesSchemaStartup : StartupBase
     {
         services.AddScoped<IRecipeStep, PriceListsRecipeStepSchema>();
         services.AddDeploymentStepSchema<PriceListsDeploymentStepSchema>();
+        services.AddScoped<IContentSchemaDefinition, B2BAccountPartSchemaDefinition>();
     }
 }

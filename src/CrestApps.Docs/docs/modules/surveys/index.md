@@ -1,7 +1,7 @@
 ---
 sidebar_label: Overview
 title: Surveys
-description: "The Surveys building block: surveys, polls, forms and quizzes with a designer, extensible question types, logic, immutable versions, collectors, access rules and limits, anonymity, scoring and grading, reports, data sets, recipes, workflows and an API."
+description: "Surveys, polls, forms and quizzes with a designer, logic, versions, access rules, anonymity, grading, reports, workflows and an API."
 user_manual:
   - user-manual/surveys/index
   - user-manual/surveys/create-a-survey

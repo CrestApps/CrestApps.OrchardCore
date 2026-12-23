@@ -1,7 +1,7 @@
 ---
 sidebar_label: Selling Sites
 title: Selling Sites
-description: Sell whole websites as a subscription, let customers watch their new site being created on My Sites, and fix the ones that could not be created from Site provisioning.
+description: "Sell websites as a subscription, let customers watch their site being created, and fix sites that could not be created."
 technical_manual:
   - modules/subscriptions
   - modules/checkout

@@ -1,7 +1,7 @@
 ---
 sidebar_label: Workers and Teams
 title: Workers and Teams
-description: "Set up the people who work and the teams they belong to, from regions and sites down to teams and crews, so managers see and plan only their own people, and every team gets a calendar of its shifts and time off."
+description: "Set up workers and teams, from regions down to crews, so managers plan only their own people and teams get calendars."
 technical_manual:
   - modules/workforce
 ---

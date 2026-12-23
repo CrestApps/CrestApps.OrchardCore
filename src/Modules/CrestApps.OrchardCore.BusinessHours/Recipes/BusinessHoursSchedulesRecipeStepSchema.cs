@@ -27,7 +27,7 @@ internal sealed class BusinessHoursSchedulesRecipeStepSchema : IRecipeStep
     }
 
     private static JsonSchemaBuilder Text(string description)
-        => new JsonSchemaBuilder().Type(SchemaValueType.String).Description(description);
+        => new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description(description);
 
     private static JsonSchemaBuilder Minute(string description)
         => new JsonSchemaBuilder().Type(SchemaValueType.Integer).Minimum(0).Maximum(1440).Description(description);

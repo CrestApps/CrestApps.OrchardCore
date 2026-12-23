@@ -29,7 +29,6 @@ public sealed class CurrenciesRecipeStep : RecipeStepSchemaBase
                 ("Currencies", new JsonSchemaBuilder()
                     .Type(SchemaValueType.Array)
                     .Items(currencySchema)
-                    .MinItems(1)
                     .Description("The currencies to create or update.")))
             .Required("name", "Currencies")
             .AdditionalProperties(true)

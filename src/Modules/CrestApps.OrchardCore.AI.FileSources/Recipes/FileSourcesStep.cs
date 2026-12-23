@@ -3,6 +3,7 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core.Recipes;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace CrestApps.OrchardCore.AI.FileSources.Recipes;
@@ -16,8 +17,8 @@ namespace CrestApps.OrchardCore.AI.FileSources.Recipes;
 /// { "name": "FileSources", "Sources": [ { "ItemId": "...", "Source": "FileSystem", "DisplayText": "Policies", "AIDataSourceId": "...",
 ///   "Enabled": true, "ReindexIntervalMinutes": 60, "Properties": { ... } } ] }
 /// </code>
-/// Connection passwords and keys are never exported. A recipe that leaves them out keeps the stored ones; enter them on
-/// the file source's page after importing a new one.
+/// Connection passwords and keys are never exported. A recipe that leaves them out keeps the stored ones while the
+/// file source stays on the same server; enter them on its page after importing a new one or changing its server.
 /// </remarks>
 internal sealed class FileSourcesStep : IngestionSourceRecipeStep<FileSource>
 {
@@ -32,8 +33,10 @@ internal sealed class FileSourcesStep : IngestionSourceRecipeStep<FileSource>
     public FileSourcesStep(
         ISourceCatalogManager<FileSource> manager,
         IOptions<IngestionConnectorOptions> connectorOptions,
+        IOptions<IngestionSourceSecretOptions> secretOptions,
+        ILogger<FileSourcesStep> logger,
         IStringLocalizer<FileSourcesStep> stringLocalizer)
-        : base(StepKey, EntriesName, manager)
+        : base(StepKey, EntriesName, manager, secretOptions, logger)
     {
         _connectorOptions = connectorOptions.Value;
         S = stringLocalizer;

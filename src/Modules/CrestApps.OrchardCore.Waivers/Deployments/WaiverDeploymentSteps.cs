@@ -130,7 +130,7 @@ internal sealed class WaiverDocumentsDeploymentStepSchema : DeploymentStepSchema
 {
     public override string StepType => nameof(WaiverDocumentsDeploymentStep);
 
-    protected override string DisplayText => "Waiver Documents";
+    protected override string DisplayText => "Waiver documents";
 
     protected override string Description => "Exports every waiver and consent document with its versions.";
 
@@ -145,7 +145,7 @@ internal sealed class WaiverSignaturesDeploymentStepSchema : DeploymentStepSchem
 {
     public override string StepType => nameof(WaiverSignaturesDeploymentStep);
 
-    protected override string DisplayText => "Waiver Signatures";
+    protected override string DisplayText => "Waiver signatures";
 
     protected override string Description => "Exports every signature of a waiver or consent document.";
 

@@ -18,12 +18,12 @@ This page is the Orchard-specific catalog for the AI functions registered or doc
 
 Within Orchard Core, tools become useful through the modules that register or expose them:
 
-- [AI Services](overview)
-- [AI Agents](agent)
-- [AI Documents](./documents/)
-- [AI Data Sources](./data-sources/)
-- [MCP](./mcp/)
-- [A2A](./a2a/)
+- [AI Services](overview.md)
+- [AI Agents](agent.md)
+- [AI Documents](documents/index.md)
+- [AI Data Sources](data-sources/index.md)
+- [MCP](mcp/index.md)
+- [A2A](a2a/index.md)
 
 ## Who can run a tool
 
@@ -54,7 +54,7 @@ A function marked **Asks for approval** waits for the user to click **Allow** or
 
 Tools marked as hidden in the shared Core registry are not shown in Orchard Core capability pickers such as AI Profile, AI Profile Template, Chat Interaction, workflow-task, or post-session tool selectors. Hidden tools are reserved for internal orchestration paths such as system agents that reference them explicitly by name.
 
-This catalog only lists functions registered in code. Functions created by administrators from a tool instance source are not listed here because they are tenant data rather than code registrations. See [AI Tool Instances](tool-instances) for that surface.
+This catalog only lists functions registered in code. Functions created by administrators from a tool instance source are not listed here because they are tenant data rather than code registrations. See [AI Tool Instances](tool-instances.md) for that surface.
 
 ### System tools
 
@@ -456,6 +456,7 @@ The tools refuse what the admin page leaves to the person:
 
 - `setUserAccountState` with `disable`, and `deleteUser`, refuse the signed-in caller's own account, the site owner (the super user of the site settings) and the only enabled user in the administrator role. The name of the administrator role is read from the role service, so a renamed administrator role is protected too.
 - `deleteUser` takes the user name with the ID and refuses when they do not match, so the approval shows which account is deleted.
+- `setUserAccountState` takes the user names with the IDs (`userNames`, one for each of `userIds`, in the same order), so the approval shows whose accounts change. A user whose name does not match the ID is not changed (outcome `refused`), and a call without a name for each ID changes nothing.
 - `setUserAccountState` with `unlock` resets only the failed sign-in count of a user who is not locked out (outcome `notLockedOut`).
 
 ### User role tool
@@ -468,6 +469,7 @@ The tools refuse what the admin page leaves to the person:
 
 Its caller needs to be allowed to edit that user and to assign each role the call adds or removes. It checks everything before it changes anything, so a refused call leaves the user as it was. It refuses:
 
+- a user name (`userName`) that is missing or does not match the ID, so the approval shows whose roles change;
 - the signed-in caller's own account, which the role editor allows;
 - a role that cannot be given to a user (Anonymous, Authenticated or a name that is not a role), with the list of roles that can;
 - removing the administrator role from the only enabled administrator.
@@ -844,7 +846,7 @@ Times are in the user's or the site's time zone. The execution state is kept in 
 | --- | --- | --- |
 | `getWorkflowType` | `OrchardCore.Workflows` | Gets information about a workflow type. |
 | `listWorkflowTypes` | `OrchardCore.Workflows` | Lists information about workflow types. |
-| `createOrUpdateWorkflow` | `OrchardCore.Workflows` + `OrchardCore.Recipes.Core` | Creates or updates a workflow. The recipe it imports can hold any step. Asks for approval. |
+| `createOrUpdateWorkflow` | `OrchardCore.Workflows` + `OrchardCore.Recipes.Core` | Creates or updates a workflow. The recipe it imports can hold any step. Asks for approval. A recipe that names a secret takes the **View secrets** permission. |
 | `listWorkflowActivities` | `OrchardCore.Workflows` + `OrchardCore.Recipes.Core` | Lists all available tasks and activities for workflows. |
 
 ### Workflow design tools
@@ -854,7 +856,7 @@ Times are in the user's or the site's time zone. The execution state is kept in 
 | Function | Description |
 | --- | --- |
 | `getWorkflowActivity` | For up to 10 activity names, returns the JSON schema of the activity's `Properties`, its outcomes and whether they depend on its settings, its outputs and the values it provides to later activities. |
-| `editWorkflowDraft` | Builds a new workflow from a list of operations (`addActivity`, `connect`, `addVariable`, `setSettings`) and saves it disabled. It generates the IDs, checks the result first and saves nothing when there are errors; `validateOnly` only checks. Changing an existing workflow is refused with the designer link. |
+| `editWorkflowDraft` | Builds a new workflow from a list of operations (`addActivity`, `connect`, `addVariable`, `setSettings`) and saves it disabled. It generates the IDs, checks the result first and saves nothing when there are errors; `validateOnly` only checks. Changing an existing workflow is refused with the designer link. Naming a secret, as **Send Signed Webhook** can, takes the **View secrets** permission. |
 | `listWorkflowTypeVersions` | Lists a workflow's published versions, the most recent first, with who published each and when, and marks the version that runs now. |
 | `cloneWorkflowType` | Copies a workflow's published activities, transitions, variables and settings under a new name. The copy is always disabled. |
 | `setWorkflowTypeEnabled` | Turns a workflow on (`enabled: true`) or off (`enabled: false`) at once, without publishing. Turned off, its events no longer start instances; instances that already wait are kept. Asks for approval. |
@@ -1404,7 +1406,7 @@ The record's title comes from its own module (a ticket's number and subject, wri
 
 **Available when:** `CrestApps.OrchardCore.KnowledgeBase` with `CrestApps.OrchardCore.AI.Agent` on
 
-Both tools need **View content**, where the permission to view the knowledge article content type is enough. When the **Anonymous** role has it, a profile offered to visitors can answer from the articles for everyone. They read only published articles, with the help center's own search, change nothing and ask for no approval. They are in the **Knowledge base** category and selectable on AI profiles. See [Knowledge Base](../modules/knowledge-base).
+Both tools need **View content**, where the permission to view the knowledge article content type is enough. When the **Anonymous** role has it, a profile offered to visitors can answer from the articles for everyone. They read only published articles, with the help center's own search, change nothing and ask for no approval. They are in the **Knowledge base** category and selectable on AI profiles. See [Knowledge Base](../modules/knowledge-base.md).
 
 | Function | Description |
 | --- | --- |
@@ -1543,7 +1545,7 @@ Its caller needs **View content** on the item. Nodes that other shapes on the pa
 
 **Available when:** `CrestApps.OrchardCore.Seo` with `CrestApps.OrchardCore.AI.Agent` on
 
-These tools scan pages, fix their findings in drafts and change the Advanced SEO settings, so everything the module does can be done from a chat. The **SEO page agent** (`seo-page-agent`) and the **SEO Expert** profile template carry the page tools; the **SEO agent** (`seo-agent`) carries the site settings tools. See [Advanced SEO](../modules/advanced-seo#the-seo-expert).
+These tools scan pages, fix their findings in drafts and change the Advanced SEO settings, so everything the module does can be done from a chat. The **SEO page agent** (`seo-page-agent`) and the **SEO Expert** profile template carry the page tools; the **SEO agent** (`seo-agent`) carries the site settings tools. See [Advanced SEO](../modules/advanced-seo.md#the-seo-expert).
 
 A tool that works on one page takes `contentItemId`, or `url`: the page's public address or path, its Markdown address (`/path.md`), or the admin address of its editor or SEO report. The chat window on an admin page sends the ID of the content item being edited or viewed with each message, so "scan this page" finds the page.
 
@@ -1577,7 +1579,7 @@ The tools declare who may call them ([Who may call a tool](#who-may-call-a-tool)
 | --- | --- |
 | `listChildTenants` | Lists the child tenants with entry id, name, address, state, description and creation date, by text and state, and optionally the child limit, address pattern, grace period and setup recipes the platform allows. Offers the open link for the child tenants the signed-in caller has been granted entry to. |
 | `saveChildTenant` | Creates a child tenant from a name, a slug, a description and one of the allowed setup recipes, and queues its setup, or changes the name, slug and description of one. Asks for approval. |
-| `changeChildTenantState` | Suspends, resumes or reloads up to 50 child tenants. Asks for approval. |
+| `changeChildTenantState` | Suspends, resumes or reloads up to 50 child tenants, with an optional reason, or keeps ones suspended that a workflow suspended. Asks for approval. |
 | `removeChildTenant` | Removes a suspended child tenant and its database, at once or after the grace period. Needs its exact display name. Asks for approval. |
 | `restoreChildTenant` | Cancels a pending removal; the child tenant stays suspended. Asks for approval. |
 | `retryChildTenantSetup` | Removes a failed child tenant and creates it again with the same name, address and recipe, and queues its setup. Asks for approval. |
@@ -1987,7 +1989,7 @@ There is no connect tool: connecting needs the secret key, which is entered only
 | Function | Description |
 | --- | --- |
 | `listTransactions` | Lists transactions with title, source, status, total, paid, adjusted, outstanding, refunded, due date and invoice number. Filters by text, status and source, with paging. |
-| `getTransaction` | Returns one transaction with its amounts, tax lines and exchange rate; the owner or guest contact; the payer (the party that owes it: kind, id, name and e-mail) and, when the payer can hold it, their customer credit; what it paid for and whether part payments are accepted online, with any minimum; the due date, the reminders sent, and whether reminders are paused; a scheduled charge of a saved card (the card, when it is next charged, and the declines so far); its timeline, up to 50 events (see below); and which actions it allows now. A `dataNote` names the fields people or payment providers wrote. |
+| `getTransaction` | Returns one transaction with its amounts, tax lines and exchange rate; the owner or guest contact; the payer (the party that owes it: kind, id, name and e-mail) and, when the payer can hold it, their customer credit; what it paid for and whether part payments are accepted online, with any minimum; the due date, the reminders sent, and whether reminders are paused; a scheduled charge of a saved card (the card it would charge now, when it is next charged, and the declines so far); its timeline, up to 50 events (see below); and which actions it allows now. A `dataNote` names the fields people or payment providers wrote. |
 | `recordTransactionPayment` | Records money received outside the site: an amount in the transaction's currency, how it was paid (`paymentMethod`), when it was received (`receivedAt`, in the site's time zone, not in the future), a reference and a note. Everything still owed needs `entireBalance`. More than is owed is refused, unless `creditExcess` (with `entireBalance`) keeps the rest as the customer's credit. Needs `idempotencyKey`. Asks for approval. |
 | `previewTransactionAction` | Shows what `reverseTransactionEntry`, `applyTransactionCredit` or `adjustTransaction` would do, without changing anything: the entry or the credit involved, what is owed before and after, the status after and the customer credit that moves. Returns the `previewToken` the action requires. It works once, only for the same user and the same transaction, action and arguments, and expires after 10 minutes. |
 | `reverseTransactionEntry` | Takes back a payment recorded by hand, or an adjustment (a returned check, a payment on the wrong transaction): what it paid or took off is owed again, and customer credit the payment moved moves back. Both entries stay on the timeline and the reversal can't be undone. A payment taken online is refunded instead. Needs the entry's amount, a reason and the `previewToken`. Asks for approval. |
@@ -2671,7 +2673,7 @@ A service agreement is a shared agreement (the Agreements feature) with field-se
 | Function | Description |
 | --- | --- |
 | `getServiceAgreement` | Gets one agreement's field-service terms: customer, contact, place, assets, period, the hours it covers, pricing, each schedule with its repeat rule and next three visit days, and the latest 50 work orders it made. |
-| `saveServiceAgreement` | Creates or updates an agreement with the editor's rules; only the fields given change. Active starts making work orders ahead of each visit; Paused and Canceled stop them. A new agreement starts in the user's time zone. It also sets the hours the agreement covers (`hoursKind`, `hours`, `roundingMinutes`), with the agreement editor's rules. Asks for approval, as running does: an active agreement makes the same work orders, visits and customer notices through the hourly task. |
+| `saveServiceAgreement` | Creates or updates an agreement with the editor's rules; only the fields given change. Active starts making work orders ahead of each visit; Paused and Canceled stop them. A new agreement gets the site's time zone unless you give one. It also sets the hours the agreement covers (`hoursKind`, `hours`, `roundingMinutes`), and its `currency`, which a price per visit needs, with the agreement editor's rules: once the agreement has prices, only a user who may view agreement prices changes the currency. Asks for approval, as running does: an active agreement makes the same work orders, visits and customer notices through the hourly task. |
 | `runServiceAgreement` | Makes the work orders of an active agreement that are due now, once each, as the hourly task does; it can also expire the agreement or raise its expiring event. With Dispatch creating visits for new work orders, each gets a visit. Asks for approval. |
 | `deleteServiceAgreement` | Deletes a draft agreement; any other is canceled instead. The work orders it made are kept. Asks for approval. |
 

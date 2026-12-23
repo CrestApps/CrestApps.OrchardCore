@@ -1,5 +1,5 @@
 ---
-sidebar_label: Overview
+sidebar_label: Report Builder Overview
 title: Report Builder
 description: A drag-and-drop report builder with pluggable data sources, joins, formulas, filters, charts, pivots, reusable views, and secure sharing.
 user_manual:

@@ -1,0 +1,25 @@
+@using CrestApps.OrchardCore.Banking.Disbursements.Core.Services
+@using OrchardCore.Modules
+@inject ILocalClock LocalClock
+@model ShapeViewModel<AchReturnItem>
+
+@{
+    var item = Model.Value;
+    var received = (await LocalClock.ConvertToLocalAsync(new DateTimeOffset(DateTime.SpecifyKind(item.ReceivedUtc, DateTimeKind.Utc)))).ToString("g");
+}
+
+<div class="admin-list-secondary">
+    @if (item.Amount > 0)
+    {
+        <span>@AccountCheckAmounts.Display(item.SourceKind, item.Amount, "USD") USD · </span>
+    }
+    @T["trace number {0}", item.TraceNumber] · @T["received {0}", received]
+    @if (item.Status == AchReturnItemStatus.Pending && item.DueDate is { } due)
+    {
+        <span> · @T["apply it by {0}", due.ToString("d")]</span>
+    }
+    @if (!string.IsNullOrEmpty(item.Note))
+    {
+        <div>@item.Note</div>
+    }
+</div>

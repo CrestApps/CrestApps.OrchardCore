@@ -1,131 +1,111 @@
-using CrestApps.Core.Models;
-using CrestApps.OrchardCore.Agreements.Billing;
-using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Drivers;
 using CrestApps.OrchardCore.Agreements.Models;
-using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Agreements.ViewModels;
 using CrestApps.OrchardCore.Invoicing.Models;
-using CrestApps.OrchardCore.Invoicing.Services;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
-using Moq;
-using OrchardCore.Environment.Shell;
-using OrchardCore.Environment.Shell.Builders;
-using OrchardCore.Environment.Shell.Scope;
-using OrchardCore.Locking.Distributed;
-using OrchardCore.Modules;
+using static CrestApps.OrchardCore.Tests.Agreements.Billing.AgreementBillingKit;
 
 namespace CrestApps.OrchardCore.Tests.Agreements;
 
 /// <summary>
-/// The Agreements Billing bridge posts overage (WP06-T09): the overage of each closed Hours period becomes one billable
-/// item at the overage rate, keyed by its source, so posting twice makes it once; an open period posts nothing.
+/// The overage rate a person enters for an entitlement, and what an agreement bills over its life: each recurring line as
+/// often as it says, the last part of a period when the agreement ends, and nothing more once it is canceled.
 /// </summary>
 public sealed class AgreementBillingOverageTests
 {
     [Fact]
-    public async Task Overage_ItemOnce()
+    public async Task OverAYear_EachLineIsBilledAsOftenAsItSays()
     {
-        // Arrange (10 hours a month at 150.00 an hour past them; October used 11.5 hours, November is still open)
-        await using var kit = await AgreementsTests.Kit.CreateAsync();
-        var agreement = await kit.CreateAsync(item =>
+        // Arrange (300 a month, 90 a quarter and 1,000 a year, from 1 January)
+        await using var kit = await CreateAsync();
+        var agreement = await kit.CreateAgreementAsync(item =>
         {
-            item.Name = "Monthly";
-            item.Status = AgreementStatus.Active;
-            item.AccountId = "contoso";
-            item.Currency = "USD";
-            item.TimeZoneId = "America/New_York";
-            item.StartDate = new DateOnly(2026, 10, 1);
-            item.Entitlements = [new AgreementEntitlement { Id = "h", Kind = EntitlementKind.Hours, Amount = 600, Period = EntitlementPeriod.Month, OverageRate = 150m }];
+            item.StartDate = new DateOnly(2027, 1, 1);
+            item.Additions =
+            [
+                Line("monthly"),
+                Line("quarterly", 90m, frequency: AdditionFrequency.Quarter),
+                Line("yearly", 1000m, frequency: AdditionFrequency.Year),
+            ];
         });
-        kit.Usage.Add((agreement.ItemId, new DateTime(2026, 10, 10, 15, 0, 0, DateTimeKind.Utc), 690));
-        kit.Usage.Add((agreement.ItemId, new DateTime(2026, 11, 10, 15, 0, 0, DateTimeKind.Utc), 700));
-        var items = new Dictionary<string, BillableItem>(StringComparer.Ordinal);
-        var manager = new Mock<IBillableItemManager>();
-        manager.Setup(value => value.FindByIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync((string id, CancellationToken _) => items.GetValueOrDefault(id));
-        manager.Setup(value => value.NewAsync(It.IsAny<System.Text.Json.Nodes.JsonNode>(), It.IsAny<CancellationToken>())).ReturnsAsync(() => new BillableItem());
-        manager.Setup(value => value.ValidateAsync(It.IsAny<BillableItem>(), It.IsAny<CancellationToken>())).ReturnsAsync(new ValidationResultDetails());
-        manager.Setup(value => value.CreateAsync(It.IsAny<BillableItem>(), It.IsAny<CancellationToken>())).Callback((BillableItem item, CancellationToken _) => items[item.ItemId] = item).Returns(ValueTask.CompletedTask);
 
-        // Act
-        var posted = new List<int>();
-
-        for (var run = 0; run < 2; run++)
+        // Act (billed twice on the first and once in the middle of every month)
+        for (var month = 1; month <= 12; month++)
         {
-            posted.Add(await kit.Harness.RunAsync(services => new AgreementBillingService(
-                services.GetRequiredService<IAgreementManager>(),
-                Mock.Of<IRecurringPlanManager>(),
-                Mock.Of<IRecurringPlanService>(),
-                manager.Object,
-                Mock.Of<IInvoiceManager>(),
-                services.GetRequiredService<IAgreementBalanceService>(),
-                [],
-                [],
-                services.GetRequiredService<IDistributedLock>(),
-                services.GetRequiredService<global::YesSql.ISession>(),
-                services.GetRequiredService<IClock>(),
-                NullLogger<AgreementBillingService>.Instance).PostBillableAsync(agreement.ItemId)));
+            foreach (var day in new[] { 1, 1, 15 })
+            {
+                kit.Now = new DateTime(2027, month, day, 9, 0, 0, DateTimeKind.Utc);
+                await kit.SyncDueAsync();
+            }
         }
 
         // Assert
-        Assert.Equal([1, 0], posted);
-        var item = Assert.Single(items.Values);
-        Assert.Equal((1.5m, 150m, "USD", DocumentLineKind.Time), (item.Quantity, item.UnitCost, item.Currency, item.Kind));
-        Assert.Equal(new DateOnly(2026, 10, 31), item.Date);
-        Assert.Equal(AgreementBillingService.ItemIdOf($"overage:{agreement.ItemId}:h:2026-10-01"), item.ItemId);
+        var charges = (await kit.FindAsync(agreement.ItemId)).Charges;
+        Assert.Equal(12, charges.Count(charge => charge.Key.StartsWith("line:monthly|", StringComparison.Ordinal)));
+        Assert.Equal(
+            ["2027-01-01", "2027-04-01", "2027-07-01", "2027-10-01"],
+            charges.Where(charge => charge.Key.StartsWith("line:quarterly|", StringComparison.Ordinal)).Select(charge => charge.Key.Split('|')[^1]).Order());
+        Assert.Single(charges, charge => charge.Key.StartsWith("line:yearly|", StringComparison.Ordinal));
+        Assert.Equal((12 * 300m) + (4 * 90m) + 1000m, (await kit.InvoicesAsync()).Sum(invoice => invoice.Totals.Total));
     }
 
-    [Fact]
-    public async Task LastPeriodOverage_PostedWhenTheAgreementExpires()
+    // Nothing renews it, so nobody else bills the rest of the month: a line that isn't split by days bills it whole.
+    [Theory]
+    [InlineData(AdditionProRata.Daily, 150)]
+    [InlineData(AdditionProRata.None, 300)]
+    public async Task AnAgreementThatEndsInsideAMonth_BillsThatMonthInArrears_Once(AdditionProRata proRata, int expected)
     {
-        // Arrange (October only, 10 hours at 150.00 an hour past them, 11.5 hours used; the lifecycle runs on 1 November
-        // and expires it, after which the billing task never reads it again)
-        var items = new Dictionary<string, BillableItem>(StringComparer.Ordinal);
-        var billableItems = BillableItems(items);
-        ShellContext shell = null;
-        var shellHost = new Mock<IShellHost>();
-        shellHost.Setup(host => host.GetScopeAsync(It.IsAny<ShellSettings>())).ReturnsAsync(() => new ShellScope(shell));
-
-        await using var kit = await AgreementsTests.Kit.CreateAsync(services =>
+        // Arrange (300 at the end of each month, up to 15 November)
+        await using var kit = await CreateAsync();
+        var agreement = await kit.CreateAgreementAsync(item =>
         {
-            services.AddSingleton(shellHost.Object);
-            services.AddSingleton(billableItems.Object);
-            services.AddSingleton(Mock.Of<IRecurringPlanManager>());
-            services.AddSingleton(Mock.Of<IRecurringPlanService>());
-            services.AddSingleton(Mock.Of<IInvoiceManager>());
-            services.AddScoped<AgreementBillingService>();
-            services.AddScoped<IAgreementObserver, AgreementBillingObserver>();
+            item.EndDate = new DateOnly(2026, 11, 15);
+            item.Additions = [Line(timing: AdditionTiming.Arrears, proRata: proRata)];
         });
-        shell = new ShellContext { Settings = new ShellSettings { Name = "Default" }, ServiceProvider = kit.Harness.Services };
+        var before = await kit.InvoicesAsync();
 
-        var agreement = await kit.CreateAsync(item =>
+        // Act (its last day, the day after, the end of the month and the next month)
+        foreach (var day in new DateOnly[] { new(2026, 11, 15), new(2026, 11, 16), new(2026, 11, 30), new(2026, 12, 31) })
         {
-            item.Name = "October";
-            item.Status = AgreementStatus.Active;
-            item.AccountId = "contoso";
-            item.Currency = "USD";
-            item.TimeZoneId = "UTC";
-            item.StartDate = new DateOnly(2026, 10, 1);
-            item.EndDate = new DateOnly(2026, 10, 31);
-            item.Entitlements = [new AgreementEntitlement { Id = "h", Kind = EntitlementKind.Hours, Amount = 600, Period = EntitlementPeriod.Month, OverageRate = 150m }];
-        });
-        kit.Usage.Add((agreement.ItemId, new DateTime(2026, 10, 10, 15, 0, 0, DateTimeKind.Utc), 690));
-        kit.Now = new DateTime(2026, 11, 1, 12, 0, 0, DateTimeKind.Utc);
-
-        // Act: the lifecycle task's run, in a shell scope as a background task has.
-        await new ShellScope(shell).UsingAsync(async scope =>
-        {
-            await scope.ServiceProvider.GetRequiredService<AgreementLifecycle>().RunAsync(TestContext.Current.CancellationToken);
-            await scope.ServiceProvider.GetRequiredService<global::YesSql.ISession>().SaveChangesAsync(TestContext.Current.CancellationToken);
-        });
-        var stored = await kit.Harness.RunAsync(services => services.GetRequiredService<IAgreementManager>().FindByIdAsync(agreement.ItemId).AsTask(), commit: false);
+            kit.Now = day.ToDateTime(new TimeOnly(9, 0), DateTimeKind.Utc);
+            await kit.RunLifecycleAsync();
+            await kit.TellAsync();
+            await kit.SyncDueAsync();
+        }
 
         // Assert
-        Assert.Equal(AgreementStatus.Expired, stored.Status);
-        var item = Assert.Single(items.Values);
-        Assert.Equal((1.5m, 150m, new DateOnly(2026, 10, 31)), (item.Quantity, item.UnitCost, item.Date));
-        Assert.Equal((new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 31)), (item.PeriodStart.Value, item.PeriodEnd.Value));
+        Assert.Empty(before);
+        Assert.Equal(AgreementStatus.Expired, (await kit.FindAgreementAsync(agreement.ItemId)).Status);
+        Assert.Equal((decimal)expected, Assert.Single(await kit.InvoicesAsync()).Totals.Total);
+    }
+
+    // As an editor or an import saves it, without the command that cancels.
+    [Fact]
+    public async Task SavedAsCanceled_ThePlanStops_AndNothingMoreIsBilled()
+    {
+        // Arrange
+        await using var kit = await CreateAsync();
+        var agreement = await kit.CreateAgreementAsync(item => item.Additions = [Line()]);
+        var plan = await kit.PlanOfAsync(agreement.ItemId);
+
+        // Act
+        await kit.ChangeAsync(agreement.ItemId, item =>
+        {
+            item.Status = AgreementStatus.Canceled;
+            item.CanceledUtc = kit.Now;
+        });
+        await kit.TellAsync();
+        await kit.SyncAsync(agreement.ItemId);
+
+        foreach (var month in new[] { 12, 13, 14 })
+        {
+            kit.Now = new DateTime(2026, 1, 1, 9, 0, 0, DateTimeKind.Utc).AddMonths(month - 1);
+            await kit.SyncDueAsync();
+        }
+
+        // Assert
+        Assert.Equal(RecurringPlanStatus.Active, plan.Status);
+        Assert.Equal(RecurringPlanStatus.Canceled, (await kit.FindPlanAsync(plan.ItemId)).Status);
+        Assert.Single(await kit.InvoicesAsync());
     }
 
     [Fact]
@@ -141,7 +121,7 @@ public sealed class AgreementBillingOverageTests
         };
 
         // Act
-        var entitlements = AgreementEntitlementRows.Apply([stored], rows, purchasedUtc: null);
+        var entitlements = AgreementEntitlementRows.Apply([stored], rows, purchasedUtc: null, setsPrices: true);
         var row = AgreementEntitlementRows.ToRow(entitlements[0]);
 
         // Assert
@@ -149,14 +129,22 @@ public sealed class AgreementBillingOverageTests
         Assert.Equal(150m, row.OverageRate);
     }
 
-    private static Mock<IBillableItemManager> BillableItems(Dictionary<string, BillableItem> items)
+    [Fact]
+    public void EntitlementsEditor_KeepsTheOverageRate_OfSomeoneWhoMayNotSeePrices()
     {
-        var manager = new Mock<IBillableItemManager>();
-        manager.Setup(value => value.FindByIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync((string id, CancellationToken _) => items.GetValueOrDefault(id));
-        manager.Setup(value => value.NewAsync(It.IsAny<System.Text.Json.Nodes.JsonNode>(), It.IsAny<CancellationToken>())).ReturnsAsync(() => new BillableItem());
-        manager.Setup(value => value.ValidateAsync(It.IsAny<BillableItem>(), It.IsAny<CancellationToken>())).ReturnsAsync(new ValidationResultDetails());
-        manager.Setup(value => value.CreateAsync(It.IsAny<BillableItem>(), It.IsAny<CancellationToken>())).Callback((BillableItem item, CancellationToken _) => items[item.ItemId] = item).Returns(ValueTask.CompletedTask);
+        // Arrange
+        var stored = new AgreementEntitlement { Id = "old", Kind = EntitlementKind.Hours, Amount = 600, OverageRate = 120m };
+        var rows = new[]
+        {
+            new EntitlementRowViewModel { Id = "old", Kind = EntitlementKind.Hours, Amount = 20, OverageRate = 1m },
+            new EntitlementRowViewModel { Kind = EntitlementKind.Hours, Amount = 10, OverageRate = 1m },
+        };
 
-        return manager;
+        // Act
+        var entitlements = AgreementEntitlementRows.Apply([stored], rows, purchasedUtc: null, setsPrices: false);
+
+        // Assert
+        Assert.Equal([1200m, 600m], entitlements.Select(entitlement => entitlement.Amount));
+        Assert.Equal([120m, null], entitlements.Select(entitlement => entitlement.OverageRate));
     }
 }

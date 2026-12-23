@@ -41,6 +41,33 @@ public sealed class OrToolsSolverTests
         ShiftScheduleSolverTests.AssertWithinLimits(problem, proposal);
     }
 
+    // What the model adds up can favor another schedule than the shares do: here the hours a worker is short of count for more
+    // than the one interval at its minimum.
+    [Fact]
+    public async Task Shifts_WhenTheBuiltInCoversMoreOfTheMinimum_KeepItsSchedule()
+    {
+        // Arrange
+        var worker = ShiftScheduleSolverTests.Worker("a", days: [0]);
+        worker.MinMinutesPerWeek = 14 * 60;
+        var problem = new ShiftScheduleProblem
+        {
+            Days = 1,
+            Templates = [ShiftScheduleSolverTests.Template("peak", 9 * 60, 60), ShiftScheduleSolverTests.Template("long", 10 * 60, 13 * 60)],
+            Workers = [worker],
+            Demands = ShiftScheduleSolverTests.Demand(problem: null, day: 0, from: 9 * 60, to: (9 * 60) + 30, minimum: 1, target: 1),
+        };
+
+        // Act
+        var builtIn = await new DefaultShiftScheduleSolver().SolveAsync(problem, TestContext.Current.CancellationToken);
+        var proposal = await new OrToolsShiftScheduleSolver().SolveAsync(problem, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(new ProposedShift("a", 0, "peak"), Assert.Single(builtIn.Shifts));
+        Assert.Equal(new ProposedShift("a", 0, "peak"), Assert.Single(proposal.Shifts));
+        Assert.Equal((1d, 1d), (proposal.MinimumScore, proposal.CoverageScore));
+        Assert.Equal(OrToolsConstants.SolverName, proposal.Solver);
+    }
+
     [Fact]
     public async Task Shifts_KeepTheBuiltInsRules_OnSkillsAvailabilityFixedShiftsAndMaximums()
     {

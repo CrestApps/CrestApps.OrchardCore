@@ -1,0 +1,13 @@
+@{
+    var form = (RemoveBankAccountViewModel)Model.Form;
+}
+
+<form method="post" class="no-multisubmit" data-bank-account-remove>
+    @Html.AntiForgeryToken()
+    <p>@T["No new payment is taken from it, and the authorizations to pay from it end. A payment that was already sent to the bank may still complete, and what {0} owes stays owed.", form.PartyName]</p>
+    <p>@(form.IsClosed ? T["The account is closed here. To pay from it again you add and verify it again."] : T["The account stays here for what else it is used for. Only payments from it stop."])</p>
+    <div class="d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-danger">@T["Remove"]</button>
+        <a class="btn btn-outline-secondary" href="@Url.RouteUrl(CheckoutBankDebitsConstants.RouteNames.BankAccounts, new { kind = form.Party.Kind, id = form.Party.Id })">@T["Cancel"]</a>
+    </div>
+</form>

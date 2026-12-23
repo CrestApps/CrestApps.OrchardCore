@@ -3,7 +3,8 @@ using CrestApps.Core.AI.AzureAIInference;
 using CrestApps.Core.AI.Models;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AzureAIInference.Models;
-using Microsoft.AspNetCore.DataProtection;
+using CrestApps.OrchardCore.Core.Security;
+using Microsoft.Extensions.Logging;
 
 namespace CrestApps.OrchardCore.AzureAIInference.Handlers;
 
@@ -12,15 +13,20 @@ namespace CrestApps.OrchardCore.AzureAIInference.Handlers;
 /// </summary>
 public sealed class AzureAIInferenceConnectionHandler : IAIProviderConnectionHandler
 {
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
+    private readonly ILogger _logger;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AzureAIInferenceConnectionHandler"/> class.
     /// </summary>
-    /// <param name="dataProtectionProvider">The data protection provider.</param>
-    public AzureAIInferenceConnectionHandler(IDataProtectionProvider dataProtectionProvider)
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
+    /// <param name="logger">The logger.</param>
+    public AzureAIInferenceConnectionHandler(
+        IServiceProvider serviceProvider,
+        ILogger<AzureAIInferenceConnectionHandler> logger)
     {
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
+        _logger = logger;
     }
 
     /// <summary>
@@ -69,11 +75,11 @@ public sealed class AzureAIInferenceConnectionHandler : IAIProviderConnectionHan
         context.Values["AuthenticationType"] = metadata.AuthenticationType.ToString();
         context.Values["IdentityId"] = metadata.IdentityId;
 
-        if (!string.IsNullOrEmpty(metadata.ApiKey))
-        {
-            var protector = _dataProtectionProvider.CreateProtector(AIConstants.ConnectionProtectorName);
+        var apiKey = _serviceProvider.ReadSecret(AIConstants.ConnectionProtectorName, context.Connection.GetStoredSecret(nameof(metadata.ApiKey), metadata.ApiKey), _logger);
 
-            context.Values["ApiKey"] = protector.Unprotect(metadata.ApiKey);
+        if (!string.IsNullOrEmpty(apiKey))
+        {
+            context.Values["ApiKey"] = apiKey;
         }
     }
 }

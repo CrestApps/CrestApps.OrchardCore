@@ -48,7 +48,7 @@ When `/auth/get` has no numbers yet (`verification_status` is `pending_automatic
 
 ### Tokenized account numbers
 
-Some banks (Chase, PNC, US Bank and others) give Plaid a tokenized account number: it works for ACH but stops working if the person revokes Plaid's access at the bank. For those the item is kept. Only revocation kills the number (an expired bank sign-in, `ITEM_LOGIN_REQUIRED`, does not), so `USER_PERMISSION_REVOKED` (and `ITEM: PENDING_DISCONNECT` past its date) moves the account to **Unverified** with a reason, so no payment goes to a dead number; the observers tell Payroll as for any status change.
+Some banks (Chase, PNC, US Bank and others) give Plaid a tokenized account number: it works for ACH but stops working if the person revokes Plaid's access at the bank. For those the item is kept. Only revocation kills the number (an expired bank sign-in, `ITEM_LOGIN_REQUIRED`, does not), so `USER_PERMISSION_REVOKED` (and `ITEM: PENDING_DISCONNECT` past its date) moves the account to **Failed** with a reason, so no payment goes to a dead number and none from it waits for a check; the observers tell Payroll as for any status change.
 
 ## 4. The Banking seam (reuse ladder step 3: the owner gains the extension point)
 
@@ -103,7 +103,7 @@ Banking owns the pages and endpoints, so the vendor module never adds routes to 
 - `PlaidWebhookInboxHandler` (`IProviderWebhookInboxHandler`, replay-safe: every action is a status move the transition table allows or a no-op):
   - `AUTH: AUTOMATICALLY_VERIFIED` → `/auth/get`, `ApplyLinkAsync`, then `/item/remove` unless tokenized.
   - `AUTH: VERIFICATION_EXPIRED` → Failed, reason "The bank did not confirm the test deposits in time.", `/item/remove`.
-  - `ITEM: USER_PERMISSION_REVOKED`, `ITEM: PENDING_DISCONNECT` → for a tokenized number, Unverified with a reason; `PlaidItem` deleted.
+  - `ITEM: USER_PERMISSION_REVOKED`, `ITEM: PENDING_DISCONNECT` → for a tokenized number, Failed with a reason; `PlaidItem` deleted.
   - Unknown `item_id` (already removed) or other codes → logged at debug, done.
 - Local sites can't receive webhooks without a tunnel; the instant path needs none.
 

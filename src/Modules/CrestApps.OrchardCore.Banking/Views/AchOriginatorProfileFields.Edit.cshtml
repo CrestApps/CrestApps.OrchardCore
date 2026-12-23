@@ -1,0 +1,27 @@
+@model AchOriginatorProfileViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="Name">
+    <label asp-for="Name" class="ocat-label ocat-label-required">@T["Name"]</label>
+    <div class="ocat-end">
+        <input asp-for="Name" class="form-control" maxlength="255" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+        <span class="hint">@T["How you tell it apart, such as the business and the bank."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="BankAccountId">
+    <label asp-for="BankAccountId" class="ocat-label ocat-label-required">@T["Bank account"]</label>
+    <div class="ocat-end">
+        <select asp-for="BankAccountId" asp-items="Model.BankAccountOptions" class="form-select"></select>
+        <span asp-validation-for="BankAccountId" class="text-danger"></span>
+        <span class="hint">@T["The business's own checking or savings account the files are sent from."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="IsEnabled">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="IsEnabled" class="form-check-input" />
+            <label asp-for="IsEnabled" class="form-check-label">@T["Send bank files with it"]</label>
+            <span class="hint dashed">@T["One originator per bank account can be on. Turn it off to stop making files."]</span>
+        </div>
+    </div>
+</div>

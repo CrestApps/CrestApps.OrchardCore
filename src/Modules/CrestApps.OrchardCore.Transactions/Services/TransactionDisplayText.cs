@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.Transactions.Core;
 using CrestApps.OrchardCore.Transactions.Core.Services;
 using CrestApps.OrchardCore.Transactions.Models;
@@ -51,6 +52,7 @@ public sealed class TransactionDisplayText
             PaymentAttemptState.Succeeded => S["Succeeded"],
             PaymentAttemptState.Failed => S["Failed"],
             PaymentAttemptState.Canceled => S["Canceled"],
+            PaymentAttemptState.Returned => S["Returned"],
             _ => state.ToString(),
         };
 
@@ -90,6 +92,27 @@ public sealed class TransactionDisplayText
             TransactionEventType.Reversed => S["Taken back"],
             _ => type.ToString(),
         };
+
+    /// <summary>
+    /// Gets the message of a timeline event as the transaction's owner reads it on the storefront. The recorded message of a
+    /// charge that wasn't taken names the payment method, which can be that of the account the owner ordered for, so it is
+    /// replaced here, also in entries recorded before.
+    /// </summary>
+    /// <param name="entry">The event.</param>
+    /// <param name="currency">The transaction's currency.</param>
+    public string StorefrontMessage(TransactionEvent entry, string currency)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+
+        if (entry.Type != TransactionEventType.PaymentFailed)
+        {
+            return entry.Message;
+        }
+
+        return entry.Amount is > 0m
+            ? S["A payment of {0} was not taken.", CurrencyFormat.WithCode(entry.Amount.Value, currency)]
+            : S["A payment was not taken."];
+    }
 
     /// <summary>
     /// Gets the label for how a transaction was settled.

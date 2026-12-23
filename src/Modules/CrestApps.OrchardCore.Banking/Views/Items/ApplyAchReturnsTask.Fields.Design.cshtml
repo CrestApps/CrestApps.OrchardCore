@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.Banking.AchOrigination.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<ApplyAchReturnsTask>
+
+<header><h4><i class="fa-solid fa-file-import" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Apply ACH Returns"])</h4></header>
+<p class="hint">@(Model.Activity.ApplyNotices ? T["Applies returns and notices of change."] : T["Applies returns. Notices of change wait for a person."])</p>

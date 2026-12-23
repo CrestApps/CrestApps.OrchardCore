@@ -3,8 +3,11 @@ using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
+using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Core.Recipes;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using OrchardCore.Recipes.Models;
 
 namespace CrestApps.OrchardCore.AI.Core.Recipes;
@@ -16,13 +19,16 @@ namespace CrestApps.OrchardCore.AI.Core.Recipes;
 /// <remarks>
 /// A source's kind must be one that is registered on the site, which the derived step checks in
 /// <see cref="IsKnownSource"/>. Secrets are never carried by an export: when an update leaves one out, the stored secret
-/// is kept, and a new source without one waits for an administrator to enter it.
+/// is kept as long as the source stays on the server it was entered for, and a source without one waits for an administrator
+/// to enter it.
 /// </remarks>
 /// <typeparam name="TSource">The ingestion source type.</typeparam>
 public abstract class IngestionSourceRecipeStep<TSource> : CatalogRecipeStepBase<TSource>
     where TSource : IngestionSource
 {
     private readonly ISourceCatalogManager<TSource> _manager;
+    private readonly IngestionSourceSecretOptions _secretOptions;
+    private readonly ILogger _logger;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="IngestionSourceRecipeStep{TSource}"/> class.
@@ -30,15 +36,23 @@ public abstract class IngestionSourceRecipeStep<TSource> : CatalogRecipeStepBase
     /// <param name="stepName">The name of the recipe step.</param>
     /// <param name="entriesName">The name of the step member that holds the array of sources.</param>
     /// <param name="manager">The manager the sources are created and updated through.</param>
+    /// <param name="secretOptions">The descriptions of the credentials the sources store.</param>
+    /// <param name="logger">The logger.</param>
     protected IngestionSourceRecipeStep(
         string stepName,
         string entriesName,
-        ISourceCatalogManager<TSource> manager)
+        ISourceCatalogManager<TSource> manager,
+        IOptions<IngestionSourceSecretOptions> secretOptions,
+        ILogger logger)
         : base(stepName, entriesName)
     {
         ArgumentNullException.ThrowIfNull(manager);
+        ArgumentNullException.ThrowIfNull(secretOptions);
+        ArgumentNullException.ThrowIfNull(logger);
 
         _manager = manager;
+        _secretOptions = secretOptions.Value;
+        _logger = logger;
     }
 
     /// <summary>
@@ -95,6 +109,14 @@ public abstract class IngestionSourceRecipeStep<TSource> : CatalogRecipeStepBase
     /// <inheritdoc/>
     protected override async ValueTask UpdateAsync(TSource entry, JsonObject token)
     {
+        foreach (var credential in IngestionSourceCredentials.RemoveOfAnotherServer(entry, token, _secretOptions))
+        {
+            _logger.LogWarning(
+                "The stored credential '{Credential}' of the source '{SourceId}' was removed, because a recipe or deployment changed the server it was entered for. Enter it again.",
+                credential.SanitizeLogValue(),
+                entry.ItemId.SanitizeLogValue());
+        }
+
         if (token[nameof(IngestionSource.Properties)] is JsonObject properties)
         {
             var stored = JsonSerializer.SerializeToNode(entry.Properties, CatalogDeploymentSerializer.Options) as JsonObject;

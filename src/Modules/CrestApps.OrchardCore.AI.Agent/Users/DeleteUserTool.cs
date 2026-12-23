@@ -76,8 +76,9 @@ public sealed class DeleteUserTool : AIFunction
             return error;
         }
 
-        if (!arguments.TryGetFirstString("userName", out var userName) ||
-            !string.Equals(userName.Trim(), user.UserName, StringComparison.OrdinalIgnoreCase))
+        arguments.TryGetFirstString("userName", out var userName);
+
+        if (!UserToolAccess.HasUserName(user, userName))
         {
             return "Nothing was deleted: userName does not match the user with this ID. Read the user with getUser and give its user name.";
         }

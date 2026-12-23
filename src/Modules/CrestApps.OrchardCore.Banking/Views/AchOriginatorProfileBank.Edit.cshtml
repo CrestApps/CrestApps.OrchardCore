@@ -1,0 +1,57 @@
+@model AchOriginatorProfileViewModel
+
+<p class="hint">@T["Your bank gives you these values when it sets up ACH origination for the business. Type them exactly as it wrote them."]</p>
+<div class="ocat-limited-wrapper" asp-validation-class-for="CompanyName">
+    <label asp-for="CompanyName" class="ocat-label ocat-label-required">@T["Company name"]</label>
+    <div class="ocat-limited">
+        <input asp-for="CompanyName" class="form-control" maxlength="16" />
+        <span asp-validation-for="CompanyName" class="text-danger"></span>
+        <span class="hint">@T["Shown on the payee's bank statement. Sixteen characters at most."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="CompanyIdentification">
+    <label asp-for="CompanyIdentification" class="ocat-label ocat-label-required">@T["Company identification"]</label>
+    <div class="ocat-limited">
+        <input asp-for="CompanyIdentification" class="form-control" maxlength="10" />
+        <span asp-validation-for="CompanyIdentification" class="text-danger"></span>
+        <span class="hint">@T["Often the business's tax id with a 1 before it. Ten characters at most."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="ImmediateOrigin">
+    <label asp-for="ImmediateOrigin" class="ocat-label ocat-label-required">@T["Immediate origin"]</label>
+    <div class="ocat-limited">
+        <input asp-for="ImmediateOrigin" class="form-control" maxlength="10" />
+        <span asp-validation-for="ImmediateOrigin" class="text-danger"></span>
+        <span class="hint">@T["Who sends the file, as the bank knows you. Ten characters at most."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="ImmediateOriginName">
+    <label asp-for="ImmediateOriginName" class="ocat-label">@T["Immediate origin name"]</label>
+    <div class="ocat-limited">
+        <input asp-for="ImmediateOriginName" class="form-control" maxlength="23" />
+        <span asp-validation-for="ImmediateOriginName" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="ImmediateDestination">
+    <label asp-for="ImmediateDestination" class="ocat-label">@T["Immediate destination"]</label>
+    <div class="ocat-limited">
+        <input asp-for="ImmediateDestination" class="form-control" maxlength="9" inputmode="numeric" />
+        <span asp-validation-for="ImmediateDestination" class="text-danger"></span>
+        <span class="hint">@T["The routing number of the bank that receives the file. Leave it empty for the account's own bank."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="ImmediateDestinationName">
+    <label asp-for="ImmediateDestinationName" class="ocat-label">@T["Immediate destination name"]</label>
+    <div class="ocat-limited">
+        <input asp-for="ImmediateDestinationName" class="form-control" maxlength="23" />
+        <span asp-validation-for="ImmediateDestinationName" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="OriginatingRoutingNumber">
+    <label asp-for="OriginatingRoutingNumber" class="ocat-label">@T["Originating bank (ODFI)"]</label>
+    <div class="ocat-limited">
+        <input asp-for="OriginatingRoutingNumber" class="form-control" maxlength="9" inputmode="numeric" />
+        <span asp-validation-for="OriginatingRoutingNumber" class="text-danger"></span>
+        <span class="hint">@T["The routing number of the bank that sends the entries. Leave it empty for the account's own bank."]</span>
+    </div>
+</div>

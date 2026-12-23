@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using CrestApps.Core.Support;
 using CrestApps.OrchardCore.ContactCenter.Core;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Services;
@@ -11,6 +12,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace CrestApps.OrchardCore.ContactCenter.Endpoints;
 
@@ -112,14 +115,32 @@ internal static class AgentSoftPhoneEndpoints
             : TypedResults.Json(offer, _incomingOfferJsonOptions, statusCode: StatusCodes.Status200OK);
     }
 
+    // Every refusal is logged with its reason. They used to be silent: an agent whose browser tab had lost its sign-in
+    // was refused (403) on every retry while their live connection kept them Available, and the only trace was the
+    // phone's own "configuration is unavailable" diagnostic, which cannot say why.
     internal static async Task<IResult> HandleRegistrationConfigAsync(
         IAuthorizationService authorizationService,
         ITelephonyProviderResolver telephonyProviderResolver,
         IEnumerable<ISoftPhoneRegistrationConfigContributor> registrationConfigContributors,
-        HttpContext httpContext)
+        HttpContext httpContext,
+        ILoggerFactory loggerFactory = null)
     {
+        var logger = loggerFactory?.CreateLogger(typeof(AgentSoftPhoneEndpoints)) ?? NullLogger.Instance;
+
         if (!await authorizationService.AuthorizeAsync(httpContext.User, ContactCenterPermissions.SignIntoQueues))
         {
+            if (httpContext.User.Identity?.IsAuthenticated != true)
+            {
+                logger.LogWarning(
+                    "Refused a soft-phone registration request that is not signed in. A browser tab whose sign-in lapsed keeps its live connection, so its agent can stay Available with no phone; reloading the page signs them in again.");
+            }
+            else
+            {
+                logger.LogWarning(
+                    "Refused the soft-phone registration of user '{UserId}' because they lack the permission to sign in to queues.",
+                    httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier).SanitizeLogValue());
+            }
+
             return ContactCenterApiResults.Forbidden();
         }
 
@@ -127,6 +148,8 @@ internal static class AgentSoftPhoneEndpoints
 
         if (string.IsNullOrEmpty(userId))
         {
+            logger.LogWarning("Refused a soft-phone registration request whose user has no identifier.");
+
             return ContactCenterApiResults.Forbidden();
         }
 
@@ -134,6 +157,11 @@ internal static class AgentSoftPhoneEndpoints
 
         if (provider is not ITelephonySoftPhoneCredentialsProvider credentialsProvider)
         {
+            logger.LogWarning(
+                "No soft-phone registration for user '{UserId}': the telephony provider '{ProviderDisplayName}' does not issue soft-phone credentials.",
+                userId.SanitizeLogValue(),
+                provider?.Name.Value.SanitizeLogValue() ?? "(none)");
+
             return TypedResults.NotFound();
         }
 
@@ -141,6 +169,11 @@ internal static class AgentSoftPhoneEndpoints
 
         if (credentials?.AudioMode != TelephonyAudioMode.Browser || string.IsNullOrWhiteSpace(credentials.BrowserMediaAdapterName))
         {
+            logger.LogWarning(
+                "No soft-phone registration for user '{UserId}': the telephony provider does not deliver audio to the browser (audio mode {AudioMode}).",
+                userId.SanitizeLogValue(),
+                credentials?.AudioMode.ToString() ?? "(not configured)");
+
             return TypedResults.NotFound();
         }
 
@@ -150,6 +183,11 @@ internal static class AgentSoftPhoneEndpoints
 
         if (contributor is null)
         {
+            logger.LogWarning(
+                "No soft-phone registration for user '{UserId}': nothing builds a registration for provider '{ProviderName}'.",
+                userId.SanitizeLogValue(),
+                credentials.ProviderName.SanitizeLogValue());
+
             return TypedResults.NotFound();
         }
 
@@ -173,9 +211,17 @@ internal static class AgentSoftPhoneEndpoints
                 : interactionId,
         }, httpContext.RequestAborted);
 
-        return config is null
-            ? TypedResults.NotFound()
-            : TypedResults.Ok(config);
+        if (config is null)
+        {
+            logger.LogWarning(
+                "No soft-phone registration for user '{UserId}': provider '{ProviderName}' could not build one; its own log says why (for example a credential it could not issue).",
+                userId.SanitizeLogValue(),
+                credentials.ProviderName.SanitizeLogValue());
+
+            return TypedResults.NotFound();
+        }
+
+        return TypedResults.Ok(config);
     }
 
     internal static async Task<IResult> HandleSignOutAsync(

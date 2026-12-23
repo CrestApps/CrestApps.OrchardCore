@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>CrestApps.OrchardCore.FollowUps</RootNamespace>
+    <Title>CrestApps OrchardCore Follow-ups Abstractions</Title>
+    <Description>
+      $(CrestAppsDescription)
+
+      Public contracts for scheduled follow-ups: the kinds of follow-up modules register (a proposal follow-up, a
+      payment setup reminder, a renewal notice), the follow-up of a record with its steps and send-once log, the
+      service that schedules, pauses, resumes and cancels them, the handler that sends a step and the observers of
+      their changes.
+    </Description>
+    <PackageTags>$(PackageTags) FollowUps Reminders Abstractions</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CrestApps.Core.Abstractions" />
+    <PackageReference Include="OrchardCore.Abstractions" />
+    <PackageReference Include="OrchardCore.Infrastructure.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CrestApps.OrchardCore.Abstractions\CrestApps.OrchardCore.Abstractions.csproj" />
+    <ProjectReference Include="..\CrestApps.OrchardCore.Parties.Abstractions\CrestApps.OrchardCore.Parties.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

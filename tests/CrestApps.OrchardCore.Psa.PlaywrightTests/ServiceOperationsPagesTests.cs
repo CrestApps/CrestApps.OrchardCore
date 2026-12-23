@@ -4,7 +4,7 @@ using Microsoft.Playwright;
 namespace CrestApps.OrchardCore.Psa.PlaywrightTests;
 
 /// <summary>
-/// The pages WP04 adds open for an administrator: the lists and editors of ticket templates, recurring tickets and
+/// The service operations pages open for an administrator: the lists and editors of ticket templates, recurring tickets and
 /// escalation chains, New From Template, and the client portal; and the PSA insight cards page and their settings.
 /// </summary>
 public sealed class ServiceOperationsPagesTests

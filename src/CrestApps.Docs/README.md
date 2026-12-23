@@ -8,7 +8,7 @@ This README is the contributor guide for people **and AI agents**. Read it befor
 
 ## Two manuals, one site
 
-The site holds two manuals. Each has its own tab in the navbar, its own sidebar in `sidebars.js`, its own color and its own place in the breadcrumbs.
+The site holds two manuals. Each has its own tab in the navbar, its own sidebar in `sidebars.js`, its own color and its own place in the breadcrumbs. The videos belong to the User Manual and have a sidebar of their own (`videosSidebar`); they are linked from the footer, not from the navbar or the User Manual's menu. A page that is linked from the footer only, such as the glossary, is left out of the menu and names its manual's sidebar with `displayed_sidebar` front matter.
 
 | | User Manual | Technical Manual |
 | --- | --- | --- |
@@ -114,9 +114,28 @@ The values are page IDs: the file path under `docs/` without the extension (`doc
 
 1. Decide the manual with the dividing rule.
 2. Create the file under `docs/user-manual/` or in the matching technical folder, with the front matter above.
-3. Add the page ID to `userManualSidebar` or `technicalSidebar` in `sidebars.js`. A new **top-level** entry also gets an icon: `className: icon('name')`, where `name` is an SVG file in `static/img/icons/`. Copy new icons from the `lucide-static` package ([Lucide](https://lucide.dev/icons)), or from `@fortawesome/fontawesome-free` (free solid icons only, keeping the license comment in the file), and add a `.sidebar-icon--name` rule in `src/css/custom.css`. See `static/img/icons/README.md`.
+3. Add the page ID to `userManualSidebar` or `technicalSidebar` in `sidebars.js`, in the group it belongs to (see [Menus](#menus)). A new **top-level** entry also gets an icon: `className: icon('name')`, where `name` is an SVG file in `static/img/icons/`. Copy new icons from the `lucide-static` package ([Lucide](https://lucide.dev/icons)), or from `@fortawesome/fontawesome-free` (free solid icons only, keeping the license comment in the file), and add a `.sidebar-icon--name` rule in `src/css/custom.css`. See `static/img/icons/README.md`.
 4. When you move or remove a page, add a redirect from the old path to the `@docusaurus/plugin-client-redirects` options in `docusaurus.config.js`, so links from outside the site keep working.
 5. Run the checks below.
+
+## Menus
+
+- Both menus are grouped by the same titles, written with `heading('...')` in `sidebars.js`: *AI and Contact Center*, *Customers and Marketing*, *Teams and Field Work*, *Sales and Money* and *Platform*. Put a new section in the group a reader would look in.
+- A section has one name everywhere: the menu, the home page card and the manual's first page.
+- Every section opens a page. Give a category the page that introduces it (`link: { type: 'doc', ... }`), or else a generated list of its pages (`link: { type: 'generated-index', ... }`). A generated page's `slug` must not be the address of a page that exists.
+- A section needs a card on the home page (`src/pages/index.js`) and a line on both manuals' first pages (`docs/user-manual/index.md`, `docs/intro.md`).
+
+## Search engines and AI assistants
+
+The build does this for every page of the latest version, so writers only have to get the page right:
+
+- **`title` and `description`** are what a search result and an AI answer show. Write one sentence of up to 160 characters that says what the page helps with. A longer one, such as a generated video page's, is cut at a sentence, clause or word for search results. The manual's name is added to the browser title, because both manuals have pages such as *Accounts*.
+- **Open a page with what it is and what the reader can do**, before background and terms. Name the product and the feature; do not rely on the menu to say what "it" is.
+- **Structured data:** each page is a schema.org `TechArticle` with the date it last changed (`src/theme/DocItem/Metadata/`); the home page describes the site and the software (`src/pages/index.js`).
+- **For AI assistants:** `plugins/llms-txt.js` writes `/llms.txt`, one file each for the two manuals and the videos, and a Markdown version of every page at its address plus `.md`. It turns `<YouTube>` into a link and removes other components. When you add a component whose words matter, teach the plugin to write them.
+- **Addresses end with a slash** (`trailingSlash`), as GitHub Pages serves them.
+- **Older versions are not indexed** and are left out of the sitemap, so they do not compete with the latest pages. `static/robots.txt` lets every crawler in, AI crawlers included.
+- **Link previews** use `static/img/social-card.jpg` (1200 × 630).
 
 ## Checks before you open a pull request
 
@@ -128,7 +147,7 @@ npm run build
 
 `npm run check:manuals` fails when:
 
-- a page is missing from the sidebars, listed twice, or listed in the wrong manual's sidebar;
+- a page is missing from the sidebars, listed twice, or listed in the wrong manual's sidebar (a page left out on purpose needs `displayed_sidebar`);
 - a `technical_manual` or `user_manual` entry points to a missing page or to a page in the same manual;
 - a User Manual page has a code block, a feature ID, an access table without `<AskYourAdmin />`, or an access table without a `technical_manual` entry.
 
@@ -151,7 +170,7 @@ When a task touches the docs site, in addition to everything above:
 - Do not use explicit heading IDs (`### Title {#id}`). Link to the generated slug instead (lowercase, spaces become `-`, punctuation is dropped).
 - Write titled admonitions as `:::note[Title]`. `:::note Title` renders as plain text.
 - Escape `<` and `{` in prose, or put them in inline code.
-- Link to other pages with relative `.md` paths, and to images and videos with absolute `/img/...` paths.
+- Link to other pages with relative `.md` paths, and to images and videos with absolute `/img/...` paths. A relative link without `.md` breaks the build, because addresses end with a slash.
 
 ## Site features
 
@@ -160,17 +179,19 @@ When a task touches the docs site, in addition to everything above:
 | Audience strip above each title, and the card at the end of each page that links to the other manual | `src/components/Manual/ManualBar.js`, `ManualCrossLinks.js`, placed by `src/theme/DocItem/` |
 | `<AskYourAdmin />` note and `<ManualSearch />` box, usable in any page without an import | `src/components/Manual/`, registered in `src/theme/MDXComponents.js` |
 | The manual's crumb in the breadcrumbs (Home > User Manual > ...) | `src/theme/DocBreadcrumbs/Items/Home/` |
+| Keeping the menu scrolled to the current page | `src/clientModules/scrollMenuToCurrentPage.js` |
+| Search and AI metadata, and `llms.txt` | `src/theme/DocItem/Metadata/`, `src/data/organization.js`, `plugins/llms-txt.js` |
 | Icons (`<Icon name="..." />` in React, `icon('...')` in `sidebars.js`) | `src/components/SiteIcon/`, `static/img/icons/` (Lucide and Font Awesome Free; see the README there) |
 | Colors for each manual, the sidebar and the tables | `src/css/custom.css` |
 | The manual rules | `scripts/check-manuals.mjs` |
 
 ### Search
 
-The search plugin builds a separate index for the User Manual.
+The search plugin builds a separate index for each manual.
 
-- **Navbar:** a **User Manual only** checkbox sits next to the search box. Until someone uses it, it is ticked on User Manual pages and clear elsewhere; after that, the reader's choice is remembered on every page. The plugin is patched (`patches/@easyops-cn+docusaurus-search-local+*.patch`, applied by `patch-package` on install) to accept the scope from the checkbox. When you upgrade the plugin, check that the patch still applies.
-- **Search page:** a **Search only the User Manual** checkbox replaces the plugin's drop-down.
-- **`<ManualSearch />`** (home page and the User Manual's first page) opens the search page with the checkbox ticked.
+- **Navbar:** a **User Manual** and a **Technical Manual** checkbox sit next to the search box. Both are ticked at first, at least one stays ticked, and the reader's choice is remembered on every page. A narrow screen has no room for them and searches both. The plugin is patched (`patches/@easyops-cn+docusaurus-search-local+*.patch`, applied by `patch-package` on install) to accept the scope from the checkbox. When you upgrade the plugin, check that the patch still applies.
+- **Search page:** the same two checkboxes replace the plugin's drop-down.
+- **`<ManualSearch />`** (home page and the User Manual's first page) opens the search page with only the User Manual ticked.
 
 Search only works on a production build (`npm run build`, then `npm run serve`), not under `npm start`.
 
@@ -196,13 +217,15 @@ src/CrestApps.Docs/
 │   ├── samples/
 │   └── changelog/
 ├── patches/               # patch-package patches for npm dependencies
+├── plugins/               # llms.txt and the Markdown versions of pages
 ├── scripts/
 │   └── check-manuals.mjs
 ├── sidebars.js
 ├── docusaurus.config.js   # Site configuration, search and redirects
+├── src/clientModules/     # Code that runs in the reader's browser
 ├── src/components/        # Manual components, Icon
 ├── src/theme/             # Wrappers around Docusaurus and search plugin components
-└── static/                # Images and icons (videos are on YouTube)
+└── static/                # robots.txt, images and icons (videos are on YouTube)
 ```
 
 ## Local development

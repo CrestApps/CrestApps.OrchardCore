@@ -1,7 +1,7 @@
 ---
 sidebar_label: Learning on Surveys
 title: How Learning Uses Surveys
-description: "How the Learning modules run course surveys, choices and quizzes on Surveys: owned surveys, enrollment contexts, the access rule, access provider, grading scope, result observer and data set fields."
+description: "How the Learning modules run course surveys, choices and quizzes on Surveys: owned surveys, access, grading, results and data fields."
 user_manual:
   - user-manual/surveys/quizzes
 ---

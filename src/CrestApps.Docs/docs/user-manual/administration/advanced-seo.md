@@ -1,15 +1,17 @@
 ---
 sidebar_label: Advanced SEO
-title: "Advanced SEO: Describe Your Site to Search Engines and AI"
-description: Describe the site and its pages with schema.org structured data, score every page for search engines and AI answers, improve pages with the SEO Expert, and offer the site to AI agents.
+title: Advanced SEO
+description: "Describe your site with schema.org data, score pages for search and AI answers, improve them with the SEO Expert and reach AI agents."
 technical_manual:
   - modules/advanced-seo
 ---
 
-Structured data describes the site and each page in a standard vocabulary, [schema.org](https://schema.org), that search engines and AI agents read. A product page can say its price and whether it is in stock. An event can say when and where it takes place. Search engines use this for rich results, such as prices, dates and star ratings in search results, and AI agents use it to answer questions about your content.
+Advanced SEO helps search engines and AI assistants find your site, understand it and cite it. With it you can:
 
-
-People find a site in more ways than a list of search results, and five short names describe them. **SEO** (search engine optimization) is helping search engines find, understand and rank your pages. **AEO** (answer engine optimization) is being the direct answer: the box above the results, or what a voice assistant reads out. **GEO** (generative engine optimization) is being cited when an AI writes an answer, as in ChatGPT search or Perplexity. **AIO** is appearing in the AI summaries that search engines show above their results, such as Google's AI Overviews. **LLMO** (large language model optimization) is making sure AI models understand your site and describe it correctly, from facts they can read and trust. Advanced SEO scores every page for all five, and offers the site to AI agents.
+- [say who publishes the site](#describe-who-publishes-the-site) and [describe your content](#describe-a-content-type), so results can show prices, dates and ratings,
+- [score your pages](#score-your-pages) and [fix what the scores find](#improve-pages-with-the-seo-expert),
+- [offer the site to AI agents](#offer-the-site-to-ai-agents) and [choose which AI crawlers may read it](#choose-which-ai-crawlers-may-read-the-site),
+- [tell search engines about changes](#tell-search-engines-about-changes).
 
 <YouTube video="seo-ai-visibility" title="Video of SEO and AI visibility: what the five terms mean, turning on Advanced SEO and a tour of what it does" />
 
@@ -28,6 +30,12 @@ The first video covers the whole feature: the site, the publisher, a content typ
 <YouTube video="advanced-seo" title="Video of Advanced SEO: describing the site, its breadcrumbs and its publisher, a content type with the Schema.org part, and an item's details" />
 
 <YouTube video="advanced-seo-assistant-and-administration" title="Video of Advanced SEO with an AI assistant: the tools, asking the assistant, the SEO part, the permission and a deployment plan" />
+
+## The terms used here
+
+Structured data describes the site and each page in a standard vocabulary, [schema.org](https://schema.org), that search engines and AI agents read. A product page can say its price and whether it is in stock. An event can say when and where it takes place. Search engines use this for rich results, such as prices, dates and star ratings in search results, and AI agents use it to answer questions about your content.
+
+People find a site in more ways than a list of search results, and five short names describe them. **SEO** (search engine optimization) is helping search engines find, understand and rank your pages. **AEO** (answer engine optimization) is being the direct answer: the box above the results, or what a voice assistant reads out. **GEO** (generative engine optimization) is being cited when an AI writes an answer, as in ChatGPT search or Perplexity. **AIO** is appearing in the AI summaries that search engines show above their results, such as Google's AI Overviews. **LLMO** (large language model optimization) is making sure AI models understand your site and describe it correctly, from facts they can read and trust. Advanced SEO scores every page for all five, and offers the site to AI agents.
 
 ## Describe who publishes the site
 
@@ -269,7 +277,7 @@ Only published pages that anonymous visitors may view and that search engines ma
 
 This video sets the AI crawler policies, gives one crawler its own rule, adds a crawler, and opens the site's `robots.txt`.
 
-Advanced SEO adds rules to the site's `robots.txt` for the crawlers of AI companies. They sit on Orchard Core's own robots.txt page, below its **Rules** card, so everything about `robots.txt` is in one place. It needs Orchard Core's **SEO** feature, which serves `robots.txt`: turn it on first. Open **Settings** → **Search** → **Search engine optimization** → **Robots**. Advanced SEO adds three cards: **AI crawlers** with the policy of each kind of crawler, **AI crawler list** for single ones, and **Preview**, the file as the site serves it. The cards need the permission to manage the Advanced SEO settings, which also opens the Robots page. Nothing is written until you choose a policy, and `robots.txt` is a request: well-behaved crawlers follow it, others may not.
+Advanced SEO adds rules to the site's `robots.txt` for the crawlers of AI companies. They sit on Orchard Core's own robots.txt page, below its **Rules** card, so everything about `robots.txt` is in one place. It needs Orchard Core's **SEO** feature, which serves `robots.txt`: turn it on first. Open **Settings** → **Search** → **Search engine optimization** → **Robots**. Advanced SEO adds two cards: **AI crawlers** with the policy of each kind of crawler, and **AI crawler list** for single ones. The cards need the permission to manage the Advanced SEO settings, which also opens the Robots page. Nothing is written until you choose a policy, and `robots.txt` is a request: well-behaved crawlers follow it, others may not.
 
 **AI crawlers** has one list for each kind of crawler. Choose **No rule**, **Allow** or **Disallow**:
 
@@ -281,15 +289,15 @@ Advanced SEO adds rules to the site's `robots.txt` for the crawlers of AI compan
 Two more choices shape what is written:
 
 - **Preset** sets the four policies when you save: **Allow AI search, block training**, **Allow all AI crawlers**, **Block all AI crawlers** or **Write no AI rules**. A preset also clears the policy of every single crawler. After the save the list reads **Keep the policies below** again, and the four lists show what the preset chose.
-- **Write content signals** adds a `Content-Signal` line (`ai-input` and `ai-train`) that states the same choices. It is a newer, non-standard line that some crawlers and networks read.
+- **Write content signals** adds a `Content-Signal` line (`ai-input` and `ai-train`) that states the same choices. It is a newer, non-standard line that some crawlers and networks read. It goes in the group of all robots and in the group of each allowed AI crawler.
 
 **AI crawler list** shows the AI crawlers the site knows, with their company, their kind and, under **Now**, the rule each follows today. A crawler follows the policy of its kind. To give one its own rule, choose **Allow** or **Disallow** in its **Policy** list instead of **Same as its kind**.
 
 A crawler that is not in the list can be added with **Add crawler**: type its user agent (the name it gives in `robots.txt`, such as `ExampleBot`) and its company, and choose its kind. It then follows the policy of its kind, or one you choose for it. The red trash button removes a crawler you added. Its **Now** column fills in after you save.
 
-Paths are set once, in Orchard Core's **Additional rules**. A crawler that is allowed gets a group of its own and then follows only that group, so Advanced SEO copies the admin path and the `Allow` and `Disallow` lines of the `User-agent: *` group into it. For example, `Disallow: /members` in **Additional rules** keeps allowed AI crawlers out of `/members` too.
+Paths are set once, in Orchard Core's **Additional rules**. A crawler that is allowed gets a group of its own and then follows only that group, so Advanced SEO copies the admin path and the `Allow` and `Disallow` lines of the `User-agent: *` group into it. For example, `Disallow: /members` in **Additional rules** keeps allowed AI crawlers out of `/members` too. The one line it does not copy is `Disallow: /`: when you ask all robots to stay away and allow an AI crawler, that crawler may still read the site.
 
-The **Preview** card shows the file as the site serves it now, and changes when you save. **Open robots.txt** opens the real file in the browser. It warns when **Additional rules** also has a group for an AI crawler that these settings write a group for: a crawler merges every group that names it, so set it in one place only.
+Orchard Core's **Preview** card, at the end of the page, shows the file as the site serves it now. It changes when you save, and seeing it needs the permission to manage the SEO settings. **Open robots.txt**, in the **AI crawlers** card, opens the real file in the browser. When **Additional rules** also has rules for an AI crawler you chose a policy for, the **AI crawlers** card names it: both sets of rules are written in the same group, so check the result.
 
 ## Tell search engines about changes
 

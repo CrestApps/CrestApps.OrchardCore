@@ -1,7 +1,7 @@
 ---
 sidebar_label: Outreach
 title: Outreach
-description: The outreach engine, the one bulk-send engine. A run sends to an audience one page at a time on the leased work queue, skips recipients a policy rules out (opt-outs, consent), holds text messages in quiet hours, retries a failed batch without sending twice, and reports its progress to the record it sends for. Messaging broadcasts and Marketing campaigns send through it.
+description: "The bulk-send engine behind broadcasts and campaigns: paged audiences, opt-outs, quiet hours, safe retries and progress."
 ---
 
 | | |

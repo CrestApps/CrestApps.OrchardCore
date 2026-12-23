@@ -1,7 +1,7 @@
 ---
 sidebar_label: Pay runs
 title: Pay runs
-description: "Add a pay run, enter one-time hours and amounts or a file of bonuses, calculate it, have someone else approve it, then process it to pay by deposit and check, and void or reissue a statement."
+description: "Add a pay run, enter hours or bonuses, calculate, approve, pay by deposit or check, and void or reissue statements."
 technical_manual:
   - modules/payroll
 ---

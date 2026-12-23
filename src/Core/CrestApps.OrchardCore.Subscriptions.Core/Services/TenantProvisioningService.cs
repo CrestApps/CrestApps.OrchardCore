@@ -249,7 +249,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
 
         var onboarding = await _siteService.GetSettingsAsync<SubscriptionOnboardingSettings>();
 
-        using var shellSettings = CreateShellSettings(job, onboarding);
+        using var shellSettings = await CreateShellSettingsAsync(job, onboarding);
 
         var setupContext = new SetupContext
         {
@@ -278,7 +278,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
             : string.Join("; ", setupContext.Errors.Select(error => $"{error.Key}: {error.Value}"));
     }
 
-    private ShellSettings CreateShellSettings(TenantProvisioningJob job, SubscriptionOnboardingSettings onboarding)
+    private async Task<ShellSettings> CreateShellSettingsAsync(TenantProvisioningJob job, SubscriptionOnboardingSettings onboarding)
     {
         var settings = _shellSettingsManager
             .CreateDefaultSettings()
@@ -301,9 +301,11 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
         {
             settings["DatabaseProvider"] = onboarding.GetDatabaseProviderOrDefault();
 
-            if (!string.IsNullOrEmpty(onboarding.ProtectedConnectionString))
+            var connectionString = new StoredSecret(onboarding.ProtectedConnectionString, onboarding.ConnectionStringSecretName);
+
+            if (connectionString.IsSet)
             {
-                settings["ConnectionString"] = UnprotectConnectionString(onboarding.ProtectedConnectionString);
+                settings["ConnectionString"] = await ReadConnectionStringAsync(connectionString);
             }
 
             if (!string.IsNullOrWhiteSpace(onboarding.Schema))
@@ -358,15 +360,15 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
         }
     }
 
-    private string UnprotectConnectionString(string protectedConnectionString)
+    private async Task<string> ReadConnectionStringAsync(StoredSecret connectionString)
     {
         try
         {
-            return _dataProtectionProvider.UnprotectSetting(SubscriptionConstants.ProtectorPurposes.OnboardingConnectionString, protectedConnectionString);
+            return await _serviceProvider.ReadRequiredSecretAsync(SubscriptionConstants.ProtectorPurposes.OnboardingConnectionString, connectionString, _logger);
         }
         catch (CryptographicException exception)
         {
-            throw new InvalidOperationException("The connection string for new sites could not be unprotected. Enter it again under the tenant onboarding settings. The site was not created.", exception);
+            throw new InvalidOperationException("The connection string for new sites could not be read. Enter it again, or choose its secret again, under the tenant onboarding settings. The site was not created.", exception);
         }
     }
 

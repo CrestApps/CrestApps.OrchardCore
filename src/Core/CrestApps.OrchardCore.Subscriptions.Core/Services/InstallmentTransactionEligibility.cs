@@ -8,7 +8,9 @@ namespace CrestApps.OrchardCore.Subscriptions.Core.Services;
 /// </summary>
 /// <remarks>
 /// The rule is kept in one place because both the checkout step that offers installments and the service that
-/// creates the plan apply it: offering a choice the service then refuses would leave the customer at a dead end.
+/// creates the plan apply it: offering a choice the service then refuses would leave the customer at a dead end. Both also
+/// ask <see cref="CrestApps.OrchardCore.Checkout.Services.TransactionPaymentMethodOwners.IsPaidByItsOwnerAsync"/>, because
+/// the card kept at checkout is the owner's: a debt another party owes, such as their account, is not split there.
 /// </remarks>
 public static class InstallmentTransactionEligibility
 {

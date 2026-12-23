@@ -15,11 +15,15 @@ namespace CrestApps.OrchardCore.Core.Deployments;
 /// would put a credential in a file that gets attached to tickets and committed to repositories. The export therefore
 /// leaves every protected member out. The import applies the members it is given and leaves the destination's stored
 /// secret untouched when the plan carries none, so replaying an exported plan never wipes a credential the destination
-/// already holds. A hand-written recipe may still supply a secret, in clear text, and it is protected with the same
-/// purpose the settings screen uses before it is stored.
+/// already holds. A plan that names an Orchard Core secret for a credential is different: the secret replaces the stored
+/// value, as it does on the settings screen. A hand-written recipe may still supply a secret, in clear text, and it is
+/// protected with the same purpose the settings screen uses before it is stored.
 /// </remarks>
 public static class ProtectedSettingsDeploymentSerializer
 {
+    // A setting that can use an Orchard Core secret keeps the name of the secret in a member named after the credential.
+    private const string SecretNameSuffix = "SecretName";
+
     /// <summary>
     /// Serializes the settings into the JSON a deployment plan carries, without any protected member.
     /// </summary>
@@ -36,6 +40,10 @@ public static class ProtectedSettingsDeploymentSerializer
         foreach (var member in protectedMembers)
         {
             node.Remove(member);
+
+            // The name of the secret that holds the credential is not a secret, so it travels. A plan never carries an
+            // empty one: importing it would drop the reference the destination holds.
+            RemoveEmptySecretName(node, member);
         }
 
         return node;
@@ -69,6 +77,7 @@ public static class ProtectedSettingsDeploymentSerializer
         foreach (var member in protectorPurposes.Keys)
         {
             plain.Remove(member);
+            RemoveEmptySecretName(plain, member);
         }
 
         CatalogDeploymentSerializer.Populate(settings, plain);
@@ -77,6 +86,16 @@ public static class ProtectedSettingsDeploymentSerializer
 
         foreach (var (member, purpose) in protectorPurposes)
         {
+            // A plan that names a secret makes the settings use it, so the value they held before goes, as it does when the
+            // secret is chosen on the settings screen. A value next to the name would never be used either.
+            if (plain.ContainsKey(member + SecretNameSuffix) &&
+                type.GetProperty(member + SecretNameSuffix, BindingFlags.Public | BindingFlags.Instance) is not null)
+            {
+                type.GetProperty(member, BindingFlags.Public | BindingFlags.Instance)?.SetValue(settings, null);
+
+                continue;
+            }
+
             var value = data[member] is JsonValue jsonValue && jsonValue.TryGetValue<string>(out var text)
                 ? text?.Trim()
                 : null;
@@ -95,6 +114,17 @@ public static class ProtectedSettingsDeploymentSerializer
             }
 
             property.SetValue(settings, dataProtectionProvider.ProtectSetting(purpose, value));
+
+            // A value the plan brings is the one to use, not the secret the settings referenced before.
+            type.GetProperty(member + SecretNameSuffix, BindingFlags.Public | BindingFlags.Instance)?.SetValue(settings, null);
+        }
+    }
+
+    private static void RemoveEmptySecretName(JsonObject settings, string member)
+    {
+        if (string.IsNullOrWhiteSpace(settings[member + SecretNameSuffix]?.ToString()))
+        {
+            settings.Remove(member + SecretNameSuffix);
         }
     }
 }

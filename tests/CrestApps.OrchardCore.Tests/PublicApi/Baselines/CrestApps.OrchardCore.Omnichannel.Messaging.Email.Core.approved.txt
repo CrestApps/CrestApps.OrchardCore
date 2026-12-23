@@ -689,6 +689,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models
         public EmailInboundSettings() { }
         public System.Collections.Generic.IList<string> AmazonSnsTopicArns { get; set; }
         public string MailgunSigningKey { get; set; }
+        public string MailgunSigningKeySecretName { get; set; }
         public string WebhookKey { get; set; }
     }
     public sealed class EmailInboundThrottleSettings
@@ -1194,8 +1195,10 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Services
     }
     public sealed class EmailSecretProtector : CrestApps.OrchardCore.Omnichannel.Messaging.Email.Services.IEmailSecretProtector
     {
-        public EmailSecretProtector(Microsoft.AspNetCore.DataProtection.IDataProtectionProvider dataProtectionProvider, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Services.EmailSecretProtector> logger) { }
+        public EmailSecretProtector(Microsoft.AspNetCore.DataProtection.IDataProtectionProvider dataProtectionProvider, System.IServiceProvider serviceProvider, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Services.EmailSecretProtector> logger) { }
+        public System.Threading.Tasks.Task<CrestApps.OrchardCore.Core.Security.StoredSecret> ApplyAsync(CrestApps.OrchardCore.Core.Security.StoredSecret stored, OrchardCore.Secrets.SecretInputViewModel posted, Microsoft.AspNetCore.Mvc.ModelBinding.ModelStateDictionary modelState, string htmlFieldName, bool remove) { }
         public string Protect(string secret) { }
+        public System.Threading.Tasks.Task<string> ReadAsync(CrestApps.OrchardCore.Core.Security.StoredSecret stored) { }
         public string Unprotect(string protectedSecret) { }
     }
     public sealed class EmailUnsubscribeScopeHandler : CrestApps.OrchardCore.Consent.Unsubscribe.IUnsubscribeScopeHandler
@@ -1228,7 +1231,9 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Services
     }
     public interface IEmailSecretProtector
     {
+        System.Threading.Tasks.Task<CrestApps.OrchardCore.Core.Security.StoredSecret> ApplyAsync(CrestApps.OrchardCore.Core.Security.StoredSecret stored, OrchardCore.Secrets.SecretInputViewModel posted, Microsoft.AspNetCore.Mvc.ModelBinding.ModelStateDictionary modelState, string htmlFieldName, bool remove);
         string Protect(string secret);
+        System.Threading.Tasks.Task<string> ReadAsync(CrestApps.OrchardCore.Core.Security.StoredSecret stored);
         string Unprotect(string protectedSecret);
     }
     public interface IEmailWebhookUrls

@@ -35,7 +35,6 @@ internal static class EstimateDraftEditor
         model.Terms = estimate.Terms;
         model.Footer = estimate.Footer;
         model.InternalNote = estimate.InternalNote;
-        model.OpportunityId = estimate.OpportunityId;
         model.Totals = estimate.Totals;
         model.Taxes = estimate.Taxes ?? [];
 
@@ -56,6 +55,7 @@ internal static class EstimateDraftEditor
             row.Selected = options.Selected;
             row.Frequency = options.Recurrence?.Frequency;
             row.TermMonths = options.Recurrence?.TermMonths;
+            row.IsCounted = options.Recurrence?.IsCounted ?? false;
             row.WorkRoleId = options.WorkRoleId;
             row.TimeStageId = options.TimeStageId;
             row.UnitCost = options.UnitCost;
@@ -74,6 +74,12 @@ internal static class EstimateDraftEditor
 
         estimate.BillTo ??= new DocumentParty();
         estimate.BillTo.Party = PartyRef.TryParse(model.BillTo?.Trim(), out var party) ? party : default;
+        if (!string.Equals(estimate.BillTo.Contact?.Email, Clean(model.ContactEmail), StringComparison.OrdinalIgnoreCase))
+        {
+            // Someone else, whom the store chose to bill.
+            estimate.BillTo.ContactOnlyReceives = false;
+        }
+
         estimate.BillTo.Contact = (estimate.BillTo.Contact ?? new ContactInfo()) with
         {
             Name = Clean(model.ContactName),
@@ -93,26 +99,34 @@ internal static class EstimateDraftEditor
         estimate.Terms = Clean(model.Terms);
         estimate.Footer = Clean(model.Footer);
         estimate.InternalNote = Clean(model.InternalNote);
-        estimate.OpportunityId = Clean(model.OpportunityId);
 
         InvoiceDraftEditor.ApplyLines(model.Lines, estimate, keepText: false, (row, line) => ApplyOptions(row, line, canSeeCost));
     }
 
-    // The estimate's own options of a line: kept only where they mean something for the line's kind.
+    // The estimate's own options of a line, kept only where they mean something for the line's kind.
     private static void ApplyOptions(InvoiceLineEditViewModel row, DocumentLine line, bool canSeeCost)
     {
-        var cost = canSeeCost ? (row.UnitCost is >= 0m ? row.UnitCost : null) : line.EstimateOptions?.UnitCost;
-        var options = line.EstimateOptions ?? new EstimateLineOptions();
+        var saved = line.EstimateOptions;
+        var isLabor = line.Kind == DocumentLineKind.Labor;
+        var cost = canSeeCost ? (row.UnitCost is >= 0m ? row.UnitCost : null) : saved?.UnitCost;
 
-        options.Optional = row.Optional;
-        options.Selected = !row.Optional || row.Selected;
-        options.UnitCost = line.HasAmount ? cost : null;
-        options.Recurrence = line.Kind == DocumentLineKind.Recurring
-            ? new EstimateRecurrence { Frequency = row.Frequency ?? EstimateRecurringFrequency.Month, TermMonths = row.TermMonths is > 0 ? row.TermMonths : null }
-            : null;
-        options.WorkRoleId = line.Kind == DocumentLineKind.Labor ? Clean(row.WorkRoleId) : null;
-        options.TimeStageId = line.Kind == DocumentLineKind.Labor ? Clean(row.TimeStageId) : null;
-        options.ConversionTarget = line.Kind == DocumentLineKind.Section ? Clean(row.ConversionTarget) : null;
+        var options = new EstimateLineOptions
+        {
+            Optional = row.Optional,
+            Selected = !row.Optional || row.Selected,
+            Recurrence = line.Kind != DocumentLineKind.Recurring ? null : new EstimateRecurrence
+            {
+                Frequency = row.Frequency ?? EstimateRecurringFrequency.Month,
+                TermMonths = row.TermMonths is > 0 ? row.TermMonths : null,
+                IsCounted = saved?.Recurrence?.IsCounted ?? false,
+            },
+            WorkRoleId = isLabor ? Clean(row.WorkRoleId) : null,
+            TimeStageId = isLabor ? Clean(row.TimeStageId) : null,
+            RatedUnitPrice = isLabor ? saved?.RatedUnitPrice : null,
+            RateCardId = isLabor ? saved?.RateCardId : null,
+            UnitCost = line.HasAmount ? cost : null,
+            ConversionTarget = line.Kind == DocumentLineKind.Section ? Clean(row.ConversionTarget) : null,
+        };
 
         line.EstimateOptions = options is { Optional: false, Recurrence: null, WorkRoleId: null, UnitCost: null, ConversionTarget: null } ? null : options;
     }

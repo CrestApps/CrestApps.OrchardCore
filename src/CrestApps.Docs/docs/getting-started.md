@@ -56,7 +56,7 @@ Modules that need connection strings, API keys or tuning values read them from `
 
 ## Release notes
 
-Review the current [Version 3.0.0 Release Notes](changelog/3.0.0) before updating package references or tenant code. They list the breaking changes since the `2.x` line.
+Review the current [Version 3.0.0 Release Notes](changelog/3.0.0.md) before updating package references or tenant code. They list the breaking changes since the `2.x` line.
 
 The repository currently builds the `3.0.0` line on `.NET 10` against Orchard Core `4.0.x` preview packages. The published `2.1.x` line is the latest stable release; its documentation is available from the version picker.
 

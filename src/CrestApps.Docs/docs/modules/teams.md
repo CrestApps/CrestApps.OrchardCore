@@ -1,7 +1,7 @@
 ---
 sidebar_label: Teams
 title: Teams
-description: "The shared team hierarchy: the organization, regions, sites, departments, teams and crews, the team manager and store, the editor other modules add sections to, deletion guards, the Teams recipe and deployment step, and how Workforce keeps its own team settings."
+description: "The shared hierarchy of organization, regions, sites, departments, teams and crews, its editor, deletion guards and recipe steps."
 user_manual:
   - user-manual/workforce/teams
 ---

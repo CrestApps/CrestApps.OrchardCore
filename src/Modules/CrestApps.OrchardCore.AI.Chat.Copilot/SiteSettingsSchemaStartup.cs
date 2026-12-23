@@ -14,5 +14,6 @@ public sealed class CopilotSiteSettingsSchemaStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<ISiteSettingsSchemaDefinition, CopilotSettingsSchema>();
+        services.AddScoped<ISiteSettingsSchemaDefinition, CopilotSecretSettingsSchema>();
     }
 }

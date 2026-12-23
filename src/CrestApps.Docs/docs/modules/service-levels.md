@@ -1,7 +1,7 @@
 ---
 sidebar_label: Service Levels
 title: Service Levels
-description: "The shared Service Levels building block: policies with a target per metric and priority counted on business hours, a stored timer per record and metric that pauses and resumes exactly, the tracker, the monitor that raises warnings and breaches, scopes, observers, policy usage and the recipe and deployment step."
+description: "Service level policies with targets per metric and priority on business hours, timers that pause and resume, warnings and breaches."
 user_manual: user-manual/administration/service-levels
 ---
 

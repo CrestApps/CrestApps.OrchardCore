@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.OrchardCore.Subscriptions.Services;
 using Microsoft.Extensions.AI;
 
 namespace CrestApps.OrchardCore.Subscriptions.AI;
@@ -86,8 +87,10 @@ internal sealed class GetInstallmentPlanTool : InstallmentPlanToolBase
         }
 
         result["schedule"] = schedule;
-        result["savedCard"] = plan.PaymentMethod?.Describe();
-        result["hasSavedCard"] = plan.PaymentMethod is not null;
+        var paymentMethod = await InstallmentPlanPaymentMethod.FindAsync(services, plan, cancellationToken);
+
+        result["savedCard"] = paymentMethod?.Describe();
+        result["hasSavedCard"] = paymentMethod is not null;
         result["notes"] = plan.Notes;
         result["createdBy"] = plan.CreatedByName;
         result["activated"] = await LocalTimeAsync(services, plan.ActivatedUtc);

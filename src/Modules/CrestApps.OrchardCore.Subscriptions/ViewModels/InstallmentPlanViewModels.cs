@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Checkout;
+using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Transactions.Models;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -179,6 +180,12 @@ public class InstallmentPlanDetailViewModel
     /// Gets or sets the plan.
     /// </summary>
     public InstallmentPlan Plan { get; set; }
+
+    /// <summary>
+    /// Gets or sets the payment method the scheduled payments would be charged to now, or <see langword="null"/> when there
+    /// is none.
+    /// </summary>
+    public SavedPaymentMethod PaymentMethod { get; set; }
 
     /// <summary>
     /// Gets or sets each payment's transaction, keyed by transaction id.

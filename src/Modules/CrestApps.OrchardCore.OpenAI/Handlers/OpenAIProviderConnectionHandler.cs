@@ -3,7 +3,8 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.OpenAI;
 using CrestApps.Core.AI.OpenAI.Models;
 using CrestApps.OrchardCore.AI.Core;
-using Microsoft.AspNetCore.DataProtection;
+using CrestApps.OrchardCore.Core.Security;
+using Microsoft.Extensions.Logging;
 
 namespace CrestApps.OrchardCore.OpenAI.Handlers;
 
@@ -12,15 +13,20 @@ namespace CrestApps.OrchardCore.OpenAI.Handlers;
 /// </summary>
 public sealed class OpenAIProviderConnectionHandler : IAIProviderConnectionHandler
 {
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
+    private readonly ILogger _logger;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="OpenAIProviderConnectionHandler"/> class.
     /// </summary>
-    /// <param name="dataProtectionProvider">The data protection provider.</param>
-    public OpenAIProviderConnectionHandler(IDataProtectionProvider dataProtectionProvider)
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
+    /// <param name="logger">The logger.</param>
+    public OpenAIProviderConnectionHandler(
+        IServiceProvider serviceProvider,
+        ILogger<OpenAIProviderConnectionHandler> logger)
     {
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
+        _logger = logger;
     }
 
     /// <summary>
@@ -65,11 +71,11 @@ public sealed class OpenAIProviderConnectionHandler : IAIProviderConnectionHandl
 
         var metadata = context.Connection.GetOrCreate<OpenAIConnectionMetadata>();
 
-        if (!string.IsNullOrEmpty(metadata.ApiKey))
-        {
-            var protector = _dataProtectionProvider.CreateProtector(AIConstants.ConnectionProtectorName);
+        var apiKey = _serviceProvider.ReadSecret(AIConstants.ConnectionProtectorName, context.Connection.GetStoredSecret(nameof(metadata.ApiKey), metadata.ApiKey), _logger);
 
-            context.Values["ApiKey"] = protector.Unprotect(metadata.ApiKey);
+        if (!string.IsNullOrEmpty(apiKey))
+        {
+            context.Values["ApiKey"] = apiKey;
         }
 
         context.Values["Endpoint"] = metadata.Endpoint?.ToString();

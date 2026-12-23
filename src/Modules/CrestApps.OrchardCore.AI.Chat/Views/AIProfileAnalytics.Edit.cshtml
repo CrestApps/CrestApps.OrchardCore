@@ -127,15 +127,15 @@
                     '<div class="card-header d-flex justify-content-between align-items-center py-2">' +
                     '<a class="btn btn-sm btn-link text-start text-decoration-none flex-grow-1 px-0 goal-collapse-toggle" data-bs-toggle="collapse" href="#' + collapseId + '" role="button" aria-expanded="true">' +
                     '<i class="fa-solid fa-chevron-down me-1"></i>' +
-                    '<span class="goal-name-display fw-semibold">@T["New goal"]</span>' +
+                    '<span class="goal-name-display fw-semibold">' + @Json.Serialize(T["New goal"].Value) + '</span>' +
                     '</a>' +
-                    '<button type="button" class="btn btn-sm btn-danger remove-goal-btn" title="@T["Remove"]"><i class="fa-solid fa-trash"></i></button>' +
+                    '<button type="button" class="btn btn-sm btn-danger remove-goal-btn" title="' + @Json.Serialize(T["Remove"].Value) + '"><i class="fa-solid fa-trash"></i></button>' +
                     '</div>' +
                     '<div id="' + collapseId + '" class="collapse show">' +
                     '<div class="card-body">' +
-                    '<div class="mb-3"><label for="' + goalsPrefix + '[' + index + '].Name" class="form-label ocat-label-required">@T["Name"]</label><input id="' + goalsPrefix + '[' + index + '].Name" type="text" class="form-control goal-name-input" name="' + goalsPrefix + '[' + index + '].Name" pattern="^[a-zA-Z0-9_]+$" required placeholder="@T["e.g., issue_resolved"]" /><span class="hint">@T["A unique identifier for this goal. Only alphanumeric characters and underscores are allowed."]</span></div>' +
-                    '<div class="mb-3"><label for="' + goalsPrefix + '[' + index + '].Description" class="form-label ocat-label-required">@T["Description"]</label><textarea id="' + goalsPrefix + '[' + index + '].Description" class="form-control" name="' + goalsPrefix + '[' + index + '].Description" rows="2" required placeholder="@T["Describe what constitutes success for this goal"]"></textarea><span class="hint">@T["A clear description of the success criteria. This is provided to the AI model as evaluation criteria."]</span></div>' +
-                    '<div class="row"><div class="col-md-6 mb-3"><label for="' + goalsPrefix + '[' + index + '].MinScore" class="form-label">@T["Min score"]</label><input id="' + goalsPrefix + '[' + index + '].MinScore" type="number" class="form-control" name="' + goalsPrefix + '[' + index + '].MinScore" value="0" min="0" /><span class="hint">@T["Minimum score (default: 0)."]</span></div><div class="col-md-6 mb-3"><label for="' + goalsPrefix + '[' + index + '].MaxScore" class="form-label">@T["Max score"]</label><input id="' + goalsPrefix + '[' + index + '].MaxScore" type="number" class="form-control" name="' + goalsPrefix + '[' + index + '].MaxScore" value="10" min="1" /><span class="hint">@T["Maximum score (default: 10)."]</span></div></div>' +
+                    '<div class="mb-3"><label for="' + goalsPrefix + '[' + index + '].Name" class="form-label ocat-label-required">' + @Json.Serialize(T["Name"].Value) + '</label><input id="' + goalsPrefix + '[' + index + '].Name" type="text" class="form-control goal-name-input" name="' + goalsPrefix + '[' + index + '].Name" pattern="^[a-zA-Z0-9_]+$" required placeholder="' + @Json.Serialize(T["e.g., issue_resolved"].Value) + '" /><span class="hint">' + @Json.Serialize(T["A unique identifier for this goal. Only alphanumeric characters and underscores are allowed."].Value) + '</span></div>' +
+                    '<div class="mb-3"><label for="' + goalsPrefix + '[' + index + '].Description" class="form-label ocat-label-required">' + @Json.Serialize(T["Description"].Value) + '</label><textarea id="' + goalsPrefix + '[' + index + '].Description" class="form-control" name="' + goalsPrefix + '[' + index + '].Description" rows="2" required placeholder="' + @Json.Serialize(T["Describe what constitutes success for this goal"].Value) + '"></textarea><span class="hint">' + @Json.Serialize(T["A clear description of the success criteria. This is provided to the AI model as evaluation criteria."].Value) + '</span></div>' +
+                    '<div class="row"><div class="col-md-6 mb-3"><label for="' + goalsPrefix + '[' + index + '].MinScore" class="form-label">' + @Json.Serialize(T["Min score"].Value) + '</label><input id="' + goalsPrefix + '[' + index + '].MinScore" type="number" class="form-control" name="' + goalsPrefix + '[' + index + '].MinScore" value="0" min="0" /><span class="hint">' + @Json.Serialize(T["Minimum score (default: 0)."].Value) + '</span></div><div class="col-md-6 mb-3"><label for="' + goalsPrefix + '[' + index + '].MaxScore" class="form-label">' + @Json.Serialize(T["Max score"].Value) + '</label><input id="' + goalsPrefix + '[' + index + '].MaxScore" type="number" class="form-control" name="' + goalsPrefix + '[' + index + '].MaxScore" value="10" min="1" /><span class="hint">' + @Json.Serialize(T["Maximum score (default: 10)."].Value) + '</span></div></div>' +
                     '</div>' +
                     '</div>';
                 goalsContainer.appendChild(card);
@@ -157,7 +157,7 @@
                 if (card) {
                     var display = card.querySelector('.goal-name-display');
                     if (display) {
-                        display.textContent = e.target.value || '@T["New goal"]';
+                        display.textContent = e.target.value || @Json.Serialize(T["New goal"].Value);
                     }
                 }
             }

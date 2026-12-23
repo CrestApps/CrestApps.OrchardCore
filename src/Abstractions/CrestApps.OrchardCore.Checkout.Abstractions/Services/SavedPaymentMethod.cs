@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.Payments;
+
 namespace CrestApps.OrchardCore.Checkout.Services;
 
 /// <summary>
@@ -22,6 +24,12 @@ public sealed class SavedPaymentMethod
     public string PaymentMethodReference { get; set; }
 
     /// <summary>
+    /// Gets or sets the environment of the provider the payment method was kept in, live or testing, or
+    /// <see langword="null"/> when it is not known. It can only be charged in that one.
+    /// </summary>
+    public GatewayMode? GatewayMode { get; set; }
+
+    /// <summary>
     /// Gets or sets the card brand or method type, for example <c>visa</c>.
     /// </summary>
     public string Brand { get; set; }
@@ -40,6 +48,13 @@ public sealed class SavedPaymentMethod
     /// Gets or sets the four-digit expiration year, when the method expires.
     /// </summary>
     public int? ExpirationYear { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the payment method can't be charged for now, because its provider checks it
+    /// again. It stays what the payer kept and allowed payments from: a charge of it waits, and no other one is charged
+    /// instead.
+    /// </summary>
+    public bool IsSuspended { get; set; }
 
     /// <summary>
     /// Gets a short description for a person, for example <c>Visa •••• 4242</c>.

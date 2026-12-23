@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Telnyx.Models;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.Telnyx.ViewModels;
 
@@ -17,7 +18,7 @@ public class TelnyxSettingsViewModel
     /// <summary>
     /// Gets or sets the Telnyx API key. Left blank on load; enter a value only to replace the stored key.
     /// </summary>
-    public string ApiKey { get; set; }
+    public SecretInputViewModel ApiKey { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether an API key is already stored.
@@ -106,12 +107,17 @@ public class TelnyxSettingsViewModel
     /// <summary>
     /// Gets or sets the TURN credential. Left blank on load; enter a value only to replace the stored one.
     /// </summary>
-    public string TurnCredential { get; set; }
+    public SecretInputViewModel TurnCredential { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether a TURN credential is already stored.
     /// </summary>
     public bool HasTurnCredential { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether to remove the stored TURN credential, or the reference to the secret that holds it.
+    /// </summary>
+    public bool RemoveTurnCredential { get; set; }
 
     /// <summary>
     /// Gets or sets the ICE transport policy.

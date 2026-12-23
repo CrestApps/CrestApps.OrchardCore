@@ -1,0 +1,12 @@
+@model ProposalSettingsViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="MasterAgreementDocumentId">
+    <label asp-for="MasterAgreementDocumentId" class="ocat-label">@T["Master agreement"]</label>
+    <div class="ocat-end">
+        <select asp-for="MasterAgreementDocumentId" asp-items="Model.Documents" class="form-select">
+            <option value="">@T["None"]</option>
+        </select>
+        <span asp-validation-for="MasterAgreementDocumentId"></span>
+        <span class="hint">@T["A waiver document every client signs once, on the same page as their first proposal. They sign it again with their next proposal when a new version of it needs that. For business accounts, the document must allow signing for someone else."]</span>
+    </div>
+</div>

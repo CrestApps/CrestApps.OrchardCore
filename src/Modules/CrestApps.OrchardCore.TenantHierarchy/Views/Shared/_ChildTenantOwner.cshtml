@@ -1,0 +1,15 @@
+@model ChildTenantOwner
+
+@* The record a child tenant belongs to. A record the user may not see is never named. *@
+@if (!Model.IsVisible)
+{
+    <span title="@T["You can't see this record, or it no longer exists."]">@T["Owner not available"]</span>
+}
+else if (string.IsNullOrEmpty(Model.Url))
+{
+    <span>@Model.KindName: @Model.Title</span>
+}
+else
+{
+    <a href="@Model.Url" class="text-decoration-none">@Model.KindName: @Model.Title</a>
+}

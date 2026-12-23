@@ -51,12 +51,12 @@ public sealed class BookingBalanceCharger
 
     /// <summary>
     /// Charges the balance now on a person's request, as the booking's Charge balance now does: a balance whose charges
-    /// failed for good is tried again from the start. Returns why it wasn't charged, or <see langword="null"/> when it was
-    /// (or is settling).
+    /// failed for good is tried again from the start.
     /// </summary>
     /// <param name="balance">The balance.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    public Task<string> ChargeNowAsync(BookingBalance balance, CancellationToken cancellationToken = default)
+    /// <returns>What it came to, as <see cref="ChargeAsync"/> says.</returns>
+    public Task<BookingBalanceChargeResult> ChargeNowAsync(BookingBalance balance, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(balance);
 
@@ -91,12 +91,13 @@ public sealed class BookingBalanceCharger
 
     /// <summary>
     /// Charges the balance now, such as when staff ask. A balance whose invoice carries no charge any more (it was
-    /// handed to the buyer, or made before balances were charged this way) is given one first. Returns why it wasn't
-    /// charged, or <see langword="null"/> when it was (or is settling).
+    /// handed to the buyer, or made before balances were charged this way) is given one first.
     /// </summary>
     /// <param name="balance">The balance.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    public async Task<string> ChargeAsync(BookingBalance balance, CancellationToken cancellationToken = default)
+    /// <returns>Whether it was charged, and why not. A balance whose payment is still being processed stays
+    /// <see cref="BookingBalanceStatus.Scheduled"/> until it clears.</returns>
+    public async Task<BookingBalanceChargeResult> ChargeAsync(BookingBalance balance, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(balance);
 
@@ -104,38 +105,54 @@ public sealed class BookingBalanceCharger
 
         if (transaction is null)
         {
-            return await FailAsync(balance, S["The balance's invoice could not be found."], cancellationToken);
+            return NotCharged(await FailAsync(balance, S["The balance's invoice could not be found."], cancellationToken));
         }
 
-        if (await SettleIfClosedAsync(balance, transaction, cancellationToken))
+        if (await SettleIfClosedAsync(balance, transaction, cancellationToken) is { } closed)
         {
-            return null;
+            return NotOwed(closed);
         }
 
         if (_charges is null)
         {
-            return S["Saved cards are charged through the 'Transactions' feature. Enable it to charge one."];
+            return NotCharged(S["Saved payment methods are charged through the 'Transactions' feature. Enable it to charge one."]);
         }
 
         await _balances.UpdateAsync(balance, cancellationToken);
 
         if (transaction.AutoCharge is null && await ScheduleAsync(balance, _clock.UtcNow, cancellationToken) is { } refused)
         {
-            return refused;
+            return NotCharged(refused);
         }
 
         var charged = await _charges.ChargeAsync(balance.TransactionId, cancellationToken);
 
-        if (charged.ChargeStatus is SavedPaymentMethodChargeStatus.Succeeded or SavedPaymentMethodChargeStatus.Pending)
+        if (charged.ChargeStatus == SavedPaymentMethodChargeStatus.Succeeded)
         {
             await SucceedAsync(balance, cancellationToken);
 
-            return null;
+            return new(BookingBalanceChargeStatus.Charged);
+        }
+
+        if (charged.ChargeStatus == SavedPaymentMethodChargeStatus.Pending)
+        {
+            // Nothing is paid until the payment clears: the balance stays scheduled, and the sweep settles it once its
+            // invoice is paid, or the charge service reports why it wasn't.
+            return new(BookingBalanceChargeStatus.Processing);
+        }
+
+        if (charged.Succeeded &&
+            charged.ChargeStatus is null or SavedPaymentMethodChargeStatus.NotCharged &&
+            await _transactions.FindByIdAsync(balance.TransactionId, cancellationToken) is { } current &&
+            await SettleIfClosedAsync(balance, current, cancellationToken) is { } settled)
+        {
+            // Paid, waived or canceled while the charge waited for its turn: nothing was left to charge.
+            return NotOwed(settled);
         }
 
         var stored = await _balances.FindByIdAsync(balance.ItemId, cancellationToken) ?? balance;
 
-        return stored.LastFailure ?? charged.Transaction?.AutoCharge?.LastFailure ?? string.Join(" ", charged.Errors);
+        return NotCharged(charged.HeldReason ?? stored.LastFailure ?? charged.Transaction?.AutoCharge?.LastFailure ?? string.Join(" ", charged.Errors));
     }
 
     /// <summary>
@@ -157,7 +174,7 @@ public sealed class BookingBalanceCharger
             return true;
         }
 
-        if (await SettleIfClosedAsync(balance, transaction, cancellationToken))
+        if (await SettleIfClosedAsync(balance, transaction, cancellationToken) is not null)
         {
             return true;
         }
@@ -221,6 +238,28 @@ public sealed class BookingBalanceCharger
         await SaveAsync(cancellationToken);
     }
 
+    /// <summary>
+    /// Records that the payer's bank returned what paid the balance: the buyer owes it again and pays from the invoice's pay
+    /// link, or staff charge it again. The booking payment handlers are told once.
+    /// </summary>
+    /// <param name="transaction">The balance's invoice.</param>
+    /// <param name="reason">Why the bank returned the payment.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    public async Task RecordReturnedAsync(Transaction transaction, string reason, CancellationToken cancellationToken = default)
+    {
+        if (transaction?.OutstandingAmount is not > 0m ||
+            await FindBalanceAsync(transaction, cancellationToken) is not { Status: BookingBalanceStatus.Paid or BookingBalanceStatus.Scheduled } balance)
+        {
+            return;
+        }
+
+        // Owed again, so its failure is reported like that of a balance that was never paid.
+        balance.Status = BookingBalanceStatus.Scheduled;
+
+        await FailAsync(balance, reason, cancellationToken);
+        await SaveAsync(cancellationToken);
+    }
+
     // The charge events come after the charge service committed its own changes, so what they change is committed here.
     private async Task SaveAsync(CancellationToken cancellationToken)
     {
@@ -245,24 +284,46 @@ public sealed class BookingBalanceCharger
             return null;
         }
 
-        return await FailAsync(balance, S["No card was kept when the deposit was paid. The buyer pays from the invoice's pay link."], cancellationToken);
+        if (await _transactions.FindByIdAsync(balance.TransactionId, cancellationToken) is { } current &&
+            await SettleIfClosedAsync(balance, current, cancellationToken) is not null)
+        {
+            // Refused because nothing is owed any more, which is no failure to tell anyone about.
+            return null;
+        }
+
+        return await FailAsync(balance, S["No payment method was kept when the deposit was paid. The buyer pays from the invoice's pay link."], cancellationToken);
     }
 
-    // Paid some other way, such as from the pay link, or not owed any more.
-    private async Task<bool> SettleIfClosedAsync(BookingBalance balance, Transaction transaction, CancellationToken cancellationToken)
+    // Paid some other way, such as from the pay link, or not owed any more. Returns the balance as it is stored then, or
+    // null while something is owed. One that is settled already stays as it is: canceling a booking cancels its balance and
+    // waives what its invoice asks for, which looks paid here.
+    private async Task<BookingBalance> SettleIfClosedAsync(BookingBalance balance, Transaction transaction, CancellationToken cancellationToken)
     {
         if (transaction.OutstandingAmount > 0m && transaction.Status is not (TransactionStatus.Paid or TransactionStatus.Canceled))
         {
-            return false;
+            return null;
         }
 
-        balance.Status = transaction.Status == TransactionStatus.Canceled ? BookingBalanceStatus.Canceled : BookingBalanceStatus.Paid;
-        balance.NextAttemptUtc = null;
+        var stored = await _balances.FindByIdAsync(balance.ItemId, cancellationToken) ?? balance;
 
-        await _balances.UpdateAsync(balance, cancellationToken);
+        if (stored.Status is BookingBalanceStatus.Scheduled or BookingBalanceStatus.Failed)
+        {
+            stored.Status = transaction.Status == TransactionStatus.Canceled ? BookingBalanceStatus.Canceled : BookingBalanceStatus.Paid;
+            stored.NextAttemptUtc = null;
 
-        return true;
+            await _balances.UpdateAsync(stored, cancellationToken);
+        }
+
+        return stored;
     }
+
+    private BookingBalanceChargeResult NotOwed(BookingBalance balance)
+        => new(BookingBalanceChargeStatus.NotOwed, balance.Status == BookingBalanceStatus.Canceled
+            ? S["The balance was canceled and is no longer owed. Nothing was charged."]
+            : S["The balance is already settled. Nothing more was charged."]);
+
+    private static BookingBalanceChargeResult NotCharged(string reason)
+        => new(BookingBalanceChargeStatus.NotCharged, reason);
 
     private async Task<BookingBalance> FindBalanceAsync(Transaction transaction, CancellationToken cancellationToken)
     {

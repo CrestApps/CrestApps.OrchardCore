@@ -333,11 +333,24 @@ public sealed class TenantHierarchyPlatformService
         TenantHierarchySettingsWriter.WritePolicy(parent, policy);
         await _shellHost.UpdateShellSettingsAsync(parent);
 
-        foreach (var child in GetChildren(parent))
+        var suspendedVersions = new Dictionary<string, (string Previous, string Current)>(StringComparer.Ordinal);
+
+        foreach (var child in GetChildren(parent).ToList())
         {
+            var previousVersionId = child.VersionId;
             TenantHierarchySettingsWriter.WriteChildPolicy(child, policy);
             child[TenantHierarchyConstants.SettingsKeys.Category] = displayName.Trim();
             await _shellHost.UpdateShellSettingsAsync(child);
+
+            if (child.IsDisabled() && !string.IsNullOrEmpty(previousVersionId))
+            {
+                suspendedVersions[child.TenantId] = (previousVersionId, child.VersionId);
+            }
+        }
+
+        if (suspendedVersions.Count > 0 && _shellHost.TryGetSettings(parent.Name, out var updated) && updated.IsRunning())
+        {
+            await InScopeAsync(updated, services => services.GetRequiredService<ChildTenantManager>().KeepSuspensionsAsync(suspendedVersions));
         }
 
         return (TenantHierarchyResult.Success, errors);
@@ -462,9 +475,13 @@ public sealed class TenantHierarchyPlatformService
 
         if (!context.Success)
         {
-            _logger.LogError(context.Error, "The platform could not remove parent tenant '{Tenant}': {Error}", parent.Name, context.ErrorMessage);
+            _logger.LogError(
+                "The platform could not remove parent tenant '{Tenant}': {Error} {Exception}",
+                parent.Name,
+                SecretRedactor.Redact(context.ErrorMessage, parent["ConnectionString"]),
+                SecretRedactor.Describe(context.Error, parent["ConnectionString"]));
 
-            return TenantHierarchyResult.Failure(S["The parent tenant could not be removed: {0}", context.ErrorMessage]);
+            return TenantHierarchyResult.Failure(S["The parent tenant could not be removed: {0}", SecretRedactor.Redact(context.ErrorMessage, parent["ConnectionString"])]);
         }
 
         return TenantHierarchyResult.Success;
@@ -544,6 +561,9 @@ public sealed class TenantHierarchyPlatformService
             DatabasePool = child[TenantHierarchyConstants.SettingsKeys.DatabasePool],
             ProvisionedResource = child[TenantHierarchyConstants.SettingsKeys.ProvisionedResource],
             BootstrapUserId = movedEntry?.BootstrapUserId,
+            // Without the old entry nobody knows, so the setup is finished again, which changes nothing when it was.
+            IsSetupAccountOpen = !child.IsUninitialized() &&
+                movedEntry is null or { IsSetupAccountOpen: true } or { Status: ChildTenantStatus.Provisioning or ChildTenantStatus.Failed },
             CreatedUtc = movedEntry?.CreatedUtc ?? _clock.UtcNow,
             CreatedByName = movedEntry?.CreatedByName,
         };
@@ -604,9 +624,13 @@ public sealed class TenantHierarchyPlatformService
 
         if (!context.Success)
         {
-            _logger.LogError(context.Error, "The platform could not remove child tenant '{Tenant}': {Error}", child.Name, context.ErrorMessage);
+            _logger.LogError(
+                "The platform could not remove child tenant '{Tenant}': {Error} {Exception}",
+                child.Name,
+                SecretRedactor.Redact(context.ErrorMessage, child["ConnectionString"]),
+                SecretRedactor.Describe(context.Error, child["ConnectionString"]));
 
-            return TenantHierarchyResult.Failure(S["The child tenant '{0}' could not be removed: {1}", child[TenantHierarchyConstants.SettingsKeys.Description] ?? child.Name, context.ErrorMessage]);
+            return TenantHierarchyResult.Failure(S["The child tenant '{0}' could not be removed: {1}", child[TenantHierarchyConstants.SettingsKeys.Description] ?? child.Name, SecretRedactor.Redact(context.ErrorMessage, child["ConnectionString"])]);
         }
 
         _ = Enum.TryParse<ChildDatabaseStrategy>(child[TenantHierarchyConstants.SettingsKeys.DatabaseStrategy], out var strategy);
@@ -656,7 +680,7 @@ public sealed class TenantHierarchyPlatformService
         }
         catch (Exception ex) when (!ex.IsFatal())
         {
-            _logger.LogError(ex, "The platform could not open the scope of tenant '{Tenant}'.", target.Name);
+            _logger.LogError("The platform could not open the scope of tenant '{Tenant}': {Error}", target.Name, SecretRedactor.Describe(ex, target["ConnectionString"]));
 
             return default;
         }

@@ -18,6 +18,7 @@ public sealed class ResultsStartup : StartupBase
     {
         services.AddSurveysResults();
         services.AddScopedIndexProvider<SurveyAnswerIndexProvider>();
+        services.AddIndexNumberReading();
         services.AddDataMigration<SurveyAnswerIndexMigrations>();
     }
 }

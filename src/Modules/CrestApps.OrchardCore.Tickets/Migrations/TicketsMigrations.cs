@@ -109,7 +109,7 @@ internal sealed class TicketsMigrations : DataMigration
         // Nothing to copy yet; the run marks the record links as the tickets' links from the start.
         await TicketRecordLinksStep.RequestAsync(_steps);
 
-        return 22;
+        return 23;
     }
 
     /// <summary>
@@ -380,15 +380,27 @@ internal sealed class TicketsMigrations : DataMigration
     }
 
     /// <summary>
-    /// Moves the ticket boards to boards of the Boards building block, with a resumable step that checks each copy; the
-    /// earlier boards keep showing until it is done.
+    /// Adds when each ticket was first solved to the ticket index. A ticket not saved since has none, and is read by when
+    /// it was last solved.
     /// </summary>
     /// <returns>The version.</returns>
     public async Task<int> UpdateFrom19Async()
     {
-        await _steps.RequestAsync(TicketBoardsToBoardsStep.StepName);
+        await SchemaBuilder.AlterIndexTableAsync<TicketIndex>(table => table.AddColumn<DateTime>("FirstSolvedUtc", column => column.Nullable()));
 
         return 20;
+    }
+
+    /// <summary>
+    /// Moves the ticket boards to boards of the Boards building block, with a resumable step that checks each copy; the
+    /// earlier boards keep showing until it is done.
+    /// </summary>
+    /// <returns>The version.</returns>
+    public async Task<int> UpdateFrom20Async()
+    {
+        await _steps.RequestAsync(TicketBoardsToBoardsStep.StepName);
+
+        return 21;
     }
 
     /// <summary>
@@ -396,11 +408,11 @@ internal sealed class TicketsMigrations : DataMigration
     /// copy; the tickets read the record links once it is verified.
     /// </summary>
     /// <returns>The version.</returns>
-    public async Task<int> UpdateFrom20Async()
+    public async Task<int> UpdateFrom21Async()
     {
         await TicketRecordLinksStep.RequestAsync(_steps);
 
-        return 21;
+        return 22;
     }
 
     // PSA lane wp10
@@ -409,7 +421,7 @@ internal sealed class TicketsMigrations : DataMigration
     /// person's planned tickets, and fills them by saving every ticket again in the background.
     /// </summary>
     /// <returns>The version.</returns>
-    public async Task<int> UpdateFrom21Async()
+    public async Task<int> UpdateFrom22Async()
     {
         await SchemaBuilder.AlterIndexTableAsync<TicketIndex>(table =>
         {
@@ -419,7 +431,7 @@ internal sealed class TicketsMigrations : DataMigration
         await TicketIndexSchema.CreatePlannedIndexAsync(SchemaBuilder);
         await _steps.RequestAsync(TicketReindexStep.StepName);
 
-        return 22;
+        return 23;
     }
 
     // The part a ticket category's term carries, and a term type with it for taxonomies of ticket categories.

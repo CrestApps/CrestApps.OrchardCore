@@ -1,0 +1,19 @@
+@model PaymentAuthorizationSettingsViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="CompanyName">
+    <label asp-for="CompanyName" class="ocat-label">@T["Business name"]</label>
+    <div class="ocat-end">
+        <input asp-for="CompanyName" class="form-control" maxlength="255" placeholder="@Model.SiteName" />
+        <span asp-validation-for="CompanyName" class="text-danger"></span>
+        <span class="hint">@T["Who the payer authorizes. Leave it empty to use the site's name."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="RevocationInstructions">
+    <label asp-for="RevocationInstructions" class="ocat-label">@T["How to revoke"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="RevocationInstructions" class="form-control" rows="3" maxlength="1000"></textarea>
+        <span asp-validation-for="RevocationInstructions" class="text-danger"></span>
+        <span class="hint">@T["Tell the payer how to revoke and how long before a payment. Leave it empty to use the built-in sentence, which points to the payer's page on this site."]</span>
+    </div>
+</div>

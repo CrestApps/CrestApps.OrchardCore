@@ -1,0 +1,69 @@
+@{
+    var form = (AddBankAccountViewModel)Model.Form;
+    var state = ViewContext.ViewData.ModelState;
+
+    var fields = new[] { "HolderName", "AccountKind", "RoutingNumber", "AccountNumber", "AccountNumberAgain", "Name" };
+
+    // What no field of the form shows is shown above it, so no refusal goes unsaid.
+    var general = state.Where(entry => !fields.Contains(entry.Key, StringComparer.OrdinalIgnoreCase)).SelectMany(entry => entry.Value.Errors).Select(error => error.ErrorMessage).ToArray();
+
+    string Error(string field) => state[field]?.Errors.FirstOrDefault()?.ErrorMessage;
+    string Css(string field) => Error(field) is null ? "form-control" : "form-control is-invalid";
+}
+
+<form method="post" class="no-multisubmit" autocomplete="off" data-bank-account-add>
+    @Html.AntiForgeryToken()
+    @if (general.Length > 0)
+    {
+        <div class="alert alert-danger" role="alert">
+            @foreach (var error in general)
+            {
+                <div>@error</div>
+            }
+        </div>
+    }
+    <p class="text-body-secondary">@T["Two deposits of less than one dollar are sent to the account to show that it belongs to {0}. Nothing is taken from it before you sign an authorization.", form.PartyName]</p>
+    <div class="mb-3">
+        <label class="form-label" for="HolderName">@T["Name of the account holder"]</label>
+        <input class="@Css("HolderName")" id="HolderName" name="HolderName" type="text" value="@form.HolderName" maxlength="255" required />
+        <div class="invalid-feedback">@Error("HolderName")</div>
+        <span class="hint">@T["As your bank knows it."]</span>
+    </div>
+    <div class="mb-3">
+        <label class="form-label" for="AccountKind">@T["Kind of account"]</label>
+        <select class="form-select" id="AccountKind" name="AccountKind">
+            <option value="@nameof(BankAccountKind.Checking)" selected="@(form.AccountKind != BankAccountKind.Savings)">@T["Checking"]</option>
+            <option value="@nameof(BankAccountKind.Savings)" selected="@(form.AccountKind == BankAccountKind.Savings)">@T["Savings"]</option>
+        </select>
+        @if (Error("AccountKind") is { } kindError)
+        {
+            <div class="text-danger small">@kindError</div>
+        }
+    </div>
+    <div class="mb-3">
+        <label class="form-label" for="RoutingNumber">@T["Routing number"]</label>
+        <input class="@Css("RoutingNumber")" id="RoutingNumber" name="RoutingNumber" type="text" inputmode="numeric" value="@form.RoutingNumber" maxlength="9" required />
+        <div class="invalid-feedback">@Error("RoutingNumber")</div>
+        <span class="hint">@T["The nine digits at the bottom left of a check. Some banks use another number for ACH; your bank's app shows it."]</span>
+    </div>
+    <div class="mb-3">
+        <label class="form-label" for="AccountNumber">@T["Account number"]</label>
+        <input class="@Css("AccountNumber")" id="AccountNumber" name="AccountNumber" type="text" inputmode="numeric" value="" maxlength="17" required />
+        <div class="invalid-feedback">@Error("AccountNumber")</div>
+        <span class="hint">@T["It is kept encrypted, and only its last digits are shown."]</span>
+    </div>
+    <div class="mb-3">
+        <label class="form-label" for="AccountNumberAgain">@T["Account number again"]</label>
+        <input class="@Css("AccountNumberAgain")" id="AccountNumberAgain" name="AccountNumberAgain" type="text" inputmode="numeric" value="" maxlength="17" required />
+        <div class="invalid-feedback">@Error("AccountNumberAgain")</div>
+    </div>
+    <div class="mb-3">
+        <label class="form-label" for="Name">@T["Your name for it (optional)"]</label>
+        <input class="@Css("Name")" id="Name" name="Name" type="text" value="@form.Name" maxlength="100" />
+        <div class="invalid-feedback">@Error("Name")</div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-primary">@T["Add and send the deposits"]</button>
+        <a class="btn btn-outline-secondary" href="@Url.RouteUrl(CheckoutBankDebitsConstants.RouteNames.BankAccounts, new { kind = form.Party.Kind, id = form.Party.Id })">@T["Cancel"]</a>
+    </div>
+</form>

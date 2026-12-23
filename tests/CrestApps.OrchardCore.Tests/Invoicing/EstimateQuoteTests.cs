@@ -12,14 +12,13 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Tests.Invoicing;
 
 /// <summary>
-/// Estimates as quotes (WP07-T01, plan M10): sections with optional lines, recurring lines kept out of the one-time
-/// totals and added up per frequency, labor lines priced by the rate cards, and an invoice made of the one-time lines
-/// in the offer only.
+/// Estimates as quotes: sections with optional lines, recurring lines kept out of the one-time totals and added up per
+/// frequency, labor lines priced by the rate cards, and an invoice made of the one-time lines in the offer only.
 /// </summary>
 public sealed class EstimateQuoteTests
 {
     [Fact]
-    public async Task OptionalLinesSelected_TotalsCorrect()
+    public async Task RecurringLines_AreTotaledPerFrequency_ApartFromTheOneTimeLines()
     {
         // Arrange
         await using var harness = await InvoicingTestHarness.CreateAsync();
@@ -28,18 +27,68 @@ public sealed class EstimateQuoteTests
         // Act
         await harness.InScopeAsync(async services =>
         {
-            await EstimateCalculation.ApplyAsync(services.GetRequiredService<IDocumentCalculator>(), [], estimate, new InvoicingSettings(), issueDate: null, TestContext.Current.CancellationToken);
+            await EstimateCalculation.ApplyAsync(services.GetRequiredService<IDocumentCalculator>(), estimate, new InvoicingSettings(), null, TestContext.Current.CancellationToken);
 
             return true;
         });
 
-        // Assert: 2 x 100 + the chosen option 30; the option left out and the section left out are not in it.
+        // Assert: 2 x 100 + the chosen option 30; what comes back every month or year is not in it.
         Assert.Equal(230m, estimate.Totals.Total);
         Assert.Equal(
             [(EstimateRecurringFrequency.Month, 750m), (EstimateRecurringFrequency.Year, 1200m)],
             estimate.RecurringTotals.Select(total => (total.Frequency, total.Total)));
         Assert.Equal(850m, estimate.MonthlyRecurringTotal);
+    }
+
+    [Fact]
+    public async Task OptionalLinesSelected_TotalsCorrect()
+    {
+        // Arrange
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+        var estimate = Kit.Quote();
+        var everything = Kit.Quote();
+
+        foreach (var line in everything.Lines.Where(line => line.EstimateOptions?.Optional == true))
+        {
+            line.EstimateOptions.Selected = true;
+        }
+
+        // Act
+        await harness.InScopeAsync(async services =>
+        {
+            foreach (var quote in new[] { estimate, everything })
+            {
+                await EstimateCalculation.ApplyAsync(services.GetRequiredService<IDocumentCalculator>(), [], quote, new InvoicingSettings(), issueDate: null, TestContext.Current.CancellationToken);
+            }
+
+            return true;
+        });
+
+        // Assert: the option left out (50) and the section left out (500) are not in the total, but have their amounts.
+        Assert.Equal((230m, 780m), (estimate.Totals.Total, everything.Totals.Total));
         Assert.Equal((50m, 500m), (Kit.Line(estimate, "opt-out").Net, Kit.Line(estimate, "extra").Net));
+    }
+
+    [Fact]
+    public void OneTimeLines_LeaveOutTheHeadingOfASection_WithNothingToBillOnceUnderIt()
+    {
+        // Arrange: managed services recurs only, the optional section is left out, and of the last section only the
+        // recurring line is in the offer.
+        var estimate = Kit.Quote();
+        estimate.Lines.Add(new DocumentLine { Id = "cloud", Kind = DocumentLineKind.Section, Name = "Cloud" });
+        estimate.Lines.Add(new DocumentLine { Id = "hosting", Kind = DocumentLineKind.Recurring, Name = "Hosting", Quantity = 1m, UnitPrice = 40m });
+        estimate.Lines.Add(new DocumentLine { Id = "migration", Kind = DocumentLineKind.Item, Name = "Migration", Quantity = 1m, UnitPrice = 900m, EstimateOptions = new EstimateLineOptions { Optional = true, Selected = false } });
+
+        // Act
+        var before = EstimateSections.OneTimeLines(estimate).Select(line => line.Id).ToArray();
+        Kit.Line(estimate, "migration").EstimateOptions.Selected = true;
+        var after = EstimateSections.OneTimeLines(estimate).Select(line => line.Id).ToArray();
+
+        // Assert
+        Assert.Equal(["hw", "opt-in"], before);
+        Assert.Equal(["hw", "opt-in", "cloud", "migration"], after);
+        Assert.Equal(["ws", "backup", "hosting"], EstimateSections.RecurringLines(estimate).Select(line => line.Id));
+        Assert.Equal(["opt-out", "extra"], EstimateSections.LeftOutLines(estimate).Select(line => line.Id));
     }
 
     [Fact]
@@ -101,9 +150,10 @@ public sealed class EstimateQuoteTests
 
         // Assert
         Assert.Equal([EstimateSections.MainSectionId, "services", "extras"], sections.Select(section => section.Id));
-        Assert.Equal((true, true, false), (sections[0].IsIncluded, sections[1].IsIncluded, sections[2].IsIncluded));
+        Assert.Equal(["hw", "opt-out", "opt-in"], sections[0].Lines.Select(line => line.Id));
         Assert.Equal(["hw", "opt-in"], sections[0].IncludedLines.Select(line => line.Id));
-        Assert.Equal("Agreement", sections[1].ConversionTarget);
+        Assert.Equal((true, true, false), (sections[0].IsIncluded, sections[1].IsIncluded, sections[2].IsIncluded));
+        Assert.Equal((null, "Agreement"), (sections[0].ConversionTarget, sections[1].ConversionTarget));
     }
 
     internal static class Kit

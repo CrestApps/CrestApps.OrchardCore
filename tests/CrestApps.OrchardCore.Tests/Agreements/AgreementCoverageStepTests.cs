@@ -93,6 +93,51 @@ public sealed class AgreementCoverageStepTests
         Assert.Single(sent);
     }
 
+    [Fact]
+    public async Task TheStep_SavesTheRules_BeforeItSaysTheyAreVerified()
+    {
+        // Arrange
+        await using var harness = await CreateHarnessAsync();
+
+        // Act: whoever runs the step saves nothing after it.
+        var report = await harness.RunAsync(services => services.GetRequiredService<TicketAgreementCoverageStep>().RunAsync(_workDate, [], TestContext.Current.CancellationToken), commit: false);
+        var stored = await harness.RunAsync(async services => await services.GetRequiredService<ICatalog<Agreement>>().GetAllAsync(TestContext.Current.CancellationToken), commit: false);
+
+        // Assert
+        Assert.True(report.Verified);
+        Assert.NotEmpty(report.WrittenIds);
+        Assert.All(report.WrittenIds, id => Assert.NotEmpty(stored.Single(agreement => agreement.ItemId == id).CoverageRules));
+    }
+
+    [Fact]
+    public async Task TheStep_IsNotVerified_WhenSomeoneChangedAnAgreementMeanwhile_AndRunsAgain()
+    {
+        // Arrange: the step's scope read the agreements before someone else saved one of them.
+        await using var harness = await CreateHarnessAsync();
+        await using var scope = harness.CreateScope();
+        var read = await scope.ServiceProvider.GetRequiredService<ICatalog<Agreement>>().GetAllAsync(TestContext.Current.CancellationToken);
+        var changed = read.First(agreement => agreement.TryGet<TicketAgreementTerms>(out _) && agreement.CoverageRules is not { Count: > 0 });
+        await harness.RunAsync(async services =>
+        {
+            var store = services.GetRequiredService<ICatalog<Agreement>>();
+            var agreement = await store.FindByIdAsync(changed.ItemId, TestContext.Current.CancellationToken);
+            agreement.Notes = "Changed meanwhile";
+            await store.UpdateAsync(agreement, TestContext.Current.CancellationToken);
+        });
+
+        // Act
+        var refused = await scope.ServiceProvider.GetRequiredService<TicketAgreementCoverageStep>().RunAsync(_workDate, [], TestContext.Current.CancellationToken);
+        var again = await harness.RunAsync(services => services.GetRequiredService<TicketAgreementCoverageStep>().RunAsync(_workDate, [], TestContext.Current.CancellationToken));
+        var stored = await harness.RunAsync(async services => await services.GetRequiredService<ICatalog<Agreement>>().FindByIdAsync(changed.ItemId, TestContext.Current.CancellationToken), commit: false);
+
+        // Assert
+        Assert.False(refused.Verified);
+        Assert.True(again.Verified);
+        Assert.Contains(changed.ItemId, again.WrittenIds);
+        Assert.Equal("Changed meanwhile", stored.Notes);
+        Assert.NotEmpty(stored.CoverageRules);
+    }
+
     private static async Task<CalendarTestHarness> CreateHarnessAsync(IAgreementShapeReportObserver observer = null)
     {
         var harness = await CalendarTestHarness.CreateAsync(

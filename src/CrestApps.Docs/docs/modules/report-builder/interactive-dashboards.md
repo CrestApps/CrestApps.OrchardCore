@@ -1,7 +1,7 @@
 ---
 sidebar_label: Interactive Dashboards
 title: Report Builder Interactive Dashboards
-description: Several queries in one report, containers that frame and scroll visuals, and click actions that filter visuals, as the design stores them and the runner applies them.
+description: "Put several queries in one report, frame visuals in containers, and filter visuals on click: how the design stores it and the runner applies it."
 user_manual:
   - user-manual/report-builder/dashboards
 ---

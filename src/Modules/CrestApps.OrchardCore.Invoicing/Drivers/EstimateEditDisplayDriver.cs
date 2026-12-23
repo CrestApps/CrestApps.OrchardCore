@@ -13,11 +13,12 @@ namespace CrestApps.OrchardCore.Invoicing.Drivers;
 /// </summary>
 internal sealed class EstimateEditDisplayDriver : DisplayDriver<EstimateEditViewModel>
 {
-    private readonly IProductCurrencyProvider _currencies;
     private static readonly LocalizationSource _preparedForSource = LocalizationSource.Create<EstimateEditDisplayDriver>("Prepared for");
     private static readonly LocalizationSource _linesSource = LocalizationSource.Create<EstimateEditDisplayDriver>("Lines");
     private static readonly LocalizationSource _offerSource = LocalizationSource.Create<EstimateEditDisplayDriver>("Offer");
     private static readonly LocalizationSource _printedTextSource = LocalizationSource.Create<EstimateEditDisplayDriver>("Printed text");
+
+    private readonly IProductCurrencyProvider _currencies;
 
     internal readonly IStringLocalizer S;
 
@@ -49,7 +50,7 @@ internal sealed class EstimateEditDisplayDriver : DisplayDriver<EstimateEditView
     /// <inheritdoc/>
     public override async Task<IDisplayResult> UpdateAsync(EstimateEditViewModel model, UpdateEditorContext context)
     {
-        await context.Updater.TryUpdateModelAsync(model, Prefix, m => m.BillTo, m => m.ContactName, m => m.ContactEmail, m => m.Lines, m => m.Currency, m => m.ExpiryDate, m => m.DepositPercent, m => m.DepositAmount, m => m.OnAcceptance, m => m.PricesIncludeTax, m => m.PurchaseOrderNumber, m => m.Reference, m => m.Notes, m => m.Terms, m => m.Footer, m => m.InternalNote, m => m.OpportunityId);
+        await context.Updater.TryUpdateModelAsync(model, Prefix, m => m.BillTo, m => m.ContactName, m => m.ContactEmail, m => m.Lines, m => m.Currency, m => m.ExpiryDate, m => m.DepositPercent, m => m.DepositAmount, m => m.OnAcceptance, m => m.PricesIncludeTax, m => m.PurchaseOrderNumber, m => m.Reference, m => m.Notes, m => m.Terms, m => m.Footer, m => m.InternalNote);
 
         return Edit(model, context);
     }
@@ -96,7 +97,6 @@ internal sealed class EstimateEditDisplayDriver : DisplayDriver<EstimateEditView
         target.OnAcceptance = source.OnAcceptance;
         target.CanSend = source.CanSend;
         target.QuoteOptions = source.QuoteOptions;
-        target.OpportunityId = source.OpportunityId;
         target.RecurringTotals = source.RecurringTotals;
     }
 }

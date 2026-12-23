@@ -1,0 +1,32 @@
+@using Microsoft.AspNetCore.Authorization
+@using CrestApps.OrchardCore.Banking.AchOrigination.Services
+@inject IAuthorizationService AuthorizationService
+@inject IAchFileService AchFileService
+@model ShapeViewModel<AchOriginatedFile>
+
+@{
+    var file = Model.Value;
+    var canTransmit = await AuthorizationService.AuthorizeAsync(User, AchOriginationPermissions.TransmitAchFiles);
+}
+
+@* A file someone downloaded or sent before is downloaded again from its page. *@
+@if (file.Status == AchFileStatus.Created && file.DownloadedUtc is null && await AuthorizationService.AuthorizeAsync(User, AchOriginationPermissions.DownloadAchFiles))
+{
+    if (await AchFileService.MayBeAtBankAsync(file))
+    {
+        <a asp-action="Download" asp-route-id="@file.ItemId" class="dropdown-item" data-title="@T["Download"]" data-message="@T["The bank sent something back about a payment of the file, so it may have the file already. Upload it only once: uploading it again pays or collects everything twice."]" data-url-af="RemoveUrl UnsafeUrl">@T["Download"]</a>
+    }
+    else
+    {
+        <a asp-action="Download" asp-route-id="@file.ItemId" class="dropdown-item" data-url-af="UnsafeUrl">@T["Download"]</a>
+    }
+}
+@if (canTransmit && AchFileStatuses.Transitions.CanMove(file.Status, AchFileStatus.Transmitted))
+{
+    <a asp-action="MarkSent" asp-route-id="@file.ItemId" class="dropdown-item" data-title="@T["Mark sent"]" data-message="@T["Record that you uploaded the file on your bank's site? Do it only once the bank has it."]" data-url-af="RemoveUrl UnsafeUrl">@T["Mark sent"]</a>
+}
+<a asp-controller="AchReturns" asp-action="Index" asp-route-FileId="@file.ItemId" class="dropdown-item">@T["Show its returns"]</a>
+@if (canTransmit && file.ProcessedUtc is null && AchFileStatuses.SendingUntilUtc(file) is null && AchFileStatuses.Transitions.CanMove(file.Status, AchFileStatus.Rejected))
+{
+    <a asp-action="Reject" asp-route-id="@file.ItemId" class="dropdown-item text-danger">@T["Mark rejected or not sent"]</a>
+}

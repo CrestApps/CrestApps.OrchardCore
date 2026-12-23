@@ -11,7 +11,7 @@ public sealed class FeatureRecipeStep : IRecipeStep
     private readonly IShellFeaturesManager _shellFeaturesManager;
 
     private JsonSchema _cached;
-    public string Name => "feature";
+    public string Name => "Feature";
 
     /// <summary>
     /// Initializes a new instance of the <see cref="FeatureRecipeStep"/> class.
@@ -39,7 +39,7 @@ public sealed class FeatureRecipeStep : IRecipeStep
         _cached = new JsonSchemaBuilder()
             .Type(SchemaValueType.Object)
             .Properties(
-                ("name", new JsonSchemaBuilder().Type(SchemaValueType.String).Const("feature").Description("Recipe step discriminator. Must be 'feature'.")),
+                ("name", RecipeStepSchemaBuilders.StepName("Feature", "feature")),
                 ("enable", new JsonSchemaBuilder()
                     .Type(SchemaValueType.Array)
                     .Items(featureItemSchema)

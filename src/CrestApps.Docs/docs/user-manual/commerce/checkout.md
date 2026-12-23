@@ -1,7 +1,7 @@
 ---
 sidebar_label: Checkout
 title: Checkout
-description: What a buyer sees when they pay on your site, from the first step to the order confirmation, including promotion codes, gift cards, store credit and points, card and wallet payments, and buying without an account.
+description: "What buyers see at checkout: promotion codes, gift cards, store credit, points, card and wallet payments and guest checkout."
 technical_manual:
   - modules/checkout
   - modules/payments

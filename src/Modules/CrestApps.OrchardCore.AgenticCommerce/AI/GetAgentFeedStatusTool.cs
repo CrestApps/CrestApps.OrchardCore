@@ -75,7 +75,7 @@ internal sealed class GetAgentFeedStatusTool : AgenticCommerceAdminToolBase
                 feedId = target.FeedId,
                 targetCountry = target.TargetCountry,
                 currency = target.Currency,
-                hasBearerToken = !string.IsNullOrEmpty(target.BearerToken),
+                hasBearerToken = target.StoredBearerToken.IsSet,
                 lastPush = await DescribeAsync(services, push),
             });
         }
@@ -104,7 +104,7 @@ internal sealed class GetAgentFeedStatusTool : AgenticCommerceAdminToolBase
                 port = sftp.Port,
                 remoteFolder = sftp.RemoteFolder,
                 format = sftp.Format,
-                hasPassword = !string.IsNullOrEmpty(sftp.Password),
+                hasPassword = sftp.StoredPassword.IsSet,
                 hasPrivateKey = !string.IsNullOrEmpty(sftp.PrivateKey),
                 hasHostKeyFingerprint = !string.IsNullOrEmpty(sftp.HostKeyFingerprint),
                 lastPush = await DescribeAsync(services, status.LastSftpPush),

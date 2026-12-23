@@ -1,7 +1,7 @@
 ---
 sidebar_label: Time Off
 title: Time Off
-description: "Set up time-off types and policies that accrue, see and adjust workers' balances, request time off for a worker, approve or decline requests, let allotments approve on their own with a waitlist, and block busy dates."
+description: "Set up accruing time off policies, adjust balances, request and approve time off, auto-approve with allotments and block dates."
 technical_manual:
   - modules/workforce
 ---

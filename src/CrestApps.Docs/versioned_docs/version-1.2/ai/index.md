@@ -10,7 +10,7 @@ CrestApps.OrchardCore 1.2 included the first generation of AI modules for Orchar
 
 | Page | Description |
 | --- | --- |
-| [AI Services](./ai-services) | Core AI profile, connection, deployment, and chat service concepts. |
-| [AI Chat](./ai-chat) | Admin and frontend chat experiences. |
-| [AI Agent](./ai-agent) | AI agent tooling and orchestration capabilities available in 1.2. |
-| [AI MCP](./ai-mcp) | Model Context Protocol integration. |
+| [AI Services](ai-services.md) | Core AI profile, connection, deployment, and chat service concepts. |
+| [AI Chat](ai-chat.md) | Admin and frontend chat experiences. |
+| [AI Agent](ai-agent.md) | AI agent tooling and orchestration capabilities available in 1.2. |
+| [AI MCP](ai-mcp.md) | Model Context Protocol integration. |

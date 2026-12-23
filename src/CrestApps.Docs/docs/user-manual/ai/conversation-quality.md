@@ -1,7 +1,7 @@
 ---
 sidebar_label: Test and Monitor AI Conversations
 title: Test and Monitor AI Conversations
-description: Keep every version of an AI profile, test a change with simulated customers, compare two profiles on live traffic, score conversations for quality, and get alerted when something slips.
+description: "Version AI profiles, test with simulated customers, compare two on live traffic, score conversations and get alerts when quality slips."
 technical_manual:
   - ai/conversation-quality
 ---

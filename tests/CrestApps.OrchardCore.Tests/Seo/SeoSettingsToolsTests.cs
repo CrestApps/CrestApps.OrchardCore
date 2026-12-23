@@ -3,17 +3,13 @@ using CrestApps.OrchardCore.Seo.AICrawlers;
 using CrestApps.OrchardCore.Seo.Models;
 using CrestApps.OrchardCore.Tests.Agent;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.Admin;
-using Microsoft.Extensions.AI;
 using OrchardCore.Entities;
-using OrchardCore.Environment.Shell.Builders;
-using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Environment.Cache;
-using OrchardCore.Modules.FileProviders;
 using OrchardCore.Seo;
+using OrchardCore.Seo.Services;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Tests.Seo;
@@ -240,7 +236,7 @@ public sealed class SeoSettingsToolsTests
         await using var services = BuildWithRobots();
 
         // Act
-        var json = AgentToolTestContext.ReadJson(await InvokeInShellAsync(new ConfigureAICrawlersTool(), services, new() { ["preset"] = "allowSearchBlockTraining" }));
+        var json = AgentToolTestContext.ReadJson(await SeoToolHarness.InvokeAsync(new ConfigureAICrawlersTool(), services, new() { ["preset"] = "allowSearchBlockTraining" }));
 
         // Assert
         var settings = _harness.Site.As<AICrawlerSettings>();
@@ -262,7 +258,7 @@ public sealed class SeoSettingsToolsTests
         await using var services = BuildWithRobots();
 
         // Act
-        await InvokeInShellAsync(new ConfigureAICrawlersTool(), services, new()
+        await SeoToolHarness.InvokeAsync(new ConfigureAICrawlersTool(), services, new()
         {
             ["addCustomCrawlers"] = new[] { new { userAgent = "ContosoBot", owner = "Contoso", purpose = "training" } },
             ["crawlerPolicies"] = new Dictionary<string, string> { ["ContosoBot"] = "disallow", ["GPTBot"] = "allow" },
@@ -301,38 +297,15 @@ public sealed class SeoSettingsToolsTests
         _harness.SiteService.Verify(service => service.UpdateSiteSettingsAsync(It.IsAny<ISite>()), Times.Never);
     }
 
-    // The AI crawler provider reads the other robots providers from the shell scope, as it does in a request.
-    private async Task<string> InvokeInShellAsync(AIFunction tool, ServiceProvider services, Dictionary<string, object> arguments)
-    {
-        var shellContext = new ShellContext
-        {
-            Settings = _harness.ShellSettings,
-            ServiceProvider = services,
-            IsActivated = true,
-        };
-
-        string result = null;
-
-        await new ShellScope(shellContext).UsingAsync(async scope => result = await SeoToolHarness.InvokeAsync(tool, scope.ServiceProvider, arguments));
-
-        return result;
-    }
-
     private ServiceProvider BuildWithRobots()
     {
-        var missing = new Mock<IFileInfo>();
-        missing.SetupGet(file => file.Exists).Returns(false);
-        var staticFiles = new Mock<IStaticFileProvider>();
-        staticFiles.Setup(provider => provider.GetFileInfo(It.IsAny<string>())).Returns(missing.Object);
-
         var crawlerOptions = new AICrawlerOptions();
         new AICrawlerCatalog().Configure(crawlerOptions);
 
-        _harness.Services.AddSingleton(staticFiles.Object);
         _harness.Services.AddSingleton(Options.Create(crawlerOptions));
         _harness.Services.AddSingleton(Options.Create(new AdminOptions()));
-        _harness.Services.AddTransient<IRobotsProvider, AICrawlerRobotsProvider>();
-        _harness.Services.AddScoped<RobotsTxtReader>();
+        _harness.Services.AddTransient<IRobotsHandler, AICrawlerRobotsHandler>();
+        _harness.Services.AddScoped<IRobotsFileService, RobotsFileService>();
 
         return _harness.Build();
     }

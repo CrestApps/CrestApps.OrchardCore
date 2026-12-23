@@ -1,4 +1,5 @@
 @model IReadOnlyList<Estimate>
+@inject CrestApps.OrchardCore.Invoicing.Core.Services.EstimateAmountText AmountText
 
 @{
     ViewLayout = "Layout";
@@ -25,7 +26,7 @@ else
                     <partial name="_EstimateStatusBadge" model="estimate" />
                 </div>
                 <div class="text-body-secondary small">
-                    @CrestApps.OrchardCore.Currencies.CurrencyScale.FormatForDisplay(estimate.Totals.Total, estimate.Currency) @estimate.Currency
+                    @AmountText.Describe(estimate)
                     @if (estimate.ExpiryDate is { } expiry)
                     {
                         <text> · </text>@T["Valid until {0:d}", expiry.ToDateTime(TimeOnly.MinValue)]

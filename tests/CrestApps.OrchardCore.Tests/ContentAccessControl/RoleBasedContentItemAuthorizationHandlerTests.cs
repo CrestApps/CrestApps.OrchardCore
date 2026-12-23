@@ -9,6 +9,7 @@ using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.Contents;
+using OrchardCore.Contents.Security;
 using OrchardCore.Security;
 
 namespace CrestApps.OrchardCore.Tests.ContentAccessControl;
@@ -104,10 +105,12 @@ public sealed class RoleBasedContentItemAuthorizationHandlerTests
     }
 
     [Theory]
-    [InlineData("ViewContent_Handbook")]
-    [InlineData("ViewOwnContent_Handbook")]
-    [InlineData("PreviewContent_Handbook")]
+    [InlineData("View_Handbook")]
+    [InlineData("ViewOwn_Handbook")]
+    [InlineData("Preview_Handbook")]
+    [InlineData("PreviewOwn_Handbook")]
     [InlineData("PreviewOwnContent")]
+    [InlineData("ListContent_Handbook")]
     [InlineData("ListContent")]
     public async Task ARestrictedItem_OnASecurableType_StaysRestricted_ForEveryPermissionThatReadsIt(string permission)
     {
@@ -130,7 +133,7 @@ public sealed class RoleBasedContentItemAuthorizationHandlerTests
         var item = Item("Member");
 
         // Act
-        var context = await AuthorizeAsync(SignedIn("Member"), item, permission: Permission("ViewContent_Handbook"));
+        var context = await AuthorizeAsync(SignedIn("Member"), item, permission: Permission("View_Handbook"));
 
         // Assert
         Assert.True(context.HasSucceeded);
@@ -139,8 +142,8 @@ public sealed class RoleBasedContentItemAuthorizationHandlerTests
 
     [Theory]
     [InlineData("ListContent")]
-    [InlineData("PreviewContent_Handbook")]
-    [InlineData("ViewOwnContent_Handbook")]
+    [InlineData("Preview_Handbook")]
+    [InlineData("ViewOwn_Handbook")]
     public async Task BeingInAPickedRole_DoesNotGrantListingOrPreviewing(string permission)
     {
         // Arrange: a picked role only lets its people view the item; listing and previewing still need their permission.
@@ -156,8 +159,8 @@ public sealed class RoleBasedContentItemAuthorizationHandlerTests
 
     [Theory]
     [InlineData("EditContent")]
-    [InlineData("EditContent_Handbook")]
-    [InlineData("PublishContent_Handbook")]
+    [InlineData("Edit_Handbook")]
+    [InlineData("Publish_Handbook")]
     [InlineData("DeleteOwnContent")]
     public async Task ARestriction_LeavesPermissionsThatDoNotReadTheItemAlone(string permission)
     {
@@ -172,15 +175,56 @@ public sealed class RoleBasedContentItemAuthorizationHandlerTests
         Assert.False(context.HasSucceeded);
     }
 
+    // The names come from Orchard Core, so a change of its naming can't open restricted items unnoticed.
+    [Fact]
+    public async Task ARestrictedItem_IsRefused_ForTheTypePermissionsOrchardCoreCreates()
+    {
+        // Arrange
+        var item = Item("Member");
+        global::OrchardCore.Security.Permissions.Permission[] reading =
+        [
+            CommonPermissions.ViewContent,
+            CommonPermissions.ViewOwnContent,
+            CommonPermissions.PreviewContent,
+            CommonPermissions.PreviewOwnContent,
+            CommonPermissions.ListContent,
+        ];
+
+        foreach (var permission in reading)
+        {
+            var typePermission = ContentTypePermissionsHelper.CreateDynamicPermissionOf(permission.Name, ContentType);
+
+            // Act
+            var context = await AuthorizeAsync(SignedIn(), item, succeededBefore: true, permission: typePermission);
+
+            // Assert
+            Assert.True(context.HasFailed, typePermission.Name);
+        }
+    }
+
+    [Fact]
+    public async Task AMember_IsNotGrantedTheViewPermissionOfAnotherType()
+    {
+        // Arrange
+        var item = Item("Member");
+
+        // Act
+        var context = await AuthorizeAsync(SignedIn("Member"), item, permission: Permission("View_Article"));
+
+        // Assert
+        Assert.False(context.HasSucceeded);
+        Assert.False(context.HasFailed);
+    }
+
     [Theory]
     [InlineData("ViewContent", true)]
-    [InlineData("ViewContent_KnowledgeArticle", true)]
-    [InlineData("ViewOwnContent_KnowledgeArticle", true)]
+    [InlineData("View_KnowledgeArticle", true)]
+    [InlineData("ViewOwn_KnowledgeArticle", true)]
     [InlineData("PreviewContent", true)]
-    [InlineData("PreviewOwnContent_KnowledgeArticle", true)]
+    [InlineData("PreviewOwn_KnowledgeArticle", true)]
     [InlineData("ListContent", true)]
     [InlineData("EditContent", false)]
-    [InlineData("PublishContent_KnowledgeArticle", false)]
+    [InlineData("Publish_KnowledgeArticle", false)]
     [InlineData("ViewContentTypes", false)]
     [InlineData(null, false)]
     public void ReadingPermissions_AreMatchedByName_InGeneralOrForAType(string permission, bool reading)

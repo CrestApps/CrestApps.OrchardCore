@@ -178,6 +178,6 @@ Register the driver from a startup class gated with `[RequireFeatures(AIConstant
 
 ## Related
 
-- [AI Tools](tools)
-- [AI Profiles](overview)
-- [AI Profile Templates](profile-templates)
+- [AI Tools](tools.md)
+- [AI Profiles](overview.md)
+- [AI Profile Templates](profile-templates.md)

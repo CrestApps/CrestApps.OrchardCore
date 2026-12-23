@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.BusinessDocuments.Models;
 using CrestApps.OrchardCore.BusinessDocuments.Services;
 using CrestApps.OrchardCore.Pdf;
+using CrestApps.OrchardCore.Tests.Signatures;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Extensions.Logging.Abstractions;
 using UglyToad.PdfPig;
@@ -162,6 +163,43 @@ public sealed class BusinessDocumentPdfRendererTests
     }
 
     [Fact]
+    public async Task RenderAsync_DrawsThePictureOfASection_AndKeepsItSeeThrough()
+    {
+        // Arrange: a signature is dark ink on a see-through background, which must not print as a black box.
+        var document = BusinessDocumentSamples.CreateInvoice();
+        document.Sections.Add(new BusinessDocumentSection { Title = "Signature", Image = SignaturePng.Create() });
+
+        // Act
+        var content = await CreateRenderer().RenderAsync(document, TestContext.Current.CancellationToken);
+
+        // Assert
+        using var pdf = PdfDocument.Open(content);
+        var image = Assert.Single(pdf.GetPages().SelectMany(page => page.GetImages()));
+
+        Assert.True(image.ImageDictionary.ContainsKey(UglyToad.PdfPig.Tokens.NameToken.Smask));
+        Assert.Equal(240, image.BoundingBox.Width, 0);
+        Assert.Equal(80, image.BoundingBox.Height, 0);
+    }
+
+    [Fact]
+    public async Task RenderAsync_LeavesOutAPictureItCantRead()
+    {
+        // Arrange
+        var document = BusinessDocumentSamples.CreateInvoice();
+        document.Sections.Add(new BusinessDocumentSection { Title = "Signature", Text = "Drawn by Pat", Image = SignaturePng.Create()[..40] });
+        document.Sections.Add(new BusinessDocumentSection { Title = "Notes", Image = [1, 2, 3] });
+
+        // Act
+        var content = await CreateRenderer().RenderAsync(document, TestContext.Current.CancellationToken);
+
+        // Assert
+        using var pdf = PdfDocument.Open(content);
+
+        Assert.Empty(pdf.GetPages().SelectMany(page => page.GetImages()));
+        Assert.Contains("Drawn by Pat", string.Join(' ', pdf.GetPages().Select(GetText)), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task RenderAsync_WritesADocumentWithNothingButATitle()
     {
         // Arrange
@@ -176,6 +214,109 @@ public sealed class BusinessDocumentPdfRendererTests
         Assert.Equal(1, pdf.NumberOfPages);
         Assert.Contains("Statement", GetText(pdf.GetPage(1)), StringComparison.Ordinal);
     }
+
+    [Theory]
+    [InlineData("section")]
+    [InlineData("name")]
+    [InlineData("footer")]
+    [InlineData("title")]
+    [InlineData("status")]
+    public async Task RenderExactAsync_WhenNoFontHasACharacter_SaysSo_WhereverItIs(string place)
+    {
+        // Arrange: a server without a TrueType font, whose Helvetica has no pound sign.
+        const string text = "\u00A35,000";
+        var renderer = CreateRenderer();
+        renderer.Fonts = new PdfFontSet(null, null);
+        renderer.FindFonts = _ => null;
+        var document = new BusinessDocument { Title = "Agreement", Sections = [new BusinessDocumentSection("Terms", "Net 30")] };
+
+        switch (place)
+        {
+            case "section": document.Sections[0].Text = text; break;
+            case "name": document.Recipient = new BusinessDocumentParty { Name = text }; break;
+            case "footer": document.Footer = text; break;
+            case "title": document.Title = text; break;
+            default: document.Status = new BusinessDocumentStatus(text, BusinessDocumentTone.Success); break;
+        }
+
+        // Act
+        var result = await renderer.RenderExactAsync(document, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Null(result.Content);
+        Assert.Equal(BusinessDocumentPdfProblem.MissingCharacters, result.Problem);
+        Assert.Equal(["\u00A3"], result.MissingCharacters);
+    }
+
+    [Fact]
+    public async Task RenderExactAsync_WritesPlainText_WithoutATrueTypeFont_AndItsOwnMarksInAscii()
+    {
+        // Arrange
+        var renderer = CreateRenderer();
+        renderer.Fonts = new PdfFontSet(null, null);
+        renderer.FindFonts = _ => null;
+        var document = new BusinessDocument
+        {
+            Title = "Agreement",
+            Issuer = new BusinessDocumentParty { Name = "Contoso", Email = "pay@example.com", Phone = "555-0100" },
+            Sections = [new BusinessDocumentSection("Terms", "Pay\u00A0$5,000")],
+        };
+
+        // Act
+        var result = await renderer.RenderExactAsync(document, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(BusinessDocumentPdfProblem.None, result.Problem);
+        using var pdf = PdfDocument.Open(result.Content);
+        var text = GetText(pdf.GetPage(1));
+        Assert.Contains("pay@example.com - 555-0100", text, StringComparison.Ordinal);
+        Assert.Contains("$5,000", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("?", text, StringComparison.Ordinal);
+        Assert.False(renderer.CanWrite("\u2022"));
+        Assert.True(renderer.CanWrite("-"));
+    }
+
+    [Fact]
+    public async Task RenderExactAsync_WhenTheTextRunsFromRightToLeft_IsNotHelpedByAFont()
+    {
+        // Arrange
+        var renderer = CreateRenderer();
+        renderer.FindFonts = _ => throw new InvalidOperationException("No font helps, so none is looked for.");
+
+        // Act
+        var result = await renderer.RenderExactAsync(new BusinessDocument { Title = "\u05E9\u05DC\u05D5\u05DD" }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Null(result.Content);
+        Assert.Equal(BusinessDocumentPdfProblem.UnsupportedText, result.Problem);
+    }
+
+    [Fact(Skip = "No TrueType font is installed.", SkipUnless = nameof(IsFontInstalled))]
+    public async Task RenderExactAsync_WritesWithAnotherInstalledFont_WhenTheUsualOneLacksACharacter()
+    {
+        // Arrange: the usual font is Helvetica, and one with a pound sign is installed.
+        var renderer = CreateRenderer();
+        renderer.Fonts = new PdfFontSet(null, null);
+        IEnumerable<char> asked = null;
+        renderer.FindFonts = characters =>
+        {
+            asked = characters;
+
+            return PdfFontSet.GetInstalled("Arial");
+        };
+
+        // Act
+        var result = await renderer.RenderExactAsync(new BusinessDocument { Title = "Agreement", Footer = "Jos\u00E9 pays \u00A35,000" }, TestContext.Current.CancellationToken);
+
+        // Assert
+        using var pdf = PdfDocument.Open(result.Content);
+        Assert.Contains("Jos\u00E9 pays \u00A35,000", GetText(pdf.GetPage(1)), StringComparison.Ordinal);
+        Assert.Contains('\u00A3', asked);
+        Assert.Contains('A', asked);
+        Assert.DoesNotContain(' ', asked);
+    }
+
+    public static bool IsFontInstalled => PdfFontSet.GetInstalled("Arial").Regular is not null;
 
     private static BusinessDocumentPdfRenderer CreateRenderer(IBusinessDocumentLogoLoader logoLoader = null)
         => new(

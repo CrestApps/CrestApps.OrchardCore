@@ -256,6 +256,11 @@ public sealed class Order : CatalogItem
     public List<OrderDispute> Disputes { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the payment attempts of this order that the payer's bank returned after they were paid, by identifier.
+    /// </summary>
+    public List<string> ReturnedPaymentAttemptIds { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets how risky the gateway's fraud checks rated the order's payment, or <see langword="null"/> when it
     /// doesn't rate payments.
     /// </summary>
