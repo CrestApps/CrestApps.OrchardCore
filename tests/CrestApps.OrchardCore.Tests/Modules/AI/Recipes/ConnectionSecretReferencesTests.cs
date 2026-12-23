@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
 namespace CrestApps.OrchardCore.Tests.Modules.AI.Recipes;
@@ -40,7 +41,7 @@ public sealed class ConnectionSecretReferencesTests
         var connection = new A2AConnection();
         SetSecrets(connection);
 
-        var handler = new A2AConnectionHandler(new HttpContextAccessor(), Mock.Of<IA2AAgentCardCacheService>(), new StubClock(), new PassThroughStringLocalizer<A2AConnectionHandler>());
+        var handler = new A2AConnectionHandler(new HttpContextAccessor(), Mock.Of<IA2AAgentCardCacheService>(), new StubClock(), NullLogger<A2AConnectionHandler>.Instance, new PassThroughStringLocalizer<A2AConnectionHandler>());
 
         await handler.UpdatingAsync(new UpdatingContext<A2AConnection>(connection, JsonNode.Parse(Recipe)), TestContext.Current.CancellationToken);
 

@@ -202,6 +202,84 @@ public sealed class McpRecipeCredentialTests
         Assert.Equal("clear-api-key", site.Unprotect(A2AConstants.DataProtectionPurpose, stored.ApiKey));
     }
 
+    [Theory]
+    [InlineData("https://other.example.com", false)]
+    [InlineData("http://agents.example.com", false)]
+    [InlineData("https://AGENTS.example.com/v2", true)]
+    public async Task A2AConnectionStep_WhenOnlyTheEndpointChanges_ShouldKeepTheCredentialOnTheSameServerOnly(string endpoint, bool kept)
+    {
+        // Arrange
+        using var site = Site.Create();
+        await site.RunAsync<A2AConnectionStep>(A2AStep(new JsonObject
+        {
+            [nameof(A2AConnectionMetadata)] = new JsonObject { ["AuthenticationType"] = "ApiKey", ["ApiKeyHeaderName"] = "X-Key", ["ApiKey"] = "clear-api-key" },
+            ["SecretReferences"] = SecretNames("BasicPassword", "A2A.Password"),
+        }));
+
+        // Act
+        await site.RunAsync<A2AConnectionStep>(A2AStep(properties: null, endpoint));
+
+        // Assert
+        var connection = Assert.Single(site.A2AConnections.Entries);
+        Assert.True(connection.TryGet<A2AConnectionMetadata>(out var stored));
+        Assert.Equal(endpoint, connection.Endpoint);
+        Assert.Equal("X-Key", stored.ApiKeyHeaderName);
+        Assert.Equal(kept ? "clear-api-key" : null, stored.ApiKey is null ? null : site.Unprotect(A2AConstants.DataProtectionPurpose, stored.ApiKey));
+        Assert.Equal(kept ? "A2A.Password" : null, connection.GetStoredSecret("BasicPassword", null).SecretName);
+    }
+
+    [Theory]
+    [InlineData("https://other.example.com", "https://login.example.com/token", null, null)]
+    [InlineData("https://agents.example.com", "https://other.example.com/token", null, null)]
+    [InlineData("https://agents.example.com", null, null, null)]
+    [InlineData("https://agents.example.com", "https://login.example.com/v2/token", null, "A2A.ClientSecret")]
+    [InlineData("https://other.example.com", "https://other.example.com/token", "A2A.Other", "A2A.Other")]
+    public async Task A2AConnectionStep_WhenAnAddressChanges_ShouldOnlyUseASecretTheRecipeNames(string endpoint, string tokenEndpoint, string named, string expected)
+    {
+        // Arrange
+        using var site = Site.Create();
+        await site.RunAsync<A2AConnectionStep>(A2AStep(Properties("https://login.example.com/token", "A2A.ClientSecret")));
+
+        // Act
+        await site.RunAsync<A2AConnectionStep>(A2AStep(Properties(tokenEndpoint, named), endpoint));
+
+        // Assert
+        Assert.Equal(expected, Assert.Single(site.A2AConnections.Entries).GetStoredSecret("OAuth2ClientSecret", null).SecretName);
+
+        static JsonObject Properties(string tokenEndpoint, string secretName)
+        {
+            var properties = new JsonObject
+            {
+                [nameof(A2AConnectionMetadata)] = new JsonObject { ["AuthenticationType"] = "OAuth2ClientCredentials", ["OAuth2TokenEndpoint"] = tokenEndpoint },
+            };
+
+            if (secretName is not null)
+            {
+                properties["SecretReferences"] = SecretNames("OAuth2ClientSecret", secretName);
+            }
+
+            return properties;
+        }
+    }
+
+    [Fact]
+    public async Task A2AConnectionStep_WhenTheServerChangesWithANewCredential_ShouldStoreItProtected()
+    {
+        // Arrange
+        using var site = Site.Create();
+        await site.RunAsync<A2AConnectionStep>(A2AStep(Properties("first-key")));
+
+        // Act
+        await site.RunAsync<A2AConnectionStep>(A2AStep(Properties("second-key"), "https://other.example.com"));
+
+        // Assert
+        Assert.True(Assert.Single(site.A2AConnections.Entries).TryGet<A2AConnectionMetadata>(out var stored));
+        Assert.Equal("second-key", site.Unprotect(A2AConstants.DataProtectionPurpose, stored.ApiKey));
+
+        static JsonObject Properties(string key)
+            => new() { [nameof(A2AConnectionMetadata)] = new JsonObject { ["AuthenticationType"] = "ApiKey", ["ApiKey"] = key } };
+    }
+
     [Fact]
     public async Task McpResourceStep_ShouldImportAnFtpConnectionWithItsPasswordProtected()
     {
@@ -1029,6 +1107,18 @@ public sealed class McpRecipeCredentialTests
             ["ItemId"] = ConnectionId,
             ["Properties"] = new JsonObject { [nameof(SseMcpConnectionMetadata)] = metadata },
         };
+
+    private static JsonObject A2AStep(JsonObject properties, string endpoint = "https://agents.example.com")
+    {
+        var connection = new JsonObject { ["ItemId"] = ConnectionId, ["DisplayText"] = "Agents", ["Endpoint"] = endpoint };
+
+        if (properties is not null)
+        {
+            connection["Properties"] = properties;
+        }
+
+        return new JsonObject { ["name"] = A2AConnectionStep.StepKey, ["Connections"] = new JsonArray(connection) };
+    }
 
     private static JsonObject SecretNames(string credential, string secretName)
         => new() { ["Names"] = new JsonObject { [credential] = secretName } };

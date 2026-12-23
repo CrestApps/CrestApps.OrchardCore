@@ -47,6 +47,8 @@ The A2A client supports the same authentication types available for MCP SSE conn
 
 Sensitive fields (API keys, passwords, secrets, private keys, certificates) are encrypted at rest using ASP.NET Core Data Protection.
 
+A stored credential belongs to the server it was entered for. When you change the scheme, host or port of the endpoint, the page asks for it again. A change of the **Token endpoint** does the same for the OAuth 2.0 credentials. Another path on the same server keeps them. To use the same Orchard Core secret for another server, you need the **View secrets** permission.
+
 For the OAuth-based options, **Token endpoint**, **Client ID**, and **Scopes** are shared across the OAuth 2.0 auth types in the editor and are preserved when you save the connection.
 
 ---
@@ -59,7 +61,7 @@ Once connections are created, you can assign them to specific AI profiles, profi
 
 ## Moving Connections to Another Site
 
-With **Recipes**, the `A2AConnection` recipe step creates or updates connections, matched by `ItemId`. With **Deployment**, the **A2A connections** deployment step writes every connection as that recipe step. The credentials and the additional headers are left out; the names of the Orchard Core secrets a connection uses are kept. Enter the credentials on the other site, or create the secrets there first.
+With **Recipes**, the `A2AConnection` recipe step creates or updates connections, matched by `ItemId`. With **Deployment**, the **A2A connections** deployment step writes every connection as that recipe step. The credentials and the additional headers are left out; the names of the Orchard Core secrets a connection uses are kept. Enter the credentials on the other site, or create the secrets there first. A recipe that moves a stored connection to another server removes its credentials and the names of their secrets, unless it brings them or names a secret for them.
 
 ## How Agent Connections Work
 
