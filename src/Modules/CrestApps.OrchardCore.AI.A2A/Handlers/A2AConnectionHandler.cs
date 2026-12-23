@@ -220,8 +220,9 @@ internal sealed class A2AConnectionHandler : CatalogEntryAuditHandlerBase<A2ACon
 
             clear(stored);
 
-            // The stored text sent back is not the credential entered again: it is the encrypted one itself.
-            if (removed && string.Equals(settings?[name]?.ToString(), before[name].ToString(), StringComparison.Ordinal))
+            // The stored text sent back is not the credential entered again: it is the encrypted one itself. A blank one is
+            // none either.
+            if (settings?[name]?.ToString() is { } brought && (string.IsNullOrWhiteSpace(brought) || string.Equals(brought, before[name]?.ToString(), StringComparison.Ordinal)))
             {
                 settings.Remove(name);
             }
@@ -265,7 +266,7 @@ internal sealed class A2AConnectionHandler : CatalogEntryAuditHandlerBase<A2ACon
             return metadata.AdditionalHeaders is not { Count: > 0 } headers || headers.Values.Any(string.IsNullOrWhiteSpace);
         }
 
-        return ConnectionAuthServers.GetCredentials(metadata.AuthenticationType).FirstOrDefault() is { } required &&
+        return ConnectionAuthServers.GetCredentials(metadata.AuthenticationType) is [var required, ..] &&
             connection.GetStoredSecret(required, protectedValue: null).SecretName is null &&
             string.IsNullOrEmpty((JsonSerializer.SerializeToNode(metadata) as JsonObject)?[required]?.ToString());
     }

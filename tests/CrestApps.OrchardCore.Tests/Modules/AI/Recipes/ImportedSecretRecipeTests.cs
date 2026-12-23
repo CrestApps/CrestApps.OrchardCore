@@ -15,9 +15,11 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Services;
 using CrestApps.Core.AI.Sftp;
 using CrestApps.Core.AI.Sftp.Models;
+using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.A2A.Deployments;
 using CrestApps.OrchardCore.AI.A2A.Recipes;
+using CrestApps.OrchardCore.AI.Core.AccessChanges;
 using CrestApps.OrchardCore.AI.FileSources.Deployments;
 using CrestApps.OrchardCore.AI.FileSources.Recipes;
 using CrestApps.OrchardCore.Core.Security;
@@ -846,6 +848,8 @@ public sealed class ImportedSecretRecipeTests
             services.AddSingleton(Mock.Of<IIngestionItemStateStore>());
             services.AddSingleton(Mock.Of<IAIDeploymentManager>());
             services.AddSingleton(Mock.Of<IAIDeploymentCapabilityService>());
+            services.AddSingleton(Mock.Of<IAIToolAccessChangeSink>());
+            services.AddScoped<AIToolAccessChangeRecorder>();
 
             new FileSourcesStartup().ConfigureServices(services);
             new FtpFileSourceStartup().ConfigureServices(services);
