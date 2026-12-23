@@ -1790,6 +1790,8 @@ public sealed class DataConnectorsRecipeStartup : StartupBase
     {
         services.AddScoped<IRecipeStep, DataConnectionRecipeStep>();
         services.AddScoped<IRecipeStep, ConnectedDataSetRecipeStep>();
+        services.AddRecordsDeploymentStepSchema("ConnectedDataSetDeploymentStep", "Connected data sets", "Exports connected data sets.", "ItemIds");
+        services.AddRecordsDeploymentStepSchema("DataConnectionDeploymentStep", "Data connections", "Exports data connections, without their credentials.", "ItemIds");
     }
 }
 
@@ -1802,6 +1804,7 @@ public sealed class ProductsRecipeStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IRecipeStep, CurrenciesRecipeStep>();
+        services.AddRecordsDeploymentStepSchema("CurrencyDeploymentStep", "Currencies", "Exports currencies.", "CurrencyIds");
     }
 }
 
@@ -1814,6 +1817,7 @@ public sealed class TimeZonesRecipeStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IRecipeStep, TimeZoneMapsRecipeStep>();
+        services.AddRecordsDeploymentStepSchema("TimeZoneMapDeploymentStep", "Time zone maps", "Exports time zone maps.", "MapIds");
     }
 }
 
@@ -1838,6 +1842,7 @@ public sealed class InventoryRecipeStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IRecipeStep, StockRecipeStep>();
+        services.AddRecordsDeploymentStepSchema("StockDeploymentStep", "Stock", "Exports how many units of each product and variant are on hand.");
     }
 }
 
@@ -1850,6 +1855,7 @@ public sealed class StripeRecipeStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IRecipeStep, StripeSettingsRecipeStep>();
+        services.AddRecordsDeploymentStepSchema("StripeSettingsDeploymentStep", "Stripe settings", "Exports the Stripe settings, without the secrets they hold.");
     }
 }
 

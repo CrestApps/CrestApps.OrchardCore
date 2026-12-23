@@ -15,6 +15,11 @@ internal sealed class A2AConnectionStep : CatalogRecipeStepBase<A2AConnection>
 {
     public const string StepKey = "A2AConnection";
 
+    /// <summary>
+    /// The member of the step that holds the connections.
+    /// </summary>
+    public const string EntriesName = "Connections";
+
     private readonly ICatalogManager<A2AConnection> _manager;
 
     internal readonly IStringLocalizer S;
@@ -27,7 +32,7 @@ internal sealed class A2AConnectionStep : CatalogRecipeStepBase<A2AConnection>
     public A2AConnectionStep(
         ICatalogManager<A2AConnection> manager,
         IStringLocalizer<A2AConnectionStep> stringLocalizer)
-        : base(StepKey, "Connections")
+        : base(StepKey, EntriesName)
     {
         _manager = manager;
         S = stringLocalizer;
