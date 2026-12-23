@@ -403,7 +403,7 @@ Conventions used in the tables: "existing — improve" marks a tool that already
 | `saveA2AConnection` | Security | yes | `ManageA2AConnections` | Creates or updates a connection to a remote A2A host: title, HTTP or HTTPS endpoint and authentication (credentials are write-only). Profiles that use it send conversation content to that host. | AIIntegrationsAgent |
 | `deleteA2AConnection` | Destructive | yes | `ManageA2AConnections` | Deletes A2A connections by id. Profiles that used them lose those remote agents. | AIIntegrationsAgent |
 
-**Implementation notes:** `ICatalogManager<A2AConnection>`, `Handlers/A2AConnectionSettingsHandler.cs`, `A2AConstants.DataProtectionPurpose`. The host runs agents with `completionContext.DisableTools = true` (`Services/OrchardCoreA2ATaskManager.cs`), so an external A2A caller cannot run the specialist agents' tools, but every Agent profile's description is published in the agent card and its instructions answer external callers. Keep that in mind when writing the agents' descriptions, and when the host runs with `AuthenticationType: None`.
+**Implementation notes:** `ICatalogManager<A2AConnection>`, `Handlers/A2AConnectionHandler.cs`, `ImportedSecretProtectionHandler<A2AConnection>` (AI.Core), `A2AConstants.DataProtectionPurpose`. The host runs agents with `completionContext.DisableTools = true` (`Services/OrchardCoreA2ATaskManager.cs`), so an external A2A caller cannot run the specialist agents' tools, but every Agent profile's description is published in the agent card and its instructions answer external callers. Keep that in mind when writing the agents' descriptions, and when the host runs with `AuthenticationType: None`.
 
 **Test prompts:**
 

@@ -103,7 +103,7 @@ internal sealed class McpConnectionImportHandler : CatalogEntryHandlerBase<McpCo
         var settings = GetSettings<SseMcpConnectionMetadata>(data);
         var endpoint = data.TryGetUriValue(settings, nameof(SseMcpConnectionMetadata.Endpoint), out var newEndpoint) ? newEndpoint : stored.Endpoint;
 
-        if (Moves(stored.Endpoint?.ToString(), endpoint?.ToString()))
+        if (RemoteServerAddress.IsMove(stored.Endpoint?.ToString(), endpoint?.ToString()))
         {
             return _credentials;
         }
@@ -115,14 +115,8 @@ internal sealed class McpConnectionImportHandler : CatalogEntryHandlerBase<McpCo
             tokenEndpoint = stored.OAuth2TokenEndpoint;
         }
 
-        return Moves(stored.OAuth2TokenEndpoint, tokenEndpoint) ? _tokenEndpointCredentials : [];
+        return RemoteServerAddress.IsMove(stored.OAuth2TokenEndpoint, tokenEndpoint) ? _tokenEndpointCredentials : [];
     }
-
-    // An address that was cleared by an earlier import leaves the names of the secrets behind, so a new one is a move too.
-    private static bool Moves(string stored, string next)
-        => string.IsNullOrWhiteSpace(stored)
-            ? !string.IsNullOrWhiteSpace(next)
-            : !RemoteServerAddress.IsSameServer(stored, next);
 
     private void RemoveCredentials(McpConnection connection, SseMcpConnectionMetadata stored, JsonObject data, string[] credentials)
     {
