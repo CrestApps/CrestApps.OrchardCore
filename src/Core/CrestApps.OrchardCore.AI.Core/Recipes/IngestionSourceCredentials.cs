@@ -2,8 +2,10 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core;
 using CrestApps.Core.AI.Models;
+using CrestApps.Core.Support;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.Core.Security;
+using Microsoft.Extensions.Logging;
 
 namespace CrestApps.OrchardCore.AI.Core.Recipes;
 
@@ -67,6 +69,28 @@ public static class IngestionSourceCredentials
         removed.ExceptWith(brought);
 
         return removed;
+    }
+
+    /// <summary>
+    /// Logs a warning for each credential that <see cref="RemoveOfAnotherServer"/> removed, so an administrator can tell why
+    /// the source no longer signs in.
+    /// </summary>
+    /// <param name="logger">The logger.</param>
+    /// <param name="source">The ingestion source the credentials were stored for.</param>
+    /// <param name="credentials">The names of the credentials removed.</param>
+    public static void LogRemoved(ILogger logger, IngestionSource source, IEnumerable<string> credentials)
+    {
+        ArgumentNullException.ThrowIfNull(logger);
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(credentials);
+
+        foreach (var credential in credentials)
+        {
+            logger.LogWarning(
+                "The stored credential '{Credential}' of the source '{SourceId}' was removed, because an import or an API call changed the server it was entered for. Enter it again.",
+                credential.SanitizeLogValue(),
+                source.ItemId.SanitizeLogValue());
+        }
     }
 
     /// <summary>

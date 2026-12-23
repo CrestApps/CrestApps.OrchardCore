@@ -3,7 +3,6 @@ using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
-using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Core.Recipes;
 using Microsoft.Extensions.Logging;
@@ -109,13 +108,7 @@ public abstract class IngestionSourceRecipeStep<TSource> : CatalogRecipeStepBase
     /// <inheritdoc/>
     protected override async ValueTask UpdateAsync(TSource entry, JsonObject token)
     {
-        foreach (var credential in IngestionSourceCredentials.RemoveOfAnotherServer(entry, token, _secretOptions))
-        {
-            _logger.LogWarning(
-                "The stored credential '{Credential}' of the source '{SourceId}' was removed, because a recipe or deployment changed the server it was entered for. Enter it again.",
-                credential.SanitizeLogValue(),
-                entry.ItemId.SanitizeLogValue());
-        }
+        IngestionSourceCredentials.LogRemoved(_logger, entry, IngestionSourceCredentials.RemoveOfAnotherServer(entry, token, _secretOptions));
 
         if (token[nameof(IngestionSource.Properties)] is JsonObject properties)
         {

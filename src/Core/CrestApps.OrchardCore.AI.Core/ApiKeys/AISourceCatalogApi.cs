@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrchardCore.Security.Permissions;
 
@@ -153,8 +154,15 @@ public static class AISourceCatalogApi
                 return Invalid(validation);
             }
 
-            RemoveCredentialsOfAnotherServer(item, body, httpContext.RequestServices);
+            var removed = RemoveCredentialsOfAnotherServer(item, body, httpContext.RequestServices);
             await manager.UpdateAsync(item, body, httpContext.RequestAborted);
+
+            if (item is IngestionSource ingestionSource)
+            {
+                var logger = httpContext.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(AISourceCatalogApi));
+
+                IngestionSourceCredentials.LogRemoved(logger, ingestionSource, removed);
+            }
 
             return TypedResults.Ok(item);
         })
@@ -245,14 +253,11 @@ public static class AISourceCatalogApi
         return copy;
     }
 
-    private static void RemoveCredentialsOfAnotherServer<T>(T item, JsonObject body, IServiceProvider services)
+    private static IReadOnlyCollection<string> RemoveCredentialsOfAnotherServer<T>(T item, JsonObject body, IServiceProvider services)
         where T : CatalogItem
-    {
-        if (item is IngestionSource source)
-        {
-            IngestionSourceCredentials.RemoveOfAnotherServer(source, body, services.GetRequiredService<IOptions<IngestionSourceSecretOptions>>().Value);
-        }
-    }
+        => item is IngestionSource source
+            ? IngestionSourceCredentials.RemoveOfAnotherServer(source, body, services.GetRequiredService<IOptions<IngestionSourceSecretOptions>>().Value)
+            : [];
 
     // Without this check, whoever may manage these records could send any secret of the site to an address of their own.
     private static Task<bool> MayChooseSecretsAsync(IAuthorizationService authorizationService, HttpContext httpContext)

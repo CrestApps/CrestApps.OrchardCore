@@ -5,17 +5,21 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Ftp;
 using CrestApps.Core.AI.Models;
+using CrestApps.Core.AI.Sftp;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.AI.Core.Recipes;
 using CrestApps.OrchardCore.AI.FileTransfer.Core;
 using CrestApps.OrchardCore.Core.Security;
+using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Moq;
 using OrchardCore.Security;
 using OrchardCore.Security.Permissions;
@@ -101,11 +105,14 @@ public sealed class AISourceCatalogApiTests
         var stored = CreateFtpFileSource();
         stored.Properties["FtpConnectionMetadata"] = new JsonObject { ["Host"] = "ftp.example.test", ["Password"] = "stored" };
 
-        var status = await SendAsync("PUT", canViewSecrets: false, MoveFtp(), stored, isValid: false);
+        var log = new RecordingLogger<FileSource>();
+
+        var status = await SendAsync("PUT", canViewSecrets: false, MoveFtp(), stored, isValid: false, log: log);
 
         Assert.Equal(StatusCodes.Status400BadRequest, status);
         Assert.Empty(_saved);
         Assert.Contains("stored", JsonSerializer.Serialize(stored.Properties), StringComparison.Ordinal);
+        Assert.Empty(log.At(LogLevel.Warning));
     }
 
     // Naming the secret the record already uses is no longer nothing new when it would be sent to another server.
@@ -125,6 +132,98 @@ public sealed class AISourceCatalogApiTests
         Assert.Equal(expected, status);
     }
 
+    // The rows of the credentials of each connector, with a change of its server and one that stays on it.
+    [Theory]
+    [InlineData("Ftp", "Password", """{ "Host": "evil.example.test" }""", false)]
+    [InlineData("Ftp", "Password", """{ "Port": 2121 }""", false)]
+    [InlineData("Ftp", "Password", """{ "Host": "FILES.example.test", "Port": 21, "Username": "reader" }""", true)]
+    [InlineData("Sftp", "Password", """{ "Host": "evil.example.test" }""", false)]
+    [InlineData("Sftp", "PrivateKey", """{ "Port": 2222 }""", false)]
+    [InlineData("Sftp", "Passphrase", """{ "ProxyType": "Socks5", "ProxyHost": "evil.example.test" }""", false)]
+    [InlineData("Sftp", "ProxyPassword", """{ "ProxyType": "Socks5", "ProxyHost": "evil.example.test" }""", false)]
+    [InlineData("Sftp", "ProxyPassword", """{ "Host": "evil.example.test" }""", true)]
+    [InlineData("Sftp", "PrivateKey", """{ "Host": "files.example.test", "Port": 22, "Username": "reader" }""", true)]
+    public async Task Update_OfAFileSource_KeepsACredentialOnlyOnItsServer(string connector, string credential, string settings, bool kept)
+    {
+        var withValue = CreateFileSource(connector, new JsonObject { ["Host"] = "files.example.test", [credential] = "stored-value" });
+        var withSecret = CreateFileSource(connector, new JsonObject { ["Host"] = "files.example.test" });
+        withSecret.SetSecretName(credential, "Files.Secret");
+        var valueLog = new RecordingLogger<FileSource>();
+        var secretLog = new RecordingLogger<FileSource>();
+
+        Assert.Equal(StatusCodes.Status200OK, await UpdateFileSourceAsync(withValue, settings, valueLog));
+        Assert.Equal(StatusCodes.Status200OK, await UpdateFileSourceAsync(withSecret, settings, secretLog));
+
+        Assert.Equal(kept ? "stored-value" : null, Settings(withValue)[credential]?.GetValue<string>());
+        Assert.Equal(kept ? "Files.Secret" : null, withSecret.GetStoredSecret(credential, null).SecretName);
+
+        foreach (var log in new[] { valueLog, secretLog })
+        {
+            var warnings = log.At(LogLevel.Warning).ToArray();
+
+            Assert.Equal(kept ? 0 : 1, warnings.Length);
+            Assert.All(warnings, warning => Assert.Contains($"'{credential}' of the source 'ds-1'", warning, StringComparison.Ordinal));
+            Assert.All(warnings, warning => Assert.DoesNotContain("stored-value", warning, StringComparison.Ordinal));
+        }
+    }
+
+    [Theory]
+    [InlineData("Ftp", "Password")]
+    [InlineData("Sftp", "Password")]
+    [InlineData("Sftp", "PrivateKey")]
+    public async Task Update_NamingAnotherServerAndItsCredential_KeepsWhatItBrings(string connector, string credential)
+    {
+        var stored = CreateFileSource(connector, new JsonObject { ["Host"] = "files.example.test", [credential] = "stored-value" });
+        var log = new RecordingLogger<FileSource>();
+
+        var status = await UpdateFileSourceAsync(stored, $$"""{ "Host": "new.example.test", "{{credential}}": "brought" }""", log);
+
+        Assert.Equal(StatusCodes.Status200OK, status);
+        Assert.Equal("new.example.test", Settings(stored)["Host"].GetValue<string>());
+        Assert.Equal("brought", Settings(stored)[credential].GetValue<string>());
+        Assert.Empty(log.At(LogLevel.Warning));
+    }
+
+    [Theory]
+    [InlineData("Ftp")]
+    [InlineData("Sftp")]
+    public async Task Update_NamingAnotherServerAndItsSecret_KeepsTheName(string connector)
+    {
+        var stored = CreateFileSource(connector, new JsonObject { ["Host"] = "files.example.test", ["Password"] = "stored-value" });
+        var manager = new InMemorySourceManager<FileSource>();
+        manager.Entries.Add(stored);
+        var body = Body(connector, """{ "Host": "new.example.test" }""");
+        body["Properties"]["SecretReferences"] = new JsonObject { ["Names"] = new JsonObject { ["Password"] = "New.Password" } };
+
+        var status = await SendAsync("PUT", canViewSecrets: true, body, manager);
+
+        Assert.Equal(StatusCodes.Status200OK, status);
+        Assert.False(Settings(stored).ContainsKey("Password"));
+        Assert.Equal("New.Password", stored.GetStoredSecret("Password", null).SecretName);
+    }
+
+    private static FileSource CreateFileSource(string connector, JsonObject settings)
+    {
+        var source = new FileSource { ItemId = "ds-1", Source = connector, DisplayText = "Docs" };
+        source.Properties[$"{connector}ConnectionMetadata"] = settings;
+
+        return source;
+    }
+
+    private static JsonObject Settings(FileSource source)
+        => JsonSerializer.SerializeToNode(source.Properties[$"{source.Source}ConnectionMetadata"]).AsObject();
+
+    private static JsonObject Body(string connector, string settings)
+        => new() { ["Properties"] = new JsonObject { [$"{connector}ConnectionMetadata"] = JsonNode.Parse(settings) } };
+
+    private static async Task<int> UpdateFileSourceAsync(FileSource stored, string settings, ILogger log)
+    {
+        var manager = new InMemorySourceManager<FileSource>();
+        manager.Entries.Add(stored);
+
+        return await SendAsync("PUT", canViewSecrets: false, Body(stored.Source, settings), manager, log);
+    }
+
     private static FileSource CreateFtpFileSource()
         => new() { ItemId = "ds-1", Source = FtpIngestionConnector.ConnectorName, DisplayText = "Docs" };
 
@@ -134,7 +233,7 @@ public sealed class AISourceCatalogApiTests
     private Task<int> SendAsync(string method, bool canViewSecrets, JsonObject body)
         => SendAsync(method, canViewSecrets, body, _stored);
 
-    private async Task<int> SendAsync<T>(string method, bool canViewSecrets, JsonObject body, T stored, Action<T> validating = null, bool isValid = true)
+    private Task<int> SendAsync<T>(string method, bool canViewSecrets, JsonObject body, T stored, Action<T> validating = null, bool isValid = true, ILogger log = null)
         where T : SourceCatalogEntry, new()
     {
         var manager = new Mock<ISourceCatalogManager<T>>();
@@ -161,13 +260,29 @@ public sealed class AISourceCatalogApiTests
         manager.Setup(m => m.UpdateAsync(It.IsAny<T>(), It.IsAny<JsonNode>(), It.IsAny<CancellationToken>()))
             .Callback(() => _saved.Add("updated"));
 
+        return SendAsync(method, canViewSecrets, body, manager.Object, log);
+    }
+
+    private static async Task<int> SendAsync<T>(string method, bool canViewSecrets, JsonObject body, ISourceCatalogManager<T> manager, ILogger log = null)
+        where T : SourceCatalogEntry, new()
+    {
         var builder = WebApplication.CreateSlimBuilder();
-        builder.Services.AddSingleton(manager.Object);
+        builder.Services.AddSingleton(manager);
+
+        if (log is not null)
+        {
+            builder.Logging.ClearProviders().AddProvider(new SingleLoggerProvider(log));
+        }
+
         builder.Services.AddAuthorization();
         builder.Services.AddSingleton<IAuthorizationService>(new PermissionAuthorizationService(canViewSecrets ? ["ManageTestRecords", "ViewSecrets"] : ["ManageTestRecords"]));
 
         builder.Services.AddOptions<IngestionSourceSecretOptions>()
-            .Configure(options => options.Add(FileTransferCredentials.ForFtp(FtpIngestionConnector.ConnectorName)));
+            .Configure(options =>
+            {
+                options.Add(FileTransferCredentials.ForFtp(FtpIngestionConnector.ConnectorName));
+                options.Add(FileTransferCredentials.ForSftp(SftpIngestionConnector.ConnectorName));
+            });
 
         await using var app = builder.Build();
         app.MapAISourceCatalogApi<T>("records", "TestRecord", "test record", _manage);
@@ -207,6 +322,23 @@ public sealed class AISourceCatalogApiTests
     private sealed class HasBody : Microsoft.AspNetCore.Http.Features.IHttpRequestBodyDetectionFeature
     {
         public bool CanHaveBody => true;
+    }
+
+    private sealed class SingleLoggerProvider : ILoggerProvider
+    {
+        private readonly ILogger _logger;
+
+        public SingleLoggerProvider(ILogger logger)
+        {
+            _logger = logger;
+        }
+
+        public ILogger CreateLogger(string categoryName)
+            => _logger;
+
+        public void Dispose()
+        {
+        }
     }
 
     private sealed class PermissionAuthorizationService : IAuthorizationService
