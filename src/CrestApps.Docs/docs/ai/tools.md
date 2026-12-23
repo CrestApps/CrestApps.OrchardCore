@@ -425,7 +425,7 @@ Anyone may call these three tools, a visitor included, because a public chat or 
 | Function | Required feature | Description |
 | --- | --- | --- |
 | `getUserInfo` | `OrchardCore.Users` | Gets information about a user. |
-| `searchForUsers` | `OrchardCore.Users` | Searches the system for users. |
+| `searchForUsers` | `OrchardCore.Users` | Searches the system for users. It returns the ID, user name, email, roles and status of each user only. |
 | `getRoleInfo` | `OrchardCore.Roles` | Gets information about a role. |
 
 ### User account tools

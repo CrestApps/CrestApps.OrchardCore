@@ -5,7 +5,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.ModelBinding;
-using OrchardCore.Json;
 using OrchardCore.Navigation;
 using OrchardCore.Users.Models;
 using OrchardCore.Users.Services;
@@ -71,7 +70,6 @@ public sealed class SearchForUsersTool : AIFunction
         var usersAdminListQueryService = arguments.Services.GetRequiredService<IUsersAdminListQueryService>();
         var updateModelAccessor = arguments.Services.GetRequiredService<IUpdateModelAccessor>();
 
-        var options = arguments.Services.GetRequiredService<IOptions<DocumentJsonSerializerOptions>>().Value;
         var pagerOptions = arguments.Services.GetRequiredService<IOptions<PagerOptions>>().Value;
 
         if (!arguments.TryGetFirstString("term", out var term))
@@ -98,9 +96,9 @@ public sealed class SearchForUsersTool : AIFunction
             FilterResult = new QueryFilterResult<User>(new Dictionary<string, QueryTermOption<User>>()),
         }, updateModelAccessor.ModelUpdater);
 
-        var contentItemsCount = await query.CountAsync(cancellationToken);
+        var usersCount = await query.CountAsync(cancellationToken);
 
-        var contentItems = await query.Skip(startingIndex)
+        var users = await query.Skip(startingIndex)
             .Take(pagerOptions.PageSize)
             .ListAsync(cancellationToken);
 
@@ -109,14 +107,13 @@ public sealed class SearchForUsersTool : AIFunction
             logger.LogDebug("AI tool '{ToolName}' completed.", Name);
         }
 
-        return
-        $$"""
-{
-"users": {{JsonSerializer.Serialize(contentItems, options.SerializerOptions)}},
-"usersCount": {{contentItemsCount}},
-"totalPages": {{Math.Ceiling((double)contentItemsCount / pagerOptions.PageSize)}},
-"pageSize": {{pagerOptions.PageSize}}
-}
-""";
+        // A stored user holds its password hash, security stamp and sign-in tokens, so it is never serialized.
+        return AgentToolResults.Json(new
+        {
+            users = users.Select(UserToolProjection.Summarize).ToList(),
+            usersCount,
+            totalPages = (int)Math.Ceiling((double)usersCount / pagerOptions.PageSize),
+            pageSize = pagerOptions.PageSize,
+        });
     }
 }

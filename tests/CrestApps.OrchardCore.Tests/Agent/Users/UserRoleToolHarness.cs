@@ -23,6 +23,7 @@ using OrchardCore.Environment.Shell;
 using OrchardCore.Json;
 using OrchardCore.Localization;
 using OrchardCore.Modules;
+using OrchardCore.Navigation;
 using OrchardCore.Security;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Security.Services;
@@ -421,6 +422,9 @@ internal sealed class UserRoleToolHarness
 
         services.AddSingleton<IUsersAdminListFilterParser>(new DefaultUsersAdminListFilterParser(builder.Build()));
         services.AddSingleton(queryService.Object);
+        services.AddSingleton(Mock.Of<IUpdateModelAccessor>());
+        services.AddLogging();
+        services.AddSingleton(Options.Create(new PagerOptions()));
     }
 
     private static void AddFeatures(ServiceCollection services)

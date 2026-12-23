@@ -55,6 +55,39 @@ public sealed class UserToolsTests
     }
 
     [Fact]
+    public async Task SearchForUsers_WhenEverySensitiveFieldOfTheUserIsSet_ReturnsTheListFieldsOnly()
+    {
+        // Arrange
+        var harness = new UserRoleToolHarness();
+
+        harness.QueryResult = [harness.Jane, harness.Sam];
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SearchForUsersTool(), services, new()
+        {
+            ["term"] = "ja",
+        });
+
+        // Assert
+        Assert.DoesNotContain(UserRoleToolHarness.Canary, result, StringComparison.OrdinalIgnoreCase);
+
+        var json = AgentToolTestContext.ReadJson(result);
+        var users = json.GetProperty("users").EnumerateArray().ToList();
+
+        Assert.Equal(2, json.GetProperty("usersCount").GetInt32());
+        Assert.Equal(2, users.Count);
+        Assert.Equal("user-jane", users[0].GetProperty("userId").GetString());
+        Assert.Equal("jane", users[0].GetProperty("userName").GetString());
+        Assert.Equal("jane@contoso.com", users[0].GetProperty("email").GetString());
+
+        string[] expected = ["email", "enabled", "roles", "userId", "userName"];
+
+        Assert.All(users, user => Assert.Equal(expected, user.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal).ToArray()));
+    }
+
+    [Fact]
     public async Task ListUsers_ForARoleThatDoesNotExist_Refuses()
     {
         // Arrange
