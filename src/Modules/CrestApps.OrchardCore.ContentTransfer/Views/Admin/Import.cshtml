@@ -145,7 +145,7 @@
 
                                         @foreach (var validValue in column.ValidValues)
                                         {
-                                            @Html.Raw("<code>\"" + validValue + "\"</code> ")
+                                            <text><code>"@validValue"</code> </text>
                                         }
                                     </p>
                                 }

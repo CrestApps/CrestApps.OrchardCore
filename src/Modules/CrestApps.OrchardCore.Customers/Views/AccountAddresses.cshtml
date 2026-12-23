@@ -46,7 +46,7 @@ else
                     </div>
                     <div class="card-footer d-flex gap-2">
                         <a class="btn btn-sm btn-outline-primary" href="@Url.RouteUrl("AccountAddressEdit", new { addressId = address.AddressId })">@T["Edit"]</a>
-                        <form action="@Url.RouteUrl("AccountAddressDelete", new { addressId = address.AddressId })" method="post" onsubmit="return confirm('@T["Delete this address? Orders that used it keep their own copy."]');">
+                        <form action="@Url.RouteUrl("AccountAddressDelete", new { addressId = address.AddressId })" method="post" onsubmit="return confirm(this.dataset.confirm);" data-confirm="@T["Delete this address? Orders that used it keep their own copy."]">
                             @Html.AntiForgeryToken()
                             <button type="submit" class="btn btn-sm btn-outline-danger">@T["Delete"]</button>
                         </form>

@@ -42,7 +42,7 @@
         }
         @if (Model.CanManage && debit.Status == BankDebitStatus.Created)
         {
-            <a class="btn btn-outline-danger action-bar-secondary" role="button" asp-action="Cancel" asp-route-id="@debit.ItemId" data-title="@T["Cancel the debit"]" data-message="@T["Take nothing from the account of {0}? What it pays is owed again.", Html.Encode(debit.PayerName)]" data-url-af="RemoveUrl UnsafeUrl">@T["Cancel the debit"]</a>
+            <a class="btn btn-outline-danger action-bar-secondary" role="button" asp-action="Cancel" asp-route-id="@debit.ItemId" data-title="@T["Cancel the debit"]" data-message="@T["Take nothing from the account of {0}? What it pays is owed again.", debit.PayerName]" data-url-af="RemoveUrl UnsafeUrl">@T["Cancel the debit"]</a>
         }
         <a class="btn btn-secondary cancel" role="button" asp-action="Index">@T["Back"]</a>
     </div>

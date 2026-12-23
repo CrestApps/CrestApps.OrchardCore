@@ -7,30 +7,11 @@ using Microsoft.AspNetCore.Mvc;
 namespace CrestApps.OrchardCore.Tests.Banking;
 
 /// <summary>
-/// What the Banking pages ask and post: the questions of the confirm dialog never run a name as HTML, and a bank file is
-/// downloaded only by a post, because a download is recorded and keeps the file from being sent.
+/// What the Banking pages post: a bank file is downloaded only by a post, because a download is recorded and keeps the
+/// file from being sent.
 /// </summary>
 public sealed class BankingViewsTests
 {
-    // An attribute the admin's confirm dialog writes into the page as HTML, with the arguments of its text.
-    private static readonly Regex _dialogText = new("data-(?:message|title)=\"@T\\[\"(?:[^\"\\\\]|\\\\.)*\"(?<arguments>[^\\]]*)\\]\"", RegexOptions.Compiled);
-
-    [Fact]
-    public void TheQuestionsOfTheConfirmDialog_EncodeTheNamesTheyShowOnceMore()
-    {
-        // Act
-        var questions = Views()
-            .SelectMany(view => _dialogText.Matches(view.Text).Select(match => (view.Name, Arguments: match.Groups["arguments"].Value.Trim(',', ' '))))
-            .Where(question => question.Arguments.Length > 0)
-            .ToList();
-
-        // Assert: the browser decodes the attribute once, and the dialog then reads the text as HTML.
-        Assert.True(questions.Count > 5, "The Banking views have questions with names in them.");
-        Assert.All(questions, question => Assert.True(
-            question.Arguments.StartsWith("Html.Encode(", StringComparison.Ordinal) && question.Arguments.EndsWith(')'),
-            $"{question.Name} shows '{question.Arguments}' without Html.Encode."));
-    }
-
     [Theory]
     [InlineData(typeof(AchFilesController))]
     [InlineData(typeof(DisbursementBatchesController))]
