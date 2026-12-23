@@ -7,21 +7,19 @@ namespace CrestApps.OrchardCore.AI.DataSources.Deployments;
 /// <summary>
 /// Represents a deployment step that exports AI data sources.
 /// </summary>
-public sealed class AIDataSourceDeploymentStep : DeploymentStep
+public sealed class AIDataSourceDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<AIDataSourceDeploymentStep>("Artificial intelligence");
     private static readonly LocalizationSource _title = LocalizationSource.Create<AIDataSourceDeploymentStep>("AI data sources");
 
     /// <inheritdoc />
-    public override string Name => AIDataSourceStep.StepKey;
+    public static string Name => AIDataSourceStep.StepKey;
 
     /// <inheritdoc />
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 
     /// <summary>
     /// Gets or sets the include all.

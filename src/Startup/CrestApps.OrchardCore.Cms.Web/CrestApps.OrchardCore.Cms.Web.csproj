@@ -33,7 +33,7 @@
     <!-- OrchardCore.SignalR.Redis asks for MessagePack 4, but Microsoft.AspNetCore.SignalR.StackExchangeRedis is built
          against 2.5 and fails with it at run time (MissingMethodException on MessagePackWriter), so the Redis backplane
          sends nothing. 3.x still has what it calls. Remove this once Orchard Core or ASP.NET Core fixes it. -->
-    <PackageReference Include="MessagePack" VersionOverride="3.1.12" NoWarn="NU1605" />
+    <PackageReference Include="MessagePack" VersionOverride="3.1.13" NoWarn="NU1605" />
   </ItemGroup>
 
   <ItemGroup>

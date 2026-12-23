@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Core.Recipes;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Deployment;
@@ -138,41 +137,37 @@ internal sealed class EFileSubmissionsRecipeStepSchema : RecordsRecipeStepSchema
 /// <summary>
 /// Exports every tax return as a <c>TaxReturns</c> recipe step.
 /// </summary>
-public sealed class TaxReturnsDeploymentStep : DeploymentStep
+public sealed class TaxReturnsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<TaxReturnsDeploymentStep>("Taxation");
     private static readonly LocalizationSource _title = LocalizationSource.Create<TaxReturnsDeploymentStep>("Tax returns");
 
     /// <inheritdoc />
-    public override string Name => TaxReturnsRecipeStepNames.TaxReturns;
+    public static string Name => TaxReturnsRecipeStepNames.TaxReturns;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 /// <summary>
 /// Exports every e-file submission as an <c>EFileSubmissions</c> recipe step.
 /// </summary>
-public sealed class EFileSubmissionsDeploymentStep : DeploymentStep
+public sealed class EFileSubmissionsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<EFileSubmissionsDeploymentStep>("Taxation");
     private static readonly LocalizationSource _title = LocalizationSource.Create<EFileSubmissionsDeploymentStep>("E-file submissions");
 
     /// <inheritdoc />
-    public override string Name => TaxReturnsRecipeStepNames.EFileSubmissions;
+    public static string Name => TaxReturnsRecipeStepNames.EFileSubmissions;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 internal sealed class TaxReturnsDeploymentSource : CatalogDeploymentSource<TaxReturnsDeploymentStep, TaxReturn>

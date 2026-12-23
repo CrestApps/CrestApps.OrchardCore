@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Core.Recipes;
 using CrestApps.OrchardCore.ExchangeRates.Models;
@@ -16,7 +15,7 @@ namespace CrestApps.OrchardCore.ExchangeRates.Recipes;
 /// <summary>
 /// Exports every exchange rate.
 /// </summary>
-public sealed class ExchangeRatesDeploymentStep : DeploymentStep
+public sealed class ExchangeRatesDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     public const string StepName = "ExchangeRates";
 
@@ -25,13 +24,11 @@ public sealed class ExchangeRatesDeploymentStep : DeploymentStep
     private static readonly LocalizationSource _category = LocalizationSource.Create<ExchangeRatesDeploymentStep>("Commerce");
     private static readonly LocalizationSource _title = LocalizationSource.Create<ExchangeRatesDeploymentStep>("Exchange rates");
 
-    public override string Name => StepName;
+    public static string Name => StepName;
 
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 internal sealed class ExchangeRatesDeploymentSource : CatalogDeploymentSource<ExchangeRatesDeploymentStep, ExchangeRate>

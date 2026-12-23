@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Recipes;
@@ -16,21 +15,19 @@ namespace CrestApps.OrchardCore.Agreements.Deployments;
 /// <summary>
 /// Exports every agreement amendment.
 /// </summary>
-public sealed class AgreementAmendmentsDeploymentStep : DeploymentStep
+public sealed class AgreementAmendmentsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<AgreementAmendmentsDeploymentStep>("Agreements");
     private static readonly LocalizationSource _title = LocalizationSource.Create<AgreementAmendmentsDeploymentStep>("Agreement amendments");
 
     /// <inheritdoc/>
-    public override string Name => AgreementAmendmentsRecipeStep.RecipeStepName;
+    public static string Name => AgreementAmendmentsRecipeStep.RecipeStepName;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 internal sealed class AgreementAmendmentsDeploymentSource : CatalogDeploymentSource<AgreementAmendmentsDeploymentStep, AgreementAmendment>

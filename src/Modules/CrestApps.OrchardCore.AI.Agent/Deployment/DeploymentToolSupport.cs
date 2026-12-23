@@ -45,19 +45,20 @@ internal static class DeploymentToolSupport
             {
                 var values = JsonSerializer.SerializeToNode(step, step.GetType(), options) as JsonObject ?? new JsonObject();
 
-                // The type and the ID are given apart; the type discriminator is not a field of the step.
-                foreach (var key in values.Select(member => member.Key).Where(key => key is "$type" or nameof(DeploymentStep.Id) or nameof(DeploymentStep.Name)).ToList())
+                // The type and the ID are given apart; the type discriminator is not a field of the step. Only a step of
+                // an unavailable type still has a name, which earlier versions of Orchard Core stored with each step.
+                foreach (var key in values.Select(member => member.Key).Where(key => key is "$type" or nameof(DeploymentStep.Id) or nameof(UnknownDeploymentStep.Name)).ToList())
                 {
                     values.Remove(key);
                 }
 
-                var unavailable = step is UnknownDeploymentStep;
+                var unknown = step as UnknownDeploymentStep;
 
                 return (object)new
                 {
-                    type = unavailable ? step.Name : step.GetType().Name,
+                    type = unknown is null ? step.GetType().Name : unknown.Name ?? unknown.TypeDiscriminator,
                     id = step.Id,
-                    unavailable = unavailable ? true : (bool?)null,
+                    unavailable = unknown is null ? (bool?)null : true,
                     step = values,
                 };
             })
