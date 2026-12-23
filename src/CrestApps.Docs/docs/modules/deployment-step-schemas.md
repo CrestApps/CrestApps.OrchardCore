@@ -25,6 +25,8 @@ For every entry of a plan's `Steps` array the composed schema declares:
 - **`Type`** — the deployment step type name, which is the step's CLR type name, for example `ContentDeploymentStep`. The suggestions list every step available on the tenant. The well known payload of `Step` depends on this value.
 - **`Step`** — the deployment step payload. Its well known members depend on `Type`. Marker steps that export everything of a kind, such as `AllRolesDeploymentStep`, use an empty object.
 
+Every deployment step of Orchard Core is described. The steps that export one settings object of the site are named after it, for example `AdminSettings_SiteSettingsPropertyDeploymentStep`; derive from `SiteSettingsPropertyDeploymentStepSchemaBase` to describe one of your own.
+
 For every described step the schema narrows `Step` with a conditional keyed on `Type`, emitting each member the step persists as a real JSON Schema member with its type and a description derived from the step's editor view.
 
 Display text is not emitted into the JSON Schema. It is carried on the `DeploymentStepDescriptor` returned by `IDeploymentSchemaService`, so other features can build their own listings.
