@@ -206,6 +206,8 @@ The **File sources** deployment step (Artificial Intelligence category) exports 
 
 A recipe that changes the host or the port of an FTP or SFTP file source, or the proxy of an SFTP one, removes the stored credentials and the names of their secrets, so they are never sent to another server. It can name the [secrets](../modules/credentials-and-secrets.md) of the new server in `SecretReferences`; otherwise open the file source afterwards and enter its password or key. An SFTP file source left without a password or key is saved with its new address, and the step reports an error. The [API](conversations-api.md) works the same way, except that it refuses to save an SFTP file source without a password or key. When the feature of a connector is disabled, any change to its settings removes the credentials stored with them.
 
+A recipe or a file sources API call may also carry a password or a key in clear text. It is encrypted before it is stored, for FTP and SFTP connections. A secret of a connection whose feature is not enabled is not stored, and the log says so.
+
 ## Related
 
 - [AI Data Sources](data-sources/index.md) — the data source the ingested knowledge lands in.
