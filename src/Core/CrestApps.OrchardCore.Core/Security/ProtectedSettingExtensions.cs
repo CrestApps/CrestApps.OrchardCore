@@ -69,14 +69,27 @@ public static class ProtectedSettingExtensions
     }
 
     /// <summary>
-    /// Returns whether a value was written by Data Protection, for any purpose and by any tenant.
+    /// Returns whether a value was written by Data Protection, for any purpose and by any tenant. White space, padding and
+    /// the characters of standard Base64 don't hide it, because it may still be readable with them.
     /// </summary>
     /// <param name="value">The value.</param>
     /// <returns><see langword="true"/> when the value is protected; <see langword="false"/> when it is clear text or empty.</returns>
     public static bool IsProtectedSetting(string value)
-        => value is { Length: >= MinProtectedLength } &&
-            value.StartsWith(ProtectedPrefix, StringComparison.Ordinal) &&
-            Base64Url.IsValid(value);
+    {
+        if (value is not { Length: >= MinProtectedLength })
+        {
+            return false;
+        }
+
+        var text = string.Concat(value.Where(character => !char.IsWhiteSpace(character)))
+            .Replace('+', '-')
+            .Replace('/', '_')
+            .TrimEnd('=');
+
+        return text.Length >= MinProtectedLength &&
+            text.StartsWith(ProtectedPrefix, StringComparison.Ordinal) &&
+            Base64Url.IsValid(text);
+    }
 
     /// <summary>
     /// Returns whether a value is a secret this tenant protected for a purpose. Other text that Data Protection wrote, such

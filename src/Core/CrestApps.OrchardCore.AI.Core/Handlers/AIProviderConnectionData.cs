@@ -11,7 +11,8 @@ public static class AIProviderConnectionData
     /// <summary>
     /// Gets the settings of a provider: the ones at the top of the data, replaced by the ones under
     /// <see cref="AIProviderConnection.Properties"/>. Names are found in any letter case, as the store finds them when it
-    /// reads the connection again, so a key is protected whichever way its name is written.
+    /// reads the connection again, so a key is protected whichever way its name is written. The properties themselves are
+    /// the ones <see cref="AIProviderConnectionHandler"/> merges into the connection, whose name it matches exactly.
     /// </summary>
     /// <param name="data">The data.</param>
     /// <param name="members">The names of the settings.</param>
@@ -32,7 +33,7 @@ public static class AIProviderConnectionData
             }
         }
 
-        var properties = Find(data, nameof(AIProviderConnection.Properties));
+        var properties = (data as JsonObject)?[nameof(AIProviderConnection.Properties)];
         var metadata = metadataNames.Select(name => Find(properties, name)).FirstOrDefault(node => node is not null);
 
         foreach (var (name, value) in metadata?.AsObject() ?? [])

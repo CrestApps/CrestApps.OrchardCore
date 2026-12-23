@@ -256,12 +256,44 @@ public sealed class ProviderConnectionRecipeKeyTests
     }
 
     /// <summary>
+    /// Verifies that a key is protected when the recipe writes the properties a second time in another letter case, which
+    /// the connection doesn't take.
+    /// </summary>
+    [Theory]
+    [InlineData(OpenAIConstants.ClientName)]
+    [InlineData(AzureOpenAIConstants.ClientName)]
+    [InlineData(AzureAIInferenceConstants.ClientName)]
+    public async Task AKeyBesideOtherPropertiesInAnotherLetterCase_IsProtected(string source)
+    {
+        // Arrange
+        var manager = CreateManager(CreateConnection(source, SecretName), CreateSettingsHandler(source, new WarningCounter()));
+        var connection = await manager.FindByIdAsync(ConnectionId, TestContext.Current.CancellationToken);
+        var data = new JsonObject
+        {
+            ["Properties"] = new JsonObject
+            {
+                [GetMetadataName(source)] = new JsonObject { ["Endpoint"] = OtherServer, ["ApiKey"] = "new-key", ["AuthenticationType"] = nameof(AzureAuthenticationType.ApiKey) },
+            },
+            ["properties"] = new JsonObject(),
+        };
+
+        // Act
+        await manager.UpdateAsync(connection, data, TestContext.Current.CancellationToken);
+        var (address, apiKey) = Read(ReadAgain(connection));
+
+        // Assert
+        Assert.Equal(OtherServer, address);
+        Assert.Equal("new-key", _protection.CreateProtector(AIConstants.ConnectionProtectorName).Unprotect(apiKey));
+    }
+
+    /// <summary>
     /// Verifies that the encrypted text of a key is not taken as a key: whoever has it may not know the key.
     /// </summary>
     [Theory]
-    [InlineData("ApiKey")]
-    [InlineData("apikey")]
-    public async Task AnEncryptedKeyInTheRecipe_IsLeftOut(string name)
+    [InlineData("ApiKey", "")]
+    [InlineData("apikey", "")]
+    [InlineData("ApiKey", "    ")]
+    public async Task AnEncryptedKeyInTheRecipe_IsLeftOut(string name, string prefix)
     {
         // Arrange
         var log = new WarningCounter();
@@ -272,7 +304,7 @@ public sealed class ProviderConnectionRecipeKeyTests
         {
             ["ItemId"] = ConnectionId,
             ["Source"] = OpenAIConstants.ClientName,
-            ["Properties"] = new JsonObject { [nameof(OpenAIConnectionMetadata)] = new JsonObject { ["Endpoint"] = OtherServer, [name] = encrypted } },
+            ["Properties"] = new JsonObject { [nameof(OpenAIConnectionMetadata)] = new JsonObject { ["Endpoint"] = OtherServer, [name] = prefix + encrypted } },
         };
 
         // Act
