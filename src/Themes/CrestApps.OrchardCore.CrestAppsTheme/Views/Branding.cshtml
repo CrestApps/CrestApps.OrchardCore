@@ -1,0 +1,20 @@
+@*
+    The site's logo and name, from Design › Site theme › Logo and site name. A theme or a template that replaces this shape
+    takes them over, and those settings no longer apply.
+*@
+@inject IThemeBrandingService BrandingService
+
+@{
+    var branding = await BrandingService.GetAsync();
+}
+
+<a class="navbar-brand cs-brand" href="~/">
+    @if (!string.IsNullOrEmpty(branding.LogoUrl))
+    {
+        <img src="@branding.LogoUrl" alt="@(branding.ShowSiteName ? string.Empty : branding.SiteName)" class="cs-brand-logo" />
+    }
+    @if (branding.ShowSiteName)
+    {
+        <span class="cs-brand-name">@branding.SiteName</span>
+    }
+</a>

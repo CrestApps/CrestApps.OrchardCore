@@ -1,0 +1,10 @@
+@model ShapeViewModel<OrchardCore.Themes.Models.ThemeEntry>
+
+<a asp-action="Index" asp-controller="Schemes" asp-area="@ThemingConstants.Features.Area" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-nowrap" title="@T["Color schemes"]" aria-label="@T["Color schemes"]">
+    <i class="fa-solid fa-palette" aria-hidden="true"></i>
+    <span class="d-none d-md-inline">@T["Schemes"]</span>
+</a>
+<a asp-action="Index" asp-controller="Admin" asp-area="OrchardCore.Settings" asp-route-groupId="@ThemingConstants.BrandingSettingsGroupId" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-nowrap" title="@T["Logo and site name"]" aria-label="@T["Logo and site name"]">
+    <i class="fa-solid fa-image" aria-hidden="true"></i>
+    <span class="d-none d-md-inline">@T["Logo"]</span>
+</a>

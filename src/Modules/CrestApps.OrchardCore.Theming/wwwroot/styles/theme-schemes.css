@@ -1,0 +1,106 @@
+.cs-scheme-swatch {
+  display: inline-flex;
+  flex: none;
+  width: 4rem;
+  height: 1.125rem;
+  overflow: hidden;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 0.25rem;
+}
+.cs-scheme-swatch > span {
+  flex: 1;
+}
+
+.dropdown-item.cs-scheme-option {
+  display: flex;
+  gap: 1.5rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cs-color-field {
+  display: flex;
+  gap: 0.5rem;
+}
+.cs-color-field .form-control-color {
+  flex: none;
+}
+
+.cs-scheme-previews {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+}
+
+.cs-scheme-preview {
+  overflow: hidden;
+  font-family: var(--cs-font-family, inherit);
+  font-size: calc(0.875rem * var(--cs-font-scale, 1));
+  color: var(--cs-text);
+  background: var(--cs-page) var(--cs-page-gradient, none);
+  border: 1px solid var(--cs-border, var(--bs-border-color));
+  border-radius: calc(0.375rem * var(--cs-radius-scale, 1));
+}
+
+.cs-scheme-preview-navbar {
+  display: flex;
+  gap: 1rem;
+  align-items: baseline;
+  padding: calc(0.625rem * var(--cs-density, 1)) 1rem;
+  color: var(--cs-navbar-text);
+  background: var(--cs-navbar-bg);
+  border-bottom: 1px solid var(--cs-navbar-border);
+}
+
+.cs-scheme-preview-brand {
+  font-size: 1.15em;
+  color: var(--cs-navbar-strong);
+}
+
+.cs-scheme-preview-page {
+  display: grid;
+  gap: calc(0.75rem * var(--cs-density, 1));
+  padding: 1rem;
+}
+
+.cs-scheme-preview-heading {
+  font-family: var(--cs-heading-font-family, inherit);
+  font-size: 1.25em;
+  font-weight: 500;
+  color: var(--cs-heading);
+}
+
+.cs-scheme-preview-link {
+  color: var(--cs-link);
+  text-decoration: underline;
+}
+
+.cs-scheme-preview-panel {
+  display: grid;
+  gap: calc(0.5rem * var(--cs-density, 1));
+  justify-items: start;
+  padding: calc(0.875rem * var(--cs-density, 1)) 1rem;
+  background: var(--cs-card);
+  border: 1px solid var(--cs-border);
+  border-radius: calc(0.375rem * var(--cs-radius-scale, 1));
+}
+
+.cs-scheme-preview-muted {
+  color: var(--cs-muted);
+}
+
+.cs-scheme-preview-field {
+  width: 100%;
+  padding: calc(0.375rem * var(--cs-density, 1)) 0.75rem;
+  color: var(--cs-muted);
+  background: var(--cs-surface);
+  border: 1px solid var(--cs-control-border);
+  border-radius: calc(0.375rem * var(--cs-radius-scale, 1));
+}
+
+.cs-scheme-preview-button {
+  padding: calc(0.375rem * var(--cs-density, 1)) 0.75rem;
+  color: var(--cs-on-primary);
+  background: var(--cs-primary);
+  border-radius: calc(0.375rem * var(--cs-radius-scale, 1));
+}/*$vite$:1*/

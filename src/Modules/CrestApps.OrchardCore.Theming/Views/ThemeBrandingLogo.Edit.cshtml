@@ -1,0 +1,32 @@
+@model ThemeBrandingSettingsViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="ShowLogo">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="ShowLogo" class="form-check-input" />
+            <label asp-for="ShowLogo" class="form-check-label">@T["Show the logo"]</label>
+            <span class="hint dashed">@T["Shown in the header of the site once a logo is uploaded."]</span>
+        </div>
+    </div>
+</div>
+@if (!string.IsNullOrEmpty(Model.LogoUrl))
+{
+    <div class="ocat-wrapper">
+        <span class="ocat-label">@T["Current logo"]</span>
+        <div class="ocat-end">
+            <img src="@Model.LogoUrl" alt="@T["The current logo"]" class="img-thumbnail" height="64" />
+            <div class="form-check mt-2">
+                <input asp-for="RemoveLogo" class="form-check-input" />
+                <label asp-for="RemoveLogo" class="form-check-label">@T["Remove this logo"]</label>
+            </div>
+        </div>
+    </div>
+}
+<div class="ocat-wrapper" asp-validation-class-for="LogoFile">
+    <label asp-for="LogoFile" class="ocat-label">@(string.IsNullOrEmpty(Model.LogoUrl) ? T["Upload a logo"] : T["Replace the logo"])</label>
+    <div class="ocat-end">
+        <input asp-for="LogoFile" type="file" accept="@Model.AcceptedExtensions" class="form-control" />
+        <span asp-validation-for="LogoFile"></span>
+        <span class="hint">@T["A PNG, JPEG, GIF or WebP picture of at most 1 MB. It is shown 40 pixels high, so upload one at least 80 pixels high. A transparent background suits both light and dark mode."]</span>
+    </div>
+</div>

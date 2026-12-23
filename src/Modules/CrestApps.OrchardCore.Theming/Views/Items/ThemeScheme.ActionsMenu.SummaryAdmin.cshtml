@@ -1,0 +1,12 @@
+@model ShapeViewModel<ThemeScheme>
+
+<a asp-action="MakeDefault"
+   asp-route-id="@Model.Value.ItemId"
+   class="dropdown-item"
+   data-url-af="UnsafeUrl">@T["Make default"]</a>
+<a asp-action="Delete"
+   asp-route-id="@Model.Value.ItemId"
+   class="dropdown-item text-danger"
+   data-title="@T["Delete"]"
+   data-message="@T["Are you sure you want to delete this color scheme? Visitors who picked it see the default scheme instead."]"
+   data-url-af="RemoveUrl UnsafeUrl">@T["Delete"]</a>

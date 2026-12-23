@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <RootNamespace>$(MSBuildProjectName.Replace(" ", "_"))</RootNamespace>
+    <Title>CrestApps OrchardCore CrestApps Theme</Title>
+    <Description>
+      $(OCCMSDescription)
+
+      The default front-end theme of the CrestApps modules. It builds on TheTheme and adds color schemes set up in the
+      admin, a scheme picker for visitors, and an uploaded logo.
+    </Description>
+    <PackageTags>$(PackageTags) CrestApps OrchardCoreCMS Theme ColorSchemes Bootstrap</PackageTags>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="OrchardCore.Theme.Targets" />
+    <PackageReference Include="OrchardCore.Admin.Abstractions" />
+    <PackageReference Include="OrchardCore.DisplayManagement" />
+    <PackageReference Include="OrchardCore.ResourceManagement" />
+    <PackageReference Include="OrchardCore.Themes" />
+    <PackageReference Include="TheTheme" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Abstractions\CrestApps.OrchardCore.Abstractions\CrestApps.OrchardCore.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Abstractions\CrestApps.OrchardCore.Theming.Abstractions\CrestApps.OrchardCore.Theming.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Modules\CrestApps.OrchardCore.Theming\CrestApps.OrchardCore.Theming.csproj" PrivateAssets="none" />
+  </ItemGroup>
+
+</Project>

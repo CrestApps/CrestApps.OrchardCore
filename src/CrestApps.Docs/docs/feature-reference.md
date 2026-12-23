@@ -451,12 +451,19 @@ The Contact Center reports (executive, interaction, queue/SLA, agent, transfer, 
 | `CrestApps.OrchardCore.Roles` | Enhanced Roles | [Roles](modules/roles.md) |
 | `CrestApps.OrchardCore.WebSockets` | WebSockets (dependency only) | [WebSockets](modules/websockets.md) |
 
+## Theming
+
+| Feature ID | Name | Docs |
+| --- | --- | --- |
+| `CrestApps.OrchardCore.Theming` | Theming (dependency only) | [CrestApps Theme](modules/theming.md) |
+
 ## Settings groups and the permissions that open them
 
 Orchard Core's settings screen (`/Admin/Settings/{groupId}`) authorizes `SettingsPermissions.ManageGroupSettings` with the group id as the resource, and `SiteSettingsAuthorizationHandler` grants it only through the permissions registered for that group with `services.AddSiteSettingsPermission(groupId, permission)` (in `OrchardCore.Settings.Core`), besides `ManageSettings` itself. Every CrestApps settings group whose display driver checks a module permission registers that permission for its group, in the same startup (and therefore the same feature) that registers the driver, so a role that holds only the module permission and `AccessAdminPanel` can open the page.
 
 | Group id | Permission keys | Registered by |
 | --- | --- | --- |
+| `site-theme` | `ManageSiteTheme` | Theming |
 | `stripe` | `ManageStripeSettings` | Stripe |
 | `transactions` | `ManageTransactionSettings` | Transaction Reminders (`CrestApps.OrchardCore.Transactions.Notification`) |
 | `paylater` | `ManageTransactionSettings` | Pay Later |

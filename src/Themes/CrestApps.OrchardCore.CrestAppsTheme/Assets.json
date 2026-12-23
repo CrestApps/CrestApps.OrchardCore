@@ -1,0 +1,8 @@
+[
+  {
+    "action": "vite",
+    "name": "crestapps-theme.css",
+    "source": "Assets/scss/theme.scss",
+    "dest": "wwwroot/styles/theme.css"
+  }
+]

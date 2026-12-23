@@ -513,6 +513,7 @@ const sidebars = {
                 'user-manual/data-connectors',
                 'user-manual/administration/phone-number-verification',
                 'user-manual/administration/time-zones',
+                'user-manual/administration/site-theme',
                 'user-manual/administration/business-hours-schedules',
                 'user-manual/administration/signatures',
                 'user-manual/administration/payment-authorizations',
@@ -975,6 +976,7 @@ const sidebars = {
                 'modules/waivers',
                 'modules/websockets',
                 'modules/time-zones',
+                'modules/theming',
                 'modules/users',
                 'modules/wizard',
                 {

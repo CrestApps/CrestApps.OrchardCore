@@ -1,0 +1,21 @@
+@model EditCatalogEntryViewModel
+
+<zone Name="Title">
+    <breadcrumb name="ThemeSchemesCreate" title="@T["New color scheme"]">
+        <breadcrumb-item id="ThemeSchemes" action="Index" controller="Schemes" area="CrestApps.OrchardCore.Theming" permission="@ThemingPermissions.ManageSiteTheme.Name">@T["Color schemes"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<style asp-name="theme-schemes" at="Head"></style>
+
+<form method="post" class="no-multisubmit" data-theme-scheme-editor data-preview-url="@Url.Action("Preview")">
+    @Html.ValidationSummary()
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit">@T["Save"]</button>
+        <a class="btn btn-secondary cancel" role="button" asp-route-action="Index">@T["Cancel"]</a>
+    </div>
+</form>
+
+<script asp-name="theme-scheme-editor" at="Foot"></script>
