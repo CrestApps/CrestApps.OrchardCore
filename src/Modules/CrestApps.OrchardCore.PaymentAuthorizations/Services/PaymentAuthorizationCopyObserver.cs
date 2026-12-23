@@ -93,7 +93,8 @@ internal sealed class PaymentAuthorizationCopyObserver : IPaymentAuthorizationOb
                 authorization.Text,
                 url,
                 S["See or revoke this authorization"],
-                S["{0} signed for {1}", authorization.SignerName, authorization.PayerName],
+                // Without the signer: whoever has the link typed that name, and a subject is read before anything else.
+                S["Authorization signed for {0}", authorization.PayerName],
                 S["{0} signed a payment authorization for {1}. If nobody at {1} agreed to it, tell {2} right away.", authorization.SignerName, authorization.PayerName, await GetCompanyAsync()]), cancellationToken);
         }
     }
