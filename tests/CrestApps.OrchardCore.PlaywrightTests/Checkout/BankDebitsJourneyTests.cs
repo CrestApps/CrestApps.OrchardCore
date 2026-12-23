@@ -138,6 +138,23 @@ public sealed class BankDebitsJourneyTests
         await CheckAsync(customer, "bank-debits-authorize");
         await SubmitAsync(customer, "[data-bank-account-authorize]");
         await customer.Page.Locator("[data-signature-form]").WaitForAsync();
+
+        // Who leaves the signing page gets back to it from the account, by its link and by allowing the same payments again.
+        await OpenAsync(customer, accounts);
+        await Expect(customer.Page.Locator("[data-bank-account-authorization='Pending']")).ToHaveCountAsync(1);
+        await CheckAsync(customer, "bank-debits-account-waits-for-signature");
+        await LeaveAsync(customer, () => customer.Page.GetByRole(AriaRole.Link, new() { Name = "Read and sign" }).ClickAsync());
+        await CheckAsync(customer, "bank-debits-authorization-waits");
+        await LeaveAsync(customer, () => customer.Page.GetByRole(AriaRole.Button, new() { Name = "Review and sign" }).ClickAsync());
+        await customer.Page.Locator("[data-signature-form]").WaitForAsync();
+        await OpenAsync(customer, accounts);
+        await LeaveAsync(customer, () => customer.Page.GetByRole(AriaRole.Link, new() { Name = "Allow payments" }).ClickAsync());
+        await customer.Page.Locator("#MaxAmount").FillAsync("500");
+        await customer.Page.Locator("#holder-business").CheckAsync();
+        await customer.Page.Locator("#SignerName").FillAsync(SignerName);
+        await LeaveAsync(customer, () => SubmitAsync(customer, "[data-bank-account-authorize]"));
+        await LeaveAsync(customer, () => customer.Page.GetByRole(AriaRole.Button, new() { Name = "Review and sign" }).ClickAsync());
+        await customer.Page.Locator("[data-signature-form]").WaitForAsync();
         await Expect(customer.Page.Locator("#SignerName")).ToHaveValueAsync(SignerName);
         await customer.Page.Locator("#method-typed").CheckAsync();
         await customer.Page.Locator("#TypedName").FillAsync(SignerName);

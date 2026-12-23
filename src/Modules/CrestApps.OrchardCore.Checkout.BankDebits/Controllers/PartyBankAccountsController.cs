@@ -549,7 +549,7 @@ public sealed class PartyBankAccountsController : Controller
 
         if (waiting is not null)
         {
-            return RedirectToRoute(PaymentAuthorizationsConstants.RouteNames.MyAuthorization, new { id = waiting.ItemId });
+            return LocalRedirect(PaymentAuthorizationsConstants.GetMyAuthorizationPath(waiting.ItemId));
         }
 
         var result = await _authorizations.RequestAsync(new PaymentAuthorizationCreate
