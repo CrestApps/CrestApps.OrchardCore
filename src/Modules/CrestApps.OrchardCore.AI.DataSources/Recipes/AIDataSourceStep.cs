@@ -4,6 +4,7 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
 using CrestApps.Core.Support;
+using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.AI.Core.Recipes;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Core.Recipes;
@@ -70,8 +71,12 @@ internal sealed class AIDataSourceStep : CatalogRecipeStepBase<AIDataSource>
         RemoveProtectedSecrets(token);
 
         // The manager replaces the stored settings with the recipe's, so the credentials to keep are added to the recipe's.
-        if (token[nameof(AIDataSource.Properties)] is JsonObject properties)
+        if (token[nameof(AIDataSource.Properties)] is JsonObject brought)
         {
+            // Two names that differ only in letter case are one to the store, so they are one to the checks below too.
+            var properties = AISourceCatalogApi.Merge([], brought);
+            token[nameof(AIDataSource.Properties)] = properties;
+
             var stored = JsonSerializer.SerializeToNode(entry.Properties, CatalogDeploymentSerializer.Options) as JsonObject;
 
             var given = properties.DeepClone().AsObject();

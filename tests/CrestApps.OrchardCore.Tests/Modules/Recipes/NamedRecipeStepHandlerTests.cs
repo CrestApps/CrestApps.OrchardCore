@@ -177,6 +177,7 @@ public sealed class NamedRecipeStepHandlerTests
             "CrestApps.OrchardCore.AI.Recipes.AIProviderConnectionsStep, CrestApps.OrchardCore.AI",
             manager.Object,
             Options.Create(new AIOptions()),
+            null,
             null);
 
         var context = CreateContext("AIProviderConnections", new JsonObject

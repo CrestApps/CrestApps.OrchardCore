@@ -146,6 +146,28 @@ public sealed class AIToolInstanceRecipeCredentialTests
         Assert.Empty(warnings);
     }
 
+    // Only "Properties" is merged, so a header under a name in another letter case was never given to the tool.
+    [Fact]
+    public async Task MovingAnHttpTool_IgnoresAHeaderTheToolDoesNotGet()
+    {
+        // Arrange
+        var stored = CreateHttp(settings => settings.DefaultHeaders = new() { ["Authorization"] = "Bearer stored" });
+        var data = new JsonObject
+        {
+            ["properties"] = new JsonObject { [nameof(HttpApiRequestToolSettings)] = new JsonObject { ["DefaultHeaders"] = new JsonObject { ["Authorization"] = "x" } } },
+            ["Properties"] = new JsonObject { [nameof(HttpApiRequestToolSettings)] = new JsonObject { ["BaseUrl"] = OtherServer } },
+        };
+
+        // Act
+        var (instance, warnings) = await ImportAsync(stored, data);
+
+        // Assert
+        var settings = instance.GetOrCreate<HttpApiRequestToolSettings>();
+        Assert.Equal(OtherServer, settings.BaseUrl);
+        Assert.DoesNotContain("Bearer stored", settings.DefaultHeaders?.Values ?? Enumerable.Empty<string>());
+        Assert.Single(warnings);
+    }
+
     [Fact]
     public async Task MovingAnHttpTool_KeepsOnlyTheHeadersTheRecipeGives()
     {

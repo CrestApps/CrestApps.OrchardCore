@@ -121,7 +121,7 @@ public sealed class AICatalogRecipeRoundTripTests
 
         var options = new AIOptions();
         options.AddConnectionSource("OpenAI", _ => { });
-        var handler = new AIProviderConnectionsStep(manager.Object, Options.Create(options), new PassThroughLocalizer<AIProfileStep>());
+        var handler = new AIProviderConnectionsStep(manager.Object, Options.Create(options), NullLogger<AIProviderConnectionsStep>.Instance, new PassThroughLocalizer<AIProfileStep>());
         var context = CreateContext(step);
 
         // Act

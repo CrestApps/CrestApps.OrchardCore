@@ -212,11 +212,12 @@ public sealed class AIToolInstanceCredentialHandler : CatalogEntryHandlerBase<AI
 
         var given = GetMember(GetMember(GetMember(json, nameof(AIToolInstance.Properties)), nameof(HttpApiRequestToolSettings)), nameof(HttpApiRequestToolSettings.DefaultHeaders));
 
-        foreach (var name in settings.DefaultHeaders.Keys.ToArray())
+        foreach (var (name, value) in settings.DefaultHeaders.ToArray())
         {
+            // A value counts as given only when the tool got it: one under a name in another letter case may not be merged.
             if (!stored.DefaultHeaders.TryGetValue(name, out var storedValue) ||
                 string.IsNullOrWhiteSpace(storedValue) ||
-                !string.IsNullOrWhiteSpace(GetMember(given, name)?.ToString()))
+                (!string.IsNullOrWhiteSpace(value) && string.Equals(GetMember(given, name)?.ToString(), value, StringComparison.Ordinal)))
             {
                 continue;
             }

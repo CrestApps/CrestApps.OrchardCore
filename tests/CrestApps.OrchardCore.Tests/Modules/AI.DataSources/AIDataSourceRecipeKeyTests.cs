@@ -245,6 +245,38 @@ public sealed class AIDataSourceRecipeKeyTests
         Assert.Empty(warnings);
     }
 
+    /// <summary>
+    /// Verifies that settings the recipe brings twice, under names that differ only in letter case, are checked as the store
+    /// reads them.
+    /// </summary>
+    [Fact]
+    public async Task SettingsBroughtTwice_AreCheckedAsTheyAreStored()
+    {
+        // Arrange
+        var dataSource = CreateDataSource(AIDataSourceSourceTypes.AzureAISearch);
+        dataSource.Put(new AzureAISearchSourceMetadata { Endpoint = AzureAddress, AuthenticationType = AzureAISearchSourceMetadata.ApiKeyAuthenticationType, IndexName = "hotels" });
+        dataSource.SetSecretName("ApiKey", "Search.ApiKey");
+
+        static JsonObject Settings(string endpoint) => new()
+        {
+            ["Endpoint"] = endpoint,
+            ["AuthenticationType"] = AzureAISearchSourceMetadata.ApiKeyAuthenticationType,
+            ["IndexName"] = "hotels",
+        };
+
+        // Act
+        var warnings = await ImportAsync(dataSource, new JsonObject
+        {
+            [nameof(AzureAISearchSourceMetadata)] = Settings(AzureAddress),
+            ["azureaisearchsourcemetadata"] = Settings(OtherServer),
+        });
+
+        // Assert
+        Assert.Equal(OtherServer, dataSource.GetOrCreate<AzureAISearchSourceMetadata>().Endpoint);
+        Assert.Null(dataSource.GetStoredSecret("ApiKey", null).SecretName);
+        Assert.Single(warnings);
+    }
+
     private static async Task<(AzureAISearchSourceMetadata Metadata, List<string> Warnings)> ImportAzureAsync(string endpoint, string apiKey)
     {
         var dataSource = CreateDataSource(AIDataSourceSourceTypes.AzureAISearch);

@@ -12,6 +12,7 @@ using CrestApps.Core.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Handlers;
+using CrestApps.OrchardCore.AI.Recipes;
 using CrestApps.OrchardCore.AzureAIInference.Handlers;
 using CrestApps.OrchardCore.AzureAIInference.Models;
 using CrestApps.OrchardCore.Core.Security;
@@ -25,6 +26,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.Modules;
+using OrchardCore.Recipes.Models;
 
 namespace CrestApps.OrchardCore.Tests.Modules.AI.Handlers;
 
@@ -220,6 +222,70 @@ public sealed class ProviderConnectionRecipeKeyTests
         // Assert
         Assert.Equal(OtherServer, Read(connection).Address);
         Assert.Null(connection.GetStoredSecret("ApiKey", null).SecretName);
+    }
+
+    /// <summary>
+    /// Verifies that a key is protected whichever way the recipe writes its name.
+    /// </summary>
+    [Theory]
+    [InlineData(OpenAIConstants.ClientName)]
+    [InlineData(AzureOpenAIConstants.ClientName)]
+    [InlineData(AzureAIInferenceConstants.ClientName)]
+    public async Task AKeyUnderANameInAnotherLetterCase_IsProtected(string source)
+    {
+        // Arrange: a connection that keeps no key yet, so nothing tells the letter case.
+        var stored = CreateConnection(source, SecretName);
+        stored.Properties.Remove(GetMetadataName(source));
+        var manager = CreateManager(ReadAgain(stored), CreateSettingsHandler(source, new WarningCounter()));
+        var connection = await manager.FindByIdAsync(ConnectionId, TestContext.Current.CancellationToken);
+        var data = new JsonObject
+        {
+            ["Properties"] = new JsonObject
+            {
+                [GetMetadataName(source).ToLowerInvariant()] = new JsonObject { ["endpoint"] = OtherServer, ["apikey"] = "new-key", ["authenticationtype"] = nameof(AzureAuthenticationType.ApiKey) },
+            },
+        };
+
+        // Act
+        await manager.UpdateAsync(connection, data, TestContext.Current.CancellationToken);
+        var (address, apiKey) = Read(ReadAgain(connection));
+
+        // Assert
+        Assert.Equal(OtherServer, address);
+        Assert.Equal("new-key", _protection.CreateProtector(AIConstants.ConnectionProtectorName).Unprotect(apiKey));
+    }
+
+    /// <summary>
+    /// Verifies that the encrypted text of a key is not taken as a key: whoever has it may not know the key.
+    /// </summary>
+    [Theory]
+    [InlineData("ApiKey")]
+    [InlineData("apikey")]
+    public async Task AnEncryptedKeyInTheRecipe_IsLeftOut(string name)
+    {
+        // Arrange
+        var log = new WarningCounter();
+        var manager = CreateManager(CreateConnection(OpenAIConstants.ClientName, SecretName), CreateSettingsHandler(OpenAIConstants.ClientName, log));
+        var encrypted = _protection.CreateProtector(AIConstants.ConnectionProtectorName).Protect("key-of-another-record");
+        var step = new AIProviderConnectionsStep(manager, Options.Create(new AIOptions()), log.For<AIProviderConnectionsStep>(), new PassThroughStringLocalizer<AIProfileStep>());
+        var entry = new JsonObject
+        {
+            ["ItemId"] = ConnectionId,
+            ["Source"] = OpenAIConstants.ClientName,
+            ["Properties"] = new JsonObject { [nameof(OpenAIConnectionMetadata)] = new JsonObject { ["Endpoint"] = OtherServer, [name] = encrypted } },
+        };
+
+        // Act
+        await step.ExecuteAsync(new RecipeExecutionContext
+        {
+            Name = AIProviderConnectionsStep.StepKey,
+            Step = new JsonObject { ["name"] = AIProviderConnectionsStep.StepKey, ["Connections"] = new JsonArray(entry) },
+        });
+        var connection = await manager.FindByIdAsync(ConnectionId, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Null(Read(connection).ApiKey);
+        Assert.Equal(2, log.Count);
     }
 
     private static AIProviderConnection ReadAgain(AIProviderConnection connection)

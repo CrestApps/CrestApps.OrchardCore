@@ -145,30 +145,8 @@ internal sealed class OpenAIProviderConnectionSettingsHandler : CatalogEntryHand
     }
 
     private static JsonObject GetMetadataNode(JsonNode data)
-    {
-        JsonObject result = [];
-
-        CopyNode(data, result, nameof(OpenAIConnectionMetadata.Endpoint));
-        CopyNode(data, result, nameof(OpenAIConnectionMetadata.ApiKey));
-
-        var nested = data[nameof(AIProviderConnection.Properties)]?[nameof(OpenAIConnectionMetadata)]?.AsObject();
-
-        if (nested != null)
-        {
-            foreach (var property in nested)
-            {
-                result[property.Key] = property.Value?.DeepClone();
-            }
-        }
-
-        return result.Count == 0 ? null : result;
-    }
-
-    private static void CopyNode(JsonNode source, JsonObject destination, string propertyName)
-    {
-        if (source[propertyName] is JsonNode node)
-        {
-            destination[propertyName] = node.DeepClone();
-        }
-    }
+        => AIProviderConnectionData.GetMetadata(
+            data,
+            [nameof(OpenAIConnectionMetadata.Endpoint), nameof(OpenAIConnectionMetadata.ApiKey)],
+            nameof(OpenAIConnectionMetadata));
 }

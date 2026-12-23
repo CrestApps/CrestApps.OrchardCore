@@ -153,34 +153,9 @@ internal sealed class AzureOpenAIConnectionSettingsHandler : CatalogEntryHandler
     }
 
     private static JsonObject GetMetadataNode(JsonNode data)
-    {
-        JsonObject result = [];
-
-        CopyNode(data, result, nameof(AzureConnectionMetadata.Endpoint));
-        CopyNode(data, result, nameof(AzureConnectionMetadata.AuthenticationType));
-        CopyNode(data, result, nameof(AzureConnectionMetadata.ApiKey));
-        CopyNode(data, result, nameof(AzureConnectionMetadata.IdentityId));
-
-        var nested =
-            data[nameof(AIProviderConnection.Properties)]?[nameof(AzureConnectionMetadata)]?.AsObject() ??
-            data[nameof(AIProviderConnection.Properties)]?[_legacyAzureConnectionMetadataPropertyName]?.AsObject();
-
-        if (nested != null)
-        {
-            foreach (var property in nested)
-            {
-                result[property.Key] = property.Value?.DeepClone();
-            }
-        }
-
-        return result.Count == 0 ? null : result;
-    }
-
-    private static void CopyNode(JsonNode source, JsonObject destination, string propertyName)
-    {
-        if (source[propertyName] is JsonNode node)
-        {
-            destination[propertyName] = node.DeepClone();
-        }
-    }
+        => AIProviderConnectionData.GetMetadata(
+            data,
+            [nameof(AzureConnectionMetadata.Endpoint), nameof(AzureConnectionMetadata.AuthenticationType), nameof(AzureConnectionMetadata.ApiKey), nameof(AzureConnectionMetadata.IdentityId)],
+            nameof(AzureConnectionMetadata),
+            _legacyAzureConnectionMetadataPropertyName);
 }

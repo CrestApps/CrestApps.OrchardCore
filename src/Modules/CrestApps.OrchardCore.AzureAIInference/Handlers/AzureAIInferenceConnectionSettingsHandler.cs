@@ -151,32 +151,8 @@ internal sealed class AzureAIInferenceConnectionSettingsHandler : CatalogEntryHa
     }
 
     private static JsonObject GetMetadataNode(JsonNode data)
-    {
-        JsonObject result = [];
-
-        CopyNode(data, result, nameof(AzureAIInferenceConnectionMetadata.Endpoint));
-        CopyNode(data, result, nameof(AzureAIInferenceConnectionMetadata.AuthenticationType));
-        CopyNode(data, result, nameof(AzureAIInferenceConnectionMetadata.ApiKey));
-        CopyNode(data, result, nameof(AzureAIInferenceConnectionMetadata.IdentityId));
-
-        var nested = data[nameof(AIProviderConnection.Properties)]?[nameof(AzureAIInferenceConnectionMetadata)]?.AsObject();
-
-        if (nested != null)
-        {
-            foreach (var property in nested)
-            {
-                result[property.Key] = property.Value?.DeepClone();
-            }
-        }
-
-        return result.Count == 0 ? null : result;
-    }
-
-    private static void CopyNode(JsonNode source, JsonObject destination, string propertyName)
-    {
-        if (source[propertyName] is JsonNode node)
-        {
-            destination[propertyName] = node.DeepClone();
-        }
-    }
+        => AIProviderConnectionData.GetMetadata(
+            data,
+            [nameof(AzureAIInferenceConnectionMetadata.Endpoint), nameof(AzureAIInferenceConnectionMetadata.AuthenticationType), nameof(AzureAIInferenceConnectionMetadata.ApiKey), nameof(AzureAIInferenceConnectionMetadata.IdentityId)],
+            nameof(AzureAIInferenceConnectionMetadata));
 }
