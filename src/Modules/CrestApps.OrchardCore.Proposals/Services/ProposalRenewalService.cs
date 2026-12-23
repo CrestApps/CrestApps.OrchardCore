@@ -77,7 +77,7 @@ internal sealed class ProposalRenewalService : IProposalRenewalService
             // It isn't tried again later, so whoever looks after the agreement is told, once, while there is time to send it.
             if (await SendAsync(result.Estimate, cancellationToken) is { } problem)
             {
-                _logger.LogWarning("The renewal proposal '{EstimateId}' could not be sent by the site: {Problem}", result.Estimate.ItemId, problem.SanitizeLogValue());
+                _logger.LogWarning("The renewal proposal '{EstimateId}' could not be sent by the site: {Problem}", result.Estimate.ItemId.SanitizeLogValue(), problem.SanitizeLogValue());
                 await TellAsync(agreementId, S["the proposal that renews it wasn't sent to the client. {0}", problem], cancellationToken);
             }
         }
@@ -112,7 +112,7 @@ internal sealed class ProposalRenewalService : IProposalRenewalService
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
             // Also a time-out of the e-mail, which is a canceled operation.
-            _logger.LogError(exception, "The renewal proposal '{EstimateId}' could not be sent.", estimate.ItemId);
+            _logger.LogError(exception, "The renewal proposal '{EstimateId}' could not be sent.", estimate.ItemId.SanitizeLogValue());
 
             return S["Something went wrong while it was sent."];
         }
@@ -136,7 +136,7 @@ internal sealed class ProposalRenewalService : IProposalRenewalService
                 }
                 catch (Exception exception) when (exception is not OperationCanceledException)
                 {
-                    _logger.LogError(exception, "The observer {Observer} couldn't be told that the agreement '{AgreementId}' wasn't renewed.", observer.GetType().Name, agreementId);
+                    _logger.LogError(exception, "The observer {Observer} couldn't be told that the agreement '{AgreementId}' wasn't renewed.", observer.GetType().Name, agreement.ItemId.SanitizeLogValue());
                 }
             }
         });
@@ -170,7 +170,7 @@ internal sealed class ProposalRenewalService : IProposalRenewalService
 
             if (!closed.Succeeded)
             {
-                _logger.LogWarning("The renewal proposal '{EstimateId}' could not be withdrawn: {Errors}", estimateId, string.Join(" ", closed.Errors).SanitizeLogValue());
+                _logger.LogWarning("The renewal proposal '{EstimateId}' could not be withdrawn: {Errors}", estimateId.SanitizeLogValue(), string.Join(" ", closed.Errors).SanitizeLogValue());
             }
         }
     }
