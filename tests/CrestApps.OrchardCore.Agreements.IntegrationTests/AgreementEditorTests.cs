@@ -71,6 +71,28 @@ public sealed class AgreementEditorTests
         Assert.Empty(await _host.InTenantAsync(tenant, services => services.GetRequiredService<IAgreementAmendmentService>().ListAsync(id, TestContext.Current.CancellationToken)));
     }
 
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("Europe/Paris", false)]
+    public async Task AnAgreementWithoutATimeZone_IsShownAndSavedWithoutOne(string timeZoneId, bool offersNone)
+    {
+        // Arrange: without one, as an import leaves it.
+        var tenant = await CreateTenantAsync();
+        var id = await StoreAsync(tenant, agreement => (agreement.Status, agreement.TimeZoneId) = (AgreementStatus.Active, timeZoneId));
+        using var client = await _host.CreateAdminClientAsync(tenant);
+
+        // Act: the page posted back as a browser does, which posts the first choice of a list that has none selected.
+        var (_, html) = await GetAsync(client, $"Admin/agreements/edit/{id}");
+        var (action, fields) = TestForm.Read(html, "/agreements/edit/");
+        var saved = await PostAsync(client, action, fields);
+
+        // Assert
+        Assert.True(saved.Status == HttpStatusCode.Redirect, $"The save was refused ({saved.Status}): {Errors(saved.Html)}");
+        Assert.Equal(offersNone, html.Contains("Not set (its days are counted in UTC)", StringComparison.Ordinal));
+        Assert.Equal(timeZoneId, (await ReadAsync(tenant, id)).TimeZoneId);
+        Assert.Empty(await _host.InTenantAsync(tenant, services => services.GetRequiredService<IAgreementAmendmentService>().ListAsync(id, TestContext.Current.CancellationToken)));
+    }
+
     [Fact]
     public async Task AnAgreementOnItsEarlierHours_SavesUnchanged()
     {
