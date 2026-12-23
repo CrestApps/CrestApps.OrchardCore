@@ -34,7 +34,7 @@
     <div class="action-bar-bottom">
         @if (Model.CanTransmit && file.Status == AchFileStatus.Created && string.IsNullOrEmpty(Model.CannotSendReason) && !string.IsNullOrEmpty(Model.TransportName))
         {
-            <button class="btn btn-primary" type="submit" asp-action="Send" asp-route-id="@file.ItemId" data-title="@T["Send to the bank"]" data-message="@T["Send the file to the bank through {0} now? A file is sent only once.", Html.Encode(Model.TransportName)]" data-url-af="RemoveUrl">@T["Send to the bank"]</button>
+            <button class="btn btn-primary" type="submit" asp-action="Send" asp-route-id="@file.ItemId" data-title="@T["Send to the bank"]" data-message="@T["Send the file to the bank through {0} now? A file is sent only once.", Model.TransportName]" data-url-af="RemoveUrl">@T["Send to the bank"]</button>
         }
         @if (Model.CanDownload && file.Status is not (AchFileStatus.Created or AchFileStatus.Rejected))
         {
