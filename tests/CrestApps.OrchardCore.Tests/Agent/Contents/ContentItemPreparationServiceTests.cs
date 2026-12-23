@@ -599,6 +599,26 @@ public sealed class ContentItemPreparationServiceTests
         Assert.Equal(expected, ((JsonObject)prepared.Content)["TitlePart"]["Title"].GetValue<string>());
     }
 
+    [Theory]
+    [InlineData("""{ }""", "Old text", "Title")]
+    [InlineData("""{ "DisplayText": "Old text", "TitlePart": { "Title": "Title" } }""", "Title", "Title")]
+    [InlineData("""{ "DisplayText": "New", "TitlePart": { "Title": "Title" } }""", "New", "New")]
+    [InlineData("""{ "DisplayText": "Old text", "TitlePart": { "Title": "New" } }""", "New", "New")]
+    [InlineData("""{ "DisplayText": "Old text" }""", "Old text", "Old text")]
+    public async Task PrepareAsync_WhenTheStoredTitleAndDisplayTextDiffer_ShouldKeepTheTitleOfAnUnchangedCopy(string payload, string expectedDisplayText, string expectedTitle)
+    {
+        // Arrange
+        var page = CreateContentTypeDefinition("Page", ("TitlePart", "TitlePart"));
+        var stored = Deserialize("""{ "ContentItemId": "page-1", "ContentType": "Page", "DisplayText": "Old text", "TitlePart": { "Title": "Title" } }""");
+
+        // Act
+        var prepared = await CreateService(CreateContentManager([]), page).PrepareAsync(page, JsonNode.Parse(payload).AsObject(), stored, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(expectedDisplayText, prepared.DisplayText);
+        Assert.Equal(expectedTitle, ((JsonObject)prepared.Content)["TitlePart"]["Title"].GetValue<string>());
+    }
+
     [Fact]
     public async Task PrepareAsync_WhenTheTypeHasNoTitlePart_ShouldSaveTheDisplayTextOnly()
     {

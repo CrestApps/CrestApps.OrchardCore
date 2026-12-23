@@ -538,6 +538,27 @@ public sealed class NestedContentItemToolsTests
     }
 
     [Fact]
+    public async Task SaveNestedContentItem_WithAnUnchangedCopy_KeepsTheTitleThatDiffersFromTheDisplayText()
+    {
+        // Arrange
+        var harness = new Harness();
+        harness.Widgets[1]["TitlePart"] = new JsonObject { ["Title"] = "Three columns" };
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveNestedContentItemTool(), harness.Services, new()
+        {
+            ["contentItemId"] = "page-1",
+            ["nestedContentItemId"] = "section-1",
+            ["contentItem"] = JsonNode.Parse("""{ "DisplayText": "Two columns", "TitlePart": { "Title": "Three columns" } }"""),
+        });
+
+        // Assert
+        Assert.Contains("\"saved\":true", result, StringComparison.Ordinal);
+        Assert.Equal("Three columns", harness.Widgets[1]["DisplayText"].GetValue<string>());
+        Assert.Equal("Three columns", harness.Widgets[1]["TitlePart"]["Title"].GetValue<string>());
+    }
+
+    [Fact]
     public async Task SaveNestedContentItem_WithADisplayTextOnly_RenamesTheItemAndItsTitle()
     {
         // Arrange

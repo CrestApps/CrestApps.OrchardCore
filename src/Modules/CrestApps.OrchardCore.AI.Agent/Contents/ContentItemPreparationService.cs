@@ -142,8 +142,9 @@ internal sealed class ContentItemPreparationService
     /// <param name="contentDefinition">The content type of the content item.</param>
     /// <param name="contentItemNode">The payload, before it is merged.</param>
     /// <param name="storedTitle">The title of the stored item, or <see langword="null"/> when it has none.</param>
+    /// <param name="storedDisplayText">The display text of the stored item, or <see langword="null"/> when it has none.</param>
     /// <returns>The title, or <see langword="null"/> when the payload gives none.</returns>
-    public static string SettleTitle(ContentTypeDefinition contentDefinition, JsonObject contentItemNode, string storedTitle)
+    public static string SettleTitle(ContentTypeDefinition contentDefinition, JsonObject contentItemNode, string storedTitle, string storedDisplayText)
     {
         ArgumentNullException.ThrowIfNull(contentDefinition);
         ArgumentNullException.ThrowIfNull(contentItemNode);
@@ -151,8 +152,10 @@ internal sealed class ContentItemPreparationService
         var title = GetTitle(contentItemNode);
         var displayText = NestedContentItemTree.GetString(contentItemNode, nameof(ContentItem.DisplayText));
 
-        // A payload that is a changed copy of the stored item has both texts, and only one of them is new.
-        if (string.IsNullOrEmpty(displayText) || (!string.IsNullOrEmpty(title) && title != storedTitle))
+        // A payload that is a changed copy of the stored item has both texts, and at most one of them is new. The stored two
+        // can differ, and then the title is the one to keep.
+        if (string.IsNullOrEmpty(displayText) ||
+            (!string.IsNullOrEmpty(title) && (title != storedTitle || displayText == storedDisplayText)))
         {
             return title;
         }
@@ -192,6 +195,7 @@ internal sealed class ContentItemPreparationService
         var contentItem = existingContentItem;
         var isStored = false;
         string storedTitle = null;
+        string storedDisplayText = null;
 
         if (contentItem is null && !string.IsNullOrWhiteSpace(contentItemId))
         {
@@ -222,18 +226,20 @@ internal sealed class ContentItemPreparationService
                 contentItem.CreatedUtc = replacedItem.CreatedUtc;
                 isStored = true;
                 storedTitle = GetTitle((JsonObject)replacedItem.Content);
+                storedDisplayText = replacedItem.DisplayText;
             }
         }
         else
         {
             isStored = true;
             storedTitle = GetTitle((JsonObject)contentItem.Content);
+            storedDisplayText = contentItem.DisplayText;
             AddReplacedItems(JsonSerializer.SerializeToNode(contentItem, _jsonSerializerOptions.SerializerOptions).AsObject(), contentItemNode, replacedItems);
         }
 
         await PrepareNestedContentItemsAsync(contentDefinition, contentItemNode, isCopy, replacedItems, cancellationToken);
 
-        var title = SettleTitle(contentDefinition, contentItemNode, storedTitle);
+        var title = SettleTitle(contentDefinition, contentItemNode, storedTitle, storedDisplayText);
         var payloadModel = contentItemNode.Deserialize<ContentItem>(_jsonSerializerOptions.SerializerOptions);
 
         if (payloadModel is null)
