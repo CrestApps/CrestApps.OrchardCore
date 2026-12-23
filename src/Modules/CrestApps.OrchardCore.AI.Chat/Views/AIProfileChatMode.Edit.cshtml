@@ -159,7 +159,7 @@
                     return;
                 }
 
-                var html = '<option value="">@T["Default voice"]</option>';
+                var html = '<option value="">' + @Json.Serialize(T["Default voice"].Value) + '</option>';
                 var request = ++voicesRequest;
 
                 try {

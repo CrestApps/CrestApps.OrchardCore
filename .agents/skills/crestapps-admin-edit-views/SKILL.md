@@ -202,6 +202,7 @@ The bar is for the page's own form. These keep their buttons where they are:
   Switch **Actions layout** to **Menu** and check that the secondary buttons move into the ellipsis menu. Check a
   phone-width window too.
 - Never put `data-url-af="RemoveUrl"` on a button with a `formaction` or `asp-action` of its own: after the question the dialog posts the form to the form's address, so Delete saves. Use a link that posts to its own address: `<a role="button" asp-action="Delete" asp-route-id="..." data-url-af="RemoveUrl UnsafeUrl" data-title="..." data-message="...">`. Pass names as they are (`@T["Delete {0}?", name]`).
+- Never put `@T["..."]` inside a quoted string of a script: an apostrophe, in English or in a translation, ends the string and stops the whole script. Write `@Json.Serialize(T["..."].Value)`, which is a complete string; fill in arguments with `.replace('{0}', () => value)`, because `.Value` drops them.
 - Submit each button, including `formaction` ones and those that a script confirms first.
 
 ## Reference

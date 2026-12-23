@@ -57,11 +57,12 @@ describe('a declared confirmation message', () => {
     });
 
     // After its question the dialog submits the form of a button to the address of the form, never to the button's own:
-    // "Send to the bank" reloaded the page and sent nothing, and "Delete" saved. A link with both words posts to its own.
+    // "Send to the bank" reloaded the page and sent nothing, and "Delete" saved. A link with both words posts to its own;
+    // a button with both does nothing at all.
     it('is not on a button of a form that has an address of its own', () => {
         const buttons = all.flatMap(({ name, text }) => [...tags(text)]
             .filter(({ tag }) => /^<(?:button|input)\b/.test(tag) && /\sdata-url-af="[^"]*\bRemoveUrl\b/.test(tag))
-            .filter(({ tag }) => /\s(?:formaction|asp-action|asp-controller|asp-page|asp-route[\w-]*)=/.test(tag))
+            .filter(({ tag }) => /\s(?:formaction|asp-action|asp-controller|asp-page|asp-route[\w-]*)=|\sdata-url-af="[^"]*\bUnsafeUrl\b/.test(tag))
             .map(({ tag, index }) => `${name}:${text.slice(0, index).split('\n').length}: ${tag.replace(/\s+/g, ' ').slice(0, 120)}`));
 
         expect(buttons).toEqual([]);

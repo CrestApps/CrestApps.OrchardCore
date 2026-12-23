@@ -294,7 +294,7 @@ else if (!Model.HasVectorSearchService)
             if (!removeBtn) return;
 
             const documentId = removeBtn.getAttribute('data-document-id');
-            if (!confirm(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(T["Are you sure you want to remove this document? The removal will take effect when you save."].Value)))) return;
+            if (!confirm(@Json.Serialize(T["Are you sure you want to remove this document? The removal will take effect when you save."].Value))) return;
 
             const hiddenInput = document.createElement('input');
             hiddenInput.type = 'hidden';

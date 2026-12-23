@@ -92,7 +92,7 @@
                 }
                 paramsError.classList.add('d-none');
             } catch (e) {
-                paramsError.textContent = '@T["Must be valid JSON with string key-value pairs."]';
+                paramsError.textContent = @Json.Serialize(T["Must be valid JSON with string key-value pairs."].Value);
                 paramsError.classList.remove('d-none');
             }
         }

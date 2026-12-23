@@ -63,7 +63,7 @@ describe('the texts of a confirm dialog', () => {
         ]);
     });
 
-    it('are in quotes, so they are not cut at the first space', () => {
+    it('are in quotes, which a plain element needs to keep more than the first word', () => {
         const cut = views('src').filter(path => /\sdata-(?:title|message|ok-text|cancel-text)=(?!")/.test(readFileSync(path, 'utf8')));
 
         expect(cut).toEqual([]);

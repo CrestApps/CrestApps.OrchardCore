@@ -38,4 +38,13 @@ describe('values written into HTML', () => {
 
         expect(raw).toEqual([]);
     });
+
+    // Leaflet writes a string label with innerHTML. An element, or the helper of crestapps-map.js that makes one, is safe.
+    it('do not reach the label of a map as a string', () => {
+        const labels = all.flatMap(({ path, text }) => [...text.matchAll(/\.(?:bindTooltip|bindPopup|setTooltipContent|setPopupContent)\((.{0,60})/g)]
+            .filter(([, argument]) => !/^(?:content|element)\(/.test(argument))
+            .map(([call]) => `${path}: ${call}`));
+
+        expect(labels).toEqual([]);
+    });
 });
