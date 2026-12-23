@@ -543,6 +543,34 @@ internal sealed class AgreementBillingPayments
         return false;
     }
 
+    // Whether everything still owed on an invoice has a payment on its way. As on the ledger, a transaction with a payment
+    // in flight isn't late, whatever the amount: no other payment is taken meanwhile, and what is left is late once it
+    // clears. Each part of a payment schedule is a transaction of its own.
+    private static async Task<bool> IsRestInFlightAsync(IServiceProvider services, Invoice invoice, CancellationToken cancellationToken)
+    {
+        if (services.GetService<IPaymentsInFlight>() is not { } payments)
+        {
+            return false;
+        }
+
+        var transactions = services.GetRequiredService<ITransactionManager>();
+        var isInFlight = false;
+
+        foreach (var id in TransactionsOf(invoice))
+        {
+            if (await payments.FindAsync(id, cancellationToken) is not null)
+            {
+                isInFlight = true;
+            }
+            else if (await transactions.FindByIdAsync(id, cancellationToken) is { OutstandingAmount: > 0m })
+            {
+                return false;
+            }
+        }
+
+        return isInFlight;
+    }
+
     // Schedules charges again. Each has its own lock and unit of work, and asks only for what is still owed, so doing it
     // again after a stop in between takes nothing twice.
     private async Task PutBackAsync(string agreementId, string invoiceId, List<string> transactionIds, bool isWaiting, CancellationToken cancellationToken)
@@ -740,7 +768,7 @@ internal sealed class AgreementBillingPayments
                 // A payment on its way keeps an invoice from falling overdue, as the ledger has it, but doesn't settle one
                 // that already is: only the money does, and the payment can still be returned.
                 var isOverdue = !isClosed && invoice.Status == InvoiceStatus.Open && invoice.DueDate < today
-                    && (entry.IsOverdue || !await IsInFlightAsync(services, invoice, cancellationToken));
+                    && (entry.IsOverdue || !await IsRestInFlightAsync(services, invoice, cancellationToken));
 
                 if (invoice?.ReplacedById is { Length: > 0 } replacement && !record.Invoices.Exists(other => other.InvoiceId == replacement))
                 {
