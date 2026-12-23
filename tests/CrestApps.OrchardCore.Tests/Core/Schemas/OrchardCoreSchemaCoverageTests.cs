@@ -494,6 +494,9 @@ public sealed class OrchardCoreSchemaCoverageTests
         => typeof(ISiteSettingsSchemaDefinition).Assembly
             .GetTypes()
             .Where(type => type is { IsClass: true, IsAbstract: false } && typeof(T).IsAssignableFrom(type))
+
+            // A startup creates this one with the part or field it adds settings to, for a CrestApps settings type.
+            .Where(type => type != typeof(ContentSettingsSchemaDefinition))
             .Select(type => (T)Create(type))
             .ToArray();
 

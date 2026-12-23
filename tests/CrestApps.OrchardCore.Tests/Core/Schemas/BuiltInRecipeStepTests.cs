@@ -1766,7 +1766,8 @@ public sealed class BuiltInRecipeStepTests
         => typeof(IContentSchemaDefinition).Assembly.ExportedTypes
         .Where(type =>
     typeof(IContentSchemaDefinition).IsAssignableFrom(type) &&
-        type is { IsAbstract: false, IsInterface: false })
+        type is { IsAbstract: false, IsInterface: false } &&
+        type.GetConstructor(Type.EmptyTypes) is not null)
         .OrderBy(type => type.Name, StringComparer.Ordinal)
         .Select(type => (IContentSchemaDefinition)Activator.CreateInstance(type))
         .ToArray();
