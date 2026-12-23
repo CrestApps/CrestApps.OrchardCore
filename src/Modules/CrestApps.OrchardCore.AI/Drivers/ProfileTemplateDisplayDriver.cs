@@ -5,6 +5,7 @@ using CrestApps.Core.AI.Orchestration;
 using CrestApps.Core.AI.ResponseHandling;
 using CrestApps.OrchardCore.AI.Core.ViewModels;
 using CrestApps.OrchardCore.AI.ViewModels;
+using CrestApps.OrchardCore.Core.Liquid;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
@@ -155,6 +156,13 @@ internal sealed class ProfileTemplateDisplayDriver : DisplayDriver<AIProfileTemp
         await context.Updater.TryUpdateModelAsync(parametersModel, Prefix);
 
         metadata.SystemMessage = parametersModel.SystemMessage;
+
+        // The profiles made from the template take its instructions, and could not be saved with them.
+        if (!RestrictedLiquid.TryValidate(metadata.SystemMessage, out var instructionsError))
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(parametersModel.SystemMessage), S["The instructions aren't valid Liquid: {0}", instructionsError]);
+        }
+
         metadata.Temperature = parametersModel.Temperature;
         metadata.TopP = parametersModel.TopP;
         metadata.FrequencyPenalty = parametersModel.FrequencyPenalty;

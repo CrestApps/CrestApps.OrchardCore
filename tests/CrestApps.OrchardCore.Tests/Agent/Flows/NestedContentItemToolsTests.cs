@@ -56,6 +56,28 @@ public sealed class NestedContentItemToolsTests
         Assert.Equal(1, items[1].GetProperty("position").GetInt32());
     }
 
+    [Theory]
+    [InlineData("""{ "ContentType": "Quote", "LiquidPart": { "Liquid": "{{ 1 }}" } }""", "LiquidPart")]
+    [InlineData("""{ "ContentType": "Quote", "QuotePart": { "Text": "a", "text": "b" } }""", "text")]
+    public async Task SaveNestedContentItem_WithContentItsTypeHasNoPlaceFor_SavesNothing(string payload, string named)
+    {
+        // Arrange
+        var harness = new Harness();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveNestedContentItemTool(), harness.Services, new()
+        {
+            ["contentItemId"] = "page-1",
+            ["contentItem"] = JsonNode.Parse(payload),
+        });
+
+        // Assert
+        Assert.StartsWith("Nothing was saved", result, StringComparison.Ordinal);
+        Assert.Contains($"'{named}'", result, StringComparison.Ordinal);
+        Assert.Equal(2, harness.Widgets.Count);
+        harness.ContentManager.Verify(manager => manager.UpdateAsync(It.IsAny<ContentItem>()), Times.Never);
+    }
+
     [Fact]
     public async Task SaveNestedContentItem_ForANewWidget_InsertsItAfterTheGivenSiblingAndLeavesTheRestOfThePage()
     {

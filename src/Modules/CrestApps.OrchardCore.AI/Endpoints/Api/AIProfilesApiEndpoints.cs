@@ -130,6 +130,11 @@ internal static class AIProfilesApiEndpoints
             return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["body"] = ["Send the profile as JSON."] });
         }
 
+        if (AISourceCatalogApi.RefuseUnclear(body) is { } unclear)
+        {
+            return unclear;
+        }
+
         // The id is always new, so a copied profile is not mistaken for the one it came from.
         body.Remove(nameof(AIProfile.ItemId));
 
@@ -187,6 +192,12 @@ internal static class AIProfilesApiEndpoints
         if (body is null)
         {
             return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["body"] = ["Send the settings to change as JSON."] });
+        }
+
+        // The save ignores Settings that is null, while the copy checked below would hold none: a locked role would look gone.
+        if (AISourceCatalogApi.RefuseUnclear(body) is { } unclear)
+        {
+            return unclear;
         }
 
         // The id and the name are what links and tools point to, so they stay.

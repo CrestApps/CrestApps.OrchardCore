@@ -1,11 +1,14 @@
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.Models;
+using CrestApps.OrchardCore.AI.Mcp.Core;
 using CrestApps.OrchardCore.AI.Mcp.Drivers;
 using CrestApps.OrchardCore.AI.Mcp.Handlers;
 using CrestApps.OrchardCore.AI.Mcp.ViewModels;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
 using Moq;
@@ -68,6 +71,9 @@ public sealed class McpResourceHandlerTests
             catalog,
             new HttpContextAccessor(),
             Mock.Of<IClock>(),
+            new EphemeralDataProtectionProvider(),
+            Options.Create(new McpResourceSecretOptions()),
+            NullLogger<McpResourceHandler>.Instance,
             new PassThroughStringLocalizer<McpResourceHandler>());
         var context = new ValidatingContext<McpResource>(new McpResource
         {

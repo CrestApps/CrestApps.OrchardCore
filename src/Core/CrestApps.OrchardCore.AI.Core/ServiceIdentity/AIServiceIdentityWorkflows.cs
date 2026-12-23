@@ -71,16 +71,65 @@ public static class AIServiceIdentityWorkflows
 
         foreach (var activity in activities ?? [])
         {
-            var roleName = activity?.Properties?[RoleNameProperty] is JsonValue value && value.TryGetValue<string>(out var text) && !string.IsNullOrWhiteSpace(text)
-                ? text.Trim()
-                : null;
-
-            if (roleName is not null && !await roles.CanChooseAsync(caller, roleName))
+            foreach (var roleName in GetRoleNames(activity?.Properties))
             {
-                found.Add((activity, roleName));
+                if (!await roles.CanChooseAsync(caller, roleName))
+                {
+                    found.Add((activity, roleName));
+                }
             }
         }
 
         return found;
+    }
+
+    /// <summary>
+    /// Gets the roles a workflow task names. Orchard Core reads the properties of a task ignoring the case of their names,
+    /// so <c>runToolsAsRoleName</c> names a role too, and a task may hold both.
+    /// </summary>
+    /// <param name="properties">The task's properties.</param>
+    /// <returns>The roles; empty when the task runs its tools as a visitor.</returns>
+    public static IReadOnlyList<string> GetRoleNames(JsonObject properties)
+        => GetTexts(properties, RoleNameProperty);
+
+    /// <summary>
+    /// Takes the role from a workflow task, whatever the case of the property's name, so it runs its tools as a visitor.
+    /// </summary>
+    /// <param name="properties">The task's properties.</param>
+    public static void RemoveRoleName(JsonObject properties)
+        => Remove(properties, RoleNameProperty);
+
+    /// <summary>
+    /// Gets every value of a property, ignoring the case of its name as the reader of the task does.
+    /// </summary>
+    /// <param name="properties">The properties.</param>
+    /// <param name="name">The name of the property.</param>
+    /// <returns>The values.</returns>
+    internal static IEnumerable<JsonNode> GetValues(JsonObject properties, string name)
+        => (properties ?? []).Where(property => string.Equals(property.Key, name, StringComparison.OrdinalIgnoreCase)).Select(property => property.Value);
+
+    /// <summary>
+    /// Gets every text of a property, trimmed, ignoring the case of its name as the reader of the task does.
+    /// </summary>
+    /// <param name="properties">The properties.</param>
+    /// <param name="name">The name of the property.</param>
+    /// <returns>The texts that are not blank.</returns>
+    internal static IReadOnlyList<string> GetTexts(JsonObject properties, string name)
+        => [.. GetValues(properties, name)
+            .Select(node => node is JsonValue value && value.TryGetValue<string>(out var text) ? text?.Trim() : null)
+            .Where(text => !string.IsNullOrEmpty(text))
+            .Distinct(StringComparer.OrdinalIgnoreCase)];
+
+    /// <summary>
+    /// Removes a property, ignoring the case of its name.
+    /// </summary>
+    /// <param name="properties">The properties.</param>
+    /// <param name="name">The name of the property.</param>
+    internal static void Remove(JsonObject properties, string name)
+    {
+        foreach (var key in (properties ?? []).Select(property => property.Key).Where(key => string.Equals(key, name, StringComparison.OrdinalIgnoreCase)).ToList())
+        {
+            properties.Remove(key);
+        }
     }
 }

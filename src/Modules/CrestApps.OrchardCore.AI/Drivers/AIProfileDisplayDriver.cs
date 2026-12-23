@@ -309,6 +309,11 @@ internal sealed class AIProfileDisplayDriver : DisplayDriver<AIProfile>
         if (!settings.LockSystemMessage)
         {
             metadata.SystemMessage = parametersModel.SystemMessage;
+
+            if (!RestrictedLiquid.TryValidate(metadata.SystemMessage, out var instructionsError))
+            {
+                context.Updater.ModelState.AddModelError(Prefix, nameof(parametersModel.SystemMessage), S["The instructions aren't valid Liquid: {0}", instructionsError]);
+            }
         }
 
         profile.Put(metadata);

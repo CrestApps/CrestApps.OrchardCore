@@ -48,6 +48,13 @@ internal sealed class AIProfileToolApprovalDisplayDriver : DisplayDriver<AIProfi
         {
             var settings = profile.GetSettings<AIToolApprovalSettings>();
             settings.SetRunAllWithoutAsking(false);
+
+            // CrestApps.Core clears the kinds that always ask. Tools that publish are of the kind that writes.
+            foreach (var key in settings.Kinds.Keys.Where(key => Enum.TryParse<AIToolKind>(key, ignoreCase: true, out var kind) && kind == AIToolKind.Write).ToList())
+            {
+                settings.Kinds.Remove(key);
+            }
+
             profile.WithSettings(settings);
         }
 

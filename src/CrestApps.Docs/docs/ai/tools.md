@@ -86,6 +86,10 @@ Use this catalog to see which Orchard feature makes each AI function available a
 
 A function marked **Asks for approval** waits for the user to click **Allow** or **Deny** before it runs. Most of them ask because of their [kind](https://core.crestapps.com/docs/core/tools#tool-kinds): they delete something or cannot be undone (Destructive), send something outside the site, call a paid service or move money (External), or change access, sign-in, secrets or what the site runs (Security). A profile's tool approval setting can let those run without asking: only someone with the **Access any AI tool** permission can turn it on, through the API, an AI tool or a restored version. The profile's **Capabilities** tab then names the kinds that run without asking, and **Ask before each call again** turns it off. A few change data that can be changed back but ask anyway, such as `setHomepage` and `saveCoupon`; they always ask. Where nobody can click **Allow** (a workflow, a voice call, an MCP client), a function that asks does not run.
 
+A function marked **Asks a person for approval** writes something visitors can see at once, because it can publish: `createOrUpdateContentItem`, `publishContentItem`, `unpublishContentItem`, `saveNestedContentItem`, `scheduleContentItem`, `saveMenuItem`, `saveTaxonomyTerm`, `saveProductVariants` and `updateProductPricing`. It asks the person in the chat, because text the model reads, such as a comment or a web page, can tell it to call one. Work that [runs as a role](#running-ai-work-as-a-role) has nobody to ask, and runs it as its role allows. A module of yours makes its own tool ask with `services.Configure<AIToolApprovalOptions>(options => options.AskFirst("toolName"))`.
+
+A chat page can stay open for a long time. At each turn and before each tool runs, the site reads the signed-in user's account again: when the account was disabled or deleted, a role was taken away or the password changed since they signed in, the chat stops and asks them to sign in again. A call that waited for an approval is checked too.
+
 Tools marked as hidden in the shared Core registry are not shown in Orchard Core capability pickers such as AI Profile, AI Profile Template, Chat Interaction, workflow-task, or post-session tool selectors. Hidden tools are reserved for internal orchestration paths such as system agents that reference them explicitly by name.
 
 This catalog only lists functions registered in code. Functions created by administrators from a tool instance source are not listed here because they are tenant data rather than code registrations. See [AI Tool Instances](tool-instances.md) for that surface.
@@ -158,12 +162,12 @@ With the **AI Quality** feature on, the admin AI agent can also look at QA resul
 | `searchForContentItems` | Searches the latest version of content items for a text, with the text search of the Content Items page, and returns each item found with whether it is published (`Published`). Named filters such as `status:` are searched as plain text; use `listContentItems` to filter. |
 | `getSampleContentItemForContentType` | Generates a structured sample content item for a specified content type. |
 | `getContentItemSchema` | Returns the current content-item JSON schema for one or more Orchard Core content types. Call it immediately before `createOrUpdateContentItem` whenever that tool is available. |
-| `publishContentItem` | Publishes a draft or previously unpublished content item. |
-| `unpublishContentItem` | Unpublishes a currently published content item. |
+| `publishContentItem` | Publishes a draft or previously unpublished content item. Asks a person for approval. |
+| `unpublishContentItem` | Unpublishes a currently published content item. Asks a person for approval. |
 | `getContentItemById` | Retrieves a specific content item by its ID or type. |
 | `deleteContentItem` | Deletes a content item from the system. |
 | `cloneContentItem` | Creates a duplicate of an existing content item. |
-| `createOrUpdateContentItem` | Creates a new content item or updates an existing one. Before calling it, call `getContentItemSchema` first whenever available, then call it once for the top-level item and include nested or contained items in the same payload. |
+| `createOrUpdateContentItem` | Creates a new content item or updates an existing one. Before calling it, call `getContentItemSchema` first whenever available, then call it once for the top-level item and include nested or contained items in the same payload. Asks a person for approval. |
 | `getLinkForContentItem` | Retrieves a link for a content item. |
 
 `getOrchardCoreRecipeJsonSchema` should be called immediately before `importOrchardCoreRecipe` whenever recipe-backed JSON needs to be generated. Its response always describes the root recipe object with a `steps` array; when you request a specific step, the schema still lists every valid step name in `steps[].name` but only expands the selected step's payload contract. If you ask for an unknown step, the tool returns an error that includes the available step names so the request can be retried with a valid identifier.
@@ -238,9 +242,9 @@ The part and field names come from Orchard Core's own alternate factories (`Cont
 
 | Function | Description |
 | --- | --- |
-| `saveContentTypePart` | Attaches a part to a content type or updates how it is attached: display name and description (named parts), editor, display mode and the part's settings for this type, without resending the whole type definition. |
+| `saveContentTypePart` | Attaches a part to a content type or updates how it is attached: display name and description (named parts), editor, display mode and the part's settings for this type, without resending the whole type definition. Asks for approval. |
 | `removeContentTypePart` | Removes a part from a content type. Existing items keep the stored data but it is no longer edited or displayed. Asks for approval. |
-| `saveContentPartField` | Adds a field to a content part (or to a content type's own part) or updates an existing field: display name, field type on creation, editor, display mode and the field's settings. The field type cannot be changed after creation. |
+| `saveContentPartField` | Adds a field to a content part (or to a content type's own part) or updates an existing field: display name, field type on creation, editor, display mode and the field's settings. The field type cannot be changed after creation. Asks for approval. |
 | `removeContentPartField` | Removes a field from a content part or content type. Existing items keep the stored values but they are no longer edited or displayed. Asks for approval. |
 
 These tools call the content definition service the content type editor calls, so the events of that editor run and a part or field the system defines cannot be removed. Only the arguments given are changed. The `settings` argument is a JSON object keyed by settings class name, the shape a content definition recipe uses (for example `{"AutoroutePartSettings": {"AllowCustomPath": true}}`); it is merged into the stored settings and is not checked by the settings editor of the part or field.
@@ -261,7 +265,7 @@ To list the translations of a content item, call `getContentItem` with `include:
 
 | Function | Description |
 | --- | --- |
-| `saveNestedContentItem` | Adds, updates or moves a single widget or contained item inside a content item's Flow, Bag or widget-zone part without resending the rest of the page. `afterId` places it right after a sibling in the target list (an empty `afterId` puts it first); without it a new item goes at the end and a moved item keeps its place in the same list. |
+| `saveNestedContentItem` | Adds, updates or moves a single widget or contained item inside a content item's Flow, Bag or widget-zone part without resending the rest of the page. `afterId` places it right after a sibling in the target list (an empty `afterId` puts it first); without it a new item goes at the end and a moved item keeps its place in the same list. Asks a person for approval. |
 | `removeNestedContentItem` | Deletes one widget or contained item, and everything nested inside it, from a content item's Flow, Bag or widget-zone part. Asks for approval. |
 
 `createOrUpdateContentItem` replaces a nested list whole, so changing one widget means resending every widget of the page. These tools change one nested item and write only the list it is in. A new nested item must be of a content type the part's settings allow, and gets its own ID. The parent content item is saved as a draft unless `isDraft` is `false`; publish it to make the change live. To see the nested items with their IDs, call `getContentItem` with `include: ["nested"]`.
@@ -272,7 +276,7 @@ To list the translations of a content item, call `getContentItem` with `include:
 
 | Function | Description |
 | --- | --- |
-| `scheduleContentItem` | Schedules a content item to be published or archived (unpublished) at a date and time given in the site's or the user's time zone, or cancels the schedule. The content type must have the Publish Later or Archive Later part; publishing is scheduled on a draft, archiving on a published item. |
+| `scheduleContentItem` | Schedules a content item to be published or archived (unpublished) at a date and time given in the site's or the user's time zone, or cancels the schedule. The content type must have the Publish Later or Archive Later part; publishing is scheduled on a draft, archiving on a published item. Asks a person for approval. |
 
 The scheduled time is acted on by the Publish Later and Archive Later background tasks, which run every minute and must be enabled.
 
@@ -297,7 +301,7 @@ To find the content item behind a URL, a path, an alias or a handle, call `getCo
 | Function | Description |
 | --- | --- |
 | `getMenuTree` | Returns a menu's items as a flat, ordered tree: item ID, type, title, URL or linked content item, parent ID, depth and required permissions. The menu is given by content item ID, alias or title; without one it lists the site's menus. `version` says whether it is the `published` version or a `draft`. |
-| `saveMenuItem` | Adds an item to a menu, updates an existing item, or moves it under another parent (`parentMenuItemId`) or after another item (`afterId`), leaving the other items untouched. Supports link, content and HTML menu items. |
+| `saveMenuItem` | Adds an item to a menu, updates an existing item, or moves it under another parent (`parentMenuItemId`) or after another item (`afterId`), leaving the other items untouched. Supports link, content and HTML menu items. Asks a person for approval. |
 | `deleteMenuItem` | Deletes a menu item and all its child items from a menu. Asks for approval. |
 
 `getMenuTree` returns the latest version, which can be a draft, to people who may edit the menu: they hold **Edit content** for it or **Manage menus**. People who may only view it get the published version, and a menu that was never published is not shown to them. `getTaxonomyTerms` does the same, with **Manage taxonomies**.
@@ -311,7 +315,7 @@ To find the content item behind a URL, a path, an alias or a handle, call `getCo
 | Function | Description |
 | --- | --- |
 | `getTaxonomyTerms` | Returns the terms of a taxonomy as a flat, ordered tree: term ID, title, parent ID, depth and full path. The taxonomy is given by content item ID, alias or title; without one it lists the site's taxonomies. `version` says whether it is the `published` version or a `draft`. |
-| `saveTaxonomyTerm` | Adds a term to a taxonomy, updates an existing term, or moves it under another parent (`parentTermId`) or after another term (`afterId`), without touching the other terms. New terms use the taxonomy's term content type. |
+| `saveTaxonomyTerm` | Adds a term to a taxonomy, updates an existing term, or moves it under another parent (`parentTermId`) or after another term (`afterId`), without touching the other terms. New terms use the taxonomy's term content type. Asks a person for approval. |
 | `deleteTaxonomyTerm` | Deletes a term and all its child terms from a taxonomy. Content items that reference the term keep the stale ID. Asks for approval. |
 
 Like the menu tools, `saveTaxonomyTerm` and `deleteTaxonomyTerm` save the change in a draft of the taxonomy unless `publish` is `true`. The other parts and fields of a term go in `content`, in the content item JSON shape, and are checked against the term content type. `afterId` places the term right after a term under the same parent (an empty `afterId` puts it first); without it a new term goes at the end and a moved term keeps its place.
@@ -452,7 +456,7 @@ When a saved query fails, `runQuery` says that it failed and leaves the error in
 | --- | --- | --- |
 | `sendNotification` | `OrchardCore.Notifications` | Sends a notification message to a user. |
 | `sendEmail` | `OrchardCore.Email` | Sends an email message on behalf of the logged-in user. |
-| `sendSmsMessage` | `OrchardCore.Sms` | Sends an SMS message to a user. |
+| `sendSmsMessage` | `OrchardCore.Sms` | Sends an SMS message to a user. Asks for approval, except when it can only text the customer of the conversation. |
 
 Who may send, and to whom:
 
@@ -464,7 +468,7 @@ Who may send, and to whom:
 
 The customer's number comes from the conversation, never from the call, so a prompt cannot point the message somewhere else. So a customer who calls or texts the site can still be sent a link, but only to their own number. That number is the caller ID the phone channel reports, and a caller ID can be spoofed: someone who fakes another person's number can make the site text that number. The rule is only as strong as the channel's caller identification.
 
-Post-session tasks, workflows and MCP and A2A clients that sign in with the settings key run without a conversation, so they can send with these tools only when they [run as a role](#running-ai-work-as-a-role) that holds the permission. A post-session task reads a transcript the customer wrote, so don't give it a way to choose recipients: prefer **Send notifications with AI tools** over the permissions to send to any address or number. `sendSmsMessage` lets anyone call it and checks whom it sends to itself; `sendEmail` and `sendNotification` need their permission. The Administrator role gets the three permissions. Each tool still asks for approval, but approval does not give access: the person in the chat approves their own calls. Ticking `sendNotification` on a profile, a template or a chat interaction needs its permission; ticking `sendEmail` or `sendSmsMessage` needs **Access any AI tool** or the tool's own **Access AI tool** permission, like every tool anyone may call that asks for approval.
+Post-session tasks, workflows and MCP and A2A clients that sign in with the settings key run without a conversation, so they can send with these tools only when they [run as a role](#running-ai-work-as-a-role) that holds the permission. A post-session task reads a transcript the customer wrote, so don't give it a way to choose recipients: prefer **Send notifications with AI tools** over the permissions to send to any address or number. `sendSmsMessage` lets anyone call it and checks whom it sends to itself; `sendEmail` and `sendNotification` need their permission. The Administrator role gets the three permissions. Each tool still asks for approval, but approval does not give access: the person in the chat approves their own calls. There is one exception: on a phone call or in a text conversation, `sendSmsMessage` doesn't ask when the caller may text only that conversation's customer, because nobody is there to click **Allow**. Ticking `sendNotification` on a profile, a template or a chat interaction needs its permission; ticking `sendEmail` or `sendSmsMessage` needs **Access any AI tool** or the tool's own **Access AI tool** permission, like every tool anyone may call that asks for approval.
 
 ### User and role tools
 
@@ -978,7 +982,7 @@ A link's URL holds a token that is only emailed to its recipients and never stor
 | Function | Description |
 | --- | --- |
 | `listAITools` | Lists what can be attached to a profile: registered tools by category (whether they ask for approval and whether they are safe for visitors who are not signed in), tool instances and agent profiles. Every tool and tool instance is listed, also the ones the user may not tick in the profile editor. |
-| `saveAIProfile` | Creates a profile or agent, or changes one by ID: title, description, type, instructions, welcome message, initial prompt, deployments, model parameters, persona and SystemPrompt templates. With `templateId` it creates the profile from a Profile template, as the **New AI profile** wizard does (a title, a technical name and optionally a chat deployment; everything else comes from the template, and it names the features to enable when the template's scenario needs them). It never changes the profile's tools, agents or connections, its instruction lock or whether it can be deleted, and refuses new instructions on a profile whose instructions are locked. |
+| `saveAIProfile` | Creates a profile or agent, or changes one by ID: title, description, type, instructions, welcome message, initial prompt, deployments, model parameters, persona and SystemPrompt templates. With `templateId` it creates the profile from a Profile template, as the **New AI profile** wizard does (a title, a technical name and optionally a chat deployment; everything else comes from the template, and it names the features to enable when the template's scenario needs them). It never changes the profile's tools, agents or connections, its instruction lock or whether it can be deleted, and refuses new instructions on a profile whose instructions are locked. Asks for approval. |
 | `setAIProfileCapabilities` | Sets the tools, tool instances and agents a profile can use and, for an agent, whether it is always available and whether it runs its tools. MCP and A2A connections are set on the profile's Capabilities tab. Asks for approval. |
 | `deleteAIProfile` | Deletes one profile by ID; it cannot be restored. It refuses a profile marked not removable, the assistant that is running with its agents, a profile people or clients can still reach (a published chat widget, the admin chat widget, an enabled browser API key, the Anonymous role, or every profile as an always-available agent) and a profile another profile calls as an agent, and names those uses. Asks for approval. |
 | `diagnoseAIProfile` | Checks one profile (by ID or technical name) for what would stop it working: whether its chat and utility deployments exist (or the site defaults when it names none), whether the chat deployment supports tool calling when the profile has tools or agents, whether every tool it names is still registered (renamed, removed or its feature off), whether its tool instances and agents exist, and whether its persona and data source exist. Returns each check with what to fix. Reads only. |
@@ -1001,7 +1005,7 @@ Until a site-wide guard for AI configuration exists, the tools that change profi
 | Function | Description |
 | --- | --- |
 | `listAIProfileTemplates` | Lists templates with their source (Profile or SystemPrompt), category, title, whether a module ships them (read-only) and, for a Profile template, whether its scenario can be used and which features it still needs. With `id` it returns one template instead: its instructions and, for a Profile template, the profile settings, tool and agent names it gives a profile created from it. |
-| `saveAIProfileTemplate` | Creates or changes a stored template, including a speaking style (category `Speaking style`) or a guardrail topic (category `Guardrail topic`), which are created unlisted as their admin pages do. A Profile template's tools and agents are set on its admin page. Shipped templates cannot be changed. |
+| `saveAIProfileTemplate` | Creates or changes a stored template, including a speaking style (category `Speaking style`) or a guardrail topic (category `Guardrail topic`), which are created unlisted as their admin pages do. A Profile template's tools and agents are set on its admin page. Shipped templates cannot be changed. Asks for approval. |
 | `deleteAIProfileTemplate` | Deletes stored templates by ID; shipped templates are skipped. Asks for approval. |
 
 
@@ -1013,7 +1017,7 @@ Until a site-wide guard for AI configuration exists, the tools that change profi
 | Function | Description |
 | --- | --- |
 | `listAIPersonas` | Lists the personas, saved and from files, with their assistant name, language, voice and the profiles that link to each. With `name` it returns that persona's instructions too. |
-| `saveAIPersona` | Creates a persona or changes one by ID. The technical name never changes, and saving a persona file saves a copy with the same name, which the linked profiles then use. |
+| `saveAIPersona` | Creates a persona or changes one by ID. The technical name never changes, and saving a persona file saves a copy with the same name, which the linked profiles then use. Asks for approval. |
 | `deleteAIPersona` | Deletes saved personas by ID and says how many profiles now run without a persona. Persona files are skipped. Asks for approval. |
 
 
@@ -1113,7 +1117,7 @@ No credential is returned or accepted: keys, passwords, client secrets, private 
 | Function | Description |
 | --- | --- |
 | `listMcpPrompts` | Lists the prompts the site's MCP server offers, with their arguments and messages. |
-| `saveMcpPrompt` | Creates or changes a prompt: name, title, description, arguments and the user and assistant messages. |
+| `saveMcpPrompt` | Creates or changes a prompt: name, title, description, arguments and the user and assistant messages. Asks for approval. |
 | `deleteMcpPrompt` | Deletes prompts by ID. Asks for approval. |
 | `listMcpResources` | Lists the resources the site's MCP server offers, with type, URI pattern and MIME type, and whether credentials are stored. `includeTypes` lists the resource types and the URI variables each supports. |
 | `saveMcpResource` | Creates or changes a resource of a type with a title, name, path, description and MIME type. Asks for approval. |
@@ -1340,7 +1344,7 @@ The tools set up schema.org structured data. `getSchemaOrgOptions` needs **View 
 | Function | Description |
 | --- | --- |
 | `getSchemaOrgOptions` | Lists the content types with their schema.org type and the types the editor knows; for a content type, its settings, the values its items can give, a type's properties and the suggested mappings. |
-| `configureContentTypeSchemaOrg` | Adds the Schema.org part to a content type if needed, sets its schema.org type and maps its properties, adding the suggested mappings unless told not to. Returns the required properties still missing. |
+| `configureContentTypeSchemaOrg` | Adds the Schema.org part to a content type if needed, sets its schema.org type and maps its properties, adding the suggested mappings unless told not to. Returns the required properties still missing. Asks for approval. |
 | `configureSiteStructuredData` | Reads or changes the site's publisher, logo and profiles, and whether pages describe the web site and its search. |
 
 ### Calendar tools
@@ -1810,8 +1814,8 @@ The steps come from the modules that are on, in the guide's order. `runStoreSetu
 | Function | Description |
 | --- | --- |
 | `listProducts` | Lists products with their content item id, type, SKU, price and currency, sale price and dates, variant count, published state and, when stock is counted, units available. Filters by text, exact SKU of a product or variant, content type, on sale and published or draft, with paging. |
-| `updateProductPricing` | Changes the price, compare-at price, sale price and sale dates of a product, or the prices of one of its variants, with the product editor's checks. Saves a draft unless asked to publish. |
-| `saveProductVariants` | Sets a product's option values (for example Size and Color) and its variants' SKU, prices, image and enabled flag. Variants are made from the options and keep their ids. Saves a draft unless asked to publish. |
+| `updateProductPricing` | Changes the price, compare-at price, sale price and sale dates of a product, or the prices of one of its variants, with the product editor's checks. Saves a draft unless asked to publish. Asks a person for approval. |
+| `saveProductVariants` | Sets a product's option values (for example Size and Color) and its variants' SKU, prices, image and enabled flag. Variants are made from the options and keep their ids. Saves a draft unless asked to publish. Asks a person for approval. |
 
 `listProducts` shows every product type, or the one in `contentType`, and needs **List content**, and **View content** for each product type it lists. The other two tools need **Edit content** on the product, and **Publish content** too when they publish the change of a published product. A product with unpublished changes is changed only in its draft, so publishing never publishes someone else's edits. They run the product editor's rules: a price when the product can be bought or shows its price, no negative amount, a sale price below the price, and a sale that ends after it starts. Variants come from the options the content type defines and keep their ids, so stock and past orders still point at them, and no SKU is used by two variants. Every amount must fit its currency's decimal places (whole yen, three decimals for a dinar). Sale dates are in the store's time zone; a variant uses the product's sale dates. Removed variants are listed in the result.
 

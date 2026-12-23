@@ -338,6 +338,13 @@ public sealed class AIToolInstancesController : Controller
             return Forbid();
         }
 
+        if (await GetLockingWorkAsync(AIServiceIdentityRecord.From(instance), after: null) is { Count: > 0 } locking)
+        {
+            await _notifier.ErrorAsync(H["The tool instance was not deleted. Work that runs as a role you may not choose uses it: {0}.", string.Join(", ", locking)]);
+
+            return RedirectToAction(nameof(Index));
+        }
+
         if (await _manager.DeleteAsync(instance))
         {
             await _notifier.SuccessAsync(H["Tool instance has been deleted successfully."]);
@@ -376,6 +383,7 @@ public sealed class AIToolInstancesController : Controller
                 case CatalogEntryAction.Remove:
                     var counter = 0;
                     var skipped = 0;
+                    var lockedNames = new List<string>();
 
                     foreach (var id in itemIds)
                     {
@@ -393,6 +401,13 @@ public sealed class AIToolInstancesController : Controller
                             continue;
                         }
 
+                        if ((await GetLockingWorkAsync(AIServiceIdentityRecord.From(instance), after: null)).Count > 0)
+                        {
+                            lockedNames.Add(instance.Name);
+
+                            continue;
+                        }
+
                         if (await _manager.DeleteAsync(instance))
                         {
                             counter++;
@@ -402,6 +417,11 @@ public sealed class AIToolInstancesController : Controller
                     if (skipped > 0)
                     {
                         await _notifier.WarningAsync(H.Plural(skipped, "1 tool instance was skipped because it was created by another user.", "{0} tool instances were skipped because they were created by other users."));
+                    }
+
+                    if (lockedNames.Count > 0)
+                    {
+                        await _notifier.ErrorAsync(H["Not deleted, because work that runs as a role you may not choose uses them: {0}.", string.Join(", ", lockedNames)]);
                     }
 
                     if (counter == 0)
@@ -447,12 +467,16 @@ public sealed class AIToolInstancesController : Controller
     // Work that runs as a role trusts this record, so someone who may not choose the role can't change what it does.
     private async Task AddRoleLockErrorsAsync(AIServiceIdentityRecord before, AIServiceIdentityRecord after)
     {
-        var recordLock = HttpContext.RequestServices.GetService<AIServiceIdentityRecordLock>();
-        var locking = recordLock is null ? [] : await recordLock.GetLockingWorkAsync(before, after, User, HttpContext.RequestAborted);
+        var locking = await GetLockingWorkAsync(before, after);
 
         if (locking.Count > 0)
         {
             ModelState.AddModelError(string.Empty, S["Work that runs as a role you may not choose uses this: {0}. It can't be changed until that work runs as a visitor or as a role you may choose.", string.Join(", ", locking)]);
         }
     }
+
+    private async Task<IReadOnlyList<string>> GetLockingWorkAsync(AIServiceIdentityRecord before, AIServiceIdentityRecord after)
+        => HttpContext.RequestServices.GetService<AIServiceIdentityRecordLock>() is { } recordLock
+            ? await recordLock.GetLockingWorkAsync(before, after, User, HttpContext.RequestAborted)
+            : [];
 }

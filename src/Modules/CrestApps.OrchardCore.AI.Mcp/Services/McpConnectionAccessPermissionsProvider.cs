@@ -3,6 +3,7 @@ using CrestApps.Core.AI.Mcp;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Extensions;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Security.Permissions;
 
@@ -42,7 +43,7 @@ internal sealed class McpConnectionAccessPermissionsProvider : IPermissionProvid
         {
             foreach (var connection in (await _connections.GetAllAsync())
                 .Where(connection => !string.IsNullOrEmpty(connection.ItemId))
-                .Where(UsesDefaultPermission)
+                .Where(connection => connection.NeedsOwnPermission(UsesDefaultPermission, _logger))
                 .OrderBy(connection => connection.DisplayText, StringComparer.OrdinalIgnoreCase))
             {
                 permissions.Add(AIToolAccessPermissions.CreateMcpConnectionPermission(connection.ItemId, connection.DisplayText));

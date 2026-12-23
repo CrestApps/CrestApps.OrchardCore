@@ -56,6 +56,12 @@ public static class ServiceCollectionExtensions
         // The gate tells an API key, a host key or an OpenID application from a signed-in person before it decides.
         services.Replace(ServiceDescriptor.Scoped<IAIToolAccessGate, OrchardCoreAIToolAccessGate>());
 
+        // Tools ask, or don't ask, the person in the chat as AIToolApprovalOptions says, wherever the tools are read.
+        DecorateToolRegistry(services);
+
+        // A chat page may stay open for days, so whether its user's sign-in still stands is read again on each turn and call.
+        services.AddScoped<IAIUserSignInCheck, AIUserSignInCheck>();
+
         // The tool audit reads its options, such as LogArgumentValues, from the tenant's configuration.
         services.AddTransient<IConfigureOptions<AIToolAuditOptions>, AIToolAuditOptionsConfiguration>();
 
@@ -75,6 +81,9 @@ public static class ServiceCollectionExtensions
             .AddScoped<IAIProfileCapabilityAccessCheck, AIAgentAccessProfileAccessCheck>()
             .AddScoped<IAIProfileCapabilityAccessCheck, AIToolApprovalProfileAccessCheck>()
             .AddScoped<IAIServiceIdentityRoleSource, AIProfilePostSessionRoleSource>()
+            .AddScoped<ICatalogEntryHandler<AIProfile>, StoredAccessRuleHandler<AIProfile, AIAgentAccessMetadata>>()
+            .AddScoped<ICatalogEntryHandler<AIToolInstance>, StoredAccessRuleHandler<AIToolInstance, AIToolInstanceAccessMetadata>>()
+            .AddScoped<ICatalogEntryHandler<AIProfile>, AIProfileLiquidHandler>()
             .AddScoped<ICatalogEntryHandler<AIProfile>, AIServiceIdentityProfileHandler>()
             .AddScoped<ICatalogEntryHandler<AIProfile>, AIProfileAccessChangeHandler>()
             .AddScoped<ICatalogEntryHandler<AIToolInstance>, AIToolInstanceAccessChangeHandler>()
@@ -170,6 +179,21 @@ public static class ServiceCollectionExtensions
         UseMultiSourceCatalog<AIDeployment, IAIDeploymentStore>(services);
 
         return services;
+    }
+
+    private static void DecorateToolRegistry(IServiceCollection services)
+    {
+        var registry = services.LastOrDefault(descriptor => descriptor.ServiceType == typeof(IToolRegistry) && !descriptor.IsKeyedService)
+            ?? throw new InvalidOperationException($"No {nameof(IToolRegistry)} is registered.");
+
+        if (registry.ImplementationType is not { } registryType || registryType == typeof(OrchardCoreToolRegistry))
+        {
+            return;
+        }
+
+        services.Replace(ServiceDescriptor.Scoped<IToolRegistry>(serviceProvider => ActivatorUtilities.CreateInstance<OrchardCoreToolRegistry>(
+            serviceProvider,
+            (IToolRegistry)ActivatorUtilities.CreateInstance(serviceProvider, registryType))));
     }
 
     private static void UseMultiSourceCatalog<TModel, TStore>(IServiceCollection services)

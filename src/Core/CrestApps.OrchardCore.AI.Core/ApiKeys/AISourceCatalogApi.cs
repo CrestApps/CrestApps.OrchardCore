@@ -24,6 +24,12 @@ namespace CrestApps.OrchardCore.AI.Core.ApiKeys;
 /// </remarks>
 public static class AISourceCatalogApi
 {
+    private static readonly HashSet<string> _settingObjects = new(StringComparer.OrdinalIgnoreCase)
+    {
+        nameof(ExtensibleEntity.Properties),
+        "Settings",
+    };
+
     /// <summary>
     /// Maps the endpoints under <c>api/ai/v1/{path}</c>.
     /// </summary>
@@ -149,6 +155,11 @@ public static class AISourceCatalogApi
             return Forbidden();
         }
 
+        if (body is not null && RefuseUnclear(body) is { } unclear)
+        {
+            return unclear;
+        }
+
         var source = body?["Source"]?.GetValue<string>();
 
         if (string.IsNullOrWhiteSpace(source))
@@ -204,6 +215,12 @@ public static class AISourceCatalogApi
         }
 
         body ??= [];
+
+        if (RefuseUnclear(body) is { } unclear)
+        {
+            return unclear;
+        }
+
         body.Remove(nameof(CatalogItem.ItemId));
         body.Remove("Source");
 
@@ -258,6 +275,34 @@ public static class AISourceCatalogApi
         await manager.UpdateAsync(item, body, httpContext.RequestAborted);
 
         return TypedResults.Ok(WithoutSecrets(item));
+    }
+
+    /// <summary>
+    /// Refuses JSON that the save would read in another way than the checks made before it: <c>Properties</c> or
+    /// <c>Settings</c> that is not an object, which the save skips and the checks would take for empty, and a name given
+    /// twice, in different casing or not, of which each could read another one.
+    /// </summary>
+    /// <param name="body">The JSON a caller sent.</param>
+    /// <returns>The problem, or <see langword="null"/> when the JSON is clear.</returns>
+    public static ValidationProblem RefuseUnclear(JsonObject body)
+    {
+        ArgumentNullException.ThrowIfNull(body);
+
+        // Before anything reads the body: reading an object that gives a name twice throws.
+        if (RepeatedJsonNames.Find(body) is { } repeated)
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]> { [repeated] = ["This name is given more than once in the same object. Send it once."] });
+        }
+
+        foreach (var (name, value) in body)
+        {
+            if (value is not JsonObject && _settingObjects.Contains(name))
+            {
+                return TypedResults.ValidationProblem(new Dictionary<string, string[]> { [name] = ["Send an object with the settings to change, or leave it out to keep them all."] });
+            }
+        }
+
+        return null;
     }
 
     private static ValidationProblem RefuseProtectedSecrets(JsonObject body)

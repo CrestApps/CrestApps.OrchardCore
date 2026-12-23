@@ -97,6 +97,52 @@ public sealed class AIToolAccessRuleListTests
         Assert.Equal(kind, tool.Kind);
     }
 
+    /// <summary>
+    /// The tools that change what the model is told, what the site runs or how its content is built, are security tools: they
+    /// ask, and no service runs them.
+    /// </summary>
+    [Theory]
+    [InlineData("saveAIProfile")]
+    [InlineData("saveAIProfileTemplate")]
+    [InlineData("saveAIPersona")]
+    [InlineData("saveMcpPrompt")]
+    [InlineData("saveContentTypePart")]
+    [InlineData("saveContentPartField")]
+    [InlineData("configureContentTypeSchemaOrg")]
+    public void AToolThatChangesInstructionsOrContentTypes_IsASecurityTool(string toolName)
+    {
+        Assert.True(AIAgentRosterTests.RegisteredTools.TryGetTool(toolName, out var tool), toolName);
+        Assert.Equal(AIToolKind.Security, tool.Kind);
+        Assert.True(tool.RequiresApproval);
+    }
+
+    /// <summary>
+    /// The tools that write and whose result visitors see at once, because they can publish. They ask the person in the chat
+    /// first: text the model reads, such as a comment or a web page, can tell it to call one. Add a tool that publishes.
+    /// </summary>
+    [Fact]
+    public void AToolThatPublishes_AsksFirst()
+    {
+        // Act
+        var asking = AIAgentRosterTests.RegisteredApprovals.AskFirstTools.Order(StringComparer.Ordinal).ToArray();
+
+        // Assert
+        Assert.Equal(
+            [
+                "createOrUpdateContentItem",
+                "publishContentItem",
+                "saveMenuItem",
+                "saveNestedContentItem",
+                "saveProductVariants",
+                "saveTaxonomyTerm",
+                "scheduleContentItem",
+                "unpublishContentItem",
+                "updateProductPricing",
+            ],
+            asking);
+        Assert.All(asking, name => Assert.True(AIAgentRosterTests.RegisteredTools.TryGetTool(name, out var tool) && tool.Kind == AIToolKind.Write, name));
+    }
+
     [Fact]
     public void TheList_MatchesTheRegisteredTools()
     {

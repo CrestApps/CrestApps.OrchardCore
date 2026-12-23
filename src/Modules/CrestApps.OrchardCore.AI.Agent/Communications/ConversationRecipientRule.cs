@@ -112,6 +112,14 @@ internal abstract class ConversationRecipientRule
         return ConversationRecipientDecision.Only(conversation.CustomerAddress.Trim());
     }
 
+    /// <summary>
+    /// Determines whether the tool can send to nobody but the customer of the current conversation.
+    /// </summary>
+    /// <param name="services">The services of the turn.</param>
+    /// <returns><see langword="true"/> when a call that is allowed always goes to that customer.</returns>
+    public async ValueTask<bool> SendsOnlyToCustomerAsync(IServiceProvider services)
+        => await DecideAsync(services, []) is { IsAllowed: true, OnlyTo: not null };
+
     // The caller the invocation runs as (AIToolCallerPrincipal trusts a visitor the phone or SMS channel published). A visitor is a
     // principal who is not signed in, which holds the permissions of the Anonymous role.
     private static ClaimsPrincipal GetCaller(IServiceProvider services)

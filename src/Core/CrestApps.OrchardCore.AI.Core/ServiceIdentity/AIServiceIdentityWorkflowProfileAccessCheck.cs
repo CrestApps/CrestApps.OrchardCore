@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using System.Text.Json.Nodes;
 using CrestApps.Core;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
@@ -129,17 +128,31 @@ public sealed class AIServiceIdentityWorkflowProfileAccessCheck : IAIProfileCapa
                     continue;
                 }
 
-                var roleName = Read(activity.Properties, AIServiceIdentityWorkflows.RoleNameProperty);
+                string roleName = null;
 
-                if (!await IsLockedAsync(roleName))
+                foreach (var name in AIServiceIdentityWorkflows.GetRoleNames(activity.Properties))
+                {
+                    if (await IsLockedAsync(name))
+                    {
+                        roleName = name;
+
+                        break;
+                    }
+                }
+
+                if (roleName is null)
                 {
                     continue;
                 }
 
-                var profileId = isProfileTask ? Read(activity.Properties, ProfileIdProperty) : null;
-                var reaches = profileId is not null && string.Equals(profileId, profile.ItemId, StringComparison.Ordinal) ||
-                    isAgent && alwaysAvailable ||
-                    isAgent && profileId is not null && await InvokesAsync(profileId);
+                var reaches = isAgent && alwaysAvailable;
+
+                foreach (var profileId in isProfileTask ? AIServiceIdentityWorkflows.GetTexts(activity.Properties, ProfileIdProperty) : [])
+                {
+                    reaches = reaches ||
+                        string.Equals(profileId, profile.ItemId, StringComparison.Ordinal) ||
+                        isAgent && await InvokesAsync(profileId);
+                }
 
                 if (reaches)
                 {
@@ -246,9 +259,4 @@ public sealed class AIServiceIdentityWorkflowProfileAccessCheck : IAIProfileCapa
     /// <returns>The message.</returns>
     public static string GetNewProfileMessage(IEnumerable<string> locking)
         => $"Work that runs as a role you may not choose would use this new profile: {string.Join(", ", locking)}. You can't create it as an always-available agent, or under a name that work already calls, until that work runs as a visitor or as a role you may choose.";
-
-    private static string Read(JsonObject properties, string name)
-        => properties?[name] is JsonValue value && value.TryGetValue<string>(out var text) && !string.IsNullOrWhiteSpace(text)
-            ? text.Trim()
-            : null;
 }

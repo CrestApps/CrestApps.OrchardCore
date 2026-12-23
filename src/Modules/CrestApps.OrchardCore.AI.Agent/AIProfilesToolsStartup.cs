@@ -48,7 +48,7 @@ public sealed class AIProfilesToolsStartup : StartupBase
             .WithTitle(S["Save AI profile"])
             .WithDescription(S["Creates a profile or agent (from scratch, or from a profile template with templateId), or updates one by ID: title, description, type, instructions, welcome message, deployments, model parameters, persona and prompt templates. It does not change tools, agents or connections (use setAIProfileCapabilities) and cannot change the assistant that is running or its agents."])
             .WithCategory(S["AI profiles"])
-            .AsWrite()
+            .AsSecurity()
             .RequirePolicy<SaveAIProfilePolicy>()
             .Selectable();
 
@@ -112,7 +112,7 @@ public sealed class AIProfilesToolsStartup : StartupBase
             .WithTitle(S["Save AI profile template"])
             .WithDescription(S["Creates or updates a stored template of source Profile or SystemPrompt, including a speaking style or guardrail topic (set category). A SystemPrompt template changes every profile that selects it from the next message, so it cannot be one the running assistant uses. Shipped templates cannot be changed."])
             .WithCategory(S["AI profile templates"])
-            .AsWrite()
+            .AsSecurity()
             .RequirePermission(AIPermissions.ManageAIProfileTemplates)
             .Selectable();
 

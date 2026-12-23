@@ -28,6 +28,7 @@ public sealed class OrchardCoreAIToolAccessGate : IAIToolAccessGate
 {
     private readonly Dictionary<ClaimsPrincipal, AIToolCaller> _callers = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<string, bool> _copies = new(StringComparer.Ordinal);
+    private readonly Dictionary<ClaimsPrincipal, bool> _signIns = new(ReferenceEqualityComparer.Instance);
     private readonly IServiceProvider _services;
     private readonly DefaultAIToolAccessGate _gate;
 
@@ -54,7 +55,7 @@ public sealed class OrchardCoreAIToolAccessGate : IAIToolAccessGate
             return false;
         }
 
-        if (await IsVersionCopyAgentAsync(tool, cancellationToken))
+        if (await IsVersionCopyAgentAsync(tool, cancellationToken) || !await IsSignInCurrentAsync(classified, refresh: false, cancellationToken))
         {
             return false;
         }
@@ -82,7 +83,42 @@ public sealed class OrchardCoreAIToolAccessGate : IAIToolAccessGate
             return AIToolAccessDecision.Refuse("A copy of an earlier version of an AI profile runs only where it is chosen by its ID, for a test case or a workflow task. It can't be called as an agent.");
         }
 
+        if (!await IsSignInCurrentAsync(classified, refresh: true, cancellationToken))
+        {
+            return AIToolAccessDecision.Refuse("The user's account has changed since they signed in, so no tool runs. Tell the user to sign in again.");
+        }
+
         return await _gate.CanCallAsync(tool, classified, arguments, cancellationToken);
+    }
+
+    // A chat keeps the user from when its page was opened. The offers of a turn read the account once; each call reads it
+    // again, because a call may wait for an approval, or come late in a long turn or phone call.
+    private async ValueTask<bool> IsSignInCurrentAsync(AIToolCaller caller, bool refresh, CancellationToken cancellationToken)
+    {
+        if (caller?.Trust != AIToolCallerTrust.User || _services.GetService<IAIUserSignInCheck>() is not { } check)
+        {
+            return true;
+        }
+
+        if (!refresh)
+        {
+            lock (_signIns)
+            {
+                if (_signIns.TryGetValue(caller.Principal, out var known))
+                {
+                    return known;
+                }
+            }
+        }
+
+        var isCurrent = await check.IsCurrentAsync(caller.Principal, cancellationToken);
+
+        lock (_signIns)
+        {
+            _signIns[caller.Principal] = isCurrent;
+        }
+
+        return isCurrent;
     }
 
     // A copy of an earlier version of a profile runs only where it is chosen by its ID: it is never offered or called as an

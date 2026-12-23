@@ -96,7 +96,7 @@
 | `completeWorkflowUserTask` | AI.Agent | Destructive | Policy `EditContentItemPolicy` |
 | `configureAICrawlers` | Seo | Write | Permission `ManageAdvancedSeoSettings` |
 | `configureB2BPunchout` | Accounts.B2B | Security | Policy `EditB2BAccountPolicy` |
-| `configureContentTypeSchemaOrg` | Seo | Write | Permission `EditContentTypes` |
+| `configureContentTypeSchemaOrg` | Seo | Security | Permission `EditContentTypes` |
 | `configureIndexNow` | Seo | Write | Permission `ManageAdvancedSeoSettings` |
 | `configureLlmsTxt` | Seo | Write | Permission `ManageAdvancedSeoSettings` |
 | `configureSeoAudits` | Seo | Write | Permission `ManageAdvancedSeoSettings` |
@@ -678,9 +678,9 @@
 | `saveAIDataSource` | AI.Agent | Write | Policy `SaveAIDataSourcePolicy` |
 | `saveAIDeployment` | AI.Agent | External | Permission `ManageAIDeployments` |
 | `saveAIFileSource` | AI.FileSources | Write | Permission `ManageFileSources` |
-| `saveAIPersona` | AI.Agent | Write | Permission `ManageAIPersonas` |
-| `saveAIProfile` | AI.Agent | Write | Policy `SaveAIProfilePolicy` |
-| `saveAIProfileTemplate` | AI.Agent | Write | Permission `ManageAIProfileTemplates` |
+| `saveAIPersona` | AI.Agent | Security | Permission `ManageAIPersonas` |
+| `saveAIProfile` | AI.Agent | Security | Policy `SaveAIProfilePolicy` |
+| `saveAIProfileTemplate` | AI.Agent | Security | Permission `ManageAIProfileTemplates` |
 | `saveAIToolInstance` | AI.Agent | External | Policy `ManageAIToolInstancePolicy` |
 | `saveAIWebCrawler` | AI.WebCrawlers | External | Permission `ManageWebCrawlers` |
 | `saveAccountLocation` | Accounts | Write | Policy `EditAccountPolicy` |
@@ -701,8 +701,8 @@
 | `saveContactCenterEntryPoint` | ContactCenter | Write | Permission `ManageContactCenterQueues` |
 | `saveContactCenterQueue` | ContactCenter | Write | Permission `ManageContactCenterQueues` |
 | `saveContactCenterTimeStages` | Workforce.ContactCenter | Write | Permission `ManageTimeTrackerSettings` |
-| `saveContentPartField` | AI.Agent | Write | Permission `EditContentTypes` |
-| `saveContentTypePart` | AI.Agent | Write | Permission `EditContentTypes` |
+| `saveContentPartField` | AI.Agent | Security | Permission `EditContentTypes` |
+| `saveContentTypePart` | AI.Agent | Security | Permission `EditContentTypes` |
 | `saveCoupon` | Checkout | Write | Permission `ManageCoupons` |
 | `saveCustomer` | Customers | Write | Permission `ManageCustomers` |
 | `saveCustomerAddress` | Customers | Write | Permission `ManageCustomers` |
@@ -713,7 +713,7 @@
 | `saveDynamicTranslations` | AI.Agent | Write | Policy `ManageCultureTranslationsPolicy` |
 | `saveIndexProfile` | AI.Agent | Write | Permission `ManageIndexes` |
 | `saveMcpConnection` | AI.Agent | External | Permission `ManageMcpConnections` |
-| `saveMcpPrompt` | AI.Agent | Write | Permission `ManageMcpPrompts` |
+| `saveMcpPrompt` | AI.Agent | Security | Permission `ManageMcpPrompts` |
 | `saveMcpResource` | AI.Agent | Security | Permission `ManageMcpResources` |
 | `saveMenuItem` | AI.Agent | Write | Policy `EditMenuPolicy` |
 | `saveNestedContentItem` | AI.Agent | Write | Policy `EditNestedContentItemPolicy` |

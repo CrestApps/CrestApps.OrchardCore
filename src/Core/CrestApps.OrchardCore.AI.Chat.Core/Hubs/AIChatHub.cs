@@ -54,6 +54,9 @@ public class AIChatHub : AIChatHubCore<IAIChatHubClient>
 {
     private readonly IStringLocalizer S;
 
+    // Whether the last check found the sign-in still valid. A hub object serves one call, so it is that call's answer.
+    private bool _isSignInCurrent = true;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="AIChatHub"/> class.
     /// </summary>
@@ -82,9 +85,12 @@ public class AIChatHub : AIChatHubCore<IAIChatHubClient>
     protected override async Task<bool> AuthorizeProfileAsync(IServiceProvider services, AIProfile profile)
     {
         var accessEvaluator = services.GetRequiredService<AIChatProfileAccessEvaluator>();
-        var httpContext = Context.GetHttpContext();
+        var user = Context.GetHttpContext()?.User ?? Context.User;
 
-        return await accessEvaluator.CanAccessProfileAsync(httpContext?.User ?? Context.User, profile);
+        // The connection keeps the user from when it opened.
+        _isSignInCurrent = await services.GetRequiredService<IAIUserSignInCheck>().IsCurrentAsync(user, Context.ConnectionAborted);
+
+        return _isSignInCurrent && await accessEvaluator.CanAccessProfileAsync(user, profile);
     }
 
     /// <inheritdoc/>
@@ -443,7 +449,9 @@ public class AIChatHub : AIChatHubCore<IAIChatHubClient>
         => S["Session not found."].Value;
 
     protected override string GetNotAuthorizedMessage()
-        => S["You are not authorized to interact with the given profile."].Value;
+        => _isSignInCurrent
+            ? S["You are not authorized to interact with the given profile."].Value
+            : S["Your account has changed since you signed in. Sign in again to go on with this chat."].Value;
 
     /// <summary>
     /// Gets the message shown when a caller is throttled while starting a new chat session.

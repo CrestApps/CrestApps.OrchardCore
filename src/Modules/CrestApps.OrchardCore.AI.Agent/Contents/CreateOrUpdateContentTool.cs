@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.AI.Tooling;
+using CrestApps.Core.Support;
 using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Core;
 using Microsoft.AspNetCore.Authorization;
@@ -173,6 +174,13 @@ public sealed class CreateOrUpdateContentTool : AIFunction
             logger.LogWarning("AI tool '{ToolName}': Invalid content type '{ContentType}'.", TheName, contentType);
 
             return $"Invalid content type '{contentType}'. In this is a new content type, first create content type definition then created the content item.";
+        }
+
+        if (await ContentItemPayloadRules.GetErrorAsync(contentDefinitionManager, contentDefinition, inputNode) is { } payloadError)
+        {
+            logger.LogWarning("AI tool '{ToolName}': The content item JSON for '{ContentType}' was refused: {Reason}", TheName, contentDefinition.Name, payloadError.SanitizeLogValue());
+
+            return payloadError;
         }
 
         var payloadValidationResult = await payloadAssistanceService.ValidateAsync(

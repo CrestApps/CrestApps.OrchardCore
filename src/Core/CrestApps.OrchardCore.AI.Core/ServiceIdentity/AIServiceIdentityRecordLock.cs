@@ -132,9 +132,9 @@ public sealed class AIServiceIdentityRecordLock
                     continue;
                 }
 
-                var roleName = Read(activity.Properties, AIServiceIdentityWorkflows.RoleNameProperty);
+                var roleName = await FindLockedAsync(AIServiceIdentityWorkflows.GetRoleNames(activity.Properties));
 
-                if (!await IsLockedAsync(roleName))
+                if (roleName is null)
                 {
                     continue;
                 }
@@ -143,13 +143,17 @@ public sealed class AIServiceIdentityRecordLock
 
                 if (isProfileTask)
                 {
-                    var profileId = Read(activity.Properties, ProfileIdProperty);
-
-                    await AddAsync(reach, profileId is null ? null : await profileManager.FindByIdAsync(profileId, cancellationToken), profileManager, cancellationToken);
+                    foreach (var profileId in AIServiceIdentityWorkflows.GetTexts(activity.Properties, ProfileIdProperty))
+                    {
+                        await AddAsync(reach, await profileManager.FindByIdAsync(profileId, cancellationToken), profileManager, cancellationToken);
+                    }
                 }
                 else
                 {
-                    await AddAsync(reach, activity.Properties?[InteractionProperty], profileManager, cancellationToken);
+                    foreach (var interaction in AIServiceIdentityWorkflows.GetValues(activity.Properties, InteractionProperty).DefaultIfEmpty())
+                    {
+                        await AddAsync(reach, interaction, profileManager, cancellationToken);
+                    }
                 }
 
                 yield return ($"workflow '{workflowType.Name}' ({roleName})", reach);
@@ -171,6 +175,19 @@ public sealed class AIServiceIdentityRecordLock
             await AddAgentsAsync(reach, [], profileManager, cancellationToken);
 
             yield return ($"the post-session tasks of '{profile.DisplayText ?? profile.Name}' ({roleName})", reach);
+        }
+
+        async Task<string> FindLockedAsync(IEnumerable<string> roleNames)
+        {
+            foreach (var roleName in roleNames)
+            {
+                if (await IsLockedAsync(roleName))
+                {
+                    return roleName;
+                }
+            }
+
+            return null;
         }
 
         async Task<bool> IsLockedAsync(string roleName)
@@ -206,7 +223,14 @@ public sealed class AIServiceIdentityRecordLock
     {
         var interaction = configuration as JsonObject;
 
-        reach.AddDeployments(Read(interaction, nameof(ChatInteraction.ChatDeploymentName)), Read(interaction, nameof(ChatInteraction.UtilityDeploymentName)));
+        foreach (var chatName in AIServiceIdentityWorkflows.GetTexts(interaction, nameof(ChatInteraction.ChatDeploymentName)).DefaultIfEmpty())
+        {
+            foreach (var utilityName in AIServiceIdentityWorkflows.GetTexts(interaction, nameof(ChatInteraction.UtilityDeploymentName)).DefaultIfEmpty())
+            {
+                reach.AddDeployments(chatName, utilityName);
+            }
+        }
+
         reach.ToolInstanceNames.UnionWith(ReadNames(interaction, nameof(AIToolInstanceMetadata.ToolInstanceNames)));
         await AddAgentsAsync(reach, ReadNames(interaction, nameof(ChatInteraction.AgentNames)), profileManager, cancellationToken);
     }
@@ -369,11 +393,6 @@ public sealed class AIServiceIdentityRecordLock
         => names.Any(name =>
             string.Equals(deployment.Name?.Trim(), name, StringComparison.OrdinalIgnoreCase) ||
             string.Equals(deployment.ItemId, name, StringComparison.OrdinalIgnoreCase));
-
-    private static string Read(JsonObject properties, string name)
-        => properties?[name] is JsonValue value && value.TryGetValue<string>(out var text) && !string.IsNullOrWhiteSpace(text)
-            ? text.Trim()
-            : null;
 
     // The names listed under a property at any depth: a chat interaction keeps them in its metadata.
     private static IEnumerable<string> ReadNames(JsonNode node, string name)

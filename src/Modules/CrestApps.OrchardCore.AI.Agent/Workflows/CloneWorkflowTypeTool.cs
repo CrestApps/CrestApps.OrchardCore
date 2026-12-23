@@ -111,7 +111,7 @@ public sealed class CloneWorkflowTypeTool : AIFunction
         {
             foreach (var (activity, roleName) in await AIServiceIdentityWorkflows.FindUnchoosableRolesAsync(roles, AIModuleTools.GetCaller(services), copy.Activities))
             {
-                activity.Properties.Remove(AIServiceIdentityWorkflows.RoleNameProperty);
+                AIServiceIdentityWorkflows.RemoveRoleName(activity.Properties);
                 clearedRoles.Add(roleName);
             }
         }

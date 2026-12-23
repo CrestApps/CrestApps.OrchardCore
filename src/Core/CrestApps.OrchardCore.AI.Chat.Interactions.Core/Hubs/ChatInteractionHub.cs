@@ -38,6 +38,9 @@ public sealed class ChatInteractionHub : ChatInteractionHubBase
     // Set while SaveSettings runs: the selection the interaction had before any settings handler ran, read when the
     // interaction is authorized, which is the last step before the handlers.
     private bool _isSavingSettings;
+
+    // Whether the last check found the sign-in still valid. A hub object serves one call, so it is that call's answer.
+    private bool _isSignInCurrent = true;
     private ChatInteractionSelection _savedSelection;
 
     /// <summary>
@@ -83,9 +86,12 @@ public sealed class ChatInteractionHub : ChatInteractionHubBase
         }
 
         var authorizationService = services.GetRequiredService<IAuthorizationService>();
-        var httpContext = Context.GetHttpContext();
+        var user = Context.GetHttpContext().User;
 
-        return await authorizationService.AuthorizeAsync(httpContext.User, AIPermissions.EditChatInteractions, interaction);
+        // The connection keeps the user from when it opened.
+        _isSignInCurrent = await services.GetRequiredService<IAIUserSignInCheck>().IsCurrentAsync(user, Context.ConnectionAborted);
+
+        return _isSignInCurrent && await authorizationService.AuthorizeAsync(user, AIPermissions.EditChatInteractions, interaction);
     }
 
     protected override DateTime GetUtcNow()
@@ -128,7 +134,9 @@ public sealed class ChatInteractionHub : ChatInteractionHubBase
         => S["Interaction not found."].Value;
 
     protected override string GetNotAuthorizedMessage()
-        => S["You are not authorized to access chat interactions."].Value;
+        => _isSignInCurrent
+            ? S["You are not authorized to access chat interactions."].Value
+            : S["Your account has changed since you signed in. Sign in again to go on with this chat."].Value;
 
     protected override string GetFriendlyErrorMessage(Exception ex)
         => AIHubErrorMessageHelper.GetFriendlyErrorMessage(ex, S).Value;

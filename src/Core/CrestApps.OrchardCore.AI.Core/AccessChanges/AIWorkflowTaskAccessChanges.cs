@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
@@ -44,16 +43,14 @@ public static class AIWorkflowTaskAccessChanges
 
         foreach (var activity in workflowType.Activities ?? [])
         {
-            if (activity?.Properties?[AIServiceIdentityWorkflows.RoleNameProperty] is JsonValue value &&
-                value.TryGetValue<string>(out var roleName) &&
-                !string.IsNullOrWhiteSpace(roleName))
+            foreach (var roleName in AIServiceIdentityWorkflows.GetRoleNames(activity?.Properties))
             {
                 await recorder.ChangedAsync(
                     ResourceType,
                     GetId(workflowType.WorkflowTypeId, activity.ActivityId, activity.Name),
                     GetName(workflowType.Name, activity.Name),
                     before: null,
-                    GetAccessSettings(roleName.Trim()),
+                    GetAccessSettings(roleName),
                     cancellationToken);
             }
         }

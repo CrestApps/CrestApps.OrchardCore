@@ -75,6 +75,19 @@ public sealed class AISourceCatalogApiTests
     public async Task Save_WithoutASecret_TakesOnlyTheManagePermission(string method, int expected)
         => Assert.Equal(expected, await SendAsync(method, canViewSecrets: false, new JsonObject { ["Source"] = "Elasticsearch", ["DisplayText"] = "Docs" }));
 
+    [Theory]
+    [InlineData("POST", """{"Source":"Elasticsearch","Properties":null}""")]
+    [InlineData("PUT", """{"properties":[]}""")]
+    [InlineData("POST", """{"Source":"Elasticsearch","Properties":{"A":{"Key":"1","key":"2"}}}""")]
+    [InlineData("PUT", """{"Properties":{"A":{"Key":"1","key":"2"}}}""")]
+    [InlineData("PUT", """{"Properties":{"A":{"Key":"1","Key":"2"}}}""")]
+    [InlineData("POST", """{"Source":"Elasticsearch","source":"Mongo"}""")]
+    public async Task Save_JsonThatCanBeReadInTwoWays_IsRefused(string method, string body)
+    {
+        Assert.Equal(StatusCodes.Status400BadRequest, await SendAsync(method, canViewSecrets: true, JsonNode.Parse(body).AsObject()));
+        Assert.Empty(_saved);
+    }
+
     private async Task<int> SendAsync(string method, bool canViewSecrets, JsonObject body)
     {
         var manager = new Mock<ISourceCatalogManager<AIDataSource>>();

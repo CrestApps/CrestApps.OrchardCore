@@ -4,6 +4,7 @@ using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Services;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
 namespace CrestApps.OrchardCore.Tests.AI.Access;
@@ -46,7 +47,7 @@ public sealed class AIAgentPermissionProviderTests
             .Setup(m => m.GetAsync(AIProfileType.Agent, It.IsAny<CancellationToken>()))
             .ReturnsAsync([agent]);
 
-        var permissions = await new AIAgentPermissionProvider(manager.Object).GetPermissionsAsync();
+        var permissions = await new AIAgentPermissionProvider(manager.Object, NullLogger<AIAgentPermissionProvider>.Instance).GetPermissionsAsync();
 
         return [.. permissions.Select(permission => permission.Name)];
     }

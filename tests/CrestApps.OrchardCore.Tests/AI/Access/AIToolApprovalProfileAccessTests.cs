@@ -125,6 +125,31 @@ public sealed class AIToolApprovalProfileAccessTests
         Assert.Null(driver.Edit(profile, build));
     }
 
+    /// <summary>
+    /// Verifies that turning the question off for tools that write, which publish, takes the same permission as for the
+    /// others, and that the editor names them and makes them ask again.
+    /// </summary>
+    [Fact]
+    public async Task ToolsThatWrite_CountToo()
+    {
+        // Arrange
+        var profile = Profile(false);
+        profile.AlterSettings<AIToolApprovalSettings>(settings => settings.Kinds[nameof(AIToolKind.Write)] = new ToolApprovalRule { Mode = ToolApprovalMode.Never });
+        var check = new AIToolApprovalProfileAccessCheck(new FakeAuthorizationService((permission, _) => permission.Name != AIPermissions.AccessAnyAITool.Name));
+        var errors = new Dictionary<string, string[]>();
+        var driver = new AIProfileToolApprovalDisplayDriver();
+
+        // Act
+        await check.CheckAsync(new AIProfileCapabilityAccessContext(Profile(false), profile, _editor, errors), TestContext.Current.CancellationToken);
+        var before = AIToolApprovalProfileAccessCheck.GetKindsRunWithoutAsking(profile);
+        await driver.UpdateAsync(profile, PostedFormUpdateModel.CreateContext(new AIProfileToolApprovalViewModel { AskAgain = true }));
+
+        // Assert
+        Assert.True(errors.ContainsKey(AIToolApprovalProfileAccessCheck.ErrorKey));
+        Assert.Equal([AIToolKind.Write], before);
+        Assert.Empty(AIToolApprovalProfileAccessCheck.GetKindsRunWithoutAsking(profile));
+    }
+
     private static AIProfile Profile(bool runWithoutAsking)
     {
         var profile = new AIProfile { ItemId = "p1", Name = "support" };

@@ -2,6 +2,7 @@ using CrestApps.Core.AI.Completions;
 using CrestApps.Core.AI.Handlers;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.AI.Core.Extensions;
 using CrestApps.OrchardCore.AI.Core.Telemetry;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -173,7 +174,7 @@ public static class AIConversationTools
             .Where(entry => entry is not null)
             .Select(entry => entry.CreateAsync is null || !mocks.TryGetValue(entry.Name ?? string.Empty, out var result)
                 ? entry
-                : Copy(entry, async serviceProvider =>
+                : entry.Copy(async serviceProvider =>
                 {
                     var tool = await entry.CreateAsync(serviceProvider);
 
@@ -220,27 +221,11 @@ public static class AIConversationTools
             entry.AccessSubject is not null &&
             await accessGate.CanOfferAsync(entry.AccessSubject, AIToolCaller.Visitor, cancellationToken);
 
-    // A copy keeps who may call the tool, its kind and its approval: the gate and the approval policy read them from it.
-    private static ToolRegistryEntry Copy(ToolRegistryEntry entry, Func<IServiceProvider, ValueTask<AITool>> create)
-        => new()
-        {
-            Id = entry.Id,
-            Name = entry.Name,
-            Description = entry.Description,
-            Source = entry.Source,
-            SourceId = entry.SourceId,
-            RequiresApproval = entry.RequiresApproval,
-            ApprovalFloor = entry.ApprovalFloor,
-            Kind = entry.Kind,
-            AccessSubject = entry.AccessSubject,
-            CreateAsync = create,
-        };
-
     private static ToolRegistryEntry Limit(ToolRegistryEntry entry, TimeSpan timeout, Action<string> started, Action<string> finished)
     {
         var create = entry.CreateAsync;
 
-        return Copy(entry, async serviceProvider =>
+        return entry.Copy(async serviceProvider =>
         {
             var tool = await create(serviceProvider);
 

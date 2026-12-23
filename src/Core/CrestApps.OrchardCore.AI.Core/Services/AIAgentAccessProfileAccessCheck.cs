@@ -1,6 +1,7 @@
 using CrestApps.Core;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.AI.Core.Extensions;
 using CrestApps.OrchardCore.AI.Core.ViewModels;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 
@@ -40,10 +41,18 @@ public sealed class AIAgentAccessProfileAccessCheck : IAIProfileCapabilityAccess
     {
         ArgumentNullException.ThrowIfNull(context);
 
+        if (!context.Changed.CanRead<AIAgentAccessMetadata>())
+        {
+            context.Errors[ErrorKey] = ["Who may use the agent can't be read. Check the names of the callers."];
+
+            return;
+        }
+
         AIAgentAccessMetadata saved = null;
         AIAgentAccessMetadata changed = null;
 
-        var hasSaved = context.Current?.TryGet(out saved) == true;
+        // A saved rule that can't be read counts as none, which is the closed one.
+        var hasSaved = context.Current?.CanRead<AIAgentAccessMetadata>() == true && context.Current.TryGet(out saved);
         var hasChanged = context.Changed.TryGet(out changed);
         var isAgent = context.Changed.Type == AIProfileType.Agent;
 

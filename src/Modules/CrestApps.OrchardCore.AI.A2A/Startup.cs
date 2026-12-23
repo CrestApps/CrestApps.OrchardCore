@@ -15,6 +15,7 @@ using CrestApps.OrchardCore.AI.A2A.Recipes;
 using CrestApps.OrchardCore.AI.A2A.Services;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.AccessChanges;
+using CrestApps.OrchardCore.AI.Core.Handlers;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Services;
 using CrestApps.OrchardCore.AI.Core.Workflows;
@@ -58,6 +59,7 @@ public sealed class Startup : StartupBase
         services.AddPermissionProvider<A2APermissionsProvider>();
         services.AddPermissionProvider<A2AConnectionAccessPermissionsProvider>();
         services.AddScoped<ICatalogEntryHandler<A2AConnection>, A2AConnectionHandler>();
+        services.AddScoped<ICatalogEntryHandler<A2AConnection>, StoredAccessRuleHandler<A2AConnection, A2AConnectionAccessMetadata>>();
         services.AddScoped<ICatalogEntryHandler<A2AConnection>, A2AConnectionSettingsHandler>();
         services.AddScoped<ICatalogEntryHandler<A2AConnection>, A2AConnectionAccessChangeHandler>();
         services.AddScoped<ICatalogEntryHandler<A2AConnection>, ImportedCredentialHandler<A2AConnection>>();

@@ -310,6 +310,7 @@ public sealed class ContentsStartup : StartupBase
             .AsWrite()
             .RequirePolicy<PublishContentItemDraftPolicy>()
             .Selectable();
+        services.Configure<AIToolApprovalOptions>(options => options.AskFirst(PublishContentTool.TheName));
 
         services.AddCoreAITool<UnpublishContentTool>(UnpublishContentTool.TheName)
             .WithTitle(S["Unpublish content item"])
@@ -318,6 +319,7 @@ public sealed class ContentsStartup : StartupBase
             .AsWrite()
             .RequirePolicy<PublishContentItemPolicy>()
             .Selectable();
+        services.Configure<AIToolApprovalOptions>(options => options.AskFirst(UnpublishContentTool.TheName));
 
         services.AddCoreAITool<GetContentTool>(GetContentTool.TheName)
             .WithTitle(S["Retrieve content item"])
@@ -351,6 +353,7 @@ public sealed class ContentsStartup : StartupBase
             .AsWrite()
             .RequirePolicy<SaveContentItemPolicy>()
             .Selectable();
+        services.Configure<AIToolApprovalOptions>(options => options.AskFirst(CreateOrUpdateContentTool.TheName));
 
         services.AddCoreAITool<GetContentItemLinkTool>(GetContentItemLinkTool.TheName)
             .WithTitle(S["Retrieve a link for a content item"])
@@ -650,7 +653,8 @@ public sealed class SmsStartup : StartupBase
         // Anyone may call it, visitors on a phone call or a text conversation included, and the tool checks whom it may send to
         // itself (ConversationRecipientRule): the permission sends anywhere, anyone else only to the customer of the
         // conversation, at the number the channel reports. The rule stays in the tool: the decision
-        // hands the tool the only address it may use, which an offer, made before there is a recipient, can't know. The tool is External, so it still asks for approval.
+        // hands the tool the only address it may use, which an offer, made before there is a recipient, can't know. The tool is External, so it
+        // asks for approval, except where it can only write back to the customer of the call or text conversation: nobody is there to ask.
         services.AddCoreAITool<SendSmsTool>(SendSmsTool.TheName)
             .WithTitle(S["Send SMS message"])
             .WithDescription(S["Sends a SMS message to a user."])
@@ -658,6 +662,8 @@ public sealed class SmsStartup : StartupBase
             .AsExternal()
             .AnonymousSafe()
             .Selectable();
+
+        services.Configure<AIToolApprovalOptions>(options => options.RunWithoutAskingWhen(SendSmsTool.TheName, SendSmsRecipientRule.Instance.SendsOnlyToCustomerAsync));
 
         services.AddPermissionProvider<SendSmsToolPermissionProvider>();
     }
