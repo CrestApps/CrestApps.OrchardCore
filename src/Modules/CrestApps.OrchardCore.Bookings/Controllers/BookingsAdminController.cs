@@ -301,12 +301,11 @@ public sealed class BookingsAdminController : Controller
                 ? H["The rest of the series was canceled, and the buyer was told."]
                 : H["The booking was canceled, and the buyer was told."]);
         }
-        else
+
+        // A canceled booking has errors too when its refund stopped before all of it went back.
+        foreach (var error in errors)
         {
-            foreach (var error in errors)
-            {
-                await _notifier.ErrorAsync(H["{0}", error]);
-            }
+            await _notifier.ErrorAsync(H["{0}", error]);
         }
 
         return RedirectToAction(nameof(Detail), new { itemId });

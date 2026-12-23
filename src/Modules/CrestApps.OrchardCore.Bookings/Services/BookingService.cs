@@ -566,7 +566,8 @@ public sealed class BookingService
     /// <summary>
     /// Cancels a booking: refunds what its policy gives back (or <paramref name="refund"/>, when staff choose another
     /// amount), lets go of what's still owed on it, gives its dates back, and tells the buyer. A booking that is one time of a
-    /// series is canceled alone; the rest of the series stays booked.
+    /// series is canceled alone; the rest of the series stays booked. When only part of the refund went back, the booking is
+    /// canceled and the errors say why the refund stopped.
     /// </summary>
     public Task<(bool Succeeded, IReadOnlyList<string> Errors)> CancelAsync(Booking booking, decimal? refund, string reason, string actorName, CancellationToken cancellationToken = default)
     {
@@ -604,6 +605,7 @@ public sealed class BookingService
         var quote = await QuoteCancellationAsync(bookings, cancellationToken);
         var amount = Math.Clamp(refund ?? quote.Refund, 0m, quote.Paid);
         var refunded = 0m;
+        IReadOnlyList<string> refundErrors = [];
         var label = bookings.Count > 1 ? S["{0}, {1} times", first.Title, bookings.Count].Value : first.Title;
 
         if (order is not null && amount > 0m)
@@ -615,7 +617,10 @@ public sealed class BookingService
                 return (false, errors);
             }
 
+            // Part of it went back before the refund stopped: the booking is still canceled, and staff are told why the rest
+            // wasn't refunded.
             refunded = done;
+            refundErrors = errors;
 
             // A refund commits what it changed, which detaches what was read before it: the bookings are read again, so
             // they're updated rather than stored twice.
@@ -675,7 +680,7 @@ public sealed class BookingService
             await _emails.SendCanceledAsync(order, bookings, refunded, timeZone, cancellationToken);
         }
 
-        return (true, []);
+        return (true, refundErrors);
     }
 
     private static bool IsCancelable(Booking booking)

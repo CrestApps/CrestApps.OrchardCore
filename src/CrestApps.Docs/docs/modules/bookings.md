@@ -128,7 +128,7 @@ The **Bookings agent** lists the coming bookings with the balance still owed, an
 
 `CancelAsync` does the cancellation:
 
-1. Refunds through `IOrderRefunder` (Orders.Core, provided by the Orders feature), or staff's own amount.
+1. Refunds through `IOrderRefunder` (Orders.Core, provided by the Orders feature), or staff's own amount. When nothing goes back, the booking stays booked and the errors say why. When only part of it goes back, the booking is canceled with that part, and the errors say why the refund stopped.
 2. Waives what's still owed on the balance: all of it when nothing else on the order is still booked, otherwise the canceled bookings' share of it.
 3. Gives the dates back, notes the order and emails the buyer.
 

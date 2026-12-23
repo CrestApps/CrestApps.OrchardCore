@@ -80,6 +80,8 @@ Buyers see the policy on the product's page. To cancel a booking, open it under 
 - The date is free again.
 - The buyer gets an email.
 
+When a card declines the refund, the page says why. If nothing was refunded, the booking stays booked. If only part of it was, the booking is canceled and the page says how much went back; refund the rest from its order.
+
 ## Confirm each booking first
 
 Tick **Confirm each booking before it's paid** for bookings you accept one by one. The buyer's cart then offers **Request to book** instead of checkout. They send a message, their dates are held, and the request shows under **Commerce** → **Bookings** as *Requested*. To accept it, open its order and choose **Send quote**. The buyer gets a link to pay, and the booking is confirmed when they do.

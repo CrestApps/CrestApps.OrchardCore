@@ -39,6 +39,7 @@ public sealed class BookingSeriesTests : IDisposable
     private readonly List<BookingSlot> _slots = [];
     private readonly List<Booking> _bookings = [];
     private readonly List<decimal> _refunds = [];
+    private (decimal Refunded, string Error)? _stoppedRefund;
     private readonly List<decimal> _waived = [];
     private readonly Transaction _balanceTransaction = new() { ItemId = "tx1", Currency = "USD" };
     private readonly CultureInfo _culture = CultureInfo.CurrentCulture;
@@ -393,6 +394,29 @@ public sealed class BookingSeriesTests : IDisposable
         Assert.Equal([100m, 100m], _refunds);
     }
 
+    [Theory]
+    [InlineData(40, true)]
+    [InlineData(0, false)]
+    public async Task Canceling_WhenItsRefundStops_SaysWhy(int refunded, bool canceled)
+    {
+        // Arrange: one time at 100, paid with two cards, and one of them declines its refund.
+        var service = CreateService(Field());
+
+        _order = NewOrder(lineTotal: 100m, repeat: null);
+        await service.BookAsync(_order, TestContext.Current.CancellationToken);
+        Pay(100m);
+        _stoppedRefund = (refunded, "The card was declined.");
+
+        // Act
+        var (succeeded, errors) = await service.CancelAsync(_bookings[0], refund: null, null, "admin", TestContext.Current.CancellationToken);
+
+        // Assert: nothing back keeps the booking; a part back cancels it with only that part, and staff hear of the rest.
+        Assert.Equal(canceled, succeeded);
+        Assert.Equal(["The card was declined."], errors);
+        Assert.Equal(canceled ? BookingStatus.Canceled : BookingStatus.Confirmed, _bookings[0].Status);
+        Assert.Equal(canceled ? refunded : null, _bookings[0].Refunded);
+    }
+
     private static ContentItem Field(Action<BookingPart> configure = null)
     {
         var item = new ContentItem { ContentItemId = "field", DisplayText = "Field 1" };
@@ -586,6 +610,11 @@ public sealed class BookingSeriesTests : IDisposable
         refunder.Setup(service => service.RefundAsync(It.IsAny<Order>(), It.IsAny<decimal>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((Order order, decimal amount, string reason, string _, CancellationToken _) =>
             {
+                if (_stoppedRefund is { } stopped)
+                {
+                    return (stopped.Refunded, (IReadOnlyList<string>)[stopped.Error]);
+                }
+
                 _refunds.Add(amount);
                 order.Refunds.Add(new OrderRefund { Amount = amount, Currency = order.Currency, Reason = reason, CreatedUtc = _now });
 
