@@ -196,9 +196,9 @@ A **`PaymentRefund`** is a durable, per-refund record persisted through **`IPaym
 
 1. **Resolves the settled payment** from the durable attempt ledger and computes the remaining refundable amount, so a payment can never be refunded for more than it was charged, even across several partial refunds.
 2. **Derives the refunded tax from the original payment's immutable `TaxSnapshot`** through the Taxation framework's `ITaxRefundCalculator`, never by recalculating with today's rules — a full refund reuses the captured amounts and a partial refund allocates them proportionally. When Taxation is disabled the gross is still refunded.
-3. **Persists the refund as `Requested` before calling the provider**, so a crash can never strand a real refund.
+3. **Saves the refund as `Requested` before calling the provider**, in the database and not only in the request's session, so a crash or a request that can't save in the end never strands a real refund. When it can't be saved, an `InvalidOperationException` says so and the provider isn't called.
 4. **Serializes concurrent refunds of the same payment with an `IDistributedLock`**, so two nodes can never read each other's partial state and over-refund.
-5. **Reconciles the ledger against what the provider confirms**, storing the provider's authoritative refund reference and updating the status; a retried refund reuses the refund's idempotency key so the gateway never double-refunds.
+5. **Reconciles the ledger against what the provider confirms**, storing the provider's authoritative refund reference and updating the status; a retried refund reuses the refund's idempotency key so the gateway never double-refunds. The answer is saved before the lock is let go, even when whoever asked for the refund is gone, and the [refund handlers](transactions.md#reacting-to-a-refund) then record it on the order and the transaction.
 
 A gateway opts in to executable refunds by *also* implementing the additive **`ICheckoutPaymentRefundProvider`** contract. It is intentionally separate from `ICheckoutPaymentProvider` so a provider that cannot refund (for example an offline Pay Later commitment) is never forced to change, and so `Capabilities.SupportsRefunds` becomes a real, executable promise. When the owning provider has no executable refund operation, the refund is recorded as `PendingManualReview` for an operator to settle rather than being silently dropped.
 
@@ -460,7 +460,7 @@ The driver adds or removes the choice on the `CheckoutTenderSelection`, puts it 
 
 ### Refunds
 
-What a balance paid is refundable too. The [Orders](carts-and-orders.md#managing-an-order) feature counts each redeemed hold's `Amount - ReturnedAmount` as refundable, and `OrderOperationsService.RefundAsync` refunds the card first (`RefundPaymentsAsync`, then `RefundTransactionsAsync`), and only what's left goes back on the balances (`RefundTendersAsync`, through `ICheckoutTenderLedger.ReturnAsync`).
+What a balance paid is refundable too. The [Orders](carts-and-orders.md#managing-an-order) feature counts each redeemed hold's `Amount - ReturnedAmount` as refundable, and `OrderOperationsService.RefundAsync` refunds the card first (`RefundPaymentsAsync`, then `RefundTransactionsAsync`), and only what's left goes back on the balances (`RefundTendersAsync`, through `ICheckoutTenderLedger.ReturnAsync`). When a refund of the card or the transaction fails, it stops there, and nothing goes back on the balances instead.
 
 ### Adding a kind of balance
 

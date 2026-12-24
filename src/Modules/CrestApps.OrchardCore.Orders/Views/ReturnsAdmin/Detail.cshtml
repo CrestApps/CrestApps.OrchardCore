@@ -1,5 +1,6 @@
 @model OrderReturnDetailViewModel
 @using System.Globalization
+@using CrestApps.OrchardCore.Orders.Core.Services
 @using CrestApps.OrchardCore.Products.Core.Services
 @inject OrchardCore.Modules.ILocalClock LocalClock
 @functions {
@@ -179,7 +180,7 @@
             </div>
         }
 
-        @if (orderReturn.Status is OrderReturnStatus.Requested or OrderReturnStatus.Approved)
+        @if (OrderReturnPolicy.CanDecline(orderReturn))
         {
             <div class="card mb-4">
                 <div class="card-header">@T["Decline"]</div>

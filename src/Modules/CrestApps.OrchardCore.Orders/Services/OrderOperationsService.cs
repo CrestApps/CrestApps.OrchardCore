@@ -10,9 +10,9 @@ using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
-using CrestApps.OrchardCore.Locking;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
+using YesSql;
 
 namespace CrestApps.OrchardCore.Orders.Services;
 
@@ -28,8 +28,12 @@ namespace CrestApps.OrchardCore.Orders.Services;
 public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefundPlanner
 {
     private const string StoreCreditRefundPrefix = "store-credit:";
+    private const string RefundLockPrefix = "ORDER_REFUND_";
 
-    private static readonly TimeSpan _refundLockExpiration = TimeSpan.FromMinutes(2);
+    private static readonly TimeSpan _refundLockTimeout = TimeSpan.FromSeconds(10);
+
+    // A refund can go to several payments, each asked of its provider in turn.
+    private static readonly TimeSpan _refundLockExpiration = TimeSpan.FromMinutes(5);
 
     private readonly IOrderStore _orderStore;
     private readonly IOrderService _orderService;
@@ -40,6 +44,7 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
     private readonly ICheckoutRefundService _refundService;
     private readonly OrderPayments _payments;
     private readonly IDistributedLock _distributedLock;
+    private readonly ISession _session;
     private readonly IClock _clock;
     private readonly IServiceProvider _serviceProvider;
     private readonly ILogger _logger;
@@ -56,6 +61,7 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
         ICheckoutRefundService refundService,
         OrderPayments payments,
         IDistributedLock distributedLock,
+        ISession session,
         IClock clock,
         IServiceProvider serviceProvider,
         ILogger<OrderOperationsService> logger,
@@ -70,6 +76,7 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
         _refundService = refundService;
         _payments = payments;
         _distributedLock = distributedLock;
+        _session = session;
         _clock = clock;
         _serviceProvider = serviceProvider;
         _logger = logger;
@@ -142,47 +149,52 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
     /// Gives back <paramref name="amount"/> of what was paid for the order, or everything still refundable: newest
     /// payment first, or, with <paramref name="asStoreCredit"/>, as store credit for the buyer to spend later.
     /// </summary>
+    /// <remarks>
+    /// It is committed before it returns, on the order as it is then rather than on <paramref name="order"/>: read the order
+    /// again to change or show it.
+    /// </remarks>
     public async Task<OrderOperationResult> RefundAsync(Order order, decimal? amount, string reason, bool restock, string actorName, bool asStoreCredit, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(order);
 
-        // One refund of an order at a time, on every node: a double submit would otherwise read the same refundable
-        // amount twice and give it back twice (as store credit, or a manual refund settled twice).
-        var (locker, locked) = await _distributedLock.TryAcquireLockWithoutWaitingAsync($"ORDER_REFUND_{order.ItemId}", _refundLockExpiration);
+        // One refund of an order at a time, so each counts what the one before it gave back and is recorded on top of it.
+        var (locker, locked) = await _distributedLock.TryAcquireLockAsync(RefundLockPrefix + order.ItemId, _refundLockTimeout, _refundLockExpiration);
 
         if (!locked)
         {
             var busy = new OrderOperationResult();
 
-            busy.Errors.Add(S["Another refund of this order is being made. Try again in a moment."]);
+            busy.Errors.Add(S["Another refund of this order is in progress. Try again in a moment."]);
 
             return busy;
         }
 
         await using (locker)
         {
-            // Read again inside the lock, from the database: the session hands back the order it loaded before the lock,
-            // which can be from before another request recorded its refund, so it is detached first. Without this, a double
-            // submit of "refund as store credit" credits the buyer twice.
-            var session = _serviceProvider.GetService<global::YesSql.ISession>();
+            order = await ReadAgainAsync(order, cancellationToken);
 
-            session?.Detach(order, OrderConstants.CollectionName);
-            order = await _orderStore.FindByIdAsync(order.ItemId, cancellationToken) ?? order;
+            // From here on money moves, so what went back is recorded even when whoever asked for it is gone.
+            var result = await RefundOneAtATimeAsync(order, amount, reason, restock, actorName, asStoreCredit, CancellationToken.None);
 
-            var refunded = await RefundLockedAsync(order, amount, reason, restock, actorName, asStoreCredit, cancellationToken);
+            await _session.SaveChangesAsync(CancellationToken.None);
 
-            // Committed before the lock is let go, so the next refund reads this one. Not with the request's token: the
-            // money may have gone back at the provider already, and an aborted request must not drop the record of it.
-            if (session is not null)
-            {
-                await session.SaveChangesAsync(CancellationToken.None);
-            }
-
-            return refunded;
+            return result;
         }
     }
 
-    private async Task<OrderOperationResult> RefundLockedAsync(Order order, decimal? amount, string reason, bool restock, string actorName, bool asStoreCredit, CancellationToken cancellationToken)
+    // Saves what the session holds and reads the order as it is now. A refund is recorded on the order in a scope of its own,
+    // so a copy read before it lacks that refund, and saving the copy would drop it.
+    private async Task<Order> ReadAgainAsync(Order order, CancellationToken cancellationToken)
+    {
+        await _session.SaveChangesAsync(cancellationToken);
+
+        // The session hands back the order it already loaded, so that copy is let go first.
+        _session.Detach(order, OrderConstants.CollectionName);
+
+        return await _orderStore.FindByIdAsync(order.ItemId, cancellationToken) ?? order;
+    }
+
+    private async Task<OrderOperationResult> RefundOneAtATimeAsync(Order order, decimal? amount, string reason, bool restock, string actorName, bool asStoreCredit, CancellationToken cancellationToken)
     {
         var result = new OrderOperationResult();
         var money = await GetMoneyAsync(order, cancellationToken);
@@ -214,10 +226,6 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
         _scope.Restock = restock;
         reason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
 
-        // From here money moves. A request aborted after money went back must not stop before it is recorded, or a retry
-        // gives it back again, so nothing below takes the request's token.
-        cancellationToken = CancellationToken.None;
-
         if (asStoreCredit)
         {
             if (_serviceProvider.GetService<IOrderStoreCreditRefunder>() is not { } refunder || !await refunder.RefundAsync(order, left, reason, actorName, cancellationToken))
@@ -226,6 +234,8 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
 
                 return result;
             }
+
+            order = await ReadAgainAsync(order, cancellationToken);
 
             // Recorded as one of the order's refunds, so what was refunded adds up to its total.
             await _orderService.RecordRefundAsync(order, new OrderRefund
@@ -251,22 +261,37 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
             return result;
         }
 
+        // The card is refunded first, up to what it paid; what a gift card or store credit paid goes back on it last. A
+        // refund that fails stops there: what it was meant to give back never goes to another payment or balance instead.
         left = await RefundPaymentsAsync(order, left, reason, result, cancellationToken);
-        left = await RefundTransactionsAsync(order, left, reason, result, cancellationToken);
 
-        // The card is refunded first, up to what it paid; what a gift card or store credit paid goes back on it last.
-        left = await RefundTendersAsync(order, left, reason, result, cancellationToken);
+        if (result.Succeeded)
+        {
+            left = await RefundTransactionsAsync(order, left, reason, result, cancellationToken);
+        }
+
+        if (result.Succeeded)
+        {
+            left = await RefundTendersAsync(order, left, reason, result, cancellationToken);
+        }
 
         result.Refunded = Money.Round((amount ?? money.Refundable) - left, order.Currency);
+
+        // Whoever asked for the refund is shown its errors, so they also say what went back before it stopped.
+        if (!result.Succeeded && result.Refunded > 0m)
+        {
+            result.Errors.Add(S["{0} was refunded before the refund stopped.", ProductPriceFormatter.Format(result.Refunded, order.Currency)]);
+        }
 
         return result;
     }
 
     /// <summary>
     /// Plans where a refund would go, as <see cref="RefundAsync(Order, decimal?, string, bool, string, bool, CancellationToken)"/>
-    /// would refund it, without refunding or saving anything: store credit, or the online payments newest first (skipping
-    /// one whose refund waits to be settled by hand), then the order's transactions, then the balances the checkout used.
-    /// Keep it in step with <c>RefundAsync</c>, <c>RefundPaymentsAsync</c>, <c>RefundTransactionsAsync</c> and
+    /// would refund it, without refunding or saving anything: store credit, or the online payments newest first (stopping
+    /// at one whose refund waits to be settled by hand), then the order's transactions (stopping at one that can't be
+    /// refunded), then the balances the checkout used.
+    /// Keep it in step with <c>RefundOneAtATimeAsync</c>, <c>RefundPaymentsAsync</c>, <c>RefundTransactionsAsync</c> and
     /// <c>RefundTendersAsync</c>.
     /// </summary>
     async Task<OrderRefundPlan> IOrderRefundPlanner.PlanRefundAsync(Order order, decimal amount, bool asStoreCredit, CancellationToken cancellationToken)
@@ -302,8 +327,10 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
             if (refunds.Any(existing => existing.Status == RefundStatus.PendingManualReview))
             {
                 plan.Skipped.Add(new OrderRefundPortion(OrderRefundPortionKind.Payment, description, remaining, attempt.CreatedUtc, provider?.Capabilities?.SupportsRefunds));
+                plan.StopReason = DescribeWaitingRefund();
+                plan.NotCovered = left;
 
-                continue;
+                return plan;
             }
 
             var portion = Math.Min(left, remaining);
@@ -312,7 +339,7 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
             left = Money.Round(left - portion, order.Currency);
         }
 
-        if (left > 0m && _serviceProvider.GetService<ITransactionCommandService>() is not null)
+        if (left > 0m && _serviceProvider.GetService<ITransactionCommandService>() is { } commands)
         {
             foreach (var transaction in await GetTransactionsAsync(order, cancellationToken))
             {
@@ -325,6 +352,16 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
 
                 var portion = Math.Min(left, remaining);
                 var description = string.IsNullOrWhiteSpace(transaction.SettlementMethod) ? transaction.Title : $"{transaction.Title} ({transaction.SettlementMethod})";
+                var check = await commands.CheckRefundAsync(transaction.ItemId, portion, cancellationToken);
+
+                if (!check.Succeeded)
+                {
+                    plan.Skipped.Add(new OrderRefundPortion(OrderRefundPortionKind.Transaction, description, remaining, transaction.SettledUtc ?? transaction.CreatedUtc, null));
+                    plan.StopReason = string.Join(' ', check.Errors);
+                    plan.NotCovered = left;
+
+                    return plan;
+                }
 
                 plan.Portions.Add(new OrderRefundPortion(OrderRefundPortionKind.Transaction, description, portion, transaction.SettledUtc ?? transaction.CreatedUtc, null));
                 left = Money.Round(left - portion, order.Currency);
@@ -475,9 +512,9 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
 
             if (refunds.Any(existing => existing.Status == RefundStatus.PendingManualReview))
             {
-                result.Errors.Add(S["A refund of this order's payment is waiting to be settled by hand. Mark it settled on the 'Refunds' page before starting another."]);
+                result.Errors.Add(DescribeWaitingRefund());
 
-                continue;
+                return left;
             }
 
             var portion = Math.Min(left, remaining);
@@ -499,7 +536,7 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
 
                 result.Errors.Add(S["The refund couldn't be started. Another refund for this payment may still be in progress. Try again in a moment."]);
 
-                continue;
+                return left;
             }
 
             switch (refund.Status)
@@ -507,7 +544,8 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
                 case RefundStatus.Failed:
                 case RefundStatus.Canceled:
                     result.Errors.Add(S["The refund of {0} failed: {1}", ProductPriceFormatter.Format(portion, order.Currency), refund.FailureReason ?? S["The provider did not say why."].Value]);
-                    continue;
+
+                    return left;
 
                 case RefundStatus.PendingManualReview:
                     result.Messages.Add(S["This payment method can't refund automatically. The refund of {0} was recorded for you to settle by hand.", ProductPriceFormatter.Format(portion, order.Currency)]);
@@ -557,6 +595,8 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
             }
         }
 
+        order = await ReadAgainAsync(order, cancellationToken);
+
         // Recorded as one of the order's refunds, like a card refund, so what was refunded adds up to its total.
         await _orderService.RecordRefundAsync(order, new OrderRefund
         {
@@ -600,7 +640,12 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
             {
                 result.Errors.AddRange(refunded.Errors);
 
-                continue;
+                // Some of the transaction's payments may have been refunded before one failed.
+                var given = refunded.Refunds
+                    .Where(refund => refund.Status is not (RefundStatus.Failed or RefundStatus.Canceled))
+                    .Sum(refund => refund.RefundGrossAmount);
+
+                return Money.Round(left - given, order.Currency);
             }
 
             left = Money.Round(left - portion, order.Currency);
@@ -647,6 +692,9 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
 
         return false;
     }
+
+    private string DescribeWaitingRefund()
+        => S["A refund of this order's payment is waiting to be settled by hand. Mark it settled on the 'Refunds' page before starting another."];
 
     private static bool IsOutstanding(Transaction transaction)
         => transaction.OutstandingAmount > 0m && transaction.Status is TransactionStatus.Pending or TransactionStatus.Outstanding or TransactionStatus.PartiallyPaid;

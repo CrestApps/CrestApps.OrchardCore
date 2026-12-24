@@ -1,6 +1,11 @@
+using System.Text.Encodings.Web;
 using CrestApps.Core.Models;
 using CrestApps.OrchardCore.Checkout;
+using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Commerce.Emails;
+using CrestApps.OrchardCore.Orders;
+using CrestApps.OrchardCore.Orders.Controllers;
 using CrestApps.OrchardCore.Orders.Core;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
@@ -8,16 +13,26 @@ using CrestApps.OrchardCore.Orders.Services;
 using CrestApps.OrchardCore.Tests.Customers;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using CrestApps.OrchardCore.Timeline;
 using CrestApps.OrchardCore.Timeline.Models;
 using CrestApps.OrchardCore.Transactions;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Moq;
+using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Modules;
+using OrchardCore.Navigation;
+using OrchardCore.Settings;
+using YesSql;
+using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Tests.Carts;
 
@@ -30,9 +45,9 @@ public sealed class OrderOperationsTests
     private static readonly DateTime _now = new(2026, 10, 18, 12, 0, 0, DateTimeKind.Utc);
 
     private readonly InMemoryOrderStore _orders = new();
-    private readonly global::OrchardCore.Locking.Distributed.IDistributedLock _locks = new global::OrchardCore.Locking.LocalLock(NullLogger<global::OrchardCore.Locking.LocalLock>.Instance);
     private readonly InMemoryTimelineService _timeline = new();
     private readonly RecordingHandler _handler = new();
+    private readonly FakeDistributedLock _locks = new();
 
     [Fact]
     public async Task ARefund_ShowsOnTheOrder_Once_AndOnlyAFullRefundPutsTheStockBack()
@@ -183,19 +198,241 @@ public sealed class OrderOperationsTests
         await Task.WhenAny(started.Task, first);
         Assert.True(started.Task.IsCompleted, "The first refund didn't reach the store credit.");
 
-        // The first still holds the order's refund lock, so the second is answered at once without waiting for it. The
-        // bound only turns a refund that waits for the lock into a failure instead of a hung test.
-        var second = await operations
-            .RefundAsync(order, 200m, "Damaged", restock: false, "admin", asStoreCredit: true, TestContext.Current.CancellationToken)
-            .WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+        // The first still holds the order's refund lock, so the second waits for it, reads the order again and finds too
+        // little left to give back.
+        var second = operations.RefundAsync(order, 200m, "Damaged", restock: false, "admin", asStoreCredit: true, TestContext.Current.CancellationToken);
+
+        Assert.False(second.IsCompleted);
 
         finish.SetResult();
 
-        await first;
+        // Assert
+        Assert.True((await first).Succeeded);
+        Assert.False((await second).Succeeded);
+        Assert.Equal(1, credited);
+    }
+
+    [Fact]
+    public async Task ASplitRefund_GoesToTheCardFirst_AndTheRestToTheGiftCard()
+    {
+        // Arrange
+        var order = SplitOrder();
+        var payments = new SplitPayments();
+
+        // Act
+        var result = await Operations(payments.Build()).RefundAsync(order, 45m, "Damaged", restock: false, "admin", TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.False(second.Succeeded);
-        Assert.Equal(1, credited);
+        Assert.True(result.Succeeded);
+        Assert.Equal(45m, result.Refunded);
+        Assert.Equal(("pi_new", 30m), Assert.Single(payments.Requested));
+        Assert.Equal(15m, Assert.Single(payments.PutOnGiftCard));
+        Assert.Equal(15m, Assert.Single(order.Refunds).Amount);
+    }
+
+    [Theory]
+    [InlineData(RefundStatus.Pending)]
+    [InlineData(RefundStatus.PendingManualReview)]
+    public async Task ACardRefundStillToBeSettled_CountsAsRefunded_AndTheRestGoesToTheGiftCard(RefundStatus status)
+    {
+        // Arrange
+        var payments = new SplitPayments { Answer = _ => status };
+
+        // Act
+        var result = await Operations(payments.Build()).RefundAsync(SplitOrder(), 45m, "Damaged", restock: false, "admin", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(result.Succeeded);
+        Assert.Equal(45m, result.Refunded);
+        Assert.Single(result.Messages);
+        Assert.Equal(15m, Assert.Single(payments.PutOnGiftCard));
+    }
+
+    [Theory]
+    [InlineData(RefundStatus.Failed, 30)]
+    [InlineData(RefundStatus.Failed, 50)]
+    [InlineData(RefundStatus.Canceled, 30)]
+    public async Task ADeclinedCardRefund_IsReported_AndNothingGoesToTheTransactionOrTheGiftCard(RefundStatus status, int amount)
+    {
+        // Arrange
+        var order = SplitOrder();
+        var payments = new SplitPayments { Answer = _ => status, TransactionPaid = 10m };
+
+        // Act
+        var result = await Operations(payments.Build()).RefundAsync(order, amount, "Damaged", restock: true, "admin", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Contains("Card declined.", Assert.Single(result.Errors), StringComparison.Ordinal);
+        Assert.Equal(0m, result.Refunded);
+        Assert.Empty(payments.RefundedOnTransaction);
+        Assert.Empty(payments.PutOnGiftCard);
+        Assert.Empty(order.Refunds ?? []);
+        Assert.Equal(OrderRefundStatus.None, order.RefundStatus);
+    }
+
+    [Fact]
+    public async Task ARefusedCardRefund_IsReported_AndNothingGoesToTheGiftCard()
+    {
+        // Arrange
+        var order = SplitOrder();
+        var payments = new SplitPayments { Answer = _ => throw new InvalidOperationException("Locked.") };
+
+        // Act
+        var result = await Operations(payments.Build()).RefundAsync(order, 30m, "Damaged", restock: false, "admin", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Single(result.Errors);
+        Assert.Equal(0m, result.Refunded);
+        Assert.Empty(payments.PutOnGiftCard);
+        Assert.Empty(order.Refunds ?? []);
+    }
+
+    [Fact]
+    public async Task AnEarlierCardRefundWaitingToBeSettledByHand_StopsTheRefund_AndThePlanSaysSo()
+    {
+        // Arrange: 10 of the newest card's 30 waits to be settled by hand, so 20 of it can still be refunded.
+        var order = SplitOrder();
+        var payments = new SplitPayments { OlderCardPaid = 25m };
+        payments.Earlier.Add(new PaymentRefund { OriginalTransactionId = "pi_new", Status = RefundStatus.PendingManualReview, RefundGrossAmount = 10m });
+        var operations = Operations(payments.Build());
+
+        // Act
+        var plan = await ((IOrderRefundPlanner)operations).PlanRefundAsync(order, 30m, asStoreCredit: false, TestContext.Current.CancellationToken);
+        var result = await operations.RefundAsync(order, 30m, "Damaged", restock: false, "admin", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Contains("settled by hand", Assert.Single(result.Errors), StringComparison.Ordinal);
+        Assert.Equal(0m, result.Refunded);
+        Assert.Empty(payments.Requested);
+        Assert.Empty(payments.PutOnGiftCard);
+        Assert.Empty(order.Refunds ?? []);
+
+        Assert.Empty(plan.Portions);
+        Assert.Equal(20m, Assert.Single(plan.Skipped).Amount);
+        Assert.Equal(30m, plan.NotCovered);
+    }
+
+    [Fact]
+    public async Task ThePlan_KeepsWhatIsRefundedBeforeTheRefundStops()
+    {
+        // Arrange: the newest card can be refunded; an earlier refund of the older one waits to be settled by hand.
+        var order = SplitOrder();
+        var payments = new SplitPayments { OlderCardPaid = 25m };
+        payments.Earlier.Add(new PaymentRefund { OriginalTransactionId = "pi_old", Status = RefundStatus.PendingManualReview, RefundGrossAmount = 5m });
+        var operations = Operations(payments.Build());
+
+        // Act
+        var plan = await ((IOrderRefundPlanner)operations).PlanRefundAsync(order, 60m, asStoreCredit: false, TestContext.Current.CancellationToken);
+        var result = await operations.RefundAsync(order, 60m, "Damaged", restock: false, "admin", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(30m, result.Refunded);
+        Assert.Collection(
+            result.Errors,
+            error => Assert.Contains("settled by hand", error, StringComparison.Ordinal),
+            error => Assert.Equal("$30 was refunded before the refund stopped.", error));
+        Assert.Empty(payments.PutOnGiftCard);
+
+        Assert.Equal(30m, Assert.Single(plan.Portions).Amount);
+        Assert.Equal(20m, Assert.Single(plan.Skipped).Amount);
+        Assert.Equal(30m, plan.NotCovered);
+    }
+
+    [Theory]
+    [InlineData("pi_old", 30, 2)]
+    [InlineData("pi_new", 0, 1)]
+    public async Task WhenOneOfTwoCardsFails_OnlyWhatWasRefundedBeforeItCounts(string failing, int refunded, int requests)
+    {
+        // Arrange
+        var order = SplitOrder();
+        var payments = new SplitPayments
+        {
+            OlderCardPaid = 25m,
+            Answer = transactionId => transactionId == failing ? RefundStatus.Failed : RefundStatus.Succeeded,
+        };
+
+        // Act
+        var result = await Operations(payments.Build()).RefundAsync(order, amount: null, "Damaged", restock: false, "admin", TestContext.Current.CancellationToken);
+
+        // Assert: the errors also say what went back before the refund stopped, if anything did.
+        string[] wentBack = refunded > 0 ? ["$30 was refunded before the refund stopped."] : [];
+
+        Assert.Contains("Card declined.", result.Errors[0], StringComparison.Ordinal);
+        Assert.Equal(wentBack, result.Errors.Skip(1));
+        Assert.Equal(refunded, result.Refunded);
+        Assert.Equal(requests, payments.Requested.Count);
+        Assert.Empty(payments.PutOnGiftCard);
+    }
+
+    [Fact]
+    public async Task AFailedTransactionRefund_StopsBeforeTheGiftCard_AndCountsWhatItGaveBack()
+    {
+        // Arrange: of the transaction's two payments, the first was refunded and the second declined.
+        var order = SplitOrder();
+        var answer = new TransactionCommandResult();
+        answer.Refunds.Add(new PaymentRefund { Status = RefundStatus.Succeeded, RefundGrossAmount = 12m });
+        answer.Refunds.Add(new PaymentRefund { Status = RefundStatus.Failed, RefundGrossAmount = 28m });
+        answer.Fail("Card declined.");
+        var payments = new SplitPayments { TransactionPaid = 40m, TransactionAnswer = answer };
+
+        // Act
+        var result = await Operations(payments.Build()).RefundAsync(order, amount: null, "Damaged", restock: false, "admin", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(["Card declined.", "$42 was refunded before the refund stopped."], result.Errors);
+        Assert.Equal(40m, Assert.Single(payments.RefundedOnTransaction));
+        Assert.Equal(42m, result.Refunded);
+        Assert.Empty(payments.PutOnGiftCard);
+        Assert.Empty(order.Refunds ?? []);
+    }
+
+    [Fact]
+    public async Task CancelingWithARefundThatFails_LeavesTheOrderAsItWas()
+    {
+        // Arrange
+        var order = SplitOrder();
+        var payments = new SplitPayments { Answer = _ => RefundStatus.Failed };
+
+        // Act
+        var result = await Operations(payments.Build()).CancelAsync(order, "Out of stock", refund: true, restock: true, "admin", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(result.Succeeded);
+        Assert.Equal(0m, result.Refunded);
+        Assert.Equal(OrderStatus.Paid, order.Status);
+        Assert.Null(order.CancelNote);
+        Assert.Empty(_handler.Cancels);
+        Assert.Empty(payments.PutOnGiftCard);
+        Assert.Empty(order.Refunds ?? []);
+    }
+
+    [Theory]
+    [InlineData("pi_old", 30)]
+    [InlineData("pi_new", 0)]
+    public async Task AReturnsRefundThatStopsPartWay_KeepsTheReturnOpen_AndTheRecordOfWhatWentBack(string failing, int refunded)
+    {
+        // Arrange
+        SplitOrder();
+        var payments = new SplitPayments
+        {
+            OlderCardPaid = 25m,
+            Answer = transactionId => transactionId == failing ? RefundStatus.Failed : RefundStatus.Succeeded,
+        };
+        var store = new Mock<IOrderReturnStore>();
+        var session = new Mock<ISession>();
+        var orderReturn = new OrderReturn { ItemId = "return-1", OrderId = "order-1", Number = "RMA-1", Status = OrderReturnStatus.Approved };
+        var returns = Returns(payments, store.Object, session.Object);
+
+        // Act
+        var problems = await returns.RefundAsync(orderReturn, 50m, "admin", TestContext.Current.CancellationToken);
+
+        // Assert: a declined refund is kept too, or it would leave no trace on the 'Refunds' page.
+        Assert.Contains("Card declined.", problems[0], StringComparison.Ordinal);
+        Assert.Equal(refunded > 0 ? 2 : 1, problems.Count);
+        Assert.Equal(OrderReturnStatus.Approved, orderReturn.Status);
+        Assert.Equal(refunded, orderReturn.RefundedAmount);
+        store.Verify(value => value.UpdateAsync(orderReturn, It.IsAny<CancellationToken>()), refunded > 0 ? Times.Once() : Times.Never());
+        session.Verify(value => value.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.AtLeastOnce());
     }
 
     [Fact]
@@ -271,6 +508,170 @@ public sealed class OrderOperationsTests
         Assert.Contains("Scratched strap", note.Body, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("pi_none")]
+    [InlineData("pi_old")]
+    public async Task AReturnsRefundThatCantBeSaved_SaysTheMoneyMayHaveGoneBack(string failing)
+    {
+        // Arrange: the save conflicts after the provider refunded a card, whether or not the refund then stopped.
+        SplitOrder();
+        var payments = new SplitPayments
+        {
+            OlderCardPaid = 25m,
+            Answer = transactionId => transactionId == failing ? RefundStatus.Failed : RefundStatus.Succeeded,
+        };
+        var session = new Mock<ISession>();
+        session
+            .SetupSequence(value => value.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask)
+            .ThrowsAsync(new ConcurrencyException(new Document()));
+        var notifier = new RecordingNotifier();
+        var controller = ReturnsPage(ApprovedReturn(), payments, session.Object, notifier);
+
+        // Act
+        await controller.Refund("return-1", 50m);
+
+        // Assert
+        Assert.Equal(("pi_new", 30m), payments.Requested[0]);
+        Assert.Equal(NotifyType.Error, Assert.Single(notifier.Entries).Type);
+        Assert.StartsWith("The money may already have gone back", Text(notifier), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AReturnStepThatMovesNoMoney_StillSaysToTryAgain_WhenItCantBeSaved()
+    {
+        // Arrange
+        SplitOrder();
+        var session = new Mock<ISession>();
+        session.Setup(value => value.SaveChangesAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new ConcurrencyException(new Document()));
+        var notifier = new RecordingNotifier();
+        var controller = ReturnsPage(ApprovedReturn(), new SplitPayments(), session.Object, notifier);
+
+        // Act
+        await controller.Reject("return-1", "Worn.");
+
+        // Assert
+        Assert.EndsWith("Nothing was recorded; try again.", Text(notifier), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task APartlyRefundedReturn_CantBeDeclined()
+    {
+        // Arrange
+        SplitOrder();
+        var orderReturn = ApprovedReturn();
+        orderReturn.RefundedAmount = 20m;
+        var session = new Mock<ISession>();
+        var notifier = new RecordingNotifier();
+        var controller = ReturnsPage(orderReturn, new SplitPayments(), session.Object, notifier);
+
+        // Act
+        var declined = await Returns(new SplitPayments(), Mock.Of<IOrderReturnStore>(), session.Object).RejectAsync(orderReturn, "Worn.", "admin", TestContext.Current.CancellationToken);
+        await controller.Reject("return-1", "Worn.");
+
+        // Assert
+        Assert.False(declined);
+        Assert.Equal(OrderReturnStatus.Approved, orderReturn.Status);
+        Assert.Null(orderReturn.StoreMessage);
+        Assert.Equal("Part of this return was already refunded, so it can't be declined.", Text(notifier));
+        session.Verify(value => value.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never());
+    }
+
+    [Fact]
+    public async Task ThePlan_StopsAtATransactionThatCantBeRefunded_AsTheRefundDoes()
+    {
+        // Arrange: 30 on a card, 40 by bank transfer and 20 on a gift card.
+        const string reason = "Nothing paid online for this transaction can be refunded.";
+        var order = SplitOrder();
+        var payments = new SplitPayments { TransactionPaid = 40m, TransactionAnswer = new TransactionCommandResult().Fail(reason) };
+        var operations = Operations(payments.Build());
+
+        // Act
+        var plan = await ((IOrderRefundPlanner)operations).PlanRefundAsync(order, 90m, asStoreCredit: false, TestContext.Current.CancellationToken);
+        var result = await operations.RefundAsync(order, 90m, "Damaged", restock: false, "admin", TestContext.Current.CancellationToken);
+
+        // Assert: the gift card isn't in the plan, because the refund doesn't reach it.
+        Assert.Equal((OrderRefundPortionKind.Payment, 30m), (Assert.Single(plan.Portions).Kind, plan.Portions[0].Amount));
+        Assert.Equal((OrderRefundPortionKind.Transaction, 40m), (Assert.Single(plan.Skipped).Kind, plan.Skipped[0].Amount));
+        Assert.Equal(reason, plan.StopReason);
+        Assert.Equal(60m, plan.NotCovered);
+
+        Assert.Equal(reason, result.Errors[0]);
+        Assert.Equal(90m - plan.NotCovered, result.Refunded);
+        Assert.Empty(payments.PutOnGiftCard);
+    }
+
+    [Fact]
+    public async Task ThePlan_ReachesTheGiftCard_WhenTheTransactionCanBeRefunded()
+    {
+        // Arrange
+        var payments = new SplitPayments { TransactionPaid = 40m };
+
+        // Act
+        var plan = await ((IOrderRefundPlanner)Operations(payments.Build())).PlanRefundAsync(SplitOrder(), 90m, asStoreCredit: false, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal([30m, 40m, 20m], plan.Portions.Select(portion => portion.Amount));
+        Assert.Empty(plan.Skipped);
+        Assert.Null(plan.StopReason);
+        Assert.Equal(0m, plan.NotCovered);
+        Assert.Empty(payments.RefundedOnTransaction);
+    }
+
+    // The one message the page shows.
+    private static string Text(RecordingNotifier notifier)
+        => ((LocalizedHtmlString)Assert.Single(notifier.Entries).Message).Value;
+
+    private static OrderReturn ApprovedReturn()
+        => new() { ItemId = "return-1", OrderId = "order-1", Number = "RMA-1", Status = OrderReturnStatus.Approved, Currency = "USD" };
+
+    private OrderReturnService Returns(SplitPayments payments, IOrderReturnStore store, ISession session)
+        => new(
+            store,
+            _orders,
+            OrderService(),
+            [_handler],
+            Operations(payments.Build()),
+            new OrderReturnEmailSender(
+                Mock.Of<ICommerceEmailSender>(),
+                _orders,
+                Mock.Of<IOrderLinkService>(),
+                Mock.Of<ISiteService>(),
+                HtmlEncoder.Default,
+                new PassThroughLocalizer<OrderReturnEmailSender>()),
+            new InMemoryNumberSequence(),
+            Mock.Of<ISiteService>(),
+            Clock(),
+            session,
+            _locks,
+            new PassThroughLocalizer<OrderReturnService>());
+
+    // The Returns page for staff who may manage orders, with what it doesn't need for a step left out.
+    private ReturnsAdminController ReturnsPage(OrderReturn orderReturn, SplitPayments payments, ISession session, INotifier notifier)
+    {
+        var store = new Mock<IOrderReturnStore>();
+        store.Setup(value => value.FindByIdAsync(orderReturn.ItemId, It.IsAny<CancellationToken>())).ReturnsAsync(orderReturn);
+
+        return new ReturnsAdminController(
+            store.Object,
+            _orders,
+            Returns(payments, store.Object, session),
+            operations: null,
+            locations: [],
+            siteService: null,
+            TestSecurity.Granting(OrderPermissions.ManageOrders),
+            shapeFactory: null,
+            notifier,
+            session,
+            Options.Create(new PagerOptions()),
+            new PassThroughLocalizer<ReturnsAdminController>(),
+            new PassThroughHtmlLocalizer<ReturnsAdminController>())
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = TestSecurity.User("admin") } },
+            Url = Mock.Of<IUrlHelper>(),
+        };
+    }
+
     private OrderService OrderService()
         => new(_orders, [_handler], new InMemoryNumberSequence(), _timeline, Clock(), NullLogger<OrderService>.Instance);
 
@@ -288,6 +689,7 @@ public sealed class OrderOperationsTests
                 services.GetService<IPaymentRefundStore>() ?? Mock.Of<IPaymentRefundStore>(),
                 services.GetService<ICheckoutPaymentProviderResolver>() ?? Mock.Of<ICheckoutPaymentProviderResolver>()),
             _locks,
+            Mock.Of<ISession>(),
             Clock(),
             services,
             NullLogger<OrderOperationsService>.Instance,
@@ -344,6 +746,15 @@ public sealed class OrderOperationsTests
         return order;
     }
 
+    // An order paid as SplitPayments says, with a total no refund in these tests reaches.
+    private Order SplitOrder()
+    {
+        var order = PaidOrder();
+        order.Total = 200m;
+
+        return order;
+    }
+
     private static OrderRefund Refund(string id, decimal amount)
         => new() { RefundId = id, Amount = amount, Currency = "USD", CreatedUtc = _now };
 
@@ -353,6 +764,123 @@ public sealed class OrderOperationsTests
         clock.Setup(value => value.UtcNow).Returns(_now);
 
         return clock.Object;
+    }
+
+    /// <summary>
+    /// What an order was paid with: 30 on a card, 20 on a gift card and, when set, an older card and a transaction. It
+    /// keeps what each was asked to give back.
+    /// </summary>
+    private sealed class SplitPayments
+    {
+        public decimal OlderCardPaid { get; init; }
+
+        public decimal TransactionPaid { get; init; }
+
+        public Func<string, RefundStatus> Answer { get; init; } = _ => RefundStatus.Succeeded;
+
+        public TransactionCommandResult TransactionAnswer { get; init; } = new();
+
+        public List<PaymentRefund> Earlier { get; } = [];
+
+        public List<(string TransactionId, decimal Amount)> Requested { get; } = [];
+
+        public List<decimal> RefundedOnTransaction { get; } = [];
+
+        public List<decimal> PutOnGiftCard { get; } = [];
+
+        public ServiceProvider Build()
+        {
+            var paid = new List<PaymentAttempt> { Card("pi_new", 30m, _now) };
+
+            if (OlderCardPaid > 0m)
+            {
+                paid.Add(Card("pi_old", OlderCardPaid, _now.AddDays(-1)));
+            }
+
+            var attempts = new Mock<IPaymentAttemptStore>();
+            attempts
+                .Setup(value => value.GetBySessionAsync("session-1", It.IsAny<CancellationToken>()))
+                .ReturnsAsync(paid);
+
+            var refundStore = new Mock<IPaymentRefundStore>();
+            refundStore
+                .Setup(value => value.GetByOriginalTransactionAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((string transactionId, CancellationToken _) => Earlier.Where(refund => refund.OriginalTransactionId == transactionId));
+
+            var refundService = new Mock<ICheckoutRefundService>();
+            refundService
+                .Setup(value => value.RequestRefundAsync(It.IsAny<RequestPaymentRefundContext>(), It.IsAny<CancellationToken>()))
+                .Returns((RequestPaymentRefundContext context, CancellationToken _) =>
+                {
+                    Requested.Add((context.OriginalTransactionId, context.Amount ?? 0m));
+                    var status = Answer(context.OriginalTransactionId);
+
+                    return Task.FromResult(new PaymentRefund
+                    {
+                        Status = status,
+                        FailureReason = status is RefundStatus.Failed or RefundStatus.Canceled ? "Card declined." : null,
+                        RefundGrossAmount = context.Amount ?? 0m,
+                        Currency = "USD",
+                    });
+                });
+
+            var ledger = new Mock<ICheckoutTenderLedger>();
+            ledger
+                .Setup(value => value.GetRedeemedAsync("session-1", It.IsAny<CancellationToken>()))
+                .ReturnsAsync([new CheckoutTenderHold { ProviderKey = "gift-card", Description = "Gift card ending 4F2K", Currency = "USD", Amount = 20m }]);
+            ledger
+                .Setup(value => value.ReturnAsync("session-1", It.IsAny<decimal>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((string _, decimal amount, string _, CancellationToken _) =>
+                {
+                    var returned = Math.Min(amount, 20m);
+                    PutOnGiftCard.Add(returned);
+
+                    return returned;
+                });
+
+            var transactions = new Mock<ITransactionStore>();
+            transactions
+                .Setup(value => value.PageAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<TransactionQuery>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new PageResult<Transaction>
+                {
+                    Entries = TransactionPaid > 0m
+                        ? [new Transaction { ItemId = "tx-1", Status = TransactionStatus.Paid, TotalAmount = TransactionPaid, AmountPaid = TransactionPaid, Currency = "USD" }]
+                        : [],
+                });
+
+            var commands = new Mock<ITransactionCommandService>();
+            commands
+                .Setup(value => value.RefundAsync("tx-1", It.IsAny<decimal?>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .Callback<string, decimal?, string, CancellationToken>((_, amount, _, _) => RefundedOnTransaction.Add(amount ?? 0m))
+                .ReturnsAsync(TransactionAnswer);
+
+            // What a refund would be refused with; one that failed after giving something back wasn't refused.
+            commands
+                .Setup(value => value.CheckRefundAsync("tx-1", It.IsAny<decimal?>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(TransactionAnswer.Refunds.Count == 0 ? TransactionAnswer : new TransactionCommandResult());
+
+            return new ServiceCollection()
+                .AddSingleton(attempts.Object)
+                .AddSingleton(refundStore.Object)
+                .AddSingleton(refundService.Object)
+                .AddSingleton(ledger.Object)
+                .AddSingleton(transactions.Object)
+                .AddSingleton(commands.Object)
+                .BuildServiceProvider();
+        }
+
+        private static PaymentAttempt Card(string transactionId, decimal amount, DateTime createdUtc)
+            => new()
+            {
+                ItemId = "attempt-" + transactionId,
+                SessionId = "session-1",
+                State = PaymentAttemptState.Succeeded,
+                TransactionId = transactionId,
+                ProviderKey = "test",
+                ConfirmedAmount = amount,
+                Currency = "USD",
+                CreatedUtc = createdUtc,
+            };
     }
 
     private sealed class RecordingHandler : OrderEventHandlerBase

@@ -105,13 +105,13 @@ internal sealed class ResolveRefundTool : PaymentLedgerAIToolBase
         var logger = (ILogger)services.GetService<ILogger<ResolveRefundTool>>() ?? NullLogger.Instance;
         var utcNow = services.GetRequiredService<IClock>().UtcNow;
 
-        if (!await TransactionAdminActions.SettleRefundByHandAsync(services, refundStore, refund, reference, utcNow, logger, cancellationToken))
-        {
-            return $"Nothing was settled: the refund is {ToCamel(refund.Status.ToString())}; only a refund waiting for manual review can be settled by hand.";
-        }
-
         try
         {
+            if (!await TransactionAdminActions.SettleRefundByHandAsync(services, refundStore, refund, reference, utcNow, logger, cancellationToken))
+            {
+                return $"Nothing was settled: the refund is {ToCamel(refund.Status.ToString())}; only a refund waiting for manual review can be settled by hand.";
+            }
+
             await session.SaveChangesAsync(cancellationToken);
         }
         catch (ConcurrencyException)

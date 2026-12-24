@@ -153,7 +153,7 @@ public sealed class Startup : StartupBase
         services.AddScoped<IOrderEventHandler, OrderCouponEventHandler>();
 
         // What the store does to an order from its page, and the refunds it records wherever they were started.
-        services.AddScoped<OrderOperationScope>();
+        services.AddSingleton<OrderOperationScope>();
         services.AddScoped<OrderConfirmationSender>();
         services.AddScoped<OrderOperationsService>();
         services.AddScoped<OrderPayments>();

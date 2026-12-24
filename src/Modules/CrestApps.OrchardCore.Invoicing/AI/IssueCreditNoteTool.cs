@@ -163,13 +163,16 @@ internal sealed class IssueCreditNoteTool : CreditNoteAIToolBase
             // The service discards the session's work when a refusal comes after numbering.
             MarkSessionClosed(services);
 
+            var kept = result.CreditNote?.AmountRefunded ?? 0m;
+
             return Json(new
             {
                 creditNoteId = draft.ItemId,
                 invoiceNumber = invoice.Number,
                 errors = result.Errors,
+                refunded = kept > 0m ? kept : (decimal?)null,
                 adminUrl = CreditNoteAdminPath(services, draft.ItemId),
-                message = $"{Refused}; read the errors. The draft stays on the invoice and the previewToken is used up: to try again, call {PreviewToolName} with replaceDraft set to {draft.ItemId}.",
+                message = $"{Refused}{(kept > 0m ? $", but {Format(kept, draft.Currency)} of it was refunded and is kept on the draft: issuing it later refunds only the rest" : string.Empty)}; read the errors. The draft stays on the invoice and the previewToken is used up: to try again, call {PreviewToolName} with replaceDraft set to {draft.ItemId}.",
             });
         }
 

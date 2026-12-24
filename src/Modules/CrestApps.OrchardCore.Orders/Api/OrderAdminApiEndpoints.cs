@@ -176,10 +176,7 @@ internal static class OrderAdminApiEndpoints
 
         var result = await operations.RefundAsync(order, request?.Amount, request?.Reason, request?.Restock == true, GetActorName(httpContext), request?.AsStoreCredit == true, httpContext.RequestAborted);
 
-        // The refund reads the order again under its lock; the answer shows that copy, with the refund on it.
-        order = await orders.FindByIdAsync(orderId, httpContext.RequestAborted) ?? order;
-
-        return await RespondAsync(result, order, operations, httpContext);
+        return await RespondAsync(result, order, orders, operations, httpContext);
     }
 
     private static async Task<Results<Ok<ApiOrderOperation>, ProblemHttpResult>> CancelAsync(
@@ -202,19 +199,18 @@ internal static class OrderAdminApiEndpoints
 
         var result = await operations.CancelAsync(order, request?.Note, request?.Refund == true, request?.Restock == true, GetActorName(httpContext), httpContext.RequestAborted);
 
-        // A refund made with it reads the order again under its lock, so the copy read here is from before; the answer
-        // shows the order as it was left, refunded and canceled.
-        order = await orders.FindByIdAsync(orderId, httpContext.RequestAborted) ?? order;
-
-        return await RespondAsync(result, order, operations, httpContext);
+        return await RespondAsync(result, order, orders, operations, httpContext);
     }
 
-    private static async Task<Results<Ok<ApiOrderOperation>, ProblemHttpResult>> RespondAsync(OrderOperationResult result, Order order, OrderOperationsService operations, HttpContext httpContext)
+    private static async Task<Results<Ok<ApiOrderOperation>, ProblemHttpResult>> RespondAsync(OrderOperationResult result, Order order, IOrderStore orders, OrderOperationsService operations, HttpContext httpContext)
     {
         if (!result.Succeeded)
         {
             return ApiProblems.Conflict(ApiProblems.Codes.NotAvailable, string.Join(" ", result.Errors));
         }
+
+        // A refund is recorded on the order as it is now, not on the copy read before it.
+        order = await orders.FindByIdAsync(order.ItemId, httpContext.RequestAborted) ?? order;
 
         return TypedResults.Ok(new ApiOrderOperation(ApiMoney.From(result.Refunded, order.Currency), result.Messages, await ReadAsync(order, operations, httpContext)));
     }

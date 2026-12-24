@@ -10,9 +10,8 @@ namespace CrestApps.OrchardCore.Orders.AI;
 
 /// <summary>
 /// Returns one return request as its page on Commerce › Returns shows it: the lines and reasons, the buyer's comment,
-/// what the order can still refund and the suggested refund (the returned units' price, capped at what is refundable,
-/// <see cref="OrderReturnPolicy.GetItemsValue"/>), the return instructions and the stock locations the items can go
-/// back to.
+/// what the order can still refund and the suggested refund (<see cref="OrderReturnPolicy.GetSuggestedRefund"/>), the
+/// return instructions and the stock locations the items can go back to.
 /// </summary>
 internal sealed class GetOrderReturnTool : OrdersAIToolBase
 {
@@ -44,7 +43,7 @@ internal sealed class GetOrderReturnTool : OrdersAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Returns one return request with its lines and reasons, the buyer's comment, its order, what the order can still refund and the suggested refund for the returned items. Use it before deciding, receiving or refunding a return.";
+    public override string Description => "Returns one return request with its lines and reasons, the buyer's comment, its order, what the order can still refund and the suggested refund for the returned items, less what was already refunded for them. Use it before deciding, receiving or refunding a return.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -98,7 +97,7 @@ internal sealed class GetOrderReturnTool : OrdersAIToolBase
             }),
             refundedAmount = orderReturn.RefundedAmount,
             orderRefundable = refundable,
-            suggestedRefund = Math.Min(refundable, OrderReturnPolicy.GetItemsValue(orderReturn)),
+            suggestedRefund = OrderReturnPolicy.GetSuggestedRefund(orderReturn, refundable),
             restockLocationId = orderReturn.RestockLocationId,
             restockLocations = locations,
             returnInstructions = settings?.Instructions,
@@ -106,7 +105,7 @@ internal sealed class GetOrderReturnTool : OrdersAIToolBase
             approvedAt = await LocalTimeAsync(services, orderReturn.ApprovedUtc),
             receivedAt = await LocalTimeAsync(services, orderReturn.ReceivedUtc),
             closedAt = await LocalTimeAsync(services, orderReturn.ClosedUtc),
-            canDecide = orderReturn.Status is OrderReturnStatus.Requested or OrderReturnStatus.Approved,
+            canDecide = OrderReturnPolicy.CanDecline(orderReturn),
             canReceive = orderReturn.Status is OrderReturnStatus.Requested or OrderReturnStatus.Approved,
             canRefund = orderReturn.Status is OrderReturnStatus.Approved or OrderReturnStatus.Received,
             adminPath = GetAdminPath(services, "ReturnsDetail", new { returnId = orderReturn.ItemId }),

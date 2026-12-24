@@ -557,7 +557,9 @@ public sealed class CreateCreditNoteTask : InvoiceTaskActivity<CreateCreditNoteT
         if (reason is not null || disposition.HasValue)
         {
             creditNote.Reason = reason ?? creditNote.Reason;
-            creditNote.Disposition = disposition ?? creditNote.Disposition;
+
+            // A draft whose refund stopped part way goes on as a refund.
+            creditNote.Disposition = creditNote.AmountRefunded > 0m ? creditNote.Disposition : disposition ?? creditNote.Disposition;
 
             await _creditNoteStore.UpdateAsync(creditNote);
         }

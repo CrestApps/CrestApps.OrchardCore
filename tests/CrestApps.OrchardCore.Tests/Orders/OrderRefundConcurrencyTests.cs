@@ -356,6 +356,7 @@ public sealed class OrderRefundConcurrencyTests : IAsyncLifetime
             refundService ?? Mock.Of<ICheckoutRefundService>(),
             new OrderPayments(attempts.Object, refundStore.Object, Mock.Of<ICheckoutPaymentProviderResolver>()),
             _locks,
+            session,
             clock,
             services,
             NullLogger<OrderOperationsService>.Instance,

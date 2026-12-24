@@ -36,7 +36,7 @@ internal sealed class UpdateOrderReturnStatusTool : OrdersAIToolBase
         "action": {
           "type": "string",
           "enum": ["approve", "decline", "exchanged"],
-          "description": "approve a requested return (the buyer is emailed how to send the items back), decline a requested or approved one (a message is required), or exchanged to close an exchange once the replacement is on its way."
+          "description": "approve a requested return (the buyer is emailed how to send the items back), decline a requested or approved one that nothing was refunded for yet (a message is required), or exchanged to close an exchange once the replacement is on its way."
         },
         "message": {
           "type": "string",
@@ -105,6 +105,7 @@ internal sealed class UpdateOrderReturnStatusTool : OrdersAIToolBase
             return action switch
             {
                 "approve" => $"Nothing was done: return {orderReturn.Number} is {before}; only a requested return can be approved.",
+                "decline" when orderReturn.RefundedAmount > 0m => $"Nothing was done: {Format(orderReturn.RefundedAmount, orderReturn.Currency)} was already refunded for return {orderReturn.Number}, so it can't be declined.",
                 "decline" => $"Nothing was done: return {orderReturn.Number} is {before}; only a requested or approved return can be declined.",
                 _ => $"Nothing was done: return {orderReturn.Number} is {before} and the buyer wants {ToCamel(orderReturn.Resolution.ToString())}; only an approved or received exchange can be closed as exchanged.",
             };
