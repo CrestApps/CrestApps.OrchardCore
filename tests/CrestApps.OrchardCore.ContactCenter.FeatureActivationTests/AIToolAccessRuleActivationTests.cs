@@ -101,6 +101,7 @@ public sealed class AIToolAccessRuleActivationTests
     // They ask for View content, which every signed-in user holds on a new site.
     private static readonly string[] _offeredToEverySignedInUser =
     [
+        "LinkContentItemPolicy",
         "ViewContentItemPolicy",
         "ViewContentItemVersionsPolicy",
         "ViewMenuPolicy",
@@ -111,10 +112,10 @@ public sealed class AIToolAccessRuleActivationTests
     public static TheoryData<string, string[], int, bool> Tenants => new()
     {
         // The numbers rise with each policy that is added, so a feature that is left out above is noticed.
-        { "ai-agent-tool-rules", _agentFeatures, 49, true },
+        { "ai-agent-tool-rules", _agentFeatures, 50, true },
         // Some of these features create their tables with a recipe that needs a request, which this host does not have, so
         // this tenant only shows that the policies can be created.
-        { "business-tool-rules", _businessFeatures, 102, false },
+        { "business-tool-rules", _businessFeatures, 104, false },
     };
 
     [Theory]
