@@ -10,6 +10,20 @@ namespace CrestApps.OrchardCore.Tests.Architecture;
 /// </summary>
 public sealed partial class AIToolCallerSignInArchitectureTests
 {
+    // Read what the flag is tested for before you add a file here.
+    private static readonly string[] _reviewed =
+    [
+        // The owner of a content item: whether Orchard Core made the person of the request the owner, and whether that person
+        // is the tool's caller, whose trust is checked first.
+        "src/Modules/CrestApps.OrchardCore.AI.Agent/Contents/CreateOrUpdateContentTool.cs",
+
+        // Whether the cart needs a cookie. The request of a key or an application never gets here.
+        "src/Modules/CrestApps.OrchardCore.AgenticCommerce/AI/AddToStoreCartTool.cs",
+
+        // Two visitors are never taken for the same person.
+        "src/Modules/CrestApps.OrchardCore.AgenticCommerce/AI/AgentCommerceToolBase.cs",
+    ];
+
     [Fact]
     public void NoAITool_TestsForASignedInCallerItself()
     {
@@ -17,6 +31,7 @@ public sealed partial class AIToolCallerSignInArchitectureTests
         var offenders = Ratchet.EnumerateFiles("src")
             .Where(file => IsToolFile(Ratchet.ReadAllText(file)) && SignInTestPattern().IsMatch(CSharpSourceMask.CommentsAndLiterals(Ratchet.ReadAllText(file))))
             .Select(file => file.RelativePath)
+            .Except(_reviewed)
             .Order(StringComparer.Ordinal)
             .ToList();
 

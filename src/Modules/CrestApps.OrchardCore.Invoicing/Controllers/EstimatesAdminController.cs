@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using System.Text.Encodings.Web;
 using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Core.Models;
 using CrestApps.OrchardCore.Invoicing.Core;
@@ -386,7 +385,7 @@ public sealed class EstimatesAdminController : Controller
 
         if (result.Succeeded && result.Conversion is { Status: EstimateConversionStatus.Failed } failed)
         {
-            await _notifier.WarningAsync(new LocalizedHtmlString(failed.Error, HtmlEncoder.Default.Encode(failed.Error)));
+            await _notifier.WarningAsync(new LocalizedHtmlString(failed.Error, "{0}", false, failed.Error));
 
             return RedirectToAction(nameof(Detail), new { itemId });
         }
