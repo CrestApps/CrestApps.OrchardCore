@@ -66,7 +66,7 @@ Only goods can be returned: downloads and services have nothing to send back. An
 ### Approve or decline
 
 - Under **Approve**, add a **Message for the buyer (optional)** and click **Approve**. They're emailed your return instructions, your message and the return number.
-- Under **Decline**, say **Why (the buyer is told)** and click **Decline the return**. You can decline a return until it's received.
+- Under **Decline**, say **Why (the buyer is told)** and click **Decline the return**. You can decline a return until it's received, or until part of it was refunded.
 
 ### The items arrived
 
@@ -77,6 +77,12 @@ You can mark a return received without approving it first, such as when a parcel
 ### Refund
 
 For a buyer who wants their money back, **Refund** shows the **Amount**, which starts at what the items were paid, before tax and shipping, and can be up to what can still be refunded on the order. Click **Refund and close**. The money goes back the way the buyer paid, the order shows the refund, and the buyer is emailed. You can refund before the items arrive, such as for a damaged item you don't want back, but only once you have approved the return: **Refund** and **Exchange** appear after you approve it, or once it is received.
+
+When the refund stops part way, such as when one of two cards declines it, the page says why and how much was refunded. The return stays open, and **Amount** then starts at the rest. It can't be declined any more, because the buyer already has part of the money.
+
+If the page says the return can't be refunded now, or that another refund of it is in progress, someone else refunded it at the same moment, or the button was clicked twice. No more money went back: reload the page to see what was refunded.
+
+If the page says the money may already have gone back but wasn't recorded, look the payment up at your payment provider before you try again. Otherwise the buyer could be refunded twice.
 
 ### Exchange
 

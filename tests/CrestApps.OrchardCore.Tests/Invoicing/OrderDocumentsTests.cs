@@ -225,6 +225,43 @@ public sealed class OrderDocumentsTests
     }
 
     [Fact]
+    public async Task ARefundOfTheOrder_DoesNotWriteOverADraftCreditNoteWhoseRefundStopped()
+    {
+        // Arrange: a draft credit note of the paid invoice gave back 30 of its 50 before a card declined.
+        await using var harness = await CreateHarnessAsync();
+        var order = NewDraftOrder();
+        harness.Orders.Setup(store => store.FindByIdAsync(order.ItemId, It.IsAny<CancellationToken>())).ReturnsAsync(order);
+        await OnBridgeAsync(harness, bridge => bridge.SendInvoiceAsync(order, TestContext.Current.CancellationToken));
+        await PayOrderAsync(harness, order, 100m);
+        var invoice = await OnBridgeAsync(harness, bridge => bridge.FindInvoiceAsync(order.ItemId, TestContext.Current.CancellationToken));
+        await harness.InScopeAsync(async services =>
+        {
+            var drafted = await services.GetRequiredService<ICreditNoteCommandService>().CreateDraftAsync(invoice.ItemId, new Dictionary<string, decimal> { [invoice.Lines[0].Id] = 50m }, "Damaged", cancellationToken: TestContext.Current.CancellationToken);
+            Assert.True(drafted.Succeeded, string.Join(" ", drafted.Errors));
+
+            (drafted.CreditNote.Disposition, drafted.CreditNote.AmountRefunded) = (CreditNoteDisposition.Refund, 30m);
+            await services.GetRequiredService<ICreditNoteStore>().UpdateAsync(drafted.CreditNote, TestContext.Current.CancellationToken);
+
+            return true;
+        });
+
+        // Act
+        await harness.InScopeAsync(async services =>
+        {
+            foreach (var handler in services.GetServices<IOrderEventHandler>())
+            {
+                await handler.RefundedAsync(new OrderRefundedContext(order, new OrderRefund { Amount = 20m }), TestContext.Current.CancellationToken);
+            }
+
+            return true;
+        });
+
+        // Assert
+        var kept = Assert.Single(await CreditNotesAsync(harness, invoice.ItemId));
+        Assert.Equal((CreditNoteStatus.Draft, CreditNoteDisposition.Refund, "Damaged", 30m, 50m), (kept.Status, kept.Disposition, kept.Reason, kept.AmountRefunded, kept.Lines.Sum(line => line.Quantity * line.UnitPrice)));
+    }
+
+    [Fact]
     public async Task AFullRefundOfATaxedOrder_CreditsTheWholeInvoiceLineForLine()
     {
         // Arrange

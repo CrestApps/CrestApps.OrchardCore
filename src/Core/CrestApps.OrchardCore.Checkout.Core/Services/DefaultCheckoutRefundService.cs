@@ -12,6 +12,7 @@ using Microsoft.Extensions.Logging;
 using OrchardCore;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
+using YesSql;
 
 namespace CrestApps.OrchardCore.Checkout.Core.Services;
 
@@ -40,6 +41,7 @@ public sealed class DefaultCheckoutRefundService : ICheckoutRefundService
     private readonly IDistributedLock _distributedLock;
     private readonly IEnumerable<ITaxRefundCalculator> _taxRefundCalculators;
     private readonly IClock _clock;
+    private readonly ISession _session;
     private readonly IServiceProvider _serviceProvider;
     private readonly ILogger _logger;
 
@@ -53,6 +55,7 @@ public sealed class DefaultCheckoutRefundService : ICheckoutRefundService
     /// <param name="distributedLock">The distributed lock used to serialize refunds of a payment.</param>
     /// <param name="taxRefundCalculators">The optional tax refund calculators contributed by the Taxation feature.</param>
     /// <param name="clock">The clock used for timestamps.</param>
+    /// <param name="session">The session the refunds are saved in, before the provider is called and again once it answered.</param>
     /// <param name="serviceProvider">The provider the refund handlers are resolved from once a refund succeeds.</param>
     /// <param name="logger">The logger.</param>
     public DefaultCheckoutRefundService(
@@ -63,6 +66,7 @@ public sealed class DefaultCheckoutRefundService : ICheckoutRefundService
         IDistributedLock distributedLock,
         IEnumerable<ITaxRefundCalculator> taxRefundCalculators,
         IClock clock,
+        ISession session,
         IServiceProvider serviceProvider,
         ILogger<DefaultCheckoutRefundService> logger)
     {
@@ -73,6 +77,7 @@ public sealed class DefaultCheckoutRefundService : ICheckoutRefundService
         _distributedLock = distributedLock;
         _taxRefundCalculators = taxRefundCalculators;
         _clock = clock;
+        _session = session;
         _serviceProvider = serviceProvider;
         _logger = logger;
     }
@@ -156,7 +161,7 @@ public sealed class DefaultCheckoutRefundService : ICheckoutRefundService
             var refund = BuildRefund(context, attempt, maxRefundableGross, alreadyRefunded, requestedGross);
 
             // Persist the refund BEFORE calling the provider so a crash can never strand a real refund.
-            await _refundStore.CreateAsync(refund, cancellationToken);
+            refund = await SaveRequestAsync(refund, cancellationToken);
 
             if (refund.Status == RefundStatus.PendingManualReview)
             {
@@ -185,6 +190,7 @@ public sealed class DefaultCheckoutRefundService : ICheckoutRefundService
                 refund.Status = RefundStatus.PendingManualReview;
 
                 await _refundStore.UpdateAsync(refund, cancellationToken);
+                await _session.SaveChangesAsync(cancellationToken);
 
                 if (_logger.IsEnabled(LogLevel.Information))
                 {
@@ -202,11 +208,33 @@ public sealed class DefaultCheckoutRefundService : ICheckoutRefundService
 
             await ExecuteRefundAsync(provider, refund, attempt, context, cancellationToken);
 
-            await _refundStore.UpdateAsync(refund, cancellationToken);
-            await _serviceProvider.RefundSucceededAsync(refund, previousStatus, _logger, cancellationToken);
+            // The provider answered, so its answer is kept even when whoever asked for the refund is gone, and before the
+            // lock is let go: the next refund of this payment counts it.
+            await _refundStore.UpdateAsync(refund, CancellationToken.None);
+            await _session.SaveChangesAsync(CancellationToken.None);
+            await _serviceProvider.RefundSucceededAsync(refund, previousStatus, _logger, CancellationToken.None);
 
             return refund;
         }
+    }
+
+    // Commits the refund on its own rather than with the rest of the request. A request that couldn't save in the end, such
+    // as because the order was changed at the same moment, would otherwise give money back that nothing says was.
+    private async Task<PaymentRefund> SaveRequestAsync(PaymentRefund refund, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _refundStore.CreateAsync(refund, cancellationToken);
+            await _session.SaveChangesAsync(cancellationToken);
+        }
+        catch (ConcurrencyException exception)
+        {
+            throw new InvalidOperationException($"The refund of transaction '{refund.OriginalTransactionId}' could not be recorded, so nothing was refunded.", exception);
+        }
+
+        // A session that failed to save once saves nothing any more, without saying so.
+        return await _refundStore.FindByIdAsync(refund.ItemId, cancellationToken)
+            ?? throw new InvalidOperationException($"The refund of transaction '{refund.OriginalTransactionId}' could not be recorded, so nothing was refunded.");
     }
 
     private PaymentRefund BuildRefund(

@@ -128,7 +128,7 @@ The **Bookings agent** lists the coming bookings with the balance still owed, an
 
 While a payment of the balance is being processed (`IsBalanceBeingPaidAsync`), `CancelAsync` refuses and changes nothing, and the booking's page says so in place of **Cancel**: the money can't be stopped, and would pay a balance that was let go of. It holds the lock a charge is made under (`TransactionsConstants.ChargeLockPrefix`) from that check until the balance is waived, so no charge of the balance starts while the refund is made. When a charge holds that lock already, it refuses at once and says to try again in a moment. Otherwise it does the cancellation:
 
-1. Refunds through `IOrderRefunder` (Orders.Core, provided by the Orders feature), or staff's own amount.
+1. Refunds through `IOrderRefunder` (Orders.Core, provided by the Orders feature), or staff's own amount. When nothing goes back, the booking stays booked and the errors say why. When only part of it goes back, the booking is canceled with that part, and the errors say why the refund stopped.
 2. Waives what's still owed on the balance: all of it when nothing else on the order is still booked, otherwise the canceled bookings' share of it.
 3. Gives the dates back, notes the order and emails the buyer.
 

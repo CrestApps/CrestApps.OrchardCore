@@ -240,6 +240,24 @@ public sealed class OrderToolTests
     }
 
     [Fact]
+    public async Task RefundOrder_ThatStopsPartWay_SaysHowMuchOfTheAmountWentBack()
+    {
+        // Arrange
+        var stopped = new OrderOperationResult { Refunded = 30m };
+        stopped.Errors.Add("The refund of $20 failed: Card declined.");
+        _operations.Setup(operations => operations.RefundAsync(_order, 50m, It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(stopped);
+
+        // Act
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(RefundOrderTool.TheName, Build(), Refund(50m, await PreviewAsync(50m), "refund-stopped")));
+
+        // Assert
+        Assert.StartsWith("Only 30.00 USD of 50.00 USD was refunded on order 1042; errors says why the refund stopped.", json.GetProperty("message").GetString(), StringComparison.Ordinal);
+        Assert.Equal(30m, json.GetProperty("refunded").GetDecimal());
+        Assert.Single(json.GetProperty("errors").EnumerateArray());
+    }
+
+    [Fact]
     public async Task RefundOrder_AcceptsTheTokenOfTheSameAmountWrittenWithAnotherScale()
     {
         // Arrange: 25.50 previewed and 25.5 refunded are the same refund.
