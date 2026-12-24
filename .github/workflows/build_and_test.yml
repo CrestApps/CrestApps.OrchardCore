@@ -44,13 +44,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-        - { sample: 1, par: 1, args: '-method "*AClientSignsAProposal*"' }
-        - { sample: 2, par: 2, args: '-method "*AClientSignsAProposal*"' }
-        - { sample: 3, par: 3, args: '-method "*AClientSignsAProposal*"' }
-        - { sample: 4, par: 4, args: '-method "*AClientSignsAProposal*"' }
+        - { sample: 1, par: 6, args: '-method "*AClientSignsAProposal*"' }
+        - { sample: 2, par: 6, args: '-method "*AClientSignsAProposal*"' }
+        - { sample: 3, par: 6, args: '-method "*AClientSignsAProposal*"' }
+        - { sample: 4, par: 6, args: '-method "*AClientSignsAProposal*"' }
         - { sample: 5, par: 6, args: '-method "*AClientSignsAProposal*"' }
-        - { sample: 6, par: 1, args: '-class "*AchOriginationJourneyTests" -class "*ProposalJourneyTests"' }
-        - { sample: 7, par: 2, args: '-class "*AgreementBillingJourneyTests" -class "*ProposalJourneyTests"' }
+        - { sample: 6, par: 3, args: '-class "*AchOriginationJourneyTests" -class "*ProposalJourneyTests"' }
+        - { sample: 7, par: 3, args: '-class "*AgreementBillingJourneyTests" -class "*ProposalJourneyTests"' }
         - { sample: 8, par: 3, args: '-class "*AchOriginationJourneyTests" -class "*ProposalJourneyTests"' }
     timeout-minutes: 45
     steps:
