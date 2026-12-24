@@ -176,6 +176,19 @@ public sealed class RecipesSchemaStartup : StartupBase
 }
 
 /// <summary>
+/// Describes the payroll settings of approved time to CrestApps Recipes.
+/// </summary>
+[RequireFeatures(CrestAppsRecipesConstants.Feature.Area, PayrollConstants.Features.Payroll)]
+public sealed class PayrollRecipesSchemaStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<ISiteSettingsSchemaDefinition, TimeApprovalSettingsSchema>();
+    }
+}
+
+/// <summary>
 /// Starts workflows when time approvals change, and changes them from tasks.
 /// </summary>
 [RequireFeatures(OrchardCoreFeatureIds.Workflows)]

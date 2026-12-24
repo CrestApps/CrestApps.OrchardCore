@@ -10,6 +10,7 @@ using CrestApps.OrchardCore.Inventory.Drivers;
 using CrestApps.OrchardCore.Inventory.Migrations;
 using CrestApps.OrchardCore.Inventory.Navigation;
 using CrestApps.OrchardCore.Inventory.Procurement;
+using CrestApps.OrchardCore.Inventory.Recipes;
 using CrestApps.OrchardCore.Inventory.Reports.DataSources;
 using CrestApps.OrchardCore.Inventory.Suppliers;
 using CrestApps.OrchardCore.Inventory.ViewModels;
@@ -60,6 +61,20 @@ public sealed class SuppliersStartup : StartupBase
         services.AddIndexProvider<SupplierPriceListIndexProvider>();
         services.AddDataMigration<SupplierPriceListMigrations>();
         services.AddPageSection(AccountPageTabs.PageName, SupplierPartDisplayDriver.Tab, LocalizationSource.Create<SuppliersStartup>("Supplier"), "fa-solid fa-truck-field", AccountPageTabs.GetPosition(SupplierPartDisplayDriver.Tab));
+    }
+}
+
+/// <summary>
+/// Describes the Supplier part to CrestApps Recipes.
+/// </summary>
+[Feature(InventoryConstants.Features.PurchaseOrders)]
+[RequireFeatures(AccountsConstants.Feature, CrestAppsRecipesConstants.Feature.Area)]
+public sealed class SuppliersRecipeSchemasStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<IContentSchemaDefinition, SupplierPartSchemaDefinition>();
     }
 }
 

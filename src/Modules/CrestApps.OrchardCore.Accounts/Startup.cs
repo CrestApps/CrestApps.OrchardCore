@@ -372,6 +372,7 @@ public sealed class RecipesSchemaStartup : StartupBase
         services.AddScoped<IRecipeStep, AccountsRecipeStepSchema>();
         services.AddDeploymentStepSchema<AccountsDeploymentStepSchema>();
         services.AddScoped<IContentSchemaDefinition, AccountPartSchemaDefinition>();
+        services.AddScoped<ISiteSettingsSchemaDefinition, AccountHealthSettingsSchema>();
     }
 }
 

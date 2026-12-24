@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using CrestApps.OrchardCore.Approvals;
 using CrestApps.OrchardCore.Diagnostics;
+using CrestApps.OrchardCore.KnowledgeBase.Recipes;
 using CrestApps.OrchardCore.KnowledgeBase.Reports;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Workflows;
@@ -62,6 +63,21 @@ public sealed class LifecycleStartup : StartupBase
         services.TryAddScoped<KnowledgeArticleReviewReminders>();
         services.AddSingleton<IBackgroundTask, KnowledgeArticleReviewBackgroundTask>();
         services.AddPermissionProvider<KnowledgeLifecyclePermissionProvider>();
+    }
+}
+
+/// <summary>
+/// Describes the lifecycle parts to CrestApps Recipes.
+/// </summary>
+[Feature(KnowledgeLifecycleConstants.Feature)]
+[RequireFeatures(CrestAppsRecipesConstants.Feature.Area)]
+public sealed class LifecycleRecipesSchemaStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<IContentSchemaDefinition, KnowledgeArticleLifecyclePartSchemaDefinition>();
+        services.AddScoped<IContentSchemaDefinition, KnowledgeCategoryGovernancePartSchemaDefinition>();
     }
 }
 

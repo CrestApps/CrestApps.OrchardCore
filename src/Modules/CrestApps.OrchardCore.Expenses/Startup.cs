@@ -173,6 +173,7 @@ public sealed class RecipesSchemaStartup : StartupBase
         services.AddDeploymentStepSchema<ExpensePoliciesDeploymentStepSchema>();
         services.AddDeploymentStepSchema<MileageRatesDeploymentStepSchema>();
         services.AddDeploymentStepSchema<ExpenseReportsDeploymentStepSchema>();
+        services.AddScoped<ISiteSettingsSchemaDefinition, ExpenseSettingsSchema>();
     }
 }
 

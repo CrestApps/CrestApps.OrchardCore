@@ -296,6 +296,20 @@ public sealed class SessionPolicyStartup : StartupBase
 }
 
 /// <summary>
+/// Describes the session policy settings to CrestApps Recipes.
+/// </summary>
+[Feature(UsersConstants.Feature.SessionPolicy)]
+[RequireFeatures(CrestAppsRecipesConstants.Feature.Area)]
+public sealed class SessionPolicyRecipesSchemaStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<ISiteSettingsSchemaDefinition, SessionPolicySettingsSchema>();
+    }
+}
+
+/// <summary>
 /// The access review: its permission and its data source, for reports and data pipelines.
 /// </summary>
 [Feature(UsersConstants.Feature.AccessReview)]

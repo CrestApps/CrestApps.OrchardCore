@@ -129,6 +129,7 @@ public sealed class RecipesSchemaStartup : StartupBase
         services.AddScoped<IRecipeStep, AllocationsRecipeStepSchema>();
         services.AddDeploymentStepSchema<CapacityProfilesDeploymentStepSchema>();
         services.AddDeploymentStepSchema<AllocationsDeploymentStepSchema>();
+        services.AddScoped<ISiteSettingsSchemaDefinition, ResourcePlanningSettingsSchema>();
     }
 }
 

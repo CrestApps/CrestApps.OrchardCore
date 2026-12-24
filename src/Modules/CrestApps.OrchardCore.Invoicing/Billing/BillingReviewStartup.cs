@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Core.Indexes;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
+using CrestApps.OrchardCore.Invoicing.Recipes;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Invoicing.ViewModels;
 using CrestApps.OrchardCore.Invoicing.Workflows;
@@ -133,7 +134,7 @@ public sealed class BillingReviewDeploymentStartup : StartupBase
 }
 
 /// <summary>
-/// Describes the billing posting rules recipe and deployment steps to CrestApps Recipes.
+/// Describes the billing review settings and the billing posting rules recipe and deployment steps to CrestApps Recipes.
 /// </summary>
 [Feature(InvoicingConstants.Features.Billing)]
 [RequireFeatures(CrestAppsRecipesConstants.Feature.Area)]
@@ -144,6 +145,7 @@ public sealed class BillingReviewRecipesSchemaStartup : StartupBase
     {
         services.AddScoped<IRecipeStep, BillingPostingRulesRecipeStepSchema>();
         services.AddDeploymentStepSchema<BillingPostingRulesDeploymentStepSchema>();
+        services.AddScoped<ISiteSettingsSchemaDefinition, BillingReviewSettingsSchema>();
     }
 }
 
