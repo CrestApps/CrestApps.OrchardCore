@@ -139,6 +139,18 @@ When a chat response includes document markers such as `[doc:1]`, the AI Chat UI
 
 This linked citation rendering applies consistently across the admin chat UI, the admin widget, and the frontend widget.
 
+### Sending Messages While the AI Answers
+
+The AI chat page, the admin widget, the frontend widget and Chat Interactions no longer lock the message box during an answer. A message sent meanwhile waits on a card above the message box and is sent when the answer is complete. **Send now** on a card delivers it at once: while the AI works with its tools it joins the answer at its next step, and while the AI writes, the answer is stopped and the message is answered next. A stopped answer stays in the conversation, marked as stopped, and an answer goes on on the server when the page is reloaded or closed. What a user does with it is in the User Manual under [Send messages while the assistant answers](../user-manual/ai/chat.md#send-messages-while-the-assistant-answers), and how it works is in the CrestApps.Core docs under [AI chat concepts](https://core.crestapps.com/docs/core/chat).
+
+For developers:
+
+- **The script.** The queue is the `chat-queue` script resource of the Resources module (`window.CoreAIChatQueue`, from `@crestapps/ai-chat-ui`). `AIChatApp` and `ChatInteractionApp` depend on it, so every chat surface loads it. A chat without it takes one message at a time.
+- **Texts.** `ChatQueueTexts` passes the texts of the cards (`queueLabels`) and the line under a stopped answer (`stoppedLabel`) in the user's language. `AIChatUIConfiguration` adds them to the AI chat and its widgets, and the Chat Interactions view adds them itself.
+- **Stopped answers.** `AIChatSessionPrompt.IsStopped` and `ChatInteractionPrompt.IsStopped` are sent to the page as `isStopped`, also by `GET api/ai/chat/session`. A message template of your own shows the line with `v-if="message.isStopped"` and `{{ stoppedLabel }}`.
+- **Hub methods.** `SteerRun`, `WithdrawSteer`, `WatchAnswer` and `StopAnswer` come from the CrestApps.Core hubs and check access to the session or interaction like the other methods.
+- **Session handlers.** `MessageCompletedAsync` runs once for a complete answer, which can now follow several user messages. A stopped answer runs no handler; its messages come with the next complete answer. The **AI Conversation Turn** workflow event reports each of them once: the session keeps `ReportedConversationTurns`, the last message it reported.
+
 ### Admin Chat User Interface
 
 The admin chat page is served at `ai/chat/session/{profileId}/{sessionId?}`, and the chat history at the profile's **View chat history** action. Deleting one session requires `DeleteChatSession`; deleting all of a profile's sessions requires `DeleteAllChatSessions`. Both are granted to the Administrator role by default.

@@ -444,8 +444,29 @@
 		"use strict";
 		const renderedMessageSelector = ".ai-chat-messages, .ai-chat-message-item, .ai-chat-message-body";
 		const mountedRoots = [];
-		function registerRoot(element) {
-			if (element && typeof element.contains === "function" && mountedRoots.indexOf(element) < 0) mountedRoots.push(element);
+		const endings = /* @__PURE__ */ new Map();
+		let removalObserver = null;
+		function registerRoot(element, end) {
+			endRemovedChats();
+			if (!element || typeof element.contains !== "function" || mountedRoots.indexOf(element) >= 0) return;
+			mountedRoots.push(element);
+			if (typeof end !== "function") return;
+			endings.set(element, end);
+			if (!removalObserver && typeof MutationObserver !== "undefined") {
+				removalObserver = new MutationObserver(endRemovedChats);
+				removalObserver.observe(document.body, {
+					childList: true,
+					subtree: true
+				});
+			}
+		}
+		function endRemovedChats() {
+			endings.forEach(function(end, element) {
+				if (element.isConnected) return;
+				endings.delete(element);
+				mountedRoots.splice(mountedRoots.indexOf(element), 1);
+				end();
+			});
 		}
 		function isInsideRenderedMessage(element) {
 			if (!element) return false;

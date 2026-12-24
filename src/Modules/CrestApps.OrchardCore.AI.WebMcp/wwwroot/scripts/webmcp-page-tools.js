@@ -1186,7 +1186,12 @@
 			}
 			function leave(action) {
 				leavingUntil = Date.now() + navigateDelayMs + LEAVING_MS;
+				announceClosing(leavingUntil);
 				setTimeout(action, navigateDelayMs);
+			}
+			function announceClosing(until) {
+				var win = doc.defaultView;
+				if (win && typeof win.CustomEvent === "function") win.dispatchEvent(new win.CustomEvent("crestapps-webmcp-page-closing", { detail: { until } }));
 			}
 			return [
 				{
@@ -1285,13 +1290,17 @@
 						var url = resolveSameOrigin(address, loc);
 						if (!url) throw new Error("Only addresses on this site can be opened. Call page_list_links to find the page to open.");
 						askingForPage = true;
+						announceClosing(Date.now() + PAGE_CHECK_MS + navigateDelayMs + LEAVING_MS);
 						var isMissing;
 						try {
 							isMissing = await pageIsMissing(options.fetch, url.href);
 						} finally {
 							askingForPage = false;
 						}
-						if (isMissing) throw new Error("The site has no page at \"" + url.pathname + url.search + "\" (404). Do not guess addresses: call page_list_links to find the page to open.");
+						if (isMissing) {
+							announceClosing(0);
+							throw new Error("The site has no page at \"" + url.pathname + url.search + "\" (404). Do not guess addresses: call page_list_links to find the page to open.");
+						}
 						leave(function() {
 							loc.assign(url.href);
 						});

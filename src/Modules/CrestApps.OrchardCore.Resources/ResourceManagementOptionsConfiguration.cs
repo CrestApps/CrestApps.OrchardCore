@@ -447,9 +447,26 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
                 AIChatUiCdn.DistUrl + "chat-markers.min.js",
                 AIChatUiCdn.DistUrl + "chat-markers.js")
             .SetCdnIntegrity(
-                "sha384-iahpYCVy0V6hdhWREpHuu9PuSFPB4Xma+69uBDlT3BaTtR5yIjen2m912cfBFqh2",
-                "sha384-JM7DPpNLm7epvGgek3RCHKKGJ54pYSWtCinzEHMzDZ/S9KXIMNy/JloZTTmA6p5R")
+                "sha384-yZJw8VHAL+oGSYUuDhLiyQ1GlurItiIxH6dVxovTEvAGp6p6rkNy60W2YTMj/5GU",
+                "sha384-6vy5o/5/M4hiD8sJh2oeLEXnOMJg430GWPShN4pvw8FqhZlymYMda1fOo+pwZyUR")
             .SetDependencies("chart.js")
+            .SetVersion("2.0.0");
+
+        // Shared message queue (window.CoreAIChatQueue), consumed by the AI chat and chat interaction apps. It
+        // keeps the messages the user sends while the AI is still answering, as cards above the message box, and
+        // sends them in order. A chat app attaches it when it is on the page, so it must load before them; without
+        // it a chat takes one message at a time.
+        _manifest
+            .DefineScript("chat-queue")
+            .SetUrl(
+                "~/CrestApps.OrchardCore.Resources/vendors/crestapps/chat-queue.min.js",
+                "~/CrestApps.OrchardCore.Resources/vendors/crestapps/chat-queue.js")
+            .SetCdn(
+                AIChatUiCdn.DistUrl + "chat-queue.min.js",
+                AIChatUiCdn.DistUrl + "chat-queue.js")
+            .SetCdnIntegrity(
+                "sha384-A5LbI56Xamxl1nTxYYALvEQuzlUarR6SdQFJkFdsLLq6xLbN9tUujynzU6ouV9VW",
+                "sha384-w0rDeUO77GxjMwZEHikxKMo0UOQCtWz7QhgS/LGxoqu8ETZe2H2Re3SXvrlTckxU")
             .SetVersion("2.0.0");
 
         // Shared image carousel (window.CoreAIChatImageCarousel), consumed by the AI chat and chat interaction
