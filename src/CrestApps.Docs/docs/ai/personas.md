@@ -10,7 +10,7 @@ user_manual:
 # AI Personas
 
 An **AI persona** is a reusable character: who the assistant is, how it talks, the name it uses, the avatar it
-shows and the voice it speaks with. You create personas under **Artificial Intelligence → Personas**, then choose
+shows and the voice it speaks with. You create personas under **Artificial intelligence** → **Personas**, then choose
 one on an AI profile, a profile template, a chat interaction or the **AI completion with configuration** workflow
 task.
 
@@ -31,10 +31,10 @@ The video shows how an administrator creates a persona in the admin and chooses 
 
 Enable the **AI Personas** feature (`CrestApps.OrchardCore.AI.Personas`). It adds:
 
-- **Artificial Intelligence → Personas**, guarded by the **Manage AI personas** permission;
+- **Artificial intelligence** → **Personas**, guarded by the **Manage AI personas** permission;
 - the **AI persona** picker on AI profiles, Profile templates, chat interactions and the workflow task;
 - the persona name and avatar in AI Chat sessions, the chat widgets and Chat Interactions;
-- the `AIPersonas` recipe step and the **AI Personas** deployment step (see [Importing and exporting](#importing-and-exporting)).
+- the `AIPersonas` recipe step and the **AI personas** deployment step (see [Importing and exporting](#importing-and-exporting)).
 
 A tenant starts with no personas. Create them in the admin, import them with a recipe, or register them in code (see
 [Registering personas in code](#registering-personas-in-code)).
@@ -46,7 +46,7 @@ instructions, label and voice.
 
 <YouTube video="ai-profiles-personas-templates" title="Video of creating a persona and choosing it in a profile" start={372} end={440} />
 
-1. Go to **Artificial Intelligence → Personas** and choose **Add Persona**.
+1. Go to **Artificial intelligence** → **Personas** and choose **Add persona**.
 2. Fill in:
    - **Title** and **Technical name**. Profiles link to the technical name, so it cannot change once saved.
    - **Description** (optional): helps editors choose the right persona.
@@ -144,13 +144,13 @@ together in either order.
 
 ### Deployment plan
 
-Enable **OrchardCore.Deployment** together with **AI Personas**. The **AI Personas** deployment step then becomes
-available when you build a deployment plan under **Tools > Deployments > Plans**. It exports either every saved
+Enable **OrchardCore.Deployment** together with **AI personas**. The **AI personas** deployment step then becomes
+available when you build a deployment plan under **Tools** → **Deployments** → **Plans**. It exports either every saved
 persona (**Include all saved personas**) or only the ones you select. Each exported persona keeps its technical name,
 title, description, instructions, assistant name, language, voice, avatar, owner and properties.
 
 Only saved personas are exported. Personas that code provides ship with that code, so the target tenant gets them by
-enabling the same module. Export AI profiles with the **AI Profiles** step; a profile's link travels in its
+enabling the same module. Export AI profiles with the **AI profiles** step; a profile's link travels in its
 `Properties.AIPersonaMetadata`.
 
 ### Recipe step
@@ -213,9 +213,9 @@ leaving the key out keeps the current link.
 ### Recipe schema
 
 With the **CrestApps Recipes** feature (`CrestApps.OrchardCore.Recipes`) enabled, the tenant exposes JSON schemas for
-the `AIPersonas` step and for the **AI Personas** deployment step (`AIPersonaDeploymentStep`, with `IncludeAll` and
+the `AIPersonas` step and for the **AI personas** deployment step (`AIPersonaDeploymentStep`, with `IncludeAll` and
 `PersonaIds`), and the `AIProfile` step schema describes `PersonaId` and `AIPersonaMetadata`. Recipe tooling and AI
-assistants use them to validate and suggest persona recipes. See [Recipes](../modules/recipes).
+assistants use them to validate and suggest persona recipes. See [Recipes](../modules/recipes.md).
 
 ## Registering personas in code
 
@@ -311,7 +311,7 @@ For any other source, implement `IAIPersonaProvider` and register it with
 
 ## Related docs
 
-- [AI Profile Templates](profile-templates)
-- [AI Prompt Templates](prompt-templates)
-- [Realtime Voice](realtime-voice)
-- [AI Chat Interactions](chat-interactions)
+- [AI Profile Templates](profile-templates.md)
+- [AI Prompt Templates](prompt-templates.md)
+- [Realtime Voice](realtime-voice.md)
+- [AI Chat Interactions](chat-interactions.md)

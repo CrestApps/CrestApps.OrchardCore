@@ -11,7 +11,7 @@ From a survey of the code (2026-10-30):
 - **No calendar module, no recurrence, no iCalendar** anywhere in `src`. No calendar UI library either (only `flatpickr` as a date picker in the Resources module).
 - **Bookings** (`CrestApps.OrchardCore.Bookings`, one project) keeps its own weekly opening hours and slot rules on `BookingPart`, a `BookingSlot`/`Booking`/`BookingBalance` document store in the `Bookings` collection, capacity holds under an `IDistributedLock`, and a hand-built month table at **Commerce > Bookings > Calendar**. It has no resources (staff, rooms), no workflow events and no hook other modules can listen to when a booking changes. All times are in the site's time zone.
 - **Contact Center Business Hours** has its own `BusinessHoursCalendar` (weekly windows + holiday dates) behind `IBusinessHoursGate`. It is a business-hours rule set, not an event calendar; it stays as it is.
-- **Time Zones** maps friendly names to IANA ids and supplies the time zone pickers (`ITimeZoneSelectListProvider`). NodaTime 3.3.6 is already pinned in `Directory.Packages.props`.
+- **Time zones** maps friendly names to IANA ids and supplies the time zone pickers (`ITimeZoneSelectListProvider`). NodaTime 3.3.6 is already pinned in `Directory.Packages.props`.
 - **Callbacks** (`CallbackRequest.ScheduledUtc`) and `OmnichannelActivity.ScheduledUtc` are single timestamps; they are later candidates for an event source, not part of this plan's first phases.
 
 ## Naming

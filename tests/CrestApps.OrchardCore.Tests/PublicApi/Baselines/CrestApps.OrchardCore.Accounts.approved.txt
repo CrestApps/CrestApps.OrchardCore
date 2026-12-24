@@ -6,9 +6,17 @@
     "ites where it is serviced, with addresses checked against each country\'s rules.", Id="CrestApps.OrchardCore.Accounts.Locations", Name="Account Locations")]
 [assembly: OrchardCore.Modules.Manifest.Feature(Category="Content Management", Dependencies=new string[] {
         "CrestApps.OrchardCore.Accounts",
+        "CrestApps.OrchardCore.Staff"}, Description="Keeps the staff who look after each account: the owner (the account manager or sa" +
+    "les rep who answers for it) and the rest of the account team, picked from staff " +
+    "and shown on the account page.", Id="CrestApps.OrchardCore.Accounts.Team", Name="Account Team")]
+[assembly: OrchardCore.Modules.Manifest.Feature(Category="Content Management", Dependencies=new string[] {
+        "CrestApps.OrchardCore.Accounts",
         "OrchardCore.Users"}, Description="Lets users sign in for an account: who its members are, and which of them manage " +
     "it for the others. Other modules read the members to know who acts for an accoun" +
     "t.", Id="CrestApps.OrchardCore.Accounts.Members", Name="Account Members")]
+[assembly: OrchardCore.Modules.Manifest.Feature(Category="Content Management", Dependencies=new string[] {
+        "CrestApps.OrchardCore.Accounts"}, Description="Keeps the e-mail domains an account\'s people write from, such as contoso.com, so " +
+    "other modules file a request from an address on one of them under the account.", Id="CrestApps.OrchardCore.Accounts.EmailDomains", Name="Account E-mail Domains")]
 [assembly: OrchardCore.Modules.Manifest.Feature(Category="Content Management", Dependencies=new string[] {
         "CrestApps.OrchardCore.Resources",
         "OrchardCore.Contents",
@@ -22,9 +30,26 @@
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("CrestApps.OrchardCore.Tests")]
 namespace CrestApps.OrchardCore.Accounts
 {
+    [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Accounts")]
+    [OrchardCore.Modules.RequireFeatures(new string[] {
+            "CrestApps.OrchardCore.AI.Agent"})]
+    public sealed class AIAgentStartup : OrchardCore.Modules.StartupBase
+    {
+        public const string AgentName = "account-agent";
+        public AIAgentStartup(Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Accounts.AIAgentStartup> stringLocalizer) { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
+    [OrchardCore.Modules.RequireFeatures(new string[] {
+            "CrestApps.OrchardCore.AI.Agent"})]
+    public sealed class AIToolsStartup : OrchardCore.Modules.StartupBase
+    {
+        public AIToolsStartup(Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Accounts.AIToolsStartup> stringLocalizer) { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
     public static class AccountsPermissions
     {
         public static readonly OrchardCore.Security.Permissions.Permission ManageAccountMembers;
+        public static readonly OrchardCore.Security.Permissions.Permission ManageAccountTeams;
     }
     [OrchardCore.Modules.RequireFeatures(new string[] {
             "CrestApps.OrchardCore.ContentTransfer"})]
@@ -40,6 +65,70 @@ namespace CrestApps.OrchardCore.Accounts
         public DeploymentStartup() { }
         public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
     }
+    [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Accounts.EmailDomains")]
+    [OrchardCore.Modules.RequireFeatures(new string[] {
+            "CrestApps.OrchardCore.Recipes"})]
+    public sealed class EmailDomainsRecipesSchemaStartup : OrchardCore.Modules.StartupBase
+    {
+        public EmailDomainsRecipesSchemaStartup() { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
+    [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Accounts.EmailDomains")]
+    public sealed class EmailDomainsStartup : OrchardCore.Modules.StartupBase
+    {
+        public EmailDomainsStartup(OrchardCore.Environment.Shell.Configuration.IShellConfiguration shellConfiguration) { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
+    [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Accounts.Members")]
+    [OrchardCore.Modules.RequireFeatures(new string[] {
+            "OrchardCore.Email"})]
+    public sealed class InvitationEmailStartup : OrchardCore.Modules.StartupBase
+    {
+        public InvitationEmailStartup() { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
+    [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Accounts.Members")]
+    [OrchardCore.Modules.RequireFeatures(new string[] {
+            "OrchardCore.RateLimits"})]
+    public sealed class InvitationRateLimitsStartup : OrchardCore.Modules.StartupBase
+    {
+        public const int InvitationsPerHour = 30;
+        public InvitationRateLimitsStartup() { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
+    [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Accounts.Members")]
+    [OrchardCore.Modules.RequireFeatures(new string[] {
+            "CrestApps.OrchardCore.Recipes",
+            "OrchardCore.Workflows"})]
+    public sealed class InvitationWorkflowsSchemaStartup : OrchardCore.Modules.StartupBase
+    {
+        public InvitationWorkflowsSchemaStartup() { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
+    [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Accounts.Members")]
+    [OrchardCore.Modules.RequireFeatures(new string[] {
+            "OrchardCore.Workflows"})]
+    public sealed class InvitationWorkflowsStartup : OrchardCore.Modules.StartupBase
+    {
+        public InvitationWorkflowsStartup() { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
+    [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Accounts.Locations")]
+    [OrchardCore.Modules.RequireFeatures(new string[] {
+            "CrestApps.OrchardCore.AI.Agent"})]
+    public sealed class LocationsAIToolsStartup : OrchardCore.Modules.StartupBase
+    {
+        public LocationsAIToolsStartup(Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Accounts.LocationsAIToolsStartup> stringLocalizer) { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
+    [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Accounts.Locations")]
+    [OrchardCore.Modules.RequireFeatures(new string[] {
+            "CrestApps.OrchardCore.Recipes"})]
+    public sealed class LocationsRecipesSchemaStartup : OrchardCore.Modules.StartupBase
+    {
+        public LocationsRecipesSchemaStartup() { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
     [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Accounts.Locations")]
     public sealed class LocationsStartup : OrchardCore.Modules.StartupBase
     {
@@ -47,9 +136,25 @@ namespace CrestApps.OrchardCore.Accounts
         public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
     }
     [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Accounts.Members")]
+    [OrchardCore.Modules.RequireFeatures(new string[] {
+            "CrestApps.OrchardCore.AI.Agent"})]
+    public sealed class MembersAIToolsStartup : OrchardCore.Modules.StartupBase
+    {
+        public MembersAIToolsStartup(Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Accounts.MembersAIToolsStartup> stringLocalizer) { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
+    [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Accounts.Members")]
+    [OrchardCore.Modules.RequireFeatures(new string[] {
+            "CrestApps.OrchardCore.Recipes"})]
+    public sealed class MembersRecipesSchemaStartup : OrchardCore.Modules.StartupBase
+    {
+        public MembersRecipesSchemaStartup() { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
+    [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Accounts.Members")]
     public sealed class MembersStartup : OrchardCore.Modules.StartupBase
     {
-        public MembersStartup() { }
+        public MembersStartup(OrchardCore.Environment.Shell.Configuration.IShellConfiguration shellConfiguration) { }
         public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
     }
     [OrchardCore.Modules.RequireFeatures(new string[] {
@@ -72,28 +177,123 @@ namespace CrestApps.OrchardCore.Accounts
         public override void Configure(Microsoft.AspNetCore.Builder.IApplicationBuilder app, Microsoft.AspNetCore.Routing.IEndpointRouteBuilder routes, System.IServiceProvider serviceProvider) { }
         public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
     }
+    [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Accounts.Team")]
+    [OrchardCore.Modules.RequireFeatures(new string[] {
+            "CrestApps.OrchardCore.AI.Agent"})]
+    public sealed class TeamAIToolsStartup : OrchardCore.Modules.StartupBase
+    {
+        public TeamAIToolsStartup(Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Accounts.TeamAIToolsStartup> stringLocalizer) { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
+    [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Accounts.Team")]
+    [OrchardCore.Modules.RequireFeatures(new string[] {
+            "CrestApps.OrchardCore.Recipes"})]
+    public sealed class TeamRecipesSchemaStartup : OrchardCore.Modules.StartupBase
+    {
+        public TeamRecipesSchemaStartup() { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
+    [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Accounts.Team")]
+    public sealed class TeamStartup : OrchardCore.Modules.StartupBase
+    {
+        public TeamStartup() { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
+    [OrchardCore.Modules.RequireFeatures(new string[] {
+            "CrestApps.OrchardCore.Timeline"})]
+    public sealed class TimelineStartup : OrchardCore.Modules.StartupBase
+    {
+        public TimelineStartup() { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
+}
+namespace CrestApps.OrchardCore.Accounts.Agreements
+{
+    [OrchardCore.Modules.RequireFeatures(new string[] {
+            "CrestApps.OrchardCore.Agreements",
+            "CrestApps.OrchardCore.Accounts.Members"})]
+    public sealed class AgreementsStartup : OrchardCore.Modules.StartupBase
+    {
+        public AgreementsStartup() { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
+}
+namespace CrestApps.OrchardCore.Accounts.Controllers
+{
+    [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Accounts.Members")]
+    public sealed class AccountInvitationsController : Microsoft.AspNetCore.Mvc.Controller
+    {
+        public AccountInvitationsController(CrestApps.OrchardCore.Accounts.Services.IAccountInvitationService invitations, CrestApps.OrchardCore.Accounts.Services.IAccountMemberService members, OrchardCore.ContentManagement.IContentManager contentManager, OrchardCore.DisplayManagement.Notify.INotifier notifier, OrchardCore.Modules.IClock clock, Microsoft.AspNetCore.Identity.UserManager<OrchardCore.Users.IUser> userManager, Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrestApps.OrchardCore.Accounts.Controllers.AccountInvitationsController> htmlLocalizer, Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Accounts.Controllers.AccountInvitationsController> stringLocalizer) { }
+        [Microsoft.AspNetCore.Mvc.HttpPost("account/invitations/{token}")]
+        [Microsoft.AspNetCore.Mvc.ValidateAntiForgeryToken]
+        public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Accept(string token) { }
+        [Microsoft.AspNetCore.Authorization.Authorize]
+        [Microsoft.AspNetCore.Mvc.HttpPost("account/members/{userId}/role")]
+        [Microsoft.AspNetCore.Mvc.ValidateAntiForgeryToken]
+        public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> ChangeRole(string userId, CrestApps.OrchardCore.Accounts.Models.AccountMemberRole role) { }
+        [Microsoft.AspNetCore.Authorization.Authorize]
+        [Microsoft.AspNetCore.Mvc.HttpPost("account/members/invite")]
+        [Microsoft.AspNetCore.Mvc.ValidateAntiForgeryToken]
+        [OrchardCore.RateLimits.RateLimitGroup("account-invitations")]
+        public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Invite(string email, CrestApps.OrchardCore.Accounts.Models.AccountMemberRole role, string message) { }
+        [Microsoft.AspNetCore.Authorization.Authorize]
+        [Microsoft.AspNetCore.Mvc.HttpGet("account/members", Name="AccountMembers")]
+        public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Members() { }
+        [Microsoft.AspNetCore.Authorization.Authorize]
+        [Microsoft.AspNetCore.Mvc.HttpPost("account/members/{userId}/remove")]
+        [Microsoft.AspNetCore.Mvc.ValidateAntiForgeryToken]
+        public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Remove(string userId) { }
+        [Microsoft.AspNetCore.Authorization.Authorize]
+        [Microsoft.AspNetCore.Mvc.HttpPost("account/members/invitations/{id}/revoke")]
+        [Microsoft.AspNetCore.Mvc.ValidateAntiForgeryToken]
+        public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Revoke(string id) { }
+        [Microsoft.AspNetCore.Mvc.HttpGet("account/invitations/{token}", Name="AccountInvitation")]
+        public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Show(string token) { }
+    }
 }
 namespace CrestApps.OrchardCore.Accounts.Deployments
 {
-    public sealed class AccountsDeploymentStep : OrchardCore.Deployment.DeploymentStep
+    public sealed class AccountsDeploymentStep : OrchardCore.Deployment.DeploymentStep, OrchardCore.Deployment.IDeploymentStepDescriptor
     {
         public AccountsDeploymentStep() { }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Category { get; }
         public bool IncludeRecords { get; set; }
-        public override string Name { get; }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Title { get; }
+        public static OrchardCore.Localization.LocalizationSource Category { get; }
+        public static string Name { get; }
+        public static OrchardCore.Localization.LocalizationSource Title { get; }
+    }
+}
+namespace CrestApps.OrchardCore.Accounts.Navigation
+{
+    public sealed class AccountMembersAccountMenu : OrchardCore.Navigation.NamedNavigationProvider
+    {
+        public AccountMembersAccountMenu(CrestApps.OrchardCore.Accounts.Services.IAccountMemberService accountMemberService, Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor, Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Accounts.Navigation.AccountMembersAccountMenu> stringLocalizer) { }
+        protected override System.Threading.Tasks.ValueTask BuildAsync(OrchardCore.Navigation.NavigationBuilder builder) { }
     }
 }
 namespace CrestApps.OrchardCore.Accounts.ViewModels
 {
+    public class AccountEmailDomainsPartViewModel
+    {
+        public AccountEmailDomainsPartViewModel() { }
+        public string Domains { get; set; }
+    }
+    public class AccountInvitationViewModel
+    {
+        public AccountInvitationViewModel() { }
+        public string AccountName { get; set; }
+        public CrestApps.OrchardCore.Accounts.Models.AccountInvitation Invitation { get; set; }
+        public bool IsExpired { get; set; }
+        public bool IsValid { get; set; }
+        public bool NeedsEmailConfirmation { get; set; }
+        public string Token { get; set; }
+    }
     public class AccountLocationRowViewModel
     {
         public AccountLocationRowViewModel() { }
         public CrestApps.OrchardCore.Addresses.Core.Editing.AddressEditorViewModel Address { get; set; }
         [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
         public OrchardCore.DisplayManagement.IShape AddressEditor { get; set; }
+        public bool IsBilling { get; set; }
         public string LocationId { get; set; }
         public string Name { get; set; }
     }
@@ -105,15 +305,26 @@ namespace CrestApps.OrchardCore.Accounts.ViewModels
     public class AccountMemberRowViewModel
     {
         public AccountMemberRowViewModel() { }
-        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
         public string ContactContentItemId { get; set; }
+        public string ContactDisplayText { get; set; }
+        public string Email { get; set; }
         public CrestApps.OrchardCore.Accounts.Models.AccountMemberRole Role { get; set; }
-        public string User { get; set; }
+        public string UserId { get; set; }
+        public string UserName { get; set; }
     }
     public class AccountMembersPartViewModel
     {
         public AccountMembersPartViewModel() { }
         public System.Collections.Generic.List<CrestApps.OrchardCore.Accounts.ViewModels.AccountMemberRowViewModel> Members { get; set; }
+    }
+    public class AccountMembersViewModel
+    {
+        public AccountMembersViewModel() { }
+        public string AccountName { get; set; }
+        public string CurrentUserId { get; set; }
+        public System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Accounts.Models.AccountInvitation> Invitations { get; set; }
+        public bool IsAdmin { get; set; }
+        public System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Accounts.Models.AccountMember> Members { get; set; }
     }
     public class AccountPickerViewModel
     {
@@ -123,9 +334,89 @@ namespace CrestApps.OrchardCore.Accounts.ViewModels
         public string AccountDisplayText { get; set; }
         public bool Rendered { get; set; }
     }
+    public class AccountTeamEditViewModel
+    {
+        public AccountTeamEditViewModel() { }
+        public string OwnerStaffId { get; set; }
+        public System.Collections.Generic.IList<string> TeamStaffIds { get; set; }
+    }
+    public class AccountTeamViewModel
+    {
+        public AccountTeamViewModel() { }
+        public string OwnerName { get; set; }
+        public string OwnerStaffId { get; set; }
+        public System.Collections.Generic.IList<System.Collections.Generic.KeyValuePair<string, string>> Team { get; set; }
+    }
     public class AccountsDeploymentStepViewModel
     {
         public AccountsDeploymentStepViewModel() { }
         public bool IncludeRecords { get; set; }
+    }
+    public class InviteToAccountTaskViewModel
+    {
+        public InviteToAccountTaskViewModel() { }
+        public string AccountId { get; set; }
+        public string Email { get; set; }
+        public CrestApps.OrchardCore.Accounts.Models.AccountMemberRole Role { get; set; }
+    }
+    public class UserAccountMembershipViewModel
+    {
+        public UserAccountMembershipViewModel() { }
+        public string AccountContentItemId { get; set; }
+        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+        public string AccountDisplayText { get; set; }
+        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+        public string ContactContentItemId { get; set; }
+        public bool Rendered { get; set; }
+        public CrestApps.OrchardCore.Accounts.Models.AccountMemberRole Role { get; set; }
+    }
+}
+namespace CrestApps.OrchardCore.Accounts.Workflows
+{
+    public sealed class AccountInvitationAcceptedEvent : OrchardCore.Workflows.Activities.EventActivity
+    {
+        public AccountInvitationAcceptedEvent(Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Accounts.Workflows.AccountInvitationAcceptedEvent> stringLocalizer) { }
+        public override Microsoft.Extensions.Localization.LocalizedString Category { get; }
+        public override Microsoft.Extensions.Localization.LocalizedString DisplayText { get; }
+        public override string Name { get; }
+        public override OrchardCore.Workflows.Activities.ActivityExecutionResult Execute(OrchardCore.Workflows.Models.WorkflowExecutionContext workflowContext, OrchardCore.Workflows.Models.ActivityContext activityContext) { }
+        public override System.Collections.Generic.IEnumerable<OrchardCore.Workflows.Abstractions.Models.Outcome> GetPossibleOutcomes(OrchardCore.Workflows.Models.WorkflowExecutionContext workflowContext, OrchardCore.Workflows.Models.ActivityContext activityContext) { }
+        public override OrchardCore.Workflows.Activities.ActivityExecutionResult Resume(OrchardCore.Workflows.Models.WorkflowExecutionContext workflowContext, OrchardCore.Workflows.Models.ActivityContext activityContext) { }
+    }
+    public sealed class AccountInvitationAcceptedEventDisplayDriver : OrchardCore.Workflows.Display.ActivityDisplayDriver<CrestApps.OrchardCore.Accounts.Workflows.AccountInvitationAcceptedEvent>
+    {
+        public AccountInvitationAcceptedEventDisplayDriver() { }
+    }
+    public sealed class AccountInvitationSentEvent : OrchardCore.Workflows.Activities.EventActivity
+    {
+        public AccountInvitationSentEvent(Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Accounts.Workflows.AccountInvitationSentEvent> stringLocalizer) { }
+        public override Microsoft.Extensions.Localization.LocalizedString Category { get; }
+        public override Microsoft.Extensions.Localization.LocalizedString DisplayText { get; }
+        public override string Name { get; }
+        public override OrchardCore.Workflows.Activities.ActivityExecutionResult Execute(OrchardCore.Workflows.Models.WorkflowExecutionContext workflowContext, OrchardCore.Workflows.Models.ActivityContext activityContext) { }
+        public override System.Collections.Generic.IEnumerable<OrchardCore.Workflows.Abstractions.Models.Outcome> GetPossibleOutcomes(OrchardCore.Workflows.Models.WorkflowExecutionContext workflowContext, OrchardCore.Workflows.Models.ActivityContext activityContext) { }
+        public override OrchardCore.Workflows.Activities.ActivityExecutionResult Resume(OrchardCore.Workflows.Models.WorkflowExecutionContext workflowContext, OrchardCore.Workflows.Models.ActivityContext activityContext) { }
+    }
+    public sealed class AccountInvitationSentEventDisplayDriver : OrchardCore.Workflows.Display.ActivityDisplayDriver<CrestApps.OrchardCore.Accounts.Workflows.AccountInvitationSentEvent>
+    {
+        public AccountInvitationSentEventDisplayDriver() { }
+    }
+    public sealed class InviteToAccountTask : OrchardCore.Workflows.Activities.TaskActivity<CrestApps.OrchardCore.Accounts.Workflows.InviteToAccountTask>
+    {
+        public InviteToAccountTask(OrchardCore.Workflows.Services.IWorkflowExpressionEvaluator expressionEvaluator, CrestApps.OrchardCore.Accounts.Services.IAccountInvitationService invitations, Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Accounts.Workflows.InviteToAccountTask> stringLocalizer) { }
+        public string AccountId { get; set; }
+        public override Microsoft.Extensions.Localization.LocalizedString Category { get; }
+        public override Microsoft.Extensions.Localization.LocalizedString DisplayText { get; }
+        public string Email { get; set; }
+        public CrestApps.OrchardCore.Accounts.Models.AccountMemberRole Role { get; set; }
+        public override System.Threading.Tasks.Task<OrchardCore.Workflows.Activities.ActivityExecutionResult> ExecuteAsync(OrchardCore.Workflows.Models.WorkflowExecutionContext workflowContext, OrchardCore.Workflows.Models.ActivityContext activityContext) { }
+        public override System.Collections.Generic.IEnumerable<OrchardCore.Workflows.Abstractions.Models.Outcome> GetPossibleOutcomes(OrchardCore.Workflows.Models.WorkflowExecutionContext workflowContext, OrchardCore.Workflows.Models.ActivityContext activityContext) { }
+    }
+    public sealed class InviteToAccountTaskDisplayDriver : OrchardCore.Workflows.Display.ActivityDisplayDriver<CrestApps.OrchardCore.Accounts.Workflows.InviteToAccountTask, CrestApps.OrchardCore.Accounts.ViewModels.InviteToAccountTaskViewModel>
+    {
+        public InviteToAccountTaskDisplayDriver(Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Accounts.Workflows.InviteToAccountTaskDisplayDriver> stringLocalizer) { }
+        public override OrchardCore.DisplayManagement.Views.IDisplayResult Edit(CrestApps.OrchardCore.Accounts.Workflows.InviteToAccountTask activity, OrchardCore.DisplayManagement.Handlers.BuildEditorContext context) { }
+        protected override void EditActivity(CrestApps.OrchardCore.Accounts.Workflows.InviteToAccountTask activity, CrestApps.OrchardCore.Accounts.ViewModels.InviteToAccountTaskViewModel model) { }
+        protected override void UpdateActivity(CrestApps.OrchardCore.Accounts.ViewModels.InviteToAccountTaskViewModel model, CrestApps.OrchardCore.Accounts.Workflows.InviteToAccountTask activity) { }
     }
 }

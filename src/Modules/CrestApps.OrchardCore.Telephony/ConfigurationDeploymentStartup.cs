@@ -22,7 +22,7 @@ namespace CrestApps.OrchardCore.Telephony;
 /// provider are the phone system's operational record, not its configuration, and are deliberately left out.
 /// </remarks>
 [Feature(TelephonyConstants.Feature.Area)]
-[RequireFeatures("OrchardCore.Deployment")]
+[RequireFeatures(OrchardCoreFeatureIds.Deployment)]
 public sealed class ConfigurationDeploymentStartup : StartupBase
 {
     /// <inheritdoc/>
@@ -31,7 +31,7 @@ public sealed class ConfigurationDeploymentStartup : StartupBase
         services.AddDeployment<TelephonyExtensionDeploymentSource, TelephonyExtensionDeploymentStep>();
         services.AddDisplayDriver<DeploymentStep, TelephonyExtensionDeploymentStepDisplayDriver>();
         services.AddSiteSettingsPropertyDeploymentStep<TelephonySettings, ConfigurationDeploymentStartup>(
-            S => S["Telephony Settings"],
+            S => S["Telephony settings"],
             S => S["Exports the default telephony provider and the short codes agents may dial."]);
     }
 }
@@ -40,7 +40,7 @@ public sealed class ConfigurationDeploymentStartup : StartupBase
 /// Registers the recipe step that imports internal extensions.
 /// </summary>
 [Feature(TelephonyConstants.Feature.Area)]
-[RequireFeatures("OrchardCore.Recipes.Core")]
+[RequireFeatures(OrchardCoreFeatureIds.RecipesCore)]
 public sealed class ConfigurationRecipesStartup : StartupBase
 {
     /// <inheritdoc/>
@@ -54,14 +54,14 @@ public sealed class ConfigurationRecipesStartup : StartupBase
 /// Registers the deployment step that exports the soft phone widget settings.
 /// </summary>
 [Feature(TelephonyConstants.Feature.SoftPhone)]
-[RequireFeatures("OrchardCore.Deployment")]
+[RequireFeatures(OrchardCoreFeatureIds.Deployment)]
 public sealed class SoftPhoneWidgetDeploymentStartup : StartupBase
 {
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddSiteSettingsPropertyDeploymentStep<SoftPhoneWidgetSettings, SoftPhoneWidgetDeploymentStartup>(
-            S => S["Soft Phone Widget Settings"],
+            S => S["Soft phone widget settings"],
             S => S["Exports where the soft phone widget is shown and how it looks."]);
     }
 }

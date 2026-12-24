@@ -2,7 +2,7 @@
 sidebar_label: Entry Points & IVR
 sidebar_position: 24
 title: Inbound Entry Points and IVR Menus
-description: Decide what happens when someone dials one of your numbers - which queue or person it rings, what happens after hours, where voicemail goes, and which keypad menu callers hear first.
+description: "Decide what happens when someone dials your number: the queue or person that rings, after hours, voicemail and the keypad menu."
 technical_manual:
   - contact-center/voice-routing
   - contact-center/agent-desktop
@@ -19,7 +19,7 @@ A text entry point decides where the conversations go, how a queue hands them ou
 
 | | |
 | --- | --- |
-| **Menu** | Interaction Center > Management > Inbound entry points |
+| **Menu** | **Interaction center** → **Management** → **Inbound entry points** |
 | **Permission** | Manage Contact Center queues |
 | **Features** | Contact Center Inbound Entry Points, with Contact Center Inbound Voice for call entry points and SMS Messaging Channel for text entry points |
 
@@ -27,14 +27,14 @@ A text entry point decides where the conversations go, how a queue hands them ou
 
 <YouTube video="contact-center-entry-points-ivr" title="Video overview of inbound entry points: numbers, routing, closed hours, voicemail, personal lines, text entry points and cloning" />
 
-<YouTube video="contact-center-setup-walkthroughs" title="Video of adding a voice calls entry point that picks a number from the address list and routes its calls to a queue, with business hours and voicemail settings" start={420} end={473} />
+<YouTube video="contact-center-entry-points-ivr" title="Video of adding a voice calls entry point: its name, its numbers and the queue it routes to" start={121} end={164} />
 
 ## Create an entry point
 
 <YouTube video="contact-center-call-flows" title="Video of the life of an inbound call: the recording notice, welcome, menu, queue, offer and wrap-up" start={27} end={74} />
 
-1. Add the numbers first, under **Interaction Center > Management > [Omnichannel Addresses](channel-endpoints.md)**, with **Voice calls** or **Text messages (SMS)** ticked.
-2. Open **Interaction Center > Management > Inbound entry points** and click **Add inbound entry point**. When more than one channel is available, a dialog asks what the entry point answers: click **Add** on the **Voice calls** or **Text messages** card.
+1. Add the numbers first, under **Interaction center** → **Management** → [**Omnichannel addresses**](channel-endpoints.md), with **Voice calls** or **Text messages (SMS)** ticked.
+2. Open **Interaction center** → **Management** → **Inbound entry points** and click **Add inbound entry point**. When more than one channel is available, a dialog asks what the entry point answers: click **Add** on the **Voice calls** or **Text messages** card.
 3. Fill in the cards described below. A call entry point has five; the priority, closed-call, phone menu and voicemail settings are for calls only.
 4. Click **Save**. Calls or texts to its numbers follow the new rules straight away.
 
@@ -69,7 +69,7 @@ Numbers that were typed on an entry point before entry points picked them from t
 
 | Field | What it does |
 | --- | --- |
-| **Business hours calendar** | When the entry point is open. Empty means *Always open*. See [Business hours](business-hours.md). |
+| **Business hours** | The business hours schedule that says when the entry point is open. Empty means *Always open*. See [Business hours](business-hours.md). |
 | **Closed action** | Calls only. What to do with calls while closed: **Hold in queue** (the default), **Voicemail**, **Overflow** (to the overflow queue below), or **Reject**. On a specific-agent line every choice except Reject becomes Voicemail. |
 | **Overflow queue** | The queue that takes after-hours calls when the closed action is Overflow. |
 | **Closed message** | Spoken to a caller who rings while the entry point is closed, before the closed action. Once it has been said the caller is held in the queue, moved to the overflow queue or sent to voicemail; with **Reject** the call ends after the message. Empty applies the closed action straight away, with no message. |
@@ -120,7 +120,7 @@ A call entry point can hand its calls to an AI voice agent: an AI chat profile, 
 
 <YouTube video="contact-center-ai-voice-agent-inbound" title="Video of routing a number to an AI voice agent and setting open and closed hours" start={68} end={155} />
 
-1. Make the profile under **Artificial Intelligence > Profiles**, with an **Opening message** (what it says when it picks up) and the business details its instructions ask for.
+1. Make the profile under **Artificial intelligence** → **Profiles**, with an **Opening message** (what it says when it picks up) and the business details its instructions ask for.
 2. On the entry point's **Routing** card, set **Route to** to **AI voice agent** and pick the profile under **AI agent**.
 3. To let the AI pass callers to a person, set up the hand-off on the [subject flow](subjects.md) for the number.
 
@@ -131,8 +131,6 @@ The AI voice agent needs the **Telnyx AI Voice Agent** feature, and a live audio
 ## Text entry points
 
 <YouTube video="contact-center-entry-points-ivr" title="Video of adding a text entry point with queue distribution, an auto-reply and a closed auto-reply" start={265} end={317} />
-
-<YouTube video="contact-center-setup-walkthroughs" title="Video of adding a text messages entry point that routes a number's texts to a queue, with an auto-reply and a closed auto-reply" start={476} end={522} />
 
 A text entry point has the **General**, **Routing** and **Hours** cards, with these settings added for texts:
 
@@ -152,8 +150,6 @@ Before text entry points, where a number's texts went was set on the number itse
 <YouTube video="contact-center-ivr-menus" title="Video overview of IVR menus: the welcome message, building a menu with keys and submenus, tries and the AI voice agent" />
 
 <YouTube video="contact-center-ivr-menus" title="Video of building a menu with a prompt and a key for each choice, including a recorded prompt" start={116} end={179} />
-
-<YouTube video="contact-center-setup-walkthroughs" title="Video of building a two-level IVR menu with queue, agent, voicemail and submenu key actions" start={525} end={564} />
 
 An IVR menu is a set of **menus**. Each menu has a prompt and a list of **keys**; each key has an **action**. Callers answer with the telephone keypad; speech input is not supported.
 

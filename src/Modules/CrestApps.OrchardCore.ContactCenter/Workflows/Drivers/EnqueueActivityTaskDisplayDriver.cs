@@ -6,6 +6,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Liquid;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Workflows.Display;
 
@@ -34,6 +35,13 @@ public sealed class EnqueueActivityTaskDisplayDriver : ActivityDisplayDriver<Enq
     }
 
     /// <inheritdoc/>
+    public override IDisplayResult Edit(EnqueueActivityTask activity, BuildEditorContext context)
+    {
+        return Initialize<EnqueueActivityTaskViewModel>($"{ActivityName}_Fields_Edit", model => EditActivityAsync(activity, model))
+            .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.Settings, "10"));
+    }
+
+    /// <inheritdoc/>
     protected override void EditActivity(EnqueueActivityTask activity, EnqueueActivityTaskViewModel model)
     {
         model.ActivityItemId = activity.ActivityItemId;
@@ -50,20 +58,20 @@ public sealed class EnqueueActivityTaskDisplayDriver : ActivityDisplayDriver<Enq
 
         if (string.IsNullOrWhiteSpace(model.ActivityItemId))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ActivityItemId), S["The Activity is required."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ActivityItemId), S["The activity is required."]);
         }
         else if (!_liquidTemplateManager.Validate(model.ActivityItemId, out _))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ActivityItemId), S["The Activity expression is invalid."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ActivityItemId), S["The activity expression is invalid."]);
         }
 
         if (string.IsNullOrWhiteSpace(model.QueueId))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.QueueId), S["The Queue is required."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.QueueId), S["The queue is required."]);
         }
         else if (!_liquidTemplateManager.Validate(model.QueueId, out _))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.QueueId), S["The Queue expression is invalid."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.QueueId), S["The queue expression is invalid."]);
         }
 
         activity.ActivityItemId = model.ActivityItemId?.Trim();

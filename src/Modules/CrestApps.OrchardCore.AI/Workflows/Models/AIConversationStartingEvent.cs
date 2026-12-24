@@ -31,7 +31,7 @@ public sealed class AIConversationStartingEvent : EventActivity
     public override LocalizedString DisplayText => S["AI Conversation Starting"];
 
     /// <inheritdoc/>
-    public override LocalizedString Category => S["AI Conversations"];
+    public override LocalizedString Category => S["AI conversations"];
 
     /// <summary>
     /// Gets or sets the channel this workflow is for, or empty for every channel.

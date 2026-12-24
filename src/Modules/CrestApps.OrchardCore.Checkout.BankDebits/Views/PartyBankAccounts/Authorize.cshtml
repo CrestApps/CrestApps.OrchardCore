@@ -1,0 +1,15 @@
+@model AuthorizeBankPaymentsViewModel
+
+@{
+    var title = T["Allow payments from {0}", Model.AccountName];
+    var form = await New.PartyBankAccountAuthorizeForm(Form: Model);
+}
+
+<zone Name="Title">
+    <breadcrumb name="PartyBankAccountAuthorize" title="@title">
+        <breadcrumb-item id="CommerceAccount" url="@Url.RouteUrl(CrestApps.OrchardCore.Commerce.CommerceConstants.Account.HomeRouteName)">@T["Your account"]</breadcrumb-item>
+        <breadcrumb-item id="PartyBankAccounts" url="@Url.RouteUrl(CheckoutBankDebitsConstants.RouteNames.BankAccounts, new { kind = Model.Party.Kind, id = Model.Party.Id })">@T["Bank accounts of {0}", Model.PartyName]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+@await DisplayAsync(await New.CommerceAccountPage(Title: title, Content: form))

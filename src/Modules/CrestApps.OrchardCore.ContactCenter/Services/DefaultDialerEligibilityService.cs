@@ -1,9 +1,13 @@
+using System.Diagnostics;
 using CrestApps.Core.Support;
+using CrestApps.OrchardCore.Consent;
 using CrestApps.OrchardCore.ContactCenter.Core;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
+using CrestApps.OrchardCore.ContactCenter.Core.Telemetry;
 using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.DncRegistry;
+using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.PhoneNumbers;
@@ -29,6 +33,7 @@ public sealed class DefaultDialerEligibilityService : IDialerEligibilityService
     private readonly IDialerAbandonmentPolicyService _abandonmentPolicyService;
     private readonly IEnumerable<INationalDoNotCallRegistry> _doNotCallRegistries;
     private readonly INotInServiceNumberService _notInServiceNumbers;
+    private readonly IConsentService _consentService;
     private readonly IClock _clock;
     private readonly ILogger _logger;
     private readonly IContactMethodsAccessor _contactMethods;
@@ -44,6 +49,7 @@ public sealed class DefaultDialerEligibilityService : IDialerEligibilityService
     /// <param name="abandonmentPolicyService">The policy service used to evaluate the rolling abandonment-rate cap.</param>
     /// <param name="doNotCallRegistries">The registered national do-not-call registries, if any.</param>
     /// <param name="notInServiceNumbers">The list of numbers known not to be in service.</param>
+    /// <param name="optOutResolver">The resolver that decides whether the contact, anybody at their numbers, or the number itself has opted out of calls.</param>
     /// <param name="clock">The clock used to evaluate cool-down and calling-window timing.</param>
     /// <param name="logger">The logger used to record why an attempt could not be screened.</param>
     public DefaultDialerEligibilityService(
@@ -55,6 +61,7 @@ public sealed class DefaultDialerEligibilityService : IDialerEligibilityService
         IDialerAbandonmentPolicyService abandonmentPolicyService,
         IEnumerable<INationalDoNotCallRegistry> doNotCallRegistries,
         INotInServiceNumberService notInServiceNumbers,
+        IConsentService consentService,
         IClock clock,
         ILogger<DefaultDialerEligibilityService> logger,
         IContactMethodsAccessor contactMethods)
@@ -68,6 +75,7 @@ public sealed class DefaultDialerEligibilityService : IDialerEligibilityService
         _abandonmentPolicyService = abandonmentPolicyService;
         _doNotCallRegistries = doNotCallRegistries;
         _notInServiceNumbers = notInServiceNumbers;
+        _consentService = consentService;
         _clock = clock;
         _logger = logger;
     }
@@ -78,6 +86,16 @@ public sealed class DefaultDialerEligibilityService : IDialerEligibilityService
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.Profile);
         ArgumentNullException.ThrowIfNull(context.Activity);
+
+        var result = await EvaluateCoreAsync(context, cancellationToken);
+
+        ContactCenterDiagnostics.RecordDialerEligibility(result.IsEligible, result.IsEligible ? null : result.Reason.ToString());
+
+        return result;
+    }
+
+    private async Task<DialerEligibilityResult> EvaluateCoreAsync(DialerEligibilityContext context, CancellationToken cancellationToken)
+    {
 
         var profile = context.Profile;
         var activity = context.Activity;
@@ -143,9 +161,24 @@ public sealed class DefaultDialerEligibilityService : IDialerEligibilityService
             return coolDown;
         }
 
-        var contactPart = await LoadContactPartAsync(activity, cancellationToken);
+        var contact = await LoadContactAsync(activity, cancellationToken);
+        var contactPart = contact is not null && contact.TryGet<OmnichannelContactPart>(out var part)
+            ? part
+            : null;
 
-        if (profile.RespectDoNotCall && contactPart is not null && contactPart.DoNotCall)
+        // Asked of the consent service, not of the contact's own flag: a stop recorded on another record that holds the
+        // same number, or against the number while no record held it, is the same person asking. The do-not-call lists
+        // are screened below with the national registries, under their own reason.
+        if (profile.RespectDoNotCall &&
+            (await _consentService.GetAsync(new ConsentQuery
+            {
+                Channel = ConsentChannels.Phone,
+                Address = destination.Value,
+                ContactKind = ConsentContactKinds.Contact,
+                ContactId = contact?.ContentItemId,
+                Contact = contact,
+                ExcludedSources = [ConsentSourceNames.DoNotCallLists],
+            }, cancellationToken)).HasOptedOut)
         {
             return DialerEligibilityResult.Suppressed(
                 DialerSuppressionReason.DoNotCall,
@@ -245,7 +278,7 @@ public sealed class DefaultDialerEligibilityService : IDialerEligibilityService
         return DialerEligibilityResult.Eligible();
     }
 
-    private async Task<OmnichannelContactPart> LoadContactPartAsync(OmnichannelActivity activity, CancellationToken cancellationToken)
+    private async Task<ContentItem> LoadContactAsync(OmnichannelActivity activity, CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(activity.ContactContentItemId))
         {
@@ -254,14 +287,7 @@ public sealed class DefaultDialerEligibilityService : IDialerEligibilityService
 
         cancellationToken.ThrowIfCancellationRequested();
 
-        var contact = await _contentManager.GetAsync(activity.ContactContentItemId, VersionOptions.Published);
-
-        if (contact is null || !contact.TryGet<OmnichannelContactPart>(out var contactPart))
-        {
-            return null;
-        }
-
-        return contactPart;
+        return await _contentManager.GetAsync(activity.ContactContentItemId, VersionOptions.Published);
     }
 
     private static string ResolveCallingCalendarId(DialerProfile profile, string regionCode)
@@ -285,17 +311,36 @@ public sealed class DefaultDialerEligibilityService : IDialerEligibilityService
 
         var numbers = new[] { destination };
 
-        foreach (var registry in _doNotCallRegistries)
+        // The registries can call out over HTTP, inside the pacing cycle's lock: how long that takes is on the dial path.
+        var started = Stopwatch.GetTimestamp();
+        var result = "clear";
+
+        try
         {
-            var registered = await registry.GetRegisteredNumbersAsync(numbers, cancellationToken);
-
-            if (registered is not null && registered.Count > 0)
+            foreach (var registry in _doNotCallRegistries)
             {
-                return true;
-            }
-        }
+                var registered = await registry.GetRegisteredNumbersAsync(numbers, cancellationToken);
 
-        return false;
+                if (registered is not null && registered.Count > 0)
+                {
+                    result = "listed";
+
+                    return true;
+                }
+            }
+
+            return false;
+        }
+        catch
+        {
+            result = "error";
+
+            throw;
+        }
+        finally
+        {
+            ContactCenterDiagnostics.RecordDncLookup(Stopwatch.GetElapsedTime(started), result);
+        }
     }
 
     /// <summary>

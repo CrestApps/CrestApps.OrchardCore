@@ -22,17 +22,17 @@ public sealed class WorkOrdersAdminMenu : AdminNavigationProvider
     /// <inheritdoc/>
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
-        builder.Add(S["Field Service"], S["Field Service"].PrefixPosition("7"), fieldService => fieldService
+        builder.Add(S["Field service"], S["Field service"].PrefixPosition("7"), fieldService => fieldService
             .AddClass("field-service")
             .AddClass("icon-class-fa-solid")
             .AddClass("icon-class-fa-screwdriver-wrench")
             .Id("fieldService")
-            .Add(S["Work Orders"], S["Work Orders"].PrefixPosition("10"), workOrders => workOrders
+            .Add(S["Work orders"], S["Work orders"].PrefixPosition("10"), workOrders => workOrders
                 .Id("workOrders")
                 .Action("Index", "WorkOrders", WorkOrdersConstants.Features.WorkOrders)
                 .Permission(WorkOrdersPermissions.ViewWorkOrders)
                 .LocalNav())
-            .Add(S["Work Order Types"], S["Work Order Types"].PrefixPosition("60"), types => types
+            .Add(S["Work order types"], S["Work order types"].PrefixPosition("60"), types => types
                 .Id("workOrderTypes")
                 .Action("Index", "WorkOrderSettings", new { area = WorkOrdersConstants.Features.WorkOrders, kind = "types" })
                 .Permission(WorkOrdersPermissions.ManageWorkOrderSettings)
@@ -40,11 +40,6 @@ public sealed class WorkOrdersAdminMenu : AdminNavigationProvider
             .Add(S["Checklists"], S["Checklists"].PrefixPosition("61"), checklists => checklists
                 .Id("workOrderChecklists")
                 .Action("Index", "WorkOrderSettings", new { area = WorkOrdersConstants.Features.WorkOrders, kind = "checklists" })
-                .Permission(WorkOrdersPermissions.ManageWorkOrderSettings)
-                .LocalNav())
-            .Add(S["Service Levels"], S["Service Levels"].PrefixPosition("62"), policies => policies
-                .Id("workOrderServiceLevels")
-                .Action("Index", "WorkOrderSettings", new { area = WorkOrdersConstants.Features.WorkOrders, kind = "service-levels" })
                 .Permission(WorkOrdersPermissions.ManageWorkOrderSettings)
                 .LocalNav())
             .Add(S["Sub-statuses"], S["Sub-statuses"].PrefixPosition("63"), subStatuses => subStatuses

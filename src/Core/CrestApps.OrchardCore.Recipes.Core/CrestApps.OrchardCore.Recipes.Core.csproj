@@ -7,11 +7,10 @@
 
       Core services project for the Recipes module.
     </Description>
-    <PackageTags>$(PackageTags) AI</PackageTags>
+    <PackageTags>$(PackageTags) Recipes</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="CrestApps.Core.AI" />
     <PackageReference Include="JsonSchema.Net" />
     <PackageReference Include="OrchardCore.Abstractions" />
     <PackageReference Include="OrchardCore.ContentManagement" />
@@ -21,6 +20,10 @@
     <PackageReference Include="OrchardCore.Infrastructure.Abstractions" />
     <PackageReference Include="OrchardCore.Roles.Abstractions" />
     <PackageReference Include="OrchardCore.Workflows.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Abstractions\CrestApps.OrchardCore.Abstractions\CrestApps.OrchardCore.Abstractions.csproj" />
   </ItemGroup>
 
 </Project>

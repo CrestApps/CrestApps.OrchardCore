@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.WorkOrders.Models;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using OrchardCore.Admin;
+using OrchardCore.DisplayManagement;
 
 namespace CrestApps.OrchardCore.Dispatch.ViewModels;
 
@@ -12,6 +13,17 @@ namespace CrestApps.OrchardCore.Dispatch.ViewModels;
 /// </summary>
 public class DispatchSettingsViewModel
 {
+    /// <summary>
+    /// Gets or sets the capabilities of the staff dispatch sends.
+    /// </summary>
+    public IList<string> TechnicianCapabilities { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the capabilities to choose from.
+    /// </summary>
+    [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+    public IList<SelectListItem> CapabilityOptions { get; set; } = [];
+
     /// <summary>
     /// Gets or sets whether a new work order gets an unscheduled visit.
     /// </summary>
@@ -191,6 +203,11 @@ public sealed class BoardOptimizeModel
     public string TeamId { get; set; }
 
     /// <summary>
+    /// Gets or sets the capability the board is filtered by; empty for the dispatch settings' ones.
+    /// </summary>
+    public string Capability { get; set; }
+
+    /// <summary>
     /// Gets or sets whether to fit in unscheduled visits.
     /// </summary>
     public bool IncludeUnscheduled { get; set; }
@@ -340,6 +357,12 @@ public class VisitDetailsViewModel
     /// Gets or sets the customer's tracking link, while it works.
     /// </summary>
     public string TrackingUrl { get; set; }
+
+    /// <summary>
+    /// Gets or sets the panels other modules add to the visit's page, built by the display drivers of
+    /// <see cref="ServiceVisit"/>.
+    /// </summary>
+    public IShape Panels { get; set; }
 }
 
 /// <summary>
@@ -366,6 +389,21 @@ public class DispatchBoardViewModel
     /// Gets or sets the teams to filter by.
     /// </summary>
     public IList<SelectListItem> TeamOptions { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the capability filter; empty for the dispatch settings' ones.
+    /// </summary>
+    public string Capability { get; set; }
+
+    /// <summary>
+    /// Gets or sets the capabilities to filter by.
+    /// </summary>
+    public IList<SelectListItem> CapabilityOptions { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the names of the capabilities the settings name, for the default choice.
+    /// </summary>
+    public string DefaultCapabilitiesText { get; set; }
 
     /// <summary>
     /// Gets or sets whether the user can move visits.

@@ -1,7 +1,8 @@
 using System.Globalization;
 using System.Security.Cryptography;
-using CrestApps.OrchardCore.Calendars.Core;
+using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Dispatch.Core.Indexes;
+using CrestApps.OrchardCore.Dispatch.Core.Telemetry;
 using CrestApps.OrchardCore.Dispatch.Models;
 using CrestApps.OrchardCore.Dispatch.Services;
 using CrestApps.OrchardCore.WorkOrders.Core.Services;
@@ -380,6 +381,8 @@ public sealed class VisitRiskMonitor
                 continue;
             }
 
+            DispatchTelemetry.RecordVisitEvent(DispatchConstants.Events.AtRisk, visit.Status);
+
             foreach (var observer in _observers)
             {
                 try
@@ -388,6 +391,7 @@ public sealed class VisitRiskMonitor
                 }
                 catch (Exception exception) when (exception is not OperationCanceledException)
                 {
+                    DispatchTelemetry.RecordObserverFailure(observer.GetType(), DispatchConstants.Events.AtRisk);
                     _logger.LogError(exception, "A visit observer failed on the at-risk event of visit {VisitNumber}.", visit.Number);
                 }
             }
@@ -428,7 +432,7 @@ public sealed class VisitRiskMonitor
 
                 var availability = await _resources.GetAvailabilityAsync(worker, visit.StartUtc.Value, visit.EndUtc.Value, visit.ItemId, cancellationToken);
 
-                if (availability.TimeOff.Any(span => span.Overlaps(visit.StartUtc.Value, visit.EndUtc.Value)))
+                if (availability.TimeOff.Any(span => span.Overlaps(new TimeWindow(visit.StartUtc.Value, visit.EndUtc.Value))))
                 {
                     return S["{0} is on time off then.", worker.DisplayName];
                 }

@@ -1,10 +1,10 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
-using CrestApps.OrchardCore.ContactCenter.Deployments;
 using CrestApps.OrchardCore.ContactCenter.Models;
+using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.PhoneNumbers;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Environment.Shell;
@@ -49,7 +49,7 @@ internal sealed class DialerProfileHandler : CatalogEntryHandlerBase<DialerProfi
     /// <inheritdoc/>
     public override Task InitializingAsync(InitializingContext<DialerProfile> context, CancellationToken cancellationToken = default)
     {
-        ContactCenterDeploymentSerializer.Populate(context.Model, context.Data);
+        CatalogDeploymentSerializer.Populate(context.Model, context.Data);
 
         return Task.CompletedTask;
     }
@@ -65,7 +65,7 @@ internal sealed class DialerProfileHandler : CatalogEntryHandlerBase<DialerProfi
     /// <inheritdoc/>
     public override Task UpdatingAsync(UpdatingContext<DialerProfile> context, CancellationToken cancellationToken = default)
     {
-        ContactCenterDeploymentSerializer.Populate(context.Model, context.Data);
+        CatalogDeploymentSerializer.Populate(context.Model, context.Data);
 
         context.Model.ModifiedUtc = _clock.UtcNow;
 
@@ -85,7 +85,7 @@ internal sealed class DialerProfileHandler : CatalogEntryHandlerBase<DialerProfi
         if (profile.Mode.RequiresPacedDialerFeature() &&
             !await _shellFeaturesManager.IsFeatureEnabledAsync(ContactCenterConstants.Feature.DialerPaced))
         {
-            context.Result.Fail(new ValidationResult(S["Enable the Contact Center Paced Dialing feature before using Power, Progressive or Predictive dialing."], [nameof(DialerProfile.Mode)]));
+            context.Result.Fail(new ValidationResult(S["Enable the 'Contact center paced dialing' feature before using 'Power', 'Progressive' or 'Predictive' dialing."], [nameof(DialerProfile.Mode)]));
         }
 
         if (profile.Mode == DialerMode.Predictive)
@@ -112,7 +112,7 @@ internal sealed class DialerProfileHandler : CatalogEntryHandlerBase<DialerProfi
 
         if (profile.EnforceCallingWindow && string.IsNullOrWhiteSpace(profile.CallingCalendarId))
         {
-            context.Result.Fail(new ValidationResult(S["Select an outbound calling calendar when calling-window enforcement is enabled."], [nameof(DialerProfile.CallingCalendarId)]));
+            context.Result.Fail(new ValidationResult(S["Select the outbound calling hours when calling-window enforcement is enabled."], [nameof(DialerProfile.CallingCalendarId)]));
         }
 
         if (profile.MaxAbandonmentRatePercent is < 0 or > 100)
@@ -132,6 +132,15 @@ internal sealed class DialerProfileHandler : CatalogEntryHandlerBase<DialerProfi
             profile.RingTimeoutSeconds is not 0 and (< DialerAbandonment.MinimumRingTimeoutSeconds or > DialerAbandonment.MaximumRingTimeoutSeconds))
         {
             context.Result.Fail(new ValidationResult(S["The ring time must be between {0} and {1} seconds. An unanswered automated call rings for at least {0} seconds.", DialerAbandonment.MinimumRingTimeoutSeconds, DialerAbandonment.MaximumRingTimeoutSeconds], [nameof(DialerProfile.RingTimeoutSeconds)]));
+        }
+
+        // Screening for machines too briefly connects every call as a person; too long leaves the person who answered
+        // in silence. Zero, as a recipe may write it, means the default.
+        if (profile.Mode.IsAutomated() &&
+            profile.AnsweringMachineDetection != DialerAnsweringMachineDetection.Disabled &&
+            profile.AnsweringMachineDetectionSeconds is not 0 and (< DialerAbandonment.MinimumAnsweringMachineDetectionSeconds or > DialerAbandonment.MaximumAnsweringMachineDetectionSeconds))
+        {
+            context.Result.Fail(new ValidationResult(S["The screening time must be between {0} and {1} seconds.", DialerAbandonment.MinimumAnsweringMachineDetectionSeconds, DialerAbandonment.MaximumAnsweringMachineDetectionSeconds], [nameof(DialerProfile.AnsweringMachineDetectionSeconds)]));
         }
 
         if (profile.PreviewOfferTimeoutSeconds is not 0 and (< DialerProfile.MinimumPreviewOfferTimeoutSeconds or > DialerProfile.MaximumPreviewOfferTimeoutSeconds))

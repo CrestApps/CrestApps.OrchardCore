@@ -1,0 +1,45 @@
+@using CrestApps.OrchardCore.Surveys.ViewModels
+@model SurveyRepeaterRowViewModel<SurveyPageEditorViewModel>
+
+@* One question pool of the page editor: the pools the page has and the template of a new one both render here. Each
+   box posts "false" after itself, so a box left unticked saves as off. *@
+@{
+    var pool = Model.IsTemplate ? new SurveyPoolEditViewModel { DrawCount = 1 } : Model.Editor.Pools[Model.Index.Value];
+}
+
+<div class="border rounded p-2 mb-2" data-repeater-item>
+    <input type="hidden" name="@Model.Name("Id")" value="@pool.Id" />
+    <input type="hidden" name="@Model.Name("Name")" value="@pool.Name" />
+    <div class="input-group mb-2">
+        <input name="@Model.Name("Title")" value="@pool.Title" class="form-control" placeholder="@T["Pool name"]" aria-label="@T["Pool name"]" />
+        <span class="input-group-text">@T["Draw"]</span>
+        <input name="@Model.Name("DrawCount")" value="@pool.DrawCount" type="number" min="0" class="form-control" aria-label="@T["Questions drawn"]" />
+        <button type="button" class="btn btn-outline-danger" data-repeater-remove aria-label="@T["Remove"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+    </div>
+    <div class="form-check form-check-inline">
+        <input id="@Model.Id("Shuffle")" name="@Model.Name("Shuffle")" type="checkbox" value="true" checked="@pool.Shuffle" class="form-check-input" />
+        <input type="hidden" name="@Model.Name("Shuffle")" value="false" />
+        <label for="@Model.Id("Shuffle")" class="form-check-label">@T["Shuffle"]</label>
+    </div>
+    <div class="form-check form-check-inline">
+        <input id="@Model.Id("EvenlyPresent")" name="@Model.Name("EvenlyPresent")" type="checkbox" value="true" checked="@pool.EvenlyPresent" class="form-check-input" />
+        <input type="hidden" name="@Model.Name("EvenlyPresent")" value="false" />
+        <label for="@Model.Id("EvenlyPresent")" class="form-check-label">@T["Present evenly"]</label>
+    </div>
+    @if (Model.Editor.CanUseBanks)
+    {
+        <div class="input-group mt-2">
+            <span class="input-group-text">@T["Bank"]</span>
+            <select name="@Model.Name("BankId")" class="form-select" aria-label="@T["Question bank"]">
+                <option value="">@T["None"]</option>
+                @foreach (var bank in Model.Editor.Banks)
+                {
+                    <option value="@bank.Value" selected="@(bank.Value == pool.BankId)">@bank.Text</option>
+                }
+            </select>
+            <input name="@Model.Name("BankTags")" value="@pool.BankTags" class="form-control" placeholder="@T["Tags"]" aria-label="@T["Tags"]" />
+            <input name="@Model.Name("BankDifficulty")" value="@pool.BankDifficulty" type="number" min="1" max="5" class="form-control" placeholder="@T["Difficulty"]" aria-label="@T["Difficulty"]" />
+            <input name="@Model.Name("BankMaxCandidates")" value="@pool.BankMaxCandidates" type="number" min="1" max="2000" class="form-control" placeholder="@T["Most questions"]" aria-label="@T["Most questions"]" />
+        </div>
+    }
+</div>

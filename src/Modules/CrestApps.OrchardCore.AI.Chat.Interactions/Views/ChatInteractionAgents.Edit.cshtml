@@ -9,9 +9,6 @@
 }
 
 <div class="mb-3">
-
-    <h5 class="border-bottom pb-2">@T["Agents"]</h5>
-
     @if (Model.AlwaysAvailableAgentCount > 0)
     {
         <div class="alert alert-info small">
@@ -35,13 +32,16 @@
                type="checkbox"
                id="ciSelectAllAgents" />
         <label class="form-check-label fw-semibold" for="ciSelectAllAgents">
-            @T["Select All Agents"]
+            @T["Select all agents"]
         </label>
     </div>
 
     <div class="ci-agent-list-container ms-3">
         @for (var i = 0; i < Model.Agents.Length; i++)
         {
+            @* The tools the agent carries, not shown: the tool list hides them while the agent is ticked. *@
+            var agentTools = string.Join(' ', Model.AgentToolNames?.GetValueOrDefault(Model.Agents[i].ItemId) ?? []);
+
             <div class="form-check ci-agent-item"
                  data-agent-name="@Model.Agents[i].DisplayText"
                  data-agent-description="@Model.Agents[i].Description">
@@ -51,8 +51,9 @@
                        class="form-check-input ci-agent-checkbox capability-checkbox"
                        data-save-group="agentNames"
                        data-item-id="@Model.Agents[i].ItemId"
+                       data-agent-tools="@agentTools"
                        id="ci_agent_@i" />
-                <label class="form-check-label" asp-for="Agents[i].IsSelected">
+                <label class="form-check-label" for="ci_agent_@i">
                     @Model.Agents[i].DisplayText
                 </label>
                 <span class="hint dashed small">@Model.Agents[i].Description</span>
@@ -84,8 +85,11 @@
             globalToggle.addEventListener('change', function () {
                 const checked = this.checked;
                 container.querySelectorAll('.ci-agent-checkbox').forEach(cb => {
-                    if (!cb.closest('.ci-agent-item')?.classList.contains('d-none')) {
+                    if (!cb.closest('.ci-agent-item')?.classList.contains('d-none') && cb.checked !== checked) {
                         cb.checked = checked;
+
+                        // The tool list hides the tools of the ticked agents.
+                        cb.dispatchEvent(new Event('change', { bubbles: true }));
                     }
                 });
             });

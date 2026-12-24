@@ -16,12 +16,12 @@ namespace CrestApps.OrchardCore.ContactCenter.Reports.Services;
 /// <param name="Diagnoses">One diagnosis per agent.</param>
 /// <param name="NowUtc">The time the agents were read.</param>
 /// <param name="StartOfDayUtc">The start of the tenant's day.</param>
-/// <param name="TimeZoneName">The name of the tenant's time zone.</param>
+/// <param name="TimeZone">The tenant's time zone, which the report shows every time in.</param>
 internal sealed record AgentAvailabilityReading(
     IReadOnlyList<AgentAvailabilityDiagnosis> Diagnoses,
     DateTime NowUtc,
     DateTime StartOfDayUtc,
-    string TimeZoneName);
+    ReportTimeZone TimeZone);
 
 /// <summary>
 /// Reads what is needed to say why an agent is, or is not, getting calls: the live session, the active interactions, the
@@ -48,6 +48,7 @@ public sealed class AgentAvailabilityReader
     private readonly AgentAvailabilityOptions _availabilityOptions;
     private readonly IClock _clock;
     private readonly ILocalClock _localClock;
+    private readonly IAgentPhoneStatusService _phoneStatusService;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AgentAvailabilityReader"/> class.
@@ -65,6 +66,7 @@ public sealed class AgentAvailabilityReader
     /// <param name="availabilityOptions">The availability policy, whose heartbeat timeout decides a live session.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="localClock">The tenant's clock, whose time zone the day is in.</param>
+    /// <param name="phoneStatusService">Tells whether each agent has a phone open, which routing also requires.</param>
     public AgentAvailabilityReader(
         IAgentSessionManager sessionManager,
         IInteractionManager interactionManager,
@@ -78,7 +80,8 @@ public sealed class AgentAvailabilityReader
         IEnumerable<IStaleAgentWorkService> staleWorkServices,
         IOptions<AgentAvailabilityOptions> availabilityOptions,
         IClock clock,
-        ILocalClock localClock)
+        ILocalClock localClock,
+        IAgentPhoneStatusService phoneStatusService)
     {
         _sessionManager = sessionManager;
         _interactionManager = interactionManager;
@@ -93,6 +96,7 @@ public sealed class AgentAvailabilityReader
         _availabilityOptions = availabilityOptions.Value;
         _clock = clock;
         _localClock = localClock;
+        _phoneStatusService = phoneStatusService;
     }
 
     /// <summary>
@@ -159,7 +163,15 @@ public sealed class AgentAvailabilityReader
                 cancellationToken))
                 .ToDictionary(timeline => timeline.AgentId, StringComparer.Ordinal);
 
-        var queues = await ReadQueuesAsync(agents, sessions, activeCounts, now, liveAfter, cancellationToken);
+        // Routing passes over an agent with no phone open, so the reading says so for the same agents.
+        var phonesOpen = new Dictionary<string, bool?>(StringComparer.Ordinal);
+
+        foreach (var userId in userIds)
+        {
+            phonesOpen[userId] = await _phoneStatusService.HasOpenPhoneAsync(userId, cancellationToken);
+        }
+
+        var queues = await ReadQueuesAsync(agents, sessions, activeCounts, phonesOpen, now, liveAfter, cancellationToken);
 
         // The dashboard shows an agent under a stored queue only while the queue is enabled; a campaign's queue is never
         // stored, so it is shown whenever it is overseen.
@@ -180,16 +192,18 @@ public sealed class AgentAvailabilityReader
                 dashboardQueueIds,
                 now,
                 startOfDay,
-                liveAfter))
+                liveAfter,
+                phonesOpen.GetValueOrDefault(agent.UserId ?? string.Empty)))
             .ToArray();
 
-        return new AgentAvailabilityReading(diagnoses, now, startOfDay, timeZone.Name);
+        return new AgentAvailabilityReading(diagnoses, now, startOfDay, timeZone);
     }
 
     private async Task<Dictionary<string, AgentAvailabilityQueueContext>> ReadQueuesAsync(
         IReadOnlyCollection<AgentProfile> agents,
         IReadOnlyDictionary<string, AgentSession> sessions,
         IReadOnlyDictionary<string, int> activeCounts,
+        IReadOnlyDictionary<string, bool?> phonesOpen,
         DateTime now,
         DateTime liveAfter,
         CancellationToken cancellationToken)
@@ -262,7 +276,8 @@ public sealed class AgentAvailabilityReader
                     sessions.GetValueOrDefault(agent.UserId ?? string.Empty),
                     queueId,
                     activeCounts.GetValueOrDefault(agent.ItemId),
-                    liveAfter) == AgentRoutingIneligibility.None))
+                    liveAfter,
+                    phonesOpen.GetValueOrDefault(agent.UserId ?? string.Empty)) == AgentRoutingIneligibility.None))
             {
                 var head = await _queueItemManager.FindNextWaitingAsync(queue, now, cancellationToken);
 

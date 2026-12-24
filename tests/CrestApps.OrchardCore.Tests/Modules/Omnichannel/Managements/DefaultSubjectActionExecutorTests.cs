@@ -631,6 +631,381 @@ public sealed class DefaultSubjectActionExecutorTests
         contentManager.Verify(x => x.UpdateAsync(contact), Times.Once);
     }
 
+    [Fact]
+    public async Task ExecuteAsync_LeadInDefaultStatusAndNothingNamesAStatus_MovesToTheContactedStatus()
+    {
+        // Arrange
+        // A lead called once used to stay "Open - Not Contacted", so a load that picked that status loaded it again.
+        var contentManager = new Mock<IContentManager>();
+        var executor = CreateExecutor(
+            CreateAction(OmnichannelConstants.ActionTypes.Finish, SubjectActionOwnerAssignmentType.SameOwner),
+            new Mock<ISession>(),
+            contentManager: contentManager,
+            leadStatuses: CreateLeadStatuses());
+
+        var contact = new ContentItem();
+        contact.Alter<LeadPart>(part => part.StatusId = "open");
+        var context = CreateContext();
+        context.Contact = contact;
+        context.Activity.ContactResolutionStatus = ContactResolutionStatus.Resolved;
+
+        // Act
+        await executor.ExecuteAsync(context, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal("working", GetLeadStatusId(contact));
+        contentManager.Verify(x => x.UpdateAsync(contact), Times.Once);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_LeadPastTheDefaultStatus_KeepsItsStatus()
+    {
+        // Arrange
+        var contentManager = new Mock<IContentManager>();
+        var executor = CreateExecutor(
+            CreateAction(OmnichannelConstants.ActionTypes.Finish, SubjectActionOwnerAssignmentType.SameOwner),
+            new Mock<ISession>(),
+            contentManager: contentManager,
+            leadStatuses: CreateLeadStatuses());
+
+        var contact = new ContentItem();
+        contact.Alter<LeadPart>(part => part.StatusId = "nurturing");
+        var context = CreateContext();
+        context.Contact = contact;
+        context.Activity.ContactResolutionStatus = ContactResolutionStatus.Resolved;
+
+        // Act
+        await executor.ExecuteAsync(context, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal("nurturing", GetLeadStatusId(contact));
+        contentManager.Verify(x => x.UpdateAsync(It.IsAny<ContentItem>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_DispositionNamesALeadStatus_ContactedStatusDoesNotOverrideIt()
+    {
+        // Arrange
+        var contentManager = new Mock<IContentManager>();
+        var executor = CreateExecutor(
+            CreateAction(OmnichannelConstants.ActionTypes.Finish, SubjectActionOwnerAssignmentType.SameOwner),
+            new Mock<ISession>(),
+            contentManager: contentManager,
+            leadStatuses: CreateLeadStatuses());
+
+        var contact = new ContentItem();
+        contact.Alter<LeadPart>(part => part.StatusId = "open");
+        var context = CreateContext();
+        context.Contact = contact;
+        context.Disposition.Put(new SetLeadStatusActionMetadata { StatusId = "nurturing" });
+        context.Activity.ContactResolutionStatus = ContactResolutionStatus.Resolved;
+
+        // Act
+        await executor.ExecuteAsync(context, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal("nurturing", GetLeadStatusId(contact));
+        contentManager.Verify(x => x.UpdateAsync(contact), Times.Once);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_NotInServiceAndLeadHasNoNumberLeft_ClosesTheLead()
+    {
+        // Arrange
+        // A lead that cannot be reached on any number is closed, so no load calls it again.
+        var contentManager = new Mock<IContentManager>();
+        var notInService = new Mock<INotInServiceNumberService>();
+        notInService
+            .Setup(x => x.GetNotInServiceAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new HashSet<string>());
+        var executor = CreateExecutor(
+            CreateAction(OmnichannelConstants.ActionTypes.Finish, SubjectActionOwnerAssignmentType.SameOwner),
+            new Mock<ISession>(),
+            contentManager: contentManager,
+            leadStatuses: CreateLeadStatuses(),
+            notInServiceNumbers: notInService.Object);
+
+        var contact = new ContentItem();
+        contact.Alter<LeadPart>(part => part.StatusId = "open");
+        var context = CreateContext();
+        context.Contact = contact;
+        context.Disposition.Outcome = DispositionOutcome.NotInService;
+        context.Activity.ContactResolutionStatus = ContactResolutionStatus.Resolved;
+
+        // Act
+        await executor.ExecuteAsync(context, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal("closed", GetLeadStatusId(contact));
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_TryAgainRoutedToAnAgent_TheDialerCallBackBecomesTheAgentsManualCall()
+    {
+        // Arrange: a dialer call the agent dispositioned "Call back", whose Try Again gives the call to an agent.
+        var action = CreateAction(OmnichannelConstants.ActionTypes.TryAgain, SubjectActionOwnerAssignmentType.SameOwner);
+        action.Put(new FollowUpRoutingMetadata { Target = FollowUpRoutingTarget.Agent });
+
+        OmnichannelActivity saved = null;
+        var session = new Mock<ISession>();
+        SetupSave(session, value => saved = value);
+
+        FollowUpActivityContext followUp = null;
+        var handler = new Mock<IFollowUpActivityHandler>();
+        handler
+            .Setup(x => x.CreatingAsync(It.IsAny<FollowUpActivityContext>(), It.IsAny<CancellationToken>()))
+            .Callback<FollowUpActivityContext, CancellationToken>((value, _) => followUp = value)
+            .Returns(Task.CompletedTask);
+
+        var executor = CreateExecutor(action, session, followUpHandlers: [handler.Object]);
+        var context = CreateContext();
+        context.Activity.Source = ActivitySources.PowerDial;
+        context.Activity.DialerProfileId = "profile-1";
+        context.Activity.CampaignId = "campaign-1";
+
+        // Act
+        await executor.ExecuteAsync(context, TestContext.Current.CancellationToken);
+
+        // Assert: the dialer is told the follow-up is an agent's, and it is that agent's manual call.
+        Assert.Equal(FollowUpRoutingTarget.Agent, followUp.Route);
+        Assert.NotNull(saved);
+        Assert.Equal(ActivitySources.Manual, saved.Source);
+        Assert.Null(saved.DialerProfileId);
+        Assert.Equal("campaign-1", saved.CampaignId);
+        Assert.Equal("completing-user-id", saved.AssignedToId);
+        Assert.Equal(ActivityInteractionType.Manual, saved.InteractionType);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_NewActivityRoutedToTheDialer_IsQueuedOnTheCampaignUnderTheProfile()
+    {
+        // Arrange: manual work whose New Activity hands the next call to the dialer on another campaign.
+        var action = CreateAction(OmnichannelConstants.ActionTypes.NewActivity, SubjectActionOwnerAssignmentType.SameOwner);
+        action.Put(new FollowUpRoutingMetadata
+        {
+            Target = FollowUpRoutingTarget.Dialer,
+            DialerProfileId = "profile-2",
+            CampaignId = "campaign-2",
+        });
+
+        OmnichannelActivity saved = null;
+        var session = new Mock<ISession>();
+        SetupSave(session, value => saved = value);
+
+        FollowUpActivityContext followUp = null;
+        var handler = new Mock<IFollowUpActivityHandler>();
+        handler
+            .Setup(x => x.CreatingAsync(It.IsAny<FollowUpActivityContext>(), It.IsAny<CancellationToken>()))
+            .Callback<FollowUpActivityContext, CancellationToken>((value, _) => followUp = value)
+            .Returns(Task.CompletedTask);
+
+        var dialer = new Mock<IActivityDialerContributor>();
+        dialer
+            .Setup(x => x.FindByIdAsync("profile-2", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ActivityDialerProfileDescriptor { ProfileId = "profile-2", DisplayName = "Power", ActivitySource = ActivitySources.PowerDial });
+
+        var executor = CreateExecutor(action, session, followUpHandlers: [handler.Object], dialerContributor: dialer.Object);
+        var context = CreateContext();
+        context.Activity.Channel = OmnichannelConstants.Channels.Phone;
+        context.Activity.PreferredDestination = "+17025550100";
+
+        // Act
+        await executor.ExecuteAsync(context, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.NotNull(followUp);
+        Assert.Equal(FollowUpRoutingTarget.Dialer, followUp.Route);
+        Assert.NotNull(saved);
+        Assert.Equal(ActivitySources.PowerDial, saved.Source);
+        Assert.Equal("profile-2", saved.DialerProfileId);
+        Assert.Equal("campaign-2", saved.CampaignId);
+        Assert.Null(saved.AssignedToId);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_CallAgentAssignment_GivesTheFollowUpToTheAgentTheDialerCalledFor()
+    {
+        // Arrange: the system applied the disposition, so nobody completed the activity; the call names the agent.
+        var action = CreateAction(OmnichannelConstants.ActionTypes.TryAgain, SubjectActionOwnerAssignmentType.CallAgent);
+        var session = CreateSessionWithUser(new User { UserId = "agent-user-id", UserName = "agent" });
+        OmnichannelActivity saved = null;
+        SetupSave(session, value => saved = value);
+
+        var resolver = new Mock<IActivityCallAgentResolver>();
+        resolver.Setup(x => x.FindAgentUserIdAsync("activity-id", It.IsAny<CancellationToken>())).ReturnsAsync("agent-user-id");
+
+        var executor = CreateExecutor(action, session, callAgentResolver: resolver.Object);
+        var context = CreateContext();
+        context.Activity.CompletedById = null;
+        context.Activity.CompletedByUsername = null;
+
+        // Act
+        await executor.ExecuteAsync(context, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.NotNull(saved);
+        Assert.Equal("agent-user-id", saved.AssignedToId);
+        Assert.Equal("agent", saved.AssignedToUsername);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_CallAgentAssignment_WithoutAnAgentOnTheCall_GivesItToWhoeverCompletedIt()
+    {
+        var action = CreateAction(OmnichannelConstants.ActionTypes.TryAgain, SubjectActionOwnerAssignmentType.CallAgent);
+        var session = new Mock<ISession>();
+        OmnichannelActivity saved = null;
+        SetupSave(session, value => saved = value);
+
+        var executor = CreateExecutor(action, session, callAgentResolver: Mock.Of<IActivityCallAgentResolver>());
+
+        await executor.ExecuteAsync(CreateContext(), TestContext.Current.CancellationToken);
+
+        Assert.NotNull(saved);
+        Assert.Equal("completing-user-id", saved.AssignedToId);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_PoolAssignment_GivesTheFollowUpToTheUserTheTeamServicePicks()
+    {
+        // Arrange
+        var action = CreateAction(OmnichannelConstants.ActionTypes.NewActivity, SubjectActionOwnerAssignmentType.Pool);
+        action.Put(new FollowUpOwnerPoolMetadata
+        {
+            Source = FollowUpOwnerPoolSource.Users,
+            UserIds = ["user-a", "user-b"],
+            Strategy = FollowUpOwnerPoolStrategy.RoundRobin,
+        });
+
+        var session = new Mock<ISession>();
+        OmnichannelActivity saved = null;
+        SetupSave(session, value => saved = value);
+
+        global::CrestApps.OrchardCore.Teams.Models.TeamAssignmentRequest request = null;
+        var teams = new Mock<global::CrestApps.OrchardCore.Teams.Services.ITeamAssignmentService>();
+        teams
+            .Setup(x => x.SelectAsync(It.IsAny<global::CrestApps.OrchardCore.Teams.Models.TeamAssignmentRequest>(), It.IsAny<CancellationToken>()))
+            .Callback<global::CrestApps.OrchardCore.Teams.Models.TeamAssignmentRequest, CancellationToken>((value, _) => request = value)
+            .ReturnsAsync(new global::CrestApps.OrchardCore.Teams.Models.TeamMember { UserId = "user-b" });
+
+        var users = new Mock<global::Microsoft.AspNetCore.Identity.IUserStore<global::OrchardCore.Users.IUser>>();
+        users.Setup(x => x.FindByIdAsync("user-b", It.IsAny<CancellationToken>())).ReturnsAsync(new User { UserId = "user-b", UserName = "bea" });
+        users.Setup(x => x.GetUserNameAsync(It.IsAny<global::OrchardCore.Users.IUser>(), It.IsAny<CancellationToken>())).ReturnsAsync((global::OrchardCore.Users.IUser user, CancellationToken _) => ((User)user).UserName);
+        var userManager = new global::Microsoft.AspNetCore.Identity.UserManager<global::OrchardCore.Users.IUser>(users.Object, null, null, null, null, null, null, null, NullLogger<global::Microsoft.AspNetCore.Identity.UserManager<global::OrchardCore.Users.IUser>>.Instance);
+        var picker = new FollowUpOwnerPicker(teams.Object, userManager, NullLogger<FollowUpOwnerPicker>.Instance);
+
+        var executor = CreateExecutor(action, session, ownerPicker: picker);
+
+        // Act
+        await executor.ExecuteAsync(CreateContext(), TestContext.Current.CancellationToken);
+
+        // Assert: the pool's users are offered with the activity load source's work kind.
+        Assert.Equal(["user-a", "user-b"], request.CandidateUserIds);
+        Assert.Equal(FollowUpOwnerPicker.WorkKind, request.WorkKind);
+        Assert.Equal(global::CrestApps.OrchardCore.Teams.Models.TeamAssignmentStrategies.RoundRobin, request.Strategy);
+        Assert.NotNull(saved);
+        Assert.Equal("user-b", saved.AssignedToId);
+        Assert.Equal("bea", saved.AssignedToUsername);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ManualFollowUpOfAnActivityTheDialerCompleted_GoesToTheAgentTheDialerCalledFor()
+    {
+        // Arrange: "The user who completed the activity", but the dialer completed it (nobody answered), and the
+        // follow-up is a manual activity an agent works by hand. It must not be left with no owner.
+        var action = CreateAction(OmnichannelConstants.ActionTypes.TryAgain, SubjectActionOwnerAssignmentType.SameOwner);
+        action.Put(new FollowUpRoutingMetadata { Target = FollowUpRoutingTarget.Agent });
+
+        var session = CreateSessionWithUser(new User { UserId = "agent-user-id", UserName = "agent" });
+        OmnichannelActivity saved = null;
+        SetupSave(session, value => saved = value);
+
+        var resolver = new Mock<IActivityCallAgentResolver>();
+        resolver.Setup(x => x.FindAgentUserIdAsync("activity-id", It.IsAny<CancellationToken>())).ReturnsAsync("agent-user-id");
+
+        var executor = CreateExecutor(action, session, callAgentResolver: resolver.Object);
+        var context = CreateContext();
+        context.Activity.Source = ActivitySources.PowerDial;
+        context.Activity.CompletedById = null;
+        context.Activity.CompletedByUsername = null;
+
+        // Act
+        await executor.ExecuteAsync(context, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.NotNull(saved);
+        Assert.Equal(ActivitySources.Manual, saved.Source);
+        Assert.Equal("agent-user-id", saved.AssignedToId);
+        Assert.Equal(ActivityAssignmentStatus.Assigned, saved.AssignmentStatus);
+        Assert.Equal(ActivityStatus.NotStated, saved.Status);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_DialerFollowUpOfAnActivityTheDialerCompleted_StaysWithoutAnOwner()
+    {
+        // The dialer offers its record to whichever agent is free, so a "Same as before" dialer retry gets no owner.
+        var action = CreateAction(OmnichannelConstants.ActionTypes.TryAgain, SubjectActionOwnerAssignmentType.SameOwner);
+        var session = new Mock<ISession>();
+        OmnichannelActivity saved = null;
+        SetupSave(session, value => saved = value);
+
+        var resolver = new Mock<IActivityCallAgentResolver>();
+        resolver.Setup(x => x.FindAgentUserIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync("agent-user-id");
+
+        var executor = CreateExecutor(action, session, callAgentResolver: resolver.Object);
+        var context = CreateContext();
+        context.Activity.Source = ActivitySources.PowerDial;
+        context.Activity.CompletedById = null;
+        context.Activity.CompletedByUsername = null;
+
+        await executor.ExecuteAsync(context, TestContext.Current.CancellationToken);
+
+        Assert.NotNull(saved);
+        Assert.Equal(ActivitySources.PowerDial, saved.Source);
+        Assert.Null(saved.AssignedToId);
+        resolver.Verify(x => x.FindAgentUserIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_AutomatedFollowUp_IsNotGivenAnOwner()
+    {
+        // An automated (AI) retry runs on its own.
+        var action = CreateAction(OmnichannelConstants.ActionTypes.TryAgain, SubjectActionOwnerAssignmentType.SameOwner);
+        var session = new Mock<ISession>();
+        OmnichannelActivity saved = null;
+        SetupSave(session, value => saved = value);
+
+        var resolver = new Mock<IActivityCallAgentResolver>();
+        var executor = CreateExecutor(action, session, callAgentResolver: resolver.Object);
+        var context = CreateContext();
+        context.Activity.Source = ActivitySources.Automatic;
+        context.Activity.InteractionType = ActivityInteractionType.Automated;
+        context.Activity.CompletedById = null;
+        context.Activity.CompletedByUsername = null;
+
+        await executor.ExecuteAsync(context, TestContext.Current.CancellationToken);
+
+        Assert.NotNull(saved);
+        Assert.Null(saved.AssignedToId);
+        resolver.Verify(x => x.FindAgentUserIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    private static INamedCatalog<LeadStatus> CreateLeadStatuses()
+    {
+        var statuses = new Mock<INamedCatalog<LeadStatus>>();
+        statuses
+            .Setup(x => x.GetAllAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+            [
+                new LeadStatus { ItemId = "open", Name = "Open - Not Contacted", Order = 10, IsDefault = true },
+                new LeadStatus { ItemId = "working", Name = "Working - Contacted", Order = 20, IsContacted = true },
+                new LeadStatus { ItemId = "nurturing", Name = "Nurturing", Order = 30 },
+                new LeadStatus { ItemId = "converted", Name = "Converted", Order = 35, IsClosed = true, IsConverted = true },
+                new LeadStatus { ItemId = "closed", Name = "Closed - Not Converted", Order = 40, IsClosed = true },
+            ]);
+
+        return statuses.Object;
+    }
+
     private static string GetLeadStatusId(ContentItem contact)
         => contact.TryGet<LeadPart>(out var part) ? part.StatusId : null;
 
@@ -639,7 +1014,12 @@ public sealed class DefaultSubjectActionExecutorTests
         Mock<ISession> session,
         ILocalClock localClock = null,
         Mock<IContentManager> contentManager = null,
-        IEnumerable<IFollowUpActivityHandler> followUpHandlers = null)
+        IEnumerable<IFollowUpActivityHandler> followUpHandlers = null,
+        INamedCatalog<LeadStatus> leadStatuses = null,
+        INotInServiceNumberService notInServiceNumbers = null,
+        IActivityDialerContributor dialerContributor = null,
+        IActivityCallAgentResolver callAgentResolver = null,
+        FollowUpOwnerPicker ownerPicker = null)
     {
         var actionCatalog = new Mock<ISourceCatalog<SubjectAction>>();
         actionCatalog
@@ -658,13 +1038,17 @@ public sealed class DefaultSubjectActionExecutorTests
             actionCatalog.Object,
             Mock.Of<ISubjectFlowSettingsService>(),
             contentManager.Object,
-            Mock.Of<INotInServiceNumberService>(),
+            notInServiceNumbers ?? Mock.Of<INotInServiceNumberService>(),
             session.Object,
             clock.Object,
             localClock ?? Mock.Of<ILocalClock>(),
             TestContactMethods.Accessor,
             NullLogger<DefaultSubjectActionExecutor>.Instance,
-            followUpHandlers: followUpHandlers);
+            followUpHandlers: followUpHandlers,
+            leadStatuses: leadStatuses,
+            dialerContributors: dialerContributor is null ? null : [dialerContributor],
+            callAgentResolvers: callAgentResolver is null ? null : [callAgentResolver],
+            ownerPickers: ownerPicker is null ? null : [ownerPicker]);
     }
 
     private static SubjectAction CreateAction(

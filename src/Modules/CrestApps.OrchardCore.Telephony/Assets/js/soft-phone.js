@@ -86,8 +86,10 @@ import {
     rememberAcceptedOffer,
 } from './soft-phone/offer-leg.js';
 import {
+    forgetAnsweredElsewhereCall,
     forgetUnacceptedOfferCall,
     planOfferCallReport,
+    rememberAnsweredElsewhereCall,
     rememberUnacceptedOfferCall,
 } from './soft-phone/offer-report.js';
 import {
@@ -184,9 +186,12 @@ import {
     createCallLegs,
     forgetLeg,
     legAfterEnd,
+    needsCallListResync,
     noteBrowserLeg,
     notePlatformLeg,
     planPlatformReport,
+    replaceLeg,
+    unreportedLiveLegs,
 } from './soft-phone/call-legs.js';
 import {
     applyConferenceMemory,
@@ -286,6 +291,7 @@ import {
     describeMicrophoneFacts,
 } from './soft-phone/microphone-errors.js';
 import { offerRingStopDelayMs } from './soft-phone/offer-deadline.js';
+import { INBOUND_RING_ACTIONS, inboundRingAction, offerDeclinesRing } from './soft-phone/ring-policy.js';
 import {
     deleteVoicemailsInTurn,
     describeVoicemailDeleteFailures,
@@ -2302,8 +2308,11 @@ import {
                 return;
             }
 
-            // A call the SDK recovered across a reconnect arrives as a new object under the same id.
+            // A call the SDK recovered across a reconnect arrives as a new object under the same id. It takes the old
+            // object's place among the legs too, with the call it carried: left there, the dead object kept answering
+            // for the call, so the server's reports went to it and the live call never ended on screen.
             if (currentCall && call !== currentCall && call.id && call.id === currentCall.id) {
+                replaceLeg(legs, currentCall, call);
                 currentCall = call;
             }
 
@@ -2314,6 +2323,12 @@ import {
                 reportNegotiation(call);
                 applyPlayoutDelayToCall(call);
                 startQualitySampler(call);
+
+                // A platform leg the phone answered: the agent is on it from now (a parked dialer leg is joined to the
+                // customer without another word to the phone), so the shared microphone follows the calls again.
+                if (legs.platformLegs.indexOf(call) >= 0 && typeof context.onPlatformLegAnswered === 'function') {
+                    context.onPlatformLegAnswered();
+                }
             }
 
             // Every call this browser placed, or answered for itself, reports to its own callback -- a held call under
@@ -2503,6 +2518,14 @@ import {
                         [currentCall, inboundRingingCall].concat(allLegs(legs), heldOfferCalls, monitorCalls),
                         isTelnyxTerminalState);
                 },
+                // Whether a leg of a platform call is answered and up while the server has reported no call on it yet:
+                // a leg parked for a dialer call, or one just joined to its customer. The agent is on it, so the
+                // shared microphone must be live -- the report that would turn it on comes only after the join.
+                holdsUnreportedLiveLeg: function () {
+                    return !disposed && unreportedLiveLegs(legs, function (leg) {
+                        return leg.state === 'active';
+                    }).length > 0;
+                },
                 // Re-applies the playout hint to the live call after the agent changes it.
                 refreshPlayoutDelay: function () {
                     if (currentCall) {
@@ -2609,14 +2632,26 @@ import {
                 // reporting no active call is silence, not an instruction to hang up (manual dials were once dropped
                 // the moment the customer answered, when a refresh came back empty), and a terminal report about a
                 // platform call is not about it either.
-                handleCallState: function (serverCall) {
+                // view: { wasShown(callId), isShown(callId) } -- which calls the phone showed before the report and
+                // shows now; it is what lets a report about one call leave the leg of another alone (see
+                // soft-phone/call-legs.js).
+                handleCallState: function (serverCall, view) {
                     var plan = planPlatformReport(
                         legs,
                         serverCall ? normalizeState(serverCall.state) : null,
-                        serverCall ? serverCall.callId : null);
+                        serverCall ? serverCall.callId : null,
+                        view);
                     var leg = plan.leg;
 
                     if (plan.action === 'hangup') {
+                        // Named, so a call that drops can be told from one the far end hung up.
+                        if (typeof context.reportDiagnostic === 'function') {
+                            context.reportDiagnostic('info', 'platform-leg-hangup',
+                                'The phone hung up the leg of a call the server reported ended (' +
+                                (serverCall ? normalizeState(serverCall.state) : 'no call listed') + ').',
+                                (serverCall && serverCall.callId) || (leg.options && leg.options.telnyxCallControlId) || '');
+                        }
+
                         if (leg === currentCall) {
                             stopQualitySampler(true);
                         }
@@ -3220,6 +3255,9 @@ import {
         var offerCallIds = {};
         var unacceptedOfferCalls = {};
         var heldBackOfferReports = {};
+        // The calls of offers answered on another of the agent's phones, not here: a report that one rings is about the
+        // phone that answered it (see soft-phone/offer-report.js).
+        var answeredElsewhereCalls = {};
         // Calls the agent put on hold and has not resumed, by call id. With browser audio the hold happens here and
         // the server keeps reporting the call connected, so this, not the server, says whether the call is held.
         var agentHolds = {};
@@ -5488,6 +5526,16 @@ import {
                         // A provider call ended: a credential renewal held off while it was up runs now, if nothing
                         // else is up, rather than on the next heartbeat, by when the next leg has usually arrived.
                         onProviderCallEnded: renewBrowserAudioIfNeeded,
+                        // A leg of a platform call was answered: the microphone follows the calls again, so the agent
+                        // is heard from their first word rather than from the server's report of the join.
+                        onPlatformLegAnswered: function () {
+                            if (localAudioStream) {
+                                localAudioStream.getAudioTracks().forEach(matchMicrophoneToCalls);
+                            }
+
+                            // Its call's report is on its way; should it never land, the list read finds the call.
+                            scheduleActiveCallsRefresh();
+                        },
                         // Nothing is leaving a connected call: the caller cannot hear the agent. See send-audio.js.
                         reviveCapture: reviveSendCapture,
                         isOutboundSuppressed: isOutboundAudioSuppressed,
@@ -5753,7 +5801,9 @@ import {
             registerBrowserAudioForInbound();
         }
 
-        function notifyBrowserAudio(call) {
+        // shownBefore: the calls the phone showed before the report was applied, by call id. Omitted, the calls it
+        // shows now stand in for them, which is right for any report that did not just take a call off the screen.
+        function notifyBrowserAudio(call, shownBefore) {
             // Browser-originated calls drive their own SIP session directly; the passive-answer bridging here
             // must not touch them (it would toggle the mic or terminate the live session).
             if (call && call.browserOriginated) {
@@ -5764,17 +5814,34 @@ import {
                 return;
             }
 
+            var before = shownBefore || activeCalls;
+
+            // The media first: the report ties a leg to its call there, and the microphone then reads that.
+            if (typeof browserAudioSession.handleCallState === 'function') {
+                Promise.resolve(browserAudioSession.handleCallState(call || null, {
+                    wasShown: function (callId) { return !!(callId && before[callId]); },
+                    isShown: function (callId) { return !!(callId && activeCalls[callId]); }
+                })).catch(function (error) {
+                    showError(error && error.message ? error.message : String(error));
+                });
+            }
+
             var microphoneEnabled = microphoneEnabledAfter(call);
 
             localAudioStream.getAudioTracks().forEach(function (track) {
                 track.enabled = microphoneEnabled;
             });
+        }
 
-            if (typeof browserAudioSession.handleCallState === 'function') {
-                Promise.resolve(browserAudioSession.handleCallState(call || null)).catch(function (error) {
-                    showError(error && error.message ? error.message : String(error));
-                });
-            }
+        // A snapshot of the calls the phone shows, to hand notifyBrowserAudio once a report has changed them.
+        function shownCallsSnapshot() {
+            var snapshot = {};
+
+            Object.keys(activeCalls).forEach(function (callId) {
+                snapshot[callId] = activeCalls[callId];
+            });
+
+            return snapshot;
         }
 
         // Whether the shared microphone should be live after a report about `call`. The microphone is shared by every
@@ -5799,10 +5866,23 @@ import {
                     browserOriginated: !!active.browserOriginated
                 };
             });
-            return sharedMicrophoneEnabled(
-                call ? { callId: call.callId, state: normalizeState(call.state), isMuted: !!call.isMuted, isOnHold: !!call.isOnHold } : null,
+            var reported = call ? { callId: call.callId, state: normalizeState(call.state), isMuted: !!call.isMuted, isOnHold: !!call.isOnHold } : null;
+            var enabled = sharedMicrophoneEnabled(
+                reported,
                 others,
                 function (entry) { return isAgentHeld(agentHolds, entry.callId); });
+
+            // A leg the phone answered whose call the server has not reported yet is a call the agent is on -- a dialer
+            // leg joined to its customer, whose report comes a moment after the join -- so it is heard. Regression: the
+            // microphone stayed off from the last call until that report arrived, and the agent's "hello" never
+            // reached the customer, who heard silence and hung up. A connected call reported muted still mutes it.
+            if (!enabled && !(reported && reported.state === 'Connected') &&
+                !!browserAudioSession && typeof browserAudioSession.holdsUnreportedLiveLeg === 'function' &&
+                browserAudioSession.holdsUnreportedLiveLeg()) {
+                return true;
+            }
+
+            return enabled;
         }
 
         // A capture that replaces the send track mid-call starts enabled; left so, a new or revived microphone turned
@@ -7111,7 +7191,8 @@ import {
                 ringingOfferForReports(),
                 acceptedOfferIds,
                 unacceptedOfferCalls,
-                Date.now());
+                Date.now(),
+                answeredElsewhereCalls);
 
             if (plan === 'keep-ringing') {
                 if (!heldBackOfferReports[call.callId]) {
@@ -7154,6 +7235,14 @@ import {
             var answeredHeldLeg = settleOfferLeg(reservationId, true);
             var ringing = !!(currentCall && isRingingInbound() && (!callId || currentCall.callId === callId));
 
+            var answeringHere = ringing && (incomingAcceptPending || incomingHandled);
+
+            // Answered on another of the agent's phones: the platform goes on to report the call ringing while it
+            // connects that phone, which must not ring here again.
+            if (!answeringHere && callId) {
+                rememberAnsweredElsewhereCall(answeredElsewhereCalls, callId, Date.now());
+            }
+
             // The page that made the accept finishes it itself, and a page another page already told has stopped.
             if (!ringing || incomingAcceptPending || incomingHandled) {
                 return;
@@ -7176,9 +7265,17 @@ import {
                 return;
             }
 
-            // The agent is already on a (non-ringing) call: decline the new leg rather than interrupting, matching
-            // how a server offer is suppressed while a blocking call is active.
-            if (hasBlockingActiveCall()) {
+            // One ringing call at a time (see soft-phone/ring-policy.js). The agent on a call, or another incoming call
+            // already ringing here -- an offer or an earlier leg -- keeps the prompt, and the new leg is declined rather
+            // than stacked on top of it as a second ringing call.
+            if (inboundRingAction({
+                onCall: hasBlockingActiveCall(),
+                ringing: isRingingInbound(),
+                answering: incomingAcceptPending || incomingHandled
+            }) === INBOUND_RING_ACTIONS.decline) {
+                reportDiagnostic('info', 'inbound-leg-declined-busy',
+                    'Declined an incoming leg because another call is ringing or on the line.', controller.platformCallId || '');
+
                 try {
                     controller.decline();
                 } catch (e) { /* best effort */ }
@@ -7186,9 +7283,9 @@ import {
                 return;
             }
 
-            // Replace any earlier unanswered ring with this one.
-            if (browserInboundRing && browserInboundRing.callId !== null) {
-                removeActiveCall(browserInboundRing.callId);
+            // An earlier leg still on record but no longer shown: decline it, so no leg is left ringing unseen.
+            if (browserInboundRing) {
+                clearBrowserInboundRing({ decline: true });
             }
 
             // A call a colleague is handing over is the platform's own call, under the id of the leg it rings: the
@@ -8760,12 +8857,13 @@ import {
             if (result.call) {
                 var resultState = normalizeState(result.call.state);
                 var ended = resultState === 'Disconnected' || resultState === 'Failed';
+                var shownBeforeCommand = shownCallsSnapshot();
 
                 upsertActiveCall(result.call, true);
                 render();
                 // A call the command ended is handed to the media as ended, so the leg carrying it is hung up even when
                 // the call now current is another one -- a call placed from the keypad, which the media must not touch.
-                notifyBrowserAudio(ended ? result.call : currentCall);
+                notifyBrowserAudio(ended ? result.call : currentCall, shownBeforeCommand);
                 scheduleActiveCallsRefresh();
             }
 
@@ -8797,6 +8895,7 @@ import {
 
             // The list replaces the calls wholesale, but what the phone already knew about each call still decides how
             // a stale report about it is read.
+            var shownBeforeLookup = activeCalls;
             callsBeforeLookup = activeCalls;
             activeCalls = {};
 
@@ -8848,7 +8947,9 @@ import {
             }
 
             render();
-            notifyBrowserAudio(currentCall);
+            // An empty list ends only a leg whose call the phone was showing and no longer is: a dialer leg the server
+            // does not list yet is the call the agent just answered (see soft-phone/call-legs.js).
+            notifyBrowserAudio(currentCall, shownBeforeLookup);
 
             // Do NOT tear down the browser registration when the last call ends: the soft phone stays registered
             // with the provider so it can receive the next inbound extension/queue call while idle. The
@@ -8880,10 +8981,19 @@ import {
             activeCallsRefreshTimer = null;
         }
 
+        // Whether the media session holds an answered leg of a platform call that no reported call accounts for: a dialer
+        // leg parked or just joined to its customer, whose report is on its way -- or was missed.
+        function holdsUnreportedLiveLeg() {
+            return !!browserAudioSession && typeof browserAudioSession.holdsUnreportedLiveLeg === 'function' &&
+                browserAudioSession.holdsUnreportedLiveLeg();
+        }
+
         function scheduleActiveCallsRefresh() {
             clearActiveCallsRefresh();
 
-            if (!connection || !getActiveCalls().length) {
+            // A live leg with nothing on screen keeps the list read too, so a call whose report was missed comes back
+            // on its own, with its buttons, instead of after a reload (see soft-phone/call-legs.js).
+            if (!connection || !needsCallListResync(getActiveCalls().length, holdsUnreportedLiveLeg())) {
                 return;
             }
 
@@ -9170,7 +9280,7 @@ import {
             return showInAppConfirm(dom.panel, {
                 message: message,
                 confirmLabel: conference ? (strings.endForAll || 'End for all') : (strings.endAllCalls || 'End all'),
-                cancelLabel: strings.keepTalking || 'Keep talking',
+                cancelLabel: strings.keepTalking || 'Keep Talking',
                 before: dom.body,
                 focusCancel: true
             }).then(function (confirmed) {
@@ -10264,6 +10374,14 @@ import {
                 return;
             }
 
+            // The offer is the work routing chose for this agent: a leg still ringing here gives way to it, declined
+            // rather than hidden, so one call rings at a time (see soft-phone/ring-policy.js).
+            if (offerDeclinesRing(browserInboundRing ? browserInboundRing.callId : '', call.callId)) {
+                reportDiagnostic('info', 'inbound-leg-declined-for-offer',
+                    'Declined a ringing incoming leg because a Contact Center offer arrived.', call.callId || '');
+                clearBrowserInboundRing({ decline: true });
+            }
+
             // The same offer delivered again (pushed, then restored) while the agent's answer is under way keeps that
             // answer going; only a different offer starts over.
             var sameOffer = isSameIncomingOffer(call, context);
@@ -10279,6 +10397,7 @@ import {
                 // for any other offer is for one that is over.
                 offerCallIds[offeredReservationId] = call.callId;
                 forgetUnacceptedOfferCall(unacceptedOfferCalls, call.callId);
+                forgetAnsweredElsewhereCall(answeredElsewhereCalls, call.callId);
                 disarmOtherOffers(inboundAutoAnswer, autoAnswerOfferKey(offeredReservationId));
             }
 
@@ -11063,6 +11182,7 @@ import {
 
                     if (call && call.callId) {
                         forgetUnacceptedOfferCall(unacceptedOfferCalls, call.callId);
+                        forgetAnsweredElsewhereCall(answeredElsewhereCalls, call.callId);
                         delete heldBackOfferReports[call.callId];
                         forgetRemoteParty(remoteParties, call.callId);
                     }
@@ -11084,6 +11204,10 @@ import {
 
                         return;
                     }
+
+                    // What the phone showed before this report took the call off: an end hangs up a leg that carries no
+                    // reported call only when the call that ended was on screen (see soft-phone/call-legs.js).
+                    var shownBeforeTerminal = shownCallsSnapshot();
 
                     if (!call || !call.callId) {
                         // Keep browser-originated calls; this server signal is about server-tracked calls only.
@@ -11127,7 +11251,7 @@ import {
                     }
 
                     render();
-                    notifyBrowserAudio(call);
+                    notifyBrowserAudio(call, shownBeforeTerminal);
 
                     // A dead number otherwise ends with the call simply disappearing, which the agent cannot tell
                     // from a dropped line. Campaign calls in particular never reach the agent's ear at all.
@@ -11149,11 +11273,8 @@ import {
                     // The provider registration outlives the call: releasing it here left an Available agent with
                     // nothing registered, so the next offer's leg was refused (SIP 480) and the agent's Answer had to
                     // register from scratch first.
-                    if (!getActiveCalls().length) {
-                        clearActiveCallsRefresh();
-                    } else {
-                        scheduleActiveCallsRefresh();
-                    }
+                    // The list stays read while a call is shown, or while a leg the agent is on has no call on screen.
+                    scheduleActiveCallsRefresh();
 
                     return;
                 }

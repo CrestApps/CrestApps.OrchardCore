@@ -1,0 +1,27 @@
+@using CrestApps.OrchardCore.Surveys.Workflows
+
+@model SurveyTaskViewModel
+
+<div class="ocat-wrapper">
+    <label asp-for="ResponseId" class="ocat-label">@T["Response ID"]</label>
+    <div class="ocat-end">
+        <input asp-for="ResponseId" class="form-control code" />
+        <span class="hint">@T["The ID of the response, a Liquid expression such as Workflow.Input.ResponseId between double braces."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Reason" class="ocat-label">@T["Reason"]</label>
+    <div class="ocat-end">
+        <input asp-for="Reason" class="form-control code" />
+        <span class="hint">@T["Why. Required; kept with the change."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="OutputName" class="ocat-label">@T["Output name"]</label>
+    <div class="ocat-end">
+        <input asp-for="OutputName" class="form-control code" />
+        <span class="hint">@T["The workflow output that holds the result."]</span>
+    </div>
+</div>

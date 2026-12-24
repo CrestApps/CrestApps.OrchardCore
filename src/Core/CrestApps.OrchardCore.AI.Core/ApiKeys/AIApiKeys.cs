@@ -1,6 +1,10 @@
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
+using CrestApps.Core.AI.Models;
+using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using OrchardCore;
@@ -53,12 +57,32 @@ public static class AIApiKeys
     /// </summary>
     public const string ProfileClaimType = "crestapps_api_key_profile";
 
+    /// <summary>
+    /// The claim that marks a caller signed in with the one API key a host, such as the MCP server, is configured with.
+    /// </summary>
+    public const string HostKeyClaimType = "crestapps_host_api_key";
+
+    /// <summary>
+    /// The fewest characters the key of the MCP server or the A2A host may have, so that the key can't be guessed and its
+    /// hash, which leaves the site in a settings export, can't be guessed back.
+    /// </summary>
+    public const int MinimumHostKeyLength = 32;
+
     private const string ScopePrefix = "ai.";
 
     // OpenIddict keeps the scopes of a validated token in its own claim type.
     private const string OpenIddictScopeClaimType = "oi_scp";
 
     private const int PrefixLength = 12;
+
+    /// <summary>
+    /// Determines whether the key of the MCP server or the A2A host, given in plain text, is shorter than
+    /// <see cref="MinimumHostKeyLength"/>.
+    /// </summary>
+    /// <param name="apiKey">The key in plain text.</param>
+    /// <returns><see langword="true"/> when a key is given and it is too short.</returns>
+    public static bool IsHostKeyTooShort(string apiKey)
+        => !string.IsNullOrWhiteSpace(apiKey) && apiKey.Trim().Length < MinimumHostKeyLength;
 
     /// <summary>
     /// Makes a new key.
@@ -136,12 +160,62 @@ public static class AIApiKeys
     }
 
     /// <summary>
-    /// Builds the user a key acts as.
+    /// Determines whether a caller is an API key or another application, not a person who signed in.
+    /// </summary>
+    /// <param name="user">The caller.</param>
+    /// <returns><see langword="true"/> when the caller is an application.</returns>
+    public static bool IsApplication(ClaimsPrincipal user)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+
+        return AIToolCallerPrincipal.IsApplication(user);
+    }
+
+    /// <summary>
+    /// Gets the roles of a server key that it may act as: those a service identity may act as, never the Administrator
+    /// role, nor a role that holds a security-critical permission or one that runs the site. A browser key acts as none.
     /// </summary>
     /// <param name="stored">The key.</param>
-    /// <returns>The user.</returns>
-    public static ClaimsPrincipal CreatePrincipal(AIApiKey stored)
+    /// <param name="roles">The service identity roles, or <see langword="null"/> when the Roles feature is off.</param>
+    /// <returns>The roles the key may act as.</returns>
+    public static async Task<IReadOnlyList<string>> GetUsableRolesAsync(AIApiKey stored, AIServiceIdentityRoles roles)
     {
+        ArgumentNullException.ThrowIfNull(stored);
+
+        var usable = new List<string>();
+
+        if (stored.Kind == AIApiKeyKind.Browser || roles is null)
+        {
+            return usable;
+        }
+
+        foreach (var role in (stored.Roles ?? []).Where(role => !string.IsNullOrEmpty(role)).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (await roles.IsUsableAsync(role))
+            {
+                usable.Add(role);
+            }
+        }
+
+        return usable;
+    }
+
+    /// <summary>
+    /// Builds the caller a key signs in: the key's identity, which carries its scopes and profiles but grants no
+    /// permission, and what the key may do. A browser key, which is public, acts as a visitor. A server key acts as each of
+    /// its roles that a service identity may act as, with exactly those roles' permissions, or as a visitor when none
+    /// is left. Never the Authenticated role's permissions, which an authenticated identity would otherwise get.
+    /// </summary>
+    /// <param name="stored">The key.</param>
+    /// <param name="usableRoles">
+    /// The key's roles a service identity may act as (see <see cref="GetUsableRolesAsync"/>);
+    /// any other name is ignored.
+    /// </param>
+    /// <returns>The caller.</returns>
+    public static ClaimsPrincipal CreatePrincipal(AIApiKey stored, IEnumerable<string> usableRoles)
+    {
+        ArgumentNullException.ThrowIfNull(stored);
+
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, "apikey:" + stored.ItemId),
@@ -158,10 +232,27 @@ public static class AIApiKeys
         else
         {
             claims.AddRange(stored.Scopes.Where(Scopes.All.Contains).Select(scope => new Claim(ScopeClaimType, ScopePrefix + scope)));
-            claims.AddRange(stored.Roles.Where(role => !string.IsNullOrEmpty(role)).Select(role => new Claim(ClaimTypes.Role, role)));
         }
 
-        return new ClaimsPrincipal(new ClaimsIdentity(claims, Scheme, ClaimTypes.Name, ClaimTypes.Role));
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, Scheme, ClaimTypes.Name, ClaimTypes.Role));
+        var keyRoles = new HashSet<string>((stored.Roles ?? []).Where(role => !string.IsNullOrEmpty(role)), StringComparer.OrdinalIgnoreCase);
+        var roles = stored.Kind == AIApiKeyKind.Browser
+            ? []
+            : (usableRoles ?? []).Where(keyRoles.Contains).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+
+        if (roles.Length == 0)
+        {
+            principal.AddIdentity(AIServiceIdentityPrincipals.CreateVisitorIdentity(stored.Name ?? stored.Prefix));
+
+            return principal;
+        }
+
+        foreach (var role in roles)
+        {
+            principal.AddIdentities(AIServiceIdentityPrincipals.CreateRolePrincipal(AIServiceIdentityKind.Other, role).Identities);
+        }
+
+        return principal;
     }
 
     /// <summary>
@@ -219,6 +310,20 @@ public static class AIApiKeys
     public static bool BrowserKeyAllowsProfile(ClaimsPrincipal user, string profileId)
         => !string.IsNullOrEmpty(profileId) &&
             user?.HasClaim(ProfileClaimType, profileId) == true;
+
+    /// <summary>
+    /// Whether a check asks if a browser key may chat with a profile the key names, which the key itself decides: it names
+    /// the profiles it may chat with, whatever its roles hold.
+    /// </summary>
+    /// <param name="user">The caller.</param>
+    /// <param name="permissionName">The name of the permission checked.</param>
+    /// <param name="resource">The record it is checked for.</param>
+    /// <returns><see langword="true"/> when the key grants it.</returns>
+    public static bool BrowserKeyGrants(ClaimsPrincipal user, string permissionName, object resource)
+        => resource is AIProfile profile &&
+            permissionName == AIPermissions.QueryAnyAIProfile.Name &&
+            BrowserKeyAllowsProfile(user, profile.ItemId) &&
+            AllowsScope(user, Scopes.Chat);
 
     private static string Base64Url(byte[] bytes)
         => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');

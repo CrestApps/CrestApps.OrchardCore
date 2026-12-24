@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Indexes;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
@@ -16,7 +17,7 @@ using YesSql.Services;
 namespace CrestApps.OrchardCore.Omnichannel.Managements.BackgroundTasks;
 
 [BackgroundTask(
-    Title = "Omnichannel Automated Activities Processor",
+    Title = "Omnichannel automated activities processor",
     Schedule = "* * * * *",
     Description = "Processes omnichannel activities.",
     LockTimeout = 5_000,
@@ -31,13 +32,27 @@ public sealed class AutomatedActivitiesProcessorBackgroundTask : IBackgroundTask
     // The lease is a compile-time attribute argument, so it stays a constant; everything else the pass does is
     // read from options at run time.
 
+    // What became of each activity the pass went through, as counted on its telemetry.
+    private const string ResultStarted = "started";
+    private const string ResultNotInService = "not_in_service";
+    private const string ResultRefused = "refused";
+    private const string ResultDeclined = "declined";
+    private const string ResultRetryScheduled = "retry_scheduled";
+    private const string ResultFailed = "failed";
+    private const string ResultDeferred = "deferred";
+    private const string ResultExpired = "expired";
 
     /// <summary>
     /// Asynchronously performs the do work operation.
     /// </summary>
     /// <param name="serviceProvider">The service provider.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    public async Task DoWorkAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken)
+    public Task DoWorkAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken)
+    {
+        return this.RunAsync(run => ProcessAsync(serviceProvider, run, cancellationToken));
+    }
+
+    private static async Task ProcessAsync(IServiceProvider serviceProvider, MeasuredTaskRun run, CancellationToken cancellationToken)
     {
         var options = serviceProvider.GetRequiredService<IOptions<OmnichannelAutomationOptions>>().Value;
         var batchSize = options.ProcessorBatchSize;
@@ -53,6 +68,8 @@ public sealed class AutomatedActivitiesProcessorBackgroundTask : IBackgroundTask
         if (processors.Count == 0)
         {
             logger.LogWarning("No omnichannel processors were found. Make sure at least one processor is registered.");
+
+            run.Skip();
 
             return;
         }
@@ -70,13 +87,16 @@ public sealed class AutomatedActivitiesProcessorBackgroundTask : IBackgroundTask
         // slow send or expiry cannot overrun it by more than one item.
         var deadline = now.AddMilliseconds(_leaseMilliseconds * 0.6);
 
-        await ExpireNoResponseActivitiesAsync(serviceProvider, session, clock, now, deadline, batchSize, maxActivitiesPerInvocation, logger, cancellationToken);
+        var expiredCount = await ExpireNoResponseActivitiesAsync(serviceProvider, session, clock, now, deadline, batchSize, maxActivitiesPerInvocation, logger, cancellationToken);
 
         // Commit the expiry pass on its own so its changes are durable regardless of what the processing loop does.
         await session.SaveChangesAsync(cancellationToken);
 
+        RecordResult(run, ResultExpired, expiredCount);
+
         long documentId = 0;
         var processedCount = 0;
+        var drained = false;
 
         // AI calls are placed at the pace the tenant can hold: no more ringing or in progress at once than allowed.
         var maxConcurrentCalls = options.MaxConcurrentAICalls;
@@ -105,8 +125,10 @@ public sealed class AutomatedActivitiesProcessorBackgroundTask : IBackgroundTask
                 .Take(batchSize)
                 .ListAsync(cancellationToken);
 
-            if (!activities.Any())
+            if (activities.Count == 0)
             {
+                drained = true;
+
                 break;
             }
 
@@ -126,6 +148,8 @@ public sealed class AutomatedActivitiesProcessorBackgroundTask : IBackgroundTask
                 if (isCall && maxConcurrentCalls > 0 && liveCalls >= maxConcurrentCalls)
                 {
                     // Left due: the next run places it once a call has finished.
+                    RecordResult(run, ResultDeferred);
+
                     continue;
                 }
 
@@ -158,6 +182,8 @@ public sealed class AutomatedActivitiesProcessorBackgroundTask : IBackgroundTask
                                 activity.PreferredDestination.SanitizeLogValue());
                         }
 
+                        RecordResult(run, ResultNotInService);
+
                         continue;
                     }
 
@@ -186,6 +212,8 @@ public sealed class AutomatedActivitiesProcessorBackgroundTask : IBackgroundTask
                                 activity.Channel.SanitizeLogValue(),
                                 refusal.SanitizeLogValue());
                         }
+
+                        RecordResult(run, ResultRefused);
 
                         continue;
                     }
@@ -218,14 +246,54 @@ public sealed class AutomatedActivitiesProcessorBackgroundTask : IBackgroundTask
                                 reason.SanitizeLogValue());
                         }
 
+                        RecordResult(run, ResultDeclined);
+
                         continue;
                     }
 
                     await processor.StartAsync(activity, cancellationToken);
 
+                    RecordResult(run, ResultStarted);
+
                     if (isCall)
                     {
                         liveCalls++;
+                    }
+                }
+                catch (OmnichannelActivityDeferredException ex)
+                {
+                    // Held back, not failed: the sending address is at its limit or paused. The activity waits for its
+                    // turn without spending an attempt, so a large campaign drains at the address's pace instead of
+                    // failing everything past the first hour's allowance.
+                    activity.ScheduledUtc = ex.RetryAtUtc > now ? ex.RetryAtUtc : now.AddMinutes(1);
+
+                    if (logger.IsEnabled(LogLevel.Debug))
+                    {
+                        logger.LogDebug(
+                            "Activity '{ActivityId}' was held back until {RetryAtUtc}: {Reason}",
+                            activity.ItemId.SanitizeLogValue(),
+                            activity.ScheduledUtc,
+                            ex.Message.SanitizeLogValue());
+                    }
+                }
+                catch (OmnichannelActivityRefusedException ex)
+                {
+                    // The provider refused the destination for good. Retrying would spend the remaining attempts mailing
+                    // or messaging an address that cannot answer, which is exactly what costs a sender its reputation.
+                    activity.Status = ActivityStatus.Cancelled;
+                    activity.CompletedUtc ??= now;
+                    activity.TerminalReasonCode = ex.TerminalReasonCode;
+                    activity.Notes = string.IsNullOrWhiteSpace(activity.Notes)
+                        ? ex.Message
+                        : activity.Notes + Environment.NewLine + ex.Message;
+
+                    if (logger.IsEnabled(LogLevel.Information))
+                    {
+                        logger.LogInformation(
+                            "Activity '{ActivityId}' was cancelled on '{Channel}' because the destination was refused: {Reason}",
+                            activity.ItemId.SanitizeLogValue(),
+                            activity.Channel.SanitizeLogValue(),
+                            ex.Message.SanitizeLogValue());
                     }
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
@@ -248,10 +316,14 @@ public sealed class AutomatedActivitiesProcessorBackgroundTask : IBackgroundTask
                         {
                             activity.Notes = "The automated activity failed after exhausting the maximum number of processing attempts.";
                         }
+
+                        RecordResult(run, ResultFailed);
                     }
                     else
                     {
                         activity.ScheduledUtc = now.AddMinutes(retryDelayMinutes * activity.ProcessingAttempts);
+
+                        RecordResult(run, ResultRetryScheduled);
                     }
                 }
 
@@ -267,9 +339,20 @@ public sealed class AutomatedActivitiesProcessorBackgroundTask : IBackgroundTask
             // the whole backlog.
             await session.SaveChangesAsync(cancellationToken);
         }
+
+        // The run stopped at its own time or item budget, so due work may be waiting for the next run.
+        if (!drained)
+        {
+            run.BudgetExceeded();
+        }
     }
 
-    private static async Task ExpireNoResponseActivitiesAsync(
+    private static void RecordResult(MeasuredTaskRun run, string result, long count = 1)
+    {
+        run.AddItems(count, result);
+    }
+
+    private static async Task<int> ExpireNoResponseActivitiesAsync(
         IServiceProvider serviceProvider,
         ISession session,
         IClock clock,
@@ -296,7 +379,7 @@ public sealed class AutomatedActivitiesProcessorBackgroundTask : IBackgroundTask
 
         if (timeoutSubjectTypes.Length == 0)
         {
-            return;
+            return 0;
         }
 
         long documentId = 0;
@@ -316,7 +399,7 @@ public sealed class AutomatedActivitiesProcessorBackgroundTask : IBackgroundTask
                 .Take(batchSize)
                 .ListAsync(cancellationToken);
 
-            if (!expiredActivities.Any())
+            if (expiredActivities.Count == 0)
             {
                 break;
             }
@@ -336,7 +419,7 @@ public sealed class AutomatedActivitiesProcessorBackgroundTask : IBackgroundTask
 
                 if (string.IsNullOrWhiteSpace(activity.Notes))
                 {
-                    activity.Notes = "The automated SMS activity failed because the contact stopped responding.";
+                    activity.Notes = BuildNoResponseNote(activity.Channel);
                 }
 
                 if (logger.IsEnabled(LogLevel.Information))
@@ -347,6 +430,29 @@ public sealed class AutomatedActivitiesProcessorBackgroundTask : IBackgroundTask
                 await session.SaveAsync(activity, false, collection: OmnichannelConstants.CollectionName, cancellationToken);
             }
         }
+
+        return processedCount;
+    }
+
+    /// <summary>
+    /// Builds the note left on an automated activity the no-response timeout failed. The timeout fails automated
+    /// conversations on every channel, so the note names the activity's own channel rather than always saying SMS.
+    /// </summary>
+    /// <param name="channel">The activity's channel.</param>
+    /// <returns>The note.</returns>
+    internal static string BuildNoResponseNote(string channel)
+    {
+        if (string.IsNullOrWhiteSpace(channel))
+        {
+            return "The automated activity failed because the contact stopped responding.";
+        }
+
+        // SMS is an abbreviation and stays in capitals; other channel names read as ordinary words in the sentence.
+        var name = string.Equals(channel, OmnichannelConstants.Channels.Sms, StringComparison.OrdinalIgnoreCase)
+            ? OmnichannelConstants.Channels.Sms
+            : channel.Trim().ToLowerInvariant();
+
+        return $"The automated {name} activity failed because the contact stopped responding.";
     }
 
     /// <summary>

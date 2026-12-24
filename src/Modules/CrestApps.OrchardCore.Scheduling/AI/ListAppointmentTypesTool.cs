@@ -1,12 +1,9 @@
 using System.Globalization;
-using System.Security.Claims;
 using System.Text.Json;
-using CrestApps.OrchardCore.Calendars.Core;
+using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Scheduling.Core.Services;
 using CrestApps.OrchardCore.Scheduling.Models;
 using CrestApps.OrchardCore.Scheduling.Services;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Settings;
@@ -39,8 +36,8 @@ public sealed class ListAppointmentTypesTool : SchedulingAIToolBase
     {
         ArgumentNullException.ThrowIfNull(arguments);
 
-        var manage = await CanManageAsync(arguments.Services);
-        var types = (await arguments.Services.GetRequiredService<AppointmentTypeStore>().ListAsync()).Where(type => type.Enabled && (type.AllowSelfService || manage));
+        var managesAppointments = await ManagesAppointmentsAsync(arguments.Services);
+        var types = (await arguments.Services.GetRequiredService<AppointmentTypeStore>().ListAsync()).Where(type => IsBookable(type, managesAppointments));
 
         return JsonSerializer.Serialize(types.Select(type => new { id = type.ItemId, name = type.Name, description = type.Description, minutes = type.DurationMinutes, location = type.Location }), JsonOptions);
     }

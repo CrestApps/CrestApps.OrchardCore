@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Taxation.Drivers;
@@ -17,6 +18,8 @@ namespace CrestApps.OrchardCore.Taxation.Drivers;
 /// </summary>
 internal sealed class TaxRuleMethodDisplayDriver : DisplayDriver<TaxRule>
 {
+    private static readonly LocalizationSource _calculationSource = LocalizationSource.Create<TaxRuleMethodDisplayDriver>("Calculation");
+
     private readonly ITaxCalculationMethodProvider _methodProvider;
     private readonly INamedCatalog<TaxTable> _tableStore;
 
@@ -62,7 +65,7 @@ internal sealed class TaxRuleMethodDisplayDriver : DisplayDriver<TaxRule>
                         .Select(t => new SelectListItem(t.Name, t.ItemId)),
                 ];
             }
-        }).Location("Content:5");
+        }).Location(l => l.Zone("Content", "5").Card(_calculationSource, "40"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(TaxRule rule, UpdateEditorContext context)

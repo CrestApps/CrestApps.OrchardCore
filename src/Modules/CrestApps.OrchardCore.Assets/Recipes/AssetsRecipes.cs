@@ -1,9 +1,7 @@
 using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Assets.Core.Services;
 using CrestApps.OrchardCore.Assets.Models;
 using CrestApps.OrchardCore.Core.Recipes;
-using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Deployment;
 using Json.Schema;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,6 +11,7 @@ using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Localization;
 using OrchardCore.Recipes.Models;
 using OrchardCore.Recipes.Services;
+using Microsoft.Extensions.Localization;
 
 namespace CrestApps.OrchardCore.Assets.Recipes;
 
@@ -42,52 +41,21 @@ internal sealed class AssetsRecipeStep : NamedRecipeStepHandler
 }
 
 /// <summary>
-/// Describes the Assets recipe step.
-/// </summary>
-internal sealed class AssetsRecipeStepSchema : IRecipeStep
-{
-    private JsonSchema _cached;
-
-    public string Name => AssetsRecipeStep.RecipeName;
-
-    public ValueTask<JsonSchema> GetSchemaAsync(CancellationToken cancellationToken = default)
-    {
-        _cached ??= new JsonSchemaBuilder()
-            .Type(SchemaValueType.Object)
-            .Description("Every asset type, and every asset with its owner, place and parent. Records are matched by ItemId.")
-            .Properties(
-                ("name", new JsonSchemaBuilder().Type(SchemaValueType.String).Const(AssetsRecipeStep.RecipeName).Description("Recipe step discriminator. Must be 'Assets'.")),
-                ("Types", Array("Asset types with their attributes and meters.")),
-                ("Assets", Array("Assets, parents first; their meter readings stay where they were taken.")))
-            .Required("name")
-            .AdditionalProperties(true)
-            .Build();
-
-        return ValueTask.FromResult(_cached);
-    }
-
-    private static JsonSchemaBuilder Array(string description)
-        => new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder().Type(SchemaValueType.Object).AdditionalProperties(true)).Description(description);
-}
-
-/// <summary>
 /// Exports every asset type, and every asset with its owner, place and parent.
 /// </summary>
-public sealed class AssetsDeploymentStep : DeploymentStep
+public sealed class AssetsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<AssetsDeploymentStep>("Asset");
     private static readonly LocalizationSource _title = LocalizationSource.Create<AssetsDeploymentStep>("Asset types and assets");
 
     /// <inheritdoc/>
-    public override string Name => AssetsRecipeStep.RecipeName;
+    public static string Name => AssetsRecipeStep.RecipeName;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
     /// <summary>
     /// Gets or sets whether the assets are exported too.
     /// </summary>
@@ -105,7 +73,7 @@ internal sealed class AssetsDeploymentSource : DeploymentSourceBase<AssetsDeploy
 
     protected override async Task ProcessAsync(AssetsDeploymentStep step, DeploymentPlanResult result)
     {
-        var node = new JsonObject { ["name"] = step.Name };
+        var node = new JsonObject { ["name"] = AssetsDeploymentStep.Name };
 
         node["Types"] = CatalogRecipeSections.Export((await _services.GetRequiredService<AssetTypeManager>().GetAllAsync()));
         if (step.IncludeAssets)
@@ -159,6 +127,15 @@ public class AssetsDeploymentStepViewModel
 
 internal sealed class AssetsDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, AssetsDeploymentStep>
 {
+    private static readonly LocalizationSource _assetTypesAndAssetsSource = LocalizationSource.Create<AssetsDeploymentStepDisplayDriver>("Asset types and assets");
+
+    internal readonly IStringLocalizer S;
+
+    public AssetsDeploymentStepDisplayDriver(IStringLocalizer<AssetsDeploymentStepDisplayDriver> stringLocalizer)
+    {
+        S = stringLocalizer;
+    }
+
     public override Task<IDisplayResult> DisplayAsync(AssetsDeploymentStep step, BuildDisplayContext context)
         => CombineAsync(
             View("AssetsDeploymentStep_Summary", step).Location("Summary", "Content"),
@@ -168,7 +145,7 @@ internal sealed class AssetsDeploymentStepDisplayDriver : DisplayDriver<Deployme
         => Initialize<AssetsDeploymentStepViewModel>("AssetsDeploymentStep_Fields_Edit", model =>
         {
             model.IncludeAssets = step.IncludeAssets;
-        }).Location("Content");
+        }).Location(l => l.Zone("Content", "1").Card(_assetTypesAndAssetsSource, "10"));
 
     public override async Task<IDisplayResult> UpdateAsync(AssetsDeploymentStep step, UpdateEditorContext context)
     {

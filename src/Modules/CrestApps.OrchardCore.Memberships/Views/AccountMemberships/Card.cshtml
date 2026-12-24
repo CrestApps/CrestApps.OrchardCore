@@ -1,0 +1,66 @@
+@using CrestApps.OrchardCore.Memberships.Services
+@model AccountMembershipCardViewModel
+
+@{
+    var membership = Model.Membership;
+    var maxPeople = Math.Max(1, membership.MaxPeople);
+}
+
+<zone Name="Title">
+    <breadcrumb name="AccountMembershipCard" title="@T["Member card"]">
+        <breadcrumb-item id="CommerceAccount" url="@Url.RouteUrl(CommerceConstants.Account.HomeRouteName)">@T["Your account"]</breadcrumb-item>
+        <breadcrumb-item id="AccountMemberships" url="@Url.RouteUrl("AccountMemberships")">@T["Memberships"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<h1 class="h3 mb-1">@membership.Title</h1>
+<p class="text-body-secondary">@T["Show a card at the front desk, on your phone or printed, to check in."]</p>
+
+<div class="row g-3 mb-4" data-membership-cards>
+    @foreach (var card in Model.Cards)
+    {
+        <div class="col-sm-6 col-lg-4">
+            <div class="card h-100 text-center">
+                <div class="card-body">
+                    <div class="fw-semibold mb-2">@card.Name</div>
+                    <div class="mx-auto mb-2" style="max-width: 200px;">@Html.Raw(card.QrSvg)</div>
+                    <code class="fs-5" data-card-number>@MembershipCards.Format(card.CardNumber)</code>
+                </div>
+                @if (Model.IsBuyer && card.MemberId is not null)
+                {
+                    <div class="card-footer bg-transparent">
+                        <form asp-action="RemovePerson" asp-controller="AccountMemberships" asp-route-area="@MembershipsConstants.Feature" asp-route-itemId="@membership.ItemId" asp-route-memberId="@card.MemberId" method="post" onsubmit="return confirm(this.dataset.confirm);" data-confirm="@T["Take {0} off your membership? Their card stops working.", card.Name]">
+                            <button type="submit" class="btn btn-sm btn-link text-danger">@T["Remove"]</button>
+                        </form>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@if (Model.IsBuyer && maxPeople > 1)
+{
+    <div class="card">
+        <div class="card-body">
+            <h2 class="h5">@T["People"]</h2>
+            <p class="small text-body-secondary">@T["Your membership covers {0} people, you included. Each person you add gets their own card.", maxPeople]</p>
+            @if (Model.CanAddPeople)
+            {
+                <form asp-action="AddPerson" asp-controller="AccountMemberships" asp-route-area="@MembershipsConstants.Feature" asp-route-itemId="@membership.ItemId" method="post" class="row g-2" data-membership-add-person>
+                    <div class="col-sm-8">
+                        <label for="person-name" class="visually-hidden">@T["Name"]</label>
+                        <input id="person-name" name="name" class="form-control" maxlength="255" required placeholder="@T["Their name"]" autocomplete="off" />
+                    </div>
+                    <div class="col-sm-4">
+                        <button type="submit" class="btn btn-primary w-100">@T["Add person"]</button>
+                    </div>
+                </form>
+            }
+            else
+            {
+                <p class="mb-0">@T["Every place is taken. Remove someone to add another person."]</p>
+            }
+        </div>
+    </div>
+}

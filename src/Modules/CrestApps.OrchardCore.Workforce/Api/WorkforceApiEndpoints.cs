@@ -1,8 +1,11 @@
 using System.Globalization;
 using System.Security.Claims;
-using CrestApps.OrchardCore.Calendars.Core;
+using System.Text.Json.Serialization;
+using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Calendars.Models;
 using CrestApps.OrchardCore.Calendars.Services;
+using CrestApps.OrchardCore.Staff.Models;
+using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.Teams.Services;
 using CrestApps.OrchardCore.Workforce.Controllers;
 using CrestApps.OrchardCore.Workforce.Core;
@@ -271,7 +274,7 @@ internal static class WorkforceApiEndpoints
 
         var today = await PlanningOptions.TodayAsync(services.GetRequiredService<ILocalClock>());
 
-        return Results.Ok((await services.GetRequiredService<IWorkerManager>().ListByTeamAsync(teamId, today, httpContext.RequestAborted))
+        return Results.Ok((await services.GetRequiredService<IStaffMemberManager>().ListByTeamAsync(teamId, today, httpContext.RequestAborted))
             .Select(worker => new { id = worker.ItemId, name = worker.DisplayName, employeeNumber = worker.EmployeeNumber, jobTitle = worker.JobTitle, status = worker.Status.ToString() }));
     }
 
@@ -292,7 +295,7 @@ internal static class WorkforceApiEndpoints
         }
 
         var teams = (await services.GetRequiredService<ITeamManager>().GetAllAsync()).Where(team => scope.Covers(team.ItemId) && (string.IsNullOrEmpty(teamId) || team.ItemId == teamId)).ToList();
-        var workers = services.GetRequiredService<IWorkerManager>();
+        var workers = services.GetRequiredService<IStaffMemberManager>();
         var siteService = services.GetRequiredService<ISiteService>();
         var queries = services.GetRequiredService<ICalendarQueryService>();
         var names = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -389,7 +392,7 @@ internal static class WorkforceApiEndpoints
             return Results.Forbid();
         }
 
-        var worker = string.IsNullOrEmpty(input?.WorkerId) ? null : await services.GetRequiredService<IWorkerManager>().FindByIdAsync(input.WorkerId);
+        var worker = string.IsNullOrEmpty(input?.WorkerId) ? null : await services.GetRequiredService<IStaffMemberManager>().FindByIdAsync(input.WorkerId);
 
         if (worker is null)
         {
@@ -406,7 +409,7 @@ internal static class WorkforceApiEndpoints
             WorkerId = worker.ItemId,
             Kind = input.Kind,
             Utc = input.Utc,
-            Source = input.Source is TimePunchSource.ContactCenter or TimePunchSource.Kiosk or TimePunchSource.Manager ? input.Source.Value : TimePunchSource.Api,
+            Source = input.Source is TimePunchSource.Kiosk or TimePunchSource.Manager || IsAdditionalSource(services, input.Source) ? input.Source : TimePunchSource.Api,
             Latitude = input.Latitude,
             Longitude = input.Longitude,
             ActivityCodeId = input.ActivityCodeId,
@@ -510,11 +513,11 @@ internal static class WorkforceApiEndpoints
         return (scope.All ? null : scope.TeamIds.ToArray(), null);
     }
 
-    private static Task<WorkerProfile> WorkerAsync(HttpContext httpContext, IServiceProvider services)
+    private static Task<StaffMember> WorkerAsync(HttpContext httpContext, IServiceProvider services)
     {
         var userId = httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-        return string.IsNullOrEmpty(userId) ? Task.FromResult<WorkerProfile>(null) : services.GetRequiredService<IWorkerManager>().FindByUserIdAsync(userId);
+        return string.IsNullOrEmpty(userId) ? Task.FromResult<StaffMember>(null) : services.GetRequiredService<IStaffMemberManager>().FindByUserIdAsync(userId);
     }
 
     private static string Key(HttpContext httpContext, string prefix)
@@ -533,6 +536,12 @@ internal static class WorkforceApiEndpoints
     {
         return value.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
     }
+
+    // A source another module adds, such as the contact center's sign-in, may be named by the system that punches for it.
+    private static bool IsAdditionalSource(IServiceProvider services, string source)
+        => !string.IsNullOrEmpty(source) && services.GetServices<ITimePunchSourceProvider>()
+            .SelectMany(provider => provider.GetSources())
+            .Any(descriptor => string.Equals(descriptor.Name, source, StringComparison.Ordinal));
 
     private static IResult Problem(params IEnumerable<string> errors)
     {
@@ -627,7 +636,8 @@ public sealed class WorkforcePunchInput
     /// <summary>
     /// Gets or sets where it came from, for <c>POST punches</c>: Api (the default), ContactCenter, Kiosk or Manager.
     /// </summary>
-    public TimePunchSource? Source { get; set; }
+    [JsonConverter(typeof(TimePunchSourceJsonConverter))]
+    public string Source { get; set; }
 
     /// <summary>
     /// Gets or sets the latitude.

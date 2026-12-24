@@ -1,5 +1,6 @@
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.AI.Core.ViewModels;
 using CrestApps.OrchardCore.AI.ViewModels;
 using CrestApps.OrchardCore.AI.WebMcp.Services;
 
@@ -7,6 +8,9 @@ namespace CrestApps.OrchardCore.Tests.AI.WebMcp;
 
 public sealed class WebMcpToolSelectionServiceTests
 {
+    // The names that can be picked at all: the selectable tools and the stored instances.
+    private static readonly string[] _known = ["hiddenTool", "listAIProfiles", "viewAIProfile", "deleteEverything", "docs-instance", "crm-instance"];
+
     [Fact]
     public void Merge_ReplacesTheToolsTheUserMayAssignAndKeepsTheOthers()
     {
@@ -20,6 +24,7 @@ public sealed class WebMcpToolSelectionServiceTests
             current,
             ["listAIProfiles", "viewAIProfile"],
             ["docs-instance", "crm-instance"],
+            _known,
             toolsModel,
             instancesModel);
 
@@ -34,7 +39,7 @@ public sealed class WebMcpToolSelectionServiceTests
         var toolsModel = Tools(("listAIProfiles", true), ("deleteEverything", true));
 
         // Act
-        var merged = WebMcpToolSelectionService.Merge([], ["listAIProfiles"], [], toolsModel, new EditToolInstancesViewModel());
+        var merged = WebMcpToolSelectionService.Merge([], ["listAIProfiles"], [], _known, toolsModel, new EditToolInstancesViewModel());
 
         // Assert
         Assert.Equal(["listAIProfiles"], merged);
@@ -44,7 +49,7 @@ public sealed class WebMcpToolSelectionServiceTests
     public void Merge_HandlesAMissingSelectionAndPickers()
     {
         // Act
-        var merged = WebMcpToolSelectionService.Merge(null, ["listAIProfiles"], [], null, null);
+        var merged = WebMcpToolSelectionService.Merge(null, ["listAIProfiles"], [], _known, null, null);
 
         // Assert
         Assert.Empty(merged);
@@ -57,10 +62,23 @@ public sealed class WebMcpToolSelectionServiceTests
         var toolsModel = Tools(("listAIProfiles", true));
 
         // Act
-        var merged = WebMcpToolSelectionService.Merge(["LISTAIPROFILES"], ["listAIProfiles"], [], toolsModel, null);
+        var merged = WebMcpToolSelectionService.Merge(["LISTAIPROFILES"], ["listAIProfiles"], [], _known, toolsModel, null);
 
         // Assert
         Assert.Equal(["listAIProfiles"], merged);
+    }
+
+    [Fact]
+    public void Merge_DropsAStoredNameThatCanNoLongerBePicked()
+    {
+        // Arrange: a removed tool and a deleted instance are stored; the user may pick neither.
+        var current = new[] { "hiddenTool", "removedTool", "deleted-instance" };
+
+        // Act
+        var merged = WebMcpToolSelectionService.Merge(current, ["listAIProfiles"], [], _known, Tools(("listAIProfiles", false)), null);
+
+        // Assert
+        Assert.Equal(["hiddenTool"], merged);
     }
 
     [Fact]

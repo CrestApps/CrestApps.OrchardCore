@@ -1,0 +1,33 @@
+@using CrestApps.OrchardCore.Commerce.StoreProfile.ViewModels
+
+@model StoreProfileSettingsViewModel
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <p class="text-body-secondary mb-0">@T["Who the store is. Receipts, the address parcels ship from and the tax origin use these when their own settings are empty."]</p>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="Name">
+    <label asp-for="Name" class="ocat-label">@T["Name"]</label>
+    <div class="ocat-end">
+        <input asp-for="Name" class="form-control" maxlength="200" placeholder="@Model.SiteName" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+        <span class="hint">@T["The business's legal or trading name. Empty uses the site's name."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="LogoUrl">
+    <label asp-for="LogoUrl" class="ocat-label">@T["Logo"]</label>
+    <div class="ocat-end">
+        <input asp-for="LogoUrl" class="form-control" maxlength="1000" placeholder="/media/logo.png" />
+        <span asp-validation-for="LogoUrl" class="text-danger"></span>
+        <span class="hint">@T["The logo's address, such as a media library path or a full URL."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="TaxId">
+    <label asp-for="TaxId" class="ocat-label">@T["Tax ID"]</label>
+    <div class="ocat-end">
+        <input asp-for="TaxId" class="form-control" maxlength="100" />
+        <span asp-validation-for="TaxId" class="text-danger"></span>
+        <span class="hint">@T["Such as a VAT, GST or EIN number."]</span>
+    </div>
+</div>

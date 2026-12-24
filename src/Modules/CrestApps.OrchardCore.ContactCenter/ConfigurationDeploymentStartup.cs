@@ -18,7 +18,7 @@ namespace CrestApps.OrchardCore.ContactCenter;
 /// Settings are exported through the standard site settings step, so they are imported by the built-in
 /// <c>Settings</c> recipe step and need no import code of their own.
 /// </remarks>
-[RequireFeatures("OrchardCore.Deployment")]
+[RequireFeatures(OrchardCoreFeatureIds.Deployment)]
 public sealed class ContactCenterConfigurationDeploymentStartup : StartupBase
 {
     /// <inheritdoc/>
@@ -26,7 +26,7 @@ public sealed class ContactCenterConfigurationDeploymentStartup : StartupBase
     {
         services.AddDeployment<ContactCenterVoiceMediaDeploymentSource, ContactCenterVoiceMediaDeploymentStep>();
         services.AddSiteSettingsPropertyDeploymentStep<ContactCenterExternalTransferSettings, ContactCenterConfigurationDeploymentStartup>(
-            S => S["Contact Center External Transfer Settings"],
+            S => S["Contact center external transfer settings"],
             S => S["Exports the approved external transfer destinations and whether agents may dial unlisted numbers."]);
     }
 }
@@ -34,7 +34,7 @@ public sealed class ContactCenterConfigurationDeploymentStartup : StartupBase
 /// <summary>
 /// Registers the recipe step that imports the voice media library.
 /// </summary>
-[RequireFeatures("OrchardCore.Recipes.Core")]
+[RequireFeatures(OrchardCoreFeatureIds.RecipesCore)]
 public sealed class ContactCenterConfigurationRecipesStartup : StartupBase
 {
     /// <inheritdoc/>
@@ -48,14 +48,14 @@ public sealed class ContactCenterConfigurationRecipesStartup : StartupBase
 /// Registers the deployment step that exports the call recording and monitoring settings.
 /// </summary>
 [Feature(ContactCenterConstants.Feature.Recording)]
-[RequireFeatures("OrchardCore.Deployment")]
+[RequireFeatures(OrchardCoreFeatureIds.Deployment)]
 public sealed class RecordingDeploymentStartup : StartupBase
 {
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddSiteSettingsPropertyDeploymentStep<ContactCenterRecordingSettings, RecordingDeploymentStartup>(
-            S => S["Contact Center Recording Settings"],
+            S => S["Contact center recording settings"],
             S => S["Exports the call recording, consent, retention and secure pause settings."]);
     }
 }
@@ -64,14 +64,14 @@ public sealed class RecordingDeploymentStartup : StartupBase
 /// Registers the deployment step that exports the secure payment capture settings.
 /// </summary>
 [Feature(ContactCenterConstants.Feature.SecureCapture)]
-[RequireFeatures("OrchardCore.Deployment")]
+[RequireFeatures(OrchardCoreFeatureIds.Deployment)]
 public sealed class SecureCaptureDeploymentStartup : StartupBase
 {
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddSiteSettingsPropertyDeploymentStep<SecureCaptureSettings, SecureCaptureDeploymentStartup>(
-            S => S["Contact Center Secure Capture Settings"],
+            S => S["Contact center secure capture settings"],
             S => S["Exports the secure capture settings."]);
     }
 }

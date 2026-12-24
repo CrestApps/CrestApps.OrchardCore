@@ -10,7 +10,18 @@
             <option value="">@T["No profile (disabled)"]</option>
         </select>
         <span asp-validation-for="ProfileId" class="text-danger"></span>
-        <span class="hint">@T["Select the chat profile the floating admin widget should use. Leave this empty to disable the widget completely."]</span>
+        <span class="hint">@T["Select the chat profile the admin widget should use. Leave this empty to disable the widget completely."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" data-ai-chat-widget-options="true">
+    <label asp-for="DisplayMode" class="ocat-label">@T["Display style"]</label>
+    <div class="ocat-end">
+        <select asp-for="DisplayMode" class="form-select">
+            <option value="@nameof(AIChatAdminWidgetDisplayMode.Floating)">@T["Floating window"]</option>
+            <option value="@nameof(AIChatAdminWidgetDisplayMode.Offcanvas)">@T["Side panel (offcanvas)"]</option>
+        </select>
+        <span class="hint">@T["A floating window sits above the page next to its button and can be moved and resized. A side panel docks to the edge of the screen at full height, which leaves more room for the conversation, and can be widened from its inner edge."]</span>
     </div>
 </div>
 
@@ -32,11 +43,21 @@
         <div class="input-group">
             <input type="color" class="form-control form-control-color" asp-for="PrimaryColor" />
             <input type="text" class="form-control" value="@Model.PrimaryColor"
-                   oninput="document.getElementById('@Html.IdFor(m => m.PrimaryColor)').value = this.value"
-                   placeholder="@AIChatAdminWidgetSettings.DefaultPrimaryColor" />
+                   data-color-input="@Html.IdFor(m => m.PrimaryColor)" oninput="document.getElementById(this.dataset.colorInput).value = this.value"
+                   placeholder="@AIChatAdminWidgetSettings.DefaultPrimaryColor" aria-label="@T["Primary color"]" />
         </div>
         <span asp-validation-for="PrimaryColor" class="text-danger"></span>
         <span class="hint">@T["The primary color for the admin chat widget (header, toggle button). Defaults to {0}.", AIChatAdminWidgetSettings.DefaultPrimaryColor]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" data-ai-chat-widget-options="true">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input type="checkbox" class="form-check-input" asp-for="SendPageContext" />
+            <label class="form-check-label" asp-for="SendPageContext">@T["Tell the AI which page the user is on"]</label>
+            <span class="hint dashed">@T["With each message, the widget sends the page title and address, the text the user selected, the content item being edited and the site. The AI reads it as data, never as instructions."]</span>
+        </div>
     </div>
 </div>
 

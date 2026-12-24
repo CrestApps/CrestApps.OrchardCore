@@ -3,8 +3,10 @@ using CrestApps.Core.AI.Models;
 using CrestApps.OrchardCore.AI.Chat.Interactions.Core;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Core.ViewModels;
+using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.AI.Chat.Interactions.Drivers;
 
@@ -14,11 +16,18 @@ namespace CrestApps.OrchardCore.AI.Chat.Interactions.Drivers;
 /// </summary>
 public sealed class ChatInteractionModelParametersDisplayDriver : DisplayDriver<ChatInteraction>
 {
+    private static readonly LocalizationSource _deploymentsAndInteractionsSource = LocalizationSource.Create<ChatInteractionModelParametersDisplayDriver>("Deployments and interactions");
+
     private readonly AIModelParameterViewService _viewService;
 
-    public ChatInteractionModelParametersDisplayDriver(AIModelParameterViewService viewService)
+    internal readonly IStringLocalizer S;
+
+    public ChatInteractionModelParametersDisplayDriver(
+        AIModelParameterViewService viewService,
+        IStringLocalizer<ChatInteractionModelParametersDisplayDriver> stringLocalizer)
     {
         _viewService = viewService;
+        S = stringLocalizer;
     }
 
     public override IDisplayResult Edit(ChatInteraction interaction, BuildEditorContext context)
@@ -39,7 +48,7 @@ public sealed class ChatInteractionModelParametersDisplayDriver : DisplayDriver<
             model.SettingKeyPrefix = ChatInteractionModelParameterSettingKeys.ChatDeployment;
             // The settings panel stacks each label above its input.
             model.UseStackedLayout = true;
-        }).Location("Parameters:3.5#Settings;1");
+        }).Location(l => l.Zone("Parameters", "3.5").Tab(CommonLocalizationSources.Settings, "1").Card(_deploymentsAndInteractionsSource, "2"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ChatInteraction interaction, UpdateEditorContext context)

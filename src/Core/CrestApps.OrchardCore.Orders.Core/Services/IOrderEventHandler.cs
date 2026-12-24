@@ -45,6 +45,15 @@ public interface IOrderEventHandler
     /// </summary>
     Task LinesChangedAsync(OrderLinesChangedContext context, CancellationToken cancellationToken = default)
         => Task.CompletedTask;
+
+    /// <summary>
+    /// Runs after a paid order turned out to be sold over what was left, such as a buyer who paid after their hold ran
+    /// out and someone else took the last place, so staff can refund the buyer or make room. The sale stands. It runs in
+    /// the unit of work that marks the order paid, after every <see cref="PaidAsync"/>, and a handler that throws is
+    /// logged without rolling the sale back.
+    /// </summary>
+    Task OversoldAsync(OrderOversoldContext context, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
 }
 
 public abstract class OrderEventHandlerBase : IOrderEventHandler
@@ -65,6 +74,9 @@ public abstract class OrderEventHandlerBase : IOrderEventHandler
         => Task.CompletedTask;
 
     public virtual Task LinesChangedAsync(OrderLinesChangedContext context, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+
+    public virtual Task OversoldAsync(OrderOversoldContext context, CancellationToken cancellationToken = default)
         => Task.CompletedTask;
 }
 
@@ -162,12 +174,53 @@ public sealed class OrderCreatedContext
 
 public sealed class OrderPaidContext
 {
+    private readonly List<string> _oversold = [];
+
     public OrderPaidContext(Order order)
     {
         Order = order;
     }
 
     public Order Order { get; }
+
+    /// <summary>
+    /// Gets what the order was sold over capacity, as reported by the handlers, such as "Mug: sold 2 with 1 available".
+    /// </summary>
+    public IReadOnlyList<string> Oversold
+        => _oversold;
+
+    /// <summary>
+    /// Reports that something the order bought was no longer there when it was paid, so it is sold over capacity. Staff
+    /// are told once every handler has run.
+    /// </summary>
+    /// <param name="description">What was sold over capacity, for staff.</param>
+    public void ReportOversold(string description)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(description);
+
+        _oversold.Add(description);
+    }
+}
+
+/// <summary>
+/// A paid order sold over capacity, and what it was sold over capacity.
+/// </summary>
+public sealed class OrderOversoldContext
+{
+    public OrderOversoldContext(Order order, IReadOnlyList<string> items)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+
+        Order = order;
+        Items = items ?? [];
+    }
+
+    public Order Order { get; }
+
+    /// <summary>
+    /// Gets what was sold over capacity, for staff.
+    /// </summary>
+    public IReadOnlyList<string> Items { get; }
 }
 
 public sealed class OrderCanceledContext

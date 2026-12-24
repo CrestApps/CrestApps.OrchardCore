@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using CrestApps.Core;
 using CrestApps.Core.AI.Capabilities;
 using CrestApps.Core.AI.Deployments;
@@ -5,6 +6,7 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.Omnichannel.Voice.Models;
+using CrestApps.OrchardCore.Omnichannel.Voice.Telemetry;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -66,9 +68,9 @@ public sealed partial class RealtimeVoiceConversationRunner
     {
         try
         {
-            var giveUpAt = DateTime.UtcNow + SupervisorNoteWait;
+            var waitStarted = Stopwatch.GetTimestamp();
 
-            while (DateTime.UtcNow < giveUpAt && !IsLineQuiet())
+            while (Stopwatch.GetElapsedTime(waitStarted) < SupervisorNoteWait && !IsLineQuiet())
             {
                 await Task.Delay(TimeSpan.FromMilliseconds(50), callToken);
             }
@@ -83,7 +85,7 @@ public sealed partial class RealtimeVoiceConversationRunner
 
     private bool IsLineQuiet()
     {
-        var now = DateTime.UtcNow.Ticks;
+        var now = UtcNowTicks;
 
         return Volatile.Read(ref _responseInFlight) == 0 &&
             now - Interlocked.Read(ref _lastResponseEndedTicks) >= HandoverSettle.Ticks &&
@@ -95,6 +97,40 @@ public sealed partial class RealtimeVoiceConversationRunner
     /// </summary>
     /// <returns><see langword="true"/> when the new profile's session carries the call.</returns>
     private async Task<bool> HandOverAsync(
+        IContactCenterVoiceMediaSession media,
+        LiveConversation live,
+        RealtimeVoiceConversationContext context,
+        AIProfile profile,
+        CancellationToken callToken)
+    {
+        using var telemetry = VoiceTelemetry.StartSpan("crestapps.voice.ai.session.handover", context.Activity?.ItemId);
+
+        telemetry.SetSpanTag("crestapps.ai.profile.id", profile?.ItemId);
+
+        try
+        {
+            var handedOver = await HandOverCoreAsync(media, live, context, profile, callToken);
+
+            if (handedOver)
+            {
+                telemetry.Succeed();
+            }
+            else
+            {
+                telemetry.Fail("not_handed_over");
+            }
+
+            return handedOver;
+        }
+        catch (Exception ex)
+        {
+            telemetry.Fail(ex);
+
+            throw;
+        }
+    }
+
+    private async Task<bool> HandOverCoreAsync(
         IContactCenterVoiceMediaSession media,
         LiveConversation live,
         RealtimeVoiceConversationContext context,
@@ -286,7 +322,7 @@ public sealed partial class RealtimeVoiceConversationRunner
             while (await timer.WaitForNextTickAsync(cancellationToken))
             {
                 // Counted as the assistant's audio: the room bed waits behind it, and the silence clocks do not run.
-                Interlocked.Exchange(ref _lastAssistantAudioTicks, DateTime.UtcNow.Ticks);
+                Interlocked.Exchange(ref _lastAssistantAudioTicks, UtcNowTicks);
 
                 await WriteToLineAsync(media, _outgoing.Encode(tone.NextPcmBytes(samplesPerFrame)), cancellationToken);
             }

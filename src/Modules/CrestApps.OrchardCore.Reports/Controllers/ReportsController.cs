@@ -1,3 +1,5 @@
+using System.Globalization;
+using CrestApps.OrchardCore.Reports.Designer;
 using CrestApps.OrchardCore.Reports.Models;
 using CrestApps.OrchardCore.Reports.Services;
 using CrestApps.OrchardCore.Reports.ViewModels;
@@ -100,7 +102,7 @@ public sealed class ReportsController : Controller
 
         var filter = await BuildFilterAsync(descriptor.Name);
         var filterShape = await _filterDisplayManager.BuildEditorAsync(filter, _updateModelAccessor.ModelUpdater, false);
-        var document = await _reportManager.GetReport(descriptor.Name).RunAsync(new ReportContext(filter), HttpContext.RequestAborted);
+        var document = await ReportTelemetry.RunCodedReportAsync(_reportManager.GetReport(descriptor.Name), descriptor, new ReportContext(filter) { User = User }, HttpContext.RequestAborted);
         document.Title = _localizerFactory.Localize(descriptor.DisplayName).Value;
 
         await _displayValueResolver.ResolveNonTableValuesAsync(document);
@@ -108,14 +110,15 @@ public sealed class ReportsController : Controller
         return View(new ReportDisplayViewModel
         {
             Report = descriptor,
-            ExportFormats = _exportManager.GetFormats(),
+            ExportFormats = await CanExportAsync(descriptor) ? _exportManager.GetFormats() : [],
             FilterShape = filterShape,
             Document = document,
         });
     }
 
     /// <summary>
-    /// Exports a report in the requested format (CSV by default).
+    /// Exports a report in the requested format (CSV by default). It needs the report's permission, and its export
+    /// permission when it has one.
     /// </summary>
     /// <param name="id">The report technical name.</param>
     /// <param name="format">The export format technical name.</param>
@@ -130,29 +133,48 @@ public sealed class ReportsController : Controller
             return NotFound();
         }
 
-        if (!await _authorizationService.AuthorizeAsync(User, report.Permission))
+        var exportFormat = _exportManager.GetDescriptor(string.IsNullOrEmpty(format) ? ReportsConstants.CsvExportFormat : format);
+
+        if (!await _authorizationService.AuthorizeAsync(User, report.Permission) || !await CanExportAsync(report))
         {
+            ReportTelemetry.RecordExport(ReportRunSources.Admin, exportFormat?.Name, ReportTelemetry.OutcomeForbidden);
+
             return Forbid();
         }
 
-        var exportFormat = _exportManager.GetDescriptor(string.IsNullOrEmpty(format) ? ReportsConstants.CsvExportFormat : format);
-
         if (exportFormat is null)
         {
+            // The format comes from the address, so an unknown one is tagged "other", never as typed.
+            ReportTelemetry.RecordExport(ReportRunSources.Admin, null, ReportTelemetry.OutcomeNotFound);
+
             return NotFound();
         }
 
         var filter = await BuildFilterAsync(report.Name);
-        var document = await _reportManager.GetReport(report.Name).RunAsync(new ReportContext(filter, ReportRunMode.Export), HttpContext.RequestAborted);
+        var document = await ReportTelemetry.RunCodedReportAsync(_reportManager.GetReport(report.Name), report, new ReportContext(filter, ReportRunMode.Export) { User = User }, HttpContext.RequestAborted);
         document.Title = _localizerFactory.Localize(report.DisplayName).Value;
 
         await _displayValueResolver.ResolveAsync(document);
-        var content = _exportManager.GetFormat(exportFormat.Name).Serialize(document);
+        var content = ReportTelemetry.Serialize(_exportManager.GetFormat(exportFormat.Name), exportFormat, document, ReportRunSources.Admin);
         var range = filter.GetDateRange();
-        var fileName = $"{report.Name}-{range.FromUtc:yyyyMMdd}-to-{range.ToUtc:yyyyMMdd}{exportFormat.Extension}";
+        var fileName = GetFileName(report.Name, range) + exportFormat.Extension;
 
         return File(content, exportFormat.ContentType, fileName);
     }
+
+    // An open-ended range names only the bound it has.
+    internal static string GetFileName(string reportName, ReportDateRange range)
+        => (range.FromUtc, range.ToUtc) switch
+        {
+            ({ } from, { } to) => string.Create(CultureInfo.InvariantCulture, $"{reportName}-{from:yyyyMMdd}-to-{to:yyyyMMdd}"),
+            ({ } from, null) => string.Create(CultureInfo.InvariantCulture, $"{reportName}-from-{from:yyyyMMdd}"),
+            (null, { } to) => string.Create(CultureInfo.InvariantCulture, $"{reportName}-to-{to:yyyyMMdd}"),
+            _ => reportName + "-all-time",
+        };
+
+    // A report may need a permission of its own to export, beside the one that views it.
+    private async Task<bool> CanExportAsync(ReportDescriptor report)
+        => report.ExportPermission is null || await _authorizationService.AuthorizeAsync(User, report.ExportPermission);
 
     private async Task<ReportFilter> BuildFilterAsync(string reportName)
     {

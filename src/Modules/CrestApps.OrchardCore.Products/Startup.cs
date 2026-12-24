@@ -10,6 +10,7 @@ using CrestApps.Core;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Products.Core;
+using CrestApps.OrchardCore.Products.Core.Feeds;
 using CrestApps.OrchardCore.Products.Core.Listing;
 using CrestApps.OrchardCore.Products.Core.Models;
 using CrestApps.OrchardCore.Products.Core.Search;
@@ -68,6 +69,8 @@ public sealed class Startup : StartupBase
         services.AddContentPart<ProductPricePart>()
             .UseDisplayDriver<ProductPricePartDisplayDriver>();
 
+        services.AddTransient<IConfigureOptions<ResourceManagementOptions>, ProductResourceManagementOptionsConfiguration>();
+
         services.AddContentPart<ProductVariantsPart>()
             .UseDisplayDriver<ProductVariantsPartDisplayDriver>();
 
@@ -94,12 +97,15 @@ public sealed class Startup : StartupBase
 
         // Every product SKU, its own and its variants', so a product can be found by any of them.
         services.AddIndexProvider<ProductSkuIndexProvider>();
+
+        // Reads the item ids feeds give products and variants back, for checkouts that name items by them.
+        services.AddScoped<IProductItemIdResolver, DefaultProductItemIdResolver>();
         services.AddDataMigration<ProductSkuMigrations>();
         services.AddDataMigration<CurrencyMigrations>();
     }
 }
 
-[RequireFeatures("OrchardCore.Recipes.Core")]
+[RequireFeatures(OrchardCoreFeatureIds.RecipesCore)]
 public sealed class RecipesStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
@@ -108,7 +114,7 @@ public sealed class RecipesStartup : StartupBase
     }
 }
 
-[RequireFeatures("OrchardCore.Deployment")]
+[RequireFeatures(OrchardCoreFeatureIds.Deployment)]
 public sealed class DeploymentStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
@@ -251,6 +257,7 @@ public sealed class ListingStartup : StartupBase
         services.AddScoped<IProductSearchDocumentContributor, ProductVariantsSearchDocumentContributor>();
 
         services.AddIndexProvider<ProductSearchIndexProvider>();
+        services.AddIndexNumberReading();
         services.AddScoped<IContentHandler, ProductSearchContentHandler>();
         services.AddSingleton<IBackgroundTask, ProductSearchIndexBackgroundTask>();
         services.AddSingleton<IBackgroundTask, ProductSaleScheduleBackgroundTask>();
@@ -285,7 +292,7 @@ public sealed class ListingStartup : StartupBase
 /// product search records. A provider module adds the index type and the search for its server.
 /// </summary>
 [Feature(ProductConstants.Feature.Listing)]
-[RequireFeatures("OrchardCore.Indexing")]
+[RequireFeatures(OrchardCoreFeatureIds.Indexing)]
 public sealed class ListingIndexingStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
@@ -298,7 +305,7 @@ public sealed class ListingIndexingStartup : StartupBase
 }
 
 [Feature(ProductConstants.Feature.Listing)]
-[RequireFeatures("OrchardCore.Seo")]
+[RequireFeatures(OrchardCoreFeatureIds.Seo)]
 public sealed class ListingSeoStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)

@@ -2,6 +2,7 @@
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using CrestApps.OrchardCore.AI.ViewModels;
 using CrestApps.OrchardCore.Core.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -9,6 +10,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
@@ -24,7 +26,7 @@ namespace CrestApps.OrchardCore.AI.Controllers;
 /// <summary>
 /// Provides admin controller actions for managing AI deployments.
 /// </summary>
-[Feature(AIConstants.Feature.Area)]
+[Feature(AIFeatureIds.Area)]
 public sealed class DeploymentsController : Controller
 {
     private const string _optionsSearch = "Options.Search";
@@ -251,6 +253,8 @@ public sealed class DeploymentsController : Controller
             Editor = await _deploymentDisplayManager.UpdateEditorAsync(deployment, _updateModelAccessor.ModelUpdater, isNew: true),
         };
 
+        await AddRoleLockErrorsAsync(before: null, AIServiceIdentityRecord.From(deployment));
+
         if (ModelState.IsValid)
         {
             await _deploymentManager.CreateAsync(deployment);
@@ -328,11 +332,15 @@ public sealed class DeploymentsController : Controller
             return RedirectToAction(nameof(Index));
         }
 
+        var before = AIServiceIdentityRecord.From(deployment);
+
         var model = new EditCatalogEntryViewModel
         {
             DisplayName = deployment.Name,
             Editor = await _deploymentDisplayManager.UpdateEditorAsync(deployment, _updateModelAccessor.ModelUpdater, isNew: false),
         };
+
+        await AddRoleLockErrorsAsync(before, AIServiceIdentityRecord.From(deployment));
 
         if (ModelState.IsValid)
         {
@@ -374,6 +382,13 @@ public sealed class DeploymentsController : Controller
             return RedirectToAction(nameof(Index));
         }
 
+        if (await GetLockingWorkAsync(AIServiceIdentityRecord.From(deployment), after: null) is { Count: > 0 } locking)
+        {
+            await _notifier.ErrorAsync(H["The deployment was not deleted. Work that runs as a role you may not choose uses it: {0}.", string.Join(", ", locking)]);
+
+            return RedirectToAction(nameof(Index));
+        }
+
         await _deploymentManager.DeleteAsync(deployment);
 
         await _notifier.SuccessAsync(H["Deployment has been deleted successfully."]);
@@ -406,6 +421,7 @@ public sealed class DeploymentsController : Controller
                     break;
                 case CatalogEntryAction.Remove:
                     var counter = 0;
+                    var lockedNames = new List<string>();
                     foreach (var id in itemIds)
                     {
                         var deployment = await _deploymentManager.FindByIdAsync(id);
@@ -415,11 +431,23 @@ public sealed class DeploymentsController : Controller
                             continue;
                         }
 
+                        if ((await GetLockingWorkAsync(AIServiceIdentityRecord.From(deployment), after: null)).Count > 0)
+                        {
+                            lockedNames.Add(deployment.Name);
+
+                            continue;
+                        }
+
                         if (await _deploymentManager.DeleteAsync(deployment))
                         {
                             counter++;
                         }
                     }
+                    if (lockedNames.Count > 0)
+                    {
+                        await _notifier.ErrorAsync(H["Not deleted, because work that runs as a role you may not choose uses them: {0}.", string.Join(", ", lockedNames)]);
+                    }
+
                     if (counter == 0)
                     {
                         await _notifier.WarningAsync(H["No deployments were removed."]);
@@ -436,4 +464,20 @@ public sealed class DeploymentsController : Controller
 
         return RedirectToAction(nameof(Index));
     }
+
+    // Work that runs as a role trusts this record, so someone who may not choose the role can't change what it does.
+    private async Task AddRoleLockErrorsAsync(AIServiceIdentityRecord before, AIServiceIdentityRecord after)
+    {
+        var locking = await GetLockingWorkAsync(before, after);
+
+        if (locking.Count > 0)
+        {
+            ModelState.AddModelError(string.Empty, S["Work that runs as a role you may not choose uses this: {0}. It can't be changed until that work runs as a visitor or as a role you may choose.", string.Join(", ", locking)]);
+        }
+    }
+
+    private async Task<IReadOnlyList<string>> GetLockingWorkAsync(AIServiceIdentityRecord before, AIServiceIdentityRecord after)
+        => HttpContext.RequestServices.GetService<AIServiceIdentityRecordLock>() is { } recordLock
+            ? await recordLock.GetLockingWorkAsync(before, after, User, HttpContext.RequestAborted)
+            : [];
 }

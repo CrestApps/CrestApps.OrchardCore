@@ -1,9 +1,13 @@
+using System.Diagnostics;
 using System.Net;
+using CrestApps.OrchardCore.Diagnostics;
+using CrestApps.OrchardCore.Reports.Designer;
 using CrestApps.OrchardCore.Reports.Designer.Services;
 using CrestApps.OrchardCore.Reports.Designer.Workflows;
 using CrestApps.OrchardCore.Reports.Models;
 using CrestApps.OrchardCore.Reports.Services;
 using CrestApps.OrchardCore.Reports.Subscriptions.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Email;
@@ -27,6 +31,8 @@ public sealed class ReportSubscriptionService
     private readonly ISiteService _siteService;
     private readonly IEmailService _emailService;
     private readonly IClock _clock;
+    private readonly IAuthorizationService _authorizationService;
+    private readonly ReportOwnerPrincipalResolver _owners;
     private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
@@ -39,6 +45,8 @@ public sealed class ReportSubscriptionService
         IStringLocalizerFactory localizerFactory,
         ISiteService siteService,
         IClock clock,
+        IAuthorizationService authorizationService,
+        ReportOwnerPrincipalResolver owners,
         ILogger<ReportSubscriptionService> logger,
         IStringLocalizer<ReportSubscriptionService> stringLocalizer,
         IEmailService emailService = null)
@@ -51,6 +59,8 @@ public sealed class ReportSubscriptionService
         _siteService = siteService;
         _emailService = emailService;
         _clock = clock;
+        _authorizationService = authorizationService;
+        _owners = owners;
         _logger = logger;
         S = stringLocalizer;
     }
@@ -90,61 +100,123 @@ public sealed class ReportSubscriptionService
     {
         ArgumentNullException.ThrowIfNull(subscription);
 
-        var timeZone = await GetTimeZoneAsync();
-        var sent = false;
+        var trigger = reschedule ? ReportTelemetry.TriggerSchedule : ReportTelemetry.TriggerManual;
+        var tags = new TagList
+        {
+            { CrestAppsOrchardCoreTelemetry.TriggerTag, trigger },
+        };
+
+        using var telemetry = TelemetryScope.Start(ReportTelemetry.ActivitySource, "report.subscription.send", ReportTelemetry.SubscriptionDuration, tags);
+        string reason = null;
+
+        telemetry.SetSpanTag(ReportTelemetry.SubscriptionIdTag, subscription.ItemId);
 
         try
         {
-            subscription.LastError = await TrySendAsync(subscription, runUtc, timeZone, cancellationToken);
-            sent = subscription.LastError is null;
+            var timeZone = await GetTimeZoneAsync();
+            var sent = false;
+
+            try
+            {
+                (subscription.LastError, reason) = await TrySendAsync(subscription, runUtc, timeZone, cancellationToken);
+                sent = subscription.LastError is null;
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+            {
+                // A timeout of the email provider or of a report is a failure of this subscription, not a shutdown.
+                _logger.LogError(exception, "Report subscription '{SubscriptionId}' couldn't run its report.", subscription.ItemId);
+                subscription.LastError = S["The report couldn't run."];
+                reason = "exception";
+                telemetry.Fail(exception);
+            }
+
+            if (sent)
+            {
+                telemetry.Succeed();
+            }
+            else if (reason is not "exception")
+            {
+                // A business failure is only stored on the subscription; it is measured too, by its reason.
+                telemetry.SetSpanTag(CrestAppsOrchardCoreTelemetry.ReasonTag, reason);
+
+                if (reason == "send_failed")
+                {
+                    telemetry.Fail(reason);
+                }
+                else
+                {
+                    telemetry.SetOutcome(CrestAppsOrchardCoreTelemetry.OutcomeSkipped);
+                }
+            }
+
+            subscription.LastRunUtc = runUtc;
+
+            if (reschedule)
+            {
+                subscription.NextRunUtc = ReportSubscriptionSchedule.GetNextRunUtc(subscription, runUtc, timeZone);
+            }
+
+            subscription.ModifiedUtc = _clock.UtcNow;
+            await _store.UpdateAsync(subscription, cancellationToken);
+
+            return sent;
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception)
         {
-            _logger.LogError(exception, "Report subscription '{SubscriptionId}' couldn't run its report.", subscription.ItemId);
-            subscription.LastError = S["The report couldn't run."];
+            // Saving the subscription, or a cancellation, ends the run too.
+            telemetry.Fail(exception);
+            reason = exception is OperationCanceledException ? null : "exception";
+
+            throw;
         }
-
-        subscription.LastRunUtc = runUtc;
-
-        if (reschedule)
+        finally
         {
-            subscription.NextRunUtc = ReportSubscriptionSchedule.GetNextRunUtc(subscription, runUtc, timeZone);
+            ReportTelemetry.RecordSubscriptionSend(telemetry.Outcome, reason, trigger);
         }
-
-        subscription.ModifiedUtc = _clock.UtcNow;
-        await _store.UpdateAsync(subscription, cancellationToken);
-
-        return sent;
     }
 
-    private async Task<string> TrySendAsync(ReportSubscription subscription, DateTime runUtc, TimeZoneInfo timeZone, CancellationToken cancellationToken)
+    // Sends a subscription's email. Returns, when nothing was sent, the error to show on the subscription and the
+    // bounded reason that tags its telemetry.
+    private async Task<(string Error, string Reason)> TrySendAsync(ReportSubscription subscription, DateTime runUtc, TimeZoneInfo timeZone, CancellationToken cancellationToken)
     {
         if (_emailService is null)
         {
-            return S["The site's email isn't set up."];
+            return (S["The site's email isn't set up."], "no_email");
         }
 
         if (string.IsNullOrWhiteSpace(subscription.Recipients))
         {
-            return S["It has no recipients."];
+            return (S["It has no recipients."], "no_recipients");
         }
 
         if (_reports.GetDescriptor(subscription.ReportName) is not { } descriptor)
         {
-            return S["The report {0} isn't available; its feature may be off.", subscription.ReportName];
+            return (S["The report {0} isn't available; its feature may be off.", subscription.ReportName], "report_unavailable");
+        }
+
+        // The report is sent only while the person who saved the subscription may still view it, and runs as them.
+        var owner = await _owners.ResolveByUserNameAsync(subscription.ModifiedBy ?? subscription.CreatedBy);
+
+        if (owner is null || (descriptor.Permission is not null && !await _authorizationService.AuthorizeAsync(owner, descriptor.Permission)))
+        {
+            return (S["The report can't be sent, because {0} may no longer view it.", subscription.ModifiedBy ?? subscription.CreatedBy], "view_denied");
+        }
+
+        var format = string.IsNullOrWhiteSpace(subscription.AttachmentFormat) ? null : _exports.GetDescriptor(subscription.AttachmentFormat);
+
+        // A report that needs a permission to export is attached only while the person who saved the subscription has it.
+        if (format is not null && descriptor.ExportPermission is not null && !await _authorizationService.AuthorizeAsync(owner, descriptor.ExportPermission))
+        {
+            return (S["The file can't be attached, because {0} may not export this report. Choose no file format, or give them the permission to export it.", subscription.ModifiedBy ?? subscription.CreatedBy], "export_denied");
         }
 
         var (fromUtc, toUtc) = ReportSubscriptionSchedule.GetPeriod(subscription, runUtc, timeZone);
-        var filter = new ReportFilter { ReportName = descriptor.Name };
-
-        filter.SetDateRange(new ReportDateRange { FromUtc = fromUtc, ToUtc = toUtc });
-
-        var hasAttachment = !string.IsNullOrWhiteSpace(subscription.AttachmentFormat);
-        var document = await _reports.GetReport(descriptor.Name).RunAsync(new ReportContext(filter, hasAttachment ? ReportRunMode.Export : ReportRunMode.Display), cancellationToken);
         var title = _localizerFactory.Localize(descriptor.DisplayName).Value;
 
-        document.Title = title;
-        await _displayValues.ResolveAsync(document);
+        // The email shows the report as it looks on screen; an attachment gets the document made for an export, which
+        // can be shaped differently, such as a row per record.
+        var document = await RunAsync(descriptor, fromUtc, toUtc, ReportRunMode.Display, title, owner, cancellationToken);
+        var exportDocument = format is null ? null : await RunAsync(descriptor, fromUtc, toUtc, ReportRunMode.Export, title, owner, cancellationToken);
 
         var fromLocal = TimeZoneInfo.ConvertTimeFromUtc(fromUtc, timeZone);
         var toLocal = TimeZoneInfo.ConvertTimeFromUtc(toUtc, timeZone).AddDays(-1);
@@ -168,9 +240,9 @@ public sealed class ReportSubscriptionService
 
         try
         {
-            if (hasAttachment && _exports.GetDescriptor(subscription.AttachmentFormat) is { } format)
+            if (format is not null)
             {
-                attachment = new MemoryStream(_exports.GetFormat(format.Name).Serialize(document));
+                attachment = new MemoryStream(ReportTelemetry.Serialize(_exports.GetFormat(format.Name), format, exportDocument, ReportRunSources.Subscription));
                 message.Attachments.Add(new MailMessageAttachment
                 {
                     Filename = $"{descriptor.Name}-{fromLocal:yyyyMMdd}-to-{toLocal:yyyyMMdd}{format.Extension}",
@@ -180,11 +252,28 @@ public sealed class ReportSubscriptionService
 
             var result = await _emailService.SendAsync(message, cancellationToken: cancellationToken);
 
-            return result.Succeeded ? null : S["The email couldn't be sent: {0}", string.Join("; ", result.Errors.Select(error => error.Message))];
+            return result.Succeeded
+                ? (null, null)
+                : (S["The email couldn't be sent: {0}", string.Join("; ", result.Errors.Select(error => error.Message))], "send_failed");
         }
         finally
         {
             attachment?.Dispose();
         }
     }
+
+    private async Task<ReportDocument> RunAsync(ReportDescriptor descriptor, DateTime fromUtc, DateTime toUtc, ReportRunMode mode, string title, System.Security.Claims.ClaimsPrincipal owner, CancellationToken cancellationToken)
+    {
+        var filter = new ReportFilter { ReportName = descriptor.Name };
+
+        filter.SetDateRange(new ReportDateRange { FromUtc = fromUtc, ToUtc = toUtc });
+
+        var document = await ReportTelemetry.RunCodedReportAsync(_reports.GetReport(descriptor.Name), descriptor, new ReportContext(filter, mode) { User = owner }, cancellationToken);
+
+        document.Title = title;
+        await _displayValues.ResolveAsync(document);
+
+        return document;
+    }
+
 }

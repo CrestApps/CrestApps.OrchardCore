@@ -5,6 +5,11 @@
 @{
     var endpoint = Url.Content($"~/Admin/api/crestapps/users/search?valueType={Uri.EscapeDataString(Model.ValueType)}");
 
+    if (!string.IsNullOrWhiteSpace(Model.Audience))
+    {
+        endpoint += $"&audience={Uri.EscapeDataString(Model.Audience)}";
+    }
+
     foreach (var role in Model.Roles)
     {
         if (!string.IsNullOrWhiteSpace(role))
@@ -16,7 +21,7 @@
 
 @if (!string.IsNullOrEmpty(Model.Label))
 {
-    <label class="form-label">@Model.Label</label>
+    <label for="@Model.Id" class="form-label">@Model.Label</label>
 }
 
 @await Component.InvokeAsync("ItemSelector", new

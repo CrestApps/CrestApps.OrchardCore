@@ -57,6 +57,9 @@ public sealed class SupervisorDashboardController : Controller
             DispatchUrl = Url.RouteUrl(SupervisorDashboardEndpoints.DispatchRouteName),
             DialerUrl = dialerBanner is null ? null : Url.RouteUrl(SupervisorDashboardEndpoints.DialerRouteName),
             DialerBanner = dialerBanner,
+
+            // The live AI calls endpoints are mapped only while the AI feature is on, so there is no URL without it.
+            AICallsUrl = Url.RouteUrl(SupervisorAICallsEndpoints.ListRouteName),
             CompleteActivityUrl = Url.Action("Complete", "Activities", new
             {
                 area = "CrestApps.OrchardCore.Omnichannel.Managements",

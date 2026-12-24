@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Telephony;
@@ -16,7 +17,9 @@ using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Entities;
 using OrchardCore.Environment.Options;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
+using OrchardCore.Secrets;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Telnyx.Drivers;
@@ -26,10 +29,13 @@ namespace CrestApps.OrchardCore.Telnyx.Drivers;
 /// </summary>
 public sealed class TelnyxSettingsDisplayDriver : SiteDisplayDriver<TelnyxSettings>
 {
+    private static readonly LocalizationSource _telnyxSource = LocalizationSource.Create<TelnyxSettingsDisplayDriver>("Telnyx");
+
     private readonly IOptionsUpdateNotifier _optionsUpdateNotifier;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly INotifier _notifier;
     private readonly IOmnichannelChannelEndpointManager _addressManager;
 
@@ -47,6 +53,7 @@ public sealed class TelnyxSettingsDisplayDriver : SiteDisplayDriver<TelnyxSettin
         IHttpContextAccessor httpContextAccessor,
         IAuthorizationService authorizationService,
         IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         INotifier notifier,
         IEnumerable<IOmnichannelChannelEndpointManager> addressManagers,
         IHtmlLocalizer<TelnyxSettingsDisplayDriver> htmlLocalizer,
@@ -56,6 +63,7 @@ public sealed class TelnyxSettingsDisplayDriver : SiteDisplayDriver<TelnyxSettin
         _httpContextAccessor = httpContextAccessor;
         _authorizationService = authorizationService;
         _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _notifier = notifier;
         // The address list is a feature of its own; without it the caller ID lists only the stored number.
         _addressManager = addressManagers.FirstOrDefault();
@@ -65,45 +73,71 @@ public sealed class TelnyxSettingsDisplayDriver : SiteDisplayDriver<TelnyxSettin
 
     public override IDisplayResult Edit(ISite site, TelnyxSettings settings, BuildEditorContext context)
     {
-        Task<bool> CanManageAsync()
-            => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, TelephonyPermissions.ManageTelephonySettings);
+        var isConnected = !string.IsNullOrWhiteSpace(settings.ConnectionId) && !string.IsNullOrWhiteSpace(settings.SipConnectionId);
 
-        return Initialize<TelnyxSettingsViewModel>("TelnyxSettings_Edit", async model =>
+        // The connection options appear only once the provider is connected, so their cards do too.
+        if (!isConnected)
         {
-            model.IsEnabled = settings.IsEnabled;
-            model.IsConnected = !string.IsNullOrWhiteSpace(settings.ConnectionId) && !string.IsNullOrWhiteSpace(settings.SipConnectionId);
-            model.ConnectionId = settings.ConnectionId;
-            model.SipConnectionId = settings.SipConnectionId;
-            model.OutboundVoiceProfileId = settings.OutboundVoiceProfileId;
-            model.DefaultOutboundCallerId = settings.DefaultOutboundCallerId;
+            return BuildCard("TelnyxSettingsProvider_Edit", settings, S["Provider"], "10");
+        }
+
+        return Combine(
+            BuildCard("TelnyxSettingsProvider_Edit", settings, S["Provider"], "10"),
+            BuildCard("TelnyxSettingsWebhook_Edit", settings, S["Webhook"], "20"),
+            BuildCard("TelnyxSettingsCalls_Edit", settings, S["Calls"], "30"),
+            BuildCard("TelnyxSettingsNoiseSuppression_Edit", settings, S["Noise suppression"], "40"),
+            BuildCard("TelnyxSettingsBrowserWebRtc_Edit", settings, S["Browser WebRTC"], "50"),
+            BuildCard("TelnyxSettingsAdvanced_Edit", settings, S["Advanced"], "60"));
+    }
+
+    private ShapeResult BuildCard(string shapeType, TelnyxSettings settings, string cardName, string cardPosition)
+    {
+        return Initialize<TelnyxSettingsViewModel>(shapeType, model => PopulateAsync(settings, model, loadCallerIds: shapeType == "TelnyxSettingsCalls_Edit"))
+            .Location(l => l.Zone("Content", "10").Tab(_telnyxSource, "1").Card(cardName, cardPosition))
+            .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, TelephonyPermissions.ManageTelephonySettings))
+            .OnGroup(SettingsGroupId);
+    }
+
+    private async ValueTask PopulateAsync(TelnyxSettings settings, TelnyxSettingsViewModel model, bool loadCallerIds)
+    {
+        model.IsEnabled = settings.IsEnabled;
+        model.IsConnected = !string.IsNullOrWhiteSpace(settings.ConnectionId) && !string.IsNullOrWhiteSpace(settings.SipConnectionId);
+        model.ConnectionId = settings.ConnectionId;
+        model.SipConnectionId = settings.SipConnectionId;
+        model.OutboundVoiceProfileId = settings.OutboundVoiceProfileId;
+        model.DefaultOutboundCallerId = settings.DefaultOutboundCallerId;
+        // Only the shape that shows the caller ID list needs its options.
+        if (loadCallerIds)
+        {
             model.CallerIdOptions = _addressManager is null
                 ? string.IsNullOrWhiteSpace(settings.DefaultOutboundCallerId) ? [] : [new SelectListItem(settings.DefaultOutboundCallerId, settings.DefaultOutboundCallerId, true)]
                 : await _addressManager.GetCallerIdOptionsAsync(settings.DefaultOutboundCallerId);
-            model.CredentialLifetimeMinutes = TelnyxCredentialLifetime.Normalize(settings.CredentialLifetimeMinutes);
-            model.SipWebSocketUrl = settings.SipWebSocketUrl;
-            model.SipDomain = settings.SipDomain;
-            model.WebRtcCodecs = settings.WebRtcCodecs;
-            model.WebRtcRegion = settings.WebRtcRegion;
-            model.IceUrls = settings.IceUrls;
-            model.TurnUsername = settings.TurnUsername;
-            model.IceTransportPolicy = settings.IceTransportPolicy;
-            model.EchoTestDestination = settings.EchoTestDestination;
-            model.OrphanedCallHandling = settings.OrphanedCallHandling;
-            model.AnsweringMachineDetection = settings.AnsweringMachineDetection;
-            model.NoiseSuppressionEngine = TelnyxNoiseSuppressionService.NormalizeEngine(settings.NoiseSuppressionEngine).ToString();
-            model.NoiseSuppressionAgentVoice = settings.NoiseSuppressionAgentVoice;
-            model.NoiseSuppressionCallerVoice = settings.NoiseSuppressionCallerVoice;
-            model.NoiseSuppressionStrength = TelnyxNoiseSuppressionService.NormalizeStrength(settings.NoiseSuppressionStrength).ToString();
-            model.TtsVoice = settings.TtsVoice;
-            model.TtsLanguage = settings.TtsLanguage;
-            model.ApiBaseUrl = settings.ApiBaseUrl;
-            model.HasApiKey = !string.IsNullOrEmpty(settings.ApiKey);
-            model.HasWebhookPublicKey = !string.IsNullOrEmpty(settings.WebhookPublicKey);
-            model.HasTurnCredential = !string.IsNullOrEmpty(settings.TurnCredential);
-            model.WebhookPath = "/" + TelnyxConstants.WebhookPath;
-        }).Location("Content:10#Telnyx;1")
-        .RenderWhen(CanManageAsync)
-        .OnGroup(SettingsGroupId);
+        }
+
+        model.CredentialLifetimeMinutes = TelnyxCredentialLifetime.Normalize(settings.CredentialLifetimeMinutes);
+        model.SipWebSocketUrl = settings.SipWebSocketUrl;
+        model.SipDomain = settings.SipDomain;
+        model.WebRtcCodecs = settings.WebRtcCodecs;
+        model.WebRtcRegion = settings.WebRtcRegion;
+        model.IceUrls = settings.IceUrls;
+        model.TurnUsername = settings.TurnUsername;
+        model.IceTransportPolicy = settings.IceTransportPolicy;
+        model.EchoTestDestination = settings.EchoTestDestination;
+        model.OrphanedCallHandling = settings.OrphanedCallHandling;
+        model.AnsweringMachineDetection = settings.AnsweringMachineDetection;
+        model.NoiseSuppressionEngine = TelnyxNoiseSuppressionService.NormalizeEngine(settings.NoiseSuppressionEngine).ToString();
+        model.NoiseSuppressionAgentVoice = settings.NoiseSuppressionAgentVoice;
+        model.NoiseSuppressionCallerVoice = settings.NoiseSuppressionCallerVoice;
+        model.NoiseSuppressionStrength = TelnyxNoiseSuppressionService.NormalizeStrength(settings.NoiseSuppressionStrength).ToString();
+        model.TtsVoice = settings.TtsVoice;
+        model.TtsLanguage = settings.TtsLanguage;
+        model.ApiBaseUrl = settings.ApiBaseUrl;
+        model.ApiKey = new StoredSecret(settings.ApiKey, settings.ApiKeySecretName).ToInput();
+        model.HasApiKey = new StoredSecret(settings.ApiKey, settings.ApiKeySecretName).IsSet;
+        model.HasWebhookPublicKey = ProtectedSettingExtensions.HasSecret(settings.WebhookPublicKey);
+        model.TurnCredential = new StoredSecret(settings.TurnCredential, settings.TurnCredentialSecretName).ToInput();
+        model.HasTurnCredential = new StoredSecret(settings.TurnCredential, settings.TurnCredentialSecretName).IsSet;
+        model.WebhookPath = "/" + TelnyxConstants.WebhookPath;
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ISite site, TelnyxSettings settings, UpdateEditorContext context)
@@ -186,9 +220,17 @@ public sealed class TelnyxSettingsDisplayDriver : SiteDisplayDriver<TelnyxSettin
             settings.ApiBaseUrl = Trim(model.ApiBaseUrl);
             settings.CredentialLifetimeMinutes = NormalizeLifetime(model.CredentialLifetimeMinutes);
 
-            hasChanges |= ProtectInto(model.ApiKey, TelnyxConstants.ProtectorName, value => settings.ApiKey = value, settings.ApiKey);
-            hasChanges |= ProtectInto(model.WebhookPublicKey, TelnyxConstants.WebhookProtectorName, value => settings.WebhookPublicKey = value, settings.WebhookPublicKey);
-            hasChanges |= ProtectInto(model.TurnCredential, TelnyxConstants.ProtectorName, value => settings.TurnCredential = value, settings.TurnCredential);
+
+            var apiKey = await ApplySecretAsync(context, new StoredSecret(settings.ApiKey, settings.ApiKeySecretName), model.ApiKey, nameof(model.ApiKey));
+            var turnCredential = await ApplySecretAsync(context, new StoredSecret(settings.TurnCredential, settings.TurnCredentialSecretName), model.TurnCredential, nameof(model.TurnCredential), model.RemoveTurnCredential);
+
+            hasChanges |= apiKey != new StoredSecret(settings.ApiKey, settings.ApiKeySecretName);
+            hasChanges |= turnCredential != new StoredSecret(settings.TurnCredential, settings.TurnCredentialSecretName);
+
+            (settings.ApiKey, settings.ApiKeySecretName) = apiKey;
+            (settings.TurnCredential, settings.TurnCredentialSecretName) = turnCredential;
+
+            hasChanges |= ApplySecret(TelnyxConstants.WebhookProtectorName, settings.WebhookPublicKey, model.WebhookPublicKey, value => settings.WebhookPublicKey = value);
 
             ValidateActiveSettings(settings, model, context);
         }
@@ -202,7 +244,9 @@ public sealed class TelnyxSettingsDisplayDriver : SiteDisplayDriver<TelnyxSettin
             hasChanges = true;
         }
 
-        if (hasChanges)
+        // TelnyxOptions keeps the credentials it was built with, so saving the page is also how a secret that was changed
+        // since is picked up.
+        if (hasChanges || !string.IsNullOrEmpty(settings.ApiKeySecretName) || !string.IsNullOrEmpty(settings.TurnCredentialSecretName))
         {
             _optionsUpdateNotifier
                 .RequestUpdate<TelnyxOptions>()
@@ -224,23 +268,21 @@ public sealed class TelnyxSettingsDisplayDriver : SiteDisplayDriver<TelnyxSettin
 
         // Saving requires only the API key. The connection ids are provisioned by the Connect action, and
         // the webhook public key is pasted after connecting, so neither blocks the initial save.
-        if (string.IsNullOrEmpty(settings.ApiKey))
+        if (!new StoredSecret(settings.ApiKey, settings.ApiKeySecretName).IsSet)
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["Enter the Telnyx API key, then save and click Connect Telnyx."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["Enter the Telnyx API key, then save and click 'Connect Telnyx'."]);
         }
     }
 
-    private bool ProtectInto(string newValue, string protectorName, Action<string> setter, string currentValue)
+    private Task<StoredSecret> ApplySecretAsync(UpdateEditorContext context, StoredSecret stored, SecretInputViewModel posted, string fieldName, bool remove = false)
+        => _serviceProvider.ApplySecretAsync(TelnyxConstants.ProtectorName, stored, posted, context.Updater.ModelState, $"{Prefix}.{fieldName}", remove);
+
+    private bool ApplySecret(string purpose, string existing, string posted, Action<string> setter)
     {
-        if (string.IsNullOrWhiteSpace(newValue))
-        {
-            return false;
-        }
+        var value = _dataProtectionProvider.ApplySecret(purpose, existing, posted);
+        setter(value);
 
-        var protectedValue = _dataProtectionProvider.CreateProtector(protectorName).Protect(newValue.Trim());
-        setter(protectedValue);
-
-        return protectedValue != currentValue;
+        return value != existing;
     }
 
     private static string Trim(string value)

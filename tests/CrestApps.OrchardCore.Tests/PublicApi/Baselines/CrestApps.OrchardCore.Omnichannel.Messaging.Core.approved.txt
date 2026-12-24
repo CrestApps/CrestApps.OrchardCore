@@ -35,39 +35,6 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments
         public static int GetSkippedAttachmentCount(this CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelMessage message) { }
         public static void SetAttachments(this CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelMessage message, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments.MessagingAttachment> attachments) { }
     }
-    public sealed class MessagingFileFormat
-    {
-        public MessagingFileFormat(string name, string contentType, System.Collections.Generic.IReadOnlyList<string> extensions, bool isImage = false, bool canShrink = false, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments.MessagingFileSignature signature = null) { }
-        public bool CanShrink { get; }
-        public string ContentType { get; }
-        public System.Collections.Generic.IReadOnlyList<string> Extensions { get; }
-        public bool HasSignature { get; }
-        public bool IsImage { get; }
-        public string Name { get; }
-        public string PreferredExtension { get; }
-        public bool MatchesExtension(string fileName) { }
-        public bool MatchesSignature(System.ReadOnlySpan<byte> content) { }
-    }
-    public static class MessagingFileFormats
-    {
-        public static readonly CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments.MessagingFileFormat Csv;
-        public static readonly CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments.MessagingFileFormat Excel;
-        public static readonly CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments.MessagingFileFormat Gif;
-        public static readonly CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments.MessagingFileFormat Jpeg;
-        public static readonly CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments.MessagingFileFormat Pdf;
-        public static readonly CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments.MessagingFileFormat Png;
-        public static readonly CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments.MessagingFileFormat PowerPoint;
-        public static readonly CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments.MessagingFileFormat Text;
-        public static readonly CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments.MessagingFileFormat VCard;
-        public static readonly CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments.MessagingFileFormat WebP;
-        public static readonly CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments.MessagingFileFormat Word;
-        public static System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments.MessagingFileFormat> All { get; }
-        public static System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments.MessagingFileFormat> Documents { get; }
-        public static System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments.MessagingFileFormat> Images { get; }
-        public static CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments.MessagingFileFormat Detect(System.ReadOnlySpan<byte> content, string fileName, string declaredContentType, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments.MessagingFileFormat> allowed) { }
-        public static CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments.MessagingFileFormat FindByContentType(string contentType) { }
-    }
-    public delegate bool MessagingFileSignature(System.ReadOnlySpan<byte> content);
     public sealed class MessagingInboundMediaIngestor : CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments.IMessagingInboundMediaIngestor
     {
         public const string HttpClientName = "CrestApps.Omnichannel.Messaging.InboundMedia";
@@ -84,8 +51,17 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments
 }
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels
 {
+    public static class BulkSendCheckExtensions
+    {
+        public static System.Threading.Tasks.Task<string> FindProblemAsync(this System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels.IBulkSendCheck> checks, string channel, string serviceAddress, System.Threading.CancellationToken cancellationToken = default) { }
+    }
+    public interface IBulkSendCheck
+    {
+        System.Threading.Tasks.Task<string> CheckAsync(string channel, string serviceAddress, System.Threading.CancellationToken cancellationToken = default);
+    }
     public interface IMessagingChannel
     {
+        string AccentColor { get; }
         CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels.MessagingChannelCapabilities Capabilities { get; }
         Microsoft.Extensions.Localization.LocalizedString DisplayName { get; }
         string IconCssClass { get; }
@@ -94,7 +70,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels
         System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string>> FindContactIdsAsync(string address, System.Threading.CancellationToken cancellationToken = default);
         string FormatAddress(string address);
         System.Collections.Generic.IReadOnlyList<string> GetContactAddresses(OrchardCore.ContentManagement.ContentItem contact);
-        bool IsOptedOut(OrchardCore.ContentManagement.ContentItem contact);
+        System.Threading.Tasks.Task<bool> IsOptedOutAsync(OrchardCore.ContentManagement.ContentItem contact, string address, System.Threading.CancellationToken cancellationToken = default);
         bool IsValidAddress(string address);
         bool IsValidNewAddress(string address);
         string NormalizeAddress(string address);
@@ -115,7 +91,8 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels
     public sealed class MessagingAttachmentCapabilities
     {
         public MessagingAttachmentCapabilities() { }
-        public System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments.MessagingFileFormat> Formats { get; init; }
+        public bool DeliveredAsLinks { get; init; }
+        public System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Attachments.Models.FileFormat> Formats { get; init; }
         public bool ImagesOnly { get; }
         public bool IsSupported { get; }
         public int MaxCount { get; init; }
@@ -154,11 +131,34 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels
     public sealed class MessagingOutboundMessage
     {
         public MessagingOutboundMessage() { }
+        public System.Collections.Generic.IList<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments.MessagingAttachment> Attachments { get; set; }
         public string Body { get; set; }
         public string ContactAddress { get; set; }
+        public string ConversationId { get; set; }
+        public string HtmlBody { get; set; }
         public System.Collections.Generic.IList<string> MediaUrls { get; set; }
+        public CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels.MessagingOutboundPurpose Purpose { get; set; }
+        public CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelMessage ReplyTo { get; set; }
         public string ServiceAddress { get; set; }
         public string Subject { get; set; }
+        public string UnsubscribeUrl { get; set; }
+    }
+    public enum MessagingOutboundPurpose
+    {
+        Reply = 0,
+        AutoReply = 1,
+        Broadcast = 2,
+        Automation = 3,
+        Outreach = 4,
+    }
+    public static class MessagingSubjects
+    {
+        public const int MaxLength = 255;
+        public static string Clean(string subject) { }
+        public static string ForReply(string subject) { }
+        public static string ForReplyTo(System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelMessage> messages) { }
+        public static System.Collections.Generic.IReadOnlyCollection<string> GetChannelNames(CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels.IMessagingChannelResolver channelResolver) { }
+        public static bool IsReply(string subject) { }
     }
 }
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Indexes
@@ -168,6 +168,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Indexes
         public MessageTemplateIndex() { }
         public long DocumentId { get; set; }
         public string Name { get; set; }
+        public string Scope { get; set; }
     }
     public sealed class MessagingBroadcastIndex : CrestApps.Core.Data.YesSql.Indexes.CatalogItemIndex, CrestApps.Core.Data.YesSql.INameAwareIndex, YesSql.Indexes.IIndex
     {
@@ -182,6 +183,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Indexes
         public string AssignedAgentId { get; set; }
         public System.DateTime? AssignedUtc { get; set; }
         public string AssignmentStatus { get; set; }
+        public string CampaignId { get; set; }
         public string Channel { get; set; }
         public string ContactAddress { get; set; }
         public string ContactContentItemId { get; set; }
@@ -197,6 +199,20 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Indexes
         public string Status { get; set; }
         public int UnreadCount { get; set; }
     }
+    public sealed class MessagingOutboxIndex : YesSql.Indexes.MapIndex
+    {
+        public MessagingOutboxIndex() { }
+        public string Channel { get; set; }
+        public System.DateTime NextAttemptUtc { get; set; }
+        public string ServiceAddress { get; set; }
+    }
+    public sealed class MessagingRoutingRuleIndex : CrestApps.Core.Data.YesSql.Indexes.CatalogItemIndex
+    {
+        public MessagingRoutingRuleIndex() { }
+        public string DisplayText { get; set; }
+        public bool Enabled { get; set; }
+        public int Order { get; set; }
+    }
 }
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core
 {
@@ -207,6 +223,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core
     public static class MessagingPermissions
     {
         public static readonly OrchardCore.Security.Permissions.Permission ManageMessaging;
+        public static readonly OrchardCore.Security.Permissions.Permission ManageRoutingRules;
         public static readonly OrchardCore.Security.Permissions.Permission SendDuringQuietHours;
         public static readonly OrchardCore.Security.Permissions.Permission SendGroupMessages;
         public static readonly OrchardCore.Security.Permissions.Permission UseMessagingWorkspace;
@@ -237,8 +254,16 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models
         public MessageTemplate() { }
         public string Body { get; set; }
         public System.DateTime CreatedUtc { get; set; }
+        public bool FillsPlaceholders { get; set; }
         public System.DateTime? ModifiedUtc { get; set; }
         public string Name { get; set; }
+        public string Scope { get; set; }
+    }
+    public sealed class MessageTemplateScopeOptions
+    {
+        public MessageTemplateScopeOptions() { }
+        public System.Collections.Generic.IReadOnlyDictionary<string, OrchardCore.Localization.LocalizationSource> Scopes { get; }
+        public CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessageTemplateScopeOptions Add(string name, OrchardCore.Localization.LocalizationSource title) { }
     }
     public sealed class MessagingAgentAvailability
     {
@@ -252,6 +277,8 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models
     public sealed class MessagingBroadcast : CrestApps.Core.Models.CatalogItem, CrestApps.Core.IModifiedUtcAwareModel, CrestApps.Core.INameAwareModel
     {
         public MessagingBroadcast() { }
+        public string AudienceId { get; set; }
+        public string AudienceProvider { get; set; }
         public string Body { get; set; }
         public string Channel { get; set; }
         public System.DateTime? CompletedUtc { get; set; }
@@ -259,12 +286,51 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models
         public int FailedCount { get; set; }
         public System.DateTime? ModifiedUtc { get; set; }
         public string Name { get; set; }
+        public string OutreachRunId { get; set; }
         public string OwnerAgentId { get; set; }
         public System.Collections.Generic.IList<string> ProcessedRecipients { get; set; }
+        public int QueuedCount { get; set; }
         public System.Collections.Generic.IList<string> Recipients { get; set; }
         public int SentCount { get; set; }
         public string ServiceAddress { get; set; }
+        public int SkippedCount { get; set; }
         public CrestApps.OrchardCore.Omnichannel.Messaging.Models.MessagingBroadcastStatus Status { get; set; }
+        public string Subject { get; set; }
+    }
+    public static class MessagingBroadcastExtensions
+    {
+        public static CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingBroadcastQueueOutcome Find(this CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingBroadcastQueueOutcomes outcomes, string broadcastId) { }
+        public static CrestApps.OrchardCore.Omnichannel.Messaging.Models.MessagingBroadcastStatus GetDisplayStatus(this CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingBroadcast broadcast, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingBroadcastQueueOutcome outcome) { }
+        public static int GetFailedCount(this CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingBroadcast broadcast, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingBroadcastQueueOutcome outcome) { }
+        public static int GetQueuedCount(this CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingBroadcast broadcast, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingBroadcastQueueOutcome outcome) { }
+        public static int GetSentCount(this CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingBroadcast broadcast, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingBroadcastQueueOutcome outcome) { }
+        public static void RecordQueuedOutcome(this CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingBroadcastQueueOutcomes outcomes, string broadcastId, int sent, int failed, int skipped = 0) { }
+    }
+    public sealed class MessagingBroadcastLink
+    {
+        public MessagingBroadcastLink() { }
+        public string BroadcastId { get; set; }
+    }
+    public sealed class MessagingBroadcastQueueOutcome
+    {
+        public MessagingBroadcastQueueOutcome() { }
+        public int Failed { get; set; }
+        public int Sent { get; set; }
+        public int Skipped { get; set; }
+    }
+    public sealed class MessagingBroadcastQueueOutcomes : OrchardCore.Data.Documents.Document
+    {
+        public MessagingBroadcastQueueOutcomes() { }
+        public System.Collections.Generic.Dictionary<string, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingBroadcastQueueOutcome> Broadcasts { get; set; }
+    }
+    public readonly struct MessagingBulkSendProgress : System.IEquatable<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingBulkSendProgress>
+    {
+        public MessagingBulkSendProgress(int Sent, int Queued, int Failed, int SkippedLater) { }
+        public int Failed { get; init; }
+        public int Queued { get; init; }
+        public int Sent { get; init; }
+        public int SkippedLater { get; init; }
+        public static CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingBulkSendProgress From(int accepted, int held, int failed, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingBroadcastQueueOutcome outcome) { }
     }
     public sealed class MessagingConversation : CrestApps.Core.Models.CatalogItem, CrestApps.Core.IModifiedUtcAwareModel
     {
@@ -273,6 +339,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models
         public string AssignedAgentId { get; set; }
         public System.DateTime? AssignedUtc { get; set; }
         public CrestApps.OrchardCore.Omnichannel.Messaging.Models.ConversationAssignmentStatus AssignmentStatus { get; set; }
+        public string CampaignId { get; set; }
         public string Channel { get; set; }
         public string ContactAddress { get; set; }
         public string ContactContentItemId { get; set; }
@@ -309,6 +376,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models
         public CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingConversationEventKind Kind { get; set; }
         public string Note { get; set; }
         public System.DateTime OccurredUtc { get; set; }
+        public string RuleName { get; set; }
         public string ToAgentId { get; set; }
         public string ToName { get; set; }
         public string ToQueueId { get; set; }
@@ -316,6 +384,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models
     public enum MessagingConversationEventKind
     {
         Transferred = 0,
+        Routed = 1,
     }
     public sealed class MessagingEndpointRoutingSettings
     {
@@ -364,14 +433,42 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models
     {
         public MessagingInboxQuery() { }
         public string AgentId { get; set; }
+        public string CampaignId { get; set; }
         public string Channel { get; set; }
         public CrestApps.OrchardCore.Omnichannel.Messaging.Models.MessagingInboxFilter Filter { get; set; }
+        public string HolderAgentId { get; set; }
         public bool IncludeAll { get; set; }
         public bool OpenOnly { get; set; }
+        public string QueueId { get; set; }
         public System.Collections.Generic.IReadOnlyCollection<string> QueueIds { get; set; }
+        public System.Collections.Generic.IReadOnlyCollection<string> SearchAddressTerms { get; set; }
+        public System.Collections.Generic.IReadOnlyCollection<string> SearchContactIds { get; set; }
         public int Skip { get; set; }
         public int Take { get; set; }
         public bool UnreadOnly { get; set; }
+    }
+    public sealed class MessagingMessageDetails
+    {
+        public MessagingMessageDetails() { }
+        public string QuotedText { get; set; }
+        public string Subject { get; set; }
+    }
+    public static class MessagingMessageExtensions
+    {
+        public static string GetQuotedText(this CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelMessage message) { }
+        public static string GetSubject(this CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelMessage message) { }
+        public static void SetQuotedText(this CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelMessage message, string quotedText) { }
+        public static void SetSubject(this CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelMessage message, string subject) { }
+    }
+    public sealed class MessagingMessageOrigin
+    {
+        public MessagingMessageOrigin() { }
+        public bool IsAutomatic { get; set; }
+    }
+    public static class MessagingMessageOriginExtensions
+    {
+        public static bool IsAutomatic(this CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelMessage message) { }
+        public static void SetAutomatic(this CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelMessage message, bool isAutomatic) { }
     }
     public readonly struct MessagingQueuePolicy : System.IEquatable<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingQueuePolicy>
     {
@@ -387,6 +484,54 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models
         public int MaxReassignmentAttempts { get; set; }
         public int PickupGraceMinutes { get; set; }
         public int VoiceCapacityWeight { get; set; }
+    }
+    public static class MessagingRoutingCandidateSources
+    {
+        public const string QueueMembers = "QueueMembers";
+        public const string QueueSignedIn = "QueueSignedIn";
+        public const string Roles = "Roles";
+        public const string Teams = "Teams";
+        public const string Users = "Users";
+    }
+    public sealed class MessagingRoutingRule : CrestApps.Core.Models.CatalogItem, CrestApps.Core.IDisplayTextAwareModel, CrestApps.Core.IModifiedUtcAwareModel
+    {
+        public const int DefaultWaitingMinutes = 5;
+        public MessagingRoutingRule() { }
+        public System.Collections.Generic.IList<string> CampaignIds { get; set; }
+        public string CandidateQueueId { get; set; }
+        public string CandidateSource { get; set; }
+        public System.Collections.Generic.IList<string> Channels { get; set; }
+        public System.DateTime CreatedUtc { get; set; }
+        public string Description { get; set; }
+        public string DisplayText { get; set; }
+        public bool Enabled { get; set; }
+        public System.DateTime? ModifiedUtc { get; set; }
+        public bool OnlyAvailableAgents { get; set; }
+        public int Order { get; set; }
+        public System.Collections.Generic.IList<string> QueueIds { get; set; }
+        public bool RespectMaxConcurrent { get; set; }
+        public System.Collections.Generic.IList<string> RoleNames { get; set; }
+        public System.Collections.Generic.IList<string> ServiceAddresses { get; set; }
+        public string Strategy { get; set; }
+        public System.Collections.Generic.IList<string> TeamIds { get; set; }
+        public CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingRoutingRuleTriggers Triggers { get; set; }
+        public System.Collections.Generic.IList<string> UserIds { get; set; }
+        public int WaitingMinutes { get; set; }
+    }
+    public static class MessagingRoutingRuleStrategies
+    {
+        public const string LeastLoaded = "LeastLoaded";
+        public const string LeastOpenConversations = "LeastOpenConversations";
+        public const string RoundRobin = "RoundRobin";
+    }
+    [System.Flags]
+    public enum MessagingRoutingRuleTriggers
+    {
+        None = 0,
+        NewConversation = 1,
+        ContactReplied = 2,
+        StartedWithoutAgent = 4,
+        Waiting = 8,
     }
     public sealed class MessagingWorkspaceOptions
     {
@@ -407,9 +552,14 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models
         public static readonly System.Collections.Immutable.ImmutableArray<int> RetryDelayMinutes;
         public OutboundDeliveryState() { }
         public int Attempts { get; set; }
+        public string HtmlBody { get; set; }
+        public bool IsHeld { get; set; }
         public string LastError { get; set; }
         public System.DateTime? NextAttemptUtc { get; set; }
+        public CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels.MessagingOutboundPurpose Purpose { get; set; }
+        public string UnsubscribeUrl { get; set; }
         public static int MaxAttempts { get; }
+        public void Settle() { }
         public static bool CanRetry(int attempts) { }
         public static bool CanRetry(int attempts, string errorCode) { }
         public static System.TimeSpan GetDelay(int attempts) { }
@@ -422,6 +572,38 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models
         public static CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.QuietHoursDecision Open { get; }
     }
 }
+namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Outreach
+{
+    public sealed class MessagingBroadcastAudienceSource : CrestApps.OrchardCore.Outreach.IOutreachAudienceSource
+    {
+        public MessagingBroadcastAudienceSource(CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessagingBroadcastStore broadcastStore) { }
+        public string Name { get; }
+        public System.Threading.Tasks.Task<CrestApps.OrchardCore.Outreach.Models.OutreachAudiencePage> GetPageAsync(CrestApps.OrchardCore.Outreach.Models.OutreachRun run, string cursor, int pageSize, System.Threading.CancellationToken cancellationToken = default) { }
+    }
+    public sealed class MessagingBroadcastRunObserver : CrestApps.OrchardCore.Outreach.IOutreachRunObserver
+    {
+        public MessagingBroadcastRunObserver(CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessagingBroadcastStore broadcastStore) { }
+        public System.Threading.Tasks.Task RunUpdatedAsync(CrestApps.OrchardCore.Outreach.Models.OutreachRun run, System.Threading.CancellationToken cancellationToken = default) { }
+    }
+    public sealed class MessagingHeldBulkMailCheck
+    {
+        public MessagingHeldBulkMailCheck(CrestApps.OrchardCore.Outreach.IOutreachEngine engine, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Outreach.IOutreachRecipientPolicy> policies, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessagingBroadcastStore broadcasts) { }
+        public System.Threading.Tasks.Task<string> GetDropReasonAsync(CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelMessage message, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.OutboundDeliveryState state, System.Threading.CancellationToken cancellationToken = default) { }
+    }
+    public sealed class MessagingOutreachChannelSender : CrestApps.OrchardCore.Outreach.IOutreachChannelSender
+    {
+        public MessagingOutreachChannelSender(CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessagingConversationService conversationService, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels.IMessagingChannelResolver channelResolver, CrestApps.OrchardCore.Consent.Unsubscribe.IUnsubscribeLinks unsubscribeLinks = null) { }
+        public string Name { get; }
+        public bool ObservesQuietHours(CrestApps.OrchardCore.Outreach.Models.OutreachRun run) { }
+        public System.Threading.Tasks.Task<CrestApps.OrchardCore.Outreach.Models.OutreachSendResult> SendAsync(CrestApps.OrchardCore.Outreach.Models.OutreachRun run, CrestApps.OrchardCore.Outreach.Models.OutreachRecipient recipient, CrestApps.OrchardCore.Outreach.Models.OutreachContent content, System.Threading.CancellationToken cancellationToken = default) { }
+    }
+    public static class MessagingOutreachConstants
+    {
+        public const string BroadcastAudienceSource = "MessagingBroadcastRecipients";
+        public const string BroadcastOwnerType = "MessagingBroadcast";
+        public const string Sender = "Messaging";
+    }
+}
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services
 {
     public sealed class DistributedCacheMessagingPresenceTracker : CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessagingPresenceTracker
@@ -430,8 +612,18 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services
         public System.Threading.Tasks.Task<bool> IsPresentAsync(string agentId, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task TouchAsync(string agentId, System.Threading.CancellationToken cancellationToken = default) { }
     }
-    public interface IMessageTemplateManager : CrestApps.Core.Services.ICatalogManager<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessageTemplate>, CrestApps.Core.Services.IReadCatalogManager<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessageTemplate> { }
-    public interface IMessageTemplateStore : CrestApps.Core.Services.ICatalog<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessageTemplate>, CrestApps.Core.Services.IReadCatalog<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessageTemplate> { }
+    public interface IMessageTemplateManager : CrestApps.Core.Services.ICatalogManager<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessageTemplate>, CrestApps.Core.Services.IReadCatalogManager<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessageTemplate>
+    {
+        System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessageTemplate>> ListByScopeAsync(string scope, System.Threading.CancellationToken cancellationToken = default);
+    }
+    public interface IMessageTemplateRenderer
+    {
+        System.Threading.Tasks.Task<string> RenderAsync(CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessageTemplate template, System.Collections.Generic.IReadOnlyDictionary<string, object> models, System.Threading.CancellationToken cancellationToken = default);
+    }
+    public interface IMessageTemplateStore : CrestApps.Core.Services.ICatalog<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessageTemplate>, CrestApps.Core.Services.IReadCatalog<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessageTemplate>
+    {
+        System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessageTemplate>> ListByScopeAsync(string scope, System.Threading.CancellationToken cancellationToken = default);
+    }
     public interface IMessagingAIConversationStarter
     {
         System.Threading.Tasks.Task<bool> TryStartAsync(CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelMessage message, CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelChannelEndpoint address, System.Threading.CancellationToken cancellationToken = default);
@@ -478,6 +670,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.MessagingSendResult> AssignAsync(string conversationId, string targetAgentId, System.Security.Claims.ClaimsPrincipal principal = null, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.MessagingSendResult> ClaimAsync(string conversationId, string actingAgentId, System.Security.Claims.ClaimsPrincipal principal = null, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.MessagingSendResult> SendAsync(CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.MessagingSendRequest request, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.MessagingSendResult> SendDirectAsync(CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.MessagingDirectSendRequest request, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.MessagingSendResult> SendDirectAsync(string channel, string serviceAddress, string contactAddress, string body, string actingAgentId, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.MessagingSendResult> SetStatusAsync(string conversationId, CrestApps.OrchardCore.Omnichannel.Messaging.Models.ConversationStatus status, System.Security.Claims.ClaimsPrincipal principal = null, System.Threading.CancellationToken cancellationToken = default);
     }
@@ -496,6 +689,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services
         System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelMessage>> GetMessagesAsync(string conversationId, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<System.DateTime?> GetNextFirstResponseDueUtcAsync(System.DateTime nowUtc, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyCollection<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingConversation>> GetRoutedAwaitingPickupAsync(System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingConversation>> GetUnownedAwaitingReplyAsync(System.DateTime lastMessageBeforeUtc, int take, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingConversation>> QueryAsync(CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingInboxQuery query, System.Threading.CancellationToken cancellationToken = default);
     }
     public interface IMessagingConversationTransferService
@@ -529,6 +723,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services
     }
     public interface IMessagingOutbox
     {
+        System.Threading.Tasks.Task<int> BringForwardAsync(string channel, string serviceAddress, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<int> DispatchDueAsync(System.Threading.CancellationToken cancellationToken = default);
     }
     public interface IMessagingPresenceTracker
@@ -544,6 +739,11 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services
     {
         System.Threading.Tasks.Task<int> ReassignStaleAsync(System.Threading.CancellationToken cancellationToken = default);
     }
+    public sealed class LiquidMessageTemplateRenderer : CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessageTemplateRenderer
+    {
+        public LiquidMessageTemplateRenderer(OrchardCore.Modules.ILocalClock localClock, Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.LiquidMessageTemplateRenderer> localizer, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.LiquidMessageTemplateRenderer> logger) { }
+        public System.Threading.Tasks.Task<string> RenderAsync(CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessageTemplate template, System.Collections.Generic.IReadOnlyDictionary<string, object> models, System.Threading.CancellationToken cancellationToken = default) { }
+    }
     public sealed class MessageDeliveryReceipt
     {
         public MessageDeliveryReceipt() { }
@@ -557,10 +757,12 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services
     public sealed class MessageTemplateManager : CrestApps.Core.Services.CatalogManager<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessageTemplate>, CrestApps.Core.Services.ICatalogManager<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessageTemplate>, CrestApps.Core.Services.IReadCatalogManager<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessageTemplate>, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessageTemplateManager
     {
         public MessageTemplateManager(CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessageTemplateStore store, System.Collections.Generic.IEnumerable<CrestApps.Core.Services.ICatalogEntryHandler<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessageTemplate>> handlers, Microsoft.Extensions.Logging.ILogger<CrestApps.Core.Services.CatalogManager<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessageTemplate>> logger) { }
+        public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessageTemplate>> ListByScopeAsync(string scope, System.Threading.CancellationToken cancellationToken = default) { }
     }
     public sealed class MessageTemplateStore : CrestApps.OrchardCore.YesSql.Core.Services.DocumentCatalog<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessageTemplate, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Indexes.MessageTemplateIndex>, CrestApps.Core.Services.ICatalog<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessageTemplate>, CrestApps.Core.Services.IReadCatalog<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessageTemplate>, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessageTemplateStore
     {
         public MessageTemplateStore(YesSql.ISession session) { }
+        public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessageTemplate>> ListByScopeAsync(string scope, System.Threading.CancellationToken cancellationToken = default) { }
     }
     public sealed class MessagingAgentHandoffService : CrestApps.OrchardCore.Omnichannel.Core.Services.IOmnichannelHandoffService
     {
@@ -581,7 +783,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services
     }
     public sealed class MessagingBroadcastService : CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessagingBroadcastService
     {
-        public MessagingBroadcastService(CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessagingBroadcastStore broadcastStore, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessagingConversationService conversationService, OrchardCore.Modules.IClock clock, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.MessagingBroadcastService> logger) { }
+        public MessagingBroadcastService(CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessagingBroadcastStore broadcastStore, CrestApps.OrchardCore.Outreach.IOutreachEngine outreachEngine, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Outreach.IOutreachAudienceProvider> audienceProviders, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels.IBulkSendCheck> bulkSendChecks, OrchardCore.Modules.IClock clock, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.MessagingBroadcastService> logger) { }
         public System.Threading.Tasks.Task ProcessAsync(CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingBroadcast broadcast, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task ProcessPendingAsync(System.Threading.CancellationToken cancellationToken = default) { }
     }
@@ -615,11 +817,12 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services
     }
     public sealed class MessagingConversationService : CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessagingConversationService
     {
-        public MessagingConversationService(CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessagingConversationStore conversationStore, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels.IMessagingChannelResolver channelResolver, OrchardCore.ContentManagement.IContentManager contentManager, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessagingContactResolver contactResolver, CrestApps.OrchardCore.Omnichannel.Messaging.Notifications.IMessagingRealTimeNotifier notifier, Microsoft.AspNetCore.Authorization.IAuthorizationService authorizationService, YesSql.ISession session, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessagingFirstResponseSlaService slaService, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments.IMessagingAttachmentUrlProvider attachmentUrlProvider, OrchardCore.Modules.IClock clock, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.MessagingConversationService> logger) { }
+        public MessagingConversationService(CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessagingConversationStore conversationStore, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels.IMessagingChannelResolver channelResolver, OrchardCore.ContentManagement.IContentManager contentManager, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessagingContactResolver contactResolver, CrestApps.OrchardCore.Omnichannel.Messaging.Notifications.IMessagingRealTimeNotifier notifier, Microsoft.AspNetCore.Authorization.IAuthorizationService authorizationService, YesSql.ISession session, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessagingFirstResponseSlaService slaService, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments.IMessagingAttachmentUrlProvider attachmentUrlProvider, OrchardCore.Modules.IClock clock, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.MessagingConversationService> logger, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.RoutingRules.IMessagingRoutingRuleEvaluator> routingRules = null) { }
         public System.Threading.Tasks.Task<bool> ApplyDeliveryReceiptAsync(CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.MessageDeliveryReceipt receipt, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.MessagingSendResult> AssignAsync(string conversationId, string targetAgentId, System.Security.Claims.ClaimsPrincipal principal = null, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.MessagingSendResult> ClaimAsync(string conversationId, string actingAgentId, System.Security.Claims.ClaimsPrincipal principal = null, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.MessagingSendResult> SendAsync(CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.MessagingSendRequest request, System.Threading.CancellationToken cancellationToken = default) { }
+        public System.Threading.Tasks.Task<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.MessagingSendResult> SendDirectAsync(CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.MessagingDirectSendRequest request, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.MessagingSendResult> SendDirectAsync(string channel, string serviceAddress, string contactAddress, string body, string actingAgentId, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.MessagingSendResult> SetStatusAsync(string conversationId, CrestApps.OrchardCore.Omnichannel.Messaging.Models.ConversationStatus status, System.Security.Claims.ClaimsPrincipal principal = null, System.Threading.CancellationToken cancellationToken = default) { }
     }
@@ -639,6 +842,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services
         public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelMessage>> GetMessagesAsync(string conversationId, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task<System.DateTime?> GetNextFirstResponseDueUtcAsync(System.DateTime nowUtc, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyCollection<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingConversation>> GetRoutedAwaitingPickupAsync(System.Threading.CancellationToken cancellationToken = default) { }
+        public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingConversation>> GetUnownedAwaitingReplyAsync(System.DateTime lastMessageBeforeUtc, int take, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingConversation>> QueryAsync(CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingInboxQuery query, System.Threading.CancellationToken cancellationToken = default) { }
     }
     public sealed class MessagingConversationTransferService : CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessagingConversationTransferService
@@ -647,6 +851,21 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services
         public const int MaxNoteLength = 500;
         public MessagingConversationTransferService(CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessagingConversationStore conversationStore, Microsoft.AspNetCore.Authorization.IAuthorizationService authorizationService, CrestApps.OrchardCore.ContactCenter.Core.Services.IAgentProfileManager agentProfileManager, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.ContactCenter.Core.Services.IActivityQueueManager> queueManagers, CrestApps.OrchardCore.ContactCenter.Core.Services.IAgentEntitlementPolicy entitlementPolicy, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessagingAgentNameProvider agentNames, CrestApps.OrchardCore.Omnichannel.Messaging.Notifications.IMessagingRealTimeNotifier notifier, OrchardCore.Modules.IClock clock, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.MessagingConversationTransferService> logger) { }
         public System.Threading.Tasks.Task<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.MessagingTransferResult> TransferAsync(CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.MessagingTransferRequest request, System.Threading.CancellationToken cancellationToken = default) { }
+    }
+    public sealed class MessagingDirectSendRequest
+    {
+        public MessagingDirectSendRequest() { }
+        public string ActingAgentId { get; set; }
+        public string Body { get; set; }
+        public string BroadcastId { get; set; }
+        public string CampaignId { get; set; }
+        public string Channel { get; set; }
+        public string ContactAddress { get; set; }
+        public string HtmlBody { get; set; }
+        public CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels.MessagingOutboundPurpose Purpose { get; set; }
+        public string ServiceAddress { get; set; }
+        public string Subject { get; set; }
+        public string UnsubscribeUrl { get; set; }
     }
     public sealed class MessagingFavoritesService : CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessagingFavoritesService
     {
@@ -696,13 +915,18 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services
     }
     public sealed class MessagingOutbox : CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessagingOutbox
     {
-        public MessagingOutbox(CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels.IMessagingChannelResolver channelResolver, CrestApps.OrchardCore.Omnichannel.Messaging.Notifications.IMessagingRealTimeNotifier notifier, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessagingConversationStore conversationStore, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments.IMessagingAttachmentUrlProvider attachmentUrlProvider, Microsoft.Extensions.Options.IOptions<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingWorkspaceOptions> options, YesSql.ISession session, OrchardCore.Modules.IClock clock, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.MessagingOutbox> logger) { }
+        public MessagingOutbox(CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels.IMessagingChannelResolver channelResolver, CrestApps.OrchardCore.Omnichannel.Messaging.Notifications.IMessagingRealTimeNotifier notifier, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessagingConversationStore conversationStore, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments.IMessagingAttachmentUrlProvider attachmentUrlProvider, OrchardCore.Documents.IDocumentManager<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingBroadcastQueueOutcomes> queueOutcomes, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Outreach.MessagingHeldBulkMailCheck heldBulkMail, Microsoft.Extensions.Options.IOptions<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingWorkspaceOptions> options, YesSql.ISession session, OrchardCore.Modules.IClock clock, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.MessagingOutbox> logger) { }
+        public System.Threading.Tasks.Task<int> BringForwardAsync(string channel, string serviceAddress, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task<int> DispatchDueAsync(System.Threading.CancellationToken cancellationToken = default) { }
     }
     public sealed class MessagingQuietHoursGuard
     {
-        public MessagingQuietHoursGuard(CrestApps.OrchardCore.Omnichannel.Core.Services.IBusinessHoursGate businessHoursGate, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessagingQueuePolicyReader queuePolicyReader, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessagingContactTimeZoneResolver timeZoneResolver, OrchardCore.Modules.IClock clock) { }
+        public MessagingQuietHoursGuard(CrestApps.OrchardCore.Omnichannel.Core.Services.IBusinessHoursGate businessHoursGate, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessagingQueuePolicyReader queuePolicyReader, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessagingContactTimeZoneResolver timeZoneResolver, OrchardCore.Modules.IClock clock, Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.MessagingQuietHoursGuard> stringLocalizer) { }
         public System.Threading.Tasks.Task<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.QuietHoursDecision> EvaluateAsync(CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingConversation conversation, System.Threading.CancellationToken cancellationToken = default) { }
+    }
+    public static class MessagingRecipients
+    {
+        public static System.Collections.Generic.List<string> Parse(string text) { }
     }
     public sealed class MessagingRoutedReassignmentService : CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessagingRoutedReassignmentService
     {
@@ -790,7 +1014,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.Routers
 {
     public sealed class AutoReplyRouter : CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessagingInboundRouter
     {
-        public AutoReplyRouter(OrchardCore.ContentManagement.IContentManager contentManager, OrchardCore.Modules.IClock clock) { }
+        public AutoReplyRouter(OrchardCore.ContentManagement.IContentManager contentManager, YesSql.ISession session, OrchardCore.Modules.IClock clock) { }
         public int Order { get; }
         public System.Threading.Tasks.Task<bool> TryRouteAsync(CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.MessagingRoutingContext context, System.Threading.CancellationToken cancellationToken = default) { }
     }
@@ -846,5 +1070,225 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.Routing
     {
         public NoMessagingRoutingStrategy() { }
         public System.Threading.Tasks.Task<string> SelectAgentAsync(string queueId, string excludeAgentId = null, System.Threading.CancellationToken cancellationToken = default) { }
+    }
+}
+namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.RoutingRules
+{
+    public interface IMessagingRoutingRuleEvaluator
+    {
+        System.Threading.Tasks.Task<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.RoutingRules.MessagingRoutingRuleMatch> AssignAsync(CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.RoutingRules.MessagingRoutingRuleRequest request, System.Threading.CancellationToken cancellationToken = default);
+    }
+    public sealed class MessagingRoutingRuleMatch : System.IEquatable<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.RoutingRules.MessagingRoutingRuleMatch>
+    {
+        public MessagingRoutingRuleMatch(CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingRoutingRule Rule, string AgentId, string UserId) { }
+        public string AgentId { get; init; }
+        public CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingRoutingRule Rule { get; init; }
+        public string UserId { get; init; }
+    }
+    public sealed class MessagingRoutingRuleRequest
+    {
+        public MessagingRoutingRuleRequest() { }
+        public required CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingConversation Conversation { get; init; }
+        public string QueueId { get; init; }
+        public CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingRoutingRuleTriggers Trigger { get; init; }
+    }
+}
+namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Telemetry
+{
+    public sealed class MessagingMeasurement : System.IDisposable
+    {
+        public System.Diagnostics.Activity Activity { get; }
+        public System.TimeSpan Elapsed { get; }
+        public bool IsCompleted { get; }
+        public string Result { get; }
+        public void AddTag(string key, string value) { }
+        public void Complete(string result, string outcome = "ok") { }
+        public void Dispose() { }
+        public void Fail(System.Exception exception) { }
+        public void SetSpanTag(string key, object value) { }
+    }
+    public static class MessagingTelemetry
+    {
+        public const string AISessionIdSpanTag = "crestapps.messaging.ai.session.id";
+        public const string ActionTag = "action";
+        public const string ActivityIdSpanTag = "crestapps.messaging.activity.id";
+        public const string ChannelSms = "sms";
+        public const string ConversationIdSpanTag = "crestapps.messaging.conversation.id";
+        public const string DecisionTag = "decision";
+        public const string ProviderMessageIdSpanTag = "crestapps.messaging.provider_message.id";
+        public const string ResultCancelled = "cancelled";
+        public const string ResultError = "error";
+        public const string ResultSpanTag = "crestapps.messaging.result";
+        public const string RouterTag = "router";
+        public const string SlaTag = "sla";
+        public const string SourceName = "CrestApps.OrchardCore.Messaging";
+        public const string SourceTag = "source";
+        public const string StatusTag = "status";
+        public static System.Diagnostics.Metrics.Counter<long> AIHandoff { get; }
+        public static System.Diagnostics.Metrics.Counter<long> AIRespondDecision { get; }
+        public static System.Diagnostics.Metrics.Histogram<double> AITurnDuration { get; }
+        public static System.Diagnostics.ActivitySource ActivitySource { get; }
+        public static System.Diagnostics.Metrics.Counter<long> ActivityStart { get; }
+        public static System.Diagnostics.Metrics.Counter<long> Assignment { get; }
+        public static System.Diagnostics.Metrics.Counter<long> Broadcast { get; }
+        public static System.Diagnostics.Metrics.Counter<long> BroadcastRecipient { get; }
+        public static System.Diagnostics.Metrics.Counter<long> Delivery { get; }
+        public static System.Diagnostics.Metrics.Histogram<double> DeliveryLatency { get; }
+        public static System.Diagnostics.Metrics.Histogram<double> FirstResponseDuration { get; }
+        public static System.Diagnostics.Metrics.Histogram<double> InboundDuration { get; }
+        public static System.Diagnostics.Metrics.Histogram<double> InboundLag { get; }
+        public static System.Diagnostics.Metrics.Meter Meter { get; }
+        public static System.Diagnostics.Metrics.Counter<long> OptOut { get; }
+        public static System.Diagnostics.Metrics.Counter<long> OutboxRetry { get; }
+        public static System.Diagnostics.Metrics.Counter<long> Reassigned { get; }
+        public static System.Diagnostics.Metrics.Counter<long> Route { get; }
+        public static System.Diagnostics.Metrics.Histogram<double> SendDuration { get; }
+        public static System.Diagnostics.Metrics.Counter<long> SlaBreached { get; }
+        public static void CompleteSend(CrestApps.OrchardCore.Omnichannel.Messaging.Core.Telemetry.MessagingMeasurement measurement, CrestApps.OrchardCore.Omnichannel.Messaging.Services.MessageDispatchResult dispatch) { }
+        public static string GetAssignmentStatusTag(CrestApps.OrchardCore.Omnichannel.Messaging.Models.ConversationAssignmentStatus status) { }
+        public static string GetChannelTag(string channel) { }
+        public static string GetDeliveryStatusTag(CrestApps.OrchardCore.Omnichannel.Messaging.Models.MessageDeliveryStatus status) { }
+        public static string GetOutboxFailureReason(int attempts) { }
+        public static string GetProviderTag(string provider) { }
+        public static string GetRouterTag(CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessagingInboundRouter router) { }
+        public static string GetSendResult(CrestApps.OrchardCore.Omnichannel.Messaging.Services.MessageDispatchResult dispatch) { }
+        public static string GetTriggerTag(CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.MessagingRoutingTrigger trigger) { }
+        public static void RecordAIHandoff(string channel, string result) { }
+        public static void RecordActivityStart(string channel, string trigger, string result) { }
+        public static void RecordAssignment(string channel, string trigger, CrestApps.OrchardCore.Omnichannel.Messaging.Models.ConversationAssignmentStatus status) { }
+        public static void RecordBroadcast(string channel, string result) { }
+        public static void RecordBroadcastRecipient(string channel, bool succeeded) { }
+        public static void RecordDelivery(string channel, CrestApps.OrchardCore.Omnichannel.Messaging.Models.MessageDeliveryStatus status, string result, System.TimeSpan? latency = default) { }
+        public static void RecordFirstResponse(CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingConversation conversation, System.DateTime respondedUtc) { }
+        public static void RecordInboundLag(string channel, System.TimeSpan lag) { }
+        public static void RecordOptOut(string channel, string source, bool optedOut) { }
+        public static void RecordOutboxRetry(string channel, string result) { }
+        public static void RecordReassigned(string channel, CrestApps.OrchardCore.Omnichannel.Messaging.Models.ConversationAssignmentStatus status) { }
+        public static void RecordRespondDecision(string channel, string decision) { }
+        public static void RecordRoute(string channel, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.MessagingRoutingTrigger trigger, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessagingInboundRouter router) { }
+        public static void RecordSlaBreached(string channel) { }
+        public static void SetProvider(CrestApps.OrchardCore.Omnichannel.Messaging.Core.Telemetry.MessagingMeasurement measurement, string provider) { }
+        public static CrestApps.OrchardCore.Omnichannel.Messaging.Core.Telemetry.MessagingMeasurement StartAITurn(string channel) { }
+        public static CrestApps.OrchardCore.Omnichannel.Messaging.Core.Telemetry.MessagingMeasurement StartInbound(string channel) { }
+        public static CrestApps.OrchardCore.Omnichannel.Messaging.Core.Telemetry.MessagingMeasurement StartSend(string channel) { }
+        public static class AITurnResults
+        {
+            public const string CompletionFailed = "completion_failed";
+            public const string EmptyReply = "empty_reply";
+            public const string LockTimeout = "lock_timeout";
+            public const string NoReply = "no_reply";
+            public const string NotOwed = "not_owed";
+            public const string Replied = "replied";
+            public const string SendFailed = "send_failed";
+            public const string Superseded = "superseded";
+        }
+        public static class ActivityStartResults
+        {
+            public const string AlreadyActive = "already_active";
+            public const string Declined = "declined";
+            public const string HumanConversation = "human_conversation";
+            public const string OptedOut = "opted_out";
+            public const string ProfileMissing = "profile_missing";
+            public const string QuietPeriod = "quiet_period";
+            public const string SendFailed = "send_failed";
+            public const string Started = "started";
+            public const string TriggerAutomated = "automated";
+            public const string TriggerEntryPoint = "entry_point";
+        }
+        public static class AssignmentTriggers
+        {
+            public const string Assign = "assign";
+            public const string Claim = "claim";
+            public const string Reply = "reply";
+            public const string Transfer = "transfer";
+        }
+        public static class BroadcastResults
+        {
+            public const string Completed = "completed";
+            public const string Failed = "failed";
+            public const string Rejected = "rejected";
+            public const string Sent = "sent";
+            public const string Started = "started";
+        }
+        public static class DeliveryResults
+        {
+            public const string Applied = "applied";
+            public const string Unmatched = "unmatched";
+        }
+        public static class HandoffResults
+        {
+            public const string Failed = "failed";
+            public const string HandedOff = "handed_off";
+        }
+        public static class InboundResults
+        {
+            public const string AIStarted = "ai_started";
+            public const string Automated = "automated";
+            public const string Duplicate = "duplicate";
+            public const string LockTimeout = "lock_timeout";
+            public const string MissingAddress = "missing_address";
+            public const string NoEndpoint = "no_endpoint";
+            public const string Routed = "routed";
+            public const string UnknownChannel = "unknown_channel";
+        }
+        public static class OptOutSources
+        {
+            public const string AutomatedConversation = "automated_conversation";
+            public const string Keyword = "keyword";
+            public const string ProviderRefusal = "provider_refusal";
+        }
+        public static class OutboxResults
+        {
+            public const string Failed = "failed";
+            public const string NotRetryable = "not_retryable";
+            public const string Rescheduled = "rescheduled";
+            public const string RetriesExhausted = "retries_exhausted";
+            public const string Sent = "sent";
+        }
+        public static class OwedReplyResults
+        {
+            public const string Redriven = "redriven";
+        }
+        public static class ReEngagementResults
+        {
+            public const string Busy = "busy";
+            public const string NoContent = "no_content";
+            public const string OptedOut = "opted_out";
+            public const string OutsideHours = "outside_hours";
+            public const string SendFailed = "send_failed";
+            public const string Sent = "sent";
+        }
+        public static class ReassignmentResults
+        {
+            public const string Pooled = "pooled";
+            public const string Rerouted = "rerouted";
+            public const string Unassigned = "unassigned";
+        }
+        public static class RespondDecisions
+        {
+            public const string Fallback = "fallback";
+            public const string Respond = "respond";
+            public const string Skip = "skip";
+        }
+        public static class SendResults
+        {
+            public const string Failed = "failed";
+            public const string MediaNotSupported = "media_not_supported";
+            public const string NoProvider = "no_provider";
+            public const string OptedOut = "opted_out";
+            public const string Sent = "sent";
+        }
+    }
+}
+namespace CrestApps.OrchardCore.Omnichannel.Messaging.Services
+{
+    public sealed class LocalEncryptedMessagingAttachmentStore : CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments.IMessagingAttachmentStore
+    {
+        public const string FolderName = "MessagingAttachments";
+        public const string ProtectorPurpose = "CrestApps.Omnichannel.Messaging.Attachments";
+        public LocalEncryptedMessagingAttachmentStore(OrchardCore.FileStorage.IFileStore fileStore, Microsoft.AspNetCore.DataProtection.IDataProtectionProvider dataProtectionProvider) { }
+        public System.Threading.Tasks.Task<bool> DeleteAsync(string attachmentId, System.Threading.CancellationToken cancellationToken = default) { }
+        public System.Threading.Tasks.Task<byte[]> ReadAsync(string attachmentId, System.Threading.CancellationToken cancellationToken = default) { }
+        public System.Threading.Tasks.Task StoreAsync(string attachmentId, System.ReadOnlyMemory<byte> content, System.Threading.CancellationToken cancellationToken = default) { }
     }
 }

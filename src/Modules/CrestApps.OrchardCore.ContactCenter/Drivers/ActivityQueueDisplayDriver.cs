@@ -2,6 +2,8 @@ using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Services;
 using CrestApps.OrchardCore.ContactCenter.ViewModels;
+using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -11,9 +13,19 @@ namespace CrestApps.OrchardCore.ContactCenter.Drivers;
 
 internal sealed class ActivityQueueDisplayDriver : DisplayDriver<ActivityQueue>
 {
+    private static readonly LocalizationSource _routingSource = LocalizationSource.Create<ActivityQueueDisplayDriver>("Routing");
+    private static readonly LocalizationSource _serviceLevelsSource = LocalizationSource.Create<ActivityQueueDisplayDriver>("Service levels");
+    private static readonly LocalizationSource _skillsSource = LocalizationSource.Create<ActivityQueueDisplayDriver>("Skills");
+    private static readonly LocalizationSource _hoursAndOverflowSource = LocalizationSource.Create<ActivityQueueDisplayDriver>("Hours and overflow");
+    private static readonly LocalizationSource _limitsSource = LocalizationSource.Create<ActivityQueueDisplayDriver>("Limits");
+    private static readonly LocalizationSource _whileCallersWaitSource = LocalizationSource.Create<ActivityQueueDisplayDriver>("While callers wait");
+    private static readonly LocalizationSource _callbackSource = LocalizationSource.Create<ActivityQueueDisplayDriver>("Callback");
+
     private readonly ContactCenterAdminFormOptionsProvider _optionsProvider;
     private readonly IActivityQueueGroupManager _queueGroupManager;
     private readonly bool _routesFromEntryPoints;
+
+    internal readonly IStringLocalizer S;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ActivityQueueDisplayDriver"/> class.
@@ -21,13 +33,16 @@ internal sealed class ActivityQueueDisplayDriver : DisplayDriver<ActivityQueue>
     /// <param name="optionsProvider">The admin form options provider.</param>
     /// <param name="queueGroupManager">The queue-group manager.</param>
     /// <param name="entryPointManagers">The entry point catalog, present only while inbound entry points are enabled.</param>
+    /// <param name="stringLocalizer">The string localizer.</param>
     public ActivityQueueDisplayDriver(
         ContactCenterAdminFormOptionsProvider optionsProvider,
         IActivityQueueGroupManager queueGroupManager,
-        IEnumerable<IContactCenterEntryPointManager> entryPointManagers)
+        IEnumerable<IContactCenterEntryPointManager> entryPointManagers,
+        IStringLocalizer<ActivityQueueDisplayDriver> stringLocalizer)
     {
         _optionsProvider = optionsProvider;
         _queueGroupManager = queueGroupManager;
+        S = stringLocalizer;
 
         // With inbound entry points, a number is routed from its entry point; the queue's own number would be a second
         // place to route it from, so it is not offered.
@@ -120,14 +135,14 @@ internal sealed class ActivityQueueDisplayDriver : DisplayDriver<ActivityQueue>
         }
 
         return Combine(
-            Initialize<QueueViewModel>("ActivityQueueGeneral_Edit", Populate).Location("Content:1%General;1"),
-            Initialize<QueueViewModel>("ActivityQueueRouting_Edit", Populate).Location("Content:1%Routing;2"),
-            Initialize<QueueViewModel>("ActivityQueueServiceLevels_Edit", Populate).Location("Content:1%Service levels;3"),
-            Initialize<QueueViewModel>("ActivityQueueSkills_Edit", Populate).Location("Content:1%Skills;4"),
-            Initialize<QueueViewModel>("ActivityQueueHoursAndOverflow_Edit", Populate).Location("Content:1%Hours and overflow;5"),
-            Initialize<QueueViewModel>("ActivityQueueLimits_Edit", Populate).Location("Content:1%Limits;6"),
-            Initialize<QueueViewModel>("ActivityQueueWaiting_Edit", Populate).Location("Content:1%While callers wait;7"),
-            Initialize<QueueViewModel>("ActivityQueueCallback_Edit", Populate).Location("Content:1%Callback;8"));
+            Initialize<QueueViewModel>("ActivityQueueGeneral_Edit", Populate).Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "1")),
+            Initialize<QueueViewModel>("ActivityQueueRouting_Edit", Populate).Location(l => l.Zone("Content", "1").Card(_routingSource, "2")),
+            Initialize<QueueViewModel>("ActivityQueueServiceLevels_Edit", Populate).Location(l => l.Zone("Content", "1").Card(_serviceLevelsSource, "3")),
+            Initialize<QueueViewModel>("ActivityQueueSkills_Edit", Populate).Location(l => l.Zone("Content", "1").Card(_skillsSource, "4")),
+            Initialize<QueueViewModel>("ActivityQueueHoursAndOverflow_Edit", Populate).Location(l => l.Zone("Content", "1").Card(_hoursAndOverflowSource, "5")),
+            Initialize<QueueViewModel>("ActivityQueueLimits_Edit", Populate).Location(l => l.Zone("Content", "1").Card(_limitsSource, "6")),
+            Initialize<QueueViewModel>("ActivityQueueWaiting_Edit", Populate).Location(l => l.Zone("Content", "1").Card(_whileCallersWaitSource, "7")),
+            Initialize<QueueViewModel>("ActivityQueueCallback_Edit", Populate).Location(l => l.Zone("Content", "1").Card(_callbackSource, "8")));
     }
 
     /// <inheritdoc/>
@@ -149,7 +164,7 @@ internal sealed class ActivityQueueDisplayDriver : DisplayDriver<ActivityQueue>
         queue.SlaThresholdSeconds = model.SlaThresholdSeconds;
         queue.ReservationTimeoutSeconds = model.ReservationTimeoutSeconds;
         queue.UnansweredOfferAction = model.UnansweredOfferAction;
-        queue.RequiredSkills = SkillTag.NormalizeAll(model.RequiredSkills);
+        queue.RequiredSkills = model.RequiredSkills;
         queue.SkillRequirements = ReadSkillRequirements(model.SkillRequirements);
         if (!_routesFromEntryPoints)
         {
@@ -161,18 +176,19 @@ internal sealed class ActivityQueueDisplayDriver : DisplayDriver<ActivityQueue>
             ? null
             : model.BusinessHoursCalendarId.Trim();
         queue.AfterHoursAction = model.AfterHoursAction;
-        queue.OverflowQueueId = string.IsNullOrWhiteSpace(model.OverflowQueueId) || string.Equals(model.OverflowQueueId, queue.ItemId, StringComparison.Ordinal)
-            ? null
-            : model.OverflowQueueId.Trim();
-        queue.OverflowAfterSeconds = Math.Max(0, model.OverflowAfterSeconds);
-        queue.OverflowTargets = ReadOverflowTargets(model.OverflowTargets, queue.ItemId);
-        queue.MaxQueueSize = Math.Max(0, model.MaxQueueSize);
+        queue.OverflowQueueId = model.OverflowQueueId;
+        queue.OverflowAfterSeconds = model.OverflowAfterSeconds;
+        queue.OverflowTargets = ReadOverflowTargets(model.OverflowTargets);
+        queue.MaxQueueSize = model.MaxQueueSize;
         queue.QueueFullAction = model.QueueFullAction;
-        queue.MaxWaitSeconds = Math.Max(0, model.MaxWaitSeconds);
+        queue.MaxWaitSeconds = model.MaxWaitSeconds;
         queue.MaxWaitAction = model.MaxWaitAction;
-        queue.FirstResponseTargetSeconds = Math.Max(0, model.FirstResponseTargetSeconds);
+        queue.FirstResponseTargetSeconds = model.FirstResponseTargetSeconds;
         queue.Treatment = ReadTreatment(model.Treatment ?? new QueueTreatmentViewModel());
         queue.Enabled = model.Enabled;
+
+        // Skill tags, overflow hops, counts and the treatment are tidied by the same rules the AI queue tool applies.
+        ActivityQueueEditorRules.Normalize(queue);
 
         // Whether the limits and treatment make sense together (an overflow action with nowhere to overflow
         // to, a callback key that is not a telephone key) is the queue's own rule, enforced by
@@ -244,82 +260,47 @@ internal sealed class ActivityQueueDisplayDriver : DisplayDriver<ActivityQueue>
     }
 
     /// <summary>
-    /// Reads the skill rows, keeping one per skill and only those that name a skill; a blank row is one the
-    /// operator added and never filled in.
+    /// Reads the skill rows as entered; <see cref="ActivityQueueEditorRules"/> keeps one per skill and only those that
+    /// name a skill, since a blank row is one the operator added and never filled in.
     /// </summary>
     private static List<QueueSkillRequirement> ReadSkillRequirements(IEnumerable<QueueSkillRequirementViewModel> rows)
-    {
-        var requirements = new List<QueueSkillRequirement>();
-        var seen = new HashSet<SkillTag>();
-
-        foreach (var row in rows ?? [])
-        {
-            if (row is null || !SkillTag.TryCreate(row.SkillId, out var skill) || !seen.Add(skill))
+        => (rows ?? [])
+            .Where(row => row is not null)
+            .Select(row => new QueueSkillRequirement
             {
-                continue;
-            }
-
-            requirements.Add(new QueueSkillRequirement
-            {
-                SkillId = skill.Value,
-                MinimumProficiency = Math.Clamp(row.MinimumProficiency, AgentSkill.MinimumProficiency, AgentSkill.MaximumProficiency),
+                SkillId = row.SkillId,
+                MinimumProficiency = row.MinimumProficiency,
                 Required = row.Required,
-                RelaxAfterSeconds = row.RelaxAfterSeconds > 0 ? row.RelaxAfterSeconds : null,
-            });
-        }
-
-        return requirements;
-    }
+                RelaxAfterSeconds = row.RelaxAfterSeconds,
+            })
+            .ToList();
 
     /// <summary>
-    /// Reads the overflow hops, dropping blank rows and a hop back to this queue, keeping the first row for a
-    /// queue named twice, and ordering them the way callers walk them.
+    /// Reads the overflow hops as entered; <see cref="ActivityQueueEditorRules"/> drops blank rows and a hop back to
+    /// this queue, keeps the first row for a queue named twice, and orders them the way callers walk them.
     /// </summary>
-    private static List<QueueOverflowTarget> ReadOverflowTargets(IEnumerable<QueueOverflowTargetViewModel> rows, string queueId)
-    {
-        var targets = new List<QueueOverflowTarget>();
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        foreach (var row in rows ?? [])
-        {
-            var targetQueueId = row?.QueueId?.Trim();
-
-            if (string.IsNullOrEmpty(targetQueueId) ||
-                string.Equals(targetQueueId, queueId, StringComparison.OrdinalIgnoreCase) ||
-                !seen.Add(targetQueueId))
+    private static List<QueueOverflowTarget> ReadOverflowTargets(IEnumerable<QueueOverflowTargetViewModel> rows)
+        => (rows ?? [])
+            .Where(row => row is not null)
+            .Select(row => new QueueOverflowTarget
             {
-                continue;
-            }
-
-            targets.Add(new QueueOverflowTarget
-            {
-                QueueId = targetQueueId,
-                AfterSeconds = Math.Max(0, row.AfterSeconds),
-            });
-        }
-
-        return targets
-            .OrderBy(target => target.AfterSeconds)
+                QueueId = row.QueueId,
+                AfterSeconds = row.AfterSeconds,
+            })
             .ToList();
-    }
 
     private static QueueTreatmentSettings ReadTreatment(QueueTreatmentViewModel model)
-    {
-        var callbackKey = model.CallbackDtmfKey?.Trim();
-        var minimumEstimate = Math.Max(0, model.MinimumEstimateSeconds);
-
-        return new QueueTreatmentSettings
+        => new()
         {
-            WelcomeMessage = string.IsNullOrWhiteSpace(model.WelcomeMessage) ? null : model.WelcomeMessage.Trim(),
-            AnnouncementIntervalSeconds = Math.Max(0, model.AnnouncementIntervalSeconds),
+            WelcomeMessage = model.WelcomeMessage,
+            AnnouncementIntervalSeconds = model.AnnouncementIntervalSeconds,
             AnnouncePosition = model.AnnouncePosition,
             AnnounceEstimatedWait = model.AnnounceEstimatedWait,
-            HoldMusicMediaId = string.IsNullOrWhiteSpace(model.HoldMusicMediaId) ? null : model.HoldMusicMediaId.Trim(),
-            CallbackDtmfKey = string.IsNullOrEmpty(callbackKey) ? null : callbackKey,
-            CallbackOfferAfterSeconds = Math.Max(0, model.CallbackOfferAfterSeconds),
-            MinimumEstimateSeconds = minimumEstimate,
-            MaximumEstimateSeconds = Math.Max(minimumEstimate, model.MaximumEstimateSeconds),
-            AverageHandleTimeSeconds = Math.Max(0, model.AverageHandleTimeSeconds),
+            HoldMusicMediaId = model.HoldMusicMediaId,
+            CallbackDtmfKey = model.CallbackDtmfKey,
+            CallbackOfferAfterSeconds = model.CallbackOfferAfterSeconds,
+            MinimumEstimateSeconds = model.MinimumEstimateSeconds,
+            MaximumEstimateSeconds = model.MaximumEstimateSeconds,
+            AverageHandleTimeSeconds = model.AverageHandleTimeSeconds,
         };
-    }
 }

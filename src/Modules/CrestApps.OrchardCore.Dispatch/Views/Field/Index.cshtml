@@ -38,8 +38,8 @@
         ["pass"] = T["Pass"].Value,
         ["fail"] = T["Fail"].Value,
         ["na"] = T["N/A"].Value,
-        ["usePhotos"] = T["Add it under Photos."].Value,
-        ["useSignature"] = T["Add it under Signature."].Value,
+        ["usePhotos"] = T["Add it under 'Photos'."].Value,
+        ["useSignature"] = T["Add it under 'Signature'."].Value,
         ["parts"] = T["Parts used"].Value,
         ["used"] = T["{0} of {1} used"].Value,
         ["quantity"] = T["How many"].Value,
@@ -91,7 +91,7 @@
         ["sharingOff"] = T["Location sharing is off."].Value,
         ["start"] = T["Share my location"].Value,
         ["stop"] = T["Stop sharing"].Value,
-        ["blocked"] = T["This device blocks location for My Work; allow it in the browser's settings."].Value,
+        ["blocked"] = T["This device blocks location for 'My work'; allow it in the browser's settings."].Value,
         ["workOrder"] = T["Work order {0}"].Value,
     };
 }
@@ -100,7 +100,7 @@
 <script asp-name="CrestApps.OrchardCore.Dispatch.Field" at="Foot"></script>
 <zone Name="Title">
     <breadcrumb name="MyWorkField" title="@T["Field"]">
-        <breadcrumb-item id="MyWork" action="Index" controller="MyWork" area="CrestApps.OrchardCore.Workforce">@T["My Work"]</breadcrumb-item>
+        <breadcrumb-item id="MyWork" action="Index" controller="MyWork" area="CrestApps.OrchardCore.Workforce">@T["My work"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 <partial name="~/Areas/CrestApps.OrchardCore.Workforce/Views/Shared/_MyWorkAssets.cshtml" />
@@ -117,6 +117,6 @@
     <div data-field-notices aria-live="polite"></div>
     <div data-field-location></div>
     <div data-field-view>
-        <noscript><div class="alert alert-warning">@T["The Field page needs JavaScript."]</div></noscript>
+        <noscript><div class="alert alert-warning">@T["The 'Field' page needs JavaScript."]</div></noscript>
     </div>
 </div>

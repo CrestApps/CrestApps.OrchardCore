@@ -1,6 +1,7 @@
 ---
 sidebar_label: Glossary
 title: Glossary
+displayed_sidebar: userManualSidebar
 description: Plain-language definitions of the words used across the User Manual, from activity to wrap-up, each with a link to the page that explains it.
 technical_manual:
   - feature-reference
@@ -28,7 +29,7 @@ The words this manual uses, in plain language. Each term links to the page that 
 ## B
 
 - **Barge**: a supervisor joins a live call, and both the agent and the customer hear them. See [Live dashboard](live-dashboard.md).
-- **Broadcast**: one text message sent to many people. Each recipient gets their own conversation, and replies come back to the inbox. See [Messaging workspace](messaging.md).
+- **Broadcast**: one text message sent to many people. Each recipient gets it on their own, and a reply opens a conversation in the inbox. See [Messaging workspace](messaging.md).
 - **Business hours**: a calendar of opening hours and holidays, used by queues, entry points, the dialer's calling window and automatic follow-ups. See [Business hours](business-hours.md).
 
 ## C
@@ -71,7 +72,7 @@ The words this manual uses, in plain language. Each term links to the page that 
 
 ## F
 
-- **Feature**: a part of the product that an administrator turns on in **Tools > Features**. Its screens appear only while it is on. See [Features and settings](getting-started/features-and-settings.md).
+- **Feature**: a part of the product that an administrator turns on in **Tools** → **Features**. Its screens appear only while it is on. See [Features and settings](getting-started/features-and-settings.md).
 
 ## H
 
@@ -82,7 +83,7 @@ The words this manual uses, in plain language. Each term links to the page that 
 
 - **Installment plan**: a payment plan for one customer: a down payment today, then a fixed number of scheduled payments, charged to their card or invoiced. See [Installment plans](commerce/installment-plans.md).
 - **Interaction**: the record of one call or conversation with a customer, shown in the agent workspace and in reports. See [Agent workspace](agent-workspace.md).
-- **Interaction Center**: the admin menu that holds the CRM and the contact center. See [Finding your way](getting-started/finding-your-way.md).
+- **Interaction center**: the admin menu that holds the CRM and the contact center. See [Finding your way](getting-started/finding-your-way.md).
 - **Invoice**: a numbered request for a payment the customer pays themselves, such as *INV-1001*, with a link that pays it. See [Invoices and receipts](commerce/invoices-and-receipts.md).
 - **IVR menu**: a keypad menu callers hear, such as "For support press 1". Each key sends the caller to a queue, a person, voicemail or another menu. See [Inbound entry points and IVR menus](entry-points-and-ivr.md).
 

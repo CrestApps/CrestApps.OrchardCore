@@ -22,7 +22,7 @@ namespace CrestApps.OrchardCore.Orders.Services;
 /// through the transaction commands. Either way the refund comes back through <see cref="OrderRefundRecorder"/>, which
 /// records it on the order with who gave it.
 /// </remarks>
-public sealed class OrderOperationsService
+public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefundPlanner
 {
     private const string StoreCreditRefundPrefix = "store-credit:";
 
@@ -219,6 +219,93 @@ public sealed class OrderOperationsService
     }
 
     /// <summary>
+    /// Plans where a refund would go, as <see cref="RefundAsync(Order, decimal?, string, bool, string, bool, CancellationToken)"/>
+    /// would refund it, without refunding or saving anything: store credit, or the online payments newest first (skipping
+    /// one whose refund waits to be settled by hand), then the order's transactions, then the balances the checkout used.
+    /// Keep it in step with <c>RefundAsync</c>, <c>RefundPaymentsAsync</c>, <c>RefundTransactionsAsync</c> and
+    /// <c>RefundTendersAsync</c>.
+    /// </summary>
+    async Task<OrderRefundPlan> IOrderRefundPlanner.PlanRefundAsync(Order order, decimal amount, bool asStoreCredit, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+
+        var plan = new OrderRefundPlan();
+        var left = Money.Round(amount, order.Currency);
+
+        if (left <= 0m)
+        {
+            return plan;
+        }
+
+        if (asStoreCredit)
+        {
+            plan.Portions.Add(new OrderRefundPortion(OrderRefundPortionKind.StoreCredit, S["Store credit"], left, null, null));
+
+            return plan;
+        }
+
+        foreach (var (attempt, remaining) in await GetPaymentsAsync(order, cancellationToken))
+        {
+            if (left <= 0m)
+            {
+                break;
+            }
+
+            var provider = _paymentProviders.GetProvider(attempt.ProviderKey);
+            var description = string.IsNullOrWhiteSpace(provider?.DisplayName) ? attempt.ProviderKey : provider.DisplayName;
+            var refunds = await _refundStore.GetByOriginalTransactionAsync(attempt.TransactionId, cancellationToken);
+
+            if (refunds.Any(existing => existing.Status == RefundStatus.PendingManualReview))
+            {
+                plan.Skipped.Add(new OrderRefundPortion(OrderRefundPortionKind.Payment, description, remaining, attempt.CreatedUtc, provider?.Capabilities?.SupportsRefunds));
+
+                continue;
+            }
+
+            var portion = Math.Min(left, remaining);
+
+            plan.Portions.Add(new OrderRefundPortion(OrderRefundPortionKind.Payment, description, portion, attempt.CreatedUtc, provider?.Capabilities?.SupportsRefunds));
+            left = Money.Round(left - portion, order.Currency);
+        }
+
+        if (left > 0m && _serviceProvider.GetService<ITransactionCommandService>() is not null)
+        {
+            foreach (var transaction in await GetTransactionsAsync(order, cancellationToken))
+            {
+                var remaining = Math.Max(0m, transaction.AmountPaid - transaction.AmountRefunded);
+
+                if (left <= 0m || remaining <= 0m)
+                {
+                    continue;
+                }
+
+                var portion = Math.Min(left, remaining);
+                var description = string.IsNullOrWhiteSpace(transaction.SettlementMethod) ? transaction.Title : $"{transaction.Title} ({transaction.SettlementMethod})";
+
+                plan.Portions.Add(new OrderRefundPortion(OrderRefundPortionKind.Transaction, description, portion, transaction.SettledUtc ?? transaction.CreatedUtc, null));
+                left = Money.Round(left - portion, order.Currency);
+            }
+        }
+
+        if (left > 0m && !string.IsNullOrEmpty(order.CheckoutSessionId))
+        {
+            var holds = await _tenderLedger.GetRedeemedAsync(order.CheckoutSessionId, cancellationToken);
+            var onBalances = Math.Max(0m, holds.Sum(hold => hold.Amount - hold.ReturnedAmount));
+            var portion = Math.Min(left, onBalances);
+
+            if (portion > 0m)
+            {
+                plan.Portions.Add(new OrderRefundPortion(OrderRefundPortionKind.Balance, string.Join(", ", holds.Select(hold => hold.Description).Distinct()), portion, null, null));
+                left = Money.Round(left - portion, order.Currency);
+            }
+        }
+
+        plan.NotCovered = left;
+
+        return plan;
+    }
+
+    /// <summary>
     /// Cancels the order. A paid one can have everything refunded with it, and what it sold put back into stock;
     /// what is still owed through Pay Later is canceled, and an unpaid checkout is let go.
     /// </summary>
@@ -231,6 +318,14 @@ public sealed class OrderOperationsService
         if (order.Status == OrderStatus.Canceled)
         {
             result.Errors.Add(S["This order is canceled already."]);
+
+            return result;
+        }
+
+        // Money on its way can't be stopped and would arrive for an order that no longer exists, so nothing is changed.
+        if (await HasPaymentInFlightAsync(order, cancellationToken))
+        {
+            result.Errors.Add(S["A payment for this order is still being processed, so the order can't be canceled yet. Wait until the payment clears or fails."]);
 
             return result;
         }
@@ -336,7 +431,7 @@ public sealed class OrderOperationsService
 
             if (refunds.Any(existing => existing.Status == RefundStatus.PendingManualReview))
             {
-                result.Errors.Add(S["A refund of this order's payment is waiting to be settled by hand. Mark it settled on the Refunds page before starting another."]);
+                result.Errors.Add(S["A refund of this order's payment is waiting to be settled by hand. Mark it settled on the 'Refunds' page before starting another."]);
 
                 continue;
             }
@@ -506,38 +601,30 @@ public sealed class OrderOperationsService
         return [.. page.Entries];
     }
 
+    private async Task<bool> HasPaymentInFlightAsync(Order order, CancellationToken cancellationToken)
+    {
+        if (!string.IsNullOrEmpty(order.CheckoutSessionId) &&
+            (await _attemptStore.GetBySessionAsync(order.CheckoutSessionId, cancellationToken) ?? []).Any(attempt => attempt.IsInFlight()))
+        {
+            return true;
+        }
+
+        if (_serviceProvider.GetService<IPaymentsInFlight>() is not { } paymentsInFlight)
+        {
+            return false;
+        }
+
+        foreach (var transaction in (await GetTransactionsAsync(order, cancellationToken)).Where(IsOutstanding))
+        {
+            if (await paymentsInFlight.FindAsync(transaction.ItemId, cancellationToken) is not null)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static bool IsOutstanding(Transaction transaction)
         => transaction.OutstandingAmount > 0m && transaction.Status is TransactionStatus.Pending or TransactionStatus.Outstanding or TransactionStatus.PartiallyPaid;
-}
-
-/// <summary>
-/// What can still be refunded for an order, and what is still owed for it.
-/// </summary>
-public sealed class OrderMoney
-{
-    /// <summary>
-    /// Gets or sets whether the refund can be given to the buyer as store credit.
-    /// </summary>
-    public bool CanRefundAsStoreCredit { get; set; }
-
-    public string Currency { get; set; }
-
-    public decimal Refundable { get; set; }
-
-    public decimal Outstanding { get; set; }
-}
-
-/// <summary>
-/// The outcome of an operation on an order.
-/// </summary>
-public sealed class OrderOperationResult
-{
-    public bool Succeeded
-        => Errors.Count == 0;
-
-    public decimal Refunded { get; set; }
-
-    public List<string> Errors { get; } = [];
-
-    public List<string> Messages { get; } = [];
 }

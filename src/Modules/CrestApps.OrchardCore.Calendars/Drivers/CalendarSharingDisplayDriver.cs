@@ -4,8 +4,10 @@ using CrestApps.OrchardCore.Calendars.Services;
 using CrestApps.OrchardCore.Calendars.ViewModels;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Security.Services;
 
 namespace CrestApps.OrchardCore.Calendars.Drivers;
@@ -15,23 +17,29 @@ namespace CrestApps.OrchardCore.Calendars.Drivers;
 /// </summary>
 internal sealed class CalendarSharingDisplayDriver : DisplayDriver<Calendar>
 {
-    private static readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web);
+    private static readonly LocalizationSource _sharingSource = LocalizationSource.Create<CalendarSharingDisplayDriver>("Sharing");
+
+    private static readonly JsonSerializerOptions _jsonOptions = JsonSerializerOptions.Web;
 
     private readonly IRoleService _roleService;
     private readonly CalendarUserLookup _userLookup;
     private readonly ICalendarAccessService _accessService;
     private readonly IHttpContextAccessor _httpContextAccessor;
 
+    internal readonly IStringLocalizer S;
+
     public CalendarSharingDisplayDriver(
         IRoleService roleService,
         CalendarUserLookup userLookup,
         ICalendarAccessService accessService,
-        IHttpContextAccessor httpContextAccessor)
+        IHttpContextAccessor httpContextAccessor,
+        IStringLocalizer<CalendarSharingDisplayDriver> stringLocalizer)
     {
         _roleService = roleService;
         _userLookup = userLookup;
         _accessService = accessService;
         _httpContextAccessor = httpContextAccessor;
+        S = stringLocalizer;
     }
 
     public override async Task<IDisplayResult> EditAsync(Calendar calendar, BuildEditorContext context)
@@ -69,7 +77,7 @@ internal sealed class CalendarSharingDisplayDriver : DisplayDriver<Calendar>
                 .Order(StringComparer.OrdinalIgnoreCase)
                 .Select(role => new SelectListItem(role, role))
                 .ToList();
-        }).Location("Content:10%Sharing;3");
+        }).Location(l => l.Zone("Content", "10").Card(_sharingSource, "3"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(Calendar calendar, UpdateEditorContext context)

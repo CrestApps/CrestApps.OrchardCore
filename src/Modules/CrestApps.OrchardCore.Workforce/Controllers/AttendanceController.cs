@@ -1,5 +1,6 @@
 using System.Globalization;
-using CrestApps.OrchardCore.Calendars.Core;
+using CrestApps.OrchardCore.Calendars;
+using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.Teams.Services;
 using CrestApps.OrchardCore.Workforce.Models;
 using CrestApps.OrchardCore.Workforce.Portal;
@@ -16,8 +17,8 @@ using OrchardCore.Admin;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Modules;
-using OrchardCore.Routing;
 using OrchardCore.Navigation;
+using OrchardCore.Routing;
 
 namespace CrestApps.OrchardCore.Workforce.Controllers;
 
@@ -29,7 +30,7 @@ public sealed class AttendanceController : Controller
 {
     private readonly IAuthorizationService _authorizationService;
     private readonly IAttendanceService _attendance;
-    private readonly IWorkerManager _workerManager;
+    private readonly IStaffMemberManager _workerManager;
     private readonly ITeamManager _teamManager;
     private readonly IWorkforceScopeService _scopeService;
     private readonly INotifier _notifier;
@@ -51,7 +52,7 @@ public sealed class AttendanceController : Controller
     public AttendanceController(
         IAuthorizationService authorizationService,
         IAttendanceService attendance,
-        IWorkerManager workerManager,
+        IStaffMemberManager workerManager,
         ITeamManager teamManager,
         IWorkforceScopeService scopeService,
         INotifier notifier,
@@ -149,13 +150,18 @@ public sealed class AttendanceController : Controller
         }
 
         var scope = await _scopeService.GetManagedScopeAsync(User, HttpContext.RequestAborted);
-        var allowed = (await _attendance.PageAsync(new AttendanceQuery { TeamIds = scope.All ? null : scope.TeamIds.ToArray() }, 0, 1000, HttpContext.RequestAborted)).Items
-            .Select(exception => exception.ItemId)
-            .ToHashSet(StringComparer.Ordinal);
         var done = 0;
 
-        foreach (var id in (itemIds ?? []).Where(allowed.Contains))
+        foreach (var id in (itemIds ?? []).Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal))
         {
+            // Each exception is read by its id, so one the user manages is never refused for being past a list's first page.
+            var exception = await _attendance.FindByIdAsync(id, HttpContext.RequestAborted);
+
+            if (exception is null || !scope.Covers(exception.TeamId))
+            {
+                continue;
+            }
+
             var result = bulkAction == "Excuse"
                 ? await _attendance.ExcuseAsync(id, null, User.Identity?.Name, HttpContext.RequestAborted)
                 : await _attendance.ConfirmAsync(id, User.Identity?.Name, HttpContext.RequestAborted);
@@ -194,10 +200,9 @@ public sealed class AttendanceController : Controller
         }
 
         var scope = await _scopeService.GetManagedScopeAsync(User, HttpContext.RequestAborted);
-        var exception = (await _attendance.PageAsync(new AttendanceQuery { TeamIds = scope.All ? null : scope.TeamIds.ToArray() }, 0, 1000, HttpContext.RequestAborted)).Items
-            .FirstOrDefault(item => item.ItemId == id);
+        var exception = await _attendance.FindByIdAsync(id, HttpContext.RequestAborted);
 
-        if (exception is null)
+        if (exception is null || !scope.Covers(exception.TeamId))
         {
             return NotFound();
         }

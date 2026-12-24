@@ -24,9 +24,9 @@ Extensions are a provider-neutral, tenant-scoped map from a dialed **number** to
 the system of record: providers translate the resolved user into their own live endpoint, so the same
 extension keeps working if you switch providers.
 
-Manage extensions under **Interaction Center > Management > Extensions** (requires the **Manage telephony
+Manage extensions under **Interaction center** → **Management** → **Extensions** (requires the **Manage telephony
 extensions** permission, key `ManageTelephonyExtensions`). The screen and its fields (**Extension number**, unique per
-tenant; **User**, picked from the enabled users; and an optional **Display name**) are described step by step in
+tenant; **User**, picked with the searchable user picker, which searches users on the server instead of listing every user; and an optional **Display name**) are described step by step in
 [Extensions](../user-manual/extensions.md) in the user manual.
 
 The entry's name is generated from the extension number and the display name, so the list search matches either.
@@ -147,7 +147,7 @@ provider is responsible only for turning that user into its own live endpoint an
 
 ## Exporting and importing extensions
 
-Extensions travel between environments through the **Telephony Extensions** deployment step and the `TelephonyExtension` recipe step. A user's identifier is issued by the environment that created the account, so an imported extension finds the user it rings by **user name** and is stored with that user's identifier in the destination. An extension whose user name does not exist in the destination is reported and skipped, and so is one whose number another extension already holds.
+Extensions travel between environments through the **Telephony extensions** deployment step and the `TelephonyExtension` recipe step. A user's identifier is issued by the environment that created the account, so an imported extension finds the user it rings by **user name** and is stored with that user's identifier in the destination. An extension whose user name does not exist in the destination is reported and skipped, and so is one whose number another extension already holds.
 
 ```json
 {

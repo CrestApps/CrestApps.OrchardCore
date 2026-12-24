@@ -1,7 +1,7 @@
 ---
 sidebar_label: Workforce
 title: Workforce
-description: "Workforce management on the shared calendar: workers with or without a user account, the team hierarchy and manager scoping, activity codes, team Workforce calendars, calendar access by team, the busy time of breaks inside shifts, shift planning with templates, rotations, coverage, auto-scheduling, publishing, open shifts and shift trades, time off with accrual, balances, allotments and a waitlist, labor rules with overrides and predictability pay, the My Work portal with web push, a time clock with timesheets and payroll export, recipes and the contracts other modules build on."
+description: "Schedule workers on shared calendars: shift planning, auto-scheduling, trades, time off, labor rules, time clock and payroll export."
 user_manual:
   - user-manual/workforce/workers-and-teams
   - user-manual/workforce/shift-planning
@@ -14,11 +14,13 @@ user_manual:
 
 The **Workforce** module is the base of workforce management. It keeps the people who work and how they are organized, and gives every team a Workforce calendar on the shared [Calendars](./calendars.md) module, where shifts and approved time off are published. It uses the shared [Skills](./skills.md) catalog for workers' skills and certificates, and the shared [Teams](./teams.md) hierarchy for how they are organized.
 
+<YouTube video="workforce-workers" title="Video overview of Workforce workers and teams" />
+
 The admin screens are described in the User Manual: [Workers and Teams](../user-manual/workforce/workers-and-teams.md) and [Shift Planning](../user-manual/workforce/shift-planning.md), [Time Off](../user-manual/workforce/time-off.md), [Labor Rules](../user-manual/workforce/labor-rules.md), [Time Clock](../user-manual/workforce/time-clock.md) and [My Work Portal](../user-manual/workforce/my-work-portal.md).
 
 | Feature ID | Name | Depends on |
 | --- | --- | --- |
-| `CrestApps.OrchardCore.Workforce` | Workforce | `CrestApps.OrchardCore.Calendars`, `CrestApps.OrchardCore.Skills`, `CrestApps.OrchardCore.Teams` |
+| `CrestApps.OrchardCore.Workforce` | Workforce | `CrestApps.OrchardCore.Calendars`, `CrestApps.OrchardCore.Skills`, `CrestApps.OrchardCore.Staff`, `CrestApps.OrchardCore.Teams` |
 | `CrestApps.OrchardCore.Workforce.ShiftPlanning` | Workforce Shift Planning | `CrestApps.OrchardCore.Workforce` |
 | `CrestApps.OrchardCore.Workforce.TimeOff` | Workforce Time Off | `CrestApps.OrchardCore.Workforce` |
 | `CrestApps.OrchardCore.Workforce.LaborRules` | Workforce Labor Rules | `CrestApps.OrchardCore.Workforce.ShiftPlanning` |
@@ -32,18 +34,20 @@ Projects: `CrestApps.OrchardCore.Workforce.Abstractions` (models and contracts),
 
 | Record | What it holds |
 | --- | --- |
-| `WorkerProfile` | A person who works: name, an optional `UserId`, contact details, employee number (unique), HR id, employment type and status, hire, seniority and termination dates, date of birth (sensitive), line manager, `TeamMemberships` (team, role `Member`/`Lead`/`Scheduler`/`Manager`, effective dates), time zone, home base, contracted, fewest and most hours, and weekly `Availability` windows (`Available`, `Preferred`, `Unavailable`). Other modules add their data to its `Properties` bag. |
+| `StaffMember` ([Staff](./staff.md)) | A worker is a staff member: the person, their employment, manager, dated `TeamMemberships`, time zone and home base belong to Staff. Workforce keeps its own scheduling values on the staff member in `WorkforceStaffSettings` (fewest and most hours a week, most hours a day, and weekly `Availability` windows of `Available`, `Preferred` or `Unavailable`), read and written as `staff.MinHoursPerWeek`, `staff.MaxHoursPerWeek`, `staff.MaxHoursPerDay` and `staff.Availability`. |
 | `WorkforceTeamSettings` | What Workforce keeps on a shared [`Team`](./teams.md) (in its `Properties`, read with `team.GetWorkforceSettings()` and changed with `team.AlterWorkforceSettings(...)`): the site location, the team's calendar id, the crew lead for a crew, and the open shift claim, shift trade approval, time off shift handling and time clock policies, each `null` to use the parent team's. The team itself (name, kind, parent, linked role, time zone) belongs to the Teams module. |
 | `ActivityCode` | What a worker does during a segment of a shift: name, short code, kind, color, and whether it is paid, counts as work and counts toward coverage. The usual nine codes are seeded by the module's migration. |
 | `ShiftData` and `ShiftSegment` | What Workforce keeps on a published Shift event, in its `Properties`: the worker, team, schedule, template, a stable shift key, the published version, and the segments (activity, kind, start and end in UTC). |
 
-Every record is a YesSql document in the `Workforce` collection, with `WorkerIndex`, `WorkerTeamMembershipIndex` (one row per membership, with its dates as `yyyyMMdd` numbers) and `ActivityCodeIndex`. Teams are in the `Teams` collection; a site that kept them in the `Workforce` collection has them moved by the Workforce migration (see [Upgrading from Workforce teams](./teams.md#upgrading-from-workforce-teams)).
+Every Workforce record is a YesSql document in the `Workforce` collection, with `ActivityCodeIndex`, except the time-off ledger, which has a collection of its own (see [Time off](#time-off)); workers are staff members in the `Staff` collection (see [Upgrading from Workforce workers](./staff.md#upgrading-from-workforce-workers)). Teams are in the `Teams` collection; a site that kept them in the `Workforce` collection has them moved by the Workforce migration (see [Upgrading from Workforce teams](./teams.md#upgrading-from-workforce-teams)).
 
 ## Workers and user accounts
 
-A worker is linked to a user by `UserId`. `WorkerAccounts` (in Core) makes or changes a user's worker from the user editor (`SaveAsync` with a `UserWorkerInput`: employee number, job title, employment, status, hire date, main team and contracted hours; a new main team is joined from today) and gives it the user's name and email (`RefreshAsync`). It doesn't save the database itself, so it runs inside the user editor's save. `UserWorkforceDisplayDriver` adds the **Workforce** card to the user editor for people with `ManageWorkers` who manage the worker's teams, and `WorkerUserEventHandler` refreshes the name and email after each user update. The name is the CrestApps `IDisplayNameProvider`'s when CrestApps Users is on, else the user name; the worker editor takes it from the account too and shows it read-only.
+A worker is linked to a user by `UserId` on their staff record. The user editor's **Staff** card (from [Staff](./staff.md)) makes a user a staff member or edits their record, and Workforce adds its **Workforce shifts** card to the staff editor with `WorkforceStaffDisplayDriver`. Workforce managers (**Manage workers**) manage the staff of their teams, and **Manage the whole workforce** everyone, through Staff's scope permissions.
 
 ## The Workforce calendar type
+
+<YouTube video="workforce-workers" title="Video of the team calendar" start={230} end={272} />
 
 The module registers the `Workforce` calendar type with `ManagedByCode()` and creates one calendar per team when the team is saved (`WorkforceTeamCatalogHandler`, an `ICatalogEntryHandler<Team>`; `Source` = `Workforce`, `SourceId` = the team id). The calendar follows the team's name, time zone and whether it is in use. `WorkforceTeamDeletionGuard`, an `ITeamDeletionGuard`, keeps a team with current workers from being deleted.
 
@@ -60,7 +64,7 @@ The module registers the `Workforce` calendar type with `ManagedByCode()` and cr
 
 | Contract | What it does |
 | --- | --- |
-| `IWorkerManager` | `ICatalogManager<WorkerProfile>` plus `FindByUserIdAsync`, `FindByEmployeeNumberAsync`, `SearchAsync(WorkerQuery, skip, take)` (search, status, a team with its sub-teams, and a set of teams such as a manager's scope) and `ListByTeamAsync(teamId, date)` (members that day). Validation refuses a blank name, a duplicate employee number or user, an unknown team, a bad time zone, a membership that ends before it starts, and fewest hours above most hours. |
+| `IStaffMemberManager` ([Staff](./staff.md)) | Workers are read and saved through Staff's manager (`FindByUserIdAsync`, `SearchAsync(StaffQuery, skip, take)`, `ListByTeamAsync(teamId, date)` and the rest). Workforce's own handler refuses fewest hours above most hours. |
 | `ITeamManager` | From the [Teams](./teams.md) module: `ICatalogManager<Team>` plus `ListTreeAsync` (each team followed by its sub-teams, with its depth), `GetSubtreeIdsAsync`, `GetAncestorsAsync` and `GetDeletionBlockersAsync`. |
 | `IActivityCodeManager` | `ICatalogManager<ActivityCode>` plus `GetEnabledAsync`. |
 | `IWorkforceScopeService` | `GetManagedScopeAsync(user)` returns `WorkforceScope.Everything` for **Manage the whole workforce**, otherwise the teams where the user's worker is a `Manager` or `Scheduler` today, with their sub-teams. `ManagesWorkerAsync(user, worker)` checks that a worker belongs, today, to a team in that scope. The scope is worked out once per request. |
@@ -74,11 +78,19 @@ The module registers the `Workforce` calendar type with `ManagedByCode()` and cr
 
 The calendars it grants appear in each user's calendar list.
 
+## Team members for other modules
+
+Team members come from [Staff](./staff.md), which gives Teams every staff member in a team, people without a user account included; any module reads them through `ITeamMembershipService` without naming Workforce or Staff, as Team Calendars do. The team editor shows the team's workers today on a **Members** card, from `WorkforceTeamMembersDisplayDriver`.
+
 ## Shift planning
 
 The shift planning pages are under the **Calendars** menu, after Scheduling's, since what they publish lives on each team's Workforce calendar; `WorkforceCalendarRowDisplayDriver` adds **Shift schedules** to that calendar's actions on Manage Calendars, opening the team's schedules.
 
 The **Workforce Shift Planning** feature (`CrestApps.OrchardCore.Workforce.ShiftPlanning`) plans schedules as drafts and publishes them to the team's Workforce calendar. Its services are registered by `AddWorkforceCore()`; the feature adds the index tables, the admin screens and the permissions.
+
+Watch a schedule planned, auto-scheduled and published in the admin:
+
+<YouTube video="workforce-shift-planning" title="Video of planning, auto-scheduling and publishing a team's shifts" />
 
 | Record | What it holds |
 | --- | --- |
@@ -96,11 +108,11 @@ The **Workforce Shift Planning** feature (`CrestApps.OrchardCore.Workforce.Shift
 | Contract | What it does |
 | --- | --- |
 | `IShiftTemplateManager`, `IShiftPatternManager` | Catalog managers with `ListForTeamAsync`. Validation refuses a blank name, a template outside 15 minutes to 24 hours or with segments outside the shift, and a rotation without a team, outside 1 to 12 weeks, or with a day outside its weeks. |
-| `ICoverageService` | Lists, saves (validating the team, the rows and the dates) and deletes requirements. `ComputeAsync(CoverageQuery)` returns `CoverageInterval`s (minimum, target, maximum, scheduled, gap) for a team and days, in intervals of 5 to 240 minutes in the team's time zone, counting a draft scenario's shifts or, without a scenario, the published Shift events. A shift counts for an interval it covers entirely, except during a segment whose activity code doesn't count toward coverage. |
+| `ICoverageService` | Lists, saves (validating the team, the rows and the dates) and deletes requirements. `ComputeAsync(CoverageQuery)` returns `CoverageInterval`s (minimum, target, maximum, scheduled, gap) for a team and days, in intervals of 5 to 240 minutes in the team's time zone (its own, else the nearest parent team's, else the site's, as Dispatch reads it), counting a draft scenario's shifts or, without a scenario, the published Shift events. A shift counts for an interval it covers entirely, except during a segment whose activity code doesn't count toward coverage. |
 | `ISchedulePlanningService` | Creates, lists and deletes periods (only never-published ones can be deleted); saves and deletes draft shifts; `ApplyPatternsAsync` fills a scenario from the team's rotations for active workers on the team that day, skipping days that already have a shift; `CopyFromPeriodAsync` copies another period's primary scenario moved by the days between them; `PublishAsync` publishes; `ListChangesAsync` lists the change log. |
 | `ISchedulePublishHandler` | Called after a publish, in the same request, with the period and the `PlanningPublishResult` (added, updated, removed, open, changes, errors). |
 | `IShiftScheduleSolver` | The solver seam: `Name` and `SolveAsync(ShiftScheduleProblem)`, which returns a `ShiftScheduleProposal` (shifts as worker, day and template, coverage and minimum scores, runtime, timed out) and never writes. `ISchedulePlanningService.AutoScheduleAsync(scenarioId, AutoScheduleOptions)` builds the problem, picks the solver by name (`ShiftPlanningOptions.DefaultSolver`, `Default` for the built-in one), adds the proposed shifts to the scenario and stores the run. Another module registers its own solver with `TryAddEnumerable`. |
-| `IShiftService` | Changes published shifts under a distributed lock per worker (`WORKFORCE_WORKER_{id}`, taken in id order): `ReassignAsync`, `SwapAsync`, `ChangeTimesAsync` and `RemoveAsync` (cancels the event and deletes its draft, so a republish doesn't bring it back), which run the validators, update the events, keep the period's draft shift in step by `ShiftKey` and record a `ScheduleChange`; `ListWorkerShiftsAsync` across every team calendar of the worker; `CheckAsync(ShiftAssignmentContext)`. |
+| `IShiftService` | Changes published shifts under a distributed lock per worker (`WORKFORCE_WORKER_{id}`, taken in id order): `ReassignAsync`, `SwapAsync`, `ChangeTimesAsync` and `RemoveAsync` (cancels the event and deletes its draft, so a republish doesn't bring it back), `PlaceSegmentAsync` and `RemoveSegmentsAsync` for segments other modules own (see [Building on Workforce](#building-on-workforce)), which run the validators, update the events, keep the period's draft shift in step by `ShiftKey` and record a `ScheduleChange`; `ListWorkerShiftsAsync` across every team calendar of the worker; `CheckAsync(ShiftAssignmentContext)`. |
 | `IShiftAssignmentValidator` | Checks a worker taking a shift and adds problems to the context. The built-in one checks that the worker is active and on the team that day, holds the required skills that day, has no overlapping shift, rests `ShiftPlanningOptions.MinRestHours` between shifts, and stays within `MaxHoursPerWeek` (Monday to Sunday in the team's time zone) and `MaxHoursPerDay`. Labor rule sets add their own. |
 | `IOpenShiftService` | Posts, lists, checks, claims, withdraws, assigns, declines and cancels open shifts; `ListEligibleWorkersAsync`; `AwardDueAsync` gives the seniority shifts past their deadline to the most senior eligible claimant (seniority date, then hire date, then claim time). Filling creates the Shift event (`SourceId` = `ShiftKey`, `ShiftData.ScheduleId` = the period), sets the draft shift's worker and records `OpenShiftFilled`. |
 | `IShiftTradeService` | Offers, checks, accepts, rejects, approves, declines and cancels trades. A shift can be in one pending trade at a time and must not have started. Accepting checks both sides with the validators and that the shifts are as offered; without approval the trade applies at once through `IShiftService`. Applying cancels the other pending trades of the same shifts. |
@@ -115,11 +127,15 @@ The **Workforce Shift Planning** feature (`CrestApps.OrchardCore.Workforce.Shift
 
 The **Workforce Time Off** feature (`CrestApps.OrchardCore.Workforce.TimeOff`) registers its services with `AddWorkforceTimeOffCore()`, and adds the index tables, the admin screens, the permissions and the accrual task.
 
+Watch the types, policies and balances set up in the admin:
+
+<YouTube video="workforce-time-off" title="Video of time-off types, policies and balances" />
+
 | Record | What it holds |
 | --- | --- |
 | `TimeOffType` | A kind of time off: name, description, color, `Unit` (`Hours`, `Days`), `HoursPerDay`, whether it is paid, needs a balance, allows part of a day, needs a reason, counts against allotments and is visible to workers, and a pay code. |
 | `TimeOffPolicy` | How workers earn one type: `AccrualMethod` (`None`, `PerPeriod`, `PerHourWorked`, `AnnualLumpSum`), `Frequency` (`Weekly`, `Biweekly`, `SemiMonthly`, `Monthly`) and `AnchorDate`, `Rate`, `TenureTiers` (from months of service, rate), `WaitingPeriodDays`, `MaxBalance`, `CarryoverMax`, the reset month and day, `NegativeBalanceLimit` and `Assignments` (a team or a worker, with effective dates). |
-| `TimeOffLedgerEntry` | One change to a worker's balance under a policy, only ever added: `Kind` (`Opening`, `Accrual`, `Taken`, `Reversal`, `Adjustment`, `Carryover`, `Expiry`, `Payout`, `Grant`), a signed `Amount`, `EffectiveDate`, `ExpiresOn` (a grant's last day), `SourceRef`, `IdempotencyKey`, the actor and a note. |
+| `TimeOffLedgerEntry` | One change to a worker's balance under a policy, only ever added. It is kept in the shared quantity ledger (`IQuantityLedger<TimeOffLedger>`, registered with `AddQuantityLedger<TimeOffLedger>` in the `WorkforceTimeOffLedger` collection, `WorkforceConstants.TimeOffLedgerCollectionName`, whose index tables `TimeOffIndexSchema` creates with `QuantityLedgerIndexSchema`): the worker is the ledger account and the policy the bucket. Its fields: `Kind` (`Opening`, `Accrual`, `Taken`, `Reversal`, `Adjustment`, `Carryover`, `Expiry`, `Payout`, `Grant`), a signed `Amount`, `EffectiveDate`, `ExpiresOn` (a grant's last day), `SourceRef`, `IdempotencyKey`, the actor and a note. |
 | `TimeOffRequest` | A request: worker, team, type, policy, first and last day, optional start and end time for part of one day, time zone, `Days` (date, amount, minutes), `Amount`, `Status` (`Pending`, `Waitlisted`, `Approved`, `Declined`, `Canceled`, `Withdrawn`), reason, decision note, who decided and when, `AutoApproved`, who submitted and when (which orders the waitlist), the calendar event and `FlaggedShiftEventIds`. |
 | `TimeOffAllotment` | How many people of a team and its sub-teams may be off: `WeekdaySlots` (Sunday first), `Dates` that override them, `TypeIds`, `AutoApprove` and `WhenFull` (`Waitlist`, `Pending`). |
 | `BlackoutPeriod` | Dates no time off can be requested for: a team with its sub-teams (or every team), first and last day, `TypeIds` and a message. |
@@ -148,7 +164,24 @@ A team's `TimeOffShiftHandling` (`Flag`, `Remove`, or `null` for its parent's) s
 
 **Background task.** *Time off accrual* runs every hour at a quarter past and calls `RunAsync` for the site's today.
 
+### Upgrading the time-off ledger
+
+Earlier releases kept time-off ledger entries in the `Workforce` collection. The ledger now lives in the shared quantity ledger, in the `WorkforceTimeOffLedger` collection. Nothing needs to be done by hand:
+
+- At each start of the tenant, after the migrations, `TimeOffLedgerCopy` (run by `TimeOffLedgerCopyTenantEvents` in a deferred task) copies the old entries to the new collection, keeping their ids, 500 at a time.
+- It runs under a distributed lock (`Workforce:TimeOffLedgerCopy`), so only one node of a farm copies; the others skip that start. A copy that runs long stops before its lock expires, and the next start goes on.
+- The copy is additive: the original entries stay in the `Workforce` collection, so a node of the earlier release keeps reading them during a rolling upgrade. An entry whose id or idempotency key is already in the new ledger is skipped, so nothing is counted twice, and entries an older node writes later are picked up at the next start.
+- The first copy that reads to the end records that it is complete (`TimeOffLedgerCopyState`). Until then, accrual waits (`IsCompleteAsync`), so it never posts accruals again into a ledger that is still missing its history. A site that never had old entries accrues at once.
+
+After the upgrade, watch the log for *The time-off ledger copy is complete* before relying on accruals. If the copy fails, it logs an error and runs again at the next start.
+
+### Time off in payroll
+
+With Pay Setup on, `TimeOffPayoutPayInputSource` (source kind `TimeOffPayout`) gives payroll each `Payout` ledger entry as hours on the type's pay code, and `TimeOffPayStatementBalanceSource` puts the paid types' balances on pay statements (`AddWorkforceTimeOffPayrollCore`).
+
 ## Labor rules
+
+<YouTube video="workforce-labor-rules" title="Video overview of labor rules" />
 
 The **Workforce Labor Rules** feature (`CrestApps.OrchardCore.Workforce.LaborRules`) registers its services with `AddWorkforceLaborRulesCore()`, and adds the index tables, the admin screens, the permissions and the `WorkforceLaborRules` recipe step.
 
@@ -219,6 +252,8 @@ The `WorkforceLaborRules` step matches sets by id or name, and teams by `teamNam
 
 ## Time clock
 
+<YouTube video="workforce-time-clock" title="Video overview of the time clock" />
+
 The **Workforce Time Clock** feature (`CrestApps.OrchardCore.Workforce.TimeClock`) registers its services with `AddWorkforceTimeClockCore()`. A team's `TimeClockPolicyId` names its policy; sub-teams use the nearest parent's (`ITimeClockService.GetPolicyAsync`).
 
 **Punches.** `TimePunch` records are never changed. `ITimeClockService.PunchAsync` records one under the worker's lock, once per `IdempotencyKey` (an offline punch's id, or an event id from another system), when it follows the worker's last punch (an open punch older than 16 hours no longer counts), its source is allowed, it isn't earlier than `BlockEarlyPunchInMinutes` before a shift, and the worker's timesheet for the day is still open. With `RequireGeofence`, browser and app punches must carry a location; one farther than the radius from the team's `Location` is recorded with `WithinGeofence` false. `CorrectAsync` and `RemoveAsync` record a manager's punch with `ReplacesPunchId` (and `Removes` for a removal) and a reason; `ListAsync` returns the punches that count. A contact center or dispatch integration calls `PunchAsync` with its source and the event's id as the key, so a replayed event is recorded once.
@@ -227,7 +262,7 @@ The **Workforce Time Clock** feature (`CrestApps.OrchardCore.Workforce.TimeClock
 
 **Attendance.** `IAttendanceService` pages exceptions, excuses and confirms them, sums a worker's points in the policy's window, and handles `PunchCorrection` requests: approving one records the punch. When new exceptions take a worker's points to the policy's threshold, every `IAttendancePointsHandler` runs; the built-in one tells the worker's line manager.
 
-**Payroll.** `IPayrollExportService.RunAsync` exports a period's locked timesheets through an `IPayrollExportProvider`, once per provider unless asked again, under the period's lock, keeps the file in a `PayrollExportBatch`, and marks the predictability pay it paid as exported. The built-in `Csv` provider writes the columns in `PayrollCsvSettings` (rates from the worker's `WorkerPayRates`; values that start like a formula are quoted). Add a provider to write another payroll format.
+**Payroll.** The time clock hands locked timesheets to payroll as pay inputs (`TimeClockPayInputSource`, an `IPayInputSource` of Payroll's Pay Setup): one input per timesheet, pay code, day, activity and job, with the rate from the staff member's Pay card. The export to an outside payroll system is a data pipeline over the **Pay inputs** data set (see [Payroll](payroll.md)); a pay run or a pipeline that takes a timesheet records its id in `ExportBatchIds`, and the predictability pay the timesheet pays becomes `Exported` (and `Approved` again when it is given back). The files the earlier export wrote stay under **Past payroll exports** to download.
 
 **Time Tracker.** Punches stay the clock's record, and `AddWorkforceTimeClockTimeTracker()` keeps each worker's day in [Time Tracker](./time-tracker.md) too. After every punch, correction and removal (`ITimePunchObserver`), `TimeClockDaySync` rebuilds the worker's entries from a day before to a day after it with `ITimeTrackerService.SyncAsync`, pairing punches as timesheets do but without rounding. The entries carry `ManagedBy = "Workforce.TimeClock"`, the start punch as `SourceRef` and the job as their note; an open stretch older than 16 hours is a missed punch and is left out. A span's stage is its activity code's `StageId`; a meal or a break uses the first meal or break code's stage, and work with no activity the first work code's. `TimeClockStageSeeder` gives every activity code a stage when the feature starts (one with the same code or name, or a new one in the `Paid` and `Worked` categories), and `ActivityCodeStageHandler` does it for new codes. `TimeClockExternalClock` (an `IExternalTimeClock`) tells Time Tracker that it keeps the time of every worker with a login who isn't terminated, so My Time links to My Work and the entries are corrected through punches. `TimeClockTrackerBackfillBackgroundTask` brings in punches made before, 25 workers every five minutes, once. Workers without a login aren't kept in Time Tracker.
 
@@ -235,7 +270,9 @@ The **Workforce Time Clock** feature (`CrestApps.OrchardCore.Workforce.TimeClock
 
 ## My Work portal
 
-The **Workforce My Work Portal** feature (`CrestApps.OrchardCore.Workforce.Portal`) registers its services with `AddWorkforcePortalCore()`. Its pages are admin pages under `Admin/my-work` (`MyWorkController`, `MyTimeController` and `MyTeamController`, and the pages other modules add through `IMyWorkLinkProvider`), in the admin theme with a breadcrumb, listed in the **My Work** admin menu (`PortalAdminMenu`, built from `MyWorkPortal.NavAsync`, so a worker sees only their pages and a manager also sees Approvals and Who's working). They are allowed by the `UseWorkforcePortal` permission, which the Authenticated role has by default. `WorkerAdminAccessAuthorizationHandler` grants `AccessAdminPanel` to a signed-in user with a worker profile that isn't terminated and `UseWorkforcePortal`, so workers need no admin role; every other admin page still checks its own permission. `my-work/{**path}` redirects to the same page under `Admin/my-work`, so older links and notifications keep working. A headless site builds its own worker front end on the same services and the Workforce APIs. A user is a worker when `IWorkerManager.FindByUserIdAsync` finds their user id. The time off page needs `RequestTimeOff` (Authenticated by default) and the Time Off feature.
+<YouTube video="workforce-my-work" title="Video overview of the My Work portal" />
+
+The **Workforce My Work Portal** feature (`CrestApps.OrchardCore.Workforce.Portal`) registers its services with `AddWorkforcePortalCore()`. Its pages are admin pages under `Admin/my-work` (`MyWorkController`, `MyTimeController` and `MyTeamController`, and the pages other modules add through `IMyWorkLinkProvider`), in the admin theme with a breadcrumb, listed in the **My work** admin menu (`PortalAdminMenu`, built from `MyWorkPortal.NavAsync`, so a worker sees only their pages and a manager also sees Approvals and Who's working). They are allowed by the `UseWorkforcePortal` permission, which the Authenticated role has by default. `WorkerAdminAccessAuthorizationHandler` grants `AccessAdminPanel` to a signed-in user with a staff record that isn't terminated and `UseWorkforcePortal`, so workers need no admin role; every other admin page still checks its own permission. `my-work/{**path}` redirects to the same page under `Admin/my-work`, so older links and notifications keep working. A headless site builds its own worker front end on the same services and the Workforce APIs. A user is a worker when `IStaffMemberManager.FindByUserIdAsync` (Staff) finds their user id. The time off page needs `RequestTimeOff` (Authenticated by default) and the Time Off feature.
 
 **Notifications.** Services tell workers about changes through `IWorkforceNotifier` with a `WorkforceNotification` (worker, `WorkforceNotificationKind`, title, body and the portal page it opens). Without the portal the notifier does nothing. With it, the notifier delivers to every `IWorkforceNotificationChannel`: the inbox (`Inbox`, which can't be turned off; `IWorkforceInbox` pages it and marks it read), web push (`Push`) and, with the Email feature, email (`Email`), skipping the channels and kinds the worker turned off in their `WorkerPortalSettings` (kept in the worker's properties), and every channel but the inbox during their quiet hours (`QuietStart` to `QuietEnd`, in the worker's time zone, past midnight when the end is before the start; `IsQuiet`). A failing channel is logged and the others still run. Other modules add channels, such as SMS. What sends notifications:
 
@@ -243,7 +280,7 @@ The **Workforce My Work Portal** feature (`CrestApps.OrchardCore.Workforce.Porta
 - `IScheduleChangeHandler`: each change outside a publish or approved time off (`ScheduleChange.Source` is `Publish` or `TimeOff` for those), such as a reassignment, a swap or a filled open shift;
 - time off approved (also by an allotment or the waitlist), declined and canceled;
 - a trade offered to a colleague, and accepted (waiting for a manager), turned down or declined;
-- `ShiftReminderService`, every five minutes (**Shift reminders** background task): each published shift starting within the worker's `ReminderMinutes` (60 by default; 0 turns it off; at most 240), once per shift and start, kept in the distributed cache for two days, so a moved shift is reminded again at its new time (`WorkforceNotificationKind.ShiftReminder`).
+- `ShiftReminderService`, every five minutes (**Shift reminders** background task): each published shift starting within the worker's `ReminderMinutes` (60 by default; 0 turns it off; at most 240), once per shift and start, so a moved shift is reminded again at its new time. A run takes a distributed lock, and each reminder is recorded (`ShiftReminderLog`, kept for two days) and saved before it is sent, so it is never sent twice, after a restart or on another node (`WorkforceNotificationKind.ShiftReminder`).
 
 **Web push.** `IWebPushService` makes the site's VAPID key pair (P-256) the first time `GetPublicKeyAsync` is called and keeps it in the Workforce collection, the private key protected with ASP.NET Core data protection. `SubscribeAsync` adds a device (`WebPushSubscription`, found again by the SHA-256 of its endpoint), `UnsubscribeAsync` removes it. The push channel encrypts each message for the device (`aes128gcm`) and signs it with VAPID through `Lib.Net.Http.WebPush` (MIT), using the `WorkforceWebPush` named `HttpClient`; a device the push service answers 404 or 410 for is deleted. The payload is `{ title, body, url }`.
 
@@ -278,14 +315,35 @@ The `Workforce` step imports activity codes (by id or name), teams (by id or nam
 
 The **Workforce teams and workers** deployment step exports the activity codes and teams, and optionally the workers, without their date of birth.
 
-Each feature has its own settings step, matching records by id or name (pay codes by code) so a second run updates them, and naming the records they refer to: `WorkforceShiftPlanning` (`Templates`, with `teamNames` and each segment's `activityName`), `WorkforceTimeOff` (`Types`; `Policies` with `typeName` and `teamNames`; `Allotments` and `BlackoutPeriods` with `teamName` and `typeNames`), `WorkforceLaborRules` (`RuleSets`) and `WorkforceTimeClock` (`PayPeriods`; `PayCodes`; `Policies` with `payPeriodsName` and `teamNames`, which gives those teams the policy). A name that doesn't exist is reported and its record skipped. The **Workforce settings** deployment step writes the steps of the features that are on.
+Each feature has its own settings step, matching records by id or name (pay codes by code) so a second run updates them, and naming the records they refer to: `WorkforceShiftPlanning` (`Templates`, with `teamNames` and each segment's `activityName`; `Patterns`, the rotations, with `teamName` and each day's `templateName`; `CoverageRequirements`, matched by id or by team and name, with `teamName` and `skillName`), `WorkforceTimeOff` (`Types`; `Policies` with `typeName` and `teamNames`; `Allotments` and `BlackoutPeriods` with `teamName` and `typeNames`), `WorkforceLaborRules` (`RuleSets`, with `teamNames`) and `WorkforceTimeClock` (`PayPeriods`; `PayCodes`; `Policies` with `payPeriodsName` and `teamNames`, which gives those teams the policy; `Kiosks` with `teamName`; `PayrollCsv`, the columns of the payroll CSV file). A name that doesn't exist is reported and its record skipped. The **Workforce settings** deployment step writes the steps of the features that are on.
+
+A kiosk's address is a secret: the deployment step never writes its token, and the recipe step never changes the token of a kiosk it updates. After you import a new kiosk, open it and select **Give it a new address**.
 
 ```json
 {
   "name": "WorkforceTimeClock",
   "PayPeriods": [ { "name": "Every two weeks", "frequency": "Biweekly", "anchorDate": "2026-01-04", "weekStart": "Sunday" } ],
   "PayCodes": [ { "code": "NIGHT", "kind": "ShiftDifferential", "windowStart": "22:00:00", "windowEnd": "06:00:00", "premiumPerHour": 2 } ],
-  "Policies": [ { "name": "Hourly staff", "payPeriodsName": "Every two weeks", "roundingMinutes": 5, "teamNames": [ "Front Desk" ] } ]
+  "Policies": [ { "name": "Hourly staff", "payPeriodsName": "Every two weeks", "roundingMinutes": 5, "teamNames": [ "Front Desk" ] } ],
+  "Kiosks": [ { "name": "Lobby", "teamName": "Front Desk", "enabled": true } ],
+  "PayrollCsv": { "columns": [ { "header": "EmployeeId", "field": "WorkerExternalId" }, { "header": "Hours", "field": "Hours" } ] }
+}
+```
+
+The time clock's pay periods and pay codes are Pay Setup's pay schedules and pay codes (see [Payroll](payroll.md)). The step still reads `PayPeriods` and `PayCodes` and saves them through Pay Setup, with a code's `windowStart`, `windowEnd` and `weekdays` going into its `WorkforcePayCodeSettings`; new recipes use the `PaySchedules` and `PayCodes` steps. `PayrollCsv` becomes the draft data pipeline `workforcepayrollcsv0000001` (through Orchard's `DataPipelines` step, when Data Pipelines is on); the deployment step no longer writes it, since the pipeline is exported with the other pipelines.
+
+```json
+{
+  "name": "WorkforceShiftPlanning",
+  "Templates": [ { "name": "Early", "start": "07:00:00", "lengthMinutes": 480, "teamNames": [ "Front Desk" ] } ],
+  "Patterns": [
+    { "name": "Two-week rotation", "teamName": "Front Desk", "weekCount": 2,
+      "days": [ { "week": 0, "day": "Monday", "templateName": "Early" }, { "week": 1, "day": "Tuesday", "templateName": "Early" } ] }
+  ],
+  "CoverageRequirements": [
+    { "name": "Weekday mornings", "teamName": "Front Desk", "skillName": "Spanish",
+      "rows": [ { "day": "Monday", "start": "08:00:00", "end": "12:00:00", "minimum": 1, "target": 2 } ] }
+  ]
 }
 ```
 
@@ -293,9 +351,19 @@ The `workforce-sample` recipe uses every step; it is a starting point to copy.
 
 ## Events, workflows and AI tools
 
+<YouTube video="workforce-reports-and-automation" title="Video overview of Workforce reports and automation" />
+
 Services raise events through `IWorkforceEvents` after saving, named in `WorkforceEvents` (`WorkforceTimeOffRequestedEvent`, `WorkforceSchedulePublishedEvent`, `WorkforcePunchedInEvent`, `WorkforceAttendanceExceptionRaisedEvent`, `WorkforceTimesheetApprovedEvent` and the rest), with an input of `WorkerId`, `TeamId` and the record's ids. Every change to a published schedule, from a republish, a trade, a claim, time off or a manager on the shift's page, raises `WorkforceShiftAssignedEvent` (added, or an open shift filled), `WorkforceShiftRemovedEvent` or `WorkforceShiftChangedEvent` (moved, reassigned, swapped, breaks) from its `ScheduleChange` (`ShiftChangeEvents`, an `IScheduleChangeHandler`), with the shift key, kind, times before and after, the previous worker, the reason and who asked. A waitlisted request that gets a place raises `WorkforceTimeOffWaitlistPromotedEvent`, and a shift with nobody offered to the team, on its own or by a publish, raises `WorkforceOpenShiftPostedEvent`. Without Workflows nothing hears them; with it, `WorkflowWorkforceEvents` starts the workflows that begin with the event's activity (`IWorkflowManager.TriggerEventAsync`, correlated by the record's id). Each event activity can be limited to some teams. Replace `IWorkforceEvents` to send them elsewhere.
 
-The AI tools (`workforceWhoIsWorking`, `workforceMySchedule`, `workforceTimeOffBalance`, `workforceRequestTimeOff`, `workforceFindCover`, `workforceExplainViolations`) are registered with `AddCoreAITool` when the AI feature is on, each with its feature. They read the signed-in user from the request and use the same permission and scope checks as the admin; a person who manages no team gets an answer saying so.
+The AI tools (`workforceWhoIsWorking`, `workforceMySchedule`, `workforceTimeOffBalance`, `workforceRequestTimeOff`, `workforceFindCover`, `workforceExplainViolations`) are registered with `AddCoreAITool` when the Orchard Core AI Agent feature is on, each with its feature. `workforceWhoIsWorking`, `workforceFindCover` and `workforceExplainViolations` work for the managers and schedulers of a team, on that team and its sub-teams, and on every team with **Manage the whole workforce**. The other three work on the signed-in user's own records: `workforceRequestTimeOff` needs **Request time off**, and `workforceMySchedule` and `workforceTimeOffBalance` need only a signed-in user.
+
+### Building on Workforce
+
+A module that puts its own time on a worker's shifts, such as [Learning Classes](./learning-classes.md#staff-classes-on-the-shift-plan) putting a class on as training, calls `IShiftService.PlaceSegmentAsync(ShiftSegmentPlacement)` with the worker, the activity kind (or an activity code), the times in UTC and its own `Source` and `SourceId`. The segment goes on every published shift of the worker that overlaps it, clipped to the shift, replacing the segment the same source and id placed before; the draft shift follows, so a republish keeps it, and a `ScheduleChange` of kind `SegmentsChanged` is recorded with the source. When no published shift covers the time the call fails and nothing changes. `RemoveSegmentsAsync(workerId, source, sourceId, fromUtc, toUtc, actor)` takes those segments back off the shifts and their drafts. A planner's edit of a draft keeps the source of a segment it leaves unchanged, and copying a schedule leaves placed segments behind.
+
+Modules that extend Workforce, such as Workforce Contact Center and Dispatch, build on base types in `CrestApps.OrchardCore.Workforce.Core`, never on the Workforce module's own classes: `WorkforceAIToolBase` for AI tools (it passes the signed-in user, or none, and has the no-signed-in-user answer), `MyWorkPortal` and `MyWorkNavViewModel` for pages in the My Work portal, `WorkforceSetupViewModel` and `WorkforceSetupStep` for a Get Started checklist, `RecipeImport` (with its `JsonOptions`) for recipe steps that save catalog records with the admin's checks, `IWorkforceReportDataSet`, `WorkforceReportDataSet<TRecord, TIndex>` and `WorkforceReportRow<T>` for report data sets, and `WorkforceEventActivity`, `WorkforceEventActivityDisplayDriver<TActivity>` and `WorkforceEventActivityViewModel` for workflow events limited to some teams. Their full type names are unchanged, so workflow activities keep their names.
+
+The worker editor (`workforce/workers/edit/{id?}`) edits the worker's staff record with `IDisplayManager<StaffMember>`, so it shows the same cards as the staff editor ([Staff](./staff.md#extension-points)): Staff's own fields (`StaffMemberFields_Edit` at `Content:1`), Workforce's **Workforce shifts** card (`WorkforceStaffFields_Edit` at `Content:5`, from `WorkforceStaffDisplayDriver`), the Skills card and the cards other modules add with a `DisplayDriver<StaffMember>`. Bind your own view model with the driver's `Prefix` and report errors under it (`$"{Prefix}.Field"`); the staff member's rules run after every section and are reported under the `StaffMember` prefix. When anything fails nothing is saved and the editor cancels the session, so what a section wrote, such as skills, is not kept either. The certificates under the editor stay a separate form.
 
 ## Reports
 
@@ -306,6 +374,8 @@ The `Workforce` report data source (`WorkforceReportDataSource`) holds the `IWor
 The **Workforce API** feature maps `api/workforce/v1` with the API authentication scheme. Under `me`: `GET me`, `GET me/schedule?from=&days=`, `GET me/balances`, `GET me/time-off`, `POST me/time-off`, `GET me/clock`, `POST me/punch` and `GET me/timesheet?date=`. For the teams the caller manages: `GET teams`, `GET workers?teamId=`, `GET shifts?teamId=&from=&to=` (up to 62 days), `GET time-off/requests`, `POST time-off/requests/{id}/approve` and `/decline`, `POST punches` (Edit punches; `source` may be `Api`, `ContactCenter`, `Kiosk` or `Manager`), `GET timesheets` and `POST timesheets/{id}/approve`. A punch is recorded once per `Idempotency-Key` header; a refused one answers 400 with the reasons.
 
 ## Permissions
+
+<YouTube video="workforce-roles-and-permissions" title="Video overview of roles and permissions for Workforce" />
 
 | Permission | Allows |
 | --- | --- |
@@ -326,11 +396,10 @@ The **Workforce API** feature maps `api/workforce/v1` with the API authenticatio
 | `ManageLaborRules` (Manage labor rules) | Labor rule sets and the override list. |
 | `OverrideLaborRules` (Override labor rules) | Publishing with a reason despite rules that need an override. |
 | `ApprovePredictabilityPay` (Approve predictability pay) | Approving and waiving the predictability pay of the teams in one's scope. |
-| `ManageTimeClockPolicies` (Manage time clock policies) | Time clock policies, pay periods, pay codes and kiosks. |
+| `ManageTimeClockPolicies` (Manage time clock policies) | Time clock policies and kiosks. Pay schedules and pay codes are Pay Setup's (`ManagePaySetup`), granted to roles with this permission when the site updates. |
 | `ApproveTimesheets` (Approve timesheets) | Approving timesheets, attendance exceptions and punch corrections of the teams the user manages. |
 | `EditPunches` (Edit punches) | Adding, changing and removing punches. |
-| `ExportPayroll` (Export payroll) | Locking periods and exporting payroll. |
-| `ViewPayRates` (View pay rates) | Workers' pay rates. |
+| `LockTimesheets` (Lock timesheets for payroll) | Locking a period's approved timesheets. Exporting them, the past exports and the rates on a worker's time clock page need Payroll's `ExportPayrollData` (or `ManageStaffPay` for the rates). When a site updates, roles that held the old `ExportPayroll` get `LockTimesheets` and `ExportPayrollData`, and roles that held `ViewPayRates` get `ExportPayrollData`. |
 | `PunchTime` (Clock in and out) | The time clock and timesheet in My Work. Authenticated users have it by default. |
 | `UseWorkforcePortal` (Use the My Work portal) | The My Work portal. Authenticated users have it by default. |
 | `RequestTimeOff` (Request time off) | Requesting one's own time off, in the self-service portal. Not implied by Manage the whole workforce. |

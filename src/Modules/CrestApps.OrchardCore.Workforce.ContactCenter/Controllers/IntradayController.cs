@@ -1,5 +1,6 @@
 using System.Globalization;
-using CrestApps.OrchardCore.Calendars.Core;
+using CrestApps.OrchardCore.Calendars;
+using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.Workforce.ContactCenter.Models;
 using CrestApps.OrchardCore.Workforce.ContactCenter.Services;
 using CrestApps.OrchardCore.Workforce.ContactCenter.Services.Intraday;
@@ -24,7 +25,7 @@ public sealed class IntradayController : Controller
     private readonly IAuthorizationService _authorizationService;
     private readonly IntradayService _intradayService;
     private readonly PlanningGroupManager _groupManager;
-    private readonly IWorkerManager _workerManager;
+    private readonly IStaffMemberManager _workerManager;
     private readonly ISession _session;
     private readonly IClock _clock;
     private readonly INotifier _notifier;
@@ -46,7 +47,7 @@ public sealed class IntradayController : Controller
         IAuthorizationService authorizationService,
         IntradayService intradayService,
         PlanningGroupManager groupManager,
-        IWorkerManager workerManager,
+        IStaffMemberManager workerManager,
         ISession session,
         IClock clock,
         INotifier notifier,
@@ -188,7 +189,7 @@ public sealed class IntradayController : Controller
         else
         {
             await _session.SaveChangesAsync(HttpContext.RequestAborted);
-            await _notifier.SuccessAsync(H["The offer is in the team's My Work. Workers take it first come, first served."]);
+            await _notifier.SuccessAsync(H["The offer is in the team's 'My work'. Workers take it first come, first served."]);
         }
 
         return RedirectToAction(nameof(Index), new { planningGroupId = group.ItemId, date = offer.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) });

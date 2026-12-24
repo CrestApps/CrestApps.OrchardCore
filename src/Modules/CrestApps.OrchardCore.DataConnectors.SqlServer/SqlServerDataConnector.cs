@@ -1,8 +1,12 @@
 using System.Data.Common;
 using CrestApps.Core;
 using CrestApps.OrchardCore.DataConnectors.Http;
+using CrestApps.OrchardCore.DataConnectors.Models;
 using CrestApps.OrchardCore.DataConnectors.Relational;
+using CrestApps.OrchardCore.DataConnectors.Services;
 using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using OrchardCore.DataSources;
 using OrchardCore.Localization;
@@ -98,13 +102,17 @@ internal sealed class SqlServerDataConnector : RelationalDataConnector, IDataCon
     public const string PasswordSecret = "Password";
 
     private readonly DataConnectorNetworkOptions _networkOptions;
+    private readonly ILogger _logger;
 
-    public SqlServerDataConnector(IOptions<DataConnectorNetworkOptions> networkOptions)
+    public SqlServerDataConnector(
+        IOptions<DataConnectorNetworkOptions> networkOptions,
+        ILogger<SqlServerDataConnector> logger = null)
     {
         _networkOptions = networkOptions.Value;
+        _logger = logger ?? NullLogger<SqlServerDataConnector>.Instance;
     }
 
-    public static string Name => "SqlServer";
+    public static string Name => DataConnectorConstants.Connectors.SqlServer;
 
     public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<SqlServerDataConnector>("SQL Server");
 
@@ -116,6 +124,30 @@ internal sealed class SqlServerDataConnector : RelationalDataConnector, IDataCon
         DataConnectorCapabilities.IncrementalImport |
         DataConnectorCapabilities.Discovery |
         DataConnectorCapabilities.ConditionPushdown;
+
+    public IReadOnlyDictionary<string, string> GetSecretDestinations(DataConnection connection)
+    {
+        ArgumentNullException.ThrowIfNull(connection);
+
+        var settings = connection.GetOrCreate<SqlServerConnectionSettings>();
+        var server = $"server {settings.Server?.Trim()}";
+
+        // Without encryption, or with a certificate nobody checks, someone on the way can read the password or the token.
+        var protection = (settings.Encrypt, settings.TrustServerCertificate) switch
+        {
+            (true, false) => 2,
+            (true, true) => 1,
+            _ => 0,
+        };
+
+        return settings.Authentication switch
+        {
+            SqlServerAuthenticationType.SqlLogin => new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { [PasswordSecret] = DataConnectionSecretDestinations.WithProtection(server, protection) },
+            // The client secret goes to Microsoft Entra, and the token it buys to the server.
+            SqlServerAuthenticationType.EntraServicePrincipal => new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { [PasswordSecret] = DataConnectionSecretDestinations.WithProtection($"entra, {server}", protection) },
+            _ => new Dictionary<string, string>(),
+        };
+    }
 
     protected override string ListResourcesSql =>
         "SELECT TABLE_SCHEMA, TABLE_NAME, CASE TABLE_TYPE WHEN 'VIEW' THEN 'View' ELSE 'Table' END " +
@@ -215,7 +247,7 @@ internal sealed class SqlServerDataConnector : RelationalDataConnector, IDataCon
 
         // The server goes through the same network rule as any other connector, so a connection can't reach the
         // site's own network unless the configuration allows it.
-        await DataConnectorNetwork.ResolveAllowedAsync(GetHost(settings.Server), _networkOptions, cancellationToken);
+        await DataConnectorNetwork.ResolveAllowedAsync(GetHost(settings.Server), _networkOptions, _logger, cancellationToken);
 
         var connection = new SqlConnection(builder.ConnectionString);
 

@@ -37,6 +37,22 @@ public static class TenantHierarchyConstants
     }
 
     /// <summary>
+    /// Contains the names of the tenant hierarchy recipe and deployment steps.
+    /// </summary>
+    public static class Recipes
+    {
+        /// <summary>
+        /// The recipe step that adds or updates who in the parent tenant may sign in to child tenants, and with which roles.
+        /// </summary>
+        public const string AccessGrants = "TenantHierarchyAccessGrants";
+
+        /// <summary>
+        /// The recipe step that sets which record of the parent tenant each child tenant belongs to.
+        /// </summary>
+        public const string ChildOwners = "TenantHierarchyChildOwners";
+    }
+
+    /// <summary>
     /// Contains the role values a tenant can have in a hierarchy.
     /// </summary>
     public static class Roles

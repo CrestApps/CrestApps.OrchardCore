@@ -1,35 +1,34 @@
 ﻿using CrestApps.Core;
+using CrestApps.Core.AI.Ftp;
+using CrestApps.Core.AI.Ftp.Models;
 using CrestApps.Core.AI.Mcp.Models;
-using CrestApps.OrchardCore.AI.Mcp.Resources.Ftp.ViewModels;
-using Microsoft.AspNetCore.DataProtection;
+using CrestApps.OrchardCore.AI.FileTransfer.Core.Drivers;
+using CrestApps.OrchardCore.AI.FileTransfer.Core.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
-using OrchardCore.Mvc.ModelBinding;
-using OrchardFtpConnectionMetadata = CrestApps.OrchardCore.AI.Mcp.Resources.Ftp.Models.FtpConnectionMetadata;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.AI.Mcp.Resources.Ftp.Drivers;
 
 /// <summary>
-/// Display driver for the ftp resource shape.
+/// Display driver for the FTP connection of an FTP MCP resource.
 /// </summary>
-public sealed class FtpResourceDisplayDriver : DisplayDriver<McpResource>
+public sealed class FtpResourceDisplayDriver : FtpConnectionDisplayDriverBase<McpResource>
 {
-    private readonly IDataProtectionProvider _dataProtectionProvider;
-
-    internal readonly IStringLocalizer S;
+    private static readonly LocalizationSource _serverSource = LocalizationSource.Create<FtpResourceDisplayDriver>("Server");
+    private static readonly LocalizationSource _connectionOptionsSource = LocalizationSource.Create<FtpResourceDisplayDriver>("Connection options");
 
     /// <summary>
     /// Initializes a new instance of the <see cref="FtpResourceDisplayDriver"/> class.
     /// </summary>
-    /// <param name="dataProtectionProvider">The data protection provider.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public FtpResourceDisplayDriver(
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IStringLocalizer<FtpResourceDisplayDriver> stringLocalizer)
+        : base(serviceProvider, stringLocalizer)
     {
-        _dataProtectionProvider = dataProtectionProvider;
-        S = stringLocalizer;
     }
 
     public override IDisplayResult Edit(McpResource resource, BuildEditorContext context)
@@ -39,21 +38,18 @@ public sealed class FtpResourceDisplayDriver : DisplayDriver<McpResource>
             return null;
         }
 
-        return Initialize<FtpConnectionViewModel>("FtpResourceConnection_Edit", model =>
-        {
-            var metadata = resource.GetOrCreate<OrchardFtpConnectionMetadata>();
+        return Combine(
+            Initialize<FtpConnectionFieldsViewModel>("FtpResourceServer_Edit", model => Populate(resource, model))
+                .Location(l => l.Zone("Content", "5").Card(_serverSource, "40")),
+            Initialize<RemoteResourceFolderViewModel>("FtpResourceFolder_Edit", model => model.RootPath = resource.GetOrCreate<FtpConnectionMetadata>().RootPath)
+                .Location(l => l.Zone("Content", "5.01").Card(_serverSource, "40")),
+            Initialize<FtpConnectionFieldsViewModel>("FtpResourceConnectionOptions_Edit", model => Populate(resource, model))
+                .Location(l => l.Zone("Content", "5.2").Card(_connectionOptionsSource, "60")));
+    }
 
-            model.Host = metadata?.Host;
-            model.Port = metadata?.Port;
-            model.Username = metadata?.Username;
-            model.HasPassword = !string.IsNullOrEmpty(metadata?.Password);
-            model.EncryptionMode = metadata?.EncryptionMode;
-            model.DataConnectionType = metadata?.DataConnectionType;
-            model.ValidateAnyCertificate = metadata?.ValidateAnyCertificate ?? false;
-            model.ConnectTimeout = metadata?.ConnectTimeout;
-            model.ReadTimeout = metadata?.ReadTimeout;
-            model.RetryAttempts = metadata?.RetryAttempts;
-        }).Location("Content:5");
+    private static void Populate(McpResource resource, FtpConnectionFieldsViewModel model)
+    {
+        PopulateConnectionFields(resource, resource.GetOrCreate<FtpConnectionMetadata>(), model);
     }
 
     public override async Task<IDisplayResult> UpdateAsync(McpResource resource, UpdateEditorContext context)
@@ -63,49 +59,17 @@ public sealed class FtpResourceDisplayDriver : DisplayDriver<McpResource>
             return null;
         }
 
-        var model = new FtpConnectionViewModel();
+        var model = new FtpConnectionFieldsViewModel();
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        if (string.IsNullOrWhiteSpace(model.Host))
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Host), S["The FTP host is required."]);
-        }
+        var folder = new RemoteResourceFolderViewModel();
 
-        var metadata = resource.GetOrCreate<OrchardFtpConnectionMetadata>();
+        await context.Updater.TryUpdateModelAsync(folder, Prefix);
 
-        var hasNewPassword = !string.IsNullOrWhiteSpace(model.Password);
-
-        if (!hasNewPassword && string.IsNullOrWhiteSpace(metadata?.Password))
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Password), S["The FTP password is required."]);
-        }
-
-        if (hasNewPassword)
-        {
-            var protector = _dataProtectionProvider.CreateProtector(FtpResourceConstants.DataProtectionPurpose);
-
-            metadata ??= new OrchardFtpConnectionMetadata();
-            metadata.Password = protector.Protect(model.Password);
-        }
-
-        resource.Alter<OrchardFtpConnectionMetadata>(m =>
-        {
-            m.Host = model.Host;
-            m.Port = model.Port;
-            m.Username = model.Username;
-            m.EncryptionMode = model.EncryptionMode;
-            m.DataConnectionType = model.DataConnectionType;
-            m.ValidateAnyCertificate = model.ValidateAnyCertificate;
-            m.ConnectTimeout = model.ConnectTimeout;
-            m.ReadTimeout = model.ReadTimeout;
-            m.RetryAttempts = model.RetryAttempts;
-
-            if (hasNewPassword)
-            {
-                m.Password = metadata.Password;
-            }
-        });
+        var metadata = await ApplyConnectionFieldsAsync(context, model, resource, resource.GetOrCreate<FtpConnectionMetadata>());
+        metadata.RootPath = RemoteResourceFolder.Apply(context, folder, Prefix, S);
+        resource.Put(metadata);
 
         return Edit(resource, context);
     }

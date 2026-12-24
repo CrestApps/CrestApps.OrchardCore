@@ -5,6 +5,7 @@ using CrestApps.Core.Data.YesSql;
 using CrestApps.OrchardCore.AI.Core.Indexes;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Options;
+using OrchardCore.Modules;
 using YesSql;
 
 namespace CrestApps.OrchardCore.AI.Core.Conversations;
@@ -12,7 +13,7 @@ namespace CrestApps.OrchardCore.AI.Core.Conversations;
 /// <summary>
 /// The figures of the QA dashboard, read from the conversation evaluations of a period.
 /// </summary>
-public sealed partial class AIQADashboardService
+public sealed partial class AIQADashboardService : IAIQADashboardService
 {
     /// <summary>
     /// The most evaluations one dashboard reads.
@@ -27,6 +28,7 @@ public sealed partial class AIQADashboardService
     private readonly ISession _session;
     private readonly YesSqlStoreOptions _storeOptions;
     private readonly IAIChatSessionPromptStore _promptStore;
+    private readonly ILocalClock _localClock;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AIQADashboardService"/> class.
@@ -34,21 +36,16 @@ public sealed partial class AIQADashboardService
     /// <param name="session">The YesSql session.</param>
     /// <param name="storeOptions">The YesSql store options, which name the AI collection.</param>
     /// <param name="promptStore">The chat session prompt store, for the customers' questions.</param>
-    public AIQADashboardService(ISession session, IOptions<YesSqlStoreOptions> storeOptions, IAIChatSessionPromptStore promptStore)
+    /// <param name="localClock">The local clock, whose time zone the dashboard's days are in.</param>
+    public AIQADashboardService(ISession session, IOptions<YesSqlStoreOptions> storeOptions, IAIChatSessionPromptStore promptStore, ILocalClock localClock)
     {
         _session = session;
         _storeOptions = storeOptions.Value;
         _promptStore = promptStore;
+        _localClock = localClock;
     }
 
-    /// <summary>
-    /// Builds the dashboard of a period.
-    /// </summary>
-    /// <param name="label">The evaluations' label, such as a QA cohort's, or <see langword="null"/> for every evaluation.</param>
-    /// <param name="fromUtc">The start of the period.</param>
-    /// <param name="toUtc">The end of the period.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The figures.</returns>
+    /// <inheritdoc/>
     public async Task<AIQADashboard> BuildAsync(string label, DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default)
     {
         var query = string.IsNullOrEmpty(label)
@@ -60,7 +57,18 @@ public sealed partial class AIQADashboardService
             .Take(MaxEvaluations)
             .ListAsync(cancellationToken)).ToList();
 
-        var dashboard = Summarize(evaluations);
+        // The days are the site's days, not UTC ones.
+        var localDays = new Dictionary<DateTime, DateTime>();
+
+        foreach (var evaluation in evaluations)
+        {
+            if (!localDays.ContainsKey(evaluation.EvaluatedUtc))
+            {
+                localDays[evaluation.EvaluatedUtc] = (await _localClock.ConvertToLocalAsync(DateTime.SpecifyKind(evaluation.EvaluatedUtc, DateTimeKind.Utc))).Date;
+            }
+        }
+
+        var dashboard = Summarize(evaluations, evaluatedUtc => localDays[evaluatedUtc]);
 
         dashboard.TopQuestions = await TopQuestionsAsync(evaluations.Take(QuestionSample).ToList());
 
@@ -71,8 +79,9 @@ public sealed partial class AIQADashboardService
     /// The figures that come from the evaluations alone.
     /// </summary>
     /// <param name="evaluations">The evaluations, newest first.</param>
+    /// <param name="toLocalDay">Returns the local day of an evaluation time, or <see langword="null"/> for UTC days.</param>
     /// <returns>The dashboard without the top questions.</returns>
-    internal static AIQADashboard Summarize(IReadOnlyList<AIConversationEvaluation> evaluations)
+    internal static AIQADashboard Summarize(IReadOnlyList<AIConversationEvaluation> evaluations, Func<DateTime, DateTime> toLocalDay = null)
     {
         var dashboard = new AIQADashboard
         {
@@ -97,7 +106,7 @@ public sealed partial class AIQADashboardService
             .OrderByDescending(issue => issue.Count)
             .ToList();
         dashboard.Days = evaluations
-            .GroupBy(evaluation => evaluation.EvaluatedUtc.Date)
+            .GroupBy(evaluation => toLocalDay is null ? evaluation.EvaluatedUtc.Date : toLocalDay(evaluation.EvaluatedUtc))
             .OrderBy(group => group.Key)
             .Select(group => new AIQADay(
                 group.Key,

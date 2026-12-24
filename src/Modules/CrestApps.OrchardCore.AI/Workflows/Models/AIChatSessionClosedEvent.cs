@@ -26,7 +26,7 @@ public sealed class AIChatSessionClosedEvent : EventActivity
 
     public override LocalizedString DisplayText => S["AI Chat Session Closed"];
 
-    public override LocalizedString Category => S["AI Chat"];
+    public override LocalizedString Category => S["AI chat"];
 
     public string ProfileId
     {

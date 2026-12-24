@@ -1,3 +1,4 @@
+using System.Globalization;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models;
@@ -49,6 +50,11 @@ public class ChannelViewModel
     /// Gets or sets the CSS classes of the channel's icon.
     /// </summary>
     public string IconCssClass { get; set; }
+
+    /// <summary>
+    /// Gets or sets the CSS color that marks the channel, or <see langword="null"/> for the workspace's default.
+    /// </summary>
+    public string AccentColor { get; set; }
 }
 
 /// <summary>
@@ -92,6 +98,11 @@ public class ComposeViewModel
 
     public IList<string> ContactAddresses { get; set; } = [];
 
+    /// <summary>
+    /// Gets or sets the subject line, sent when the channel of the endpoint picked supports one.
+    /// </summary>
+    public string Subject { get; set; }
+
     public string Body { get; set; }
 
     /// <summary>
@@ -108,6 +119,13 @@ public class ComposeViewModel
     /// </summary>
     [BindNever]
     public IReadOnlyDictionary<string, string> EndpointChannels { get; set; } = new Dictionary<string, string>();
+
+    /// <summary>
+    /// Gets or sets the channels whose messages carry a subject, so the composer shows the subject line only for an
+    /// endpoint of one of them.
+    /// </summary>
+    [BindNever]
+    public IReadOnlyCollection<string> SubjectChannels { get; set; } = [];
 
     /// <summary>
     /// Gets or sets the contacts already chosen in the To line, rendered as its selected options so they show by name.
@@ -182,6 +200,129 @@ public class InboxViewModel
     public IReadOnlyList<ChannelViewModel> Channels { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets a value indicating whether the viewer may narrow the list to one person's conversations, which only
+    /// someone who sees everybody's conversations can.
+    /// </summary>
+    public bool CanFilterByAgent { get; set; }
+
+    /// <summary>
+    /// Gets or sets the agent profile whose conversations the list is narrowed to, or <see langword="null"/>.
+    /// </summary>
+    public string AgentFilter { get; set; }
+
+    /// <summary>
+    /// Gets or sets the queue whose conversations the list is narrowed to, or <see langword="null"/>.
+    /// </summary>
+    public string QueueFilter { get; set; }
+
+    /// <summary>
+    /// Gets or sets the campaign whose conversations the list is narrowed to, or <see langword="null"/>.
+    /// </summary>
+    public string CampaignFilter { get; set; }
+
+    /// <summary>
+    /// Gets or sets the people the list can be narrowed to. Filled for the full page only.
+    /// </summary>
+    public IReadOnlyList<InboxFilterOption> Agents { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the queues the list can be narrowed to. Filled for the full page only.
+    /// </summary>
+    public IReadOnlyList<InboxFilterOption> Queues { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the campaigns the list can be narrowed to. Filled for the full page only.
+    /// </summary>
+    public IReadOnlyList<InboxFilterOption> Campaigns { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the text typed in the search box, or <see langword="null"/>.
+    /// </summary>
+    public string Search { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the rows were found by the search on the server, so the page keeps every
+    /// row it was sent rather than narrowing them again. A term too short to search is left to the page.
+    /// </summary>
+    public bool SearchApplied { get; set; }
+
+    /// <summary>
+    /// Gets a value indicating whether the list is narrowed to a person, a queue or a campaign.
+    /// </summary>
+    public bool IsNarrowed => AgentFilter is not null || QueueFilter is not null || CampaignFilter is not null;
+
+    /// <summary>
+    /// Gets a value indicating whether the page has any person, queue or campaign to narrow the list to.
+    /// </summary>
+    public bool HasNarrowingOptions => Agents.Count > 0 || Queues.Count > 0 || Campaigns.Count > 0;
+
+    /// <summary>
+    /// Returns new route values that keep the person, queue and campaign filters and the search, for a link to start from. Every call
+    /// returns its own dictionary, since a link's <c>asp-route-*</c> values are added to it.
+    /// </summary>
+    /// <returns>The route values.</returns>
+    public IDictionary<string, string> NarrowingRouteValues()
+    {
+        var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        if (AgentFilter is not null)
+        {
+            values["agent"] = AgentFilter;
+        }
+
+        if (QueueFilter is not null)
+        {
+            values["queue"] = QueueFilter;
+        }
+
+        if (CampaignFilter is not null)
+        {
+            values["campaign"] = CampaignFilter;
+        }
+
+        // The search travels with the filters, so opening a customer found on a later page, or paging through the
+        // matches, keeps the list on what the agent searched for.
+        if (Search is not null)
+        {
+            values["q"] = Search;
+        }
+
+        return values;
+    }
+
+    /// <summary>
+    /// Returns new route values for the list exactly as the agent sees it: every filter, the search and the page. The
+    /// conversation's link back to the list uses them, so going back never drops what the agent narrowed the list to.
+    /// </summary>
+    /// <returns>The route values.</returns>
+    public IDictionary<string, string> ListRouteValues()
+    {
+        var values = NarrowingRouteValues();
+
+        if (ShowRouteValue is not null)
+        {
+            values["show"] = ShowRouteValue;
+        }
+
+        if (ChannelFilter is not null)
+        {
+            values["channel"] = ChannelFilter;
+        }
+
+        if (UnreadOnly)
+        {
+            values["unread"] = "true";
+        }
+
+        if (Page > 1)
+        {
+            values["page"] = Page.ToString(CultureInfo.InvariantCulture);
+        }
+
+        return values;
+    }
+
+    /// <summary>
     /// Gets or sets the customer whose conversation is open, so their row is highlighted.
     /// </summary>
     public string SelectedCustomerKey { get; set; }
@@ -204,9 +345,12 @@ public class InboxViewModel
 }
 
 /// <summary>
-/// One customer in the list: their most recent conversation, with the unread messages and channels of every
-/// conversation of theirs on the page folded in.
+/// One person, queue or campaign the customer list can be narrowed to.
 /// </summary>
+/// <param name="Value">The agent profile, queue or campaign identifier.</param>
+/// <param name="Text">The name shown for it.</param>
+public sealed record InboxFilterOption(string Value, string Text);
+
 /// <summary>
 /// A starred customer, as the row of favorites above the customer list shows them.
 /// </summary>
@@ -229,6 +373,10 @@ public class FavoriteViewModel
     public MessagingConversation Conversation { get; set; }
 }
 
+/// <summary>
+/// One customer in the list: their most recent conversation, with the unread messages and channels of every
+/// conversation of theirs on the page folded in.
+/// </summary>
 public class InboxRow
 {
     public MessagingConversation Conversation { get; set; }
@@ -282,6 +430,11 @@ public class ThreadViewModel
     /// Gets or sets a value indicating whether the composer shows a subject line.
     /// </summary>
     public bool SupportsSubject { get; set; }
+
+    /// <summary>
+    /// Gets or sets the subject the composer suggests for a reply: <c>Re:</c> and the thread's latest subject.
+    /// </summary>
+    public string ReplySubject { get; set; }
 
     /// <summary>
     /// Gets or sets the longest body the channel accepts, when it has a limit.

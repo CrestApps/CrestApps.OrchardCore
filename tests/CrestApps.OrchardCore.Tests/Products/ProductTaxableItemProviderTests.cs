@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.Products.Core.Models;
+using CrestApps.OrchardCore.Products.Core.Services;
 using CrestApps.OrchardCore.Products.Services;
 using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Tests.Taxation.Fakes;
@@ -106,6 +107,26 @@ public class ProductTaxableItemProviderTests
         Assert.NotNull(item);
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    [InlineData(null, true)]
+    public async Task TheProductSnapshot_CarriesWhetherTheProductIsTaxable(bool? taxable, bool expected)
+    {
+        var resolver = CreateResolver(ProductType.Good);
+        var part = new JsonObject { ["TaxCategoryCode"] = "books" };
+
+        if (taxable is not null)
+        {
+            part["Taxable"] = taxable.Value;
+        }
+
+        var snapshot = await resolver.ResolveAsync(new ProductSnapshotContext(CreateProductContentItem(price: 100, taxationPart: part)), TestContext.Current.CancellationToken);
+
+        Assert.Equal(expected, snapshot.Taxable);
+        Assert.Equal("books", snapshot.TaxCategoryCode);
+    }
+
     [Fact]
     public void Order_RunsBeforeGenericProvider()
     {
@@ -115,6 +136,9 @@ public class ProductTaxableItemProviderTests
     }
 
     private static ProductTaxableItemProvider CreateProvider(ProductType productType, string defaultCurrency = "USD")
+        => new(CreateResolver(productType, defaultCurrency));
+
+    private static DefaultProductSnapshotResolver CreateResolver(ProductType productType, string defaultCurrency = "USD")
     {
         var settings = new JsonObject
         {
@@ -134,7 +158,7 @@ public class ProductTaxableItemProviderTests
             .Setup(x => x.GetTypeDefinitionAsync(It.IsAny<string>()))
             .ReturnsAsync(typeDefinition);
 
-        return new ProductTaxableItemProvider(new DefaultProductSnapshotResolver(contentDefinitionManager.Object, new TestClock(DateTime.UtcNow)));
+        return new DefaultProductSnapshotResolver(contentDefinitionManager.Object, new TestClock(DateTime.UtcNow));
     }
 
     private static ContentItem CreateProductContentItem(decimal price, JsonObject taxationPart)

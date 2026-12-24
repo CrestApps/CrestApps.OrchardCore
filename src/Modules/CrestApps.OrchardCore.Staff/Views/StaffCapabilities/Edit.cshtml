@@ -1,0 +1,18 @@
+@model StaffCapabilityEditViewModel
+
+<zone Name="Title">
+    <breadcrumb name="StaffCapabilitiesEdit" title="@(Model.IsNew ? T["New capability"] : T["Edit '{0}'", Model.DisplayName])">
+        <breadcrumb-item id="StaffCapabilities" action="Index" controller="StaffCapabilities" area="CrestApps.OrchardCore.Staff">@T["Capabilities"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form method="post" asp-action="@(Model.IsNew ? "Create" : "Edit")" asp-route-name="@(Model.IsNew ? null : Model.Name)" class="no-multisubmit">
+    @Html.ValidationSummary()
+
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit">@T["Save"]</button>
+        <a class="btn btn-secondary cancel" asp-action="Index">@T["Cancel"]</a>
+    </div>
+</form>

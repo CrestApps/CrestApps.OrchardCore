@@ -112,9 +112,9 @@ public sealed class DialerPacingHealthTests
         };
 
         // Act
-        var stalled = DialerPacingBannerService.Build(Snapshot(Queue(_stalledQueue, DialerPacingHealthState.Stalled, TimeSpan.FromMinutes(12))), localizer, names);
-        var idle = DialerPacingBannerService.Build(Snapshot(Queue(_idleQueue, DialerPacingHealthState.Idle, TimeSpan.FromSeconds(30))), localizer, names);
-        var nothing = DialerPacingBannerService.Build(Snapshot(), localizer, names);
+        var stalled = DialerPacingBannerService.Build(Snapshot(Queue(_stalledQueue, DialerPacingHealthState.Stalled, TimeSpan.FromMinutes(12))), localizer, names, utc => utc);
+        var idle = DialerPacingBannerService.Build(Snapshot(Queue(_idleQueue, DialerPacingHealthState.Idle, TimeSpan.FromSeconds(30))), localizer, names, utc => utc);
+        var nothing = DialerPacingBannerService.Build(Snapshot(), localizer, names, utc => utc);
 
         // Assert
         Assert.Equal("danger", stalled.Level);
@@ -349,12 +349,12 @@ public sealed class DialerPacingHealthTests
         queue.LockNotAcquiredSinceUtc = _now.AddMinutes(-20);
 
         // Act
-        var banner = DialerPacingBannerService.Build(Snapshot(queue), localizer, names);
+        var banner = DialerPacingBannerService.Build(Snapshot(queue), localizer, names, utc => utc.AddHours(-4));
 
         // Assert
         Assert.Equal("danger", banner.Level);
         Assert.Equal(DialerPacingHealthState.LockNotAcquired, banner.State);
-        Assert.Contains("the pacing lock of Renewals has not been acquired since 2026-10-17 11:40 UTC (20 minutes ago)", banner.Message, StringComparison.Ordinal);
+        Assert.Contains("the pacing lock of Renewals has not been acquired since 2026-10-17 07:40 (20 minutes ago)", banner.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -365,14 +365,68 @@ public sealed class DialerPacingHealthTests
         var names = new Dictionary<string, string>(StringComparer.Ordinal) { ["nothing"] = "Win-back" };
 
         // Act
-        var waiting = DialerPacingBannerService.Build(Snapshot(Queue(_nothingQueue, DialerPacingHealthState.NothingToCall, TimeSpan.FromSeconds(20))), localizer, names);
-        var empty = DialerPacingBannerService.Build(Snapshot(), localizer, names);
+        var waiting = DialerPacingBannerService.Build(Snapshot(Queue(_nothingQueue, DialerPacingHealthState.NothingToCall, TimeSpan.FromSeconds(20))), localizer, names, utc => utc);
+        var empty = DialerPacingBannerService.Build(Snapshot(), localizer, names, utc => utc);
 
         // Assert
         Assert.Equal(DialerPacingHealthState.NothingToCall, waiting.State);
         Assert.DoesNotContain("no paced campaign", waiting.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Win-back", waiting.Message, StringComparison.Ordinal);
         Assert.Equal("Nothing to call: no paced campaign has work waiting.", empty.Message);
+    }
+
+    [Fact]
+    public async Task TheBanner_DoesNotSayNothingToCall_WhenTheDialerWorksCampaignsTheViewerDoesNotOversee()
+    {
+        // Arrange
+        // Production, 2026-11-10: Power placed calls all afternoon, but the supervisor's agent profile listed no
+        // campaign, so every campaign queue was filtered out and the banner read "Nothing to call: no paced campaign
+        // has work waiting." It was taken for a stopped dialer.
+        var healthService = new Mock<IDialerPacingHealthService>();
+        healthService
+            .Setup(service => service.EvaluateAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => Snapshot(
+                Queue(_idleQueue, DialerPacingHealthState.Dialing, TimeSpan.FromSeconds(10)),
+                Queue(_nothingQueue, DialerPacingHealthState.Idle, TimeSpan.FromSeconds(10))));
+        var localClock = new Mock<ILocalClock>();
+        localClock.Setup(clock => clock.GetLocalTimeZoneAsync()).ReturnsAsync(Mock.Of<ITimeZone>());
+        var localizer = new Mock<IStringLocalizer<DialerPacingBannerService>>();
+        localizer
+            .Setup(l => l[It.IsAny<string>(), It.IsAny<object[]>()])
+            .Returns((string name, object[] arguments) => new LocalizedString(name, string.Format(CultureInfo.InvariantCulture, name, arguments)));
+        localizer
+            .Setup(l => l[It.IsAny<string>()])
+            .Returns((string name) => new LocalizedString(name, name));
+        var bannerService = new DialerPacingBannerService(healthService.Object, [], Mock.Of<IClock>(), localClock.Object, localizer.Object);
+
+        // Act
+        var hidden = await bannerService.GetAsync(_ => Task.FromResult(false), TestContext.Current.CancellationToken);
+        var seen = await bannerService.GetAsync(_ => Task.FromResult(true), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(DialerPacingHealthState.NothingToCall, hidden.State);
+        Assert.Equal("info", hidden.Level);
+        Assert.DoesNotContain("no paced campaign", hidden.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("2 other campaigns have dialer work", hidden.Message, StringComparison.Ordinal);
+        Assert.Contains("Allowed campaigns", hidden.Message, StringComparison.Ordinal);
+        Assert.Equal(DialerPacingHealthState.Idle, seen.State);
+    }
+
+    [Fact]
+    public void TheBanner_DescribesTheViewersOwnCampaigns_WhenOthersAreHidden()
+    {
+        // Arrange
+        var localizer = new FormattingLocalizer();
+        var names = new Dictionary<string, string>(StringComparer.Ordinal) { ["idle"] = "Renewals" };
+
+        // Act
+        var mixed = DialerPacingBannerService.Build(Snapshot(Queue(_idleQueue, DialerPacingHealthState.Idle, TimeSpan.FromSeconds(30))), localizer, names, utc => utc, hiddenQueueCount: 1);
+        var onlyHidden = DialerPacingBannerService.Build(Snapshot(), localizer, names, utc => utc, hiddenQueueCount: 1);
+
+        // Assert
+        Assert.Equal(DialerPacingHealthState.Idle, mixed.State);
+        Assert.Contains("Renewals", mixed.Message, StringComparison.Ordinal);
+        Assert.Contains("1 other campaign has dialer work", onlyHidden.Message, StringComparison.Ordinal);
     }
 
     [Fact]

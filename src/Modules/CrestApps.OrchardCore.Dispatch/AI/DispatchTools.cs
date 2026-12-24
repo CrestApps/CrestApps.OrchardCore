@@ -1,10 +1,9 @@
 using System.Security.Claims;
 using System.Text.Json;
-using CrestApps.OrchardCore.Calendars.Core;
+using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Dispatch.Models;
 using CrestApps.OrchardCore.Dispatch.Services;
 using CrestApps.OrchardCore.Workforce.AI;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using YesSql;
@@ -45,11 +44,6 @@ public sealed class DispatchFindTechnicianTool : WorkforceAIToolBase
     /// <inheritdoc />
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        if (!await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, DispatchPermissions.ViewDispatch))
-        {
-            return "You can't see the dispatch board.";
-        }
-
         var visit = await FieldServiceLookups.VisitAsync(services, Read(arguments, "number"), cancellationToken);
         var date = ReadDate(arguments, "date");
 
@@ -122,11 +116,6 @@ public sealed class DispatchOptimizeTool : WorkforceAIToolBase
     /// <inheritdoc />
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        if (!await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, DispatchPermissions.ManageDispatch))
-        {
-            return "You can't dispatch visits.";
-        }
-
         var date = ReadDate(arguments, "date");
 
         if (date is null)
@@ -142,7 +131,7 @@ public sealed class DispatchOptimizeTool : WorkforceAIToolBase
         if (apply.Count > 0)
         {
             var chosen = proposal.Moves.Where(move => apply.Contains(move.Number, StringComparer.OrdinalIgnoreCase)).ToList();
-            var applied = await optimization.ApplyAsync(chosen, user.Identity?.Name, cancellationToken);
+            var applied = await optimization.ApplyAsync(chosen, user?.Identity?.Name, cancellationToken);
 
             await services.GetRequiredService<ISession>().SaveChangesAsync(cancellationToken);
 
@@ -216,11 +205,6 @@ public sealed class DispatchRescheduleVisitTool : WorkforceAIToolBase
     /// <inheritdoc />
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        if (!await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, DispatchPermissions.ManageDispatch))
-        {
-            return "You can't dispatch visits.";
-        }
-
         var visit = await FieldServiceLookups.VisitAsync(services, Read(arguments, "number"), cancellationToken);
         var start = ReadDateTime(arguments, "start");
 
@@ -254,7 +238,7 @@ public sealed class DispatchRescheduleVisitTool : WorkforceAIToolBase
         }
 
         var zone = await FieldServiceLookups.TimeZoneAsync(services);
-        var result = await services.GetRequiredService<IDispatchService>().AssignAsync(visit.ItemId, new VisitAssignment { WorkerIds = workerIds, StartUtc = CalendarTime.ToUtc(start.Value, zone) }, user.Identity?.Name, cancellationToken);
+        var result = await services.GetRequiredService<IDispatchService>().AssignAsync(visit.ItemId, new VisitAssignment { WorkerIds = workerIds, StartUtc = CalendarTime.ToUtc(start.Value, zone) }, user?.Identity?.Name, cancellationToken);
 
         if (result.Errors.Count > 0)
         {

@@ -1,107 +1,58 @@
-using System.Security.Claims;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Encodings.Web;
 using CrestApps.Core.AI.A2A.Models;
+using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.AI.A2A.Models;
+using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.AI.A2A.Handlers;
 
-internal sealed class A2AApiKeyAuthenticationHandler : AuthenticationHandler<A2AApiKeyAuthenticationOptions>
+/// <summary>
+/// Signs an A2A caller in with the A2A host's configured API key, through the shared
+/// <see cref="ConfiguredApiKeyAuthenticationHandler{TOptions}"/>.
+/// </summary>
+internal sealed class A2AApiKeyAuthenticationHandler : ConfiguredApiKeyAuthenticationHandler<A2AApiKeyAuthenticationOptions>
 {
     private readonly IOptionsMonitor<A2AHostOptions> _hostOptionsMonitor;
+    private readonly ISiteService _siteService;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="A2AApiKeyAuthenticationHandler"/> class.
     /// </summary>
     /// <param name="options">The options to configure.</param>
     /// <param name="hostOptionsMonitor">The host options monitor.</param>
+    /// <param name="siteService">The site service, which holds the A2A host settings.</param>
     /// <param name="loggerFactory">The logger factory.</param>
     /// <param name="encoder">The encoder.</param>
     public A2AApiKeyAuthenticationHandler(
         IOptionsMonitor<A2AApiKeyAuthenticationOptions> options,
         IOptionsMonitor<A2AHostOptions> hostOptionsMonitor,
+        ISiteService siteService,
         ILoggerFactory loggerFactory,
         UrlEncoder encoder)
-    : base(options, loggerFactory, encoder)
+        : base(options, loggerFactory, encoder)
     {
         _hostOptionsMonitor = hostOptionsMonitor;
+        _siteService = siteService;
     }
 
-    protected override Task<AuthenticateResult> HandleAuthenticateAsync()
-    {
-        var hostOptions = _hostOptionsMonitor.CurrentValue;
+    protected override bool IsApiKeyAuthenticationEnabled
+        => _hostOptionsMonitor.CurrentValue.AuthenticationType == A2AHostAuthenticationType.ApiKey;
 
-        if (hostOptions.AuthenticationType != A2AHostAuthenticationType.ApiKey)
-        {
-            return Task.FromResult(AuthenticateResult.NoResult());
-        }
+    protected override string ConfiguredApiKey => _hostOptionsMonitor.CurrentValue.ApiKey;
 
-        if (string.IsNullOrEmpty(hostOptions.ApiKey))
-        {
-            return Task.FromResult(AuthenticateResult.Fail("API key is not configured on the server."));
-        }
+    protected override AIServiceIdentityKind ServiceIdentityKind => AIServiceIdentityKind.A2AKey;
 
-        if (!Request.Headers.TryGetValue("Authorization", out var authHeader))
-        {
-            return Task.FromResult(AuthenticateResult.NoResult());
-        }
+    // The settings key acts as a visitor unless the A2A host settings map it to a role.
+    protected override async ValueTask<string> GetKeyRoleNameAsync()
+        => (await _siteService.GetSettingsAsync<A2AHostSettings>()).KeyRoleName;
 
-        var authHeaderValue = authHeader.ToString();
+    protected override string CallerId => "a2a-api-key-user";
 
-        if (string.IsNullOrEmpty(authHeaderValue))
-        {
-            return Task.FromResult(AuthenticateResult.NoResult());
-        }
-
-        string apiKey;
-
-        if (authHeaderValue.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
-        {
-            apiKey = authHeaderValue["Bearer ".Length..].Trim();
-        }
-        else if (authHeaderValue.StartsWith("ApiKey ", StringComparison.OrdinalIgnoreCase))
-        {
-            apiKey = authHeaderValue["ApiKey ".Length..].Trim();
-        }
-        else
-        {
-            apiKey = authHeaderValue.Trim();
-        }
-
-        if (string.IsNullOrEmpty(apiKey))
-        {
-            return Task.FromResult(AuthenticateResult.NoResult());
-        }
-
-        if (!FixedTimeEquals(apiKey, hostOptions.ApiKey))
-        {
-            return Task.FromResult(AuthenticateResult.Fail("Invalid API key."));
-        }
-
-        var claims = new[]
-        {
-            new Claim(ClaimTypes.NameIdentifier, "a2a-api-key-user"),
-            new Claim(ClaimTypes.Name, "A2A API Key User"),
-            new Claim(ClaimTypes.AuthenticationMethod, A2AApiKeyAuthenticationDefaults.AuthenticationScheme),
-        };
-
-        var identity = new ClaimsIdentity(claims, A2AApiKeyAuthenticationDefaults.AuthenticationScheme);
-        var principal = new ClaimsPrincipal(identity);
-        var ticket = new AuthenticationTicket(principal, A2AApiKeyAuthenticationDefaults.AuthenticationScheme);
-
-        return Task.FromResult(AuthenticateResult.Success(ticket));
-    }
-
-    private static bool FixedTimeEquals(string a, string b)
-    {
-        var aBytes = Encoding.UTF8.GetBytes(a);
-        var bBytes = Encoding.UTF8.GetBytes(b);
-
-        return CryptographicOperations.FixedTimeEquals(aBytes, bBytes);
-    }
+    protected override string CallerName => "A2A API Key User";
 }
 
 internal sealed class A2AApiKeyAuthenticationOptions : AuthenticationSchemeOptions

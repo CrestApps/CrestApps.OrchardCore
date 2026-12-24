@@ -9,6 +9,7 @@ using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.ContentTypes.Editors;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.ContentFields.Drivers;
 
@@ -17,6 +18,8 @@ namespace CrestApps.OrchardCore.ContentFields.Drivers;
 /// </summary>
 public sealed class PhoneFieldSettingsDriver : ContentPartFieldDefinitionDisplayDriver<PhoneField>
 {
+    private static readonly LocalizationSource _behaviorSource = LocalizationSource.Create<PhoneFieldSettingsDriver>("Behavior");
+
     private readonly IPhoneNumberService _phoneNumberService;
 
     internal readonly IStringLocalizer S;
@@ -42,17 +45,25 @@ public sealed class PhoneFieldSettingsDriver : ContentPartFieldDefinitionDisplay
     /// <returns>The display result.</returns>
     public override IDisplayResult Edit(ContentPartFieldDefinition model, BuildEditorContext context)
     {
-        return Initialize<PhoneFieldSettingsViewModel>("PhoneFieldSettings_Edit", viewModel =>
-        {
-            var settings = model.GetSettings<PhoneFieldSettings>();
+        return Combine(
+            Initialize<PhoneFieldSettingsViewModel>("PhoneFieldSettingsBehavior_Edit", viewModel => FillValues(viewModel, model))
+                .Location(l => l.Zone("Content", "1").Card(_behaviorSource, "15")),
+            Initialize<PhoneFieldSettingsViewModel>("PhoneFieldSettings_Edit", viewModel =>
+            {
+                FillValues(viewModel, model);
+                viewModel.InitialCountryModeOptions = GetInitialCountryModeOptions(viewModel.InitialCountryMode);
+                viewModel.CountryOptions = GetCountryOptions(viewModel.SpecificCountryCode);
+            }).Location(l => l.Zone("Content", "2").Card(CommonLocalizationSources.Settings, "20")));
+    }
 
-            viewModel.Hint = settings.Hint;
-            viewModel.Required = settings.Required;
-            viewModel.InitialCountryMode = settings.InitialCountryMode;
-            viewModel.SpecificCountryCode = settings.SpecificCountryCode;
-            viewModel.InitialCountryModeOptions = GetInitialCountryModeOptions(settings.InitialCountryMode);
-            viewModel.CountryOptions = GetCountryOptions(settings.SpecificCountryCode);
-        }).Location("Content");
+    private static void FillValues(PhoneFieldSettingsViewModel viewModel, ContentPartFieldDefinition model)
+    {
+        var settings = model.GetSettings<PhoneFieldSettings>();
+
+        viewModel.Hint = settings.Hint;
+        viewModel.Required = settings.Required;
+        viewModel.InitialCountryMode = settings.InitialCountryMode;
+        viewModel.SpecificCountryCode = settings.SpecificCountryCode;
     }
 
     /// <summary>

@@ -1,87 +1,56 @@
-using CrestApps.Core.Services;
-using CrestApps.OrchardCore.ContactCenter.Core.Models;
+using CrestApps.OrchardCore.BusinessHours.Core;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
-using CrestApps.OrchardCore.ContactCenter.Deployments.Sources;
-using CrestApps.OrchardCore.ContactCenter.Deployments.Steps;
-using CrestApps.OrchardCore.ContactCenter.Drivers;
-using CrestApps.OrchardCore.ContactCenter.Handlers;
-using CrestApps.OrchardCore.ContactCenter.Indexes;
+using CrestApps.OrchardCore.ContactCenter.Legacy;
 using CrestApps.OrchardCore.ContactCenter.Migrations;
 using CrestApps.OrchardCore.ContactCenter.Recipes;
-using CrestApps.OrchardCore.ContactCenter.Services;
+using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
-using OrchardCore.Deployment;
-using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Modules;
-using OrchardCore.Navigation;
 using OrchardCore.Recipes;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.ContactCenter;
 
 /// <summary>
-/// Registers the Business Hours feature: business-hours calendars, their administration, evaluation, and the
-/// Omnichannel business-hours gate. It is a standalone feature so that work distribution, the outbound dialer, and
-/// automated Omnichannel conversations can each depend on it without depending on one another.
+/// Registers the Contact Center Business Hours feature: the open-hours check that gates work distribution, entry points,
+/// the dialer and automated Omnichannel sends. The hours themselves are Business Hours schedules, kept and edited by
+/// the Business Hours module this feature depends on; a queue's or entry point's calendar is a schedule id. It is a
+/// standalone feature so that work distribution, the outbound dialer, and automated Omnichannel conversations can each
+/// depend on it without depending on one another.
 /// </summary>
 [Feature(ContactCenterConstants.Feature.BusinessHours)]
 public sealed class BusinessHoursStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
     {
-        // Calendars live in the Contact Center storage collection. Register it here so the feature is self-contained
-        // when it is the only Contact Center feature enabled, as when Omnichannel Activities pulls it in on its own (the
-        // base Area feature registers the same collection; the registration is idempotent).
+        // The calendars this feature kept before the move live in the Contact Center storage collection, which the
+        // upgrade reads. Register it here so the feature is self-contained when it is the only Contact Center feature
+        // enabled (the base Area feature registers the same collection; the registration is idempotent).
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(ContactCenterStorage.CollectionName));
 
         services
-            .AddScoped<IBusinessHoursCalendarStore, BusinessHoursCalendarStore>()
-            .AddScoped<IBusinessHoursCalendarManager, BusinessHoursCalendarManager>()
+            .AddOpenHours()
             .AddScoped<IBusinessHoursService, DefaultBusinessHoursService>();
 
-        // This feature owns business-hours calendars, so it replaces the always-open default the base feature
-        // registers for tenants that have none.
-        services.Replace(ServiceDescriptor.Scoped<CrestApps.OrchardCore.Omnichannel.Core.Services.IBusinessHoursGate, BusinessHoursGate>());
+        // Omnichannel Activities registers the same gate; this feature registers it too, so the voice handoff and the
+        // dialer find it when this feature is enabled without the activities.
+        services.TryAddScoped<IBusinessHoursGate, OpenHoursBusinessHoursGate>();
 
-        // The calendar manager caches configuration through the shared Contact Center cache, and the invalidation
-        // handler keeps it fresh. Both this feature and Work Distribution register the cache, so TryAdd keeps a single
-        // instance regardless of which feature is enabled or in what order they configure services.
-        services.TryAddSingleton<IContactCenterConfigurationCache, ContactCenterConfigurationCache>();
-
+        // Moves the calendars this feature kept to Business Hours schedules with the same ids.
         services
-            .AddScoped<ICatalogEntryHandler<BusinessHoursCalendar>, BusinessHoursCalendarHandler>()
-            .AddScoped<ICatalogEntryHandler<BusinessHoursCalendar>, ContactCenterConfigurationCacheInvalidationHandler<BusinessHoursCalendar>>()
-            .AddIndexProvider<BusinessHoursCalendarIndexProvider>()
-            .AddDataMigration<BusinessHoursCalendarIndexMigrations>()
-            .AddDisplayDriver<BusinessHoursCalendar, BusinessHoursCalendarDisplayDriver>();
-
-        services.AddNavigationProvider<BusinessHoursAdminMenu>();
-        services.AddScoped<IPermissionProvider, BusinessHoursPermissionProvider>();
+            .AddScoped<BusinessHoursCalendarMove>()
+            .AddScoped<IBusinessHoursCalendarUpgrade, BusinessHoursCalendarUpgrade>()
+            .AddDataMigration<BusinessHoursCalendarIndexMigrations>();
     }
 }
 
 /// <summary>
-/// Registers the deployment step that exports business-hours calendars.
+/// Registers the recipe step that reads the business-hours calendars of older recipes as Business Hours schedules.
 /// </summary>
 [Feature(ContactCenterConstants.Feature.BusinessHours)]
-[RequireFeatures("OrchardCore.Deployment")]
-public sealed class BusinessHoursDeploymentStartup : StartupBase
-{
-    /// <inheritdoc/>
-    public override void ConfigureServices(IServiceCollection services)
-    {
-        services.AddDeployment<ContactCenterBusinessHoursCalendarDeploymentSource, ContactCenterBusinessHoursCalendarDeploymentStep>();
-    }
-}
-
-/// <summary>
-/// Registers the recipe step that imports business-hours calendars.
-/// </summary>
-[Feature(ContactCenterConstants.Feature.BusinessHours)]
-[RequireFeatures("OrchardCore.Recipes.Core")]
+[RequireFeatures(OrchardCoreFeatureIds.RecipesCore)]
 public sealed class BusinessHoursRecipesStartup : StartupBase
 {
     /// <inheritdoc/>

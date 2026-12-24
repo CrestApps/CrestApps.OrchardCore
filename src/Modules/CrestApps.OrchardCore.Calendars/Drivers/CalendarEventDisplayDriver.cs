@@ -1,8 +1,9 @@
 using System.Globalization;
-using CrestApps.OrchardCore.Calendars.Core;
+using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Calendars.Models;
 using CrestApps.OrchardCore.Calendars.Services;
 using CrestApps.OrchardCore.Calendars.ViewModels;
+using CrestApps.OrchardCore.Core.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
@@ -26,7 +27,7 @@ internal sealed class CalendarEventDisplayDriver : DisplayDriver<CalendarEvent>
     private readonly ICalendarService _calendarService;
     private readonly ICalendarTypeManager _typeManager;
     private readonly IStringLocalizerFactory _localizerFactory;
-    private readonly IClock _clock;
+    private readonly ITimeZoneSelectListProvider _timeZoneSelectListProvider;
     private readonly IShellFeaturesManager _shellFeaturesManager;
     private readonly ICalendarCategoryService _categoryService;
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -37,7 +38,7 @@ internal sealed class CalendarEventDisplayDriver : DisplayDriver<CalendarEvent>
         ICalendarService calendarService,
         ICalendarTypeManager typeManager,
         IStringLocalizerFactory localizerFactory,
-        IClock clock,
+        ITimeZoneSelectListProvider timeZoneSelectListProvider,
         IShellFeaturesManager shellFeaturesManager,
         ICalendarCategoryService categoryService,
         IHttpContextAccessor httpContextAccessor,
@@ -46,7 +47,7 @@ internal sealed class CalendarEventDisplayDriver : DisplayDriver<CalendarEvent>
         _calendarService = calendarService;
         _typeManager = typeManager;
         _localizerFactory = localizerFactory;
-        _clock = clock;
+        _timeZoneSelectListProvider = timeZoneSelectListProvider;
         _shellFeaturesManager = shellFeaturesManager;
         _categoryService = categoryService;
         _httpContextAccessor = httpContextAccessor;
@@ -68,7 +69,7 @@ internal sealed class CalendarEventDisplayDriver : DisplayDriver<CalendarEvent>
             categories.Insert(0, current);
         }
 
-        return Initialize<CalendarEventGeneralViewModel>("CalendarEventGeneral_Edit", model =>
+        return Initialize<CalendarEventGeneralViewModel>("CalendarEventGeneral_Edit", async model =>
         {
             var lastDay = calendarEvent.AllDay ? calendarEvent.End.Date.AddDays(-1) : calendarEvent.End;
 
@@ -89,6 +90,8 @@ internal sealed class CalendarEventDisplayDriver : DisplayDriver<CalendarEvent>
             model.Description = calendarEvent.Description;
             model.Status = calendarEvent.Status.ToString();
             model.Transparency = calendarEvent.Transparency.ToString();
+            model.CapacityUnits = Math.Max(1, calendarEvent.CapacityUnits);
+            model.ShowCapacityUnits = ShowsCapacityUnits(calendar, type);
             model.ReminderMinutes = calendarEvent.ReminderMinutes.Count > 0 ? calendarEvent.ReminderMinutes[0].ToString(CultureInfo.InvariantCulture) : string.Empty;
             model.RemindersEnabled = remindersEnabled;
             model.CategoryId = calendarEvent.CategoryId;
@@ -101,12 +104,12 @@ internal sealed class CalendarEventDisplayDriver : DisplayDriver<CalendarEvent>
             model.EventTypeOptions = eventTypes
                 .Select(eventType => new SelectListItem(_localizerFactory.Localize(eventType.DisplayName).Value, eventType.Name, string.Equals(eventType.Name, calendarEvent.EventType, StringComparison.OrdinalIgnoreCase)))
                 .ToList();
-            model.TimeZoneOptions = CalendarSelectLists.TimeZones(_clock, calendarEvent.TimeZoneId);
+            model.TimeZoneOptions = await _timeZoneSelectListProvider.GetTimeZoneOptionsAsync(calendarEvent.TimeZoneId);
             model.StatusOptions = CalendarSelectLists.Statuses(S);
             model.TransparencyOptions = CalendarSelectLists.Transparencies(S);
             model.ReminderOptions = CalendarSelectLists.Reminders(S, model.ReminderMinutes);
             model.VisibilityOptions = CalendarSelectLists.EventVisibilities(S);
-        }).Location("Content:1%General;1");
+        }).Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "1"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(CalendarEvent calendarEvent, UpdateEditorContext context)
@@ -151,6 +154,19 @@ internal sealed class CalendarEventDisplayDriver : DisplayDriver<CalendarEvent>
             calendarEvent.Visibility = visibility;
         }
 
+        var calendar = await _calendarService.FindByIdAsync(calendarEvent.CalendarId);
+
+        // Without the field, the event keeps the places it takes.
+        if (ShowsCapacityUnits(calendar, calendar is null ? null : _typeManager.FindType(calendar.Type)))
+        {
+            if (model.CapacityUnits < 1)
+            {
+                context.Updater.ModelState.AddModelError(Prefix, nameof(model.CapacityUnits), S["An event takes at least 1 place."]);
+            }
+
+            calendarEvent.CapacityUnits = Math.Max(1, model.CapacityUnits);
+        }
+
         if (string.IsNullOrWhiteSpace(calendarEvent.Title))
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.Title), S["The title is required."]);
@@ -186,5 +202,12 @@ internal sealed class CalendarEventDisplayDriver : DisplayDriver<CalendarEvent>
         }
 
         return await EditAsync(calendarEvent, context);
+    }
+
+    // The places an event takes matter on a calendar that limits overlapping events, and when it can book rooms and equipment.
+    private static bool ShowsCapacityUnits(Models.Calendar calendar, CalendarTypeDescriptor type)
+    {
+        return calendar is not null &&
+            (calendar.ConflictPolicy == CalendarConflictPolicy.LimitConcurrent || (type?.Supports(CalendarCapabilities.Attendees) ?? true));
     }
 }

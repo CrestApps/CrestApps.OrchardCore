@@ -1,10 +1,14 @@
+using CrestApps.OrchardCore.Calendars;
 using System.Data;
+using System.Diagnostics;
 using System.Security.Claims;
 using CrestApps.OrchardCore.ContentTransfer.Filters;
 using CrestApps.OrchardCore.ContentTransfer.Indexes;
 using CrestApps.OrchardCore.ContentTransfer.Models;
 using CrestApps.OrchardCore.ContentTransfer.Services;
+using CrestApps.OrchardCore.ContentTransfer.Telemetry;
 using CrestApps.OrchardCore.ContentTransfer.ViewModels;
+using CrestApps.OrchardCore.Diagnostics;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
@@ -12,6 +16,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrchardCore;
 using OrchardCore.Admin;
@@ -19,6 +24,7 @@ using OrchardCore.BackgroundJobs;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display;
 using OrchardCore.ContentManagement.Metadata;
+using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.ContentManagement.Records;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.ModelBinding;
@@ -63,6 +69,7 @@ public sealed class AdminController : Controller, IUpdateModel
     private readonly ContentImportOptions _contentImportOptions;
     private readonly ITempDirectoryProvider _tempDirectoryProvider;
     private readonly IDistributedLock _distributedLock;
+    private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
     internal readonly IHtmlLocalizer H;
@@ -92,6 +99,7 @@ public sealed class AdminController : Controller, IUpdateModel
         IOptions<ContentImportOptions> contentImportOptions,
         ITempDirectoryProvider tempDirectoryProvider,
         IDistributedLock distributedLock,
+        ILogger<AdminController> logger,
         IClock clock)
     {
         _authorizationService = authorizationService;
@@ -118,6 +126,7 @@ public sealed class AdminController : Controller, IUpdateModel
         _contentImportOptions = contentImportOptions.Value;
         _tempDirectoryProvider = tempDirectoryProvider;
         _distributedLock = distributedLock;
+        _logger = logger;
         _shapeFactory = shapeFactory;
         _pagerOptions = pagerOptions.Value;
         _clock = clock;
@@ -153,7 +162,9 @@ public sealed class AdminController : Controller, IUpdateModel
     [FormValueRequired("submit.BulkAction")]
     public async Task<ActionResult> ListPOST(ListContentTransferEntryOptions options, IEnumerable<string> itemIds)
     {
-        if (!await _authorizationService.AuthorizeAsync(HttpContext.User, ContentTransferPermissions.ListContentTransferEntries))
+        // Remove is the only bulk action, so it needs the permission that removing a single entry needs.
+        if (!await _authorizationService.AuthorizeAsync(HttpContext.User, ContentTransferPermissions.ListContentTransferEntries)
+            || !await _authorizationService.AuthorizeAsync(HttpContext.User, ContentTransferPermissions.DeleteContentTransferEntries))
         {
             return Forbid();
         }
@@ -163,6 +174,8 @@ public sealed class AdminController : Controller, IUpdateModel
         return RedirectToAction(nameof(List));
     }
 
+    // Changes the entry, so it only answers a POST with an antiforgery token: the row link posts through data-url-af.
+    [HttpPost]
     public async Task<IActionResult> Delete(string entryId, string returnUrl)
     {
         if (!await _authorizationService.AuthorizeAsync(HttpContext.User, ContentTransferPermissions.DeleteContentTransferEntries))
@@ -195,6 +208,11 @@ public sealed class AdminController : Controller, IUpdateModel
     [Admin("import/contents/{contentTypeId}", "ImportContentFromFile")]
     public async Task<IActionResult> Import(string contentTypeId)
     {
+        if (await FindRecordImporterAsync(contentTypeId) is { } recordImporter)
+        {
+            return await ImportRecordsAsync(recordImporter);
+        }
+
         var contentTypeDefinition = await _contentDefinitionManager.GetTypeDefinitionAsync(contentTypeId);
 
         if (contentTypeDefinition == null)
@@ -231,11 +249,15 @@ public sealed class AdminController : Controller, IUpdateModel
         var viewModel = new ContentImporterViewModel()
         {
             ContentTypeDefinition = contentTypeDefinition,
+            TargetName = contentTypeDefinition.Name,
+            TargetDisplayName = contentTypeDefinition.DisplayName,
             Content = await _displayManager.BuildEditorAsync(importContent, _updateModelAccessor.ModelUpdater, true, string.Empty, string.Empty),
             Columns = columns.Where(x => x.Type != ImportColumnType.ExportOnly),
             FileFormats = BuildFileFormatSelectList(),
+            ImportFormats = [.. ImportFormats(contentTypeId).Select(provider => provider.FileExtension)],
             OtherLayouts = [.. HttpContext.RequestServices.GetServices<IContentTransferFileReaderTransformer>()
                 .Select(transformer => transformer.Describe(contentTypeDefinition))
+                .Concat(ImportFormats(contentTypeId).Select(provider => provider.DescribeImport(contentTypeDefinition)))
                 .Where(description => !string.IsNullOrEmpty(description))],
         };
 
@@ -250,26 +272,50 @@ public sealed class AdminController : Controller, IUpdateModel
     {
         if (string.IsNullOrEmpty(contentTypeId))
         {
+            RecordUploadRejected("not_found");
+
             return NotFound();
         }
 
-        if (!await _authorizationService.AuthorizeAsync(User, ContentTransferPermissions.ImportContentFromFile, (object)contentTypeId))
+        // A target that is not a content type, such as skills, keeps its own permission.
+        var recordImporter = await FindRecordImporterAsync(contentTypeId);
+        ContentTypeDefinition contentTypeDefinition = null;
+
+        if (recordImporter is not null)
         {
-            return Unauthorized();
+            if (!await recordImporter.AuthorizeAsync(User, _authorizationService))
+            {
+                RecordUploadRejected("unauthorized");
+
+                return Unauthorized();
+            }
         }
-
-        var contentTypeDefinition = await _contentDefinitionManager.GetTypeDefinitionAsync(contentTypeId);
-
-        if (contentTypeDefinition == null)
+        else
         {
-            return NotFound();
-        }
+            if (!await _authorizationService.AuthorizeAsync(User, ContentTransferPermissions.ImportContentFromFile, (object)contentTypeId))
+            {
+                RecordUploadRejected("unauthorized");
 
-        var settings = contentTypeDefinition.GetSettings<ContentTypeTransferSettings>();
+                return Unauthorized();
+            }
 
-        if (!settings.AllowBulkImport)
-        {
-            return NotFound();
+            contentTypeDefinition = await _contentDefinitionManager.GetTypeDefinitionAsync(contentTypeId);
+
+            if (contentTypeDefinition == null)
+            {
+                RecordUploadRejected("not_found");
+
+                return NotFound();
+            }
+
+            var settings = contentTypeDefinition.GetSettings<ContentTypeTransferSettings>();
+
+            if (!settings.AllowBulkImport)
+            {
+                RecordUploadRejected("disabled");
+
+                return NotFound();
+            }
         }
 
         return await _chunkFileUploadService.ProcessRequestAsync(
@@ -281,33 +327,49 @@ public sealed class AdminController : Controller, IUpdateModel
 
                 if (file == null || file.Length == 0)
                 {
+                    RecordUploadRejected("missing_file");
+
                     return BadRequest(new { error = S["File is required."].Value });
                 }
 
                 if (_contentImportOptions.MaxUploadFileSize > 0 && file.Length > _contentImportOptions.MaxUploadFileSize)
                 {
+                    RecordUploadRejected("too_large");
+
                     return BuildUploadErrorResult(ContentTransferUploadError.MaxFileSizeExceeded);
                 }
 
                 var extension = Path.GetExtension(file.FileName);
-                var formatProvider = ResolveFileFormatProviderByFileName(file.FileName);
+                var formatProvider = ContentImportRowTypes.ResolveImportFormat(_formatProviders, file.FileName, contentTypeId);
 
                 if (formatProvider == null)
                 {
-                    return BadRequest(new { error = GetUnsupportedFormatsMessage().Value });
+                    RecordUploadRejected("bad_format");
+
+                    return BadRequest(new { error = GetUnsupportedFormatsMessage(contentTypeId).Value });
                 }
 
                 var importContent = new ImportContent()
                 {
                     ContentTypeId = contentTypeId,
-                    ContentTypeName = contentTypeDefinition.Name,
+                    ContentTypeName = recordImporter?.Name ?? contentTypeDefinition.Name,
+                    IsContentType = recordImporter is null,
                 };
 
                 await _displayManager.UpdateEditorAsync(importContent, _updateModelAccessor.ModelUpdater, false, string.Empty, string.Empty);
 
                 if (!ModelState.IsValid)
                 {
+                    RecordUploadRejected("invalid_model");
+
                     return BadRequest(new { error = GetModelErrorMessage() });
+                }
+
+                // The rows may be of the related types the person may also import, such as questions of other kinds.
+                if (contentTypeDefinition is not null)
+                {
+                    var rowContentTypes = await GetRowContentTypesAsync(contentTypeDefinition);
+                    importContent.Alter<ImportContentOptionsPart>(options => options.RowContentTypes = rowContentTypes);
                 }
 
                 var fileName = Guid.NewGuid() + extension;
@@ -316,7 +378,7 @@ public sealed class AdminController : Controller, IUpdateModel
                 var entry = new ContentTransferEntry()
                 {
                     EntryId = IdGenerator.GenerateId(),
-                    ContentType = contentTypeId,
+                    ContentType = recordImporter?.Name ?? contentTypeId,
                     Owner = CurrentUserId(),
                     Author = User.Identity.Name,
                     UploadedFileName = file.FileName,
@@ -328,13 +390,46 @@ public sealed class AdminController : Controller, IUpdateModel
 
                 importContent.CopyPropertiesTo(entry);
 
+                // The background import links its spans to this request.
+                ContentTransferDiagnostics.SetTraceParent(entry);
+
                 await _session.SaveAsync(entry, false, collection: null, cancellationToken: CancellationToken.None);
                 await _session.SaveChangesAsync();
                 TriggerImportProcessing(entry.EntryId);
 
+                ContentTransferDiagnostics.Add(ContentTransferDiagnostics.ImportUploads, 1, CrestAppsOrchardCoreTelemetry.OutcomeTag, ContentTransferDiagnostics.OutcomeAccepted);
+                ContentTransferDiagnostics.Record(ContentTransferDiagnostics.UploadSize, file.Length, new TagList
+                {
+                    { CrestAppsOrchardCoreTelemetry.FormatTag, ContentTransferDiagnostics.GetFormat(formatProvider.FileExtension) },
+                });
+
+                if (_logger.IsEnabled(LogLevel.Information))
+                {
+                    ContentTransferLog.ImportQueued(_logger, entry.EntryId, entry.ContentType, file.Length);
+                }
+
                 return Ok(new { success = true });
             },
-            (error) => Task.FromResult(BuildUploadErrorResult(error)));
+            (error) =>
+            {
+                RecordUploadRejected(error switch
+                {
+                    ContentTransferUploadError.MaxFileSizeExceeded => "too_large",
+                    ContentTransferUploadError.MaxChunkSizeExceeded => "chunk_too_large",
+                    _ => "invalid_request",
+                });
+
+                return Task.FromResult(BuildUploadErrorResult(error));
+            });
+    }
+
+    private static void RecordUploadRejected(string reason)
+    {
+        ContentTransferDiagnostics.Add(ContentTransferDiagnostics.ImportUploads, 1, new TagList
+        {
+            { CrestAppsOrchardCoreTelemetry.OutcomeTag, ContentTransferDiagnostics.OutcomeRejected },
+            { CrestAppsOrchardCoreTelemetry.ReasonTag, reason },
+        });
     }
 
     [Admin("import/contents/{contentTypeId}/download-template", "ImportContentDownloadTemplateTemplate")]
@@ -343,6 +438,11 @@ public sealed class AdminController : Controller, IUpdateModel
         if (string.IsNullOrEmpty(contentTypeId))
         {
             return NotFound();
+        }
+
+        if (await FindRecordImporterAsync(contentTypeId) is { } recordImporter)
+        {
+            return await DownloadRecordTemplateAsync(recordImporter, format);
         }
 
         var contentTypeDefinition = await _contentDefinitionManager.GetTypeDefinitionAsync(contentTypeId);
@@ -453,8 +553,18 @@ public sealed class AdminController : Controller, IUpdateModel
         string owners = null,
         bool publishedOnly = true,
         bool latestOnly = false,
-        bool allVersions = false)
+        bool allVersions = false,
+        [FromServices] ILocalClock localClock = null)
     {
+        // The dates are days in the site's time zone; the index keeps UTC.
+        if (localClock is not null)
+        {
+            createdFrom = await ToUtcAsync(createdFrom, localClock);
+            createdTo = await ToUtcAsync(createdTo, localClock);
+            modifiedFrom = await ToUtcAsync(modifiedFrom, localClock);
+            modifiedTo = await ToUtcAsync(modifiedTo, localClock);
+        }
+
         var contentTypeDefinition = await _contentDefinitionManager.GetTypeDefinitionAsync(contentTypeId);
 
         if (contentTypeDefinition == null)
@@ -547,7 +657,25 @@ public sealed class AdminController : Controller, IUpdateModel
             return View(nameof(Export), invalidModel);
         }
 
-        if (totalCount > threshold || exportRequest.RequiresQueue)
+        var queued = totalCount > threshold || exportRequest.RequiresQueue;
+        var mode = queued
+            ? ContentTransferDiagnostics.ModeQueued
+            : ContentTransferDiagnostics.ModeInline;
+
+        var format = ContentTransferDiagnostics.GetFormat(formatProvider.FileExtension);
+
+        ContentTransferDiagnostics.Add(ContentTransferDiagnostics.ExportRequests, 1, new TagList
+        {
+            { ContentTransferDiagnostics.ModeTag, mode },
+            { CrestAppsOrchardCoreTelemetry.FormatTag, format },
+        });
+
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            ContentTransferLog.ExportQueueDecision(_logger, contentTypeId, totalCount, threshold, exportRequest.RequiresQueue, mode);
+        }
+
+        if (queued)
         {
             // Store the filters so the background task can apply them.
             if (partialExport)
@@ -565,11 +693,14 @@ public sealed class AdminController : Controller, IUpdateModel
                 });
             }
 
+            // The background export links its spans to this request.
+            ContentTransferDiagnostics.SetTraceParent(entry);
+
             await _session.SaveAsync(entry, false, collection: null, cancellationToken: CancellationToken.None);
             await _session.SaveChangesAsync();
             TriggerExportProcessing(entry.EntryId);
 
-            await _notifier.InformationAsync(H["The export has been queued for background processing. You can download it from Bulk Export when it is ready."]);
+            await _notifier.InformationAsync(H["The export has been queued for background processing. You can download it from 'Bulk export' when it is ready."]);
 
             return RedirectToAction(nameof(Export));
         }
@@ -579,6 +710,18 @@ public sealed class AdminController : Controller, IUpdateModel
         var columnNames = exportColumns.Select(c => c.Name).ToList();
 
         var tempFilePath = _tempDirectoryProvider.GetTempFileName();
+
+        // The export runs in this request, so its duration is the latency the user waits for.
+        using var telemetry = TelemetryScope.Start(
+            ContentTransferDiagnostics.ActivitySource,
+            "crestapps.contenttransfer.export.inline",
+            ContentTransferDiagnostics.ExportInlineDuration,
+            new TagList
+            {
+                { CrestAppsOrchardCoreTelemetry.FormatTag, format },
+                { ContentTransferDiagnostics.ContentTypeTag, contentTypeId },
+            });
+
         try
         {
             using (var fileStream = new FileStream(tempFilePath, FileMode.Create, FileAccess.ReadWrite, FileShare.None))
@@ -591,6 +734,15 @@ public sealed class AdminController : Controller, IUpdateModel
 
                 while (true)
                 {
+                    using var pageTelemetry = TelemetryScope.Start(
+                        ContentTransferDiagnostics.ActivitySource,
+                        "crestapps.contenttransfer.export.page",
+                        ContentTransferDiagnostics.ExportPageDuration,
+                        new TagList
+                        {
+                            { ContentTransferDiagnostics.ModeTag, ContentTransferDiagnostics.ModeInline },
+                        });
+
                     var pageQuery = BuildExportQuery(contentTypeId, partialExport, latestOnly, allVersions, createdFrom, createdTo, modifiedFrom, modifiedTo, owners);
 
                     var contentItems = await pageQuery
@@ -602,8 +754,15 @@ public sealed class AdminController : Controller, IUpdateModel
 
                     if (items.Count == 0)
                     {
+                        pageTelemetry.Succeed();
+
                         break;
                     }
+
+                    pageTelemetry.SetSpanTag(ContentTransferDiagnostics.RowsSpanTag, items.Count);
+
+                    var written = 0;
+                    var excluded = 0;
 
                     // Let handlers pre-load per-page data in a single pass before mapping rows.
                     await _contentImportManager.PrepareExportBatchAsync(new ContentExportBatchContext
@@ -636,6 +795,8 @@ public sealed class AdminController : Controller, IUpdateModel
                         // A handler may exclude a content item from the output (for example, a contributed filter).
                         if (mapContext.Exclude)
                         {
+                            excluded++;
+
                             continue;
                         }
 
@@ -646,7 +807,11 @@ public sealed class AdminController : Controller, IUpdateModel
                         }
 
                         writer.WriteRow(rowValues);
+                        written++;
                     }
+
+                    BackgroundTasks.ExportFilesBackgroundTask.RecordPage(ContentTransferDiagnostics.ModeInline, written, excluded);
+                    pageTelemetry.Succeed();
 
                     page++;
                 }
@@ -657,13 +822,28 @@ public sealed class AdminController : Controller, IUpdateModel
             // Read back from temp file for download (file-based, not memory-based).
             var downloadStream = new FileStream(tempFilePath, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize: 4096, options: FileOptions.DeleteOnClose);
 
+            ContentTransferDiagnostics.Record(ContentTransferDiagnostics.ExportFileSize, downloadStream.Length, new TagList
+            {
+                { CrestAppsOrchardCoreTelemetry.FormatTag, format },
+                { ContentTransferDiagnostics.ModeTag, ContentTransferDiagnostics.ModeInline },
+            });
+
+            telemetry.Succeed();
+
             return new FileStreamResult(downloadStream, formatProvider.ContentType)
             {
                 FileDownloadName = $"{contentTypeDefinition.Name}_Export{formatProvider.FileExtension}",
             };
         }
-        catch
+        catch (Exception ex)
         {
+            telemetry.Fail(ex);
+            ContentTransferDiagnostics.Add(ContentTransferDiagnostics.ExportFailures, 1, new TagList
+            {
+                { CrestAppsOrchardCoreTelemetry.ReasonTag, "exception" },
+                { ContentTransferDiagnostics.ModeTag, ContentTransferDiagnostics.ModeInline },
+            });
+
             if (System.IO.File.Exists(tempFilePath))
             {
                 System.IO.File.Delete(tempFilePath);
@@ -715,6 +895,7 @@ public sealed class AdminController : Controller, IUpdateModel
         return RedirectToAction(nameof(ExportDashboard));
     }
 
+    [HttpPost]
     [Admin("import/entries/{entryId}/resume", "ResumeImport")]
     public async Task<IActionResult> ResumeImport(string entryId, string returnUrl)
     {
@@ -732,7 +913,7 @@ public sealed class AdminController : Controller, IUpdateModel
             return NotFound();
         }
 
-        if (!await _authorizationService.AuthorizeAsync(User, ContentTransferPermissions.ImportContentFromFile, (object)entry.ContentType))
+        if (!await CanImportEntryAsync(entry))
         {
             return Forbid();
         }
@@ -761,6 +942,7 @@ public sealed class AdminController : Controller, IUpdateModel
         return RedirectTo(returnUrl);
     }
 
+    [HttpPost]
     [Admin("import/entries/{entryId}/pause", "PauseImport")]
     public async Task<IActionResult> PauseImport(string entryId, string returnUrl)
     {
@@ -778,7 +960,7 @@ public sealed class AdminController : Controller, IUpdateModel
             return NotFound();
         }
 
-        if (!await _authorizationService.AuthorizeAsync(User, ContentTransferPermissions.ImportContentFromFile, (object)entry.ContentType))
+        if (!await CanImportEntryAsync(entry))
         {
             return Forbid();
         }
@@ -827,7 +1009,7 @@ public sealed class AdminController : Controller, IUpdateModel
             return RedirectToAction(nameof(Export));
         }
 
-        var formatProvider = ResolveFileFormatProviderByFileName(entry.StoredFileName);
+        var formatProvider = _formatProviders.FirstOrDefault(provider => provider.CanExport && provider.CanHandle(entry.StoredFileName));
 
         if (formatProvider == null)
         {
@@ -858,7 +1040,7 @@ public sealed class AdminController : Controller, IUpdateModel
             return NotFound();
         }
 
-        if (!await _authorizationService.AuthorizeAsync(User, ContentTransferPermissions.ImportContentFromFile, (object)entry.ContentType))
+        if (!await CanImportEntryAsync(entry))
         {
             return Forbid();
         }
@@ -879,11 +1061,22 @@ public sealed class AdminController : Controller, IUpdateModel
             return RedirectToAction(nameof(List));
         }
 
-        var formatProvider = ResolveFileFormatProviderByFileName(entry.StoredFileName);
+        var formatProvider = ContentImportRowTypes.ResolveImportFormat(_formatProviders, entry.StoredFileName, entry.ContentType);
 
         if (formatProvider == null)
         {
             await _notifier.ErrorAsync(H["The file format for this import is no longer enabled."]);
+            return RedirectToAction(nameof(List));
+        }
+
+        // A format that only reads, such as a package of another system, gives its failed rows in a format that writes.
+        var errorsFormat = formatProvider.CanExport
+            ? formatProvider
+            : _formatProviders.Where(provider => provider.CanExport).OrderBy(provider => provider.FileExtension == ".csv" ? 0 : 1).FirstOrDefault();
+
+        if (errorsFormat == null)
+        {
+            await _notifier.ErrorAsync(H["No file format that can write the failed rows is enabled."]);
             return RedirectToAction(nameof(List));
         }
 
@@ -904,11 +1097,13 @@ public sealed class AdminController : Controller, IUpdateModel
             }
         }
 
-        // Read as the import read it, so a reshaped file's failed rows are the rows that failed.
-        var contentTypeDefinition = await _contentDefinitionManager.GetTypeDefinitionAsync(entry.ContentType);
+        // Read as the import read it, so a reshaped file's failed rows are the rows that failed. Only content types are
+        // reshaped.
+        var isRecordImport = await FindRecordImporterAsync(entry.ContentType) is not null;
+        var contentTypeDefinition = isRecordImport ? null : await _contentDefinitionManager.GetTypeDefinitionAsync(entry.ContentType);
 
         using (var reader = await ContentTransferFileReaders.TransformAsync(
-            HttpContext.RequestServices.GetServices<IContentTransferFileReaderTransformer>(),
+            isRecordImport ? [] : HttpContext.RequestServices.GetServices<IContentTransferFileReaderTransformer>(),
             () =>
             {
                 sourceStream.Position = 0;
@@ -917,7 +1112,7 @@ public sealed class AdminController : Controller, IUpdateModel
             },
             contentTypeDefinition,
             HttpContext.RequestAborted))
-        using (var writer = formatProvider.CreateWriter(outputStream, entry.ContentType))
+        using (var writer = errorsFormat.CreateWriter(outputStream, entry.ContentType))
         {
             var columnNames = reader.GetColumnNames().ToList();
             columnNames.Add(S["Errors"]);
@@ -952,9 +1147,9 @@ public sealed class AdminController : Controller, IUpdateModel
 
         outputStream.Position = 0;
 
-        return new FileStreamResult(outputStream, formatProvider.ContentType)
+        return new FileStreamResult(outputStream, errorsFormat.ContentType)
         {
-            FileDownloadName = $"{entry.ContentType}_Errors{formatProvider.FileExtension}",
+            FileDownloadName = $"{entry.ContentType}_Errors{errorsFormat.FileExtension}",
         };
     }
 
@@ -983,13 +1178,14 @@ public sealed class AdminController : Controller, IUpdateModel
             new(S["Previously created"], nameof(ContentTransferEntryOrder.Oldest)),
         ];
 
-        options.BulkActions =
-        [
-            new(S["Remove"], nameof(ContentTransferEntryBulkAction.Remove)),
-        ];
+        // Removing an import entry needs the delete permission; an export entry is the user's own.
+        options.BulkActions = direction == ContentTransferDirection.Export
+            || await _authorizationService.AuthorizeAsync(HttpContext.User, ContentTransferPermissions.DeleteContentTransferEntries)
+            ? [new(S["Remove"], nameof(ContentTransferEntryBulkAction.Remove))]
+            : [];
 
         options.ImportableTypes = direction == ContentTransferDirection.Import
-            ? await GetTransferableContentTypesAsync(ContentTransferDirection.Import)
+            ? await GetImportableTargetsAsync()
             : [];
         options.ExportableTypes = direction == ContentTransferDirection.Export
             ? await GetTransferableContentTypesAsync(ContentTransferDirection.Export)
@@ -1064,6 +1260,9 @@ public sealed class AdminController : Controller, IUpdateModel
             Pager = pagerShape,
         };
     }
+
+    private static async Task<DateTime?> ToUtcAsync(DateTime? localDay, ILocalClock localClock)
+        => localDay is { } value ? await localClock.ToUtcLenientAsync(value.Date) : null;
 
     private async Task<ContentExporterViewModel> BuildContentExporterViewModelAsync(
         IList<SelectListItem> exportableTypes,
@@ -1193,47 +1392,87 @@ public sealed class AdminController : Controller, IUpdateModel
 
     private static void TriggerImportProcessing(string entryId)
     {
+        var traceParent = TraceContextPropagation.Capture();
+
+        ContentTransferDiagnostics.Add(ContentTransferDiagnostics.JobsTriggered, 1, ContentTransferDiagnostics.JobTag, "import");
+
         ShellScope.AddDeferredTask(async scope =>
         {
             await HttpBackgroundJob.ExecuteAfterEndOfRequestAsync(
                 $"content-transfer-import-{entryId}",
                 entryId,
-                static (backgroundScope, id) => BackgroundTasks.ImportFilesBackgroundTask.ProcessEntriesAsync(backgroundScope.ServiceProvider, id, CancellationToken.None));
+                traceParent,
+                static (backgroundScope, id, parent) => RunJobAsync(
+                    backgroundScope,
+                    "contenttransfer_import",
+                    parent,
+                    jobScope => BackgroundTasks.ImportFilesBackgroundTask.ProcessEntriesAsync(jobScope.ServiceProvider, id, CancellationToken.None)));
         });
     }
 
     private static void TriggerExportProcessing(string entryId)
     {
+        var traceParent = TraceContextPropagation.Capture();
+
+        ContentTransferDiagnostics.Add(ContentTransferDiagnostics.JobsTriggered, 1, ContentTransferDiagnostics.JobTag, "export");
+
         ShellScope.AddDeferredTask(async scope =>
         {
             await HttpBackgroundJob.ExecuteAfterEndOfRequestAsync(
                 $"content-transfer-export-{entryId}",
                 entryId,
-                static (backgroundScope, id) => BackgroundTasks.ExportFilesBackgroundTask.ProcessEntriesAsync(backgroundScope.ServiceProvider, id, CancellationToken.None));
+                traceParent,
+                static (backgroundScope, id, parent) => RunJobAsync(
+                    backgroundScope,
+                    "contenttransfer_export",
+                    parent,
+                    jobScope => BackgroundTasks.ExportFilesBackgroundTask.ProcessEntriesAsync(jobScope.ServiceProvider, id, CancellationToken.None)));
         });
     }
 
     private static void TriggerEntryDeletion(string entryId)
     {
+        var traceParent = TraceContextPropagation.Capture();
+
+        ContentTransferDiagnostics.Add(ContentTransferDiagnostics.JobsTriggered, 1, ContentTransferDiagnostics.JobTag, "delete");
+
         ShellScope.AddDeferredTask(async scope =>
         {
             await HttpBackgroundJob.ExecuteAfterEndOfRequestAsync(
                 $"content-transfer-delete-{entryId}",
                 entryId,
-                static async (backgroundScope, id) =>
-                {
-                    var manager = backgroundScope.ServiceProvider.GetRequiredService<IContentTransferEntryManager>();
-                    await manager.DeleteAsync(id);
-                });
+                traceParent,
+                static (backgroundScope, id, parent) => RunJobAsync(
+                    backgroundScope,
+                    "contenttransfer_delete",
+                    parent,
+                    async jobScope =>
+                    {
+                        var manager = jobScope.ServiceProvider.GetRequiredService<IContentTransferEntryManager>();
+                        await manager.DeleteAsync(id);
+                    }));
         });
     }
 
+    /// <summary>
+    /// Runs a job queued after the request, measured as deferred work linked to the request that queued it.
+    /// </summary>
+    private static Task RunJobAsync(
+        ShellScope scope,
+        string name,
+        string traceParent,
+        Func<ShellScope, Task> work)
+        => DeferredWork.RunAsync(name, traceParent, scope, work);
+
+    // The formats that write: exports, templates and failed rows.
     private IContentTransferFileFormatProvider ResolveFileFormatProvider(string format)
     {
+        var writers = _formatProviders.Where(provider => provider.CanExport).ToArray();
+
         if (!string.IsNullOrEmpty(format))
         {
             var extension = format.StartsWith('.') ? format : "." + format;
-            var provider = _formatProviders.FirstOrDefault(p => p.FileExtension.Equals(extension, StringComparison.OrdinalIgnoreCase));
+            var provider = writers.FirstOrDefault(p => p.FileExtension.Equals(extension, StringComparison.OrdinalIgnoreCase));
 
             if (provider != null)
             {
@@ -1241,24 +1480,54 @@ public sealed class AdminController : Controller, IUpdateModel
             }
         }
 
-        return _formatProviders.Length > 0 ? _formatProviders[0] : null;
+        return writers.Length > 0 ? writers[0] : null;
     }
-
-    private IContentTransferFileFormatProvider ResolveFileFormatProviderByFileName(string fileName)
-        => _formatProviders.FirstOrDefault(provider => provider.CanHandle(fileName));
 
     private List<SelectListItem> BuildFileFormatSelectList()
         => _formatProviders
+            .Where(provider => provider.CanExport)
             .Select(provider => new SelectListItem(GetFileFormatLabel(provider), provider.FileExtension))
             .ToList();
 
-    private string GetFileFormatExtensions()
-        => string.Join(", ", _formatProviders.Select(provider => provider.FileExtension));
+    // The formats files of the content type can be imported in.
+    private IEnumerable<IContentTransferFileFormatProvider> ImportFormats(string contentType)
+        => _formatProviders.Where(provider => provider.CanImport(contentType));
 
-    private LocalizedString GetUnsupportedFormatsMessage()
-        => _formatProviders.Length == 0
+    private LocalizedString GetUnsupportedFormatsMessage(string contentType)
+    {
+        var extensions = ImportFormats(contentType).Select(provider => provider.FileExtension).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+        return extensions.Count == 0
             ? S["No file formats are currently enabled."]
-            : S["Only the enabled file formats are supported: {0}.", GetFileFormatExtensions()];
+            : S["Only the enabled file formats are supported: {0}.", string.Join(", ", extensions)];
+    }
+
+    // The content types the rows of an import may be: the related types the person may also import.
+    private async Task<string[]> GetRowContentTypesAsync(ContentTypeDefinition contentTypeDefinition)
+    {
+        var candidates = ContentImportRowTypes.Collect(HttpContext.RequestServices.GetServices<IContentImportRowTypeProvider>(), contentTypeDefinition);
+
+        if (candidates.Count < 2)
+        {
+            return [];
+        }
+
+        var allowed = new List<string> { contentTypeDefinition.Name };
+
+        foreach (var type in candidates.Skip(1))
+        {
+            var definition = await _contentDefinitionManager.GetTypeDefinitionAsync(type);
+
+            if (definition is not null &&
+                definition.GetSettings<ContentTypeTransferSettings>().AllowBulkImport &&
+                await _authorizationService.AuthorizeAsync(User, ContentTransferPermissions.ImportContentFromFile, (object)type))
+            {
+                allowed.Add(type);
+            }
+        }
+
+        return allowed.Count < 2 ? [] : [.. allowed];
+    }
 
     private static string GetFileFormatLabel(IContentTransferFileFormatProvider provider)
         => provider.FileExtension.TrimStart('.').ToUpperInvariant();
@@ -1381,6 +1650,91 @@ public sealed class AdminController : Controller, IUpdateModel
         }
 
         return query.OrderBy(x => x.CreatedUtc);
+    }
+
+    private IContentTransferImportTargetResolver TargetResolver
+        => HttpContext.RequestServices.GetRequiredService<IContentTransferImportTargetResolver>();
+
+    private async Task<IContentTransferRecordImporter> FindRecordImporterAsync(string name)
+        => string.IsNullOrEmpty(name) ? null : await TargetResolver.FindAsync(name) as IContentTransferRecordImporter;
+
+    // Each target keeps its own permission: a content type its import permission, any other target its own check.
+    private async Task<bool> CanImportEntryAsync(ContentTransferEntry entry)
+        => await FindRecordImporterAsync(entry.ContentType) is { } recordImporter
+            ? await recordImporter.AuthorizeAsync(User, _authorizationService)
+            : await _authorizationService.AuthorizeAsync(User, ContentTransferPermissions.ImportContentFromFile, (object)entry.ContentType);
+
+    private async Task<IList<SelectListItem>> GetImportableTargetsAsync()
+    {
+        var targets = await GetTransferableContentTypesAsync(ContentTransferDirection.Import);
+
+        foreach (var recordImporter in await TargetResolver.ListRecordImportersAsync(User))
+        {
+            targets.Add(new SelectListItem(recordImporter.DisplayName, recordImporter.Name));
+        }
+
+        return targets
+            .OrderBy(item => item.Text ?? item.Value, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    private async Task<IActionResult> ImportRecordsAsync(IContentTransferRecordImporter recordImporter)
+    {
+        if (!await recordImporter.AuthorizeAsync(User, _authorizationService))
+        {
+            return Unauthorized();
+        }
+
+        var importContent = new ImportContent()
+        {
+            ContentTypeId = recordImporter.Name,
+            ContentTypeName = recordImporter.Name,
+            IsContentType = false,
+        };
+
+        var columns = await recordImporter.GetColumnsAsync(HttpContext.RequestAborted);
+
+        return View(nameof(Import), new ContentImporterViewModel()
+        {
+            TargetName = recordImporter.Name,
+            TargetDisplayName = recordImporter.DisplayName,
+            IsContentType = false,
+            Content = await _displayManager.BuildEditorAsync(importContent, _updateModelAccessor.ModelUpdater, true, string.Empty, string.Empty),
+            Columns = columns.Where(column => column.Type != ImportColumnType.ExportOnly),
+            FileFormats = BuildFileFormatSelectList(),
+            ImportFormats = [.. ImportFormats(recordImporter.Name).Select(provider => provider.FileExtension)],
+        });
+    }
+
+    private async Task<IActionResult> DownloadRecordTemplateAsync(IContentTransferRecordImporter recordImporter, string format)
+    {
+        if (!await recordImporter.AuthorizeAsync(User, _authorizationService))
+        {
+            return Unauthorized();
+        }
+
+        var formatProvider = ResolveFileFormatProvider(format);
+
+        if (formatProvider == null)
+        {
+            return BadRequest(S["No file formats are currently enabled for bulk import."]);
+        }
+
+        var columns = await recordImporter.GetColumnsAsync(HttpContext.RequestAborted);
+        var content = new MemoryStream();
+
+        using (var writer = formatProvider.CreateWriter(content, recordImporter.DisplayName))
+        {
+            writer.WriteHeader(columns.Where(column => column.Type != ImportColumnType.ExportOnly).Select(column => column.Name).ToList());
+            writer.Flush();
+        }
+
+        content.Seek(0, SeekOrigin.Begin);
+
+        return new FileStreamResult(content, formatProvider.ContentType)
+        {
+            FileDownloadName = $"{recordImporter.Name}_Template{formatProvider.FileExtension}",
+        };
     }
 
     private Task<ContentTransferEntry> FindImportEntryAsync(string entryId)

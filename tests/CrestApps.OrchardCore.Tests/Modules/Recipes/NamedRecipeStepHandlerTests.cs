@@ -177,6 +177,7 @@ public sealed class NamedRecipeStepHandlerTests
             "CrestApps.OrchardCore.AI.Recipes.AIProviderConnectionsStep, CrestApps.OrchardCore.AI",
             manager.Object,
             Options.Create(new AIOptions()),
+            null,
             null);
 
         var context = CreateContext("AIProviderConnections", new JsonObject
@@ -222,6 +223,7 @@ public sealed class NamedRecipeStepHandlerTests
             "CrestApps.OrchardCore.AI.Recipes.AIDeploymentStep, CrestApps.OrchardCore.AI",
             manager.Object,
             Options.Create(new AIOptions()),
+            null,
             null);
 
         var context = CreateContext("AIDeployment", new JsonObject
@@ -307,10 +309,13 @@ public sealed class NamedRecipeStepHandlerTests
         templateManager.Setup(x => x.FindByIdAsync("template-1", It.IsAny<CancellationToken>()))
             .Returns(() => ValueTask.FromResult(template));
 
+        var stepType = Type.GetType("CrestApps.OrchardCore.AI.Recipes.CreateAIProfileFromTemplateStep, CrestApps.OrchardCore.AI", throwOnError: true)!;
         var handler = CreateHandler(
             "CrestApps.OrchardCore.AI.Recipes.CreateAIProfileFromTemplateStep, CrestApps.OrchardCore.AI",
             profileManager.Object,
             templateManager.Object,
+            Array.Empty<CrestApps.OrchardCore.AI.Core.IAIProfileTemplateApplicationHandler>(),
+            Activator.CreateInstance(typeof(Microsoft.Extensions.Logging.Abstractions.NullLogger<>).MakeGenericType(stepType)),
             null);
 
         var context = CreateContext("CreateAIProfileFromTemplate", new JsonObject
@@ -354,6 +359,7 @@ public sealed class NamedRecipeStepHandlerTests
             "CrestApps.OrchardCore.AI.DataSources.Recipes.AIDataSourceStep, CrestApps.OrchardCore.AI.DataSources",
             manager.Object,
             options,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<CrestApps.OrchardCore.AI.DataSources.Recipes.AIDataSourceStep>.Instance,
             null);
 
         var context = CreateContext("AIDataSource", new JsonObject
@@ -403,6 +409,7 @@ public sealed class NamedRecipeStepHandlerTests
             "CrestApps.OrchardCore.AI.DataSources.Recipes.AIDataSourceStep, CrestApps.OrchardCore.AI.DataSources",
             manager.Object,
             options,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<CrestApps.OrchardCore.AI.DataSources.Recipes.AIDataSourceStep>.Instance,
             null);
 
         var context = CreateContext("AIDataSource", new JsonObject
@@ -428,7 +435,7 @@ public sealed class NamedRecipeStepHandlerTests
     /// </summary>
     /// <param name="manager">The manager that owns the reason codes.</param>
     private static AgentStateReasonCodeStep CreateReasonCodeHandler(IAgentStateReasonCodeManager manager)
-        => new(manager, new PassThroughStringLocalizer<AgentStateReasonCodeStep>());
+        => new(manager);
 
     [Fact]
     public async Task AgentStateReasonCodeStep_WhenReasonCodeExists_ShouldUpdateInsteadOfCreate()
@@ -443,7 +450,7 @@ public sealed class NamedRecipeStepHandlerTests
         var manager = new Mock<IAgentStateReasonCodeManager>();
         manager.Setup(x => x.FindByIdAsync("reason-1", It.IsAny<CancellationToken>()))
             .Returns(() => ValueTask.FromResult(reasonCode));
-        manager.Setup(x => x.ValidateAsync(reasonCode, It.IsAny<CancellationToken>()))
+        manager.Setup(x => x.ValidateAsync(It.IsAny<AgentStateReasonCode>(), It.IsAny<CancellationToken>()))
             .Returns(() => ValueTask.FromResult(new ValidationResultDetails()));
 
         var handler = CreateReasonCodeHandler(manager.Object);
@@ -717,7 +724,7 @@ public sealed class NamedRecipeStepHandlerTests
     private static IOptions<AIDataSourceSourceOptions> CreateAIDataSourceSourceOptions()
     {
         var options = new AIDataSourceSourceOptions();
-        options.AddOrUpdate("SearchIndexProfile", new("Search Index Profile", "Search Index Profile"), new("Read source documents from an Orchard-managed search index profile.", "Read source documents from an Orchard-managed search index profile."));
+        options.AddOrUpdate("SearchIndexProfile", new("Search index profile", "Search index profile"), new("Read source documents from an Orchard-managed search index profile.", "Read source documents from an Orchard-managed search index profile."));
         options.AddOrUpdate("AzureAISearch", new("Azure AI Search", "Azure AI Search"), new("Read source documents from an external Azure AI Search index.", "Read source documents from an external Azure AI Search index."));
         options.AddOrUpdate("Elasticsearch", new("Elasticsearch", "Elasticsearch"), new("Read source documents from an external Elasticsearch index.", "Read source documents from an external Elasticsearch index."));
         options.AddOrUpdate("PostgreSQL", new("PostgreSQL", "PostgreSQL"), new("Read source documents from a PostgreSQL table.", "Read source documents from a PostgreSQL table."));

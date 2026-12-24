@@ -1,0 +1,47 @@
+@model AgentPlatformViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="Name">
+    <label asp-for="Name" class="ocat-label ocat-label-required">@T["Name"]</label>
+    <div class="ocat-end">
+        <input asp-for="Name" class="form-control" maxlength="255" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+        <span class="hint">@T["The business whose AI agents buy from the store, such as Google or OpenAI."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="Description">
+    <label asp-for="Description" class="ocat-label">@T["Notes"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="Description" class="form-control" rows="2"></textarea>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="Protocols">
+    <label class="ocat-label ocat-label-required">@T["Protocols"]</label>
+    <div class="ocat-end">
+        @foreach (var option in Model.ProtocolOptions)
+        {
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="@Html.NameFor(m => m.Protocols)" value="@option.Value" id="protocol-@option.Value" checked="@option.Selected" />
+                <label class="form-check-label" for="protocol-@option.Value">@option.Text</label>
+            </div>
+        }
+        <span asp-validation-for="Protocols" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="Enabled">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="Enabled" class="form-check-input" />
+            <label asp-for="Enabled" class="form-check-label">@T["Its agents may buy"]</label>
+            <span class="hint dashed">@T["Turn it off to stop the platform's agents at once. Their open checkouts can't be completed."]</span>
+        </div>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="TestMode">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="TestMode" class="form-check-input" />
+            <label asp-for="TestMode" class="form-check-label">@T["Test mode"]</label>
+            <span class="hint dashed">@T["Its agents may only pay with test credentials, which are never charged. Use it while the platform certifies the store."]</span>
+        </div>
+    </div>
+</div>

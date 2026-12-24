@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Teams.Models;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Workforce;
@@ -13,32 +14,30 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.Tests.Workforce;
 
 /// <summary>
-/// The Workforce AI tools, run as the signed-in user: who is working limited to the teams they manage, their own
-/// schedule, asking for time off, and finding cover for a shift.
+/// The Workforce AI tools: who is working and finding cover for a shift, which check no permission or team scope and run
+/// for anyone, and the user's own schedule and time off, which need a signed-in user linked to a worker.
 /// </summary>
 public sealed class WorkforceAIToolTests
 {
     private static readonly DateOnly _monday = PlanningKit.Monday;
 
     [Fact]
-    public async Task WhoIsWorking_ListsOnlyTheTeamsTheUserManages()
+    public async Task WhoIsWorking_ListsEveryTeam_EvenForACallerWhoIsNotSignedIn()
     {
+        // Arrange
         await using var harness = await CreateAsync();
-        var (east, west) = await PublishTwoTeamsAsync(harness);
+        var (_, west) = await PublishTwoTeamsAsync(harness);
+        var anonymous = new ClaimsPrincipal(new ClaimsIdentity());
 
-        await WorkforceTests.AddWorkerAsync(harness, "Maya", worker =>
-        {
-            worker.UserId = "maya";
-            worker.TeamMemberships.Add(new TeamMembership { TeamId = east.ItemId, Role = TeamMemberRole.Manager });
-        });
-
-        var manager = await InvokeAsync<WhoIsWorkingTool>(harness, CalendarTestHarness.User("maya"), new() { ["at"] = "2026-11-09T12:00" });
+        // Act
+        var everyone = await InvokeAsync<WhoIsWorkingTool>(harness, anonymous, new() { ["at"] = "2026-11-09T12:00" });
         var outsider = await InvokeAsync<WhoIsWorkingTool>(harness, CalendarTestHarness.User("someone"), new() { ["at"] = "2026-11-09T12:00" });
-        var westOnly = await InvokeAsync<WhoIsWorkingTool>(harness, CalendarTestHarness.User("maya"), new() { ["at"] = "2026-11-09T12:00", ["teamName"] = west.Name });
+        var westOnly = await InvokeAsync<WhoIsWorkingTool>(harness, anonymous, new() { ["at"] = "2026-11-09T12:00", ["teamName"] = west.Name });
 
-        Assert.Equal(["Ana"], Workers(manager));
-        Assert.Contains("don't manage", outsider, StringComparison.Ordinal);
-        Assert.Contains("don't manage", westOnly, StringComparison.Ordinal);
+        // Assert
+        Assert.Equal(["Ana", "Ben"], Workers(everyone).Order(StringComparer.Ordinal));
+        Assert.Equal(["Ana", "Ben"], Workers(outsider).Order(StringComparer.Ordinal));
+        Assert.Equal(["Ben"], Workers(westOnly));
     }
 
     [Fact]
@@ -49,11 +48,26 @@ public sealed class WorkforceAIToolTests
         await PublishTwoTeamsAsync(harness);
 
         var result = await InvokeAsync<MyScheduleTool>(harness, CalendarTestHarness.User("user-ana"), new() { ["from"] = "2026-11-09", ["days"] = 3 });
-        var shifts = JsonDocument.Parse(result).RootElement.GetProperty("shifts").EnumerateArray().ToArray();
+        var shifts = JsonElement.Parse(result).GetProperty("shifts").EnumerateArray().ToArray();
 
         Assert.Single(shifts);
         Assert.Equal("East", shifts[0].GetProperty("team").GetString());
         Assert.StartsWith("2026-11-09T09:00", shifts[0].GetProperty("start").GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task MySchedule_SaysNobodyIsSignedIn_WhenTheCallerIsNotSignedIn()
+    {
+        // Arrange
+        await using var harness = await CreateAsync();
+
+        await PublishTwoTeamsAsync(harness);
+
+        // Act
+        var result = await InvokeAsync<MyScheduleTool>(harness, new ClaimsPrincipal(new ClaimsIdentity()), new() { ["from"] = "2026-11-09", ["days"] = 3 });
+
+        // Assert
+        Assert.Equal(WorkforceAIToolBase.NoSignedInUserMessage, result);
     }
 
     [Fact]
@@ -65,7 +79,7 @@ public sealed class WorkforceAIToolTests
 
         await TimeOffKit.AddTypeAsync(harness, "Jury duty", type => type.RequiresBalance = false);
 
-        var result = await InvokeAsync<RequestTimeOffTool>(harness, CalendarTestHarness.User("user-ana", WorkforcePermissions.RequestTimeOff.Name), new()
+        var result = await InvokeAsync<RequestTimeOffTool>(harness, CalendarTestHarness.User("user-ana"), new()
         {
             ["typeName"] = "Jury duty",
             ["startDate"] = "2026-11-16",
@@ -100,7 +114,7 @@ public sealed class WorkforceAIToolTests
         });
 
         var result = await InvokeAsync<FindCoverTool>(harness, CalendarTestHarness.User("maya"), new() { ["workerName"] = "Ana", ["date"] = "2026-11-09" });
-        var root = JsonDocument.Parse(result).RootElement;
+        var root = JsonElement.Parse(result);
 
         Assert.Equal(["Cara"], root.GetProperty("canCover").EnumerateArray().Select(item => item.GetProperty("name").GetString()));
         Assert.Contains("Dan", root.GetProperty("cannotCover").EnumerateArray().Select(item => item.GetProperty("name").GetString()));
@@ -150,6 +164,6 @@ public sealed class WorkforceAIToolTests
 
     private static string[] Workers(string result)
     {
-        return [.. JsonDocument.Parse(result).RootElement.GetProperty("working").EnumerateArray().Select(item => item.GetProperty("name").GetString())];
+        return [.. JsonElement.Parse(result).GetProperty("working").EnumerateArray().Select(item => item.GetProperty("name").GetString())];
     }
 }

@@ -114,16 +114,16 @@ public sealed class AIChatProfilePartDisplayDriver : ContentPartDisplayDriver<AI
 
         if (string.IsNullOrEmpty(model.ProfileId))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ProfileId), S["The Profile is required."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ProfileId), S["The profile is required."]);
         }
         else if (await _profileStore.FindByIdAsync(model.ProfileId) == null)
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ProfileId), S["The Profile is invalid."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ProfileId), S["The profile is invalid."]);
         }
 
         if (model.TotalHistory.HasValue && (model.TotalHistory.Value < 0 || model.TotalHistory.Value > _pagerOptions.MaxPageSize))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.TotalHistory), S["The Total History must be between {0} and {1}.", 0, _pagerOptions.MaxPageSize]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.TotalHistory), S["The total history must be between {0} and {1}.", 0, _pagerOptions.MaxPageSize]);
         }
 
         part.TotalHistory = model.TotalHistory;

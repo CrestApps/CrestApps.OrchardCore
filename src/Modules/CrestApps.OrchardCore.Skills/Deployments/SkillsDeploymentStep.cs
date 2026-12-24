@@ -1,27 +1,25 @@
-using System.Text.Json.Serialization;
 using OrchardCore.Deployment;
 using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Skills.Deployments;
 
 /// <summary>
-/// Exports the skill and certification catalog, and optionally the skills people hold and their certificates.
+/// Exports the skill and certification catalog with the required certifications, and optionally the skills people
+/// hold and their certificates.
 /// </summary>
-public sealed class SkillsDeploymentStep : DeploymentStep
+public sealed class SkillsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<SkillsDeploymentStep>("Workforce");
     private static readonly LocalizationSource _title = LocalizationSource.Create<SkillsDeploymentStep>("Skills and certifications");
 
     /// <inheritdoc />
-    public override string Name => SkillsConstants.RecipeStepName;
+    public static string Name => SkillsConstants.RecipeStepName;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 
     /// <summary>
     /// Gets or sets whether the skills people hold are exported too.

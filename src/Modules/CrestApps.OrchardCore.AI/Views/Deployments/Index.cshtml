@@ -7,7 +7,7 @@
 @model ListCatalogEntryWithReadOnlyViewModel<AIDeployment>
 
 <zone Name="Title">
-    <breadcrumb name="AIDeployments" title="@T["AI Deployments"]" />
+    <breadcrumb name="AIDeployments" title="@T["AI deployments"]" />
 </zone>
 
 @* The form is necessary to generate an antiforgery token for the delete and toggle actions. *@
@@ -26,7 +26,7 @@
                     </div>
                 </div>
                 <div class="col-auto">
-                    <button type="button" class="btn btn-secondary create" data-bs-toggle="modal" data-bs-target="#modalAddDeployment">@T["Add Deployment"]</button>
+                    <button type="button" class="btn btn-secondary create" data-bs-toggle="modal" data-bs-target="#modalAddDeployment">@T["Add deployment"]</button>
                 </div>
             </div>
         </div>
@@ -73,7 +73,7 @@
     <div class="modal-dialog modal-lg" role="document">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="available-rule-types-title">@T["Available Providers"]</h5>
+                <h5 class="modal-title" id="available-rule-types-title">@T["Available providers"]</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">

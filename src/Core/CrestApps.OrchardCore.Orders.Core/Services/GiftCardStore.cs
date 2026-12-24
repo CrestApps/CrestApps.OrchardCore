@@ -1,4 +1,5 @@
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Orders.Core.Indexes;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.YesSql.Core.Services;
@@ -56,16 +57,32 @@ public enum GiftCardStatusFilter
 /// </summary>
 public sealed class GiftCardStore : DocumentCatalog<GiftCard, GiftCardIndex>, IGiftCardStore
 {
-    private readonly IClock _clock;
+    /// <summary>
+    /// The kind of balance gift cards' moved-out changes are kept under (<see cref="IBalanceLedgerArchive"/>).
+    /// </summary>
+    public const string Ledger = "GiftCard";
+
+    private readonly IBalanceLedgerArchive _archive;
 
     // Two checkouts spending one card must not both write a stale balance.
     protected override bool CheckConcurrency => true;
 
-    public GiftCardStore(ISession session, IClock clock)
-        : base(session)
+    public GiftCardStore(ISession session, IClock clock, IBalanceLedgerArchive archive)
+        : base(session, clock)
     {
         CollectionName = OrderConstants.CollectionName;
-        _clock = clock;
+        _archive = archive;
+    }
+
+    // The card keeps its latest changes; older ones move to their own records in the same unit of work.
+    protected override async ValueTask SavingAsync(GiftCard record)
+    {
+        await base.SavingAsync(record);
+
+        if (record.Activity is not null)
+        {
+            await _archive.ArchiveAsync(Ledger, record.ItemId, record.Activity);
+        }
     }
 
     /// <inheritdoc/>
@@ -94,7 +111,7 @@ public sealed class GiftCardStore : DocumentCatalog<GiftCard, GiftCardIndex>, IG
         query ??= new GiftCardQuery();
 
         var cards = Session.Query<GiftCard, GiftCardIndex>(collection: CollectionName);
-        var now = _clock.UtcNow;
+        var now = Clock.UtcNow;
 
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
@@ -118,20 +135,5 @@ public sealed class GiftCardStore : DocumentCatalog<GiftCard, GiftCardIndex>, IG
         var page = await cards.OrderByDescending(index => index.CreatedUtc).Skip(skip).Take(take).ListAsync(cancellationToken);
 
         return (count, [.. page]);
-    }
-
-    /// <inheritdoc/>
-    protected override ValueTask SavingAsync(GiftCard record)
-    {
-        var now = _clock.UtcNow;
-
-        if (record.CreatedUtc == default)
-        {
-            record.CreatedUtc = now;
-        }
-
-        record.UpdatedUtc = now;
-
-        return ValueTask.CompletedTask;
     }
 }

@@ -12,9 +12,11 @@ description: Azure OpenAI integration for AI chat profiles, deployments, and con
 
 Provides AI services using Azure OpenAI models.
 
-The screencast below shows the Azure OpenAI provider connection and the chat, utility, and embedding deployments it exposes in the admin dashboard.
+The video below is an overview of AI connections and deployments, with an Azure OpenAI connection.
 
-<YouTube video="ai-walkthroughs" title="Video of the Azure OpenAI provider connection and its chat, utility, and embedding deployments" start={26} end={43} />
+<YouTube video="ai-connections-deployments" title="Video overview of AI connections and deployments, with an Azure OpenAI connection (recorded on a later version)" />
+
+This video was recorded on a later version; some names and screens differ.
 
 ## Overview
 
@@ -74,7 +76,7 @@ When using `ManagedIdentity`, you can optionally provide an `IdentityId` to use 
 ### Get the API key and endpoint
 
 1. Open the Azure Portal and navigate to your Azure OpenAI resource.
-2. Go to **Resource Management** -> **Keys and Endpoint**.
+2. Go to **Resource Management** → **Keys and Endpoint**.
 3. Copy the **Endpoint**.
 4. Copy one of the available **API keys**.
 
@@ -147,7 +149,7 @@ Use `AIProviderConnections` to create the connection, `AIDeployment` to create t
 
 Data sources and RAG are implemented in the provider-agnostic `CrestApps.OrchardCore.AI.DataSources` module.
 
-See: [AI Data Sources](../data-sources/)
+See: [AI Data Sources](../data-sources/index.md)
 
 ## Azure Speech deployments
 
@@ -161,7 +163,7 @@ This is useful when:
 
 ### How to create an Azure Speech deployment
 
-1. Navigate to **AI Services** -> **Deployments** in the admin dashboard.
+1. Navigate to **AI Services** → **Deployments** in the admin dashboard.
 2. Click **Add Deployment** and select **Azure Speech** as the provider.
 3. Enter a deployment name.
 4. Set the deployment purpose to **SpeechToText**.
@@ -175,7 +177,7 @@ You can find your Speech Service endpoint and API key in the [Azure AI Foundry p
 
 ### Setting the default speech-to-text deployment
 
-After creating the deployment, go to **Settings** -> **Artificial Intelligence** and select this deployment under **Default Speech-to-Text Deployment**.
+After creating the deployment, go to **Settings** → **Artificial Intelligence** and select this deployment under **Default Speech-to-Text Deployment**.
 
 ### Configuring Azure Speech via appsettings.json
 

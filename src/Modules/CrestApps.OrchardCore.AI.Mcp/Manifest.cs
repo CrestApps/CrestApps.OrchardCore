@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Mcp.Core;
+using CrestApps.OrchardCore.Resources;
 using OrchardCore.Modules.Manifest;
 
 [assembly: Module(
@@ -17,8 +18,8 @@ using OrchardCore.Modules.Manifest;
     Category = "Artificial Intelligence - MCP",
     Dependencies =
     [
-        AIConstants.Feature.Area,
-        "CrestApps.OrchardCore.Resources",
+        AIFeatureIds.Area,
+        ResourcesConstants.Feature.Area,
     ]
 )]
 
@@ -40,6 +41,6 @@ using OrchardCore.Modules.Manifest;
     Category = "Artificial Intelligence - MCP",
     Dependencies =
     [
-        AIConstants.Feature.Area,
+        AIFeatureIds.Area,
     ]
 )]

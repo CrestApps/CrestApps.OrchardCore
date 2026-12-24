@@ -1,5 +1,6 @@
 using CrestApps.Core.Models;
 using CrestApps.OrchardCore.Addresses.Models;
+using CrestApps.OrchardCore.Skills.Models;
 
 namespace CrestApps.OrchardCore.WorkOrders.Models;
 
@@ -215,7 +216,7 @@ public sealed class WorkOrderSignature
 }
 
 /// <summary>
-/// A note on a work order.
+/// A note on a work order as the field app and the AI tools read it: an entry of its timeline.
 /// </summary>
 public sealed class WorkOrderNote
 {
@@ -276,8 +277,12 @@ public sealed class WorkOrder : CatalogItem
     public string Description { get; set; }
 
     /// <summary>
-    /// Gets or sets the customer.
+    /// Gets or sets the customer: an Orchard Core <b>user id</b> (party kind <c>User</c>), not a Customers module record id.
     /// </summary>
+    /// <remarks>
+    /// The stored name is kept so existing records stay readable; read it as a party with
+    /// <c>new PartyRef(PartyKinds.User, CustomerId)</c>.
+    /// </remarks>
     public string CustomerId { get; set; }
 
     /// <summary>
@@ -333,7 +338,7 @@ public sealed class WorkOrder : CatalogItem
     /// <summary>
     /// Gets or sets the skills it needs.
     /// </summary>
-    public List<RequiredSkill> RequiredSkills { get; set; } = [];
+    public List<SkillRequirement> RequiredSkills { get; set; } = [];
 
     /// <summary>
     /// Gets or sets how long it should take, in minutes.
@@ -371,8 +376,10 @@ public sealed class WorkOrder : CatalogItem
     public List<WorkOrderSignature> Signatures { get; set; } = [];
 
     /// <summary>
-    /// Gets or sets the notes, oldest first.
+    /// Gets or sets the notes stored on the work order before they moved to its timeline. Only the upgrade reads them;
+    /// read and write notes through the timeline (<see cref="WorkOrdersConstants.RecordKind"/> records).
     /// </summary>
+    [Obsolete("Notes and history are on the work order's timeline. Only the upgrade that moves the stored ones reads this.")]
     public List<WorkOrderNote> Notes { get; set; } = [];
 
     /// <summary>
@@ -396,6 +403,11 @@ public sealed class WorkOrder : CatalogItem
     public string InvoiceTransactionId { get; set; }
 
     /// <summary>
+    /// Gets or sets the invoice document billed for the work order, when Invoicing billed it.
+    /// </summary>
+    public string InvoiceId { get; set; }
+
+    /// <summary>
     /// Gets or sets the service agreement it was made for, if any.
     /// </summary>
     public string AgreementId { get; set; }
@@ -405,6 +417,12 @@ public sealed class WorkOrder : CatalogItem
     /// <see langword="null"/> to bill as its type says.
     /// </summary>
     public decimal? AgreedPrice { get; set; }
+
+    /// <summary>
+    /// Gets or sets the ISO code of the currency <see cref="AgreedPrice"/> was agreed in, the agreement's;
+    /// <see langword="null"/> when it isn't known, and then it is billed in its type's currency.
+    /// </summary>
+    public string AgreedCurrency { get; set; }
 
     /// <summary>
     /// Gets or sets why it was canceled.

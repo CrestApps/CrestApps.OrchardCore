@@ -2,12 +2,14 @@
 
 <zone Name="Title">
     <breadcrumb name="@(Model.IsNew ? "MyAccountAddressCreate" : "MyAccountAddressEdit")" title="@(Model.IsNew ? T["Add address"] : T["Edit address"])">
-        <breadcrumb-item id="MyAccount" action="Index" controller="MyAccount" area="CrestApps.OrchardCore.Customers">@T["My Account"]</breadcrumb-item>
+        <breadcrumb-item id="MyAccount" action="Index" controller="MyAccount" area="CrestApps.OrchardCore.Customers">@T["My account"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 
 <form asp-action="@(Model.IsNew ? "AddressCreate" : "AddressEdit")" asp-route-addressId="@Model.AddressId" method="post" class="no-multisubmit">
-    <partial name="_CustomerAddressFields" model="Model" />
+    <div asp-validation-summary="ModelOnly"></div>
+
+    @await DisplayAsync(Model.Editor)
 
     <div class="action-bar-bottom">
         <button type="submit" class="btn btn-primary save">@T["Save"]</button>

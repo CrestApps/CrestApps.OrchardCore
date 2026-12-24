@@ -29,12 +29,12 @@ The module ships with these provider features:
 
 | Registry | Feature ID | Admin location |
 | --- | --- | --- |
-| USA FTC Do Not Call Registry | `CrestApps.OrchardCore.DncRegistry.UsaFtc` | **Settings** -> **DNC Registries** -> **USA FTC Registry** |
-| Canada LNNTE-DNCL Registry | `CrestApps.OrchardCore.DncRegistry.CanadaDncl` | **Settings** -> **DNC Registries** -> **Canada LNNTE-DNCL Registry** |
-| Local Do Not Call Registry | `CrestApps.OrchardCore.DncRegistry.Local` | **Interaction Center** -> **Local DNC Registry** |
+| USA FTC Do Not Call Registry | `CrestApps.OrchardCore.DncRegistry.UsaFtc` | **Settings** → **DNC registries** → **USA FTC registry** |
+| Canada LNNTE-DNCL Registry | `CrestApps.OrchardCore.DncRegistry.CanadaDncl` | **Settings** → **DNC registries** → **Canada LNNTE-DNCL Registry** |
+| Local Do Not Call Registry | `CrestApps.OrchardCore.DncRegistry.Local` | **Interaction center** → **Local DNC registry** |
 | DNC Registry - Azure Blob Storage | `CrestApps.OrchardCore.DncRegistry.Azure` | Configuration only -- see [below](#store-local-registry-files-in-azure-blob-storage) |
 
-Enable the core **DNC Registry** feature first, then enable the provider features you want to use. The **USA FTC Registry**, **Canada LNNTE-DNCL Registry**, and **Local DNC Registry** admin pages are only added to the admin menu when their matching provider feature is enabled.
+Enable the core **DNC Registry** feature first, then enable the provider features you want to use. The **USA FTC registry**, **Canada LNNTE-DNCL Registry**, and **Local DNC registry** admin pages are only added to the admin menu when their matching provider feature is enabled.
 
 ## Where settings live
 
@@ -42,10 +42,10 @@ The module splits settings by responsibility:
 
 | Location | Purpose |
 | --- | --- |
-| **Settings** -> **Content Import** | Enforce do-not-call checks globally for imports and choose registries that must always run |
-| **Settings** -> **DNC Registries** -> **USA FTC Registry** | Configure USA FTC API access |
-| **Settings** -> **DNC Registries** -> **Canada LNNTE-DNCL Registry** | Configure Canada DNCL API access |
-| **Interaction Center** -> **Local DNC Registry** | Manage locally uploaded DNC lists |
+| **Settings** → **Content import** | Enforce do-not-call checks globally for imports and choose registries that must always run |
+| **Settings** → **DNC registries** → **USA FTC registry** | Configure USA FTC API access |
+| **Settings** → **DNC registries** → **Canada LNNTE-DNCL Registry** | Configure Canada DNCL API access |
+| **Interaction center** → **Local DNC registry** | Manage locally uploaded DNC lists |
 
 The settings pages and the Local DNC Registry screen require the **Manage DNC registry settings** (`ManageDncRegistrySettings`) permission.
 
@@ -84,7 +84,7 @@ This keeps the saved credential hidden while still allowing administrators to ro
 
 ## Omnichannel import behavior
 
-When **Omnichannel Management** and **Content Transfer** are enabled, Omnichannel contact imports can:
+When **Omnichannel Management** and **Content transfer** are enabled, Omnichannel contact imports can:
 
 - ignore duplicate rows by phone number
 - check duplicate phone numbers against both the current import batch and the contact records that already exist in Orchard before the batch saves
@@ -95,7 +95,7 @@ Registry checks run in parallel across the selected providers so a single import
 
 ## Local Do Not Call Registry
 
-The **Local DNC Registry** feature (`CrestApps.OrchardCore.DncRegistry.Local`) allows administrators to maintain do-not-call lists directly within the application without relying on external API services.
+The **Local DNC registry** feature (`CrestApps.OrchardCore.DncRegistry.Local`) allows administrators to maintain do-not-call lists directly within the application without relying on external API services.
 
 ### Key features
 
@@ -109,13 +109,13 @@ The **Local DNC Registry** feature (`CrestApps.OrchardCore.DncRegistry.Local`) a
 
 ### Local lists and background processing
 
-Lists are managed under **Interaction Center** -> **Local DNC Registry** (requires `ManageDncRegistrySettings`). An
+Lists are managed under **Interaction center** → **Local DNC registry** (requires `ManageDncRegistrySettings`). An
 upload saves a `LocalDncList` with the **Pending** status and returns immediately; the rows are imported in the
 background. Each list tracks total, processed, successful and rejected rows, and the rejected rows (with a reason
 each) can be downloaded as CSV. The operator actions (**Process now**, **Pause import**, **Delete**, **Download
 errors**) are described in the [User Manual](../user-manual/administration/do-not-call-lists.md#upload-a-local-list).
 
-A background task (**Local DNC Import Processor**) runs every 10 minutes and keeps lists from getting stuck:
+A background task (**Local DNC import processor**) runs every 10 minutes and keeps lists from getting stuck:
 
 - It starts **Pending** imports.
 - It resumes a **Processing** import or a **Deleting** list that has saved no progress for 10 minutes, for example after the site restarted. The work continues where it stopped rather than starting over.
@@ -176,6 +176,25 @@ var registered = await registry.GetRegisteredNumbersAsync(phoneNumbers, context)
 
 When no `CountryCode` is specified (or the context is `null`), the local registry checks against all uploaded lists regardless of country.
 
+### Recipes and deployment
+
+The **Local DNC lists** deployment step (Do Not Call category) exports every list whose import completed, with its phone numbers. Phone numbers are personal data: add the step to a plan only to move them to a site you trust. Lists that are still importing, paused, failed or being deleted are left out.
+
+The `LocalDncLists` recipe step queues each list for import as if its numbers were uploaded in a file, so the background import checks, normalizes and stores them the same way. A list whose name and country already exist is skipped, so running a recipe twice adds nothing.
+
+```json
+{
+  "steps": [
+    {
+      "name": "LocalDncLists",
+      "Lists": [
+        { "Name": "Opted out", "CountryCode": "US", "PhoneNumbers": [ "+12025550101", "+12025550102" ] }
+      ]
+    }
+  ]
+}
+```
+
 ## Report Builder data source
 
 The local lists and the numbers imported into them are also a data source of Orchard Core, so the [Report Builder](report-builder/index.md) and Orchard Core's data pipelines can read them, for example to follow the imports of each list or to find the contacts whose phone number is on a list.
@@ -184,20 +203,20 @@ The local lists and the numbers imported into them are also a data source of Orc
 | --- | --- |
 | **Data source** | **DNC registry** (`DncRegistry`) |
 | **Registered when** | **Data Pipelines Core** (`OrchardCore.DataPipelines.Core`) and **Local Do Not Call Registry** (`CrestApps.OrchardCore.DncRegistry.Local`) are enabled. Only the local registry stores records; the USA FTC and Canada registries are checked online and store nothing to report on. |
-| **Permission** | **Manage DNC registry settings** (`ManageDncRegistrySettings`), the permission of the **Local DNC Registry** page. |
+| **Permission** | **Manage DNC registry settings** (`ManageDncRegistrySettings`), the permission of the **Local DNC registry** page. |
 
 | Data set | Technical name | Rows | Main date | Fields |
 | --- | --- | --- | --- | --- |
 | **DNC lists** | `DncLists` | One row for each local list. | `CreatedUtc` | `ListId` (identifier), `Name`, `UploadedFileName`, `CountryCode`, `PhoneNumberCount`, `CreatedUtc` (when the list was uploaded), `Status` (`Pending`, `Processing`, `Completed`, `Failed`, `Paused` or `Deleting`), `TotalRecords`, `TotalProcessed`, `ImportedCount`, `ErrorCount` (the rejected rows), `FailedAttempts`, `Error`, `ProcessSaveUtc`, `CompletedUtc` |
 | **DNC entries** | `DncEntries` | One row for each phone number imported into a local list. | None | `EntryId` (identifier), `ListId` (identifier, references `DncRegistry.DncLists.ListId`), `CountryCode`. The numbers themselves are not exposed, since the registry's pages show the lists, not the numbers on them |
 
-Where the uploaded file is stored and the text of the rejected rows are not exposed; download the rejected rows from the **Local DNC Registry** page. An entry has no date, so **DNC entries** has no main date. Both data sets read their rows a page at a time, newest first. **DNC lists** narrows the read to the date range of a report's filters on `CreatedUtc` and to the statuses and countries they allow. **DNC entries** narrows the read to the join keys of `EntryId` and `ListId`, and to the countries a report's filters allow. A report that only groups and counts the fields the index holds, such as the numbers of each list, is calculated in the database.
+Where the uploaded file is stored and the text of the rejected rows are not exposed; download the rejected rows from the **Local DNC registry** page. An entry has no date, so **DNC entries** has no main date. Both data sets read their rows a page at a time, newest first. **DNC lists** narrows the read to the date range of a report's filters on `CreatedUtc` and to the statuses and countries they allow. **DNC entries** narrows the read to the join keys of `EntryId` and `ListId`, and to the countries a report's filters allow. A report that only groups and counts the fields the index holds, such as the numbers of each list, is calculated in the database.
 
 The entries of a list being deleted stay in **DNC entries** until the deletion ends, and the entries of a list that is still importing are already there. Only the entries of **Completed** lists are used to screen numbers, so join **DNC lists** and filter its `Status` to report on the numbers in use.
 
 ## Provider-specific configuration
 
-Each national registry is configured on its own page under **Settings** -> **DNC Registries**. The field-by-field
+Each national registry is configured on its own page under **Settings** → **DNC registries**. The field-by-field
 reference is in the [User Manual](../user-manual/administration/do-not-call-lists.md#connect-a-national-registry).
 
 | Registry | Settings object | Properties | Default `BaseUrl` |
@@ -219,7 +238,7 @@ To obtain access, follow the official programs: the FTC National Do Not Call Reg
 | **Feature Name** | DNC Registry - Azure Blob Storage |
 | **Feature ID** | `CrestApps.OrchardCore.DncRegistry.Azure` |
 
-By default the **Local Do Not Call Registry** keeps uploaded list files on the local file system. Enable
+By default the **Local do not call registry** keeps uploaded list files on the local file system. Enable
 **DNC Registry - Azure Blob Storage** to keep them in an Azure Blob container instead, which is what a
 multi-instance deployment needs so every instance reads the same uploads.
 
@@ -302,7 +321,9 @@ To integrate another national do-not-call registry:
 2. Implement `INationalDoNotCallRegistry`.
 3. Provide a stable `Key`, plus localized `DisplayName` and `Description`.
 4. Register the implementation in `Startup` with `services.AddScoped<INationalDoNotCallRegistry, TRegistry>();`.
-5. If the provider needs configuration, add its own site settings model, display driver, and admin menu entry under **Settings** -> **DNC Registries**.
+5. If the provider needs configuration, add its own site settings model, display driver, and admin menu entry under **Settings** → **DNC registries**.
+
+`CrestApps.OrchardCore.DncRegistry.Abstractions` also holds `DncRegistrySettings` (the global enforcement settings) and `DncRegistryConstants` (feature IDs, settings group IDs), so a module that reads which registries are enforced, such as the contact import of Omnichannel Management, does not use the DNC Registry module's own types.
 
 ```csharp
 services.AddScoped<INationalDoNotCallRegistry, MyRegistry>();

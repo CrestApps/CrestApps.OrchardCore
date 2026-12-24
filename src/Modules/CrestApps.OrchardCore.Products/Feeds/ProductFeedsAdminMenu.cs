@@ -4,7 +4,7 @@ using OrchardCore.Navigation;
 namespace CrestApps.OrchardCore.Products.Feeds;
 
 /// <summary>
-/// Settings › Commerce › Product feeds.
+/// Settings › Commerce › Product Feeds.
 /// </summary>
 internal sealed class ProductFeedsAdminMenu : AdminNavigationProvider
 {

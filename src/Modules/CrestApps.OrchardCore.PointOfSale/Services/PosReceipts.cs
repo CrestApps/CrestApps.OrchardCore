@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Receipts;
 using CrestApps.OrchardCore.Receipts.Models;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.PointOfSale.Services;
 
@@ -16,6 +17,11 @@ namespace CrestApps.OrchardCore.PointOfSale.Services;
 /// </summary>
 internal static class PosReceipts
 {
+    /// <summary>
+    /// The kind of the register receipt email, which the store can write its own template of.
+    /// </summary>
+    public const string EmailKind = "pos-receipt";
+
     public static ApiPosReceipt ToApi(Order order, decimal change)
     {
         var currency = order.Currency;
@@ -45,13 +51,20 @@ internal static class PosReceipts
         }
 
         var S = services.GetRequiredService<IStringLocalizerFactory>().Create(typeof(PosReceipts));
+        var issuedUtc = DateTime.SpecifyKind(order.PaidUtc ?? order.CreatedUtc, DateTimeKind.Utc);
+
+        // The receipt prints the time of sale as the store reads it, in the site time zone.
+        var issuedAt = services.GetService<ILocalClock>() is { } localClock
+            ? (await localClock.ConvertToLocalAsync(issuedUtc)).DateTime
+            : issuedUtc;
+
         var document = await receipts.BuildAsync(new ReceiptRequest
         {
             BilledToName = order.CustomerName,
             BilledToEmail = order.CustomerEmail,
             Reference = order.OrderNumber,
             SourceLabel = S["Point of sale"],
-            IssuedAt = order.PaidUtc ?? order.CreatedUtc,
+            IssuedAt = issuedAt,
             Currency = order.Currency,
             LineItems = [.. order.Lines.Select(line => new ReceiptLineItem
             {
@@ -66,7 +79,7 @@ internal static class PosReceipts
             Notes = string.Join(" · ", GetPayments(order, S["Cash"], S["Card"]).Select(payment => $"{payment.Method}: {ProductPriceFormatter.Format(payment.Amount, order.Currency)}")),
         });
 
-        return renderer.Render(document);
+        return await renderer.RenderAsync(document);
     }
 
     // How the order was paid: each balance it was tendered, then the card for the rest. The API names the methods in

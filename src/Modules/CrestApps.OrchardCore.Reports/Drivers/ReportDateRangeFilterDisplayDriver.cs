@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Reports.Models;
+using CrestApps.OrchardCore.Reports.Services;
 using CrestApps.OrchardCore.Reports.ViewModels;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
@@ -12,21 +13,26 @@ namespace CrestApps.OrchardCore.Reports.Drivers;
 /// resolved period is stored in the report filter property bag like any other filter, so a report that
 /// does not need a date range can be built without one.
 /// </summary>
+/// <remarks>
+/// A report that declares a <see cref="ReportDescriptor.DefaultDateRange"/> starts on it, accepts open-ended ranges
+/// ("on or after", "on or before") as they were picked, and offers <em>All Time</em>, which sets neither bound. A
+/// report that declares none starts on today, and an empty bound is filled with today's.
+/// </remarks>
 public sealed class ReportDateRangeFilterDisplayDriver : DisplayDriver<ReportFilter>
 {
-    private readonly IClock _clock;
+    private readonly ReportDateRangeResolver _resolver;
     private readonly ILocalClock _localClock;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ReportDateRangeFilterDisplayDriver"/> class.
     /// </summary>
-    /// <param name="clock">The clock used to compute the default reporting period.</param>
+    /// <param name="resolver">The resolver of the period a report runs on.</param>
     /// <param name="localClock">The tenant local clock.</param>
     public ReportDateRangeFilterDisplayDriver(
-        IClock clock,
+        ReportDateRangeResolver resolver,
         ILocalClock localClock)
     {
-        _clock = clock;
+        _resolver = resolver;
         _localClock = localClock;
     }
 
@@ -44,6 +50,7 @@ public sealed class ReportDateRangeFilterDisplayDriver : DisplayDriver<ReportFil
                 ? (await _localClock.ConvertToLocalAsync(range.ToUtc.Value)).DateTime
                 : null;
             model.Range = range.Key;
+            model.AllowAllTime = _resolver.AllowsAllTime(filter.ReportName);
         }).Location("Content:1");
     }
 
@@ -67,36 +74,23 @@ public sealed class ReportDateRangeFilterDisplayDriver : DisplayDriver<ReportFil
             ? await _localClock.ConvertToUtcAsync(toLocal.Value)
             : (DateTime?)null;
 
-        var range = await NormalizeAsync(fromUtc, toUtc, model.Range);
+        var range = await NormalizeAsync(filter.ReportName, fromUtc, toUtc, model.Range);
 
         filter.SetDateRange(range);
 
         return Edit(filter, context);
     }
 
-    private async Task<ReportDateRange> NormalizeAsync(DateTime? fromUtc, DateTime? toUtc, string key)
-    {
-        var localNow = await _localClock.ConvertToLocalAsync(_clock.UtcNow);
-        var localDate = localNow.Date;
-        var defaultFromLocal = DateTime.SpecifyKind(localDate, DateTimeKind.Unspecified);
-        var defaultToLocal = DateTime.SpecifyKind(localDate.AddDays(1).AddTicks(-1), DateTimeKind.Unspecified);
-        var defaultFromUtc = await _localClock.ConvertToUtcAsync(defaultFromLocal);
-        var defaultToUtc = await _localClock.ConvertToUtcAsync(defaultToLocal);
-        var to = toUtc ?? defaultToUtc;
-        var from = fromUtc ?? defaultFromUtc;
-
-        if (from > to)
-        {
-            (from, to) = (to, from);
-        }
-
-        return new ReportDateRange
-        {
-            FromUtc = DateTime.SpecifyKind(from, DateTimeKind.Utc),
-            ToUtc = DateTime.SpecifyKind(to, DateTimeKind.Utc),
-            Key = key,
-        };
-    }
+    /// <summary>
+    /// Resolves the range a report runs on from the bounds that were picked.
+    /// </summary>
+    /// <param name="reportName">The technical name of the report.</param>
+    /// <param name="fromUtc">The lower bound that was picked, in UTC, or <see langword="null"/>.</param>
+    /// <param name="toUtc">The upper bound that was picked, in UTC, or <see langword="null"/>.</param>
+    /// <param name="key">The key of the date range choice that was picked.</param>
+    /// <returns>The range the report runs on.</returns>
+    internal Task<ReportDateRange> NormalizeAsync(string reportName, DateTime? fromUtc, DateTime? toUtc, string key)
+        => _resolver.NormalizeAsync(reportName, fromUtc, toUtc, key);
 
     private static DateTime NormalizeUpperBound(DateTime value)
     {

@@ -7,7 +7,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Asterisk.Models;
-using Microsoft.AspNetCore.DataProtection;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -22,10 +22,10 @@ namespace CrestApps.OrchardCore.Asterisk.Services;
 /// </summary>
 internal sealed class AsteriskAriClient : IAsteriskAriClient
 {
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+    private static readonly JsonSerializerOptions JsonOptions = JsonSerializerOptions.Web;
 
     private readonly ISiteService _siteService;
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly DefaultAsteriskOptions _defaultOptions;
     private readonly ShellSettings _shellSettings;
@@ -36,7 +36,7 @@ internal sealed class AsteriskAriClient : IAsteriskAriClient
     /// Initializes a new instance of the <see cref="AsteriskAriClient"/> class.
     /// </summary>
     /// <param name="siteService">The site service used to read tenant Asterisk settings.</param>
-    /// <param name="dataProtectionProvider">The data protection provider used to unprotect tenant secrets.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="httpClientFactory">The HTTP client factory.</param>
     /// <param name="defaultOptions">The configuration-backed default Asterisk options.</param>
     /// <param name="shellSettings">The current tenant shell settings used to scope the host-default fallback.</param>
@@ -44,7 +44,7 @@ internal sealed class AsteriskAriClient : IAsteriskAriClient
     /// <param name="logger">The logger instance.</param>
     public AsteriskAriClient(
         ISiteService siteService,
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IHttpClientFactory httpClientFactory,
         IOptions<DefaultAsteriskOptions> defaultOptions,
         ShellSettings shellSettings,
@@ -52,7 +52,7 @@ internal sealed class AsteriskAriClient : IAsteriskAriClient
         ILogger<AsteriskAriClient> logger)
     {
         _siteService = siteService;
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _httpClientFactory = httpClientFactory;
         _defaultOptions = defaultOptions.Value;
         _shellSettings = shellSettings;
@@ -67,7 +67,7 @@ internal sealed class AsteriskAriClient : IAsteriskAriClient
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var settings = ResolveSettings(nameof(OriginateAsync));
+        var settings = await ResolveSettingsAsync(nameof(OriginateAsync));
         ValidateOriginateRequest(request);
 
         var app = string.IsNullOrWhiteSpace(request.App)
@@ -126,7 +126,7 @@ internal sealed class AsteriskAriClient : IAsteriskAriClient
         ArgumentException.ThrowIfNullOrEmpty(bridgeId);
         ArgumentException.ThrowIfNullOrEmpty(bridgeType);
 
-        var settings = ResolveSettings(nameof(CreateBridgeAsync));
+        var settings = await ResolveSettingsAsync(nameof(CreateBridgeAsync));
         var query = new Dictionary<string, string>
         {
             ["type"] = bridgeType,
@@ -160,7 +160,7 @@ internal sealed class AsteriskAriClient : IAsteriskAriClient
         ArgumentException.ThrowIfNullOrEmpty(bridgeId);
         ArgumentException.ThrowIfNullOrEmpty(channelId);
 
-        var settings = ResolveSettings(nameof(AddChannelToBridgeAsync));
+        var settings = await ResolveSettingsAsync(nameof(AddChannelToBridgeAsync));
         var query = new Dictionary<string, string>
         {
             ["channel"] = channelId,
@@ -186,7 +186,7 @@ internal sealed class AsteriskAriClient : IAsteriskAriClient
         ArgumentException.ThrowIfNullOrEmpty(bridgeId);
         ArgumentException.ThrowIfNullOrEmpty(channelId);
 
-        var settings = ResolveSettings(nameof(RemoveChannelFromBridgeAsync));
+        var settings = await ResolveSettingsAsync(nameof(RemoveChannelFromBridgeAsync));
         var query = new Dictionary<string, string>
         {
             ["channel"] = channelId,
@@ -213,7 +213,7 @@ internal sealed class AsteriskAriClient : IAsteriskAriClient
     {
         ArgumentException.ThrowIfNullOrEmpty(channelId);
 
-        var settings = ResolveSettings(nameof(AnswerAsync));
+        var settings = await ResolveSettingsAsync(nameof(AnswerAsync));
         using var response = await SendAsync(
             settings,
             HttpMethod.Post,
@@ -236,7 +236,7 @@ internal sealed class AsteriskAriClient : IAsteriskAriClient
     {
         ArgumentException.ThrowIfNullOrEmpty(channelId);
 
-        var settings = ResolveSettings(nameof(HangupAsync));
+        var settings = await ResolveSettingsAsync(nameof(HangupAsync));
         using var response = await SendAsync(
             settings,
             HttpMethod.Delete,
@@ -259,7 +259,7 @@ internal sealed class AsteriskAriClient : IAsteriskAriClient
     {
         ArgumentException.ThrowIfNullOrEmpty(channelId);
 
-        var settings = ResolveSettings(nameof(HoldChannelAsync));
+        var settings = await ResolveSettingsAsync(nameof(HoldChannelAsync));
         using var response = await SendAsync(
             settings,
             HttpMethod.Post,
@@ -282,7 +282,7 @@ internal sealed class AsteriskAriClient : IAsteriskAriClient
     {
         ArgumentException.ThrowIfNullOrEmpty(channelId);
 
-        var settings = ResolveSettings(nameof(UnholdChannelAsync));
+        var settings = await ResolveSettingsAsync(nameof(UnholdChannelAsync));
         using var response = await SendAsync(
             settings,
             HttpMethod.Delete,
@@ -305,7 +305,7 @@ internal sealed class AsteriskAriClient : IAsteriskAriClient
     {
         ArgumentException.ThrowIfNullOrEmpty(channelId);
 
-        var settings = ResolveSettings(nameof(ChannelExistsAsync));
+        var settings = await ResolveSettingsAsync(nameof(ChannelExistsAsync));
         using var response = await SendAsync(
             settings,
             HttpMethod.Get,
@@ -330,7 +330,7 @@ internal sealed class AsteriskAriClient : IAsteriskAriClient
     {
         ArgumentException.ThrowIfNullOrEmpty(bridgeId);
 
-        var settings = ResolveSettings(nameof(DestroyBridgeAsync));
+        var settings = await ResolveSettingsAsync(nameof(DestroyBridgeAsync));
         using var response = await SendAsync(
             settings,
             HttpMethod.Delete,
@@ -359,7 +359,7 @@ internal sealed class AsteriskAriClient : IAsteriskAriClient
         ArgumentException.ThrowIfNullOrEmpty(recordingName);
         ArgumentException.ThrowIfNullOrEmpty(format);
 
-        var settings = ResolveSettings(nameof(StartBridgeRecordingAsync));
+        var settings = await ResolveSettingsAsync(nameof(StartBridgeRecordingAsync));
         var query = new Dictionary<string, string>
         {
             ["name"] = recordingName,
@@ -394,7 +394,7 @@ internal sealed class AsteriskAriClient : IAsteriskAriClient
     {
         ArgumentException.ThrowIfNullOrEmpty(recordingName);
 
-        var settings = ResolveSettings(nameof(PauseBridgeRecordingAsync));
+        var settings = await ResolveSettingsAsync(nameof(PauseBridgeRecordingAsync));
         using var response = await SendAsync(
             settings,
             HttpMethod.Post,
@@ -412,7 +412,7 @@ internal sealed class AsteriskAriClient : IAsteriskAriClient
     {
         ArgumentException.ThrowIfNullOrEmpty(recordingName);
 
-        var settings = ResolveSettings(nameof(UnpauseBridgeRecordingAsync));
+        var settings = await ResolveSettingsAsync(nameof(UnpauseBridgeRecordingAsync));
         using var response = await SendAsync(
             settings,
             HttpMethod.Delete,
@@ -430,7 +430,7 @@ internal sealed class AsteriskAriClient : IAsteriskAriClient
     {
         ArgumentException.ThrowIfNullOrEmpty(recordingName);
 
-        var settings = ResolveSettings(nameof(StopBridgeRecordingAsync));
+        var settings = await ResolveSettingsAsync(nameof(StopBridgeRecordingAsync));
 
         // The Asterisk REST Interface declares a duration on LiveRecording only; StoredRecording carries just a name and
         // a format. Read the live recording before stopping it so the completed recording can still report how long it
@@ -468,7 +468,7 @@ internal sealed class AsteriskAriClient : IAsteriskAriClient
     {
         ArgumentException.ThrowIfNullOrEmpty(recordingName);
 
-        var settings = ResolveSettings(nameof(DownloadStoredRecordingAsync));
+        var settings = await ResolveSettingsAsync(nameof(DownloadStoredRecordingAsync));
 
         // Stream the response headers-first and hand the still-open response body to the caller so the recording
         // media flows straight into the encrypting store without ever being buffered whole in memory here.
@@ -545,7 +545,7 @@ internal sealed class AsteriskAriClient : IAsteriskAriClient
     {
         ArgumentException.ThrowIfNullOrEmpty(recordingName);
 
-        var settings = ResolveSettings(nameof(DeleteStoredRecordingAsync));
+        var settings = await ResolveSettingsAsync(nameof(DeleteStoredRecordingAsync));
         using var response = await SendAsync(
             settings,
             HttpMethod.Delete,
@@ -578,7 +578,7 @@ internal sealed class AsteriskAriClient : IAsteriskAriClient
         ArgumentException.ThrowIfNullOrEmpty(whisper);
         ArgumentException.ThrowIfNullOrEmpty(snoopId);
 
-        var settings = ResolveSettings(nameof(SnoopChannelAsync));
+        var settings = await ResolveSettingsAsync(nameof(SnoopChannelAsync));
         var query = new Dictionary<string, string>
         {
             // The snoop channel enters the tenant's own Stasis application (resolved from validated tenant settings,
@@ -797,9 +797,9 @@ internal sealed class AsteriskAriClient : IAsteriskAriClient
         }
     }
 
-    private AsteriskResolvedSettings ResolveSettings(string operation)
+    private async Task<AsteriskResolvedSettings> ResolveSettingsAsync(string operation)
     {
-        var tenantSettings = _siteService.GetSettings<AsteriskSettings>();
+        var tenantSettings = await _siteService.GetSettingsAsync<AsteriskSettings>();
 
         if (tenantSettings?.IsEnabled == true)
         {
@@ -809,7 +809,7 @@ internal sealed class AsteriskAriClient : IAsteriskAriClient
                 ProviderName = AsteriskConstants.ProviderTechnicalName,
                 BaseUrl = tenantSettings.BaseUrl,
                 UserName = tenantSettings.UserName,
-                Password = UnprotectPassword(tenantSettings.Password),
+                Password = await _serviceProvider.ReadSecretAsync(AsteriskConstants.ProtectorName, tenantSettings.StoredPassword, _logger),
                 ApplicationName = tenantSettings.ApplicationName,
                 TimeoutSeconds = tenantSettings.TimeoutSeconds,
             };
@@ -873,25 +873,6 @@ internal sealed class AsteriskAriClient : IAsteriskAriClient
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", token);
 
         return client;
-    }
-
-    private string UnprotectPassword(string protectedPassword)
-    {
-        if (string.IsNullOrWhiteSpace(protectedPassword))
-        {
-            return null;
-        }
-
-        try
-        {
-            return _dataProtectionProvider.CreateProtector(AsteriskConstants.ProtectorName).Unprotect(protectedPassword);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Unable to unprotect the tenant Asterisk password for ARI.");
-
-            return null;
-        }
     }
 
     private static void ValidateOriginateRequest(AsteriskAriOriginateRequest request)

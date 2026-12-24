@@ -1,0 +1,8 @@
+@model ShapeViewModel<SurveyResponse>
+@inject CrestApps.OrchardCore.Surveys.Core.Services.SurveyRespondentNames RespondentNames
+
+@* The name is the one the row shows: an anonymous survey never tells a response's number. *@
+<div class="form-check">
+    <input type="checkbox" class="form-check-input" value="@Model.Value.ItemId" name="itemIds" id="itemIds-@Model.Value.ItemId">
+    <label class="form-check-label" for="itemIds-@Model.Value.ItemId">&nbsp;<span class="visually-hidden">@await RespondentNames.GetLabelAsync(Model.Value)</span></label>
+</div>

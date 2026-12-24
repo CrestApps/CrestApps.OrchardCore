@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.DncRegistry.Drivers;
@@ -14,6 +15,8 @@ namespace CrestApps.OrchardCore.DncRegistry.Drivers;
 /// </summary>
 public sealed class ImportLocalDncListDisplayDriver : DisplayDriver<ImportLocalDncList>
 {
+    private static readonly LocalizationSource _dNCListSource = LocalizationSource.Create<ImportLocalDncListDisplayDriver>("DNC list");
+
     private readonly IPhoneNumberService _phoneNumberService;
 
     internal readonly IStringLocalizer S;
@@ -45,7 +48,7 @@ public sealed class ImportLocalDncListDisplayDriver : DisplayDriver<ImportLocalD
                 viewModel.File = model.File;
                 viewModel.CountryOptions = GetCountryOptions();
             })
-            .Location("Content:1"));
+            .Location(l => l.Zone("Content", "1").Card(_dNCListSource, "10")));
 
     /// <summary>
     /// Updates the import model from form data.

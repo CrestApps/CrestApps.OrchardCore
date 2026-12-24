@@ -11,9 +11,10 @@ using CrestApps.Core.AI.Resilience;
 using CrestApps.Core.Infrastructure.Indexing;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Workflows;
 using CrestApps.OrchardCore.AI.Documents.Services;
 using CrestApps.OrchardCore.AI.Documents.ViewModels;
-using CrestApps.OrchardCore.AI.Workflows.Models;
+using CrestApps.OrchardCore.Diagnostics;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -24,6 +25,7 @@ using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Indexing;
 using OrchardCore.Indexing.Models;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
@@ -38,6 +40,9 @@ namespace CrestApps.OrchardCore.AI.Documents.Drivers;
 /// </summary>
 public sealed class AICompletionWithConfigDocumentsDisplayDriver : DisplayDriver<IActivity, AICompletionWithConfigTask>
 {
+    private static readonly LocalizationSource _knowledgeSource = LocalizationSource.Create<AICompletionWithConfigDocumentsDisplayDriver>("Knowledge");
+    private static readonly LocalizationSource _documentsSource = LocalizationSource.Create<AICompletionWithConfigDocumentsDisplayDriver>("Documents");
+
     private readonly ISiteService _siteService;
     private readonly IIndexProfileStore _indexProfileStore;
     private readonly IServiceProvider _serviceProvider;
@@ -119,7 +124,7 @@ public sealed class AICompletionWithConfigDocumentsDisplayDriver : DisplayDriver
                     model.HasVectorSearchService = searchService != null;
                 }
             }
-        }).Location("Content:5#Knowledge;2");
+        }).Location(l => l.Zone("Content", "5").Tab(_knowledgeSource, "2").Card(_documentsSource, "20"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AICompletionWithConfigTask activity, UpdateEditorContext context)
@@ -179,7 +184,7 @@ public sealed class AICompletionWithConfigDocumentsDisplayDriver : DisplayDriver
 
                 if (chunkIdsToRemove.Count > 0)
                 {
-                    ShellScope.AddDeferredTask(scope => RemoveDocumentChunksAsync(scope, chunkIdsToRemove));
+                    DeferredWork.Add("ai_document_chunk_removal", scope => RemoveDocumentChunksAsync(scope, chunkIdsToRemove));
                 }
             }
 
@@ -245,7 +250,7 @@ public sealed class AICompletionWithConfigDocumentsDisplayDriver : DisplayDriver
 
                 if (processedDocuments.Count > 0)
                 {
-                    ShellScope.AddDeferredTask(scope => IndexDocumentChunksAsync(scope, processedDocuments));
+                    DeferredWork.Add("ai_document_chunk_indexing", scope => IndexDocumentChunksAsync(scope, processedDocuments));
                 }
             }
         }

@@ -1,8 +1,10 @@
+using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.Dispatch.Models;
 using CrestApps.OrchardCore.Dispatch.Services;
 using CrestApps.OrchardCore.Dispatch.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
@@ -46,14 +48,16 @@ public sealed class DispatchSettingsDisplayDriver : SiteDisplayDriver<DispatchSe
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly IEnumerable<IVisitNoticeSender> _senders;
+    private readonly IStaffCapabilityService _capabilities;
 
     internal readonly IStringLocalizer S;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="DispatchSettingsDisplayDriver"/> class.
     /// </summary>
-    public DispatchSettingsDisplayDriver(IHttpContextAccessor httpContextAccessor, IAuthorizationService authorizationService, IEnumerable<IVisitNoticeSender> senders, IStringLocalizer<DispatchSettingsDisplayDriver> stringLocalizer)
+    public DispatchSettingsDisplayDriver(IHttpContextAccessor httpContextAccessor, IAuthorizationService authorizationService, IEnumerable<IVisitNoticeSender> senders, IStaffCapabilityService capabilities, IStringLocalizer<DispatchSettingsDisplayDriver> stringLocalizer)
     {
+        _capabilities = capabilities;
         _httpContextAccessor = httpContextAccessor;
         _authorizationService = authorizationService;
         _senders = senders;
@@ -65,37 +69,49 @@ public sealed class DispatchSettingsDisplayDriver : SiteDisplayDriver<DispatchSe
 
     /// <inheritdoc/>
     public override IDisplayResult Edit(ISite site, DispatchSettings settings, BuildEditorContext context)
-        => Initialize<DispatchSettingsViewModel>("DispatchSettings_Edit", model =>
-        {
-            var objective = settings.Objective ?? new DispatchObjective();
+        => Combine(
+            BuildCard("DispatchSettingsVisits_Edit", settings, S["Visits"], "10"),
+            BuildCard("DispatchSettingsTechnicians_Edit", settings, S["Choosing technicians"], "20"),
+            BuildCard("DispatchSettingsNotices_Edit", settings, S["Customer notices"], "30"));
 
-            model.CreateVisitsForNewWorkOrders = settings.CreateVisitsForNewWorkOrders;
-            model.ArrivalWindowMinutes = settings.ArrivalWindowMinutes;
-            model.HorizonDays = settings.HorizonDays;
-            model.BufferMinutes = settings.BufferMinutes;
-            model.StrictTerritory = settings.StrictTerritory;
-            model.TimeZoneId = settings.TimeZoneId;
-            model.TravelWeight = objective.TravelWeight;
-            model.UrgencyWeight = objective.UrgencyWeight;
-            model.ProficiencyWeight = objective.ProficiencyWeight;
-            model.PreferredWeight = objective.PreferredWeight;
-            model.BalanceWeight = objective.BalanceWeight;
-            model.AtRiskMinutes = settings.AtRiskMinutes;
-            model.OptimizerSeconds = settings.OptimizerSeconds;
-            model.NoticesEnabled = settings.NoticesEnabled;
-            model.TrackingEnabled = settings.TrackingEnabled;
-            model.ReminderHour = settings.ReminderHour;
-            model.ScheduledText = settings.ScheduledText;
-            model.ReminderText = settings.ReminderText;
-            model.EnRouteText = settings.EnRouteText;
-            model.CompletedText = settings.CompletedText;
-            model.CanceledText = settings.CanceledText;
-            model.CanSendNotices = _senders.Any();
-        }).Location("Content:1")
-        .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, DispatchPermissions.ManageDispatchSettings))
-        .OnGroup(SettingsGroupId);
+    private ShapeResult BuildCard(string shapeType, DispatchSettings settings, string cardName, string cardPosition)
+        => Initialize<DispatchSettingsViewModel>(shapeType, model => PopulateAsync(settings, model))
+            .Location(l => l.Zone("Content", "1").Card(cardName, cardPosition))
+            .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, DispatchPermissions.ManageDispatchSettings))
+            .OnGroup(SettingsGroupId);
 
-    /// <inheritdoc/>
+    private async ValueTask PopulateAsync(DispatchSettings settings, DispatchSettingsViewModel model)
+    {
+        var chosen = settings.GetTechnicianCapabilities().ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        model.TechnicianCapabilities = [.. chosen];
+        model.CapabilityOptions = [.. (await _capabilities.ListAsync(includeDisabled: true)).Select(capability => new SelectListItem(capability.DisplayName, capability.Name, chosen.Contains(capability.Name)))];
+        var objective = settings.Objective ?? new DispatchObjective();
+
+        model.CreateVisitsForNewWorkOrders = settings.CreateVisitsForNewWorkOrders;
+        model.ArrivalWindowMinutes = settings.ArrivalWindowMinutes;
+        model.HorizonDays = settings.HorizonDays;
+        model.BufferMinutes = settings.BufferMinutes;
+        model.StrictTerritory = settings.StrictTerritory;
+        model.TimeZoneId = settings.TimeZoneId;
+        model.TravelWeight = objective.TravelWeight;
+        model.UrgencyWeight = objective.UrgencyWeight;
+        model.ProficiencyWeight = objective.ProficiencyWeight;
+        model.PreferredWeight = objective.PreferredWeight;
+        model.BalanceWeight = objective.BalanceWeight;
+        model.AtRiskMinutes = settings.AtRiskMinutes;
+        model.OptimizerSeconds = settings.OptimizerSeconds;
+        model.NoticesEnabled = settings.NoticesEnabled;
+        model.TrackingEnabled = settings.TrackingEnabled;
+        model.ReminderHour = settings.ReminderHour;
+        model.ScheduledText = settings.ScheduledText;
+        model.ReminderText = settings.ReminderText;
+        model.EnRouteText = settings.EnRouteText;
+        model.CompletedText = settings.CompletedText;
+        model.CanceledText = settings.CanceledText;
+        model.CanSendNotices = _senders.Any();
+    }
+
     public override async Task<IDisplayResult> UpdateAsync(ISite site, DispatchSettings settings, UpdateEditorContext context)
     {
         if (!await _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, DispatchPermissions.ManageDispatchSettings))
@@ -130,7 +146,7 @@ public sealed class DispatchSettingsDisplayDriver : SiteDisplayDriver<DispatchSe
             }
         }
 
-        if (!string.IsNullOrWhiteSpace(model.TimeZoneId) && !Calendars.Core.CalendarTime.IsValidZone(model.TimeZoneId.Trim()))
+        if (!string.IsNullOrWhiteSpace(model.TimeZoneId) && !Calendars.CalendarTime.IsValidZone(model.TimeZoneId.Trim()))
         {
             context.Updater.ModelState.AddModelError(Prefix + "." + nameof(model.TimeZoneId), S["'{0}' isn't a time zone.", model.TimeZoneId]);
         }
@@ -166,6 +182,7 @@ public sealed class DispatchSettingsDisplayDriver : SiteDisplayDriver<DispatchSe
         settings.BufferMinutes = model.BufferMinutes;
         settings.StrictTerritory = model.StrictTerritory;
         settings.TimeZoneId = string.IsNullOrWhiteSpace(model.TimeZoneId) ? null : model.TimeZoneId.Trim();
+        settings.TechnicianCapabilities = [.. (model.TechnicianCapabilities ?? []).Where(name => !string.IsNullOrWhiteSpace(name)).Select(name => name.Trim()).Distinct(StringComparer.OrdinalIgnoreCase)];
         settings.Objective = new DispatchObjective
         {
             TravelWeight = model.TravelWeight,

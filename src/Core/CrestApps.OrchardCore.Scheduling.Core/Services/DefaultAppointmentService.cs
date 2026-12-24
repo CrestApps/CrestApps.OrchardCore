@@ -1,16 +1,18 @@
 using System.Globalization;
 using System.Security.Cryptography;
+using Calendar = CrestApps.OrchardCore.Calendars.Models.Calendar;
 using CrestApps.Core;
-using CrestApps.OrchardCore.Calendars.Core;
+using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Calendars.Models;
 using CrestApps.OrchardCore.Calendars.Services;
+using CrestApps.OrchardCore.Locking;
 using CrestApps.OrchardCore.Scheduling.Models;
 using CrestApps.OrchardCore.Scheduling.Services;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Locking;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
-using Calendar = CrestApps.OrchardCore.Calendars.Models.Calendar;
 
 namespace CrestApps.OrchardCore.Scheduling.Core.Services;
 
@@ -34,6 +36,7 @@ public sealed class DefaultAppointmentService : IAppointmentService
     private readonly AppointmentChangeQueue _changes;
     private readonly IDistributedLock _distributedLock;
     private readonly IClock _clock;
+    private readonly IServiceProvider _serviceProvider;
 
     internal readonly IStringLocalizer S;
 
@@ -62,6 +65,7 @@ public sealed class DefaultAppointmentService : IAppointmentService
         AppointmentChangeQueue changes,
         IDistributedLock distributedLock,
         IClock clock,
+        IServiceProvider serviceProvider,
         IStringLocalizer<DefaultAppointmentService> stringLocalizer)
     {
         _typeStore = typeStore;
@@ -74,6 +78,7 @@ public sealed class DefaultAppointmentService : IAppointmentService
         _changes = changes;
         _distributedLock = distributedLock;
         _clock = clock;
+        _serviceProvider = serviceProvider;
         S = stringLocalizer;
     }
 
@@ -103,7 +108,13 @@ public sealed class DefaultAppointmentService : IAppointmentService
             result.Errors.Add(S["The customer's name is required."]);
         }
 
-        if (string.IsNullOrWhiteSpace(request.CustomerEmail) && string.IsNullOrWhiteSpace(request.CustomerPhone) && string.IsNullOrWhiteSpace(request.UserId))
+        // A customer who books themselves, on the public booking page or through an AI assistant, gives an email address:
+        // the confirmation goes there and the limit of upcoming appointments per customer counts by it.
+        if (request.SelfService && string.IsNullOrWhiteSpace(request.CustomerEmail))
+        {
+            result.Errors.Add(S["Your email address is required."]);
+        }
+        else if (string.IsNullOrWhiteSpace(request.CustomerEmail) && string.IsNullOrWhiteSpace(request.CustomerPhone) && string.IsNullOrWhiteSpace(request.UserId))
         {
             result.Errors.Add(S["An email address or a phone number is required."]);
         }
@@ -121,7 +132,7 @@ public sealed class DefaultAppointmentService : IAppointmentService
         var limitCustomer = request.SelfService && type.MaxUpcomingPerCustomer > 0;
 
         // With a per-customer limit, the customer is locked too, so two of their bookings can't both slip under it.
-        var lockers = await LockAsync(ResourceLockKeys(candidates).Concat(limitCustomer ? CustomerLockKeys(type, request) : []));
+        var lockers = await LockAsync([.. ResourceLockKeys(candidates), .. await CalendarLockKeysAsync(candidates), .. (limitCustomer ? CustomerLockKeys(type, request) : [])]);
 
         if (lockers is null)
         {
@@ -188,6 +199,7 @@ public sealed class DefaultAppointmentService : IAppointmentService
                 Notes = request.Notes,
                 ManageToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant(),
                 Source = request.Source,
+                SourceId = request.SourceId,
                 CreatedUtc = now,
                 ModifiedUtc = now,
             };
@@ -234,6 +246,25 @@ public sealed class DefaultAppointmentService : IAppointmentService
             return result;
         }
 
+        // A place in a dated session: an offered place is accepted by the session, under its lock; a requested one is
+        // confirmed without touching the session's single calendar event.
+        if (!string.IsNullOrEmpty(appointment.SessionId))
+        {
+            if (appointment.Status == AppointmentStatus.Held)
+            {
+                return FromSession(await Sessions.AcceptOfferAsync(appointment.ItemId, actor, cancellationToken), appointment);
+            }
+
+            var sessionType = await _typeStore.FindByIdAsync(appointment.AppointmentTypeId, cancellationToken);
+
+            appointment.Status = AppointmentStatus.Confirmed;
+            appointment.ModifiedUtc = _clock.UtcNow;
+            await _appointmentStore.UpdateAsync(appointment, cancellationToken);
+            Enqueue(AppointmentChangeKind.Confirmed, appointment, sessionType, actor);
+
+            return result;
+        }
+
         var type = await _typeStore.FindByIdAsync(appointment.AppointmentTypeId, cancellationToken);
 
         appointment.Status = AppointmentStatus.Confirmed;
@@ -253,6 +284,14 @@ public sealed class DefaultAppointmentService : IAppointmentService
         ArgumentNullException.ThrowIfNull(appointment);
 
         var result = new AppointmentResult { Appointment = appointment };
+
+        if (!string.IsNullOrEmpty(appointment.SessionId))
+        {
+            result.Errors.Add(S["A place in a dated session moves with the session. Register the person in another session instead."]);
+
+            return result;
+        }
+
         var type = await _typeStore.FindByIdAsync(appointment.AppointmentTypeId, cancellationToken);
 
         if (type is null || appointment.Status is not (AppointmentStatus.Held or AppointmentStatus.Requested or AppointmentStatus.Confirmed))
@@ -272,7 +311,7 @@ public sealed class DefaultAppointmentService : IAppointmentService
         var start = Truncate(startUtc);
         var requirements = SchedulingRequirements.ForRequest(type, resourceId) ?? [];
         var candidates = requirements.SelectMany(requirement => requirement.ResourceIds).ToList();
-        var lockers = await LockAsync(ResourceLockKeys(candidates));
+        var lockers = await LockAsync([.. ResourceLockKeys(candidates), .. await CalendarLockKeysAsync(candidates)]);
 
         if (lockers is null)
         {
@@ -375,6 +414,13 @@ public sealed class DefaultAppointmentService : IAppointmentService
             return result;
         }
 
+        // A place in a dated session is given up through the session, under its lock, so its calendar attendee goes and
+        // the place is offered to the session's waitlist.
+        if (!string.IsNullOrEmpty(appointment.SessionId))
+        {
+            return FromSession(await Sessions.CancelRegistrationAsync(appointment.ItemId, reason, actor, cancellationToken), appointment);
+        }
+
         await RemoveEventAsync(appointment, type, actor);
 
         appointment.Status = AppointmentStatus.Cancelled;
@@ -414,6 +460,14 @@ public sealed class DefaultAppointmentService : IAppointmentService
             return result;
         }
 
+        // A place in a dated session is attendance on the session's roster.
+        if (!string.IsNullOrEmpty(appointment.SessionId))
+        {
+            await Sessions.RecordAttendanceAsync(appointment.SessionId, [new SessionAttendanceMark(appointment.ItemId, noShow ? AppointmentAttendance.Absent : AppointmentAttendance.Attended)], actor, cancellationToken);
+
+            return result;
+        }
+
         var type = await _typeStore.FindByIdAsync(appointment.AppointmentTypeId, cancellationToken);
 
         appointment.Status = status;
@@ -430,7 +484,8 @@ public sealed class DefaultAppointmentService : IAppointmentService
     {
         var expired = await _appointmentStore.ListExpiredHoldsAsync(_clock.UtcNow);
 
-        foreach (var appointment in expired)
+        // Offers of a dated session are passed on by the session service, not just ended here.
+        foreach (var appointment in expired.Where(appointment => string.IsNullOrEmpty(appointment.SessionId)))
         {
             var type = await _typeStore.FindByIdAsync(appointment.AppointmentTypeId, cancellationToken);
 
@@ -443,7 +498,7 @@ public sealed class DefaultAppointmentService : IAppointmentService
             Enqueue(AppointmentChangeKind.HoldExpired, appointment, type, SchedulingConstants.EventSource);
         }
 
-        return expired.Count;
+        return expired.Count(appointment => string.IsNullOrEmpty(appointment.SessionId));
     }
 
     private async Task<string> PlaceEventAsync(AppointmentType type, Appointment appointment, string actor)
@@ -458,7 +513,7 @@ public sealed class DefaultAppointmentService : IAppointmentService
         }
 
         var tentative = appointment.Status is AppointmentStatus.Held or AppointmentStatus.Requested;
-        var options = new CalendarChangeOptions { Actor = actor ?? SchedulingConstants.EventSource, SkipConflictCheck = true };
+        var options = BookingOptions(actor);
         var customer = new CalendarAttendee
         {
             Name = appointment.CustomerName,
@@ -559,7 +614,7 @@ public sealed class DefaultAppointmentService : IAppointmentService
             return false;
         }
 
-        var options = new CalendarChangeOptions { Actor = actor ?? SchedulingConstants.EventSource, SkipConflictCheck = true };
+        var options = BookingOptions(actor);
         var moved = await _eventManager.UpdateAsync(calendarEvent, target =>
         {
             target.Start = CalendarTime.ToLocal(appointment.StartUtc, target.TimeZoneId);
@@ -674,6 +729,21 @@ public sealed class DefaultAppointmentService : IAppointmentService
         return chosen;
     }
 
+    // Resolved when used: the session service and this service are both scoped Scheduling services.
+    private ISchedulingSessionService Sessions => _serviceProvider.GetRequiredService<ISchedulingSessionService>();
+
+    private static AppointmentResult FromSession(SessionRegistrationResult session, Appointment appointment)
+    {
+        var result = new AppointmentResult { Appointment = session.Appointment ?? appointment };
+
+        if (!session.Succeeded)
+        {
+            result.Errors.Add(session.Error);
+        }
+
+        return result;
+    }
+
     private async Task OfferToWaitlistAsync(AppointmentType type, DateTime freedStartUtc, string actor)
     {
         if (freedStartUtc <= _clock.UtcNow)
@@ -742,6 +812,37 @@ public sealed class DefaultAppointmentService : IAppointmentService
         return resourceIds.Select(id => "SCHEDULING_RESOURCE_" + id);
     }
 
+    // The resources' calendars are locked too, under the name the calendar event manager uses, so an event added to a
+    // linked calendar such as a room can't take the time while it is being booked here, and the other way around. So are
+    // the calendars above and below them, such as the ground a field is part of, whose bookings limit theirs.
+    private async Task<IEnumerable<string>> CalendarLockKeysAsync(List<string> resourceIds)
+    {
+        if (resourceIds.Count == 0)
+        {
+            return [];
+        }
+
+        var resources = await _resourceStore.GetAsync(resourceIds.Distinct(StringComparer.Ordinal));
+        var calendarIds = resources
+            .Select(resource => resource.CalendarId)
+            .Where(calendarId => !string.IsNullOrEmpty(calendarId));
+
+        return (await _calendarService.GetLinkedCalendarIdsAsync(calendarIds))
+            .Select(CalendarLockKeys.Calendar)
+            .ToList();
+    }
+
+    // Bookings are made under the calendar locks taken above, so the calendar's own overlap check runs on them without
+    // taking the locks again; a calendar that limits overlapping events refuses a time already taken there.
+    private static CalendarChangeOptions BookingOptions(string actor)
+    {
+        return new CalendarChangeOptions
+        {
+            Actor = actor ?? SchedulingConstants.EventSource,
+            CalendarLocksHeld = true,
+        };
+    }
+
     private static IEnumerable<string> CustomerLockKeys(AppointmentType type, AppointmentRequest request)
     {
         foreach (var value in new[] { request.UserId, request.CustomerEmail, request.CustomerPhone })
@@ -754,30 +855,14 @@ public sealed class DefaultAppointmentService : IAppointmentService
     }
 
     // Every key is taken in ordinal order, resources and customers alike, so two requests never wait on each other in a circle.
-    private async Task<List<ILocker>> LockAsync(IEnumerable<string> keys)
+    private Task<ILocker> LockAsync(IEnumerable<string> keys)
     {
-        var lockers = new List<ILocker>();
-
-        foreach (var key in keys.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal))
-        {
-            var (locker, locked) = await _distributedLock.TryAcquireLockAsync(key, _lockTimeout, _lockExpiration);
-
-            if (!locked)
-            {
-                await ReleaseAsync(lockers);
-
-                return null;
-            }
-
-            lockers.Add(locker);
-        }
-
-        return lockers;
+        return _distributedLock.LockAllAsync(keys, _lockTimeout, _lockExpiration);
     }
 
-    private static async Task ReleaseAsync(IEnumerable<ILocker> lockers)
+    private static async Task ReleaseAsync(ILocker locker)
     {
-        foreach (var locker in lockers ?? [])
+        if (locker is not null)
         {
             await locker.DisposeAsync();
         }

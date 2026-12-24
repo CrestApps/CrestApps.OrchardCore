@@ -7,7 +7,7 @@
 
 <zone Name="Title">
     <breadcrumb name="WorkforceOpenShiftsDetails" title="@title">
-        <breadcrumb-item id="WorkforceOpenShifts" action="Index" controller="OpenShifts" area="CrestApps.OrchardCore.Workforce">@T["Open Shifts"]</breadcrumb-item>
+        <breadcrumb-item id="WorkforceOpenShifts" action="Index" controller="OpenShifts" area="CrestApps.OrchardCore.Workforce">@T["Open shifts"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 
@@ -27,7 +27,7 @@
                 }
                 @if (shift.ClaimPolicy == OpenShiftClaimPolicy.BySeniority && shift.ClaimDeadlineUtc.HasValue && open)
                 {
-                    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["The most senior eligible claimant gets it then"]"><i class="fa-solid fa-medal text-secondary me-1" aria-hidden="true"></i>@T["Awarded {0}", CrestApps.OrchardCore.Calendars.Core.CalendarTime.ToLocal(shift.ClaimDeadlineUtc.Value, shift.TimeZoneId).ToString("g")]</span>
+                    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["The most senior eligible claimant gets it then"]"><i class="fa-solid fa-medal text-secondary me-1" aria-hidden="true"></i>@T["Awarded {0}", CrestApps.OrchardCore.Calendars.CalendarTime.ToLocal(shift.ClaimDeadlineUtc.Value, shift.TimeZoneId).ToString("g")]</span>
                 }
                 @if (!string.IsNullOrEmpty(Model.FilledWorkerName))
                 {
@@ -62,8 +62,8 @@
             else
             {
                 <div class="d-flex flex-wrap gap-2 align-items-center">
-                    <form method="post" asp-action="Assign" asp-route-id="@shift.ItemId" class="no-multisubmit d-flex gap-2" id="assign-form">
-                        <select name="workerId" class="form-select" style="max-width: 20rem" aria-label="@T["Worker"]">
+                    <form method="post" asp-action="Assign" asp-route-id="@shift.ItemId" class="no-multisubmit d-flex gap-2 flex-wrap" id="assign-form">
+                        <select name="workerId" class="form-select w-auto mw-100" aria-label="@T["Worker"]">
                             @foreach (var option in Model.EligibleOptions)
                             {
                                 <option value="@option.Value">@option.Text</option>
@@ -109,7 +109,7 @@
                                     <span class="badge text-bg-warning fw-normal">@T["Waiting"]</span>
                                     break;
                             }
-                            <span class="text-muted small">@T["Claimed {0}", CrestApps.OrchardCore.Calendars.Core.CalendarTime.ToLocal(row.Claim.ClaimedUtc, shift.TimeZoneId).ToString("g")]</span>
+                            <span class="text-muted small">@T["Claimed {0}", CrestApps.OrchardCore.Calendars.CalendarTime.ToLocal(row.Claim.ClaimedUtc, shift.TimeZoneId).ToString("g")]</span>
                             @if (row.SeniorityDate.HasValue)
                             {
                                 <span class="text-muted small">@T["Seniority {0}", row.SeniorityDate.Value.ToString("d")]</span>

@@ -11,7 +11,14 @@ public sealed class CertificationRecordIndex : CatalogItemIndex
     /// <summary>
     /// Gets or sets what kind of record holds the certificate.
     /// </summary>
-    public SkillSubjectKind SubjectKind { get; set; }
+    public int SubjectKind { get; set; }
+
+    /// <summary>
+    /// Gets or sets the kind of record that holds it, by name: one of the <see cref="SkillSubjectKind"/> constants or a
+    /// kind another module adds. Queries use this column, and fall back to <see cref="SubjectKind"/>, the number older
+    /// rows were written with, while this column is still empty on a row the deferred re-index has not reached.
+    /// </summary>
+    public string SubjectKindName { get; set; }
 
     /// <summary>
     /// Gets or sets the user id or worker id that holds the certificate.
@@ -47,4 +54,19 @@ public sealed class CertificationRecordIndex : CatalogItemIndex
     /// Gets or sets the expiry day as <c>yyyyMMdd</c>, or <see langword="null"/> when it never expires.
     /// </summary>
     public int? ExpiresOn { get; set; }
+
+    /// <summary>
+    /// Gets or sets what earned an issued certificate.
+    /// </summary>
+    public string Source { get; set; }
+
+    /// <summary>
+    /// Gets or sets the id, within the source, of what earned it.
+    /// </summary>
+    public string SourceId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the verification code of an issued certificate.
+    /// </summary>
+    public string VerificationCode { get; set; }
 }

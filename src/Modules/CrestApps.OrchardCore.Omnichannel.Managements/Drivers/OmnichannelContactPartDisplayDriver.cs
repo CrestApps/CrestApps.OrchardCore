@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
+using CrestApps.OrchardCore.Omnichannel.Managements.Services;
 using CrestApps.OrchardCore.Omnichannel.Managements.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
@@ -41,9 +42,11 @@ internal sealed class OmnichannelContactPartDisplayDriver : ContentPartDisplayDr
             model.RequireTimeZone = settings.RequireTimeZone;
             model.AutoDetectTimeZone = settings.AutoDetectTimeZone;
             model.UseDoNotCall = settings.UseDoNotCall;
-            model.UseDoNotSms = settings.UseDoNotSms;
-            model.UseDoNotEmail = settings.UseDoNotEmail;
-            model.TimeZoneId = NormalizeTimeZoneId(part.TimeZoneId);
+            // A flag set by the contact's own unsubscribe or STOP reply is shown even when the type doesn't offer it, so
+            // staff can see why the contact gets no messages and clear it when the person asks again.
+            model.UseDoNotSms = ShowsDoNotSms(settings, part);
+            model.UseDoNotEmail = ShowsDoNotEmail(settings, part);
+            model.TimeZoneId = TimeZoneIds.Normalize(part.TimeZoneId);
             model.AvailableTimeZones = await GetTimeZoneOptionsAsync(model.TimeZoneId);
             model.DoNotCall = part.DoNotCall;
             model.DoNotCallUtc = part.DoNotCallUtc;
@@ -62,7 +65,7 @@ internal sealed class OmnichannelContactPartDisplayDriver : ContentPartDisplayDr
 
         var settings = context.TypePartDefinition.GetSettings<OmnichannelContactPartSettings>();
 
-        part.TimeZoneId = NormalizeTimeZoneId(model.TimeZoneId);
+        part.TimeZoneId = TimeZoneIds.Normalize(model.TimeZoneId);
 
         // When auto detect is enabled, the time zone is derived from the contact's phone number on
         // save by OmnichannelContactTimeZoneHandler, so it is never required here. It is only enforced
@@ -79,12 +82,12 @@ internal sealed class OmnichannelContactPartDisplayDriver : ContentPartDisplayDr
             part.SetDoNotCall(model.DoNotCall, utcNow);
         }
 
-        if (settings.UseDoNotSms)
+        if (ShowsDoNotSms(settings, part))
         {
             part.SetDoNotSms(model.DoNotSms, utcNow);
         }
 
-        if (settings.UseDoNotEmail)
+        if (ShowsDoNotEmail(settings, part))
         {
             part.SetDoNotEmail(model.DoNotEmail, utcNow);
         }
@@ -92,15 +95,11 @@ internal sealed class OmnichannelContactPartDisplayDriver : ContentPartDisplayDr
         return Edit(part, context);
     }
 
-    private static string NormalizeTimeZoneId(string timeZoneId)
-    {
-        if (string.IsNullOrWhiteSpace(timeZoneId))
-        {
-            return null;
-        }
+    private static bool ShowsDoNotSms(OmnichannelContactPartSettings settings, OmnichannelContactPart part)
+        => settings.UseDoNotSms || part.DoNotSms;
 
-        return NodaTime.DateTimeZoneProviders.Tzdb.GetZoneOrNull(timeZoneId.Trim())?.Id;
-    }
+    private static bool ShowsDoNotEmail(OmnichannelContactPartSettings settings, OmnichannelContactPart part)
+        => settings.UseDoNotEmail || part.DoNotEmail;
 
     private async Task<IEnumerable<SelectListItem>> GetTimeZoneOptionsAsync(string selectedTimeZoneId)
     {

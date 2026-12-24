@@ -37,6 +37,18 @@ public static class CalendarEventInputApplier
             target.Transparency = transparency;
         }
 
+        if (input.CapacityUnits.HasValue)
+        {
+            if (input.CapacityUnits.Value < 1)
+            {
+                errors.Add("CapacityUnits must be at least 1.");
+            }
+            else
+            {
+                target.CapacityUnits = input.CapacityUnits.Value;
+            }
+        }
+
         if (input.Recurrence is not null)
         {
             target.Recurrence = string.IsNullOrWhiteSpace(input.Recurrence) ? null : new CalendarRecurrence { Rule = input.Recurrence.Trim() };

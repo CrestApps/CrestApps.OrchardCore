@@ -26,11 +26,19 @@ namespace CrestApps.OrchardCore.Checkout.Services;
 /// <see cref="RequiresAuthenticationCents"/> charged to a saved payment method without the payer present is refused
 /// because the cardholder would have to approve it.
 /// </para>
+/// <para>
+/// A saved payment method charged without the payer present can also behave like a bank debit:
+/// <see cref="ProcessingCents"/> is being processed until it is <see cref="PendingSettlementDelay"/> old and then clears,
+/// <see cref="ProcessingFailedCents"/> is processed as long and then fails because the account can't be charged,
+/// <see cref="ReturnedCents"/> clears at once and is returned by the bank later
+/// (<see cref="CrestApps.OrchardCore.Checkout.Tasks.TestPaymentReturnBackgroundTask"/>), and <see cref="UnansweredCents"/> is never answered.
+/// </para>
 /// </remarks>
 public sealed class TestCheckoutPaymentProvider :
     ICheckoutPaymentProvider,
     ICheckoutPaymentRefundProvider,
     ICheckoutSavedPaymentMethodProvider,
+    ICheckoutPaymentMethodSetupProvider,
     ICheckoutRecurringPaymentProvider
 {
     /// <summary>
@@ -44,6 +52,27 @@ public sealed class TestCheckoutPaymentProvider :
     public const int DeclinedCents = 2;
 
     /// <summary>
+    /// The test credential an AI agent brings that pays (unless the amount says otherwise).
+    /// </summary>
+    public const string SuccessCredential = "tok_test_success";
+
+    /// <summary>
+    /// The test credential an AI agent brings that is declined.
+    /// </summary>
+    public const string DeclinedCredential = "tok_test_decline";
+
+    /// <summary>
+    /// The test credential an AI agent brings whose bank asks the buyer to approve the payment.
+    /// </summary>
+    public const string AuthenticationRequiredCredential = "tok_test_3ds";
+
+    /// <summary>
+    /// The card brand the test provider reports for <see cref="AuthenticationRequiredCredential"/>, so a caller can pick
+    /// a 3-D Secure directory server for it.
+    /// </summary>
+    public const string TestCardBrand = "visa";
+
+    /// <summary>
     /// The last two digits, in the currency's smallest unit, of an amount the test provider leaves pending.
     /// </summary>
     public const int PendingCents = 5;
@@ -54,6 +83,30 @@ public sealed class TestCheckoutPaymentProvider :
     /// A payment the payer makes themselves with such an amount is approved as usual.
     /// </summary>
     public const int RequiresAuthenticationCents = 3;
+
+    /// <summary>
+    /// The last two digits, in the currency's smallest unit, of an amount charged to a saved payment method that is being
+    /// processed for <see cref="PendingSettlementDelay"/> and then clears, as a bank debit does over days.
+    /// </summary>
+    public const int ProcessingCents = 6;
+
+    /// <summary>
+    /// The last two digits, in the currency's smallest unit, of an amount charged to a saved payment method that clears and
+    /// is returned by the payer's bank afterwards.
+    /// </summary>
+    public const int ReturnedCents = 7;
+
+    /// <summary>
+    /// The last two digits, in the currency's smallest unit, of an amount charged to a saved payment method that the test
+    /// provider never answers, as a gateway that times out would.
+    /// </summary>
+    public const int UnansweredCents = 8;
+
+    /// <summary>
+    /// The last two digits, in the currency's smallest unit, of an amount charged to a saved payment method that is being
+    /// processed for <see cref="PendingSettlementDelay"/> and then fails, because the account it charges can't be used.
+    /// </summary>
+    public const int ProcessingFailedCents = 9;
 
     /// <summary>
     /// How long a payment with <see cref="PendingCents"/> stays pending after it was begun. It matches the age at
@@ -109,6 +162,13 @@ public sealed class TestCheckoutPaymentProvider :
 
         // It stands in for a gateway that collects money now, so it can pay off an existing balance.
         DefersPayment = false,
+
+        // It takes the test credentials an AI agent brings in a sandbox.
+        AcceptsDelegatedCredentials = true,
+
+        // A 3-D Secure result for the credential whose bank asks the buyer to approve the payment settles it, as a
+        // gateway that imports an outside authentication would.
+        AcceptsExternalAuthentication = true,
     };
 
     /// <inheritdoc/>
@@ -118,6 +178,11 @@ public sealed class TestCheckoutPaymentProvider :
         ArgumentNullException.ThrowIfNull(context.Attempt);
 
         var attempt = context.Attempt;
+
+        if (CheckoutPaymentDataKeys.GetValue(context.ProviderData, CheckoutPaymentDataKeys.DelegatedCredential) is { } credential)
+        {
+            return Task.FromResult(BeginDelegated(context, credential));
+        }
 
         var offSession = CheckoutPaymentDataKeys.IsSet(context.ProviderData, CheckoutPaymentDataKeys.OffSession);
 
@@ -131,6 +196,11 @@ public sealed class TestCheckoutPaymentProvider :
             return Task.FromResult(PaymentBeginResult.AuthenticationRequired(
                 S["The test card's bank asked the cardholder to approve this payment, because the amount ends in .03."],
                 PaymentReferencePrefix + IdGenerator.GenerateId()));
+        }
+
+        if (offSession && GetMagicCents(attempt) == UnansweredCents)
+        {
+            return Task.FromResult(PaymentBeginResult.Unresolved(S["The test provider didn't answer, because the amount ends in .08."]));
         }
 
         var prefix = CheckoutPaymentDataKeys.IsSet(context.ProviderData, CheckoutPaymentDataKeys.SavePaymentMethod)
@@ -167,6 +237,32 @@ public sealed class TestCheckoutPaymentProvider :
             });
         }
 
+        if (attempt.IsOffSession && GetMagicCents(attempt) is ProcessingCents or ProcessingFailedCents)
+        {
+            if (!IsOldEnoughToSettle(attempt))
+            {
+                return Task.FromResult(new PaymentVerificationResult
+                {
+                    Status = PaymentStatus.Processing,
+                    Currency = attempt.Currency,
+                    GatewayMode = GatewayMode.Testing,
+                });
+            }
+
+            if (GetMagicCents(attempt) == ProcessingFailedCents)
+            {
+                return Task.FromResult(new PaymentVerificationResult
+                {
+                    Status = PaymentStatus.Failed,
+                    TransactionId = attempt.ProviderReference,
+                    Currency = attempt.Currency,
+                    GatewayMode = GatewayMode.Testing,
+                    FailureKind = PaymentFailureKinds.MethodInvalid,
+                    FailureReason = S["The test account is closed, because the amount ends in .09."],
+                });
+            }
+        }
+
         return Task.FromResult(new PaymentVerificationResult
         {
             Status = PaymentStatus.Succeeded,
@@ -186,7 +282,10 @@ public sealed class TestCheckoutPaymentProvider :
 
     /// <inheritdoc/>
     public Task<PaymentCancelResult> CancelAsync(CancelPaymentContext context, CancellationToken cancellationToken = default)
-        => Task.FromResult(PaymentCancelResult.Success());
+        // A test payment that was begun is paid, or will be by itself.
+        => Task.FromResult(context?.Attempt?.IsInFlight() == true || (context?.VoidOnly == true && !string.IsNullOrEmpty(context.Attempt?.ProviderReference))
+            ? PaymentCancelResult.Pending()
+            : PaymentCancelResult.Success());
 
     /// <inheritdoc/>
     public Task<PaymentRefundResult> RefundAsync(RefundPaymentContext context, CancellationToken cancellationToken = default)
@@ -228,6 +327,38 @@ public sealed class TestCheckoutPaymentProvider :
     }
 
     /// <inheritdoc/>
+    /// <remarks>
+    /// The test provider keeps a test payment method at once, with no page to finish at, and it can be charged
+    /// without anyone present like one a checkout kept.
+    /// </remarks>
+    public Task<PaymentMethodSetupResult> BeginSetupAsync(PaymentMethodSetupContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (context.Owner.IsEmpty)
+        {
+            return Task.FromResult(PaymentMethodSetupResult.Failure(S["There is no one to keep the test payment method for."]));
+        }
+
+        var id = IdGenerator.GenerateId();
+
+        return Task.FromResult(PaymentMethodSetupResult.Kept(new SavedPaymentMethod
+        {
+            ProviderKey = Key,
+            CustomerReference = CustomerReferencePrefix + context.Owner.Id,
+            PaymentMethodReference = PaymentMethodReferencePrefix + id,
+            Brand = "test",
+            Last4 = "4242",
+            ExpirationMonth = 12,
+            ExpirationYear = _clock.UtcNow.Year + 5,
+        }));
+    }
+
+    /// <inheritdoc/>
+    public Task<PaymentMethodSetupResult> CompleteSetupAsync(PaymentMethodSetupContext context, CancellationToken cancellationToken = default)
+        => Task.FromResult(PaymentMethodSetupResult.Failure(S["The test provider keeps a payment method at once; there is no setup to finish."]));
+
+    /// <inheritdoc/>
     public Task<PaymentBeginResult> BeginRecurringAsync(BeginRecurringPaymentContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -250,6 +381,56 @@ public sealed class TestCheckoutPaymentProvider :
 
     // Begins one obligation. A resumed attempt keeps the reference it was given the first time, so retrying a begin
     // never turns one payment into two.
+    private PaymentBeginResult BeginDelegated(BeginPaymentContext context, string credential)
+    {
+        if (!string.Equals(CheckoutPaymentDataKeys.GetValue(context.ProviderData, CheckoutPaymentDataKeys.DelegatedCredentialType), DelegatedCredentialTypes.Test, StringComparison.Ordinal))
+        {
+            return PaymentBeginResult.Failure(S["The test payment provider only takes test credentials."]);
+        }
+
+        return credential switch
+        {
+            DeclinedCredential => PaymentBeginResult.Decline(S["The test credential was declined."], PaymentReferencePrefix + IdGenerator.GenerateId()),
+            AuthenticationRequiredCredential => BeginAuthenticated(context),
+            SuccessCredential => Begin(context.Attempt, PaymentReferencePrefix),
+            _ => PaymentBeginResult.Decline(S["The test credential isn't one the test payment provider knows."]),
+        };
+    }
+
+    // The credential whose bank asks the buyer to approve the payment: without a 3-D Secure result it is refused as
+    // needing the cardholder, a result that lets the payment go ahead pays, and any other outcome is declined.
+    private PaymentBeginResult BeginAuthenticated(BeginPaymentContext context)
+    {
+        var authentication = ThreeDSecureResult.From(context.ProviderData);
+
+        if (authentication is null)
+        {
+            var refused = PaymentBeginResult.AuthenticationRequired(
+                S["The test card's bank asked the cardholder to approve this payment."],
+                PaymentReferencePrefix + IdGenerator.GenerateId());
+
+            refused.CardBrand = TestCardBrand;
+
+            return refused;
+        }
+
+        if (authentication.GetInvalidMember() is not null)
+        {
+            return PaymentBeginResult.Failure(S["The 3-D Secure result isn't complete or valid."]);
+        }
+
+        if (!authentication.AllowsPayment)
+        {
+            return PaymentBeginResult.Decline(S["The test card's bank didn't authenticate the cardholder ({0}).", authentication.Outcome], PaymentReferencePrefix + IdGenerator.GenerateId());
+        }
+
+        var result = Begin(context.Attempt, PaymentReferencePrefix);
+
+        result.CardBrand = TestCardBrand;
+
+        return result;
+    }
+
     private PaymentBeginResult Begin(PaymentAttempt attempt, string prefix)
     {
         var reference = string.IsNullOrEmpty(attempt.ProviderReference)
@@ -264,6 +445,16 @@ public sealed class TestCheckoutPaymentProvider :
         // Nothing for the customer to do: the payment is confirmed when the checkout verifies it.
         return PaymentBeginResult.Success(reference);
     }
+
+    /// <summary>
+    /// Gets whether the payer's bank returns the payment, which happens once it is <see cref="PendingSettlementDelay"/> old.
+    /// </summary>
+    /// <param name="attempt">The payment.</param>
+    internal bool IsReturnedByTheBank(PaymentAttempt attempt)
+        => attempt is { State: PaymentAttemptState.Succeeded, IsOffSession: true } &&
+            string.Equals(attempt.ProviderKey, ProviderKey, StringComparison.Ordinal) &&
+            GetMagicCents(attempt) == ReturnedCents &&
+            IsOldEnoughToSettle(attempt);
 
     private bool IsOldEnoughToSettle(PaymentAttempt attempt)
         => attempt.CreatedUtc == default || _clock.UtcNow - attempt.CreatedUtc >= PendingSettlementDelay;

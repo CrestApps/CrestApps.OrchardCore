@@ -5,12 +5,19 @@ using CrestApps.OrchardCore.Shipping.Services;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using OrchardCore.DisplayManagement;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.Shipping.ViewModels;
 
 public class ShippingPartViewModel
 {
     public decimal? Weight { get; set; }
+
+    public decimal? Length { get; set; }
+
+    public decimal? Width { get; set; }
+
+    public decimal? Height { get; set; }
 
     public string ShippingClass { get; set; }
 
@@ -28,6 +35,12 @@ public class ShippingVariantWeightViewModel
     public string VariantId { get; set; }
 
     public decimal? Weight { get; set; }
+
+    public decimal? Length { get; set; }
+
+    public decimal? Width { get; set; }
+
+    public decimal? Height { get; set; }
 
     [BindNever]
     public string Title { get; set; }
@@ -406,7 +419,7 @@ public class EasyPostSettingsViewModel
 {
     public bool IsEnabled { get; set; }
 
-    public string ApiKey { get; set; }
+    public SecretInputViewModel ApiKey { get; set; }
 
     [BindNever]
     public bool HasApiKey { get; set; }

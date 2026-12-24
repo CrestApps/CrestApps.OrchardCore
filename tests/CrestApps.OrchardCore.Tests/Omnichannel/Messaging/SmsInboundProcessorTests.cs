@@ -468,7 +468,7 @@ public class SmsInboundProcessorTests
                     .ReturnsAsync(contact);
             }
 
-            var session = new Mock<ISession>();
+            var session = new Mock<ISession> { DefaultValue = DefaultValue.Mock };
             session.Setup(s => s.SaveAsync(It.IsAny<OmnichannelMessage>(), It.IsAny<bool>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
                 .Returns(Task.CompletedTask);
 
@@ -480,6 +480,7 @@ public class SmsInboundProcessorTests
                 : new RefusingDistributedLock();
 
             var channels = MessagingTestChannels.Resolver(Dispatcher.Object);
+            var optOutResolver = new CrestApps.OrchardCore.Tests.Modules.Omnichannel.Sms.SharedNumberOptOutResolver();
 
             Processor = new MessagingInboundProcessor(
                 channels,
@@ -494,8 +495,9 @@ public class SmsInboundProcessorTests
                     new SmsKeywordInboundHandler(
                         Dispatcher.Object,
                         contentManager.Object,
+                        optOutResolver,
                         new OptionsWrapper<SmsKeywordReplySettings>(new SmsKeywordReplySettings()),
-                        clock.Object),
+                        CrestApps.OrchardCore.Tests.Doubles.ConsentDoubles.Over(optOutResolver, contentManager.Object, clock.Object)),
                 ],
                 new FakeInboundMediaIngestor(),
                 aiConversationStarter is null ? [] : [aiConversationStarter],

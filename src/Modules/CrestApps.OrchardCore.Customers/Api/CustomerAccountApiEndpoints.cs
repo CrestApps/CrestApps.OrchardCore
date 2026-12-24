@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Api;
 using CrestApps.OrchardCore.Commerce.Api;
 using CrestApps.OrchardCore.Customers.Core.Models;
 using CrestApps.OrchardCore.Customers.Services;
@@ -80,7 +81,7 @@ internal static class CustomerAccountApiEndpoints
             CompanyName = request?.CompanyName,
             TaxId = request?.TaxId,
             Phone = request?.Phone,
-            AcceptsMarketing = request?.AcceptsMarketing == true,
+            AcceptsMarketing = request?.AcceptsMarketing ?? customer.AcceptsMarketing,
         };
         var modelState = new ModelStateDictionary();
 

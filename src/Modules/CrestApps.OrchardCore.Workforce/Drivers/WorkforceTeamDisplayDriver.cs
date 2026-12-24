@@ -1,4 +1,6 @@
+using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Teams.Models;
+using CrestApps.OrchardCore.Workforce.Geo;
 using CrestApps.OrchardCore.Workforce.Models;
 using CrestApps.OrchardCore.Workforce.Services;
 using CrestApps.OrchardCore.Workforce.ViewModels;
@@ -7,6 +9,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Environment.Shell;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Workforce.Drivers;
 
@@ -17,6 +20,10 @@ namespace CrestApps.OrchardCore.Workforce.Drivers;
 /// </summary>
 internal sealed class WorkforceTeamDisplayDriver : DisplayDriver<Team>
 {
+    private static readonly LocalizationSource _workSiteSource = LocalizationSource.Create<WorkforceTeamDisplayDriver>("Work site");
+    private static readonly LocalizationSource _timeClockSource = LocalizationSource.Create<WorkforceTeamDisplayDriver>("Time clock");
+    private static readonly LocalizationSource _shiftPlanningSource = LocalizationSource.Create<WorkforceTeamDisplayDriver>("Shift planning");
+
     private readonly IShellFeaturesManager _shellFeaturesManager;
     private readonly IEnumerable<ITimeClockPolicyManager> _timeClockPolicyManagers;
 
@@ -32,13 +39,26 @@ internal sealed class WorkforceTeamDisplayDriver : DisplayDriver<Team>
         S = stringLocalizer;
     }
 
-    public override IDisplayResult Edit(Team team, BuildEditorContext context)
+    public override async Task<IDisplayResult> EditAsync(Team team, BuildEditorContext context)
     {
-        return Initialize<WorkforceTeamEditViewModel>("WorkforceTeamFields_Edit", async model =>
-        {
-            var settings = team.GetWorkforceSettings();
+        var features = await GetEnabledFeaturesAsync();
+        var showShiftPlanning = features.Contains(WorkforceConstants.Features.ShiftPlanning);
+        var showTimeOff = showShiftPlanning && features.Contains(WorkforceConstants.Features.TimeOff);
+        var showTimeClock = features.Contains(WorkforceConstants.Features.TimeClock);
+        var settings = team.GetWorkforceSettings();
+        IList<SelectListItem> policyOptions = null;
 
-            model.Address = settings.Location?.Address;
+        // The policy manager is registered only while the time clock is on.
+        if (showTimeClock && _timeClockPolicyManagers.FirstOrDefault() is { } policies)
+        {
+            policyOptions = (await policies.ListEnabledAsync())
+                .Select(policy => new SelectListItem(policy.Name, policy.ItemId, policy.ItemId == settings.TimeClockPolicyId))
+                .ToList();
+        }
+
+        void Populate(WorkforceTeamEditViewModel model)
+        {
+            model.TeamAddress = WorkforceGeocodeTargets.AddressText(team.Address);
             model.Latitude = settings.Location?.Latitude;
             model.Longitude = settings.Location?.Longitude;
             model.TimeClockPolicyId = settings.TimeClockPolicyId;
@@ -47,21 +67,35 @@ internal sealed class WorkforceTeamDisplayDriver : DisplayDriver<Team>
                 ? (settings.ShiftTradesNeedApproval.Value ? "true" : "false")
                 : null;
             model.TimeOffShiftHandling = settings.TimeOffShiftHandling?.ToString();
+            model.ShowShiftPlanning = showShiftPlanning;
+            model.ShowTimeOff = showTimeOff;
+            model.ShowTimeClock = showTimeClock;
 
-            var features = await GetEnabledFeaturesAsync();
-
-            model.ShowShiftPlanning = features.Contains(WorkforceConstants.Features.ShiftPlanning);
-            model.ShowTimeOff = model.ShowShiftPlanning && features.Contains(WorkforceConstants.Features.TimeOff);
-            model.ShowTimeClock = features.Contains(WorkforceConstants.Features.TimeClock);
-
-            // The policy manager is registered only while the time clock is on.
-            if (model.ShowTimeClock && _timeClockPolicyManagers.FirstOrDefault() is { } policies)
+            if (policyOptions is not null)
             {
-                model.TimeClockPolicyOptions = (await policies.ListEnabledAsync())
-                    .Select(policy => new SelectListItem(policy.Name, policy.ItemId, policy.ItemId == model.TimeClockPolicyId))
-                    .ToList();
+                model.TimeClockPolicyOptions = policyOptions;
             }
-        }).Location("Content:5");
+        }
+
+        var results = new List<IDisplayResult>
+        {
+            Initialize<WorkforceTeamEditViewModel>("WorkforceTeamSite_Edit", Populate)
+                .Location(l => l.Zone("Content", "5").Card(_workSiteSource, "50")),
+        };
+
+        if (showTimeClock)
+        {
+            results.Add(Initialize<WorkforceTeamEditViewModel>("WorkforceTeamTimeClock_Edit", Populate)
+                .Location(l => l.Zone("Content", "5").Card(_timeClockSource, "51")));
+        }
+
+        if (showShiftPlanning)
+        {
+            results.Add(Initialize<WorkforceTeamEditViewModel>("WorkforceTeamShifts_Edit", Populate)
+                .Location(l => l.Zone("Content", "5").Card(_shiftPlanningSource, "52")));
+        }
+
+        return Combine([.. results]);
     }
 
     public override async Task<IDisplayResult> UpdateAsync(Team team, UpdateEditorContext context)
@@ -98,11 +132,11 @@ internal sealed class WorkforceTeamDisplayDriver : DisplayDriver<Team>
             }
         }
 
-        settings.Location = string.IsNullOrWhiteSpace(model.Address) && !latitude.HasValue
-            ? null
-            : new WorkforceLocation { Address = model.Address?.Trim(), Latitude = latitude, Longitude = longitude };
+        settings.Location = latitude.HasValue
+            ? new WorkforceLocation { Latitude = latitude, Longitude = longitude }
+            : null;
 
-        return Edit(team, context);
+        return await EditAsync(team, context);
     }
 
     private async Task<HashSet<string>> GetEnabledFeaturesAsync()

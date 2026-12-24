@@ -1,0 +1,113 @@
+using System.Security.Claims;
+using System.Text.Json;
+using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.AI.Access;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace CrestApps.OrchardCore.AgenticCommerce.AI;
+
+/// <summary>
+/// The base of the store's commerce AI tools.
+/// </summary>
+public abstract class AgentCommerceToolBase : AIFunction
+{
+    /// <summary>
+    /// The id of the store's own AI assistant, which its checkouts are kept under.
+    /// </summary>
+    public const string AssistantPlatformId = "site-assistant";
+
+    /// <summary>
+    /// The answer of the cart tools when they run outside the caller's own request, so there is no cart of theirs to use.
+    /// </summary>
+    protected const string NoVisitorMessage = "The cart can only be used by a visitor of the store's pages.";
+
+    /// <summary>
+    /// The JSON options the tools answer with.
+    /// </summary>
+    protected static readonly JsonSerializerOptions JsonOptions = JsonSerializerOptions.Web;
+
+    /// <inheritdoc />
+    public override IReadOnlyDictionary<string, object> AdditionalProperties { get; } = new Dictionary<string, object> { ["Strict"] = false };
+
+    /// <summary>
+    /// Returns the signed-in caller's user id, or <see langword="null"/> for a visitor. The caller is the one
+    /// <see cref="AIToolCallerPrincipal"/> gives: a phone or SMS customer stays a visitor even when a staff member's request starts
+    /// the turn, so the staff member is never taken for the buyer.
+    /// </summary>
+    /// <param name="services">The services of the tool call.</param>
+    protected static string GetCallerUserId(IServiceProvider services)
+        => AIToolCallerPrincipal.GetSignedIn(services)?.FindFirstValue(ClaimTypes.NameIdentifier);
+
+    /// <summary>
+    /// Returns the request whose cart the cart tools use, or <see langword="null"/> when there is no request or the tool's
+    /// caller isn't the request's user (such as a phone customer whose turn a staff member's request started), so a cart
+    /// is never someone else's. A WebMCP call is made by the page the shopper has open, so its request is always theirs,
+    /// although the storefront tools run as a visitor.
+    /// </summary>
+    /// <param name="services">The services of the tool call.</param>
+    protected static HttpContext GetCallerRequest(IServiceProvider services)
+    {
+        var httpContext = services.GetService<IHttpContextAccessor>()?.HttpContext;
+
+        return httpContext is not null &&
+            (AIToolCallPath.Current == AIToolCallPath.WebMcp || IsSameUser(AIToolCallerPrincipal.Get(services), httpContext.User))
+            ? httpContext
+            : null;
+    }
+
+    /// <summary>
+    /// Returns whether the tool's caller and the request's user are the same person: the same principal, or both signed
+    /// in as the same user. Two visitors are never taken for one: a phone or SMS customer whose turn a provider's webhook
+    /// started is a visitor, and so is the webhook's request, whose cookies are the provider's.
+    /// </summary>
+    /// <param name="caller">The tool's caller.</param>
+    /// <param name="requestUser">The request's user.</param>
+    internal static bool IsSameUser(ClaimsPrincipal caller, ClaimsPrincipal requestUser)
+    {
+        if (caller is null)
+        {
+            return false;
+        }
+
+        if (ReferenceEquals(caller, requestUser))
+        {
+            return true;
+        }
+
+        if (caller.Identity?.IsAuthenticated != true || requestUser?.Identity?.IsAuthenticated != true)
+        {
+            return false;
+        }
+
+        var userId = caller.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        return !string.IsNullOrEmpty(userId) &&
+            string.Equals(userId, requestUser.FindFirstValue(ClaimTypes.NameIdentifier), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Returns a string argument, or <see langword="null"/>.
+    /// </summary>
+    /// <param name="arguments">The arguments.</param>
+    /// <param name="name">The argument's name.</param>
+    protected static string Read(AIFunctionArguments arguments, string name)
+    {
+        if (arguments is null || !arguments.TryGetValue(name, out var value) || value is null)
+        {
+            return null;
+        }
+
+        var text = value is JsonElement element ? (element.ValueKind == JsonValueKind.String ? element.GetString() : element.ToString()) : value.ToString();
+
+        return string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+    }
+
+    /// <summary>
+    /// Returns a JSON schema.
+    /// </summary>
+    /// <param name="schema">The schema's text.</param>
+    protected static JsonElement Schema(string schema)
+        => JsonSerializer.Deserialize<JsonElement>(schema);
+}

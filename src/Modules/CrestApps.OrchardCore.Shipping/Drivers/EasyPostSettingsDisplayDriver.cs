@@ -12,6 +12,7 @@ using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Entities;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -24,10 +25,13 @@ namespace CrestApps.OrchardCore.Shipping.Drivers;
 /// </summary>
 public sealed class EasyPostSettingsDisplayDriver : SiteDisplayDriver<EasyPostSettings>
 {
+    private static readonly LocalizationSource _easyPostSource = LocalizationSource.Create<EasyPostSettingsDisplayDriver>("EasyPost");
+
     private readonly EasyPostCarrierProvider _provider;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly INotifier _notifier;
 
     internal readonly IStringLocalizer S;
@@ -38,6 +42,7 @@ public sealed class EasyPostSettingsDisplayDriver : SiteDisplayDriver<EasyPostSe
         IHttpContextAccessor httpContextAccessor,
         IAuthorizationService authorizationService,
         IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         INotifier notifier,
         IStringLocalizer<EasyPostSettingsDisplayDriver> stringLocalizer,
         IHtmlLocalizer<EasyPostSettingsDisplayDriver> htmlLocalizer)
@@ -46,6 +51,7 @@ public sealed class EasyPostSettingsDisplayDriver : SiteDisplayDriver<EasyPostSe
         _httpContextAccessor = httpContextAccessor;
         _authorizationService = authorizationService;
         _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _notifier = notifier;
         S = stringLocalizer;
         H = htmlLocalizer;
@@ -58,10 +64,11 @@ public sealed class EasyPostSettingsDisplayDriver : SiteDisplayDriver<EasyPostSe
         => Initialize<EasyPostSettingsViewModel>("EasyPostSettings_Edit", model =>
         {
             model.IsEnabled = settings.IsEnabled;
-            model.HasApiKey = !string.IsNullOrEmpty(settings.ApiKey);
+            model.ApiKey = settings.StoredApiKey.ToInput();
+            model.HasApiKey = settings.StoredApiKey.IsSet;
             model.WebhookUrl = settings.WebhookId is null ? null : settings.WebhookUrl;
             model.PublicWebhookUrl = WebhookUrlFor(site.BaseUrl);
-        }).Location("Content:5#EasyPost")
+        }).Location(l => l.Zone("Content", "5").Tab(_easyPostSource, "5").Card(_easyPostSource, "10"))
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, ShippingPermissions.ManageShipping))
         .OnGroup(SettingsGroupId);
 
@@ -95,21 +102,23 @@ public sealed class EasyPostSettingsDisplayDriver : SiteDisplayDriver<EasyPostSe
 
         settings.IsEnabled = true;
 
-        var newKey = string.IsNullOrWhiteSpace(model.ApiKey) ? null : model.ApiKey.Trim();
+        var previousKey = settings.StoredApiKey;
 
-        if (newKey is null && string.IsNullOrEmpty(settings.ApiKey))
+        (settings.ApiKey, settings.ApiKeySecretName) = await _serviceProvider.ApplySecretAsync(EasyPostCarrierProvider.ProtectionPurpose, settings.StoredApiKey, model.ApiKey, context.Updater.ModelState, $"{Prefix}.{nameof(model.ApiKey)}");
+
+        if (!settings.StoredApiKey.IsSet)
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["Enter the API key from your EasyPost dashboard."]);
+        }
 
+        // Nothing is saved then, but EasyPost would have replaced its webhook: the new one's id and signing secret would be
+        // lost, and tracking updates would fail their check.
+        if (!context.Updater.ModelState.IsValid)
+        {
             return Edit(site, settings, context);
         }
 
-        if (newKey is not null)
-        {
-            settings.ApiKey = _dataProtectionProvider.ProtectSetting(EasyPostCarrierProvider.ProtectionPurpose, newKey);
-        }
-
-        await RegisterWebhookAsync(site, settings, newKey ?? _provider.Unprotect(settings.ApiKey), keyChanged: newKey is not null);
+        await RegisterWebhookAsync(site, settings, await _provider.ReadApiKeyAsync(settings), keyChanged: settings.StoredApiKey != previousKey);
 
         // Enabling the only provider makes it the default.
         if (string.IsNullOrEmpty(providers.DefaultProviderName))

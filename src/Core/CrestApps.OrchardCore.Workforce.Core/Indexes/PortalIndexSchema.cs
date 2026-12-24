@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Staff;
 using YesSql.Sql;
 
 namespace CrestApps.OrchardCore.Workforce.Core.Indexes;
@@ -51,6 +52,53 @@ public static class PortalIndexSchema
         await schemaBuilder.AlterIndexTableAsync<WorkerFeedIndex>(table =>
         {
             table.CreateIndex("IDX_WorkerFeedIndex_Token", "TokenHash");
+        }, collection: collection);
+
+        await CreateShiftReminderLogAsync(schemaBuilder);
+    }
+
+    /// <summary>
+    /// Creates the feed secret index of staff members in the Staff collection, where workers are kept since they
+    /// became staff members.
+    /// </summary>
+    /// <param name="schemaBuilder">The schema builder.</param>
+    /// <returns>A task.</returns>
+    public static async Task CreateStaffFeedIndexAsync(ISchemaBuilder schemaBuilder)
+    {
+        ArgumentNullException.ThrowIfNull(schemaBuilder);
+
+        await schemaBuilder.CreateMapIndexTableAsync<WorkerFeedIndex>(table => table
+            .Column<string>("WorkerId", column => column.Nullable().WithLength(26))
+            .Column<string>("TokenHash", column => column.Nullable().WithLength(64)),
+            collection: StaffConstants.CollectionName);
+
+        await schemaBuilder.AlterIndexTableAsync<WorkerFeedIndex>(table =>
+        {
+            table.CreateIndex("IDX_Staff_WorkerFeedIndex_Token", "TokenHash");
+        }, collection: StaffConstants.CollectionName);
+    }
+
+    /// <summary>
+    /// Creates the index table of sent shift reminders in the <see cref="WorkforceConstants.CollectionName"/> collection.
+    /// </summary>
+    /// <param name="schemaBuilder">The schema builder.</param>
+    /// <returns>A task.</returns>
+    public static async Task CreateShiftReminderLogAsync(ISchemaBuilder schemaBuilder)
+    {
+        ArgumentNullException.ThrowIfNull(schemaBuilder);
+
+        const string collection = WorkforceConstants.CollectionName;
+
+        await schemaBuilder.CreateMapIndexTableAsync<ShiftReminderLogIndex>(table => table
+            .Column<string>("ItemId", column => column.WithLength(26))
+            .Column<string>("Key", column => column.WithLength(100))
+            .Column<DateTime>("SentUtc"),
+            collection: collection);
+
+        await schemaBuilder.AlterIndexTableAsync<ShiftReminderLogIndex>(table =>
+        {
+            table.CreateIndex("IDX_ShiftReminderLogIndex_Key", "Key");
+            table.CreateIndex("IDX_ShiftReminderLogIndex_SentUtc", "SentUtc");
         }, collection: collection);
     }
 }

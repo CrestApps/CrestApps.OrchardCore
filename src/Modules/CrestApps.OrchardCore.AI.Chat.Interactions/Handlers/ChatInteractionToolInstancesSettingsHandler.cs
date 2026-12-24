@@ -3,7 +3,7 @@ using CrestApps.Core;
 using CrestApps.Core.AI.Chat;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Tooling;
-using CrestApps.OrchardCore.AI.Tools.Services;
+using CrestApps.OrchardCore.AI.Core.Services;
 
 namespace CrestApps.OrchardCore.AI.Chat.Interactions.Handlers;
 
@@ -28,7 +28,8 @@ internal sealed class ChatInteractionToolInstancesSettingsHandler : IChatInterac
     }
 
     /// <summary>
-    /// Stores the selected tool instance names, keeping only the instances the current user may assign.
+    /// Stores the selected tool instance names: the ticked instances the current user may assign, and the saved ones they
+    /// may not.
     /// A payload without a selection leaves the stored one untouched, so a client that does not send it
     /// cannot clear it.
     /// </summary>
@@ -51,13 +52,14 @@ internal sealed class ChatInteractionToolInstancesSettingsHandler : IChatInterac
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         var accessibleInstances = await _instanceAccessor.GetAccessibleInstancesAsync(cancellationToken);
+        var instanceNames = await _instanceAccessor.GetInstanceNamesAsync(cancellationToken);
 
-        var instanceNames = accessibleInstances
-            .Select(instance => instance.Name)
-            .Where(selectedNames.Contains)
-            .ToArray();
-
-        interaction.Alter<AIToolInstanceMetadata>(metadata => metadata.ToolInstanceNames = instanceNames);
+        // The instances someone with more access chose stay; deleted ones are dropped.
+        interaction.Alter<AIToolInstanceMetadata>(metadata => metadata.ToolInstanceNames = AIToolPicker.Merge(
+            selectedNames,
+            metadata.ToolInstanceNames,
+            accessibleInstances.Select(instance => instance.Name),
+            instanceNames));
     }
 
     /// <summary>

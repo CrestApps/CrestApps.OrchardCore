@@ -12,16 +12,23 @@
     }
     @if (!string.IsNullOrEmpty(Model.Label))
     {
-        <label class="@Model.LabelCssClass">@Model.Label</label>
+        <label for="@(Model.PickerId)-toggle" class="@Model.LabelCssClass">@Model.Label</label>
     }
     <div class="dropdown">
-        <button type="button" class="@Model.ToggleCssClass text-start text-truncate" data-drp-toggle data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+        <button type="button" id="@(Model.PickerId)-toggle" class="@Model.ToggleCssClass text-start text-truncate" data-drp-toggle data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
             <span data-drp-label data-placeholder="@(Model.Placeholder ?? T["Select range"].Value)">@(Model.Placeholder ?? T["Select range"].Value)</span>
         </button>
         <div class="dropdown-menu p-2 shadow" style="min-width: 26rem;">
             <div class="row g-2">
                 <div class="col-6">
                     <div class="dropdown-header px-0 py-1 small text-muted">@T["Relative days"]</div>
+                    @if (Model.AllowAllTime)
+                    {
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="@Model.GroupName" id="@(Model.PickerId)-all" value="all" data-drp-range />
+                            <label class="form-check-label" for="@(Model.PickerId)-all">@T["All time"]</label>
+                        </div>
+                    }
                     <div class="form-check">
                         <input class="form-check-input" type="radio" name="@Model.GroupName" id="@(Model.PickerId)-today" value="today" data-drp-range />
                         <label class="form-check-label" for="@(Model.PickerId)-today">@T["Today"]</label>
@@ -31,65 +38,69 @@
                         <label class="form-check-label" for="@(Model.PickerId)-yesterday">@T["Yesterday"]</label>
                     </div>
                     <div class="form-check">
+                        <input class="form-check-input" type="radio" name="@Model.GroupName" id="@(Model.PickerId)-last-24-hours" value="last24Hours" data-drp-range />
+                        <label class="form-check-label" for="@(Model.PickerId)-last-24-hours">@T["Last 24 hours"]</label>
+                    </div>
+                    <div class="form-check">
                         <input class="form-check-input" type="radio" name="@Model.GroupName" id="@(Model.PickerId)-last-7" value="last7" data-drp-range />
-                        <label class="form-check-label" for="@(Model.PickerId)-last-7">@T["Last 7 Days"]</label>
+                        <label class="form-check-label" for="@(Model.PickerId)-last-7">@T["Last 7 days"]</label>
                     </div>
                     <div class="form-check">
                         <input class="form-check-input" type="radio" name="@Model.GroupName" id="@(Model.PickerId)-last-30" value="last30" data-drp-range />
-                        <label class="form-check-label" for="@(Model.PickerId)-last-30">@T["Last 30 Days"]</label>
+                        <label class="form-check-label" for="@(Model.PickerId)-last-30">@T["Last 30 days"]</label>
                     </div>
                     <div class="form-check">
                         <input class="form-check-input" type="radio" name="@Model.GroupName" id="@(Model.PickerId)-last-90" value="last90" data-drp-range />
-                        <label class="form-check-label" for="@(Model.PickerId)-last-90">@T["Last 90 Days"]</label>
+                        <label class="form-check-label" for="@(Model.PickerId)-last-90">@T["Last 90 days"]</label>
                     </div>
 
                     <div class="dropdown-header px-0 py-1 mt-1 small text-muted">@T["Rolling months"]</div>
                     <div class="form-check">
                         <input class="form-check-input" type="radio" name="@Model.GroupName" id="@(Model.PickerId)-last-3-months" value="last3Months" data-drp-range />
-                        <label class="form-check-label" for="@(Model.PickerId)-last-3-months">@T["Last 3 Months"]</label>
+                        <label class="form-check-label" for="@(Model.PickerId)-last-3-months">@T["Last 3 months"]</label>
                     </div>
                     <div class="form-check">
                         <input class="form-check-input" type="radio" name="@Model.GroupName" id="@(Model.PickerId)-last-6-months" value="last6Months" data-drp-range />
-                        <label class="form-check-label" for="@(Model.PickerId)-last-6-months">@T["Last 6 Months"]</label>
+                        <label class="form-check-label" for="@(Model.PickerId)-last-6-months">@T["Last 6 months"]</label>
                     </div>
                     <div class="form-check">
                         <input class="form-check-input" type="radio" name="@Model.GroupName" id="@(Model.PickerId)-last-12-months" value="last12Months" data-drp-range />
-                        <label class="form-check-label" for="@(Model.PickerId)-last-12-months">@T["Last 12 Months"]</label>
+                        <label class="form-check-label" for="@(Model.PickerId)-last-12-months">@T["Last 12 months"]</label>
                     </div>
                 </div>
                 <div class="col-6">
                     <div class="dropdown-header px-0 py-1 small text-muted">@T["Calendar periods"]</div>
                     <div class="form-check">
                         <input class="form-check-input" type="radio" name="@Model.GroupName" id="@(Model.PickerId)-this-week" value="thisWeek" data-drp-range />
-                        <label class="form-check-label" for="@(Model.PickerId)-this-week">@T["This Week"]</label>
+                        <label class="form-check-label" for="@(Model.PickerId)-this-week">@T["This week"]</label>
                     </div>
                     <div class="form-check">
                         <input class="form-check-input" type="radio" name="@Model.GroupName" id="@(Model.PickerId)-last-week" value="lastWeek" data-drp-range />
-                        <label class="form-check-label" for="@(Model.PickerId)-last-week">@T["Last Week"]</label>
+                        <label class="form-check-label" for="@(Model.PickerId)-last-week">@T["Last week"]</label>
                     </div>
                     <div class="form-check">
                         <input class="form-check-input" type="radio" name="@Model.GroupName" id="@(Model.PickerId)-this-month" value="thisMonth" data-drp-range />
-                        <label class="form-check-label" for="@(Model.PickerId)-this-month">@T["This Month"]</label>
+                        <label class="form-check-label" for="@(Model.PickerId)-this-month">@T["This month"]</label>
                     </div>
                     <div class="form-check">
                         <input class="form-check-input" type="radio" name="@Model.GroupName" id="@(Model.PickerId)-last-month" value="lastMonth" data-drp-range />
-                        <label class="form-check-label" for="@(Model.PickerId)-last-month">@T["Last Month"]</label>
+                        <label class="form-check-label" for="@(Model.PickerId)-last-month">@T["Last month"]</label>
                     </div>
                     <div class="form-check">
                         <input class="form-check-input" type="radio" name="@Model.GroupName" id="@(Model.PickerId)-this-quarter" value="thisQuarter" data-drp-range />
-                        <label class="form-check-label" for="@(Model.PickerId)-this-quarter">@T["This Quarter"]</label>
+                        <label class="form-check-label" for="@(Model.PickerId)-this-quarter">@T["This quarter"]</label>
                     </div>
                     <div class="form-check">
                         <input class="form-check-input" type="radio" name="@Model.GroupName" id="@(Model.PickerId)-last-quarter" value="lastQuarter" data-drp-range />
-                        <label class="form-check-label" for="@(Model.PickerId)-last-quarter">@T["Last Quarter"]</label>
+                        <label class="form-check-label" for="@(Model.PickerId)-last-quarter">@T["Last quarter"]</label>
                     </div>
                     <div class="form-check">
                         <input class="form-check-input" type="radio" name="@Model.GroupName" id="@(Model.PickerId)-this-year" value="thisYear" data-drp-range />
-                        <label class="form-check-label" for="@(Model.PickerId)-this-year">@T["This Year"]</label>
+                        <label class="form-check-label" for="@(Model.PickerId)-this-year">@T["This year"]</label>
                     </div>
                     <div class="form-check">
                         <input class="form-check-input" type="radio" name="@Model.GroupName" id="@(Model.PickerId)-last-year" value="lastYear" data-drp-range />
-                        <label class="form-check-label" for="@(Model.PickerId)-last-year">@T["Last Year"]</label>
+                        <label class="form-check-label" for="@(Model.PickerId)-last-year">@T["Last year"]</label>
                     </div>
                 </div>
             </div>
@@ -98,7 +109,7 @@
 
             <div class="form-check">
                 <input class="form-check-input" type="radio" name="@Model.GroupName" id="@(Model.PickerId)-custom" value="custom" data-drp-range />
-                <label class="form-check-label" for="@(Model.PickerId)-custom">@T["Custom Range"]</label>
+                <label class="form-check-label" for="@(Model.PickerId)-custom">@T["Custom range"]</label>
             </div>
             <div class="mt-2 ms-4 d-none" data-drp-panel="custom">
                 <div class="mb-2">

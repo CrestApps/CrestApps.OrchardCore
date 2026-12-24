@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using CrestApps.Core;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Omnichannel.Core;
@@ -7,6 +7,8 @@ using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.RoutingRules;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Telemetry;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Notifications;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Services;
@@ -23,7 +25,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services;
 /// The default <see cref="IMessagingConversationService"/>: authorizes agent replies and sends them through the
 /// conversation's own channel, and reconciles provider delivery receipts back onto the sent message.
 /// </summary>
-public sealed class MessagingConversationService : IMessagingConversationService
+public sealed partial class MessagingConversationService : IMessagingConversationService
 {
     private readonly IMessagingConversationStore _conversationStore;
     private readonly IMessagingChannelResolver _channelResolver;
@@ -36,6 +38,7 @@ public sealed class MessagingConversationService : IMessagingConversationService
     private readonly IMessagingAttachmentUrlProvider _attachmentUrlProvider;
     private readonly IClock _clock;
     private readonly ILogger _logger;
+    private readonly IMessagingRoutingRuleEvaluator[] _routingRules;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MessagingConversationService"/> class.
@@ -51,7 +54,8 @@ public sealed class MessagingConversationService : IMessagingConversationService
         IMessagingFirstResponseSlaService slaService,
         IMessagingAttachmentUrlProvider attachmentUrlProvider,
         IClock clock,
-        ILogger<MessagingConversationService> logger)
+        ILogger<MessagingConversationService> logger,
+        IEnumerable<IMessagingRoutingRuleEvaluator> routingRules = null)
     {
         _conversationStore = conversationStore;
         _channelResolver = channelResolver;
@@ -64,6 +68,7 @@ public sealed class MessagingConversationService : IMessagingConversationService
         _attachmentUrlProvider = attachmentUrlProvider;
         _clock = clock;
         _logger = logger;
+        _routingRules = routingRules?.ToArray() ?? [];
     }
 
     /// <inheritdoc/>
@@ -100,7 +105,7 @@ public sealed class MessagingConversationService : IMessagingConversationService
         }
 
         // Enforce the contact's opt-out of this channel on every send.
-        if (await IsOptedOutAsync(channel, conversation))
+        if (await channel.IsConversationOptedOutAsync(conversation, _contentManager, cancellationToken))
         {
             return MessagingSendResult.Failed($"The contact has opted out of {channel.DisplayName.Value}.");
         }
@@ -110,7 +115,8 @@ public sealed class MessagingConversationService : IMessagingConversationService
             return MessagingSendResult.Failed($"{channel.DisplayName.Value} cannot carry attachments.");
         }
 
-        var message = CreateOutboundMessage(conversation, request.Body, request.ActingAgentId);
+        var subject = channel.Capabilities.SupportsSubject ? request.Subject : null;
+        var message = CreateOutboundMessage(conversation, subject, request.Body, request.ActingAgentId);
         message.MediaReferences = request.MediaUrls?.ToList() ?? [];
 
         if (attachments.Length > 0)
@@ -118,7 +124,7 @@ public sealed class MessagingConversationService : IMessagingConversationService
             message.SetAttachments(attachments);
         }
 
-        var mediaUrls = await BuildMediaUrlsAsync(request.MediaUrls, attachments, cancellationToken);
+        var mediaUrls = await BuildMediaUrlsAsync(channel, request.MediaUrls, attachments, cancellationToken);
 
         var dispatch = mediaUrls is null
             ? MessageDispatchResult.Failed("The site has no public address the provider could download the pictures from. Set the site's base URL.")
@@ -126,19 +132,22 @@ public sealed class MessagingConversationService : IMessagingConversationService
             {
                 ServiceAddress = conversation.ServiceAddress,
                 ContactAddress = conversation.ContactAddress,
-                Subject = request.Subject,
+                ConversationId = conversation.ItemId,
+                Purpose = MessagingOutboundPurpose.Reply,
+                Subject = subject,
                 Body = request.Body,
                 MediaUrls = mediaUrls,
+                Attachments = attachments,
             }, cancellationToken);
 
-        ApplyDispatchOutcome(message, dispatch, conversation.ItemId);
+        ApplyDispatchOutcome(message, dispatch, conversation.ItemId, MessagingOutboundPurpose.Reply);
 
         await _session.SaveAsync(message, collection: OmnichannelConstants.CollectionName, cancellationToken: cancellationToken);
 
         // Answering a thread nobody holds is taking it, exactly as Claim would: under the same authorization, with
         // the same assignment and the same announcement. A thread someone already holds keeps its holder, even when
         // the sender may reply on it.
-        var claims = IsClaimableBy(conversation, request.ActingAgentId) &&
+        var claims = MessagingConversationRules.IsClaimableBy(conversation, request.ActingAgentId) &&
             await IsPrincipalAuthorizedAsync(request.Principal, conversation, ConversationOperation.Claim);
 
         // Sending marks the thread read.
@@ -152,6 +161,7 @@ public sealed class MessagingConversationService : IMessagingConversationService
         conversation.AssignedUtc = null;
         conversation.ReassignmentAttempts = 0;
         conversation.ModifiedUtc = _clock.UtcNow;
+        MessagingTelemetry.RecordFirstResponse(conversation, message.CreatedUtc);
         _slaService.MarkResponded(conversation);
 
         var previousAgentId = conversation.GetHolderAgentId();
@@ -159,6 +169,7 @@ public sealed class MessagingConversationService : IMessagingConversationService
         if (claims)
         {
             ApplyAssignment(conversation, request.ActingAgentId);
+            MessagingTelemetry.RecordAssignment(conversation.Channel, MessagingTelemetry.AssignmentTriggers.Reply, conversation.AssignmentStatus);
         }
 
         await _conversationStore.UpdateAsync(conversation, cancellationToken);
@@ -177,27 +188,51 @@ public sealed class MessagingConversationService : IMessagingConversationService
     }
 
     /// <inheritdoc/>
-    public async Task<MessagingSendResult> SendDirectAsync(string channel, string serviceAddress, string contactAddress, string body, string actingAgentId, CancellationToken cancellationToken = default)
+    public Task<MessagingSendResult> SendDirectAsync(string channel, string serviceAddress, string contactAddress, string body, string actingAgentId, CancellationToken cancellationToken = default)
+        => SendDirectAsync(new MessagingDirectSendRequest
+        {
+            Channel = channel,
+            ServiceAddress = serviceAddress,
+            ContactAddress = contactAddress,
+            Body = body,
+            ActingAgentId = actingAgentId,
+            Purpose = string.IsNullOrEmpty(actingAgentId)
+                ? MessagingOutboundPurpose.Automation
+                : MessagingOutboundPurpose.Reply,
+        }, cancellationToken);
+
+    /// <inheritdoc/>
+    public async Task<MessagingSendResult> SendDirectAsync(MessagingDirectSendRequest request, CancellationToken cancellationToken = default)
     {
-        var messagingChannel = _channelResolver.Get(channel);
+        ArgumentNullException.ThrowIfNull(request);
+
+        var messagingChannel = _channelResolver.Get(request.Channel);
 
         if (messagingChannel is null)
         {
-            return MessagingSendResult.Failed($"The '{channel}' channel is not enabled.");
+            return MessagingSendResult.Failed($"The '{request.Channel}' channel is not enabled.");
         }
 
-        if (string.IsNullOrWhiteSpace(serviceAddress) || string.IsNullOrWhiteSpace(contactAddress))
+        if (string.IsNullOrWhiteSpace(request.ServiceAddress) || string.IsNullOrWhiteSpace(request.ContactAddress))
         {
             return MessagingSendResult.Failed("Both a sending address and a recipient are required.");
         }
+
+        var body = request.Body;
 
         if (string.IsNullOrWhiteSpace(body))
         {
             return MessagingSendResult.Failed("The message body is required.");
         }
 
-        serviceAddress = messagingChannel.NormalizeAddress(serviceAddress);
-        contactAddress = messagingChannel.NormalizeAddress(contactAddress);
+        var actingAgentId = request.ActingAgentId;
+        var subject = messagingChannel.Capabilities.SupportsSubject ? request.Subject : null;
+        var serviceAddress = messagingChannel.NormalizeAddress(request.ServiceAddress);
+        var contactAddress = messagingChannel.NormalizeAddress(request.ContactAddress);
+
+        // Bulk mail goes to many people at once and most of them never answer, so it opens no conversation: the message
+        // is kept against the contact's address, and the conversation opens when the contact replies.
+        var isBulk = MessagingConversationRules.IsBulk(request.Purpose);
 
         // Enforce a single conversation per contact address on the channel: reuse any existing thread for this
         // contact (on any of our endpoints) rather than creating a duplicate; only create when none exists.
@@ -206,6 +241,8 @@ public sealed class MessagingConversationService : IMessagingConversationService
 
         if (isNew)
         {
+            // Stored only once the message has gone out, and never for bulk mail. Until then it carries what the opt-out
+            // check and the message read.
             conversation = new MessagingConversation
             {
                 ItemId = UniqueId.GenerateId(),
@@ -224,35 +261,106 @@ public sealed class MessagingConversationService : IMessagingConversationService
             };
         }
 
-        if (await IsOptedOutAsync(messagingChannel, conversation))
+        // The campaign the contact was last reached for, as an AI handoff records it: a text sent for another campaign
+        // moves the thread to that campaign, the one the contact is now answering.
+        if (!string.IsNullOrWhiteSpace(request.CampaignId))
+        {
+            conversation.CampaignId = request.CampaignId.Trim();
+        }
+
+        if (await messagingChannel.IsConversationOptedOutAsync(conversation, _contentManager, cancellationToken))
         {
             return MessagingSendResult.Failed($"The contact has opted out of {messagingChannel.DisplayName.Value}.");
         }
 
-        var message = CreateOutboundMessage(conversation, body, actingAgentId);
+        // Bulk mail is no answer in the thread: it leaves from the chosen address, also when the conversation is on another.
+        var message = CreateOutboundMessage(conversation, subject, body, actingAgentId, isBulk ? serviceAddress : null);
+
+        if (isNew && isBulk)
+        {
+            message.ConversationId = null;
+        }
+
+        if (!string.IsNullOrEmpty(request.BroadcastId))
+        {
+            message.Put(new MessagingBroadcastLink
+            {
+                BroadcastId = request.BroadcastId,
+            });
+        }
+
+        // Kept on the message, so the outbox sends a held or retried message the same way.
+        if (!string.IsNullOrWhiteSpace(request.HtmlBody) || !string.IsNullOrWhiteSpace(request.UnsubscribeUrl))
+        {
+            message.Put(new OutboundDeliveryState { HtmlBody = request.HtmlBody, UnsubscribeUrl = request.UnsubscribeUrl });
+        }
 
         var dispatch = await messagingChannel.SendAsync(new MessagingOutboundMessage
         {
-            ServiceAddress = conversation.ServiceAddress,
+            ServiceAddress = message.ServiceAddress,
             ContactAddress = conversation.ContactAddress,
+            ConversationId = isNew ? null : conversation.ItemId,
+            Purpose = request.Purpose,
+            Subject = subject,
             Body = body,
+            HtmlBody = request.HtmlBody,
+            UnsubscribeUrl = request.UnsubscribeUrl,
         }, cancellationToken);
 
-        ApplyDispatchOutcome(message, dispatch, conversation.ItemId);
+        ApplyDispatchOutcome(message, dispatch, message.ConversationId, request.Purpose);
+
+        // A message the channel refused for good (a suppressed or opted-out address) to someone who has no conversation
+        // is not kept: it would open a conversation holding nothing but a failed message. The caller shows the error.
+        if (isNew && MessagingConversationRules.IsRefused(message))
+        {
+            return MessagingSendResult.Failed(message.ErrorCode ?? $"{messagingChannel.DisplayName.Value} refused the message.");
+        }
 
         await _session.SaveAsync(message, collection: OmnichannelConstants.CollectionName, cancellationToken: cancellationToken);
 
+        var result = new MessagingSendResult
+        {
+            Succeeded = dispatch.Succeeded,
+            Message = message,
+            Error = dispatch.Succeeded ? null : message.ErrorCode,
+        };
+
+        if (isNew && isBulk)
+        {
+            return result;
+        }
+
         conversation.LastMessageUtc = message.CreatedUtc;
         conversation.LastMessagePreview = MessagingConversationRollup.BuildPreview(body);
-        conversation.IsRead = true;
         conversation.ModifiedUtc = _clock.UtcNow;
-        _slaService.MarkResponded(conversation);
 
-        // Reopen a closed/snoozed thread when the agent messages the contact again.
-        if (!isNew && conversation.Status is ConversationStatus.Closed or ConversationStatus.Snoozed)
+        // Bulk mail is not an answer: a contact waiting for one stays unread and waiting, and the conversation keeps its
+        // status and its owner.
+        if (!isBulk)
         {
-            conversation.Status = ConversationStatus.Open;
+            conversation.IsRead = true;
+
+            // A thread the agent opens is answered by its own first message; only a thread the contact started waits.
+            if (!isNew)
+            {
+                MessagingTelemetry.RecordFirstResponse(conversation, message.CreatedUtc);
+            }
+
+            _slaService.MarkResponded(conversation);
+
+            // Reopen a closed/snoozed thread when the agent messages the contact again.
+            if (!isNew && conversation.Status is ConversationStatus.Closed or ConversationStatus.Snoozed)
+            {
+                conversation.Status = ConversationStatus.Open;
+            }
         }
+
+        // A workflow or another automated send that names no agent starts a conversation nobody owns. A routing rule
+        // that takes such conversations gives it to an agent at once, before the contact replies.
+        var routedByRule = isNew &&
+            string.IsNullOrEmpty(actingAgentId) &&
+            dispatch.Succeeded &&
+            await AssignByRoutingRulesAsync(conversation, cancellationToken);
 
         if (isNew)
         {
@@ -263,12 +371,31 @@ public sealed class MessagingConversationService : IMessagingConversationService
             await _conversationStore.UpdateAsync(conversation, cancellationToken);
         }
 
-        return new MessagingSendResult
+        if (routedByRule)
         {
-            Succeeded = dispatch.Succeeded,
-            Message = message,
-            Error = dispatch.Succeeded ? null : message.ErrorCode,
-        };
+            await MessagingAssignmentNotifications.NotifyRoutedAsync(_notifier, conversation, previousAgentId: null, cancellationToken);
+        }
+
+        return result;
+    }
+
+    private async Task<bool> AssignByRoutingRulesAsync(MessagingConversation conversation, CancellationToken cancellationToken)
+    {
+        foreach (var evaluator in _routingRules)
+        {
+            var match = await evaluator.AssignAsync(new MessagingRoutingRuleRequest
+            {
+                Conversation = conversation,
+                Trigger = MessagingRoutingRuleTriggers.StartedWithoutAgent,
+            }, cancellationToken);
+
+            if (match is not null)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <inheritdoc/>
@@ -280,6 +407,8 @@ public sealed class MessagingConversationService : IMessagingConversationService
 
         if (channel is null)
         {
+            MessagingTelemetry.RecordDelivery(null, receipt.Status, MessagingTelemetry.DeliveryResults.Unmatched);
+
             return false;
         }
 
@@ -288,18 +417,14 @@ public sealed class MessagingConversationService : IMessagingConversationService
 
         if (string.IsNullOrEmpty(serviceAddress) || string.IsNullOrEmpty(contactAddress))
         {
-            return false;
-        }
+            MessagingTelemetry.RecordDelivery(channel.Name, receipt.Status, MessagingTelemetry.DeliveryResults.Unmatched);
 
-        var conversation = await _conversationStore.FindByAddressesAsync(channel.Name, serviceAddress, contactAddress, cancellationToken);
-
-        if (conversation is null)
-        {
             return false;
         }
 
         // The provider message id is indexed, so a receipt that carries one finds its message in a single seek
-        // rather than by loading a thread's whole outbound history and matching in memory.
+        // rather than by loading a thread's whole outbound history and matching in memory. The message is looked up
+        // before the conversation, because bulk mail sent to someone who has not replied belongs to none.
         var channelName = channel.Name;
 
         var message = !string.IsNullOrEmpty(receipt.ProviderMessageId)
@@ -310,26 +435,60 @@ public sealed class MessagingConversationService : IMessagingConversationService
                 .FirstOrDefaultAsync(cancellationToken)
             : null;
 
+        MessagingConversation conversation = null;
+
         if (message is null)
         {
+            conversation = await _conversationStore.FindByAddressesAsync(channel.Name, serviceAddress, contactAddress, cancellationToken);
+
+            if (conversation is null)
+            {
+                MessagingTelemetry.RecordDelivery(channel.Name, receipt.Status, MessagingTelemetry.DeliveryResults.Unmatched);
+
+                if (_logger.IsEnabled(LogLevel.Debug))
+                {
+                    _logger.DeliveryReceiptUnmatched(channel.Name, receipt.ProviderMessageId.SanitizeLogValue(), receipt.Status.ToString(), "conversation");
+                }
+
+                return false;
+            }
+
             // A provider that reports a receipt before the send recorded its id (or one that reports none at all)
             // still has to land somewhere, so fall back to the newest outbound message with no id yet.
-            var outbound = (await _session.Query<OmnichannelMessage, OmnichannelMessageIndex>(
-                    index => index.ConversationId == conversation.ItemId && !index.IsInbound,
-                    collection: OmnichannelConstants.CollectionName)
-                .OrderByDescending(index => index.CreatedUtc)
-                .ListAsync(cancellationToken))
-                .ToArray();
+            message = await FindNewestOutboundAsync(
+                _session,
+                conversation.ItemId,
+                withoutProviderMessageId: !string.IsNullOrEmpty(receipt.ProviderMessageId),
+                cancellationToken);
 
-            message = !string.IsNullOrEmpty(receipt.ProviderMessageId)
-                ? outbound.FirstOrDefault(m => string.IsNullOrEmpty(m.ProviderMessageId))
-                : outbound.FirstOrDefault();
+            if (message is null)
+            {
+                MessagingTelemetry.RecordDelivery(channel.Name, receipt.Status, MessagingTelemetry.DeliveryResults.Unmatched);
+
+                if (_logger.IsEnabled(LogLevel.Debug))
+                {
+                    _logger.DeliveryReceiptUnmatched(channel.Name, receipt.ProviderMessageId.SanitizeLogValue(), receipt.Status.ToString(), "sent message");
+                }
+
+                return false;
+            }
         }
-
-        if (message is null)
+        else if (!string.IsNullOrEmpty(message.ConversationId))
         {
-            return false;
+            conversation = await _conversationStore.FindByIdAsync(message.ConversationId, cancellationToken);
         }
+
+        // The latency is measured once, on the receipt that settles the message; a provider that repeats a receipt
+        // does not count the delivery again.
+        var settles = (receipt.Status is MessageDeliveryStatus.Delivered or MessageDeliveryStatus.Failed or MessageDeliveryStatus.Undelivered) &&
+            !string.Equals(message.DeliveryStatus, receipt.Status.ToString(), StringComparison.Ordinal) &&
+            message.CreatedUtc != default;
+
+        MessagingTelemetry.RecordDelivery(
+            channel.Name,
+            receipt.Status,
+            MessagingTelemetry.DeliveryResults.Applied,
+            settles ? _clock.UtcNow - message.CreatedUtc : null);
 
         message.DeliveryStatus = receipt.Status.ToString();
         message.ErrorCode = receipt.ErrorCode;
@@ -341,15 +500,19 @@ public sealed class MessagingConversationService : IMessagingConversationService
 
         await _session.SaveAsync(message, collection: OmnichannelConstants.CollectionName, cancellationToken: cancellationToken);
 
-        await _notifier.MessageDeliveryUpdatedAsync(new MessagingDeliveryNotification
+        // A message on no conversation (bulk mail to someone who has not replied) is on no thread anyone has open.
+        if (conversation is not null)
         {
-            ConversationId = conversation.ItemId,
-            MessageId = message.Id,
-            Status = receipt.Status,
-            ErrorCode = receipt.ErrorCode,
-            AssignedAgentId = conversation.AssignedAgentId,
-            OwnerQueueId = conversation.OwnerType == ConversationOwnerType.Queue ? conversation.OwnerId : null,
-        }, cancellationToken);
+            await _notifier.MessageDeliveryUpdatedAsync(new MessagingDeliveryNotification
+            {
+                ConversationId = conversation.ItemId,
+                MessageId = message.Id,
+                Status = receipt.Status,
+                ErrorCode = receipt.ErrorCode,
+                AssignedAgentId = conversation.AssignedAgentId,
+                OwnerQueueId = conversation.OwnerType == ConversationOwnerType.Queue ? conversation.OwnerId : null,
+            }, cancellationToken);
+        }
 
         return true;
     }
@@ -440,9 +603,15 @@ public sealed class MessagingConversationService : IMessagingConversationService
 
     // The links a provider downloads the pictures from, after any external media links the caller supplied. Null when a
     // picture has no public address to be fetched from, which refuses the send rather than delivering the text alone.
-    private async Task<IList<string>> BuildMediaUrlsAsync(IList<string> mediaUrls, IReadOnlyList<MessagingAttachment> attachments, CancellationToken cancellationToken)
+    private async Task<IList<string>> BuildMediaUrlsAsync(IMessagingChannel channel, IList<string> mediaUrls, IReadOnlyList<MessagingAttachment> attachments, CancellationToken cancellationToken)
     {
         var urls = mediaUrls?.Where(url => !string.IsNullOrWhiteSpace(url)).ToList() ?? [];
+
+        // A channel that embeds the files in the message reads them from the store, so it needs no public link.
+        if (!channel.Capabilities.Attachments.DeliveredAsLinks)
+        {
+            return urls;
+        }
 
         foreach (var attachment in attachments)
         {
@@ -461,13 +630,14 @@ public sealed class MessagingConversationService : IMessagingConversationService
         return urls;
     }
 
-    private OmnichannelMessage CreateOutboundMessage(MessagingConversation conversation, string body, string actingAgentId)
-        => new()
+    private OmnichannelMessage CreateOutboundMessage(MessagingConversation conversation, string subject, string body, string actingAgentId, string serviceAddress = null)
+    {
+        var message = new OmnichannelMessage
         {
             Id = UniqueId.GenerateId(),
             Channel = conversation.Channel,
             CustomerAddress = conversation.ContactAddress,
-            ServiceAddress = conversation.ServiceAddress,
+            ServiceAddress = serviceAddress ?? conversation.ServiceAddress,
             Content = body,
             CreatedUtc = _clock.UtcNow,
             IsInbound = false,
@@ -476,6 +646,14 @@ public sealed class MessagingConversationService : IMessagingConversationService
             DeliveryStatus = MessageDeliveryStatus.Queued.ToString(),
         };
 
+        if (!string.IsNullOrWhiteSpace(subject))
+        {
+            message.SetSubject(subject);
+        }
+
+        return message;
+    }
+
     private async Task<MessagingSendResult> AssignInternalAsync(MessagingConversation conversation, string agentId, string assignedByAgentId, CancellationToken cancellationToken)
     {
         var previousAgentId = conversation.GetHolderAgentId();
@@ -483,6 +661,12 @@ public sealed class MessagingConversationService : IMessagingConversationService
         ApplyAssignment(conversation, agentId);
 
         await _conversationStore.UpdateAsync(conversation, cancellationToken);
+
+        // Claiming credits the agent who claims; an assignment by a supervisor or an integration credits nobody.
+        MessagingTelemetry.RecordAssignment(
+            conversation.Channel,
+            string.IsNullOrEmpty(assignedByAgentId) ? MessagingTelemetry.AssignmentTriggers.Assign : MessagingTelemetry.AssignmentTriggers.Claim,
+            conversation.AssignmentStatus);
 
         await NotifyAssignedAsync(conversation, previousAgentId, assignedByAgentId, cancellationToken);
 
@@ -509,25 +693,6 @@ public sealed class MessagingConversationService : IMessagingConversationService
             MessagingAssignmentNotifications.Create(conversation, previousAgentId, assignedByAgentId),
             cancellationToken);
 
-    // A reply claims the thread only when nobody holds it: no agent is assigned, and a personal thread has no
-    // other owner. Taking it from whoever holds it is a transfer, a separate action the holder or a supervisor takes.
-    private static bool IsClaimableBy(MessagingConversation conversation, string agentId)
-    {
-        if (string.IsNullOrEmpty(agentId))
-        {
-            return false;
-        }
-
-        if (conversation.AssignmentStatus == ConversationAssignmentStatus.Assigned && !string.IsNullOrEmpty(conversation.AssignedAgentId))
-        {
-            return false;
-        }
-
-        return conversation.OwnerType != ConversationOwnerType.Personal ||
-            string.IsNullOrEmpty(conversation.OwnerId) ||
-            string.Equals(conversation.OwnerId, agentId, StringComparison.OrdinalIgnoreCase);
-    }
-
     // The last line of defence behind the controller and hub checks: when the caller is a user (not a system
     // path such as an auto-reply, a broadcast fan-out, or an AI handoff), the conversation-level rule is applied
     // again here so a caller that reached the service directly cannot act on a thread it does not own or serve.
@@ -544,30 +709,35 @@ public sealed class MessagingConversationService : IMessagingConversationService
         return await _authorizationService.AuthorizeConversationAsync(principal, conversation, operation);
     }
 
-    private async Task<bool> IsOptedOutAsync(IMessagingChannel channel, MessagingConversation conversation)
-    {
-        if (string.IsNullOrEmpty(conversation.ContactContentItemId))
-        {
-            return false;
-        }
-
-        var contact = await _contentManager.GetAsync(conversation.ContactContentItemId, VersionOptions.Latest);
-
-        return channel.IsOptedOut(contact);
-    }
-
     // Records what the provider said about one attempt. An accepted message stores the provider's own id so a
     // later receipt matches it exactly; a refused one is left Queued with a scheduled retry until the backoff
     // schedule is exhausted, at which point it becomes a visible failure on the bubble.
-    private void ApplyDispatchOutcome(OmnichannelMessage message, MessageDispatchResult dispatch, string conversationId)
+    private void ApplyDispatchOutcome(OmnichannelMessage message, MessageDispatchResult dispatch, string conversationId, MessagingOutboundPurpose purpose)
     {
         var state = message.GetOrCreate<OutboundDeliveryState>();
+
+        state.Purpose = purpose;
+        state.IsHeld = dispatch.IsDeferred;
+
+        // Held back by the channel (the address is at its sending limit, or paused): queued for its turn, and the wait
+        // is not one of the message's retries.
+        if (dispatch.IsDeferred)
+        {
+            state.NextAttemptUtc = dispatch.RetryAfterUtc;
+            state.LastError = dispatch.GetErrorText();
+
+            message.DeliveryStatus = MessageDeliveryStatus.Queued.ToString();
+            message.ErrorCode = state.LastError;
+            message.Put(state);
+
+            return;
+        }
 
         state.Attempts += 1;
 
         if (dispatch.Succeeded)
         {
-            state.NextAttemptUtc = null;
+            state.Settle();
             state.LastError = null;
 
             message.DeliveryStatus = MessageDeliveryStatus.Sent.ToString();
@@ -588,7 +758,7 @@ public sealed class MessagingConversationService : IMessagingConversationService
         }
         else
         {
-            state.NextAttemptUtc = null;
+            state.Settle();
 
             message.DeliveryStatus = MessageDeliveryStatus.Failed.ToString();
         }
@@ -600,7 +770,7 @@ public sealed class MessagingConversationService : IMessagingConversationService
             "Outbound {Channel} dispatch attempt {Attempt} failed for conversation {ConversationId}: {Error}",
             message.Channel,
             state.Attempts,
-            conversationId.SanitizeLogValue(),
+            conversationId?.SanitizeLogValue() ?? "(none)",
             state.LastError);
     }
 }

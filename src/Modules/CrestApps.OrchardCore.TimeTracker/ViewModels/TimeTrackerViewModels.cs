@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.TimeTracker.Models;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using OrchardCore.Admin;
+using OrchardCore.DisplayManagement;
 
 namespace CrestApps.OrchardCore.TimeTracker.ViewModels;
 
@@ -137,6 +138,12 @@ public class TimeEntriesListViewModel
 public class TimeEntryEditViewModel
 {
     /// <summary>
+    /// Gets or sets the editor, built by the display drivers of the form.
+    /// </summary>
+    [BindNever]
+    public IShape Editor { get; set; }
+
+    /// <summary>
     /// Gets or sets the entry, when it is changed.
     /// </summary>
     public string Id { get; set; }
@@ -209,50 +216,6 @@ public class TimeEntryEditViewModel
 }
 
 /// <summary>
-/// The time report.
-/// </summary>
-public class TimeReportViewModel
-{
-    /// <summary>
-    /// Gets or sets the first day, as yyyy-MM-dd.
-    /// </summary>
-    public string From { get; set; }
-
-    /// <summary>
-    /// Gets or sets the last day, as yyyy-MM-dd.
-    /// </summary>
-    public string To { get; set; }
-
-    /// <summary>
-    /// Gets or sets whether each day has its own row.
-    /// </summary>
-    public bool ByDay { get; set; }
-
-    /// <summary>
-    /// Gets or sets the user name filter.
-    /// </summary>
-    public string Q { get; set; }
-
-    /// <summary>
-    /// Gets or sets the categories, the report's columns.
-    /// </summary>
-    [BindNever]
-    public IList<TimeCategory> Categories { get; set; } = [];
-
-    /// <summary>
-    /// Gets or sets the rows.
-    /// </summary>
-    [BindNever]
-    public IList<TimeTotalsRow> Rows { get; set; } = [];
-
-    /// <summary>
-    /// Gets or sets the time zone.
-    /// </summary>
-    [BindNever]
-    public string TimeZoneId { get; set; }
-}
-
-/// <summary>
 /// A stage or category in its list.
 /// </summary>
 public sealed class TimeSettingRow
@@ -316,6 +279,12 @@ public class TimeSettingsListViewModel
 public class TimeCategoryEditViewModel
 {
     /// <summary>
+    /// Gets or sets the editor, built by the display drivers of the form.
+    /// </summary>
+    [BindNever]
+    public IShape Editor { get; set; }
+
+    /// <summary>
     /// Gets or sets the record, when it is changed.
     /// </summary>
     public string Id { get; set; }
@@ -356,6 +325,12 @@ public class TimeCategoryEditViewModel
 /// </summary>
 public class TimeStageEditViewModel
 {
+    /// <summary>
+    /// Gets or sets the editor, built by the display drivers of the form.
+    /// </summary>
+    [BindNever]
+    public IShape Editor { get; set; }
+
     /// <summary>
     /// Gets or sets the record, when it is changed.
     /// </summary>

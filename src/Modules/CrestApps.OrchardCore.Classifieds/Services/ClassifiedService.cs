@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Classifieds.Indexes;
 using CrestApps.OrchardCore.Classifieds.Models;
+using CrestApps.OrchardCore.Commerce.Emails;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using Microsoft.Extensions.Localization;
 using OrchardCore.ContentManagement;
@@ -239,7 +240,7 @@ public sealed class ClassifiedService
                 await _contentManager.UnpublishAsync(item);
             }
 
-            await NotifyAsync(item, S["Your listing has expired: {0}", item.DisplayText], S["Your listing {0} has run its term and isn't shown any more. Renew it from My listings in your account.", item.DisplayText]);
+            await NotifyAsync(item, S["Your listing has expired: {0}", item.DisplayText], S["Your listing {0} has run its term and isn't shown any more. Renew it from 'My listings' in your account.", item.DisplayText]);
         }
 
         return ids.Count;
@@ -338,6 +339,7 @@ public sealed class ClassifiedService
 
         await _emailSender.SendAsync(new CommerceEmail
         {
+            Kind = ClassifiedsConstants.ListingEmailKind,
             To = user.Email,
             Reference = item.ContentItemId,
         }, async _ =>

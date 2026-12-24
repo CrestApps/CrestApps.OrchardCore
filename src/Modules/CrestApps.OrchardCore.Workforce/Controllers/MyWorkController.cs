@@ -1,7 +1,9 @@
 using System.Globalization;
 using CrestApps.Core;
-using CrestApps.OrchardCore.Calendars.Core;
+using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Calendars.Models;
+using CrestApps.OrchardCore.Staff.Models;
+using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.Teams.Models;
 using CrestApps.OrchardCore.Teams.Services;
 using CrestApps.OrchardCore.Workforce.Core.Services;
@@ -17,6 +19,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
+using OrchardCore.DisplayManagement;
+using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Modules;
 using OrchardCore.Settings;
@@ -34,7 +38,7 @@ public sealed class MyWorkController : Controller
 
     private readonly IAuthorizationService _authorizationService;
     private readonly MyWorkPortal _portal;
-    private readonly IWorkerManager _workerManager;
+    private readonly IStaffMemberManager _workerManager;
     private readonly ITeamManager _teamManager;
     private readonly IActivityCodeManager _activityCodeManager;
     private readonly IShiftService _shiftService;
@@ -48,6 +52,9 @@ public sealed class MyWorkController : Controller
     private readonly ILocalClock _localClock;
     private readonly IClock _clock;
     private readonly INotifier _notifier;
+    private readonly IDisplayManager<MyTimeOffViewModel> _timeOffDisplayManager;
+    private readonly IDisplayManager<MySettingsViewModel> _settingsDisplayManager;
+    private readonly IUpdateModelAccessor _updateModelAccessor;
 
     internal readonly IHtmlLocalizer H;
     internal readonly IStringLocalizer S;
@@ -71,12 +78,15 @@ public sealed class MyWorkController : Controller
     /// <param name="localClock">The local clock.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="notifier">The notifier.</param>
+    /// <param name="timeOffDisplayManager">The display manager of the time off request form.</param>
+    /// <param name="settingsDisplayManager">The display manager of the notification settings form.</param>
+    /// <param name="updateModelAccessor">The update model accessor.</param>
     /// <param name="htmlLocalizer">The HTML localizer.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public MyWorkController(
         IAuthorizationService authorizationService,
         MyWorkPortal portal,
-        IWorkerManager workerManager,
+        IStaffMemberManager workerManager,
         ITeamManager teamManager,
         IActivityCodeManager activityCodeManager,
         IShiftService shiftService,
@@ -90,6 +100,9 @@ public sealed class MyWorkController : Controller
         ILocalClock localClock,
         IClock clock,
         INotifier notifier,
+        IDisplayManager<MyTimeOffViewModel> timeOffDisplayManager,
+        IDisplayManager<MySettingsViewModel> settingsDisplayManager,
+        IUpdateModelAccessor updateModelAccessor,
         IHtmlLocalizer<MyWorkController> htmlLocalizer,
         IStringLocalizer<MyWorkController> stringLocalizer)
     {
@@ -109,6 +122,9 @@ public sealed class MyWorkController : Controller
         _localClock = localClock;
         _clock = clock;
         _notifier = notifier;
+        _timeOffDisplayManager = timeOffDisplayManager;
+        _settingsDisplayManager = settingsDisplayManager;
+        _updateModelAccessor = updateModelAccessor;
         H = htmlLocalizer;
         S = stringLocalizer;
     }
@@ -212,6 +228,7 @@ public sealed class MyWorkController : Controller
         var model = new MyTimeOffViewModel { StartDate = tomorrow, EndDate = tomorrow, StartTime = "13:00", EndTime = "17:00" };
 
         await PopulateTimeOffAsync(model, worker);
+        model.Editor = await _timeOffDisplayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: true);
 
         return View(model);
     }
@@ -223,6 +240,7 @@ public sealed class MyWorkController : Controller
     /// <param name="check">Whether only to check it.</param>
     /// <returns>The time off page.</returns>
     [HttpPost]
+    [ActionName(nameof(TimeOff))]
     [Admin("my-work/time-off")]
     public async Task<IActionResult> TimeOffPost(MyTimeOffViewModel model, bool check = false)
     {
@@ -232,6 +250,9 @@ public sealed class MyWorkController : Controller
         {
             return denied;
         }
+
+        // The fields of the form are read first, so what other modules add to the editor is validated with them.
+        await _timeOffDisplayManager.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: true);
 
         var requests = HttpContext.RequestServices.GetRequiredService<ITimeOffRequestService>();
         var types = HttpContext.RequestServices.GetRequiredService<ITimeOffTypeManager>();
@@ -309,6 +330,7 @@ public sealed class MyWorkController : Controller
         }
 
         await PopulateTimeOffAsync(model, worker);
+        model.Editor = await _timeOffDisplayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: true);
 
         return View(nameof(TimeOff), model);
     }
@@ -400,13 +422,13 @@ public sealed class MyWorkController : Controller
                 }
             }
 
-            var colleagues = new Dictionary<string, WorkerProfile>(StringComparer.Ordinal);
+            var colleagues = new Dictionary<string, StaffMember>(StringComparer.Ordinal);
 
             foreach (var teamId in teamIds)
             {
                 foreach (var colleague in await _workerManager.ListByTeamAsync(teamId, today, HttpContext.RequestAborted))
                 {
-                    if (colleague.ItemId != worker.ItemId && colleague.Status == WorkerStatus.Active)
+                    if (colleague.ItemId != worker.ItemId && colleague.Status == StaffStatus.Active)
                     {
                         colleagues.TryAdd(colleague.ItemId, colleague);
                     }
@@ -594,6 +616,7 @@ public sealed class MyWorkController : Controller
     /// <param name="model">The availability.</param>
     /// <returns>A redirect, or the page with errors.</returns>
     [HttpPost]
+    [ActionName(nameof(Availability))]
     [Admin("my-work/availability")]
     public async Task<IActionResult> AvailabilityPost(MyAvailabilityViewModel model)
     {
@@ -643,7 +666,7 @@ public sealed class MyWorkController : Controller
         var settings = worker.TryGet<WorkerPortalSettings>(out var stored) ? stored : new WorkerPortalSettings();
         var token = await _feedService.GetTokenAsync(worker, false, HttpContext.RequestAborted);
 
-        return View(new MySettingsViewModel
+        var model = new MySettingsViewModel
         {
             Nav = await _portal.NavAsync(User, worker, "settings", HttpContext.RequestAborted),
             Channels = _channels.Where(channel => channel.CanBeTurnedOff).Select(channel => new MyNotificationOption { Value = channel.Name, Label = channel.DisplayName, Enabled = !settings.DisabledChannels.Contains(channel.Name) }).ToList(),
@@ -654,7 +677,11 @@ public sealed class MyWorkController : Controller
             ReminderMinutes = settings.ReminderMinutes,
             QuietStart = settings.QuietStart?.ToString("HH:mm", CultureInfo.InvariantCulture),
             QuietEnd = settings.QuietEnd?.ToString("HH:mm", CultureInfo.InvariantCulture),
-        });
+        };
+
+        model.Editor = await _settingsDisplayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: false);
+
+        return View(model);
     }
 
     /// <summary>
@@ -664,6 +691,7 @@ public sealed class MyWorkController : Controller
     /// <param name="kinds">The kinds left on.</param>
     /// <returns>A redirect to the settings page.</returns>
     [HttpPost]
+    [ActionName(nameof(Settings))]
     [Admin("my-work/settings")]
     public async Task<IActionResult> SettingsPost(string[] channels, string[] kinds, int reminderMinutes, string quietStart, string quietEnd)
     {
@@ -806,8 +834,8 @@ public sealed class MyWorkController : Controller
         var icons = Url.Content("~/CrestApps.OrchardCore.Workforce/portal/");
         var manifest = new
         {
-            name = S["My Work: {0}", site.SiteName].Value,
-            short_name = S["My Work"].Value,
+            name = S["My work: {0}", site.SiteName].Value,
+            short_name = S["My work"].Value,
             description = S["Your shifts, time off and notifications."].Value,
             start_url = Url.Content("~/Admin/my-work"),
             scope = Url.Content("~/Admin/my-work"),
@@ -837,7 +865,7 @@ public sealed class MyWorkController : Controller
     {
         var home = Url.Content("~/Admin/my-work");
         var icon = Url.Content("~/CrestApps.OrchardCore.Workforce/portal/icon-192.png");
-        var offline = System.Text.Json.JsonSerializer.Serialize(S["You're offline. My Work needs a connection; it will load again once you're back online."].Value);
+        var offline = System.Text.Json.JsonSerializer.Serialize(S["You're offline. 'My work' needs a connection; it will load again once you're back online."].Value);
         var offlinePages = System.Text.Json.JsonSerializer.Serialize(HttpContext.RequestServices.GetService<IOptions<MyWorkOfflineOptions>>()?.Value.Pages.Select(page => Url.Content(page)).ToArray() ?? []);
 
         // Pages that work offline are fetched from the network first and their last copy kept, with what they
@@ -907,7 +935,7 @@ public sealed class MyWorkController : Controller
         return Content(script, "text/javascript; charset=utf-8");
     }
 
-    private async Task<(WorkerProfile Worker, IActionResult Denied)> AuthorizeAsync()
+    private async Task<(StaffMember Worker, IActionResult Denied)> AuthorizeAsync()
     {
         if (User.Identity?.IsAuthenticated != true)
         {
@@ -922,7 +950,7 @@ public sealed class MyWorkController : Controller
         return (await _portal.GetWorkerAsync(User), null);
     }
 
-    private async Task<(WorkerProfile Worker, IActionResult Denied)> AuthorizeWorkerAsync()
+    private async Task<(StaffMember Worker, IActionResult Denied)> AuthorizeWorkerAsync()
     {
         var (worker, denied) = await AuthorizeAsync();
 
@@ -934,7 +962,7 @@ public sealed class MyWorkController : Controller
         return worker is null ? (null, RedirectToAction(nameof(Index))) : (worker, null);
     }
 
-    private async Task<(WorkerProfile Worker, IActionResult Denied)> AuthorizeTimeOffAsync()
+    private async Task<(StaffMember Worker, IActionResult Denied)> AuthorizeTimeOffAsync()
     {
         var (worker, denied) = await AuthorizeWorkerAsync();
 
@@ -951,7 +979,7 @@ public sealed class MyWorkController : Controller
         return (worker, null);
     }
 
-    private async Task PopulateTimeOffAsync(MyTimeOffViewModel model, WorkerProfile worker)
+    private async Task PopulateTimeOffAsync(MyTimeOffViewModel model, StaffMember worker)
     {
         var services = HttpContext.RequestServices;
         var today = await PlanningOptions.TodayAsync(_localClock);
@@ -971,7 +999,7 @@ public sealed class MyWorkController : Controller
         model.TypeOptions = types.Select(type => new SelectListItem(type.Name, type.ItemId, type.ItemId == model.TypeId)).ToList();
     }
 
-    private async Task<List<MyShiftViewModel>> MyShiftsAsync(WorkerProfile worker, DateTime fromUtc, DateTime toUtc)
+    private async Task<List<MyShiftViewModel>> MyShiftsAsync(StaffMember worker, DateTime fromUtc, DateTime toUtc)
     {
         var codes = (await _activityCodeManager.GetAllAsync(HttpContext.RequestAborted)).ToDictionary(code => code.ItemId, StringComparer.Ordinal);
         var teams = new Dictionary<string, Team>(StringComparer.Ordinal);

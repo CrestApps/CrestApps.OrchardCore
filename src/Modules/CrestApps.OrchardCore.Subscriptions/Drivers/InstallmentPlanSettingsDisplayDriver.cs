@@ -12,6 +12,7 @@ using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -27,6 +28,9 @@ namespace CrestApps.OrchardCore.Subscriptions.Drivers;
 /// </remarks>
 public sealed class InstallmentPlanSettingsDisplayDriver : SiteDisplayDriver<InstallmentPlanSettings>
 {
+    private static readonly LocalizationSource _installmentPlansSource = LocalizationSource.Create<InstallmentPlanSettingsDisplayDriver>("Installment plans");
+    private static readonly LocalizationSource _installmentsAtCheckoutSource = LocalizationSource.Create<InstallmentPlanSettingsDisplayDriver>("Installments at checkout");
+
     private const int MaxRetries = 10;
     private const int MaxCheckoutCounts = 6;
 
@@ -71,17 +75,22 @@ public sealed class InstallmentPlanSettingsDisplayDriver : SiteDisplayDriver<Ins
             return null;
         }
 
-        return Initialize<InstallmentPlanSettingsViewModel>("InstallmentPlanSettings_Edit", model =>
-        {
-            model.RetryDays = string.Join(", ", (settings.RetryDays ?? []).Select(days => days.ToString(CultureInfo.InvariantCulture)));
-            model.DefaultCollectionMethod = settings.DefaultCollectionMethod;
-            model.CheckoutInstallmentCounts = string.Join(", ", (settings.CheckoutInstallmentCounts ?? []).Select(count => count.ToString(CultureInfo.InvariantCulture)));
-            model.CheckoutFrequency = settings.CheckoutFrequency;
-            model.CheckoutMinimumAmount = settings.CheckoutMinimumAmount;
-            model.CheckoutSources = [.. (settings.CheckoutSources ?? [])];
-            model.AvailableSources = BuildSourceItems(settings.CheckoutSources ?? []);
-        }).Location("Content:20")
-        .OnGroup(SettingsGroupId);
+        ShapeResult Card(string shapeType, string position, LocalizationSource card, string cardPosition)
+            => Initialize<InstallmentPlanSettingsViewModel>(shapeType, model =>
+            {
+                model.RetryDays = string.Join(", ", (settings.RetryDays ?? []).Select(days => days.ToString(CultureInfo.InvariantCulture)));
+                model.DefaultCollectionMethod = settings.DefaultCollectionMethod;
+                model.CheckoutInstallmentCounts = string.Join(", ", (settings.CheckoutInstallmentCounts ?? []).Select(count => count.ToString(CultureInfo.InvariantCulture)));
+                model.CheckoutFrequency = settings.CheckoutFrequency;
+                model.CheckoutMinimumAmount = settings.CheckoutMinimumAmount;
+                model.CheckoutSources = [.. (settings.CheckoutSources ?? [])];
+                model.AvailableSources = BuildSourceItems(settings.CheckoutSources ?? []);
+            }).Location(l => l.Zone("Content", position).Card(card, cardPosition))
+            .OnGroup(SettingsGroupId);
+
+        return Combine(
+            Card("InstallmentPlanSettingsDefaults_Edit", "20", _installmentPlansSource, "10"),
+            Card("InstallmentPlanSettingsCheckout_Edit", "20.1", _installmentsAtCheckoutSource, "20"));
     }
 
     /// <inheritdoc/>

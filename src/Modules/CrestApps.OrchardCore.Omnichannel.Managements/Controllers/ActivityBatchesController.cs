@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Core.Models;
+using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Indexes;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
@@ -72,7 +73,7 @@ public sealed class ActivityBatchesController : Controller
         IOptions<ActivityBatchSourceOptions> activityBatchSourceOptions,
         IHtmlLocalizer<ActivityBatchesController> htmlLocalizer,
         IStringLocalizer<ActivityBatchesController> stringLocalizer,
-        IClock clock = null)
+        IClock clock)
     {
         _manager = manager;
         _authorizationService = authorizationService;
@@ -543,14 +544,16 @@ public sealed class ActivityBatchesController : Controller
             return NotFound();
         }
 
-        if (model.Status == OmnichannelActivityBatchStatus.Loaded)
+        var loadRefusal = ActivityBatchRules.GetLoadRefusal(model);
+
+        if (loadRefusal == ActivityBatchLoadRefusal.AlreadyLoaded)
         {
             await _notifier.ErrorAsync(H["This batch was already loaded and can't be loaded again."]);
 
             return RedirectToAction(nameof(Index));
         }
 
-        if (model.Status == OmnichannelActivityBatchStatus.Started || model.Status == OmnichannelActivityBatchStatus.Loading)
+        if (loadRefusal == ActivityBatchLoadRefusal.Loading)
         {
             await _notifier.ErrorAsync(H["This batch was already being loaded and can't be loaded again."]);
 
@@ -567,25 +570,24 @@ public sealed class ActivityBatchesController : Controller
         var loaderId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         var loaderUserName = User.Identity.Name;
 
-        // A new load starts from the beginning, with no error from the last one, and records who started it and when,
-        // so the watchdog can tell it from a load that stalled and resume it as the same user.
-        model.ResetLoadProgress();
-        model.Status = OmnichannelActivityBatchStatus.Started;
-        model.LoadStartedUtc = _clock?.UtcNow ?? DateTime.UtcNow;
-        model.LoadStartedById = loaderId;
-        model.LoadStartedByUsername = loaderUserName;
+        ActivityBatchRules.MarkStarted(model, loaderId, loaderUserName, _clock.UtcNow);
         await _manager.UpdateAsync(model);
         var batchId = model.ItemId;
+
+        // The load runs after the request, in a trace of its own that links back to the request that started it.
+        var traceParent = TraceContextPropagation.Capture();
 
         ShellScope.AddDeferredTask(async s =>
         {
             // Resolve the loader that matches the batch source and let it query the contacts,
             // apply the source-specific filters, and create the activities in the background.
-            await HttpBackgroundJob.ExecuteAfterEndOfRequestAsync("load-activity-batch", loaderId, loaderUserName, batchId, async (scope, userId, userName, id) =>
+            await HttpBackgroundJob.ExecuteAfterEndOfRequestAsync("load-activity-batch", loaderId, loaderUserName, batchId, traceParent, static async (scope, userId, userName, id, parent) =>
             {
-                var coordinator = scope.ServiceProvider.GetRequiredService<IActivityBatchLoadCoordinator>();
-
-                await coordinator.LoadAsync(id, userId, userName);
+                await DeferredWork.RunAsync(
+                    "omnichannel_batch_load",
+                    parent,
+                    scope,
+                    jobScope => jobScope.ServiceProvider.GetRequiredService<IActivityBatchLoadCoordinator>().LoadAsync(id, userId, userName));
             });
         });
 
@@ -663,25 +665,14 @@ public sealed class ActivityBatchesController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // A batch is never removed while it is being loaded: the load reads it again as it commits, and would store it a
-    // second time. A loaded batch is only the record of a finished load. Nothing refers to it afterwards -- the
-    // activities it created carry no reference back to it and stay exactly as they are -- so it may be removed, but
-    // only by someone allowed to remove that record.
+    // The rules are ActivityBatchRules.GetDeleteRefusalAsync, which the AI tools share.
     private async Task<LocalizedHtmlString> GetDeleteRefusalAsync(OmnichannelActivityBatch batch)
-    {
-        if (batch.Status == OmnichannelActivityBatchStatus.Started || batch.Status == OmnichannelActivityBatchStatus.Loading)
+        => await ActivityBatchRules.GetDeleteRefusalAsync(_authorizationService, User, batch) switch
         {
-            return H["This batch is being loaded and can't be removed."];
-        }
-
-        if (batch.Status == OmnichannelActivityBatchStatus.Loaded &&
-            !await _authorizationService.AuthorizeAsync(User, OmnichannelConstants.Permissions.DeleteLoadedActivityBatches))
-        {
-            return H["This batch was already loaded, and you are not allowed to remove a loaded batch."];
-        }
-
-        return null;
-    }
+            ActivityBatchDeleteRefusal.Loading => H["This batch is being loaded and can't be removed."],
+            ActivityBatchDeleteRefusal.LoadedNotAllowed => H["This batch was already loaded, and you are not allowed to remove a loaded batch."],
+            _ => null,
+        };
 
     private bool TryGetActivityBatchSource(string source, out ActivityBatchSourceEntry sourceEntry)
         => TryGetActivityBatchSource(source, _activityBatchSourceOptions, out sourceEntry);

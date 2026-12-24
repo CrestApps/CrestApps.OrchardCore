@@ -1,4 +1,5 @@
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Accounts;
 using CrestApps.OrchardCore.Accounts.Services;
 using CrestApps.OrchardCore.ContentTransfer;
@@ -79,6 +80,7 @@ public sealed class CrmStartup : StartupBase
             .AddIndexProvider<LeadIndexProvider>()
             .AddIndexProvider<LeadImportIndexProvider>()
             .AddIndexProvider<OpportunityIndexProvider>()
+            .AddIndexNumberReading()
             .AddDataMigration<CrmMigrations>()
             .AddDataMigration<LeadImportLookupIndexMigrations>()
             .AddDataMigration<CrmAccountsFeatureMigrations>();
@@ -89,6 +91,7 @@ public sealed class CrmStartup : StartupBase
         services.AddDisplayDriver<OpportunityStage, OpportunityStageDisplayDriver>();
 
         services.AddScoped<CrmCatalogSeeder>();
+        services.AddScoped<LeadContactedStatusBackfill>();
         services.AddScoped<LeadStatusFlagService>();
         services.AddScoped<LeadRatingProvider>();
         services.AddSingleton<LeadImportListCache>();
@@ -99,6 +102,7 @@ public sealed class CrmStartup : StartupBase
         services.AddScoped(serviceProvider => new LeadImportProvider(
             serviceProvider.GetRequiredService<ISession>(),
             serviceProvider.GetRequiredService<ILocalClock>(),
+            serviceProvider.GetRequiredService<IClock>(),
             serviceProvider.GetRequiredService<IStringLocalizer<LeadImportProvider>>(),
             importsCache: serviceProvider.GetRequiredService<LeadImportListCache>()));
         services.AddScoped<OpportunityContactFieldSynchronizer>();
@@ -131,7 +135,7 @@ public sealed class CrmStartup : StartupBase
         {
             options.AddActionType(OmnichannelConstants.ActionTypes.ConvertLead, entry =>
             {
-                entry.DisplayName = S["Convert Lead"];
+                entry.DisplayName = S["Convert lead"];
                 entry.Description = S["Converts the activity's lead into a contact, and optionally an account and an opportunity. The actions after it work on the contact."];
             });
         });
@@ -161,7 +165,7 @@ public sealed class CrmStartup : StartupBase
 /// Registers the deployment steps that export the CRM catalogs.
 /// </summary>
 [Feature(OmnichannelConstants.Features.Crm)]
-[RequireFeatures("OrchardCore.Deployment")]
+[RequireFeatures(OrchardCoreFeatureIds.Deployment)]
 public sealed class CrmDeploymentStartup : StartupBase
 {
     /// <inheritdoc/>
@@ -178,7 +182,7 @@ public sealed class CrmDeploymentStartup : StartupBase
 /// Registers the recipe steps that import the CRM catalogs.
 /// </summary>
 [Feature(OmnichannelConstants.Features.Crm)]
-[RequireFeatures("OrchardCore.Recipes.Core")]
+[RequireFeatures(OrchardCoreFeatureIds.RecipesCore)]
 public sealed class CrmRecipesStartup : StartupBase
 {
     /// <inheritdoc/>
@@ -233,7 +237,7 @@ public sealed class CrmReportsStartup : StartupBase
 /// Registers the Lead Converted workflow event and the Convert Lead workflow task, when Orchard Core Workflows is on.
 /// </summary>
 [Feature(OmnichannelConstants.Features.Crm)]
-[RequireFeatures("OrchardCore.Workflows")]
+[RequireFeatures(OrchardCoreFeatureIds.Workflows)]
 public sealed class CrmWorkflowsStartup : StartupBase
 {
     /// <inheritdoc/>
@@ -246,10 +250,11 @@ public sealed class CrmWorkflowsStartup : StartupBase
 }
 
 /// <summary>
-/// Registers the Create AI Activity workflow task, which starts an AI call or text from a workflow.
+/// Registers the Create AI Activity workflow task, which starts an AI call or text from a workflow. Its editor lists
+/// AI profiles, so it needs AI as well as Workflows: without AI the workflow editor can't build it.
 /// </summary>
 [Feature(OmnichannelConstants.Features.Activities)]
-[RequireFeatures("OrchardCore.Workflows")]
+[RequireFeatures(OrchardCoreFeatureIds.Workflows, AIFeatureIds.Area)]
 public sealed class AIActivityWorkflowsStartup : StartupBase
 {
     /// <inheritdoc/>
@@ -265,7 +270,7 @@ public sealed class AIActivityWorkflowsStartup : StartupBase
 /// Registers the Update Contact workflow task, which sets fields on a contact or lead without validating the record.
 /// </summary>
 [Feature(OmnichannelConstants.Features.Activities)]
-[RequireFeatures("OrchardCore.Workflows")]
+[RequireFeatures(OrchardCoreFeatureIds.Workflows)]
 public sealed class ContactWorkflowsStartup : StartupBase
 {
     /// <inheritdoc/>

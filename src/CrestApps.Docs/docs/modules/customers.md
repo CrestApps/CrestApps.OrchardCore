@@ -1,7 +1,7 @@
 ---
 sidebar_label: Customers
 title: Customers
-description: A customer record for everyone who buys from the store, linked to their Orchard Core user when they have an account, with store credit, loyalty points and referrals.
+description: "A customer record for everyone who buys from the store, linked to their user account, with store credit, loyalty points and referrals."
 user_manual:
   - user-manual/commerce/customers
   - user-manual/commerce/store-credit-and-rewards
@@ -13,11 +13,11 @@ user_manual:
 | **Features** | `CrestApps.OrchardCore.Customers`, `CrestApps.OrchardCore.Customers.CheckoutDetails` (Checkout details), `CrestApps.OrchardCore.Customers.StoreCredit` (Store Credit), `CrestApps.OrchardCore.Customers.Loyalty` (Loyalty Points), `CrestApps.OrchardCore.Customers.Referrals` (Referrals), `CrestApps.OrchardCore.Customers.Api` (Customers API) |
 | **Core** | `CrestApps.OrchardCore.Customers.Core` |
 | **Category** | Commerce |
-| **Depends on** | Commerce, `OrchardCore.Users` |
+| **Depends on** | [Commerce Foundation](commerce.md#the-commerce-foundation-and-commerce-features), `OrchardCore.Users` |
 
 The **Customers** feature keeps a record of everyone who buys from the store: a person or a business, with an account or as a guest. Orders, transactions and subscriptions can point at one customer, whatever later happens to the account.
 
-<YouTube video="customers-companies" title="Narrated video overview of the Customers and Companies modules" />
+<YouTube video="customers-companies" title="Video overview of the Customers module" />
 
 ## Customers and users
 
@@ -36,7 +36,7 @@ A guest customer has no user. Customers builds no registration of its own; a gue
 | `UserId` | The Orchard Core user, or `null` for a guest. |
 | `DisplayName`, `FirstName`, `LastName` | How the store addresses the customer. `GetName()` returns the display name, then a business's company, then the person's name, then the email. |
 | `CompanyName`, `TaxId` | For a business, such as a VAT number. |
-| `IsTaxExempt`, `TaxExemptionReason` | A customer who pays no tax, such as a reseller, and why, such as a certificate number. A signed-in exempt customer pays no tax at checkout; see [Taxation at checkout](checkout#taxation). |
+| `IsTaxExempt`, `TaxExemptionReason` | A customer who pays no tax, such as a reseller, and why, such as a certificate number. A signed-in exempt customer pays no tax at checkout; see [Taxation at checkout](checkout.md#taxation). |
 | `Email`, `Phone` | For a customer with an account, `Email` is the account's email when the record was made. |
 | `AcceptsMarketing` | Whether the customer agreed to news and offers. Order and payment messages are always sent. |
 | `ExternalIds` | Ids at outside services, such as a payment provider's customer id, by service name. |
@@ -47,7 +47,7 @@ A guest customer has no user. Customers builds no registration of its own; a gue
 
 ## Address book
 
-A customer keeps up to 20 `CustomerAddress` entries on the record itself. Each has an `AddressId`, a `Label` (such as *Home*) and an `Address`: the shared, immutable value from the [Addresses](addresses) module, so a customer's address is the same type an order, a tax rule or a content field holds.
+A customer keeps up to 20 `CustomerAddress` entries on the record itself. Each has an `AddressId`, a `Label` (such as *Home*) and an `Address`: the shared, immutable value from the [Addresses](addresses.md) module, so a customer's address is the same type an order, a tax rule or a content field holds.
 
 - `GetDefaultBillingAddress()` and `GetDefaultShippingAddress()` return the defaults, or `null`. `RemoveAddress(addressId)` also clears a default that named the address.
 - `ToAddress()` returns a copy of the `Address`. An order stores that copy, so editing or deleting an address never changes a past order.
@@ -59,6 +59,8 @@ The address pages use the Addresses module's editor (`IAddressEditorService` and
 - **`ICustomerStore`** finds customers by id or user id and pages them with a `CustomerQuery`. A search matches the start of the name, company or email, ignoring case. Saving checks concurrency, so two editors never overwrite each other silently.
 - **`ICustomerService.GetOrCreateForUserAsync(userId)`** returns a user's customer, making it from the account the first time. A distributed lock keyed by the user makes two requests from the same user share one customer. `TouchAsync` records activity.
 - **`ICustomerOwnerNotifier`** (`DefaultCustomerOwnerNotifier`, registered by `AddCustomersCore()`) sends a buyer a receipt, reminder or notice: a user through `INotificationService`, a guest by email at the contact `ICustomerContactResolver` resolves.
+- **Billing profile and members.** `CustomerBillingProfileSource` fills the [billing profile](parties.md#billing-a-party) of a `Customer` party from the record: the name, e-mail and phone, the default billing address, the default shipping address when it is another place, the tax id and the exemption. `CustomerPartyMemberSource` makes the record's user its member, and a user acts for their own customer record (a guest's record has no member).
+- **Tax profile.** `CustomerPartyTaxProfileProvider` adds the record to the [tax profile of a customer party](taxation.md#tax-profile-of-a-party): the customer id, a business customer taxed as a business, the exemption and the exemption certificates on file. The checkout's `CustomerCheckoutTaxProfileHandler` uses the same rules (`CustomerTaxProfiles`), so a customer is taxed the same at checkout and on a document billed to them.
 - **`ICustomerContactResolver`** is replaced by `CustomerRecordContactResolver`. A customer with an account is addressed by the name on their customer record and the account's email, so statements, receipts and reminders read the same everywhere. A guest is still addressed from the contact kept at purchase.
 
 ## Orders
@@ -69,7 +71,7 @@ With Customers enabled, an order placed by a signed-in user belongs to their cus
 
 With Orders enabled, Customers adds a **Contact** step to every order's checkout (`CustomersConstants.ContactStepKey`, right after the hidden order step and before payment). `CustomerContactCheckoutHandler` adds it, and `CustomerContactCheckoutFlowDisplayDriver` renders it as the `CustomerContactStep_Edit` shape.
 
-- **What it asks:** a name and an email (required), a phone, and a billing address as `CustomerCheckoutSettings.BillingAddress` says: `Optional` (the default), `Required` or `Off`, under **Settings > Commerce > Customers** with the **Manage customers** permission. The checkout keeps the setting it started with, stored on the session, so changing it never strands a checkout. A signed-in buyer never sees the step when the setting is `Off`.
+- **What it asks:** a name and an email (required), a phone, and a billing address as `CustomerCheckoutSettings.BillingAddress` says: `Optional` (the default), `Required` or `Off`, under **Settings** → **Commerce** → **Customers** with the **Manage customers** permission. The checkout keeps the setting it started with, stored on the session, so changing it never strands a checkout. A signed-in buyer never sees the step when the setting is `Off`.
 - **The billing address** uses the Addresses module's `AddressEditor` under the step's prefix, without a recipient name (the buyer named above is the recipient) and with the buyer's phone. A signed-in customer can pick one of their saved addresses and ask for a new one to be saved.
 - **What it keeps:** the entries as `CustomerContactStep` in the session's saved steps, and a `CheckoutContactInfo` (name, email, phone, billing address) on the session. The order copies that contact and billing address when it is paid, and Pay Later puts the guest's name and email on its transaction, so receipts and reminders reach them.
 - **When the order is paid** (`CompletingAsync`, inside the completion's transaction): the order is linked to the signed-in buyer's customer, or to a new guest customer made with `ICustomerService.CreateGuestAsync`; each guest checkout makes its own, since an email typed at checkout proves nothing. A guest's billing address goes into their address book as the default billing address; a signed-in customer's new address goes in when they asked, never twice.
@@ -95,21 +97,23 @@ The customer's admin page (`CustomersAdminController.Edit`) builds the customer'
 
 ## Store credit
 
-The **Store Credit** feature (`CrestApps.OrchardCore.Customers.StoreCredit`, depends on Customers and Orders) keeps money the store owes a customer, given by hand or as a refund, and lets it pay toward the signed-in customer's checkouts as a [tender](checkout#balances-that-pay-after-tax), after tax.
+The **Store Credit** feature (`CrestApps.OrchardCore.Customers.StoreCredit`, depends on Customers and Orders) keeps money the store owes a customer, given by hand or as a refund, and lets it pay toward the signed-in customer's checkouts as a [tender](checkout.md#balances-that-pay-after-tax), after tax.
 
-- **The account.** A `StoreCreditAccount` (a `CatalogItem` in the `Customers` collection, `StoreCreditAccountIndex` on customer, currency and balance, `StoreCreditMigrations`) holds one customer's `Balance` in one `Currency`, with `Activity` (`StoreCreditActivity`: `CreatedUtc`, `Amount`, `Balance` after, `Reason`, `SessionId`, `Actor`). `ChangeBalance` never goes below zero and always writes the activity. `IStoreCreditStore` (`StoreCreditStore`, with concurrency checks) adds `FindAsync(customerId, currency)` and `ListByCustomerAsync`.
+- **The account.** A `StoreCreditAccount` (a `CatalogItem` in the `Customers` collection, `StoreCreditAccountIndex` on customer, party, currency and balance, `StoreCreditMigrations`) holds the `Balance` in one `Currency` of one customer (`CustomerId`), or of another party such as a business account (`PartyKind` and `PartyId`, with `StoreCreditHolder.ForParty`; accounts kept before keep their customer, so no stored balance moved), with `Activity` (`StoreCreditActivity`: `CreatedUtc`, `Amount`, `Balance` after, `Reason`, `SessionId`, `Actor`, `Reference`). `ChangeBalance` never goes below zero and always writes the activity. The account keeps its latest 50 changes; older ones move to their own records through `IBalanceLedgerArchive` (see [Balances that pay after tax](checkout.md#balances-that-pay-after-tax)), and the personal data export and erasure cover them too. `IStoreCreditStore` (`StoreCreditStore`, with concurrency checks) adds `FindAsync(customerId, currency)` and `ListByCustomerAsync`.
 - **Changing it.** `StoreCreditService.ChangeAsync(customerId, currency, amount, reason, actor, sessionId)` makes the account on a first credit, and otherwise changes it under `CheckoutTenderLocks.GetKey(StoreCreditService.TenderKey, accountId)`, the lock the checkout's ledger takes. It returns `null` when the lock is busy, or when there's nothing to take credit from.
 - **Paying with it.** `StoreCreditTenderProvider` is the `ICheckoutTenderProvider` with the key `store-credit`. Store credit belongs to an account, so `FindForCheckoutAsync` resolves it only from the session's `OwnerId`, through the user's customer, in the invoice's currency, and its lines pay only from the buyer's own account, whatever the selection names. The line's description is *Store credit*. `StoreCreditCheckoutFlowDisplayDriver` renders `CheckoutStoreCredit` at `Aside:7` for a signed-in buyer with credit, on a checkout that doesn't settle an existing balance or save a payment method. Its button posts `apply-tender:store-credit` (`StoreCreditCheckoutFlowDisplayDriver.ApplyAction`), and **Remove** posts `remove-tender:store-credit:` and the account id.
-- **Refunds as credit.** The provider is also the `IOrderStoreCreditRefunder` for the [Orders](carts-and-orders#managing-an-order) feature: `CanRefundAsync` is true when the order's `UserId` has a customer, and `RefundAsync` adds the amount in the order's currency with the reason *Refund of order …* and the order's checkout session id.
+- **Refunds as credit.** The provider is also the `IOrderStoreCreditRefunder` for the [Orders](carts-and-orders.md#managing-an-order) feature: `CanRefundAsync` is true when the order's `UserId` has a customer, and `RefundAsync` adds the amount in the order's currency with the reason *Refund of order …* and the order's checkout session id.
+- **Customer credit for the ledger.** The feature registers `StoreCreditCustomerCreditService` as `ICustomerCreditService` (Customers.Abstractions), so [Transactions](transactions.md#customer-credit) keeps what a payer paid above a balance as their store credit and pays balances with it. A user's credit is kept on their customer record. **Keeping credit for a user who has no customer record yet creates one** (`ICustomerService.GetOrCreateForUserAsync`), as their first purchase or account page would; spending or reading credit never does. Each change goes through `StoreCreditService.TryChangeAsync(customerId, currency, amount, reason, actor, reference)`, which spends only what the account holds and makes a change once per reference: the activity keeps it as `Reference` (`StoreCreditActivity.Reference`).
 - **Admin.** `CustomerStoreCreditDisplayDriver` adds the `CustomerStoreCredit_DetailAdmin` section: the balances, the latest 20 changes, and for **Manage customers** a form that posts to `StoreCreditAdminController.Change` (`Admin/customers/{customerId}/store-credit`, with `amount`, `currency` and a required `reason`). A guest customer can't be given credit.
 - **Storefront.** `account/store-credit` (`AccountStoreCredit`, `StoreCreditAccountController`) shows the signed-in customer's credit and the latest 50 changes, and `StoreCreditAccountMenu` adds **Store credit** to the account menu.
+- **Personal data.** `StoreCreditPersonalDataContributor` (an `ICommercePersonalDataContributor`) exports a person's balances with their activity, and on erasure scrubs the activity reasons (they carry the titles of the transactions credit was kept or spent for) and the actors, keeping the amounts and balances.
 
 ## Loyalty points
 
 The **Loyalty Points** feature (`CrestApps.OrchardCore.Customers.Loyalty`, depends on Customers and Orders) gives a signed-in customer points for what they buy, and lets them spend the points toward later checkouts as a tender.
 
 - **The account.** A `LoyaltyAccount` (in the `Customers` collection, `LoyaltyAccountIndex` on the customer, `LoyaltyMigrations`) holds whole `Points` and `Activity` (`LoyaltyActivity`: `Points` changed, `Balance`, `Kind`, `Reason`, `OrderId`, `SessionId`, `Actor`). `LoyaltyActivityKind` is `Earned`, `Reversed`, `Spent`, `Returned` or `Adjusted`. `ChangePoints` never goes below zero and records the change that actually happened. `GetEarnedFor(orderId)` is what an order earned and hasn't had taken back.
-- **Settings.** `LoyaltySettings` (**Settings > Commerce > Rewards**, group `loyalty`, `CustomersConstants.LoyaltySettingsGroupId`, permission **Manage customers**): `ProgramName` (blank shows *Rewards*), `PointsPerUnit` (1, 0 or more), `PointValue` (0.01, more than zero) and `MinimumPointsToRedeem` (100, 1 or more). `LoyaltyService.GetSettingsAsync` fills in the name.
+- **Settings.** `LoyaltySettings` (**Settings** → **Commerce** → **Rewards**, group `loyalty`, `CustomersConstants.LoyaltySettingsGroupId`, permission **Manage customers**): `ProgramName` (blank shows *Rewards*), `PointsPerUnit` (1, 0 or more), `PointValue` (0.01, more than zero) and `MinimumPointsToRedeem` (100, 1 or more). `LoyaltyService.GetSettingsAsync` fills in the name.
 - **Earning.** `LoyaltyOrderEventHandler.PaidAsync` gives the order's signed-in buyer `LoyaltyService.GetPointsFor(order, settings)`, once per order: the floor of `PointsPerUnit` times the order's `Subtotal`, less its discounts whose `OrderDiscount.Target` isn't `DiscountTarget.Shipping`, less what points paid (`Order.Tenders` with the key `loyalty-points`). Shipping and tax earn nothing. It adds an order note.
 - **Taking back.** `CanceledAsync` takes back everything the order still has earned. `RefundedAsync` takes back the share of the points the order earned that the refund is of the order's total, rounded, never more than it still has earned. Both are `Reversed` changes.
 - **Spending.** `LoyaltyTenderProvider` is the `ICheckoutTenderProvider` with the key `loyalty-points`, for the session owner's customer only, described by the program's name. It offers nothing below `MinimumPointsToRedeem`. A balance is worth `LoyaltyService.GetValue(points, settings, currency)`, the points times `PointValue` to the cent below. `DebitAsync` spends `GetPointsWorth(amount)`, the points that pay the amount rounded up, never more than the customer has; `CreditAsync` gives back the points an amount is worth, as `Returned`. `LoyaltyCheckoutFlowDisplayDriver` renders `CheckoutLoyalty` at `Aside:8`, posting `apply-tender:loyalty-points` and `remove-tender:loyalty-points:` and the account id.
@@ -121,8 +125,8 @@ The **Loyalty Points** feature (`CrestApps.OrchardCore.Customers.Loyalty`, depen
 The **Referrals** feature (`CrestApps.OrchardCore.Customers.Referrals`, depends on Customers and Orders) gives each signed-in customer a referral link. A friend who opens it can get a single-use discount, and the customer is rewarded with store credit or points for the friend's first order.
 
 - **The profile.** A `ReferralProfile` (in the `Customers` collection, `ReferralProfileIndex` on customer and code, `ReferralMigrations`) holds the customer's `Code` and `Referrals`: one `ReferralRecord` per rewarded friend (`FriendEmail` in lower case, `FriendName`, the friend's first name, `OrderId`, `OrderNumber`, `Reward`, the reward's description or `null`, and `RewardKind`, `RewardAmount`, `RewardCurrency` and `RewardPoints`, what was given, which a canceled order takes back whatever the settings say by then, `CreatedUtc`). `ReferralService.GetOrCreateAsync(customerId)` makes it the first time the customer's account page is opened, with an 8-character code from the alphabet without 0, O, 1 or I.
-- **Settings.** `ReferralSettings` (**Settings > Commerce > Referrals**, group `referrals`, permission **Manage customers**): `FriendCouponId` (a coupon that isn't automatic, or `null`), `RewardKind` (`None`, `StoreCredit` or `Points`), `RewardAmount` (10), `RewardPoints` (500) and `MinimumOrderAmount` (0).
-- **The link.** `GET refer/{code}` (`ReferralController`) stores the code in the `orchard-referral` cookie (`ReferralService.CookieName`; HTTP-only, essential, the tenant's path, 30 days) and redirects to the home page with a message. When the store offers a coupon that is redeemable now, and this browser hasn't opened this link before, it generates one single-use code of it with the prefix `REF-` (`ICouponStore.GenerateCodesAsync(coupon, 1, "REF-", usesPerCode: 1)`) and stores it in the [discount link](checkout#discount-links-and-generated-codes) cookie (`CheckoutConstants.DiscountLinkCookieName`) for 30 days, so it is applied to the friend's checkouts. Generating codes is rate limited per address (`IPaymentAttemptLimiter`, scope `referral-link`). A code that matches no profile says the link isn't valid; a signed-in customer opening their own link is told so, and gets no code.
+- **Settings.** `ReferralSettings` (**Settings** → **Commerce** → **Referrals**, group `referrals`, permission **Manage customers**): `FriendCouponId` (a coupon that isn't automatic, or `null`), `RewardKind` (`None`, `StoreCredit` or `Points`), `RewardAmount` (10), `RewardPoints` (500) and `MinimumOrderAmount` (0).
+- **The link.** `GET refer/{code}` (`ReferralController`) stores the code in the `orchard-referral` cookie (`ReferralService.CookieName`; HTTP-only, essential, the tenant's path, 30 days) and redirects to the home page with a message. When the store offers a coupon that is redeemable now, and this browser hasn't opened this link before, it generates one single-use code of it with the prefix `REF-` (`ICouponStore.GenerateCodesAsync(coupon, 1, "REF-", usesPerCode: 1)`) and stores it in the [discount link](checkout.md#discount-links-and-generated-codes) cookie (`CheckoutConstants.DiscountLinkCookieName`) for 30 days, so it is applied to the friend's checkouts. Generating codes is rate limited per address (`IPaymentAttemptLimiter`, scope `referral-link`). A code that matches no profile says the link isn't valid; a signed-in customer opening their own link is told so, and gets no code.
 - **Remembering it.** `ReferralCheckoutHandler.ActivatingAsync` puts the cookie's code on each new checkout as a `CheckoutReferral`, except one that settles an existing balance.
 - **The reward.** `ReferralOrderEventHandler.PaidAsync` reads the paid order's checkout session. It rewards the profile's customer once, and only when the order has an email; the friend isn't the customer (by email or user); no record of the profile names the friend's email; the friend has no other paid order (by `UserId`, or for a guest by email, through `IOrderStore.PageAsync`); and the order's `Subtotal`, less its discounts that didn't come off shipping, reaches `MinimumOrderAmount`. The reward is `RewardAmount` of store credit in the order's currency through `StoreCreditService`, or `RewardPoints` through `LoyaltyService` (as `Adjusted`), when the referrer has an account and that feature is on; the record is kept either way, and an order note names the referrer and the reward.
 - **Taking it back.** `CanceledAsync` removes the friend's record, so they can be referred again, and takes back `RewardAmount` or `RewardPoints` for the current `RewardKind` when a reward was given. A refund doesn't.
@@ -132,7 +136,7 @@ The **Referrals** feature (`CrestApps.OrchardCore.Customers.Referrals`, depends 
 
 `ICustomerMergeService.MergeVerifiedGuestsAsync(userId)` joins a guest's history to their account. It runs when a user signs in (`ILoginFormEvent.LoggedInAsync`), registers (`IRegistrationFormEvents.RegisteredAsync`) or confirms their email (`IUserEventHandler.ConfirmedAsync`), and does nothing unless the user's `EmailConfirmed` is true. Under a per-user distributed lock it takes every active guest customer with the user's email (`ICustomerStore.ListGuestsByEmailAsync`) and, for each:
 
-- calls every `ICustomerMergeHandler`. With Orders on, `OrderCustomerMergeHandler` moves the guest's orders to the account's customer (setting `UserId` too, so they appear under My Orders) and, with Transactions on, turns the guest transactions paying for them into the user's;
+- calls every `ICustomerMergeHandler`. With Orders on, the Orders module's `OrderCustomerMergeHandler` moves the guest's orders to the account's customer (setting `UserId` too, so they appear under My Orders) and, with Transactions on, turns the guest transactions paying for them into the user's;
 - moves the guest's addresses into the account's book, skipping duplicates, up to 20;
 - marks the guest `Merged` with `MergedIntoCustomerId` and `MergedUtc`, and adds it to the account customer's `MergedCustomerIds`.
 
@@ -142,17 +146,17 @@ The event handlers resolve the merge service when they run: Orchard Core's user 
 
 `ICustomerPrivacyService` answers access and erasure requests and applies the retention windows.
 
-- **`EraseAsync(customer, by)`** calls every `ICustomerPrivacyHandler.ErasingAsync`, then `Customer.Anonymize`: names, company, tax id, email, phone, addresses, outside ids and marketing consent are cleared, the account is unlinked (`UserId`), and the status becomes `Anonymized`. With Orders on, `OrderCustomerPrivacyHandler` anonymizes the customer's orders (by `CustomerId`, and by `UserId` for an account holder's older orders) through `OrderAnonymizer`: `Order.Anonymize` clears the name, email and phone and keeps only the billing address's country and region, and the guest contact of the transactions paying for the order is cleared. Every checkout session behind the order (the one it names and any earlier attempt for it) and behind those transactions is anonymized through `ICheckoutSessionAnonymizer`, which clears the owner, contact, IP address, user agent and saved steps; see [Checkout](checkout). Handlers see the account before it is unlinked (`CustomerPrivacyContext.UserId`), and run by `ICustomerPrivacyHandler.Order` (lower first, then in registration order). Erasing an anonymized customer does nothing.
+- **`EraseAsync(customer, by)`** calls every `ICustomerPrivacyHandler.ErasingAsync`, then `Customer.Anonymize`: names, company, tax id, email, phone, addresses, outside ids and marketing consent are cleared, the account is unlinked (`UserId`), and the status becomes `Anonymized`. With Orders on, the Orders module's `OrderCustomerPrivacyHandler` anonymizes the customer's orders (by `CustomerId`, and by `UserId` for an account holder's older orders) through `OrderAnonymizer`: `Order.Anonymize` clears the name, email and phone and keeps only the billing address's country and region, and the guest contact of the transactions paying for the order is cleared. Every checkout session behind the order (the one it names and any earlier attempt for it) and behind those transactions is anonymized through `ICheckoutSessionAnonymizer`, which clears the owner, contact, IP address, user agent and saved steps; see [Checkout](checkout.md). Handlers see the account before it is unlinked (`CustomerPrivacyContext.UserId`), and run by `ICustomerPrivacyHandler.Order` (lower first, then in registration order). Erasing an anonymized customer does nothing.
 - **`ExportAsync(customer, by)`** returns a `JsonObject` with the customer and their addresses; each handler's `ExportingAsync` adds its own section (`orders`, each with its `transactions`).
-- **`CommercePersonalDataCustomerPrivacyHandler`** covers what the other commerce modules keep, through `ICommercePersonalDataService`: the customer is identified by their account (when they have one) and their email. Erasing anonymizes their checkout sessions, transactions, subscriptions, installment plans, coupon redemptions and Stripe customers, clearing names the same way the customer record is cleared; exporting adds a `commerce` section with those records and the payments and refunds of their checkouts. It runs before the other handlers (`Order` is `-100`), because they erase the checkout emails and owners it follows to the customer's guest transactions, subscriptions and plans. See [Personal data requests](commerce#personal-data-requests).
-- **`ExpireAsync(customer)`** erases as the retention task.
+- **`PersonalDataCustomerPrivacyHandler`** covers what every other module keeps, through the one [personal-data service](personal-data.md) (`IPersonalDataService`): the customer is identified by their account (when they have one), their email and their phone number. Erasing anonymizes their records in every module with a personal-data contributor (commerce checkouts, transactions, subscriptions, installment plans, coupon redemptions and Stripe customers, and the CRM, Workforce, Scheduling, Bookings, Marketing, Classifieds, Business Buying and Point of Sale records), clearing names the same way the customer record is cleared; exporting adds a `personalData` section with every record, each with its `kind`, `title` and `fields`. It runs before the other handlers (`Order` is `-100`), because they erase the checkout emails and owners it follows to the customer's guest transactions, subscriptions and plans. See [Personal data requests](commerce.md#personal-data-requests).
+- **`ExpireAsync(customer)`** erases as the retention task. The handlers see `CustomerPrivacyContext.Action` as `Expired` (`Erased` for an admin's erasure), and `PersonalDataCustomerPrivacyHandler` then calls `IPersonalDataService.ExpireAsync`, which reaches only the commerce records (checkouts, transactions, payments, refunds, subscriptions, installment plans, coupon redemptions, payment-provider customers and stock alerts). The CRM, Workforce, Scheduling, Bookings and the other modules' records are left alone; only an explicit erasure reaches them.
 
 Each export and erasure appends a `CustomerPrivacyEntry` (`Utc`, `Action`: `Exported`, `Erased` or `Expired`, `By`) to `Customer.PrivacyLog`.
 
-**Retention.** `CustomerRetentionBackgroundTask` runs daily at 03:30 under the background-task lock and reads `CustomerPrivacySettings` (Settings › Commerce › Customers; zero turns a window off):
+**Retention.** `CustomerRetentionBackgroundTask` runs daily at 03:30 under the background-task lock and reads `CustomerPrivacySettings` (**Settings** → **Commerce** → **Customers**; zero turns a window off):
 
 - `InactiveGuestMonths` (24): guests (`HasAccount = false`, merged ones included) whose `LastActivityUtc` is older are expired. Customers with an account are not, since the account holds the same data; erase them on request.
-- `GuestOrderMonths` (12): orders placed without an account (`OrderQuery.GuestsOnly`), `Paid` or `Canceled`, created before the window, are anonymized, with the checkout sessions behind them. Orders awaiting payment keep their contact.
+- `GuestOrderMonths` (12): guest records other modules keep, created before the window, are anonymized through each module's **`IGuestRetentionHandler`** (`CrestApps.OrchardCore.Customers.Abstractions`). Orders implements it (`OrderGuestRetentionHandler`): orders placed without an account (`OrderQuery.GuestsOnly`), `Paid` or `Canceled`, are anonymized with the checkout sessions behind them, and orders awaiting payment keep their contact. The order handlers live in the Orders module and are registered when Customers is enabled, so Customers does not own order code.
 
 Each run handles up to 500 of each, and queries leave out what is already anonymized (`CustomerQuery.NotAnonymized`, `OrderQuery.NotAnonymized` on the new `OrderIndex.AnonymizedUtc`, upgrade step 4), so a backlog is worked off over a few days.
 
@@ -185,24 +189,63 @@ The `Customers` recipe step adds or updates guest and business customers, for sa
 }
 ```
 
-A customer is matched by `ItemId`, then by the email of a guest, so running a recipe again updates rather than duplicates. Customers with an account are made from their user, and erased or merged customers are left alone. Customers are personal data, so there is no deployment step that exports them. The **Product listing: online store sample** recipe uses this step for its two sample customers.
+A customer is matched by `ItemId`, then by the email of a guest, so running a recipe again updates rather than duplicates. Customers with an account are made from their user, and erased or merged customers are left alone. The **Product listing: online store sample** recipe uses this step for its two sample customers.
+
+The **Customers** deployment step (`CustomersDeploymentStep`) writes the guest and business customers in the shape this step reads. Customers are personal data: an administrator must add the step to a plan, and it leaves out customers who have a user account and customers who were erased or merged.
+
+Store credit, loyalty points and referral codes have their own steps, each with a deployment step that writes every record, so you can move them after the customers. Each record is matched by `ItemId`, then by its customer (and currency, for store credit), and is carried with its balance or points and its activity. Only the database document id of the exporting site is left out.
+
+| Feature | Recipe step | Array | Matched by | Deployment step |
+| --- | --- | --- | --- | --- |
+| Store credit | `StoreCreditAccounts` | `Accounts` | `ItemId`, then the holder (`CustomerId`, or `PartyKind` and `PartyId`) and `Currency` | **Store credit** |
+| Loyalty | `LoyaltyAccounts` | `Accounts` | `ItemId`, then `CustomerId` | **Loyalty points** |
+| Referrals | `ReferralProfiles` | `Profiles` | `ItemId`, then `CustomerId`; a `Code` another customer uses is refused | **Referral codes** |
+
+```json
+{
+  "steps": [
+    {
+      "name": "StoreCreditAccounts",
+      "Accounts": [
+        { "ItemId": "4cr00000000000000000000001", "CustomerId": "4cs00000000000000000000001", "Currency": "USD", "Balance": 25, "Activity": [] }
+      ]
+    },
+    {
+      "name": "LoyaltyAccounts",
+      "Accounts": [ { "CustomerId": "4cs00000000000000000000001", "Points": 1200, "Activity": [] } ]
+    },
+    {
+      "name": "ReferralProfiles",
+      "Profiles": [ { "CustomerId": "4cs00000000000000000000001", "Code": "ANA10", "Referrals": [] } ]
+    }
+  ]
+}
+```
+
+A record names its customer by id, so import the customers first. A customer with a user account is made from the user on each site, with that site's own id, so the step imports such a customer's store credit, points or code under the id it carries, and they show only where a customer has that id.
 
 ## API
 
 The **Customers API** feature (`CrestApps.OrchardCore.Customers.Api`) maps into the commerce JSON API at `api/commerce/v1`:
 
-- `me` and `me/addresses`, the signed-in buyer's account and address book, through `CustomerAccountPages` and `CustomerAddressBook` with **Manage own customer profile and addresses**, held to the same rules as **My Account**.
+- `me` and `me/addresses`, the signed-in buyer's account and address book, through `CustomerAccountPages` and `CustomerAddressBook` with **Manage own customer profile and addresses**, held to the same rules as **My account**.
 - `customers` and `customers/{customerId}`, read-only, with **View customers**.
 - With Orders and the Checkout API on, `PUT checkout/{id}/contact`, the Contact step, through `CustomerContactStepService`.
 - With Store Credit or Loyalty Points and the Checkout API on, `checkout/{id}/store-credit` and `checkout/{id}/points`, for signed-in buyers.
 
 See [Commerce API](commerce-api.md) for the endpoints, the conventions they share, and how apps sign in, and [Headless commerce API](../user-manual/commerce/headless-api.md) in the User Manual for setting it up in the admin.
 
+## Ask an assistant
+
+<YouTube video="ai-agents-customers-accounts-and-billing" title="Video of asking the Customer Agent about a customer" start={121} end={164} />
+
+The **Customer agent** shows a customer's profile, addresses and recent orders, adds an address, and handles privacy requests. Tick it on the profile; the role needs **Access AI agent - Customer Agent**.
+
 ## Admin
 
-**Commerce > Customers** lists customers, the most recently active first, with a search by name, company or email and filters for *Active*, *With an account*, *Guests*, *Businesses*, *Disabled* and *All customers*. **Add customer** creates one by hand, for example for an order taken by phone. Each customer opens an editor for their details, with their account, when they became a customer and when they were last active, and their address book (`customers/{customerId}/addresses/...`). An anonymized customer's addresses can't be edited.
+**Commerce** → **Customers** lists customers, the most recently active first, with a search by name, company or email and filters for *Active*, *With an account*, *Guests*, *Businesses*, *Disabled* and *All customers*. **Add customer** creates one by hand, for example for an order taken by phone. Each customer opens an editor for their details, with their account, when they became a customer and when they were last active, and their address book (`customers/{customerId}/addresses/...`). An anonymized customer's addresses can't be edited.
 
-**My Account** (`my-account`) is the signed-in user's own page: their customer details and address book. It is an admin-area page marked `[CustomerAdminPage]`, so a customer reaches it without **Access admin panel**. The first visit makes the user's customer record with `GetOrCreateForUserAsync`; a disabled or anonymized customer can't edit it.
+**My account** (`my-account`) is the signed-in user's own page: their customer details and address book. It is an admin-area page marked `[CustomerAdminPage]`, so a customer reaches it without **Access admin panel**. The first visit makes the user's customer record with `GetOrCreateForUserAsync`; a disabled or anonymized customer can't edit it.
 
 ## Report Builder data source
 

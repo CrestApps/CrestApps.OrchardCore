@@ -24,7 +24,7 @@ public sealed class IntervalStatisticsAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder
-            .Add(S["Interaction Center"], "80", interactionCenter => interactionCenter
+            .Add(S["Interaction center"], "80", interactionCenter => interactionCenter
                 .Add(S["Management"], S["Management"].PrefixPosition(), management => management
                     .Add(S["Interval statistics"], S["Interval statistics"].PrefixPosition(), statistics => statistics
                         .Id("contactCenterIntervalStatistics")

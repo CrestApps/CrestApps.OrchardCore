@@ -2,7 +2,7 @@
 sidebar_label: AI Chat Session Analytics
 sidebar_position: 3
 title: AI Chat Session Analytics
-description: Comprehensive analytics and reporting for AI chat sessions in Orchard Core, including conversation metrics, performance tracking, user segmentation, and feedback analysis.
+description: "Analytics for AI chat sessions in Orchard Core: conversation metrics, performance tracking, user segmentation and feedback analysis."
 user_manual:
   - user-manual/ai/analytics
 ---
@@ -12,15 +12,15 @@ user_manual:
 | **Feature Name** | AI Chat Session Analytics |
 | **Feature ID** | `CrestApps.OrchardCore.AI.Chat.Analytics` |
 
-Provides comprehensive analytics and reporting for AI chat sessions. Track conversation metrics, user engagement, model performance, and user satisfaction through an admin dashboard.
+Provides comprehensive analytics and reporting for AI chat sessions. Track conversation metrics, user engagement, model performance, and user satisfaction through reports on the [Reports](../modules/reports.md) framework.
 
 ## Overview
 
-The **AI Chat Session Analytics** feature captures detailed metrics about every chat session — including session duration, message counts, resolution outcomes, response latency, token usage, and user feedback. All data is displayed through an interactive admin dashboard with filterable reports.
+The **AI Chat Session Analytics** feature captures detailed metrics about every chat session — including session duration, message counts, resolution outcomes, response latency, token usage, and user feedback. The data is shown in three reports of the Reports module, which share its date range filter, renderer and CSV and Excel exports.
 
 ### Enabling Analytics
 
-Enable the **AI Chat Session Analytics** feature, then tick **Enable session metrics** on each chat profile that should collect data (on the profile editor's **Data Processing & Metrics** tab). The reports are under **Artificial Intelligence > Reports**: **AI Chat Session Analytics**, **AI Chat Extracted Data** and **AI Chat Conversion Goals**, all gated by `ViewChatAnalytics`. **AI Usage Analytics** needs only the **AI Chat** feature and the same permission, and is listed under **Reports > Billing & Usage**.
+Enable the **AI Chat Session Analytics** feature, then tick **Enable session metrics** on each chat profile that should collect data (on the profile editor's **Data processing and metrics** tab). The feature depends on **Reports** (`CrestApps.OrchardCore.Reports`), which is enabled with it. The reports are under **Reports** → **Artificial intelligence reports**: **AI Chat Session Analytics** (`/Admin/Reports/view/ai-chat-session-analytics`), **AI Chat Extracted Data** (`ai-chat-extracted-data`) and **AI Chat Conversion Goals** (`ai-chat-conversion-goals`), all gated by `ViewChatAnalytics`. **AI Usage Analytics** (`ai-usage-analytics`) belongs to the **AI Usage Analytics** feature, needs the same permission, and is listed under **Reports** → **Billing and usage**.
 
 > **Note:** Session metrics collection is disabled by default. You must enable it per-profile in the profile editor.
 
@@ -33,9 +33,9 @@ Running and reading the reports is described in the User Manual under [Analytics
 
 ---
 
-## Analytics Dashboard
+## Analytics Report
 
-The analytics dashboard provides a comprehensive view of your AI chat performance through multiple report sections. The report is filtered by a date range, picked with the same date range selector as the other reports (relative ranges such as *Last 30 Days*, or custom dates), and an optional AI profile, and runs when the user clicks **Show**. The User Manual page [Analytics](../user-manual/ai/analytics.md#ai-chat-session-analytics) walks through the report with a screencast.
+The **AI Chat Session Analytics** report (`AIChatSessionAnalyticsReport`) gives a view of your AI chat performance in sections: the overview, sessions by time of day and by day of week (in the site's time zone), who chats, performance, resolution and conversion, and feedback. It is filtered by the Reports date range, which applies to the session start, and an optional AI profile. The three reports start on **All time**, every session, as the old pages did (`DefaultDateRange => ReportDefaultDateRange.AllTime`), and take a single bound as "on or after" or "on or before"; relative ranges such as *Last 30 Days*, or custom dates, are a click away. Each section says what it measures, each figure has a tooltip, and a section with no data says how to start collecting it, such as turning on resolution detection. The performance section shows the average total, input and output tokens per session. The extracted data and conversion goals reports need an AI profile, since each profile extracts its own fields and has its own goals. The User Manual page [Analytics](../user-manual/ai/analytics.md#ai-chat-session-analytics) walks through the report with a screencast.
 
 ---
 
@@ -158,11 +158,17 @@ When session metrics are enabled, thumbs up (👍) and thumbs down (👎) button
 
 ---
 
-## CSV Export
+## Export
 
-The analytics dashboard supports exporting filtered data as a CSV file for external analysis. Click **Export as CSV** after generating a report.
+Every report exports through the Reports export formats: CSV, and Excel when **Reports (OpenXml)** is enabled. An export of these three reports is one flat table, the only section of the document in `ReportRunMode.Export`, with the invariant column names of the old pages' CSV, so scripts that parse it keep working:
 
-### Exported Fields
+- **AI Chat Session Analytics**: a row per session, with the columns below.
+- **AI Chat Conversion Goals**: `SessionStartedUtc`, `SessionId`, `TotalPoints`, then a column per goal, named after it.
+- **AI Chat Extracted Data**: `SessionStartedUtc`, `SessionId`, then a column per extracted field, named after it.
+
+The CSV starts with a UTF-8 byte order mark, as every report CSV does, and guards values that start like a formula.
+
+### Session Fields
 
 | Column | Description |
 | --- | --- |
@@ -181,8 +187,8 @@ The analytics dashboard supports exporting filtered data as a CSV file for exter
 
 | Permission | Description |
 | --- | --- |
-| **View Chat Analytics** | Access the analytics dashboard and generate reports. |
-| **Export Chat Analytics** | Download analytics data as CSV files. |
+| **View Chat Analytics** | Run the AI chat reports and the AI usage report, and export the AI usage report. |
+| **Export Chat Analytics** | Export **AI Chat Session Analytics**, **AI Chat Conversion Goals** and **AI Chat Extracted Data**, with **View Chat Analytics**: their `ExportPermission`. Without it the export buttons are hidden, the export is refused, and a report subscription can't attach their file. |
 
 ---
 
@@ -212,7 +218,7 @@ Analytics events are stored as documents in the YesSql database using the AI col
 
 Session metrics collection is **disabled by default**. To enable it for a specific AI profile:
 
-Tick **Enable session metrics** in the analytics section of the profile editor's **Data Processing & Metrics** tab. The analytics fields only appear on profiles saved with the **Chat** type.
+Tick **Enable session metrics** in the analytics section of the profile editor's **Data processing and metrics** tab. The analytics fields only appear on profiles saved with the **Chat** type.
 
 When enabled, the following data is captured for each chat session:
 - Session start/end timestamps and duration
@@ -232,7 +238,7 @@ Ratings are per-session (not per-message). The most recent rating is stored and 
 
 ### Inactivity Timeout
 
-Sessions are considered "abandoned" when they exceed the **Session inactivity timeout (minutes)** configured on the AI profile's **Data Processing & Metrics** tab (default 30 minutes). The background task runs every 10 minutes to close inactive sessions.
+Sessions are considered "abandoned" when they exceed the **Session inactivity timeout (minutes)** configured on the AI profile's **Data processing and metrics** tab (default 30 minutes). The background task runs every 10 minutes to close inactive sessions.
 
 ### AI Resolution Detection
 
@@ -248,7 +254,7 @@ Conversion metrics allow you to define **custom goals** for each AI profile and 
 
 #### Configuring Conversion Goals
 
-Goals are added under **Enable conversion metrics** on the profile editor's **Data Processing & Metrics** tab (see [AI profiles](../user-manual/ai/profiles.md#data-processing-and-metrics)). Each goal has:
+Goals are added under **Enable conversion metrics** on the profile editor's **Data processing and metrics** tab (see [AI profiles](../user-manual/ai/profiles.md#data-processing-and-metrics)). Each goal has:
 
 - **Name**: A unique identifier for the goal (alphanumeric + underscores).
 - **Description**: Instructions for the AI on how to evaluate this goal. Required.
@@ -268,7 +274,7 @@ After a session closes, the AI evaluates the conversation against each configure
 
 #### Analytics Dashboard
 
-Conversion metrics appear in the analytics dashboard and are available through the `queryChatSessionMetrics` AI tool. The tool returns:
+Conversion metrics appear in the analytics report and are available through the `queryChatSessionMetrics` AI tool. The tool returns:
 - Number of sessions evaluated
 - Average conversion rate (percentage)
 - Average score and max score
@@ -288,33 +294,44 @@ Provider usage across every completion, and the talk time of automated voice cal
 
 ## Extending Analytics
 
-The analytics system uses Orchard Core's display driver pattern, making it easy to add custom metrics:
+The analytics are reports of the [Reports](../modules/reports.md) framework, so a module adds its own figures as another report rather than as a section of these:
 
-1. Create a new **view model** in the `ViewModels/` folder
-2. Create a **display driver** that extends `DisplayDriver<AIChatAnalyticsReport>`
-3. Create a **Razor view** matching your shape name
-4. Register the driver in `Startup.cs`
-
-Example:
+1. Read the sessions through `IAIChatSessionEventReader` (`ListAsync(new AIChatSessionEventQuery { ProfileId, FromUtc, ToUtc })`).
+2. Implement `IReport` with a static `Name`, `DisplayName`, `Description`, `Category` and `Permission`, and build a `ReportDocument` from the sessions.
+3. List `AIChatReportFilters.Profile` (or `AIChatReportFilters.RequiredProfile`) in `IReportFilterMetadata.FilterNames` to get the AI profile filter, and read it with `context.Filter.GetOrDefault<string>(AIChatReportFilters.ProfileId)`.
+4. Register it with `services.AddReport<TReport>()` in a startup that requires `ReportsConstants.Feature`.
 
 ```csharp
-public sealed class MyCustomMetricDisplayDriver : DisplayDriver<AIChatAnalyticsReport>
+public sealed class LongSessionsReport : IReport, IReportFilterMetadata
 {
-    public override IDisplayResult Display(AIChatAnalyticsReport context, BuildDisplayContext buildContext)
+    private readonly IAIChatSessionEventReader _reader;
+
+    public LongSessionsReport(IAIChatSessionEventReader reader) => _reader = reader;
+
+    public static string Name => "my-long-ai-sessions";
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<LongSessionsReport>("Long AI chat sessions");
+    public static LocalizationSource Description { get; } = LocalizationSource.Create<LongSessionsReport>("Sessions with more than 20 messages.");
+    public static string Category => ReportsConstants.Categories.AIReports;
+    public static Permission Permission => ChatAnalyticsPermissionProvider.ViewChatAnalytics;
+
+    public IReadOnlyCollection<string> FilterNames { get; } = [AIChatReportFilters.Profile];
+
+    public async Task<ReportDocument> RunAsync(ReportContext context, CancellationToken cancellationToken = default)
     {
-        return Initialize<MyCustomViewModel>("MyCustomMetric", model =>
+        var range = context.Filter.GetDateRange();
+        var sessions = await _reader.ListAsync(new AIChatSessionEventQuery
         {
-            // Compute metrics from context.Events
-            model.MyValue = context.Events.Count(e => /* your condition */);
-        }).Location("Content:10"); // Position in the report
+            ProfileId = context.Filter.GetOrDefault<string>(AIChatReportFilters.ProfileId),
+            FromUtc = range.FromUtc,
+            ToUtc = range.ToUtc,
+        }, cancellationToken);
+
+        return new ReportDocument().Add(ReportSection.ForMetrics("Long sessions",
+        [
+            new ReportMetric("Sessions", ReportFormat.Number(sessions.Count(session => session.MessageCount > 20))),
+        ]));
     }
 }
-```
-
-Then register in your module's `Startup.cs`:
-
-```csharp
-services.AddDisplayDriver<AIChatAnalyticsReport, MyCustomMetricDisplayDriver>();
 ```
 
 ---
@@ -382,29 +399,29 @@ Retrieves detailed configuration for a specific AI profile including analytics s
 
 ## Post-Session Processing
 
-Post-session processing runs after a chat session is closed and performs AI-powered analysis on the full conversation transcript. Configure tasks in the **Data Processing & Metrics** tab of each AI profile.
+Post-session processing runs after a chat session is closed and performs AI-powered analysis on the full conversation transcript. Configure tasks in the **Data processing and metrics** tab of each AI profile.
 
 ### Task Types
 
 | Type | Description |
 | --- | --- |
-| **Predefined Options** | The AI selects one or more values from a predefined list. Used for dispositions, classifications, or any scenario where outcomes are known upfront. Each option has a **Value** (the identifier stored as the result) and an optional **Description** (helps the AI understand when to select this option). An **Allow Multiple Values** checkbox controls whether the AI can select more than one option. |
+| **Predefined options** | The AI selects one or more values from a predefined list. Used for dispositions, classifications, or any scenario where outcomes are known upfront. Each option has a **Value** (the identifier stored as the result) and an optional **Description** (helps the AI understand when to select this option). An **Allow multiple values** checkbox controls whether the AI can select more than one option. |
 | **Semantic** | The AI generates freeform text based on the provided instructions. Used for summaries, sentiment analysis, or any open-ended analysis task. |
 
 ### Configuring Tasks
 
-Tasks are configured under **Enable post-session processing** on the profile editor's **Data Processing & Metrics** tab; the fields are described in the User Manual under [AI profiles](../user-manual/ai/profiles.md#data-processing-and-metrics). Rules enforced on save:
+Tasks are configured under **Enable post-session processing** on the profile editor's **Data processing and metrics** tab; the fields are described in the User Manual under [AI profiles](../user-manual/ai/profiles.md#data-processing-and-metrics). Rules enforced on save:
 
 - Task names must be unique and use only letters, digits and underscores.
-- A **Predefined Options** task needs at least one option, and option values must be unique.
+- A **Predefined options** task needs at least one option, and option values must be unique.
 - Enabling post-session processing requires at least one task.
 - The **Instructions** field uses a Markdown editor, and tools selected on the post-session **Capabilities** tab are only available during post-session processing.
 
-For data extraction entries on the same **Data Processing & Metrics** tab, entry descriptions use multiline textareas so longer extraction guidance is easier to author and review.
+For data extraction entries on the same **Data processing and metrics** tab, entry descriptions use multiline textareas so longer extraction guidance is easier to author and review.
 
 ### Tool Capabilities
 
-When AI tools are registered in the system, a **Capabilities** tab appears alongside the Tasks tab in the post-session processing configuration. Tools selected here are made available to the AI model during post-session analysis, enabling it to perform actions beyond text generation — such as querying external systems, sending notifications, or updating records.
+When AI tools are registered in the system, a **Capabilities** tab appears alongside the Tasks tab in the post-session processing configuration. Tools selected here are made available to the AI model during post-session analysis, enabling it to perform actions beyond text generation — such as querying external systems or updating records. Post-session processing runs with no signed-in user and no conversation. By default it runs as a visitor, so tools that need a permission, such as `sendNotification`, `sendEmail` and `sendSmsMessage`, don't run there. **Run post-session tasks as**, on the **Post-session processing** card of the profile or the profile template, picks a role instead: the tasks and **Analyze again** then hold exactly that role's permissions, never those of the staff member who clicks; the conversation simulator does too for a user who may pick the role, and runs as a visitor for anyone else. Pick a role made for the task, such as one with **Send notifications with AI tools** to notify a team. Only a user who holds every permission of a role may pick it, and the **Administrator** role, or a role with the site owner permission or another security-critical permission, is never offered. While a role someone with more access picked stays, a user who can't pick it can't change the post-session tasks. See [Running AI work as a role](./tools.md#running-ai-work-as-a-role).
 
 Only tools the current user has permission to access are shown. Tools are organized by category with search and bulk-selection controls.
 

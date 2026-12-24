@@ -10,7 +10,7 @@ using OrchardCore.Navigation;
 namespace CrestApps.OrchardCore.Accounts.B2B.Navigation;
 
 /// <summary>
-/// Commerce › B2B Accounts, the accounts that buy as a business, and Commerce › Price lists.
+/// Commerce › B2B Accounts, the accounts that buy as a business, and Commerce › Price Lists.
 /// </summary>
 public sealed class B2BAccountsAdminMenu : AdminNavigationProvider
 {
@@ -53,7 +53,7 @@ public sealed class B2BAccountsAdminMenu : AdminNavigationProvider
 
         builder
             .Add(S["Commerce"], commerce => commerce
-                .Add(S["B2B Accounts"], S["B2B Accounts"].PrefixPosition("3"), accounts => accounts
+                .Add(S["B2B accounts"], S["B2B accounts"].PrefixPosition("3"), accounts => accounts
                     .Id("commerceB2BAccounts")
                     .Action(accountsRoute)
                     .Permission(B2BAccountsPermissions.ManageB2BAccounts)

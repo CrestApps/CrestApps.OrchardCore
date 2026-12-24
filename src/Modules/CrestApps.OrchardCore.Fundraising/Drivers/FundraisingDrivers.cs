@@ -1,7 +1,9 @@
+using CrestApps.OrchardCore.Calendars;
 using System.Globalization;
 using CrestApps.OrchardCore.Fundraising.Models;
 using CrestApps.OrchardCore.Fundraising.Services;
 using CrestApps.OrchardCore.Fundraising.ViewModels;
+using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Products.Core.Models;
 using CrestApps.OrchardCore.Products.Core.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -14,6 +16,7 @@ using OrchardCore.ContentManagement.Display.Models;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
@@ -31,6 +34,7 @@ internal sealed class FundraisingCampaignPartDisplayDriver : ContentPartDisplayD
     private readonly DonationService _donations;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IClock _clock;
+    private readonly ILocalClock _localClock;
     private readonly IShopperCurrency _shopperCurrency;
 
     internal readonly IStringLocalizer S;
@@ -40,11 +44,13 @@ internal sealed class FundraisingCampaignPartDisplayDriver : ContentPartDisplayD
         IHttpContextAccessor httpContextAccessor,
         IStringLocalizer<FundraisingCampaignPartDisplayDriver> stringLocalizer,
         IClock clock,
+        ILocalClock localClock,
         IShopperCurrency shopperCurrency)
     {
         _donations = donations;
         _httpContextAccessor = httpContextAccessor;
         _clock = clock;
+        _localClock = localClock;
         _shopperCurrency = shopperCurrency;
         S = stringLocalizer;
     }
@@ -74,10 +80,12 @@ internal sealed class FundraisingCampaignPartDisplayDriver : ContentPartDisplayD
     }
 
     public override IDisplayResult Edit(FundraisingCampaignPart part, BuildPartEditorContext context)
-        => Initialize<FundraisingCampaignPartViewModel>(GetEditorShapeType(context), model =>
+        => Initialize<FundraisingCampaignPartViewModel>(GetEditorShapeType(context), async model =>
         {
             model.Goal = part.Goal == 0m ? null : part.Goal.ToString(CultureInfo.InvariantCulture);
-            model.EndsUtc = part.EndsUtc;
+            model.Ends = part.EndsUtc is { } endsUtc
+                ? (await _localClock.ConvertToLocalAsync(DateTime.SpecifyKind(endsUtc, DateTimeKind.Utc))).DateTime
+                : null;
             model.SuggestedAmounts = string.Join(", ", (part.SuggestedAmounts ?? []).Select(amount => amount.ToString(CultureInfo.InvariantCulture)));
             model.MinimumAmount = part.MinimumAmount.ToString(CultureInfo.InvariantCulture);
             model.TaxDeductible = part.TaxDeductible;
@@ -116,7 +124,8 @@ internal sealed class FundraisingCampaignPartDisplayDriver : ContentPartDisplayD
         part.Goal = goal;
         part.MinimumAmount = Math.Max(0.01m, minimum == 0m ? 1m : minimum);
         part.SuggestedAmounts = [.. amounts.Distinct().Order().Take(6)];
-        part.EndsUtc = model.EndsUtc is { } ends ? DateTime.SpecifyKind(ends, DateTimeKind.Utc) : null;
+        // Entered in the site's time zone.
+        part.EndsUtc = model.Ends is { } ends ? await _localClock.ToUtcLenientAsync(ends) : null;
         part.TaxDeductible = model.TaxDeductible;
 
         return Edit(part, context);
@@ -143,7 +152,7 @@ internal sealed class FundraisingCampaignPartDisplayDriver : ContentPartDisplayD
         model.Currency = shown;
         model.Minimum = string.IsNullOrEmpty(currency)
             ? part.MinimumAmount
-            : Math.Round(await _shopperCurrency.ConvertOrKeepAsync(part.MinimumAmount, currency, shown, isPrice: false), 2, MidpointRounding.AwayFromZero);
+            : Money.Round(await _shopperCurrency.ConvertOrKeepAsync(part.MinimumAmount, currency, shown, isPrice: false), shown);
         model.TaxDeductible = part.TaxDeductible;
         model.Ended = part.EndsUtc < _clock.UtcNow;
     }
@@ -161,28 +170,47 @@ internal sealed class FundraisingCampaignPartDisplayDriver : ContentPartDisplayD
 /// </summary>
 internal sealed class FundraisingSettingsDisplayDriver : SiteDisplayDriver<FundraisingSettings>
 {
+    private static readonly LocalizationSource _organizationSource = LocalizationSource.Create<FundraisingSettingsDisplayDriver>("Organization");
+    private static readonly LocalizationSource _receiptsSource = LocalizationSource.Create<FundraisingSettingsDisplayDriver>("Receipts");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
 
-    public FundraisingSettingsDisplayDriver(IHttpContextAccessor httpContextAccessor, IAuthorizationService authorizationService)
+    internal readonly IStringLocalizer S;
+
+    public FundraisingSettingsDisplayDriver(
+        IHttpContextAccessor httpContextAccessor,
+        IAuthorizationService authorizationService,
+        IStringLocalizer<FundraisingSettingsDisplayDriver> stringLocalizer)
     {
         _httpContextAccessor = httpContextAccessor;
         _authorizationService = authorizationService;
+        S = stringLocalizer;
     }
 
     protected override string SettingsGroupId
         => FundraisingConstants.SettingsGroupId;
 
     public override IDisplayResult Edit(ISite site, FundraisingSettings settings, BuildEditorContext context)
-        => Initialize<FundraisingSettingsViewModel>("FundraisingSettings_Edit", model =>
-        {
-            model.OrganizationName = settings.OrganizationName;
-            model.TaxId = settings.TaxId;
-            model.ReceiptStatement = settings.ReceiptStatement;
-            model.EmailReceipts = settings.EmailReceipts;
-        }).Location("Content:1")
-        .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, FundraisingPermissions.ManageFundraising))
-        .OnGroup(SettingsGroupId);
+    {
+        return Combine(
+            Initialize<FundraisingSettingsViewModel>("FundraisingSettings_Edit", model => Fill(model, settings))
+                .Location(l => l.Zone("Content", "1").Card(_organizationSource, "10"))
+                .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, FundraisingPermissions.ManageFundraising))
+                .OnGroup(SettingsGroupId),
+            Initialize<FundraisingSettingsViewModel>("FundraisingSettingsReceipts_Edit", model => Fill(model, settings))
+                .Location(l => l.Zone("Content", "2").Card(_receiptsSource, "20"))
+                .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, FundraisingPermissions.ManageFundraising))
+                .OnGroup(SettingsGroupId));
+    }
+
+    private static void Fill(FundraisingSettingsViewModel model, FundraisingSettings settings)
+    {
+        model.OrganizationName = settings.OrganizationName;
+        model.TaxId = settings.TaxId;
+        model.ReceiptStatement = settings.ReceiptStatement;
+        model.EmailReceipts = settings.EmailReceipts;
+    }
 
     public override async Task<IDisplayResult> UpdateAsync(ISite site, FundraisingSettings settings, UpdateEditorContext context)
     {
@@ -197,7 +225,9 @@ internal sealed class FundraisingSettingsDisplayDriver : SiteDisplayDriver<Fundr
 
         settings.OrganizationName = string.IsNullOrWhiteSpace(model.OrganizationName) ? null : model.OrganizationName.Trim();
         settings.TaxId = string.IsNullOrWhiteSpace(model.TaxId) ? null : model.TaxId.Trim();
-        settings.ReceiptStatement = string.IsNullOrWhiteSpace(model.ReceiptStatement) ? null : model.ReceiptStatement.Trim();
+
+        // Kept as an empty text: a null is left out when the settings are saved, so the default statement would come back.
+        settings.ReceiptStatement = model.ReceiptStatement?.Trim() ?? string.Empty;
         settings.EmailReceipts = model.EmailReceipts;
 
         return Edit(site, settings, context);

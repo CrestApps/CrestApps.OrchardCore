@@ -6,30 +6,39 @@ using CrestApps.Core.AI.Models;
 using CrestApps.OrchardCore.AI.Chat.Claude.Services;
 using CrestApps.OrchardCore.AI.Chat.Claude.Settings;
 using CrestApps.OrchardCore.AI.Chat.Claude.ViewModels;
-using CrestApps.OrchardCore.AI.ViewModels;
+using CrestApps.OrchardCore.AI.Core.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.AI.Chat.Claude.Drivers;
 
 internal sealed class AIProfileTemplateClaudeDisplayDriver : DisplayDriver<AIProfileTemplate>
 {
+    private static readonly LocalizationSource _parametersSource = LocalizationSource.Create<AIProfileTemplateClaudeDisplayDriver>("Parameters");
+
     private readonly ClaudeClientService _claudeClientService;
     private readonly ISiteService _siteService;
+
+    internal readonly IStringLocalizer S;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AIProfileTemplateClaudeDisplayDriver"/> class.
     /// </summary>
     /// <param name="claudeClientService">The claude client service.</param>
     /// <param name="siteService">The site service.</param>
+    /// <param name="stringLocalizer">The string localizer.</param>
     public AIProfileTemplateClaudeDisplayDriver(
         ClaudeClientService claudeClientService,
-        ISiteService siteService)
+        ISiteService siteService,
+        IStringLocalizer<AIProfileTemplateClaudeDisplayDriver> stringLocalizer)
     {
         _claudeClientService = claudeClientService;
         _siteService = siteService;
+        S = stringLocalizer;
     }
 
     public override IDisplayResult Edit(AIProfileTemplate template, BuildEditorContext context)
@@ -42,9 +51,9 @@ internal sealed class AIProfileTemplateClaudeDisplayDriver : DisplayDriver<AIPro
             model.ClaudeEffortLevel = claudeSettings.EffortLevel;
 
             var siteSettings = await _siteService.GetSettingsAsync<ClaudeSettings>();
-            model.IsClaudeConfigured = siteSettings.IsConfigured();
-            model.AvailableModels = await LoadModelsAsync(siteSettings, model.ClaudeModel);
-        }).Location("Content:3%Parameters;5")
+            model.IsClaudeConfigured = siteSettings.IsConfigured(await _siteService.GetSettingsAsync<ClaudeSecretSettings>());
+            model.AvailableModels = await LoadModelsAsync(siteSettings, model.IsClaudeConfigured, model.ClaudeModel);
+        }).Location(l => l.Zone("Content", "3").Card(_parametersSource, "5"))
         .RenderWhen(() => Task.FromResult(template.Source == AITemplateSources.Profile));
     }
 
@@ -77,15 +86,14 @@ internal sealed class AIProfileTemplateClaudeDisplayDriver : DisplayDriver<AIPro
         return Edit(template, context);
     }
 
-    private async Task<IList<SelectListItem>> LoadModelsAsync(ClaudeSettings siteSettings, string selectedModel)
+    private async Task<IList<SelectListItem>> LoadModelsAsync(ClaudeSettings siteSettings, bool isConfigured, string selectedModel)
     {
-        if (siteSettings.AuthenticationType != ClaudeAuthenticationType.ApiKey ||
-            string.IsNullOrWhiteSpace(siteSettings.ProtectedApiKey))
+        if (!isConfigured)
         {
             return ClaudeModelSelectListFactory.Build([], selectedModel, siteSettings.DefaultModel);
         }
 
-        var models = await _claudeClientService.ListModelsAsync();
+        var models = await _claudeClientService.ListModelsForEditorAsync();
         return ClaudeModelSelectListFactory.Build(models, selectedModel, siteSettings.DefaultModel);
     }
 }

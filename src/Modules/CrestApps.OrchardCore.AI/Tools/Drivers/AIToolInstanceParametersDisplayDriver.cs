@@ -4,11 +4,13 @@ using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.AI.Tooling.Instances;
 using CrestApps.Core.AI.Tooling.Parameters;
 using CrestApps.OrchardCore.AI.ViewModels;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.AI.Tools.Drivers;
@@ -20,6 +22,8 @@ namespace CrestApps.OrchardCore.AI.Tools.Drivers;
 /// </summary>
 internal sealed class AIToolInstanceParametersDisplayDriver : DisplayDriver<AIToolInstance>
 {
+    private static readonly LocalizationSource _parametersSource = LocalizationSource.Create<AIToolInstanceParametersDisplayDriver>("Parameters");
+
     private readonly AIOptions _aiOptions;
     private readonly IEnumerable<IAIToolParameterContextResolver> _contextResolvers;
     private readonly IDataProtectionProvider _dataProtectionProvider;
@@ -55,7 +59,7 @@ internal sealed class AIToolInstanceParametersDisplayDriver : DisplayDriver<AITo
                 [instance.Source] = capabilities,
             };
             model.ContextKeys = [.. _contextResolvers.SelectMany(resolver => resolver.SupportedKeys)];
-        }).Location("Content:10");
+        }).Location(l => l.Zone("Content", "10").Card(_parametersSource, "40"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIToolInstance instance, UpdateEditorContext context)
@@ -71,12 +75,10 @@ internal sealed class AIToolInstanceParametersDisplayDriver : DisplayDriver<AITo
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        var protector = _dataProtectionProvider.CreateProtector(HttpApiRequestToolConstants.DataProtectionPurpose);
-
         var parameters = AIToolInstanceParameterViewModel.ToParameters(
             model.Parameters,
             AIToolParameterBinder.GetParameters(instance),
-            protector.Protect);
+            value => _dataProtectionProvider.ProtectSetting(HttpApiRequestToolConstants.DataProtectionPurpose, value));
 
         foreach (var (index, error) in AIToolParameterValidator.Validate(parameters, capabilities))
         {

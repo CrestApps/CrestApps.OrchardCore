@@ -4,6 +4,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Liquid;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Workflows.Display;
 
@@ -32,6 +33,13 @@ public sealed class StartCallRecordingTaskDisplayDriver : ActivityDisplayDriver<
     }
 
     /// <inheritdoc/>
+    public override IDisplayResult Edit(StartCallRecordingTask activity, BuildEditorContext context)
+    {
+        return Initialize<RecordingInteractionTaskViewModel>($"{ActivityName}_Fields_Edit", model => EditActivityAsync(activity, model))
+            .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.Settings, "10"));
+    }
+
+    /// <inheritdoc/>
     protected override void EditActivity(StartCallRecordingTask activity, RecordingInteractionTaskViewModel model)
     {
         model.InteractionId = activity.InteractionId;
@@ -45,11 +53,11 @@ public sealed class StartCallRecordingTaskDisplayDriver : ActivityDisplayDriver<
 
         if (string.IsNullOrWhiteSpace(model.InteractionId))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.InteractionId), S["The Interaction is required."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.InteractionId), S["The interaction is required."]);
         }
         else if (!_liquidTemplateManager.Validate(model.InteractionId, out _))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.InteractionId), S["The Interaction expression is invalid."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.InteractionId), S["The interaction expression is invalid."]);
         }
 
         activity.InteractionId = model.InteractionId?.Trim();

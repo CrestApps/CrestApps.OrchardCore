@@ -19,10 +19,10 @@
 </div>
 
 <div class="ocat-wrapper profile-type profile-type-agent@(Model.ProfileType == AIProfileType.Agent ? string.Empty : " d-none")">
-    <label asp-for="Description" class="ocat-label">@T["Description"]</label>
+    <label asp-for="AgentDescription" class="ocat-label">@T["Description"]</label>
     <div class="ocat-end">
-        <textarea asp-for="Description" class="form-control" rows="3"></textarea>
-        <span asp-validation-for="Description" class="text-danger"></span>
+        <textarea asp-for="AgentDescription" class="form-control" rows="3"></textarea>
+        <span asp-validation-for="AgentDescription" class="text-danger"></span>
         <span class="hint">@T["A description of what this agent does. This is used by the AI model to determine when to invoke this agent."]</span>
     </div>
 </div>

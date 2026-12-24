@@ -2,8 +2,10 @@ using CrestApps.Core;
 using CrestApps.Core.AI.Models;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Core.ViewModels;
+using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.AI.Drivers;
 
@@ -13,11 +15,18 @@ namespace CrestApps.OrchardCore.AI.Drivers;
 /// </summary>
 internal sealed class AIProfileModelParametersDisplayDriver : DisplayDriver<AIProfile>
 {
+    private static readonly LocalizationSource _deploymentsAndInteractionsSource = LocalizationSource.Create<AIProfileModelParametersDisplayDriver>("Deployments and interactions");
+
     private readonly AIModelParameterViewService _viewService;
 
-    public AIProfileModelParametersDisplayDriver(AIModelParameterViewService viewService)
+    internal readonly IStringLocalizer S;
+
+    public AIProfileModelParametersDisplayDriver(
+        AIModelParameterViewService viewService,
+        IStringLocalizer<AIProfileModelParametersDisplayDriver> stringLocalizer)
     {
         _viewService = viewService;
+        S = stringLocalizer;
     }
 
     public override IDisplayResult Edit(AIProfile profile, BuildEditorContext context)
@@ -33,7 +42,7 @@ internal sealed class AIProfileModelParametersDisplayDriver : DisplayDriver<AIPr
             model.Parameters = built.Parameters;
             model.CapabilitiesJson = built.CapabilitiesJson;
             model.FeaturesJson = built.FeaturesJson;
-        }).Location("Content:1.5%Deployments & Interactions;2");
+        }).Location(l => l.Zone("Content", "1.5").Card(_deploymentsAndInteractionsSource, "2"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIProfile profile, UpdateEditorContext context)

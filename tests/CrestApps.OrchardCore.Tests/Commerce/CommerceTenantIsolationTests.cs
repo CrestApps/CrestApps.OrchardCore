@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Downloads;
 using CrestApps.OrchardCore.Downloads.Models;
 using CrestApps.OrchardCore.Downloads.Services;
+using CrestApps.OrchardCore.FileStorage;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using CrestApps.OrchardCore.Tests.Utilities;
@@ -117,7 +118,7 @@ public sealed class CommerceTenantIsolationTests
         Assert.True(await limiterB.AcquireAsync("coupon-code", "203.0.113.5"));
     }
 
-    private static IDigitalFileStore FileStoreFor(string root, string tenant)
+    private static IProtectedFileStore<DigitalDownloadFiles> FileStoreFor(string root, string tenant)
     {
         var services = new ServiceCollection();
 
@@ -127,7 +128,7 @@ public sealed class CommerceTenantIsolationTests
 
         new CrestApps.OrchardCore.Downloads.Startup().ConfigureServices(services);
 
-        return services.BuildServiceProvider().GetRequiredService<IDigitalFileStore>();
+        return services.BuildServiceProvider().GetRequiredService<IProtectedFileStore<DigitalDownloadFiles>>();
     }
 
     private static DownloadService DownloadServiceFor(IDataProtectionProvider protection, DownloadEntitlement entitlement)
@@ -143,7 +144,7 @@ public sealed class CommerceTenantIsolationTests
         // A link another tenant signed can't be read, so nothing is looked up.
         var session = new Mock<global::YesSql.ISession>();
 
-        return new DownloadService(session.Object, Mock.Of<IContentManager>(), siteService.Object, protection, SignedLinkDoubles.Urls(siteService.Object, TemplateLinkGenerator.ForToken(DownloadsConstants.RouteNames.Download, "/downloads/")), Mock.Of<IDistributedLock>(), clock.Object);
+        return new DownloadService(session.Object, siteService.Object, protection, SignedLinkDoubles.Urls(siteService.Object, TemplateLinkGenerator.ForToken(DownloadsConstants.RouteNames.Download, "/downloads/")), Mock.Of<IDistributedLock>(), clock.Object);
     }
 
     private static async Task<IStore> CouponStoreAsync(string path)

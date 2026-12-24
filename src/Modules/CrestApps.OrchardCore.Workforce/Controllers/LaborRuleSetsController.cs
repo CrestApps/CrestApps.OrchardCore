@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.Staff.Models;
+using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.Teams.Services;
 using CrestApps.OrchardCore.Workforce.Models;
 using CrestApps.OrchardCore.Workforce.Services;
@@ -10,9 +12,12 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
 using OrchardCore.DisplayManagement;
+using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
+using QueryContext = CrestApps.Core.Models.QueryContext;
 
 namespace CrestApps.OrchardCore.Workforce.Controllers;
 
@@ -25,8 +30,10 @@ public sealed class LaborRuleSetsController : Controller
     private readonly IAuthorizationService _authorizationService;
     private readonly ILaborRuleSetManager _setManager;
     private readonly ITeamManager _teamManager;
-    private readonly IWorkerManager _workerManager;
+    private readonly IStaffMemberManager _workerManager;
     private readonly INotifier _notifier;
+    private readonly IDisplayManager<LaborRuleSetEditViewModel> _displayManager;
+    private readonly IUpdateModelAccessor _updateModelAccessor;
 
     internal readonly IHtmlLocalizer H;
     internal readonly IStringLocalizer S;
@@ -40,14 +47,18 @@ public sealed class LaborRuleSetsController : Controller
     /// <param name="notifier">The notifier.</param>
     /// <param name="htmlLocalizer">The HTML localizer.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
+    /// <param name="displayManager">The display manager of the editor.</param>
+    /// <param name="updateModelAccessor">The update model accessor.</param>
     public LaborRuleSetsController(
         IAuthorizationService authorizationService,
         ILaborRuleSetManager setManager,
         ITeamManager teamManager,
-        IWorkerManager workerManager,
+        IStaffMemberManager workerManager,
         INotifier notifier,
         IHtmlLocalizer<LaborRuleSetsController> htmlLocalizer,
-        IStringLocalizer<LaborRuleSetsController> stringLocalizer)
+        IStringLocalizer<LaborRuleSetsController> stringLocalizer,
+        IDisplayManager<LaborRuleSetEditViewModel> displayManager,
+        IUpdateModelAccessor updateModelAccessor)
     {
         _authorizationService = authorizationService;
         _setManager = setManager;
@@ -56,6 +67,8 @@ public sealed class LaborRuleSetsController : Controller
         _notifier = notifier;
         H = htmlLocalizer;
         S = stringLocalizer;
+        _displayManager = displayManager;
+        _updateModelAccessor = updateModelAccessor;
     }
 
     /// <summary>
@@ -73,14 +86,16 @@ public sealed class LaborRuleSetsController : Controller
             return Forbid();
         }
 
-        var sets = (await _setManager.GetAllAsync(HttpContext.RequestAborted)).OrderBy(set => set.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
         var pager = new Pager(pagerParameters, pagerOptions.Value);
+
+        // Paged and counted in SQL, ordered by the name in the index.
+        var sets = await _setManager.PageAsync(pager.Page, pager.PageSize, new QueryContext { Sorted = true }, HttpContext.RequestAborted);
 
         return View(new WorkforceListViewModel
         {
             List = new AdminListContext<LaborRuleSet>
             {
-                Source = sets.Skip(pager.GetStartIndex()).Take(pager.PageSize).ToList(),
+                Source = [.. sets.Entries],
                 Pager = await shapeFactory.PagerAsync(pager, sets.Count),
             },
         });
@@ -128,6 +143,8 @@ public sealed class LaborRuleSetsController : Controller
 
         await PopulateAsync(model);
 
+        model.Editor = await _displayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, string.IsNullOrEmpty(id));
+
         return View(model);
     }
 
@@ -147,6 +164,8 @@ public sealed class LaborRuleSetsController : Controller
         {
             return Forbid();
         }
+
+        model.Editor = await _displayManager.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, string.IsNullOrEmpty(model.Id));
 
         var isNew = string.IsNullOrEmpty(model.Id);
         var set = isNew ? await _setManager.NewAsync() : await _setManager.FindByIdAsync(model.Id);
@@ -182,6 +201,8 @@ public sealed class LaborRuleSetsController : Controller
             model.WorkerCount = set.WorkerIds.Count;
             await PopulateAsync(model);
 
+            model.Editor = await _displayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, string.IsNullOrEmpty(model.Id));
+
             return View(model);
         }
 
@@ -211,6 +232,8 @@ public sealed class LaborRuleSetsController : Controller
         {
             model.WorkerCount = set.WorkerIds.Count;
             await PopulateAsync(model);
+
+            model.Editor = await _displayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, string.IsNullOrEmpty(model.Id));
 
             return View(model);
         }
@@ -268,7 +291,7 @@ public sealed class LaborRuleSetsController : Controller
             .ToList();
         // Active workers, and any chosen before who have left, so saving doesn't drop them unseen.
         model.WorkerOptions = (await _workerManager.GetAllAsync(HttpContext.RequestAborted))
-            .Where(worker => worker.Status == WorkerStatus.Active || chosen.Contains(worker.ItemId))
+            .Where(worker => worker.Status == StaffStatus.Active || chosen.Contains(worker.ItemId))
             .OrderBy(worker => worker.DisplayName, StringComparer.CurrentCultureIgnoreCase)
             .Select(worker => new SelectListItem(string.IsNullOrEmpty(worker.EmployeeNumber) ? worker.DisplayName : $"{worker.DisplayName} ({worker.EmployeeNumber})", worker.ItemId, chosen.Contains(worker.ItemId)))
             .ToList();

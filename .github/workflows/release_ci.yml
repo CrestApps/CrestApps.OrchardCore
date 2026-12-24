@@ -8,14 +8,14 @@ on:
     tags: 
       - 'v*.*.*'
 
+# The packages are pushed to NuGet feeds with their own API keys, so the token only needs to read the repository.
 permissions:
   contents: read
-  packages: write
 env:
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
 jobs:
-  # The distributed gate needs a Redis service container, which GitHub Actions only supports on Linux
+  # The distributed gate needs Redis and PostgreSQL service containers, which GitHub Actions only supports on Linux
   # runners, so it cannot join the cross-platform matrix below. Publishing depends on it so a release
   # can never ship without the distributed contract having passed.
   distributed_test:
@@ -32,14 +32,28 @@ jobs:
           --health-interval 5s
           --health-timeout 3s
           --health-retries 10
+      # The migration safety gate and the query plan budgets run against a real PostgreSQL, each in its own schema,
+      # and throw rather than skip without it.
+      postgres:
+        image: postgres:17-alpine
+        ports:
+          - 5432:5432
+        env:
+          POSTGRES_PASSWORD: postgres
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
     env:
       CONTACT_CENTER_REDIS_CONFIGURATION: localhost:6379,abortConnect=false
+      CONTACT_CENTER_POSTGRES_CONNECTION: Host=localhost;Port=5432;Database=postgres;Username=postgres;Password=postgres
     steps:
     - uses: actions/checkout@v7
     - uses: actions/setup-dotnet@v6
       with:
         dotnet-version: |
-          10.0.x
+          11.0.x
     - name: Cache NuGet packages
       uses: ./.github/actions/cache-nuget-packages
     - name: Contact Center distributed tests
@@ -75,18 +89,20 @@ jobs:
     - uses: actions/setup-dotnet@v6
       with:
         dotnet-version: |
-          10.0.x
+          11.0.x
     - name: Cache NuGet packages
       uses: ./.github/actions/cache-nuget-packages
     - name: Set build number 
       if: matrix.os == 'ubuntu-latest'
       run: echo "BuildNumber=$(( $GITHUB_RUN_NUMBER ))" >> $GITHUB_ENV
+    - name: Prepare the Aspire CLI bundle
+      uses: ./.github/actions/prepare-aspire-cli-bundle
     - name: Build
       run: |
         dotnet build -c Release -warnaserror /p:TreatWarningsAsErrors=true /p:RunAnalyzers=true -p:Version=${{ steps.get_version.outputs.VERSION }}
     - name: Unit Tests
       run: |
-        dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.Tests/CrestApps.OrchardCore.Tests.csproj
+        pwsh ./tests/run-unit-tests.ps1 -Configuration Release
     - name: JavaScript unit tests
       run: |
         npm ci --ignore-scripts
@@ -103,10 +119,50 @@ jobs:
     - name: Commerce API integration tests
       run: |
         dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.Commerce.IntegrationTests/CrestApps.OrchardCore.Commerce.IntegrationTests.csproj
+    # The Learning suite runs one real tenant with a course, a lesson file under Secure Media and two learners, and
+    # checks over HTTP that a person who is not enrolled cannot open a lesson or its file, and that a recipe moves a
+    # course and its enrollments.
+    - name: Learning integration tests
+      run: |
+        dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.Learning.IntegrationTests/CrestApps.OrchardCore.Learning.IntegrationTests.csproj
+    # The Surveys suite runs one real tenant with Surveys on and checks over HTTP that a survey is designed,
+    # published and answered on its public link, that a quiz is graded, and that a recipe moves surveys.
+    - name: Surveys integration tests
+      run: |
+        dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.Surveys.IntegrationTests/CrestApps.OrchardCore.Surveys.IntegrationTests.csproj
+    # The Banking suite runs one real tenant with Direct Deposit and ACH Origination on and checks over HTTP that a bank
+    # file is made and sent once, that the bank's returns and corrections are applied once and to the right payment, and
+    # that a site from before ACH Origination moves its settings.
+    - name: Banking integration tests
+      run: |
+        dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.Banking.IntegrationTests/CrestApps.OrchardCore.Banking.IntegrationTests.csproj
+    # The Agreements suite upgrades a tenant whose database is as the first release of Agreements left it, and drives
+    # coverage, incidents, top-ups and renewals on real tenants.
+    - name: Agreements integration tests
+      run: |
+        dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.Agreements.IntegrationTests/CrestApps.OrchardCore.Agreements.IntegrationTests.csproj
+    - name: Signatures integration tests
+      run: |
+        dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.Signatures.IntegrationTests/CrestApps.OrchardCore.Signatures.IntegrationTests.csproj
+    - name: Payment Authorizations integration tests
+      run: |
+        dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.PaymentAuthorizations.IntegrationTests/CrestApps.OrchardCore.PaymentAuthorizations.IntegrationTests.csproj
+    # The Follow-ups suite runs one real tenant with a kind of follow-up of its own and checks that a due step is sent
+    # once when its queue item is delivered again or its follow-up is paused while the step goes out, and that a workflow
+    # and the admin pages act on it.
+    - name: Follow-ups integration tests
+      run: |
+        dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.FollowUps.IntegrationTests/CrestApps.OrchardCore.FollowUps.IntegrationTests.csproj
     - name: Telephony browser tests
       if: matrix.os == 'ubuntu-latest'
       run: |
         dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.Telephony.PlaywrightTests/CrestApps.OrchardCore.Telephony.PlaywrightTests.csproj
+    - name: Site browser tests
+      if: matrix.os == 'ubuntu-latest'
+      env:
+        CRESTAPPS_PLAYWRIGHT_REQUIRED: 'true'
+      run: |
+        dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.PlaywrightTests/CrestApps.OrchardCore.PlaywrightTests.csproj
     - name: Deploy release NuGet packages
       if: matrix.os == 'ubuntu-latest'
       run: |

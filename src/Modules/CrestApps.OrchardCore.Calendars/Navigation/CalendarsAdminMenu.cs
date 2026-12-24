@@ -56,7 +56,7 @@ public sealed class CalendarsAdminMenu : AdminNavigationProvider
                 .Action(_calendarRoute)
                 .Permission(CalendarPermissions.AccessCalendars)
                 .LocalNav())
-            .Add(S["Manage Calendars"], S["Manage Calendars"].PrefixPosition("2"), list => list
+            .Add(S["Manage calendars"], S["Manage calendars"].PrefixPosition("2"), list => list
                 .Id("calendarList")
                 .Action(_calendarsRoute)
                 .Permission(CalendarPermissions.AccessCalendars)

@@ -588,8 +588,97 @@
         return later;
     };
 
-    // The recent periods a relative date filter offers, in days; an empty value keeps every row.
-    designer.RELATIVE_PERIODS = ['', '1', '7', '30', '90', '365'];
+    // The recent periods a relative date filter offers: a number of days back, or a calendar period such as this month
+    // or the last 3 months (see ReportRelativeDates on the server); an empty value keeps every row.
+    designer.RELATIVE_PERIODS = ['', '1', 'previous:day', '7', '30', '90', 'this:week', 'todate:week', 'previous:week', 'last:4:week',
+        'last:6:week', 'this:month', 'todate:month', 'previous:month', 'last:3:month', 'last:6:month', '365', 'this:quarter',
+        'todate:quarter', 'previous:quarter', 'this:year', 'todate:year', 'previous:year'];
+
+    var PERIOD_UNITS = ['day', 'week', 'month', 'quarter', 'year'];
+
+    // Reads a calendar period token such as "this:month" or "last:3:month" (see ReportRelativeDates on the server):
+    // { kind, count, unit, counted }, where counted says the token names a number of periods; null for any other value.
+    designer.parsePeriod = function (value) {
+        var parts = String(value || '').trim().toLowerCase().split(':');
+
+        if (parts.length === 2 && ['this', 'previous', 'next', 'todate'].indexOf(parts[0]) >= 0 && PERIOD_UNITS.indexOf(parts[1]) >= 0 &&
+            !(parts[0] === 'todate' && parts[1] === 'day')) {
+            return { kind: parts[0], count: 1, unit: parts[1], counted: false };
+        }
+
+        if (parts.length === 3 && ['last', 'next'].indexOf(parts[0]) >= 0 && /^[0-9]+$/.test(parts[1]) && PERIOD_UNITS.indexOf(parts[2]) >= 0) {
+            var count = parseInt(parts[1], 10);
+
+            return count >= 1 && count <= 1000 ? { kind: parts[0], count: count, unit: parts[2], counted: true } : null;
+        }
+
+        return null;
+    };
+
+    // Whether an exposed filter renders as a list of choices: a drop-down, a multi-select, or the automatic control of
+    // a text filter that compares with one or several values.
+    designer.usesOptions = function (filter, dataType) {
+        if (!filter) {
+            return false;
+        }
+
+        switch (filter.control || 'Auto') {
+            case 'Select':
+            case 'MultiSelect':
+                return true;
+            case 'Auto':
+                return dataType === 'Text' && ['Equals', 'In', 'NotEquals', 'NotIn'].indexOf(filter.operator) >= 0;
+            default:
+                return false;
+        }
+    };
+
+    // Whether an exposed filter renders as a list of choices the viewer can pick several of.
+    designer.isMultiSelect = function (filter, dataType) {
+        return designer.usesOptions(filter, dataType) && (filter.control === 'MultiSelect' || ((filter.control || 'Auto') === 'Auto' && ['In', 'NotIn'].indexOf(filter.operator) >= 0));
+    };
+
+    // The common links a column can make of its values, as address templates.
+    designer.LINK_PRESETS = {
+        Url: '{value}',
+        Email: 'mailto:{value}',
+        Phone: 'tel:{value}'
+    };
+
+    // The preset an address template matches, "Custom" for any other, or "" when the column has no link.
+    designer.linkPreset = function (link) {
+        if (!link || !link.url) {
+            return '';
+        }
+
+        var match = 'Custom';
+
+        Object.keys(designer.LINK_PRESETS).forEach(function (name) {
+            if (designer.LINK_PRESETS[name] === link.url) {
+                match = name;
+            }
+        });
+
+        return match;
+    };
+
+    // Reads the choices typed for a filter, one per line as "value" or "value = text".
+    designer.parseChoiceItems = function (text) {
+        return String(text || '').split('\n').map(function (line) {
+            var index = line.indexOf('=');
+            var value = (index >= 0 ? line.slice(0, index) : line).trim();
+            var label = index >= 0 ? line.slice(index + 1).trim() : '';
+
+            return value ? { value: value, text: label || null } : null;
+        }).filter(Boolean);
+    };
+
+    // Writes the choices of a filter back as lines.
+    designer.formatChoiceItems = function (items) {
+        return (items || []).map(function (item) {
+            return item.text && item.text !== item.value ? item.value + ' = ' + item.text : item.value;
+        }).join('\n');
+    };
 
     // The filter a new report starts with on its first data set's main date: the last 30 days, which the people who run
     // the report can change. Reading only that period keeps a report over a large data set fast and complete. Returns

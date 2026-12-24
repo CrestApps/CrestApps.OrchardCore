@@ -1,0 +1,20 @@
+@using OrchardCore.Modules
+@inject IClock Clock
+@model ShapeViewModel<AchOriginatedFile>
+
+@{
+    var file = Model.Value;
+    var isBeingSent = AchFileStatuses.SendingUntilUtc(file) is { } until && until > Clock.UtcNow;
+    var (status, icon) = file.Status switch
+    {
+        AchFileStatus.Transmitting when isBeingSent => (T["Being sent"], "fa-solid fa-spinner text-info"),
+        AchFileStatus.Transmitting => (T["Being sent: check with the bank"], "fa-solid fa-triangle-exclamation text-danger"),
+        AchFileStatus.Transmitted => (T["Sent"], "fa-solid fa-paper-plane text-info"),
+        AchFileStatus.Acknowledged => (T["Accepted by the bank"], "fa-solid fa-circle-check text-success"),
+        AchFileStatus.Rejected => (T["Rejected or not sent"], "fa-solid fa-ban text-secondary"),
+        AchFileStatus.Created when file.DownloadedUtc is not null => (T["Downloaded, not marked sent"], "fa-solid fa-file-arrow-down text-warning"),
+        _ => (T["Not sent"], "fa-solid fa-file-circle-exclamation text-warning"),
+    };
+}
+
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Status"]"><i class="@icon me-1" aria-hidden="true"></i>@status</span>

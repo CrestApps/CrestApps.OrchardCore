@@ -1,0 +1,80 @@
+@using CrestApps.OrchardCore.Seo.Models
+@model AICrawlerSettingsViewModel
+
+@functions {
+    private IEnumerable<SelectListItem> Policies(AICrawlerPolicy selected) =>
+    [
+        new SelectListItem(T["No rule"].Value, nameof(AICrawlerPolicy.NoRule), selected == AICrawlerPolicy.NoRule),
+        new SelectListItem(T["Allow"].Value, nameof(AICrawlerPolicy.Allow), selected == AICrawlerPolicy.Allow),
+        new SelectListItem(T["Disallow"].Value, nameof(AICrawlerPolicy.Disallow), selected == AICrawlerPolicy.Disallow),
+    ];
+}
+
+<p class="hint">@T["Tells the crawlers of AI companies in robots.txt whether they may read the site. Nothing is written until you choose a policy. Robots.txt is a request: well-behaved crawlers follow it, others may not."] <a href="~/robots.txt" target="_blank" rel="noopener noreferrer">@T["Open robots.txt"]</a></p>
+
+@if (Model.SharedUserAgents.Count > 0)
+{
+    <div class="alert alert-info" role="alert">@T["Additional rules, or another feature, also has rules for {0}. They are written in the same group as the rules you choose here, so check the result in robots.txt.", string.Join(", ", Model.SharedUserAgents)]</div>
+}
+
+<div class="ocat-wrapper" asp-validation-class-for="Preset">
+    <label asp-for="Preset" class="ocat-label">@T["Preset"]</label>
+    <div class="ocat-end">
+        <select asp-for="Preset" class="form-select">
+            <option value="@nameof(AICrawlerPreset.Custom)">@T["Keep the policies below"]</option>
+            <option value="@nameof(AICrawlerPreset.AllowSearchBlockTraining)">@T["Allow AI search, block training"]</option>
+            <option value="@nameof(AICrawlerPreset.AllowAll)">@T["Allow all AI crawlers"]</option>
+            <option value="@nameof(AICrawlerPreset.BlockAll)">@T["Block all AI crawlers"]</option>
+            <option value="@nameof(AICrawlerPreset.NoRules)">@T["Write no AI rules"]</option>
+        </select>
+        <span class="hint">@T["A preset sets the four policies below when you save, and clears the policies of single crawlers."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="SearchPolicy">
+    <label asp-for="SearchPolicy" class="ocat-label">@T["AI search"]</label>
+    <div class="ocat-end">
+        <select asp-for="SearchPolicy" asp-items="Policies(Model.SearchPolicy)" class="form-select"></select>
+        <span class="hint">@T["Crawlers that read pages to show and cite them in AI search answers, such as OAI-SearchBot, Claude-SearchBot and PerplexityBot. Blocking them keeps the site out of those answers."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="UserFetchPolicy">
+    <label asp-for="UserFetchPolicy" class="ocat-label">@T["Assistant fetch"]</label>
+    <div class="ocat-end">
+        <select asp-for="UserFetchPolicy" asp-items="Policies(Model.UserFetchPolicy)" class="form-select"></select>
+        <span class="hint">@T["Assistants that open a page because a person asked them to, such as ChatGPT-User and Claude-User."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="TrainingPolicy">
+    <label asp-for="TrainingPolicy" class="ocat-label">@T["AI training"]</label>
+    <div class="ocat-end">
+        <select asp-for="TrainingPolicy" asp-items="Policies(Model.TrainingPolicy)" class="form-select"></select>
+        <span class="hint">@T["Crawlers that collect pages to train AI models, such as GPTBot, ClaudeBot and CCBot. Blocking them does not remove the site from AI search."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="UseTokenPolicy">
+    <label asp-for="UseTokenPolicy" class="ocat-label">@T["AI use tokens"]</label>
+    <div class="ocat-end">
+        <select asp-for="UseTokenPolicy" asp-items="Policies(Model.UseTokenPolicy)" class="form-select"></select>
+        <span class="hint">@T["Tokens such as Google-Extended and Applebot-Extended. They are not crawlers: disallowing them keeps pages out of those companies' AI models while their search crawlers still index the site."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <span class="hint">@T["An allowed crawler gets a group of its own and then follows only that group, so the admin path and the Allow and Disallow rules of the User-agent: * group, such as those in Additional rules, are copied into it. A Disallow: / rule is not copied, because you allow the crawler here."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input type="checkbox" class="form-check-input" asp-for="WriteContentSignals" />
+            <label class="form-check-label" asp-for="WriteContentSignals">@T["Write content signals"]</label>
+            <span class="hint dashed">@T["Adds a Content-Signal line (ai-input and ai-train) that states the same choices. It is a newer, non-standard line that some crawlers and networks read."]</span>
+        </div>
+    </div>
+</div>

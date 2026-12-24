@@ -15,11 +15,11 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
             .DefineScript("ChatInteractionApp")
             .SetUrl("~/CrestApps.OrchardCore.AI.Chat.Interactions/scripts/chat-interaction.min.js", "~/CrestApps.OrchardCore.AI.Chat.Interactions/scripts/chat-interaction.js")
             .SetCdn(
-                "https://cdn.jsdelivr.net/npm/@crestapps/ai-chat-ui@2.0.0-preview.246/dist/chat-interaction.min.js",
-                "https://cdn.jsdelivr.net/npm/@crestapps/ai-chat-ui@2.0.0-preview.246/dist/chat-interaction.js")
+                AIChatUiCdn.DistUrl + "chat-interaction.min.js",
+                AIChatUiCdn.DistUrl + "chat-interaction.js")
             .SetCdnIntegrity(
-                "sha384-awq6g7NbJiHqVRJKqdIbf868iiV9O+sNQnzCnBYzFlsVNwefhZ6G+K6MH1lmvaxH",
-                "sha384-pUurVtvGuLP+5BD7oG/ekgAHdMRWaWgnln4nrx5ub8jLXZcnTGFeJDVyPVRIkt1r")
+                "sha384-1Jtb3O1NgsSSwY6T47VdtPNYO2+zC9F/iUH0sPq8On6KKgvT9G0XR87V4HrJixGL",
+                "sha384-sMnC7GMTYdkixMH8TFWAWhaH27IylpG9Fnsa9U78E8E+NVGtF3DZ9K6yDLGkeIHy")
             .SetDependencies("vuejs:3", "signalr", "marked", "chart.js", "highlightjs", "dompurify", "realtime-audio", "chat-markers", "chat-image-carousel", "medium-zoom")
             .SetVersion("2.0.0");
 

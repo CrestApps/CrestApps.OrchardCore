@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.Omnichannel.Messaging.Core;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Outreach;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.Routing;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.Routers;
@@ -21,6 +22,7 @@ using CrestApps.OrchardCore.Omnichannel.Messaging.Indexes;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Migrations;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Notifications;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Services;
+using CrestApps.OrchardCore.Omnichannel.Messaging.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.DataProtection;
@@ -81,7 +83,8 @@ public sealed class Startup : StartupBase
         services
             .AddScoped<IMessageTemplateStore, MessageTemplateStore>()
             .AddScoped<IMessageTemplateManager, MessageTemplateManager>()
-            .AddScoped<ICatalogEntryHandler<MessageTemplate>, MessageTemplateHandler>();
+            .AddScoped<ICatalogEntryHandler<MessageTemplate>, MessageTemplateHandler>()
+            .AddScoped<IMessageTemplateRenderer, LiquidMessageTemplateRenderer>();
 
         // Broadcast catalog + fan-out.
         services
@@ -89,6 +92,13 @@ public sealed class Startup : StartupBase
             .AddScoped<IMessagingBroadcastManager, MessagingBroadcastManager>()
             .AddScoped<IMessagingBroadcastService, MessagingBroadcastService>()
             .AddScoped<ICatalogEntryHandler<MessagingBroadcast>, MessagingBroadcastHandler>();
+
+        // Broadcasts are sent by the outreach engine: their recipient list is the audience, the messaging channels are
+        // the sender, the engine skips recipients who opted out of the channel, and the run's progress is copied back onto the broadcast.
+        services
+            .AddOutreachAudienceSource<MessagingBroadcastAudienceSource>()
+            .AddOutreachChannelSender<MessagingOutreachChannelSender>()
+            .AddOutreachRunObserver<MessagingBroadcastRunObserver>();
 
         // Two-way send, through whichever channel the conversation runs on.
         services.AddScoped<IMessagingConversationService, MessagingConversationService>();
@@ -208,6 +218,7 @@ public sealed class Startup : StartupBase
         services.AddIndexProvider<MessagingConversationIndexProvider>();
         services.AddIndexProvider<MessageTemplateIndexProvider>();
         services.AddIndexProvider<MessagingBroadcastIndexProvider>();
+        services.AddIndexProvider<MessagingOutboxIndexProvider>();
         services.AddDataMigration<MessagingMigrations>();
 
         // Where a number's messages go used to be saved on the number; it moves onto an entry point for its channel.
@@ -215,6 +226,7 @@ public sealed class Startup : StartupBase
 
         // Background fan-out for queued broadcasts, and the retry pass for outbound messages a provider refused.
         services.AddScoped<IMessagingOutbox, MessagingOutbox>();
+        services.AddScoped<MessagingHeldBulkMailCheck>();
         services.AddSingleton<IBackgroundTask, MessagingBroadcastBackgroundTask>();
         services.AddSingleton<IBackgroundTask, MessagingOutboxBackgroundTask>();
 
@@ -231,6 +243,7 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<MessagingConversation, MessagingConversationDisplayDriver>();
         services.AddDisplayDriver<MessageTemplate, MessageTemplateDisplayDriver>();
         services.AddDisplayDriver<MessagingBroadcast, MessagingBroadcastDisplayDriver>();
+        services.AddDisplayDriver<BroadcastCreateViewModel, BroadcastCreateDisplayDriver>();
         services.AddNavigationProvider<MessagingAdminMenu>();
 
         // The workspace page's view assembly, the menu count each user's pages share, and the composer's contact search.
@@ -238,7 +251,8 @@ public sealed class Startup : StartupBase
             .AddScoped<MessagingWorkspaceBuilder>()
             .AddSingleton<MessagingAttentionCountCache>()
             .AddScoped<MessagingContactSearch>()
-            .AddScoped<MessagingTransferTargets>();
+            .AddScoped<MessagingTransferTargets>()
+            .AddScoped<MessagingSenderLines>();
 
         // Permissions.
         services.AddPermissionProvider<MessagingPermissionProvider>();

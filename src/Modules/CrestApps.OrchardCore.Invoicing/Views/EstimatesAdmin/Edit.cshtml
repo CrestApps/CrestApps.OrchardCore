@@ -1,0 +1,34 @@
+@model EstimateEditViewModel
+
+@{
+    var isNew = string.IsNullOrEmpty(Model.ItemId);
+}
+
+<zone Name="Title">
+    <breadcrumb name="@(isNew ? "EstimatesCreate" : "EstimatesEdit")" title="@(isNew ? T["New estimate"] : T["Edit draft estimate"])">
+        <breadcrumb-item id="EstimatesIndex" action="Index" controller="EstimatesAdmin" area="@InvoicingConstants.Features.Area" permission="@InvoicingPermissions.ViewInvoices.Name">@T["Estimates"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form method="post" class="no-multisubmit">
+    @Html.ValidationSummary()
+
+    @await DisplayAsync(Model.Editor)
+
+    @if (Model.Extensions is not null)
+    {
+        @await DisplayAsync(Model.Extensions)
+    }
+
+    <div class="action-bar-bottom">
+        <button type="submit" name="submit" value="save" class="btn btn-primary">@T["Save draft"]</button>
+        <button type="submit" name="submit" value="update" class="btn btn-secondary">@T["Update"]</button>
+        @if (Model.CanSend)
+        {
+            <button type="submit" name="submit" value="send" class="btn btn-success action-bar-secondary">@T["Save and send"]</button>
+        }
+        <a class="btn btn-secondary cancel" role="button" href="@(isNew ? Url.Action("Index", "EstimatesAdmin") : Url.Action("Detail", "EstimatesAdmin", new { itemId = Model.ItemId }))">@T["Cancel"]</a>
+    </div>
+</form>
+
+<script asp-name="item-selector" depends-on="bootstrap-select" at="Foot"></script>

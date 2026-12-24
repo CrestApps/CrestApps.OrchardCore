@@ -92,6 +92,7 @@ internal sealed class Program
         "GeoPointField",
         "HtmlField",
         "LinkField",
+        "LiquidField",
         "LocalizationSetContentPickerField",
         "MarkdownField",
         "MediaField",
@@ -111,6 +112,9 @@ internal sealed class Program
         _themeIds = ManifestScanner.DiscoverThemeIds(repositoryRoot);
         (_eventActivityNames, _taskActivityNames) = ManifestScanner.DiscoverWorkflowActivities(repositoryRoot);
         _permissionNames = ManifestScanner.DiscoverPermissionNames(repositoryRoot);
+        MergeReflectedWorkflowActivities();
+
+        Console.WriteLine($"Loaded {SchemaTypeCatalog.Assemblies.Count} CrestApps assemblies.");
 
         Console.WriteLine($"Discovered {_featureIds.Length} feature IDs and {_themeIds.Length} theme IDs.");
         Console.WriteLine($"Discovered {_eventActivityNames.Length} workflow events, {_taskActivityNames.Length} workflow tasks, and {_permissionNames.Length} permissions.");
@@ -270,35 +274,51 @@ internal sealed class Program
 
         var provider = serviceProvider;
 
-        return typeof(IRecipeStep).Assembly.ExportedTypes
-            .Where(type =>
-                typeof(IRecipeStep).IsAssignableFrom(type) &&
-                    type is { IsAbstract: false, IsInterface: false })
-                    .OrderBy(type => type.Name, StringComparer.Ordinal)
-                    .Select(type => CreateRecipeStep(type, provider))
-                    .ToArray();
+        var steps = new List<IRecipeStep>();
+        var names = new Dictionary<string, Type>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var type in SchemaTypeCatalog.GetImplementations(typeof(IRecipeStep)))
+        {
+            var step = CreateRecipeStep(type, provider);
+
+            if (string.IsNullOrWhiteSpace(step.Name))
+            {
+                continue;
+            }
+
+            if (names.TryGetValue(step.Name, out var existing))
+            {
+                Console.WriteLine($"Warning: the recipe step '{step.Name}' is described by both '{existing.FullName}' and '{type.FullName}'. Keeping the first.");
+
+                continue;
+            }
+
+            names[step.Name] = type;
+            steps.Add(step);
+        }
+
+        return steps.ToArray();
     }
 
     private static IContentSchemaDefinition[] CreateContentSchemaDefinitions()
     {
-        return typeof(IContentSchemaDefinition).Assembly.ExportedTypes
-            .Where(type =>
-                typeof(IContentSchemaDefinition).IsAssignableFrom(type) &&
-                    type is { IsAbstract: false, IsInterface: false })
-                    .OrderBy(type => type.Name, StringComparer.Ordinal)
-                    .Select(type => (IContentSchemaDefinition)Activator.CreateInstance(type)!)
-                    .ToArray();
+        var definitions = StartupRegistrations.CreateDefinitions<IContentSchemaDefinition>();
+        var unnamed = definitions.FirstOrDefault(definition => string.IsNullOrEmpty(definition.Name));
+
+        // Skipping it would drop its settings from the exported schemas without anyone noticing.
+        if (unnamed is not null)
+        {
+            throw new InvalidOperationException($"The content schema definition '{unnamed.GetType().FullName}' has no name. Register it from its module's startup with the name it describes.");
+        }
+
+        return [.. definitions];
     }
 
     private static ISiteSettingsSchemaDefinition[] CreateSiteSettingsSchemaDefinitions()
     {
-        return typeof(ISiteSettingsSchemaDefinition).Assembly.ExportedTypes
-            .Where(type =>
-                typeof(ISiteSettingsSchemaDefinition).IsAssignableFrom(type) &&
-                    type is { IsAbstract: false, IsInterface: false })
-                    .OrderBy(type => type.Name, StringComparer.Ordinal)
-                    .Select(type => (ISiteSettingsSchemaDefinition)Activator.CreateInstance(type)!)
-                    .ToArray();
+        return SchemaTypeCatalog.GetImplementations(typeof(ISiteSettingsSchemaDefinition))
+            .Select(type => (ISiteSettingsSchemaDefinition)SchemaTypeCatalog.Create(type, null))
+            .ToArray();
     }
 
     private static ServiceProvider CreateRecipeStepServiceProvider(
@@ -324,6 +344,7 @@ internal sealed class Program
         services.AddSingleton(CreateLocalizationService());
         services.AddSingleton(CreateIndexProfileStore());
         services.AddSingleton(CreateActivityLibrary());
+        SurveySchemaServices.Register(services);
         services.AddSingleton<IRecipeSchemaExampleService, RecipeSchemaExampleService>();
         services.AddSingleton<IWorkflowActivitySchemaService, WorkflowActivitySchemaService>();
         RegisterWorkflowActivitySchemaDefinitions(services);
@@ -377,7 +398,7 @@ internal sealed class Program
         Type stepType,
         IServiceProvider serviceProvider)
     {
-        return (IRecipeStep)ActivatorUtilities.CreateInstance(serviceProvider, stepType);
+        return (IRecipeStep)SchemaTypeCatalog.Create(stepType, serviceProvider);
     }
 
     private static IContentDefinitionManager CreateContentDefinitionManager(IReadOnlyList<string> partNames)
@@ -426,119 +447,86 @@ internal sealed class Program
 
     private static void RegisterWorkflowActivitySchemaDefinitions(IServiceCollection services)
     {
-        var definitionType = typeof(IWorkflowActivitySchemaDefinition);
-        var implementations = definitionType.Assembly
-            .GetTypes()
-            .Where(type => type.IsClass && !type.IsAbstract && definitionType.IsAssignableFrom(type));
-
-        foreach (var implementation in implementations)
-        {
-            services.AddSingleton(definitionType, implementation);
-        }
+        RegisterImplementations(services, typeof(IWorkflowActivitySchemaDefinition));
     }
 
     private static void RegisterRuleConditionSchemaDefinitions(IServiceCollection services)
     {
-        var definitionType = typeof(IRuleConditionSchemaDefinition);
-        var implementations = definitionType.Assembly
-            .GetTypes()
-            .Where(type => type.IsClass && !type.IsAbstract && definitionType.IsAssignableFrom(type));
-
-        foreach (var implementation in implementations)
-        {
-            services.AddSingleton(definitionType, implementation);
-        }
+        RegisterImplementations(services, typeof(IRuleConditionSchemaDefinition));
     }
 
     private static void RegisterRuleConditionOperatorSchemaDefinitions(IServiceCollection services)
     {
-        var definitionType = typeof(IRuleConditionOperatorSchemaDefinition);
-        var implementations = definitionType.Assembly
-            .GetTypes()
-            .Where(type => type.IsClass && !type.IsAbstract && definitionType.IsAssignableFrom(type));
-
-        foreach (var implementation in implementations)
-        {
-            services.AddSingleton(definitionType, implementation);
-        }
+        RegisterImplementations(services, typeof(IRuleConditionOperatorSchemaDefinition));
     }
 
     private static void RegisterSitemapSourceSchemaDefinitions(IServiceCollection services)
     {
-        var definitionType = typeof(ISitemapSourceSchemaDefinition);
-        var implementations = definitionType.Assembly
-            .GetTypes()
-            .Where(type => type.IsClass && !type.IsAbstract && definitionType.IsAssignableFrom(type));
-
-        foreach (var implementation in implementations)
-        {
-            services.AddSingleton(definitionType, implementation);
-        }
+        RegisterImplementations(services, typeof(ISitemapSourceSchemaDefinition));
     }
 
     private static void RegisterDeploymentStepSchemaDefinitions(IServiceCollection services)
     {
-        var definitionType = typeof(IDeploymentStepSchemaDefinition);
-        var implementations = definitionType.Assembly
-            .GetTypes()
-            .Where(type => type.IsClass && !type.IsAbstract && definitionType.IsAssignableFrom(type));
+        var fromFactories = StartupRegistrations.GetFactoryDefinitions<IDeploymentStepSchemaDefinition>();
+        var factoryTypes = fromFactories.Select(definition => definition.GetType()).ToHashSet();
 
-        foreach (var implementation in implementations)
+        RegisterImplementations(services, typeof(IDeploymentStepSchemaDefinition), factoryTypes);
+
+        foreach (var definition in fromFactories)
         {
-            services.AddSingleton(definitionType, implementation);
+            services.AddSingleton(definition);
         }
     }
 
     private static void RegisterAdminNodeSchemaDefinitions(IServiceCollection services)
     {
-        var definitionType = typeof(IAdminNodeSchemaDefinition);
-        var implementations = definitionType.Assembly
-            .GetTypes()
-            .Where(type => type.IsClass && !type.IsAbstract && definitionType.IsAssignableFrom(type));
-
-        foreach (var implementation in implementations)
-        {
-            services.AddSingleton(definitionType, implementation);
-        }
+        RegisterImplementations(services, typeof(IAdminNodeSchemaDefinition));
     }
 
     private static void RegisterQuerySourceSchemaDefinitions(IServiceCollection services)
     {
-        var definitionType = typeof(IQuerySourceSchemaDefinition);
-        var implementations = definitionType.Assembly
-            .GetTypes()
-            .Where(type => type.IsClass && !type.IsAbstract && definitionType.IsAssignableFrom(type));
-
-        foreach (var implementation in implementations)
-        {
-            services.AddSingleton(definitionType, implementation);
-        }
+        RegisterImplementations(services, typeof(IQuerySourceSchemaDefinition));
     }
 
     private static void RegisterRewriteRuleSourceSchemaDefinitions(IServiceCollection services)
     {
-        var definitionType = typeof(IRewriteRuleSourceSchemaDefinition);
-        var implementations = definitionType.Assembly
-            .GetTypes()
-            .Where(type => type.IsClass && !type.IsAbstract && definitionType.IsAssignableFrom(type));
-
-        foreach (var implementation in implementations)
-        {
-            services.AddSingleton(definitionType, implementation);
-        }
+        RegisterImplementations(services, typeof(IRewriteRuleSourceSchemaDefinition));
     }
 
     private static void RegisterPlacementNodeFilterSchemaDefinitions(IServiceCollection services)
     {
-        var definitionType = typeof(IPlacementNodeFilterSchemaDefinition);
-        var implementations = definitionType.Assembly
-            .GetTypes()
-            .Where(type => type.IsClass && !type.IsAbstract && definitionType.IsAssignableFrom(type));
+        RegisterImplementations(services, typeof(IPlacementNodeFilterSchemaDefinition));
+    }
 
-        foreach (var implementation in implementations)
+    private static void RegisterImplementations(IServiceCollection services, Type definitionType, HashSet<Type> except = null)
+    {
+        foreach (var implementation in SchemaTypeCatalog.GetImplementations(definitionType).Where(type => except?.Contains(type) != true))
         {
-            services.AddSingleton(definitionType, implementation);
+            services.AddSingleton(definitionType, serviceProvider => SchemaTypeCatalog.Create(implementation, serviceProvider));
         }
+    }
+
+    private static void MergeReflectedWorkflowActivities()
+    {
+        var events = new SortedSet<string>(_eventActivityNames, StringComparer.Ordinal);
+        var tasks = new SortedSet<string>(_taskActivityNames, StringComparer.Ordinal);
+
+        foreach (var (name, typeName, isEvent) in SchemaTypeCatalog.GetWorkflowActivities())
+        {
+            // The source scan names activities after their class; an activity that overrides its name is known by the
+            // name it reports, so the class name is dropped.
+            if (!string.Equals(name, typeName, StringComparison.Ordinal))
+            {
+                events.Remove(typeName);
+                tasks.Remove(typeName);
+            }
+
+            (isEvent ? events : tasks).Add(name);
+            (isEvent ? tasks : events).Remove(name);
+        }
+
+        _eventActivityNames = [.. events];
+        _taskActivityNames = [.. tasks];
     }
 
     private static IEnumerable<IDeploymentStepFactory> CreateDeploymentStepFactories()
@@ -552,16 +540,9 @@ internal sealed class Program
     }
 
     private static IEnumerable<string> GetDeploymentStepDefinitionNames()
-    {
-        var definitionType = typeof(IDeploymentStepSchemaDefinition);
-
-        return definitionType.Assembly
-            .GetTypes()
-            .Where(type => type.IsClass && !type.IsAbstract && definitionType.IsAssignableFrom(type))
-            .Select(type => (IDeploymentStepSchemaDefinition)Activator.CreateInstance(type)!)
+        => StartupRegistrations.CreateDefinitions<IDeploymentStepSchemaDefinition>()
             .Select(definition => definition.StepType)
             .Where(name => !string.IsNullOrWhiteSpace(name));
-    }
 
     private static IActivityLibrary CreateActivityLibrary()
     {
@@ -614,10 +595,8 @@ internal sealed class Program
     {
         var definitionType = typeof(IWorkflowActivitySchemaDefinition);
 
-        return definitionType.Assembly
-            .GetTypes()
-            .Where(type => type.IsClass && !type.IsAbstract && definitionType.IsAssignableFrom(type))
-            .Select(type => (IWorkflowActivitySchemaDefinition)Activator.CreateInstance(type)!)
+        return SchemaTypeCatalog.GetImplementations(definitionType)
+            .Select(type => (IWorkflowActivitySchemaDefinition)SchemaTypeCatalog.Create(type, null))
             .Select(definition => definition.Name)
             .Where(name => !string.IsNullOrWhiteSpace(name));
     }

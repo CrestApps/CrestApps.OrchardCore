@@ -1,11 +1,12 @@
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Commerce.Stores;
 using CrestApps.OrchardCore.Taxation.Models;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Checkout.Core.Services;
 
 /// <summary>
-/// Puts where the store sells from (Settings > Commerce > Tax origin) on the checkout's tax profile.
+/// Puts where the store sells from (Settings > Commerce > Tax Origin) on the checkout's tax profile.
 /// </summary>
 public sealed class TaxOriginCheckoutTaxProfileHandler : ICheckoutTaxProfileHandler
 {
@@ -20,6 +21,8 @@ public sealed class TaxOriginCheckoutTaxProfileHandler : ICheckoutTaxProfileHand
     {
         ArgumentNullException.ThrowIfNull(profile);
 
-        profile.Origin ??= (await _siteService.GetSettingsAsync<TaxOriginSettings>()).Origin;
+        // The tax origin settings, or the store's address when they're empty.
+        profile.Origin ??= (await _siteService.GetSettingsAsync<TaxOriginSettings>()).Origin
+            ?? (await _siteService.GetStoreProfileAsync()).Address;
     }
 }

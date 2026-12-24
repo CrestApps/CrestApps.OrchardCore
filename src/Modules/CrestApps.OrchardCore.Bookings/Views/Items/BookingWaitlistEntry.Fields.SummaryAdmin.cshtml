@@ -1,0 +1,7 @@
+@model ShapeViewModel<BookingWaitlistEntry>
+
+@{
+    var entry = Model.Value;
+}
+<span>@(entry.CustomerName ?? entry.CustomerEmail)</span>
+<span class="text-body-secondary">@entry.CustomerEmail</span>

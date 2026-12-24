@@ -3,6 +3,7 @@ using CrestApps.Core;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Commerce;
+using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Shipping.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -83,7 +84,7 @@ internal sealed class ShippingSetupStep : IStoreSetupStep
 
         if (await _catalog.FindByNameAsync(name, cancellationToken) is not null)
         {
-            return StoreSetupActionResult.Failure(S["There's a shipping zone named {0} already. Add a rate to it under Shipping zones.", name]);
+            return StoreSetupActionResult.Failure(S["There's a shipping zone named {0} already. Add a rate to it under 'Shipping zones'.", name]);
         }
 
         var currency = (await _siteService.GetSettingsAsync<CheckoutSettings>()).Currency;
@@ -100,7 +101,7 @@ internal sealed class ShippingSetupStep : IStoreSetupStep
             Currency = currency,
         };
 
-        method.Put(new FlatRateSettings { Amount = Math.Round(amount, 2, MidpointRounding.AwayFromZero) });
+        method.Put(new FlatRateSettings { Amount = Money.Round(amount, currency) });
         zone.Methods.Add(method);
 
         await _manager.CreateAsync(zone, cancellationToken);

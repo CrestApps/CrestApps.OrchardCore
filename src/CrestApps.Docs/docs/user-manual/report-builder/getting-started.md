@@ -11,11 +11,11 @@ This page shows how the Report Builder is turned on, where to find it, and how t
 
 Watch the short video, then follow the steps below.
 
-<YouTube video="report-builder" title="Narrated video of turning on the Report Builder and finding your way around the list of reports" start={112} end={148} />
+<YouTube video="report-builder" title="Narrated video of turning on the Report Builder and finding your way around the list of reports" start={76} end={104} />
 
 | | |
 | --- | --- |
-| **Menu** | Reports > Report Builder (or Reports > Shared Reports) |
+| **Menu** | **Reports** → **Report Builder (or Reports** → **Shared Reports)** |
 | **Permission** | Build reports and manage own custom reports and views, to design reports. None to run a report shared with you. |
 | **Feature** | Report Builder |
 
@@ -25,7 +25,7 @@ Watch the short video, then follow the steps below.
 
 Turning features on is work for an administrator.
 
-1. Open **Tools > Features**.
+1. Open **Tools** → **Features**.
 2. Find **Report Builder** in the **Reporting** group and click **Enable**. It turns on **Reports** too, and Orchard Core's **Data Pipelines Core**, which provides the data sources, the formulas and the share links the builder uses. You never turn Data Pipelines Core on yourself: the features that need it turn it on.
 3. To report on your content types (such as customers or orders), make sure **Contents** is on. To report on your saved queries, turn on **Queries**. To email share links to people, turn on **Email** and set up how the site sends email.
 4. Give the people who build reports the **Build reports and manage own custom reports and views** permission in their role. See [Roles and permissions](../administration/roles.md) and the permission list on the [Report Builder overview](index.md#who-can-do-what).
@@ -38,19 +38,21 @@ Everything is under **Reports** in the admin menu:
 
 | Menu | Who sees it | What it opens |
 | --- | --- | --- |
-| **Report Builder** | People who may build reports. | The list of every report you can open, and **New Report**. |
-| **Shared Reports** | People who may not build reports but can run at least one report. | The list of the reports shared with you. |
-| **Report Views** | People who may build reports. | The list of [reusable views](views.md). |
-| **Report Groups** | People who may manage report groups. | The list of [report groups](share-and-run.md#organize-reports-into-groups). |
+| **Report Builder** | People who may build reports. | The list of every report you can open, and **New report**. |
+| **Shared reports** | People who may not build reports but can run at least one report. | The list of the reports shared with you. See [what a viewer sees](share-and-run.md#share-a-report). |
+| **Report views** | People who may build reports. | The list of [reusable views](views.md). |
+| **Report groups** | People who may manage report groups. | The list of [report groups](share-and-run.md#organize-reports-into-groups). |
 | *A group*, such as **Sales** | Everyone who can run a report pinned to the menu in that group. | The reports put in the admin menu in that group, and the groups nested in it. |
 | *A report* | Everyone who can run it. | A report put in the admin menu that is in no group. |
 
 ## Work with the list of reports
 
-The **Report Builder** page lists the reports you can open.
+<YouTube video="report-builder-managing-reports" title="Video of the list of reports and its badges" start={70} end={103} />
+
+The **Report builder** page lists the reports you can open.
 
 - Type in **Search reports** to find a report by its title or group, and press Enter or click the search button.
-- **New Report** opens the builder on a new report. It is shown to people who build reports.
+- **New report** opens the builder on a new report. It is shown to people who build reports.
 - The header of the list says how many reports it shows. If you build reports, the **Status** menu on the right of it shows **All** reports, only the **Published** ones, or only the ones **Not published**.
 
 Reports you started but never published are listed first, with a **Not published** badge. Only you, and the people who manage every report, can see them. Click **Edit** to keep working on one, or choose **Delete** from its actions to throw it away.

@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Payments.Models;
 using CrestApps.OrchardCore.Tests.Checkout.Fakes;
 using CrestApps.OrchardCore.Tests.Taxation.Fakes;
+using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.Entities;
@@ -370,6 +371,42 @@ public sealed class DefaultCheckoutEngineTests
     }
 
     /// <summary>
+    /// A refund that fails while undoing a checkout must be done by hand, so an operator sees it as a payment issue,
+    /// not only in the log.
+    /// </summary>
+    [Fact]
+    public async Task TryCompleteAsync_WhenTheCompensatingRefundFails_RecordsAPaymentIssue()
+    {
+        var attemptStore = new InMemoryPaymentAttemptStore();
+        var provider = new RecordingProvider(ProviderKey)
+        {
+            Verification = context => context.Attempt.ObligationId == CheckoutObligations.OneTime
+                ? new PaymentVerificationResult
+                {
+                    Status = PaymentStatus.Succeeded,
+                    TransactionId = "txn-onetime",
+                    ReportsAuthoritativeAmount = true,
+                    Amount = context.Attempt.ExpectedAmount,
+                    Currency = Currency,
+                }
+                : new PaymentVerificationResult { Status = PaymentStatus.Failed, TransactionId = "txn-recurring" },
+        };
+
+        var issues = new RecordingIssueRecorder();
+        var (engine, sessionStore) = CreateEngine(attemptStore, provider, handler: null, new RecordingRefundService { Throws = true }, paymentIssues: issues);
+        sessionStore.Seed(CreateSession(oneTimeAmount: 30m, recurringAmount: 10m));
+
+        await engine.BeginPaymentAsync("session-1", new BeginPaymentOptions { ProviderKey = ProviderKey }, TestContext.Current.CancellationToken);
+        await engine.TryCompleteAsync("session-1", TestContext.Current.CancellationToken);
+
+        var issue = Assert.Single(issues.Issues);
+
+        Assert.Equal(PaymentIssueKinds.RefundFailed, issue.Kind);
+        Assert.Equal(("CheckoutSession", "session-1", "txn-onetime"), (issue.ReferenceType, issue.ReferenceId, issue.ProviderReference));
+        Assert.Equal(30m, issue.Amount);
+    }
+
+    /// <summary>
     /// When one obligation fails the customer must not keep paying for the ones that succeeded. The refund
     /// goes through the durable refund service rather than straight to the gateway, so the gateway's own
     /// refund notification correlates to it instead of being quarantined for an operator.
@@ -555,6 +592,127 @@ public sealed class DefaultCheckoutEngineTests
         Assert.Equal(CheckoutCompletionStatus.Pending, result.Status);
     }
 
+    /// <summary>
+    /// A payment waiting on the buyer's bank with one provider (an AI agent's card) and the buyer then paying with
+    /// another in the browser must never both settle. The first is canceled at its provider before the second begins.
+    /// </summary>
+    [Fact]
+    public async Task BeginPaymentAsync_WithAnotherProvider_CancelsThePendingAttemptFirst()
+    {
+        var attemptStore = new InMemoryPaymentAttemptStore();
+        var first = new RecordingProvider(ProviderKey);
+        var second = new RecordingProvider("second");
+        var (engine, sessionStore) = CreateEngine(attemptStore, first, otherProviders: second);
+        sessionStore.Seed(CreateSession(oneTimeAmount: 30m));
+
+        await engine.BeginPaymentAsync("session-1", new BeginPaymentOptions { ProviderKey = ProviderKey }, TestContext.Current.CancellationToken);
+        var outcome = await engine.BeginPaymentAsync("session-1", new BeginPaymentOptions { ProviderKey = "second" }, TestContext.Current.CancellationToken);
+
+        Assert.True(outcome.Succeeded);
+        Assert.Equal(1, first.CancelCallCount);
+        Assert.Equal(1, second.BeginCallCount);
+
+        var attempts = await attemptStore.GetBySessionAsync("session-1", TestContext.Current.CancellationToken);
+        var released = Assert.Single(attempts, attempt => attempt.ProviderKey == ProviderKey);
+
+        Assert.Equal(PaymentAttemptState.Canceled, released.State);
+        Assert.True(released.IsSuperseded);
+        Assert.Single(attempts, attempt => attempt.ProviderKey == "second" && attempt.State != PaymentAttemptState.Canceled);
+    }
+
+    [Fact]
+    public async Task BeginPaymentAsync_WithAnotherProvider_WhenTheFirstWasPaid_BeginsNothing()
+    {
+        var attemptStore = new InMemoryPaymentAttemptStore();
+        var first = new RecordingProvider(ProviderKey)
+        {
+            Verification = _ => new PaymentVerificationResult { Status = PaymentStatus.Succeeded },
+        };
+        var second = new RecordingProvider("second");
+        var (engine, sessionStore) = CreateEngine(attemptStore, first, otherProviders: second);
+        sessionStore.Seed(CreateSession(oneTimeAmount: 30m));
+
+        await engine.BeginPaymentAsync("session-1", new BeginPaymentOptions { ProviderKey = ProviderKey }, TestContext.Current.CancellationToken);
+        var outcome = await engine.BeginPaymentAsync("session-1", new BeginPaymentOptions { ProviderKey = "second" }, TestContext.Current.CancellationToken);
+
+        Assert.False(outcome.Succeeded);
+        Assert.Equal(0, first.CancelCallCount);
+        Assert.Equal(0, second.BeginCallCount);
+    }
+
+    [Fact]
+    public async Task BeginPaymentAsync_WithAnotherProvider_WhenTheFirstCantBeCanceled_BeginsNothing()
+    {
+        var attemptStore = new InMemoryPaymentAttemptStore();
+        var first = new RecordingProvider(ProviderKey) { CancelSucceeds = false };
+        var second = new RecordingProvider("second");
+        var (engine, sessionStore) = CreateEngine(attemptStore, first, otherProviders: second);
+        sessionStore.Seed(CreateSession(oneTimeAmount: 30m));
+
+        await engine.BeginPaymentAsync("session-1", new BeginPaymentOptions { ProviderKey = ProviderKey }, TestContext.Current.CancellationToken);
+        var outcome = await engine.BeginPaymentAsync("session-1", new BeginPaymentOptions { ProviderKey = "second" }, TestContext.Current.CancellationToken);
+
+        Assert.False(outcome.Succeeded);
+        Assert.Equal(0, second.BeginCallCount);
+
+        var attempt = Assert.Single(await attemptStore.GetBySessionAsync("session-1", TestContext.Current.CancellationToken));
+
+        Assert.NotEqual(PaymentAttemptState.Canceled, attempt.State);
+    }
+
+    /// <summary>
+    /// A begin that ended without the provider's answer (a server error, a timeout) may have charged anyway. Another
+    /// payment method waits until the provider can find such a charge, and never begins while it was paid.
+    /// </summary>
+    [Fact]
+    public async Task BeginPaymentAsync_WithAnotherProvider_WhileTheFirstBeginIsUnanswered_BeginsNothing()
+    {
+        var attemptStore = new InMemoryPaymentAttemptStore();
+        var clock = new TestClock(DateTime.UtcNow);
+        var first = new RecordingProvider(ProviderKey) { BeginResult = () => PaymentBeginResult.Failure("Stripe answered 500.") };
+        var second = new RecordingProvider("second");
+        var (engine, sessionStore) = CreateEngine(attemptStore, first, clock: clock, otherProviders: second);
+        sessionStore.Seed(CreateSession(oneTimeAmount: 30m));
+
+        await engine.BeginPaymentAsync("session-1", new BeginPaymentOptions { ProviderKey = ProviderKey }, TestContext.Current.CancellationToken);
+        var outcome = await engine.BeginPaymentAsync("session-1", new BeginPaymentOptions { ProviderKey = "second" }, TestContext.Current.CancellationToken);
+
+        Assert.False(outcome.Succeeded);
+        Assert.Equal(0, first.CancelCallCount);
+        Assert.Equal(0, second.BeginCallCount);
+
+        // Later, the provider finds that the unanswered begin was paid: still nothing begins.
+        clock.UtcNow = clock.UtcNow.AddMinutes(2);
+        first.Verification = _ => new PaymentVerificationResult { Status = PaymentStatus.Succeeded };
+
+        outcome = await engine.BeginPaymentAsync("session-1", new BeginPaymentOptions { ProviderKey = "second" }, TestContext.Current.CancellationToken);
+
+        Assert.False(outcome.Succeeded);
+        Assert.Equal(0, first.CancelCallCount);
+        Assert.Equal(0, second.BeginCallCount);
+    }
+
+    [Fact]
+    public async Task BeginPaymentAsync_WithAnotherProvider_AfterAnUnansweredBeginThatTookNothing_CancelsItAndBegins()
+    {
+        var attemptStore = new InMemoryPaymentAttemptStore();
+        var clock = new TestClock(DateTime.UtcNow);
+        var first = new RecordingProvider(ProviderKey) { BeginResult = () => PaymentBeginResult.Failure("Stripe answered 500.") };
+        var second = new RecordingProvider("second");
+        var (engine, sessionStore) = CreateEngine(attemptStore, first, clock: clock, otherProviders: second);
+        sessionStore.Seed(CreateSession(oneTimeAmount: 30m));
+
+        await engine.BeginPaymentAsync("session-1", new BeginPaymentOptions { ProviderKey = ProviderKey }, TestContext.Current.CancellationToken);
+
+        clock.UtcNow = clock.UtcNow.AddMinutes(2);
+
+        var outcome = await engine.BeginPaymentAsync("session-1", new BeginPaymentOptions { ProviderKey = "second" }, TestContext.Current.CancellationToken);
+
+        Assert.True(outcome.Succeeded);
+        Assert.Equal(1, first.CancelCallCount);
+        Assert.Equal(1, second.BeginCallCount);
+    }
+
     private static RecordingProvider ConfirmingProvider()
         => new(ProviderKey)
         {
@@ -674,12 +832,20 @@ public sealed class DefaultCheckoutEngineTests
         RecordingHandler handler = null,
         RecordingRefundService refundService = null,
         bool lockGranted = true,
-        bool supportsRecurring = true)
+        bool supportsRecurring = true,
+        IPaymentIssueRecorder paymentIssues = null,
+        TestClock clock = null,
+        params RecordingProvider[] otherProviders)
     {
         var sessionStore = new InMemoryCheckoutSessionStore();
 
         var providerResolver = new Mock<ICheckoutPaymentProviderResolver>();
         providerResolver.Setup(r => r.GetProvider(ProviderKey)).Returns(provider);
+
+        foreach (var other in otherProviders)
+        {
+            providerResolver.Setup(r => r.GetProvider(other.Key)).Returns(other);
+        }
 
         var recurringResolver = new Mock<ICheckoutRecurringPaymentProviderResolver>();
         recurringResolver
@@ -689,6 +855,7 @@ public sealed class DefaultCheckoutEngineTests
         var reconciliation = new CheckoutReconciliationService(
             attemptStore,
             providerResolver.Object,
+            new TestClock(DateTime.UtcNow),
             NullLogger<CheckoutReconciliationService>.Instance);
 
         var distributedLock = new Mock<IDistributedLock>();
@@ -706,8 +873,9 @@ public sealed class DefaultCheckoutEngineTests
             handler is null ? [] : [handler],
             distributedLock.Object,
             new Mock<ISession>().Object,
-            new TestClock(DateTime.UtcNow),
-            NullLogger<DefaultCheckoutEngine>.Instance);
+            clock ?? new TestClock(DateTime.UtcNow),
+            NullLogger<DefaultCheckoutEngine>.Instance,
+            paymentIssues: paymentIssues);
 
         return (engine, sessionStore);
     }
@@ -733,6 +901,8 @@ public sealed class DefaultCheckoutEngineTests
 
         public Func<Task> OnBegin { get; set; }
 
+        public Func<PaymentBeginResult> BeginResult { get; set; }
+
         public int BeginCallCount { get; private set; }
 
         public int CancelCallCount { get; private set; }
@@ -746,17 +916,19 @@ public sealed class DefaultCheckoutEngineTests
                 await OnBegin();
             }
 
-            return PaymentBeginResult.Success("provider-ref");
+            return BeginResult?.Invoke() ?? PaymentBeginResult.Success("provider-ref");
         }
 
         public Task<PaymentVerificationResult> VerifyAsync(VerifyPaymentContext context, CancellationToken cancellationToken = default)
             => Task.FromResult(Verification(context));
 
+        public bool CancelSucceeds { get; set; } = true;
+
         public Task<PaymentCancelResult> CancelAsync(CancelPaymentContext context, CancellationToken cancellationToken = default)
         {
             CancelCallCount++;
 
-            return Task.FromResult(PaymentCancelResult.Success());
+            return Task.FromResult(CancelSucceeds ? PaymentCancelResult.Success() : PaymentCancelResult.Failure("can't cancel"));
         }
 
         public int BeginRecurringCallCount { get; private set; }
@@ -832,13 +1004,32 @@ public sealed class DefaultCheckoutEngineTests
         }
     }
 
+    private sealed class RecordingIssueRecorder : IPaymentIssueRecorder
+    {
+        public List<PaymentIssue> Issues { get; } = [];
+
+        public Task<bool> RecordAsync(PaymentIssue issue, CancellationToken cancellationToken = default)
+        {
+            Issues.Add(issue);
+
+            return Task.FromResult(true);
+        }
+    }
+
     private sealed class RecordingRefundService : ICheckoutRefundService
     {
         public List<RequestPaymentRefundContext> Requests { get; } = [];
 
+        public bool Throws { get; set; }
+
         public Task<PaymentRefund> RequestRefundAsync(RequestPaymentRefundContext context, CancellationToken cancellationToken = default)
         {
             Requests.Add(context);
+
+            if (Throws)
+            {
+                throw new InvalidOperationException("The gateway is down.");
+            }
 
             return Task.FromResult(new PaymentRefund
             {

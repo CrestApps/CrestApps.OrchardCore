@@ -1,0 +1,47 @@
+@using CrestApps.OrchardCore.Payroll.Workflows
+
+@model PayrollTaskViewModel
+
+<p class="hint">@T["Adds a pay run for a pay schedule, for the schedule's period of today unless a period is given. A run of the same employer, schedule, type and period that is not cancelled is not added twice. Writes PayRunId, PayRunNumber and PayRunTitle to the output."]</p>
+<div class="ocat-wrapper">
+    <label asp-for="EmployerId" class="ocat-label">@T["Employer ID"]</label>
+    <div class="ocat-end">
+        <input asp-for="EmployerId" class="form-control code" />
+        <span class="hint">@T["The employer's ID, or empty for your company. Liquid."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="PayScheduleId" class="ocat-label">@T["Pay schedule ID"]</label>
+    <div class="ocat-end">
+        <input asp-for="PayScheduleId" class="form-control code" />
+        <span class="hint">@T["The pay schedule's ID. Liquid."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="RunType" class="ocat-label">@T["Type"]</label>
+    <div class="ocat-end">
+        <input asp-for="RunType" class="form-control code" />
+        <span class="hint">@T["Regular, Supplemental, OffCycle, Final, Correction or Contractor; Regular when empty. Liquid."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="PeriodStart" class="ocat-label">@T["First day"]</label>
+    <div class="ocat-end">
+        <input asp-for="PeriodStart" class="form-control code" />
+        <span class="hint">@T["yyyy-MM-dd, or empty for the schedule's period of today. Liquid."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="PeriodEnd" class="ocat-label">@T["Last day"]</label>
+    <div class="ocat-end">
+        <input asp-for="PeriodEnd" class="form-control code" />
+        <span class="hint">@T["yyyy-MM-dd, or empty. Liquid."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="PayDate" class="ocat-label">@T["Pay date"]</label>
+    <div class="ocat-end">
+        <input asp-for="PayDate" class="form-control code" />
+        <span class="hint">@T["yyyy-MM-dd, or empty for the schedule's. Liquid."]</span>
+    </div>
+</div>

@@ -11,25 +11,12 @@
 </div>
 
 <div id="EasyPost_Provider_Settings" class="collapse @(Model.IsEnabled ? "show" : string.Empty)">
-    <div class="ocat-wrapper">
-        <div class="ocat-end-offset">
-            <h4 class="mb-0">@T["EasyPost account"]</h4>
-        </div>
-    </div>
-
     <div class="ocat-wrapper" asp-validation-class-for="ApiKey">
         <label asp-for="ApiKey" class="ocat-label @(!Model.HasApiKey ? "ocat-label-required" : "")">@T["API key"]</label>
         <div class="ocat-end">
-            <input asp-for="ApiKey" type="password" class="form-control" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-bwignore value="" />
+            <secret-input asp-for="ApiKey" secret-name="EasyPost.ApiKey" />
             <span asp-validation-for="ApiKey"></span>
-            @if (Model.HasApiKey)
-            {
-                <span class="hint">@T["The API key was securely saved. Enter a new value if you wish to replace it."]</span>
-            }
-            else
-            {
-                <span class="hint">@T["From your EasyPost dashboard, under API Keys. Use the test key to try it: test labels aren't charged."]</span>
-            }
+            <span class="hint">@T["From your EasyPost dashboard, under 'API keys'. Use the test key to try it: test labels aren't charged."]</span>
         </div>
     </div>
 
@@ -42,7 +29,7 @@
             }
             else if (string.IsNullOrEmpty(Model.PublicWebhookUrl))
             {
-                <p class="mb-0 text-body-secondary">@T["Set the site's Base URL in Settings › General to its public https address, then save here: EasyPost is told where to send tracking updates. It can't reach a site on this computer. Rates and labels work without them."]</p>
+                <p class="mb-0 text-body-secondary">@T["Set the site's 'Base URL' in 'Settings' › 'General' to its public https address, then save here: EasyPost is told where to send tracking updates. It can't reach a site on this computer. Rates and labels work without them."]</p>
             }
             else
             {

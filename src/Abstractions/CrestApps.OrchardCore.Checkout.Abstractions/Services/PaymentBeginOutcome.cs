@@ -48,6 +48,25 @@ public sealed class PaymentBeginOutcome
     public bool InvoiceChanged { get; set; }
 
     /// <summary>
+    /// Gets or sets the brand of the card the provider charged or tried to charge
+    /// (<see cref="PaymentBeginResult.CardBrand"/>), when it said.
+    /// </summary>
+    public string CardBrand { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether a charge was sent and it isn't known whether it was taken
+    /// (<see cref="PaymentBeginResult.OutcomeUnknown"/>). The checkout stays open and must not be canceled or replaced by
+    /// another one: the payment is looked up, or repeated with the same idempotency key, until the provider answers.
+    /// </summary>
+    public bool OutcomeUnknown { get; set; }
+
+    /// <summary>
+    /// Gets or sets what can be done about a refused payment (<see cref="PaymentBeginResult.FailureKind"/>), when the
+    /// provider said.
+    /// </summary>
+    public string FailureKind { get; set; }
+
+    /// <summary>
     /// Gets the per-obligation steps the client must complete.
     /// </summary>
     public IList<PaymentBeginStep> Steps { get; init; } = [];

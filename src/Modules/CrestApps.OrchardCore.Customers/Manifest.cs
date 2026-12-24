@@ -19,8 +19,8 @@ using OrchardCore.Modules.Manifest;
     Category = "Commerce",
     Dependencies =
     [
-        CommerceConstants.Features.Area,
-        "OrchardCore.Users",
+        CommerceConstants.Features.Foundation,
+        OrchardCoreFeatureIds.Users,
         AddressConstants.Feature.ModuleId,
     ]
 )]
@@ -70,8 +70,8 @@ using OrchardCore.Modules.Manifest;
     [
         CustomersConstants.Features.Customers,
         OrderConstants.Features.Orders,
-        "OrchardCore.Contents",
-        "OrchardCore.ContentTypes",
+        OrchardCoreFeatureIds.Contents,
+        OrchardCoreFeatureIds.ContentTypes,
     ]
 )]
 

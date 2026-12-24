@@ -6,6 +6,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Liquid;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Workflows.Display;
 
@@ -34,6 +35,13 @@ public sealed class SetAgentPresenceTaskDisplayDriver : ActivityDisplayDriver<Se
     }
 
     /// <inheritdoc/>
+    public override IDisplayResult Edit(SetAgentPresenceTask activity, BuildEditorContext context)
+    {
+        return Initialize<SetAgentPresenceTaskViewModel>($"{ActivityName}_Fields_Edit", model => EditActivityAsync(activity, model))
+            .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.Settings, "10"));
+    }
+
+    /// <inheritdoc/>
     protected override void EditActivity(SetAgentPresenceTask activity, SetAgentPresenceTaskViewModel model)
     {
         model.UserId = activity.UserId;
@@ -50,16 +58,16 @@ public sealed class SetAgentPresenceTaskDisplayDriver : ActivityDisplayDriver<Se
 
         if (string.IsNullOrWhiteSpace(model.UserId))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.UserId), S["The User is required."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.UserId), S["The user is required."]);
         }
         else if (!_liquidTemplateManager.Validate(model.UserId, out _))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.UserId), S["The User expression is invalid."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.UserId), S["The user expression is invalid."]);
         }
 
         if (!string.IsNullOrWhiteSpace(model.Reason) && !_liquidTemplateManager.Validate(model.Reason, out _))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Reason), S["The Reason expression is invalid."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Reason), S["The reason expression is invalid."]);
         }
 
         activity.UserId = model.UserId?.Trim();

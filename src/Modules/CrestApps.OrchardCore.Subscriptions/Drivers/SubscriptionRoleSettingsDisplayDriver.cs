@@ -6,9 +6,11 @@ using Microsoft.AspNetCore.Http;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Security.Services;
 using OrchardCore.Settings;
 using OrchardCore.Users.ViewModels;
+using Microsoft.Extensions.Localization;
 
 namespace CrestApps.OrchardCore.Subscriptions.Drivers;
 
@@ -17,6 +19,8 @@ namespace CrestApps.OrchardCore.Subscriptions.Drivers;
 /// </summary>
 public sealed class SubscriptionRoleSettingsDisplayDriver : SiteDisplayDriver<SubscriptionRoleSettings>
 {
+    private static readonly LocalizationSource _defaultRolesSource = LocalizationSource.Create<SubscriptionRoleSettingsDisplayDriver>("Default roles");
+
     private readonly IRoleService _roleService;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
@@ -27,6 +31,8 @@ public sealed class SubscriptionRoleSettingsDisplayDriver : SiteDisplayDriver<Su
     protected override string SettingsGroupId
         => SubscriptionSettingsDisplayDriver.GroupId;
 
+    internal readonly IStringLocalizer S;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="SubscriptionRoleSettingsDisplayDriver"/> class.
     /// </summary>
@@ -36,8 +42,10 @@ public sealed class SubscriptionRoleSettingsDisplayDriver : SiteDisplayDriver<Su
     public SubscriptionRoleSettingsDisplayDriver(
         IRoleService roleService,
         IHttpContextAccessor httpContextAccessor,
-        IAuthorizationService authorizationService)
+        IAuthorizationService authorizationService,
+        IStringLocalizer<SubscriptionRoleSettingsDisplayDriver> stringLocalizer)
     {
+        S = stringLocalizer;
         _roleService = roleService;
         _httpContextAccessor = httpContextAccessor;
         _authorizationService = authorizationService;
@@ -74,7 +82,7 @@ public sealed class SubscriptionRoleSettingsDisplayDriver : SiteDisplayDriver<Su
             }
 
             model.Roles = roleEntries.ToArray();
-        }).Location("Content:10")
+        }).Location(l => l.Zone("Content", "10").Card(_defaultRolesSource, "10"))
         .RenderWhen(() => Task.FromResult(roleNames.Any()))
         .OnGroup(SettingsGroupId);
     }

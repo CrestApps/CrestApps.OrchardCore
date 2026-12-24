@@ -1,6 +1,9 @@
+using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Extensions;
+using CrestApps.OrchardCore.AI.Core.Telemetry;
+using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Recipes.Core.Services;
 using Json.Schema;
 using Microsoft.Extensions.AI;
@@ -11,7 +14,9 @@ using OrchardCore.Environment.Shell.Scope;
 namespace CrestApps.OrchardCore.AI.Core;
 
 /// <summary>
-/// Represents the import recipe base tool.
+/// Represents the import recipe base tool. A recipe can enable features, which reloads the site, so a recipe imported
+/// during a request runs right after it, once the answer is complete: the tool checks what it can before that and says
+/// that the recipe was queued, not imported.
 /// </summary>
 public abstract class ImportRecipeBaseTool : AIFunction
 {
@@ -62,6 +67,7 @@ public abstract class ImportRecipeBaseTool : AIFunction
         if (!arguments.TryGetFirstString("recipe", out var recipe))
         {
             logger.LogWarning("AI tool '{ToolName}' missing required argument 'recipe'.", Name);
+            RecordImport(AIModuleTelemetry.ModeInline, AIModuleTelemetry.OutcomeInvalid);
 
             return ValueTask.FromResult<object>(MissingArgument());
         }
@@ -80,12 +86,21 @@ public abstract class ImportRecipeBaseTool : AIFunction
 
         var recipeExecutionService = services.GetRequiredService<RecipeExecutionService>();
         var recipeSchemaService = services.GetRequiredService<RecipeSchemaService>();
-        var data = JsonSerializer.Deserialize<JsonObject>(json, RecipeSerializerOptions);
+
+        if (!TryParseRecipe(json, out var data, out var error))
+        {
+            logger.LogWarning("AI tool recipe import failed: the recipe is not valid JSON.");
+            RecordImport(AIModuleTelemetry.ModeInline, AIModuleTelemetry.OutcomeInvalid);
+
+            return $"Invalid recipe format. Nothing was imported: the recipe is not valid JSON. {error}";
+        }
+
         var rootSchema = await recipeSchemaService.GetRecipeSchemaAsync(cancellationToken);
 
         if (data is null)
         {
             logger.LogWarning("AI tool recipe import failed: recipe payload could not be deserialized.");
+            RecordImport(AIModuleTelemetry.ModeInline, AIModuleTelemetry.OutcomeInvalid);
 
             return "Invalid recipe format. The recipe payload could not be deserialized.";
         }
@@ -98,6 +113,7 @@ public abstract class ImportRecipeBaseTool : AIFunction
         if (!result.IsValid)
         {
             logger.LogWarning("AI tool recipe import failed: invalid recipe format.");
+            RecordImport(AIModuleTelemetry.ModeInline, AIModuleTelemetry.OutcomeInvalid);
 
             var schemaStructure = JsonSerializer.Serialize(rootSchema);
 
@@ -112,7 +128,7 @@ public abstract class ImportRecipeBaseTool : AIFunction
 
         if (ShellScope.Current is null)
         {
-            if (await recipeExecutionService.ExecuteRecipeAsync(data))
+            if (await ExecuteAndRecordAsync(recipeExecutionService, data, AIModuleTelemetry.ModeInline))
             {
                 logger.LogInformation("AI tool recipe import completed successfully.");
 
@@ -126,11 +142,54 @@ public abstract class ImportRecipeBaseTool : AIFunction
 
         var serializedRecipe = JsonSerializer.Serialize(data, RecipeSerializerOptions);
 
-        ShellScope.AddDeferredTask(scope => ExecuteDeferredRecipeAsync(scope, serializedRecipe));
+        // Counted when it runs, with how it really ended: the tool has already answered by then.
+        DeferredWork.Add("ai_recipe_import", scope => ExecuteDeferredRecipeAsync(scope, serializedRecipe));
 
         logger.LogInformation("AI tool recipe import scheduled for deferred execution.");
 
-        return "Recipe was successfully imported";
+        return GetQueuedMessage(data, recipeSchemaService);
+    }
+
+    private static bool TryParseRecipe(string json, out JsonObject recipe, out string error)
+    {
+        recipe = null;
+        error = null;
+
+        try
+        {
+            recipe = JsonSerializer.Deserialize<JsonNode>(json, RecipeSerializerOptions) as JsonObject;
+
+            // The members are read on first use, which is when a member given twice is refused.
+            _ = recipe?.Count;
+
+            return true;
+        }
+        catch (Exception ex) when (ex is JsonException or ArgumentException)
+        {
+            error = ex.Message;
+
+            return false;
+        }
+    }
+
+    // A step name that isn't listed isn't refused: an earlier step of the recipe may enable the feature that runs it, and a
+    // module may run a step without describing it. Orchard Core skips a step nothing runs without an error, so the answer
+    // names it.
+    private static string GetQueuedMessage(JsonObject recipe, RecipeSchemaService recipeSchemaService)
+    {
+        var knownSteps = recipeSchemaService.GetStepNames().ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var unknownSteps = (recipe["steps"] as JsonArray ?? [])
+            .Select(step => step?["name"]?.ToString())
+            .Where(name => !string.IsNullOrEmpty(name) && !knownSteps.Contains(name))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        var message = "The recipe was queued, not imported yet. It runs right after this turn, so don't say that it was imported. " +
+            "A failure is not reported here: it is written to the site's log. To confirm the result, read what the recipe changes in a later turn.";
+
+        return unknownSteps.Length == 0
+            ? message
+            : $"{message} No enabled feature describes these steps, and a step that no feature runs is skipped without an error: '{string.Join("', '", unknownSteps)}'. Check their names and features.";
     }
 
     private static async Task ExecuteDeferredRecipeAsync(ShellScope scope, string serializedRecipe)
@@ -146,6 +205,38 @@ public abstract class ImportRecipeBaseTool : AIFunction
 
         var recipeExecutionService = scope.ServiceProvider.GetRequiredService<RecipeExecutionService>();
 
-        await recipeExecutionService.ExecuteRecipeAsync(recipe);
+        if (!await ExecuteAndRecordAsync(recipeExecutionService, recipe, AIModuleTelemetry.ModeDeferred))
+        {
+            AICoreLog.DeferredRecipeImportFailed(scope.ServiceProvider.GetRequiredService<ILogger<ImportRecipeBaseTool>>());
+        }
+    }
+
+    private static async Task<bool> ExecuteAndRecordAsync(RecipeExecutionService recipeExecutionService, JsonObject recipe, string mode)
+    {
+        bool succeeded;
+
+        try
+        {
+            succeeded = await recipeExecutionService.ExecuteRecipeAsync(recipe);
+        }
+        catch (Exception ex)
+        {
+            RecordImport(mode, CrestAppsOrchardCoreTelemetry.GetOutcome(ex));
+
+            throw;
+        }
+
+        RecordImport(mode, succeeded ? CrestAppsOrchardCoreTelemetry.OutcomeOk : CrestAppsOrchardCoreTelemetry.OutcomeError);
+
+        return succeeded;
+    }
+
+    private static void RecordImport(string mode, string outcome)
+    {
+        AIModuleTelemetry.Add(AIModuleTelemetry.RecipeImports, new TagList
+        {
+            { AIModuleTelemetry.ModeTag, mode },
+            { CrestAppsOrchardCoreTelemetry.OutcomeTag, outcome },
+        });
     }
 }

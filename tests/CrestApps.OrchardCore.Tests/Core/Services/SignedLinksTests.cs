@@ -39,7 +39,7 @@ public sealed class SignedLinksTests
         var token = tokens.Protect(Purpose, "order-1", TimeSpan.FromHours(1));
 
         // Act
-        var altered = tokens.Unprotect(Purpose, string.Concat(token.AsSpan(0, token.Length - 2), token.EndsWith('A') ? "BB" : "AA"));
+        var altered = tokens.Unprotect(Purpose, AlteredToken.Of(token));
         _clock.UtcNow = _clock.UtcNow.AddHours(1).AddMinutes(1);
 
         // Assert
@@ -47,6 +47,41 @@ public sealed class SignedLinksTests
         Assert.Null(tokens.Unprotect(Purpose, token));
         Assert.Null(tokens.Unprotect(Purpose, null));
         Assert.Null(tokens.Unprotect(Purpose, " "));
+    }
+
+    [Fact]
+    public void AToken_FollowsTheInjectedClock_NotTheMachineClock()
+    {
+        // Arrange: a clock fixed long ago, as tests and replays use.
+        var clock = new TestClock(new DateTime(2020, 1, 1, 12, 0, 0, DateTimeKind.Utc));
+        var tokens = SignedLinkDoubles.Tokens(_protection, clock);
+        var token = tokens.Protect(Purpose, "order-1", TimeSpan.FromDays(30));
+
+        // Act
+        var beforeExpiry = tokens.Unprotect(Purpose, token);
+        clock.UtcNow = clock.UtcNow.AddDays(30);
+        var atExpiry = tokens.Unprotect(Purpose, token);
+
+        // Assert
+        Assert.Equal("order-1", beforeExpiry);
+        Assert.Null(atExpiry);
+    }
+
+    [Fact]
+    public void ATokenOfTheTimeLimitedProtector_IsReadBothWays()
+    {
+        // Arrange: links sent before keep working, and the format stays the framework's.
+        var tokens = SignedLinkDoubles.Tokens(_protection, _clock);
+        var framework = _protection.CreateProtector(Purpose).ToTimeLimitedDataProtector();
+
+        // Act
+        var older = framework.Protect("order-1", new DateTimeOffset(_clock.UtcNow.AddHours(1)));
+        var newer = framework.Unprotect(tokens.Protect(Purpose, "order-2", TimeSpan.FromHours(1)), out var expires);
+
+        // Assert
+        Assert.Equal("order-1", tokens.Unprotect(Purpose, older));
+        Assert.Equal("order-2", newer);
+        Assert.Equal(_clock.UtcNow.AddHours(1), expires.UtcDateTime, TimeSpan.FromSeconds(1));
     }
 
     [Fact]

@@ -9,6 +9,7 @@ using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Environment.Shell;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -19,6 +20,9 @@ namespace CrestApps.OrchardCore.AI.Chat.Drivers;
 /// </summary>
 public sealed class PromptSecurityOptionsDisplayDriver : SiteDisplayDriver<PromptSecurityOptions>
 {
+    private static readonly LocalizationSource _promptSecuritySource = LocalizationSource.Create<PromptSecurityOptionsDisplayDriver>("Prompt security");
+    private static readonly LocalizationSource _rateLimitsSource = LocalizationSource.Create<PromptSecurityOptionsDisplayDriver>("Rate limits");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly IShellReleaseManager _shellReleaseManager;
@@ -48,26 +52,41 @@ public sealed class PromptSecurityOptionsDisplayDriver : SiteDisplayDriver<Promp
 
     public override IDisplayResult Edit(ISite site, PromptSecurityOptions settings, BuildEditorContext context)
     {
+        PromptSecurityTiers.UseSaved(site, settings);
+
+        return BuildEditor(settings, context);
+    }
+
+    private CombinedResult BuildEditor(PromptSecurityOptions settings, BuildEditorContext context)
+    {
         context.AddTenantReloadWarningWrapper();
 
-        return Initialize<PromptSecurityOptionsViewModel>("PromptSecurityOptions_Edit", model =>
-        {
-            model.EnableInjectionDetection = settings.EnableInjectionDetection;
-            model.EnableOutputFiltering = settings.EnableOutputFiltering;
-            model.EnableSecurityPreamble = settings.EnableSecurityPreamble;
-            model.EnableInputDelimiters = settings.EnableInputDelimiters;
-            model.EnableAuditLogging = settings.EnableAuditLogging;
-            model.MaxPromptLength = settings.MaxPromptLength;
-            model.BlockingThreshold = settings.BlockingThreshold;
-            model.MaxMessagesPerWindow = settings.MaxMessagesPerWindow;
-            model.RateLimitWindowSeconds = (int)Math.Round(settings.RateLimitWindow.TotalSeconds);
-            model.AnonymousMessageRateLimitTiers = ChatRateLimitTierTextFormatter.Format(settings.AnonymousMessageRateLimitTiers);
-            model.MaxAnonymousSessionsPerWindow = settings.MaxAnonymousSessionsPerWindow;
-            model.AnonymousSessionRateLimitWindowSeconds = (int)Math.Round(settings.AnonymousSessionRateLimitWindow.TotalSeconds);
-            model.AnonymousSessionStartRateLimitTiers = ChatRateLimitTierTextFormatter.Format(settings.AnonymousSessionStartRateLimitTiers);
-        }).Location("Content:2%Prompt Security;1")
-        .OnGroup(SettingsGroupId)
-        .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext.User, AIPermissions.ManageAIProfiles));
+        return Combine(
+            Initialize<PromptSecurityOptionsViewModel>("PromptSecurityOptions_Edit", model => Populate(settings, model))
+                .Location(l => l.Zone("Content", "2").Card(_promptSecuritySource, "1"))
+                .OnGroup(SettingsGroupId)
+                .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext.User, AIPermissions.ManageAIProfiles)),
+            Initialize<PromptSecurityOptionsViewModel>("PromptSecurityRateLimits_Edit", model => Populate(settings, model))
+                .Location(l => l.Zone("Content", "2.1").Card(_rateLimitsSource, "1.1"))
+                .OnGroup(SettingsGroupId)
+                .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext.User, AIPermissions.ManageAIProfiles)));
+    }
+
+    private static void Populate(PromptSecurityOptions settings, PromptSecurityOptionsViewModel model)
+    {
+        model.EnableInjectionDetection = settings.EnableInjectionDetection;
+        model.EnableOutputFiltering = settings.EnableOutputFiltering;
+        model.EnableSecurityPreamble = settings.EnableSecurityPreamble;
+        model.EnableInputDelimiters = settings.EnableInputDelimiters;
+        model.EnableAuditLogging = settings.EnableAuditLogging;
+        model.MaxPromptLength = settings.MaxPromptLength;
+        model.BlockingThreshold = settings.BlockingThreshold;
+        model.MaxMessagesPerWindow = settings.MaxMessagesPerWindow;
+        model.RateLimitWindowSeconds = (int)Math.Round(settings.RateLimitWindow.TotalSeconds);
+        model.AnonymousMessageRateLimitTiers = ChatRateLimitTierTextFormatter.Format(settings.AnonymousMessageRateLimitTiers);
+        model.MaxAnonymousSessionsPerWindow = settings.MaxAnonymousSessionsPerWindow;
+        model.AnonymousSessionRateLimitWindowSeconds = (int)Math.Round(settings.AnonymousSessionRateLimitWindow.TotalSeconds);
+        model.AnonymousSessionStartRateLimitTiers = ChatRateLimitTierTextFormatter.Format(settings.AnonymousSessionStartRateLimitTiers);
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ISite site, PromptSecurityOptions settings, UpdateEditorContext context)
@@ -76,6 +95,8 @@ public sealed class PromptSecurityOptionsDisplayDriver : SiteDisplayDriver<Promp
         {
             return null;
         }
+
+        PromptSecurityTiers.UseSaved(site, settings);
 
         var model = new PromptSecurityOptionsViewModel();
 
@@ -118,7 +139,7 @@ public sealed class PromptSecurityOptionsDisplayDriver : SiteDisplayDriver<Promp
 
         if (!context.Updater.ModelState.IsValid)
         {
-            return Edit(site, settings, context);
+            return BuildEditor(settings, context);
         }
 
         var rateLimitWindow = TimeSpan.FromSeconds(model.RateLimitWindowSeconds);
@@ -157,7 +178,6 @@ public sealed class PromptSecurityOptionsDisplayDriver : SiteDisplayDriver<Promp
             _shellReleaseManager.RequestRelease();
         }
 
-        return Edit(site, settings, context);
+        return BuildEditor(settings, context);
     }
-
 }

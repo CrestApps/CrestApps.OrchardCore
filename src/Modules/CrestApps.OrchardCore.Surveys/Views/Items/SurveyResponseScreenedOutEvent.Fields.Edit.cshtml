@@ -1,0 +1,13 @@
+@using CrestApps.OrchardCore.Surveys.Workflows
+
+@model SurveyEventActivityViewModel
+
+<partial name="_SurveyEventActivityFields" model="Model" />
+
+<div class="ocat-wrapper">
+    <label asp-for="Names" class="ocat-label">@T["Endings"]</label>
+    <div class="ocat-end">
+        <input asp-for="Names" class="form-control" />
+        <span class="hint">@T["The names of the endings that start the workflow, separated by commas. Leave it empty for every ending."]</span>
+    </div>
+</div>

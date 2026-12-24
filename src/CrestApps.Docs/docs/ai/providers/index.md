@@ -28,10 +28,11 @@ A provider is a module that implements the connection layer between CrestApps AI
 
 | Provider | Module | Description |
 |----------|--------|-------------|
-| [Azure AI Inference](azure-ai-inference) | `CrestApps.OrchardCore.AzureAIInference` | GitHub models via Azure AI Inference |
-| [Azure OpenAI](azure-openai) | `CrestApps.OrchardCore.OpenAI.Azure` | Azure OpenAI Service integration |
-| [Ollama](ollama) | `CrestApps.OrchardCore.Ollama` | Local model support via Ollama |
-| [OpenAI](openai) | `CrestApps.OrchardCore.OpenAI` | OpenAI and any OpenAI-compatible provider |
+| [Azure AI Inference](azure-ai-inference.md) | `CrestApps.OrchardCore.AzureAIInference` | GitHub models via Azure AI Inference |
+| [Custom LLM (WebSocket)](custom-llm.md) | `CrestApps.OrchardCore.AI.CustomLlm` | Your own server, over a WebSocket |
+| [Azure OpenAI](azure-openai.md) | `CrestApps.OrchardCore.OpenAI.Azure` | Azure OpenAI Service integration |
+| [Ollama](ollama.md) | `CrestApps.OrchardCore.Ollama` | Local model support via Ollama |
+| [OpenAI](openai.md) | `CrestApps.OrchardCore.OpenAI` | OpenAI and any OpenAI-compatible provider |
 
 <YouTube video="ai-providers-other" title="Video overview of the other AI providers" />
 
@@ -172,7 +173,7 @@ precedence than your `appsettings.json` — an environment variable such as
 `OrchardCore__CrestApps__AI__Connections__0__Name`, for instance — replaces the connection in that slot
 rather than adding one beside it.
 
-Assign deployments directly on profiles and interactions when you need explicit model selection. For tenant-wide fallbacks, configure **Settings -> Artificial Intelligence -> Default Deployments**.
+Assign deployments directly on profiles and interactions when you need explicit model selection. For tenant-wide fallbacks, configure **Settings** → **Artificial intelligence** → **Default deployments**.
 
 ## Implementing a Custom Provider
 

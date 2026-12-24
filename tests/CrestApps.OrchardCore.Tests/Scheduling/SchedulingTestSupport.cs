@@ -1,5 +1,5 @@
 using System.Globalization;
-using CrestApps.OrchardCore.Calendars.Core;
+using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Calendars.Models;
 using CrestApps.OrchardCore.Calendars.Services;
 using CrestApps.OrchardCore.Scheduling;
@@ -32,8 +32,12 @@ internal static class SchedulingTestSupport
                 services.AddSchedulingCore();
                 configure?.Invoke(services);
             },
-            SchedulingIndexSchema.CreateAsync,
-            [new SchedulingResourceIndexProvider(), new AppointmentTypeIndexProvider(), new AppointmentIndexProvider(), new WaitlistEntryIndexProvider()],
+            async schemaBuilder =>
+            {
+                await SchedulingIndexSchema.CreateAsync(schemaBuilder);
+                await SchedulingSessionIndexSchema.CreateAsync(schemaBuilder);
+            },
+            [new SchedulingResourceIndexProvider(), new AppointmentTypeIndexProvider(), new AppointmentIndexProvider(), new WaitlistEntryIndexProvider(), .. SchedulingSessionIndexSchema.Providers()],
             [SchedulingConstants.CollectionName]);
     }
 

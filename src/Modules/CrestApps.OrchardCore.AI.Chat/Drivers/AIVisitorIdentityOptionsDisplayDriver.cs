@@ -8,6 +8,7 @@ using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Environment.Shell;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -18,6 +19,8 @@ namespace CrestApps.OrchardCore.AI.Chat.Drivers;
 /// </summary>
 public sealed class AIVisitorIdentityOptionsDisplayDriver : SiteDisplayDriver<AIVisitorIdentityOptions>
 {
+    private static readonly LocalizationSource _visitorIdentitySource = LocalizationSource.Create<AIVisitorIdentityOptionsDisplayDriver>("Visitor identity");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly IShellReleaseManager _shellReleaseManager;
@@ -56,8 +59,7 @@ public sealed class AIVisitorIdentityOptionsDisplayDriver : SiteDisplayDriver<AI
             model.AllowCrossSiteEmbedding = settings.AllowCrossSiteEmbedding;
             model.UsePartitionedCookie = settings.UsePartitionedCookie;
             model.RemoteAddressMode = settings.RemoteAddressMode;
-            model.RemoteAddressHashSalt = settings.RemoteAddressHashSalt;
-        }).Location("Content:2.1%Visitor Identity;1")
+        }).Location(l => l.Zone("Content", "2.1").Card(_visitorIdentitySource, "1"))
         .OnGroup(SettingsGroupId)
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext.User, AIPermissions.ManageAIProfiles));
     }
@@ -83,12 +85,6 @@ public sealed class AIVisitorIdentityOptionsDisplayDriver : SiteDisplayDriver<AI
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.CookieLifetimeDays), S["Cookie lifetime must be between {0} and {1} day(s).", 1, 3_650]);
         }
 
-        if (model.RemoteAddressMode is AIVisitorRemoteAddressMode.Hashed or AIVisitorRemoteAddressMode.Encrypted &&
-            string.IsNullOrWhiteSpace(model.RemoteAddressHashSalt))
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.RemoteAddressHashSalt), S["A hash salt is required when remote addresses are hashed or encrypted."]);
-        }
-
         if (!context.Updater.ModelState.IsValid)
         {
             return Edit(site, settings, context);
@@ -96,23 +92,18 @@ public sealed class AIVisitorIdentityOptionsDisplayDriver : SiteDisplayDriver<AI
 
         var cookieName = model.CookieName.Trim();
         var cookieLifetime = TimeSpan.FromDays(model.CookieLifetimeDays);
-        var remoteAddressHashSalt = string.IsNullOrWhiteSpace(model.RemoteAddressHashSalt)
-            ? settings.RemoteAddressHashSalt
-            : model.RemoteAddressHashSalt.Trim();
         var settingsChanged =
             !string.Equals(settings.CookieName, cookieName, StringComparison.Ordinal) ||
             settings.CookieLifetime != cookieLifetime ||
             settings.AllowCrossSiteEmbedding != model.AllowCrossSiteEmbedding ||
             settings.UsePartitionedCookie != model.UsePartitionedCookie ||
-            settings.RemoteAddressMode != model.RemoteAddressMode ||
-            !string.Equals(settings.RemoteAddressHashSalt, remoteAddressHashSalt, StringComparison.Ordinal);
+            settings.RemoteAddressMode != model.RemoteAddressMode;
 
         settings.CookieName = cookieName;
         settings.CookieLifetime = cookieLifetime;
         settings.AllowCrossSiteEmbedding = model.AllowCrossSiteEmbedding;
         settings.UsePartitionedCookie = model.UsePartitionedCookie;
         settings.RemoteAddressMode = model.RemoteAddressMode;
-        settings.RemoteAddressHashSalt = remoteAddressHashSalt;
 
         if (settingsChanged)
         {

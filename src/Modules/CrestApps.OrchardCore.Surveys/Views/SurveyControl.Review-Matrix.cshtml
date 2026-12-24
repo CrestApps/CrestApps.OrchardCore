@@ -1,0 +1,15 @@
+@model CrestApps.OrchardCore.Surveys.Core.ViewModels.SurveyControlViewModel
+
+<div class="table-responsive">
+    <table class="table table-sm survey-answer">
+        <tbody>
+            @foreach (var row in Model.Question.Rows)
+            {
+                <tr>
+                    <th scope="row" class="fw-normal">@row.Text</th>
+                    <td>@string.Join(", ", Model.Choices.Where(choice => Model.IsSelected(row.Id, choice.Id)).Select(choice => choice.Text))</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

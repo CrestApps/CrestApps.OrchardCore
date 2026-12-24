@@ -45,6 +45,27 @@ public interface IAIWebhookDeliveryStore : ICatalog<AIWebhookDelivery>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The deliveries and how many there are.</returns>
     Task<(IReadOnlyList<AIWebhookDelivery> Deliveries, int Count)> PageAsync(string subscriptionId, int page, int pageSize, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Lists a page of the settled deliveries (delivered or failed), oldest first.
+    /// </summary>
+    /// <param name="skip">How many to skip.</param>
+    /// <param name="take">How many to list.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The deliveries.</returns>
+    Task<IReadOnlyList<AIWebhookDelivery>> ListSettledAsync(int skip, int take, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Deletes settled deliveries (delivered or failed) created before a time. Pending deliveries are kept.
+    /// </summary>
+    /// <remarks>
+    /// Nothing calls it by default: the AI delivery log is kept, as it always was.
+    /// </remarks>
+    /// <param name="createdBeforeUtc">Deliveries created before this time are deleted.</param>
+    /// <param name="take">The most deliveries one call deletes.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>How many deliveries were deleted.</returns>
+    Task<int> DeleteOlderThanAsync(DateTime createdBeforeUtc, int take, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -107,6 +128,8 @@ public sealed class AIWebhookSubscriptionIndexProvider : IndexProvider<AIWebhook
     public override void Describe(DescribeContext<AIWebhookSubscription> context)
     {
         context.For<AIWebhookSubscriptionIndex>()
+            .ExclusiveToDocumentType()
+            .SingleRecordPerDocument()
             .Map(subscription => new AIWebhookSubscriptionIndex
             {
                 ItemId = subscription.ItemId,
@@ -134,6 +157,8 @@ public sealed class AIWebhookDeliveryIndexProvider : IndexProvider<AIWebhookDeli
     public override void Describe(DescribeContext<AIWebhookDelivery> context)
     {
         context.For<AIWebhookDeliveryIndex>()
+            .ExclusiveToDocumentType()
+            .SingleRecordPerDocument()
             .Map(delivery => new AIWebhookDeliveryIndex
             {
                 ItemId = delivery.ItemId,
@@ -246,5 +271,38 @@ public sealed class AIWebhookDeliveryStore : DocumentCatalog<AIWebhookDelivery, 
         var deliveries = await query.OrderByDescending(index => index.CreatedUtc).Skip(Math.Max(0, page - 1) * pageSize).Take(pageSize).ListAsync(cancellationToken);
 
         return (deliveries.ToList(), count);
+    }
+
+    /// <inheritdoc/>
+    public async Task<IReadOnlyList<AIWebhookDelivery>> ListSettledAsync(int skip, int take, CancellationToken cancellationToken = default)
+    {
+        var pending = AIWebhookDeliveryStatus.Pending;
+        var deliveries = await Session.Query<AIWebhookDelivery, AIWebhookDeliveryIndex>(index => index.Status != pending, collection: CollectionName)
+            .OrderBy(index => index.CreatedUtc)
+            .ThenBy(index => index.ItemId)
+            .Skip(skip)
+            .Take(take)
+            .ListAsync(cancellationToken);
+
+        return deliveries.ToList();
+    }
+
+    /// <inheritdoc/>
+    public async Task<int> DeleteOlderThanAsync(DateTime createdBeforeUtc, int take, CancellationToken cancellationToken = default)
+    {
+        var pending = AIWebhookDeliveryStatus.Pending;
+        var old = await Session.Query<AIWebhookDelivery, AIWebhookDeliveryIndex>(index => index.Status != pending && index.CreatedUtc < createdBeforeUtc, collection: CollectionName)
+            .OrderBy(index => index.CreatedUtc)
+            .Take(take)
+            .ListAsync(cancellationToken);
+        var count = 0;
+
+        foreach (var delivery in old)
+        {
+            Session.Delete(delivery, CollectionName);
+            count++;
+        }
+
+        return count;
     }
 }

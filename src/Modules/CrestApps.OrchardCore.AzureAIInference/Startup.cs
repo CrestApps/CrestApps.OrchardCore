@@ -35,18 +35,22 @@ public sealed class Startup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.TryAddEnumerable(ServiceDescriptor.Transient<IAIProviderConnectionHandler, AzureAIInferenceConnectionHandler>());
+
+        // The provider sends its requests through the named client, as AddCoreAIAzureAIInference() registers it.
+        services.AddCoreAIProviderHttpClient(AzureAIInferenceConstants.HttpClientName);
+
         services
             .AddScoped<IAIClientProvider, AzureAIInferenceClientProvider>()
             .AddCoreAICompletionClient<ProviderAICompletionClient<AzureAIInferenceClientMarker>>(AzureAIInferenceConstants.ClientName, o =>
             {
-                o.DisplayName = S["Azure AI Inference (GitHub Models)"];
+                o.DisplayName = S["Azure AI inference (GitHub models)"];
                 o.Description = S["Provides AI profiles using Azure AI Inference (GitHub Models)."];
             });
 
         services
             .AddCoreAIDeploymentProvider(AzureAIInferenceConstants.ClientName, o =>
             {
-                o.DisplayName = S["Azure AI Inference"];
+                o.DisplayName = S["Azure AI inference"];
                 o.Description = S["Azure AI Inference model deployments."];
             });
     }
@@ -76,7 +80,7 @@ public sealed class ConnectionManagementStartup : StartupBase
         services.AddDisplayDriver<AIProviderConnection, AzureAIInferenceConnectionDisplayDriver>();
         services.AddCoreAIConnectionSource(AzureAIInferenceConstants.ClientName, o =>
         {
-            o.DisplayName = S["Azure AI Inference"];
+            o.DisplayName = S["Azure AI inference"];
             o.Description = S["Provides a way to configure Azure AI Inference connections."];
         });
     }

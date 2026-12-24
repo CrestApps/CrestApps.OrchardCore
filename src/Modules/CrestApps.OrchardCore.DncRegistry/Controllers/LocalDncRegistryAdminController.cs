@@ -1,7 +1,10 @@
+using System.Globalization;
 using System.Text;
+using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.DncRegistry.Models;
 using CrestApps.OrchardCore.DncRegistry.Services;
 using CrestApps.OrchardCore.DncRegistry.ViewModels;
+using CrestApps.OrchardCore.Tabular;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
@@ -23,6 +26,9 @@ namespace CrestApps.OrchardCore.DncRegistry.Controllers;
 [Admin("dnc-registry/local/{action}/{listId?}", "LocalDncRegistry{action}")]
 public sealed class LocalDncRegistryAdminController : Controller
 {
+    private const string ImportJobName = "dnc_local_import";
+    private const string DeleteJobName = "dnc_local_delete";
+
     private readonly ILocalDncListManager _listManager;
     private readonly IAuthorizationService _authorizationService;
     private readonly IDisplayManager<LocalDncListOptions> _optionsDisplayManager;
@@ -257,11 +263,17 @@ public sealed class LocalDncRegistryAdminController : Controller
         await HttpBackgroundJob.ExecuteAfterEndOfRequestAsync(
             $"local-dnc-delete-{listId}",
             listId,
-            static async (scope, id) =>
-            {
-                var manager = scope.ServiceProvider.GetRequiredService<ILocalDncListManager>();
-                await manager.DeleteAsync(id);
-            });
+            TraceContextPropagation.Capture(),
+            static (scope, id, traceParent) => RunBackgroundJobAsync(
+                scope,
+                DeleteJobName,
+                id,
+                traceParent,
+                static async (jobScope, jobListId) =>
+                {
+                    var manager = jobScope.ServiceProvider.GetRequiredService<ILocalDncListManager>();
+                    await manager.DeleteAsync(jobListId);
+                }));
 
         await _notifier.InformationAsync(H["Your request to delete the list '{0}' has been received. The list and its entries will be removed in the background.", list.Name]);
 
@@ -302,7 +314,7 @@ public sealed class LocalDncRegistryAdminController : Controller
         }
 
         var csv = new StringBuilder();
-        csv.AppendLine("Row,Value,Reason");
+        CsvWriter.AppendRow(csv, "Row", "Value", "Reason");
 
         var hasFileData = false;
 
@@ -325,9 +337,7 @@ public sealed class LocalDncRegistryAdminController : Controller
                         continue;
                     }
 
-                    var escapedValue = EscapeCsvField(line.Trim());
-                    var escapedReason = EscapeCsvField(reason);
-                    csv.AppendLine($"{rowIndex},{escapedValue},{escapedReason}");
+                    CsvWriter.AppendRow(csv, rowIndex.ToString(CultureInfo.InvariantCulture), line.Trim(), reason);
                 }
 
                 hasFileData = true;
@@ -338,8 +348,7 @@ public sealed class LocalDncRegistryAdminController : Controller
         {
             foreach (var error in list.ErrorMessages.OrderBy(x => x.Key))
             {
-                var escapedReason = EscapeCsvField(error.Value);
-                csv.AppendLine($"{error.Key},,{escapedReason}");
+                CsvWriter.AppendRow(csv, error.Key.ToString(CultureInfo.InvariantCulture), null, error.Value);
             }
         }
 
@@ -351,15 +360,35 @@ public sealed class LocalDncRegistryAdminController : Controller
 
     private static void TriggerImportProcessing(string listId)
     {
+        // Captured in the request, so the import that runs after it links back to the upload that queued it.
+        var traceParent = TraceContextPropagation.Capture();
+
         // Defer the background job until after the request has completed to ensure the user sees the updated status and any status changes are committed before the background task runs.
         ShellScope.AddDeferredTask(async scope =>
         {
             await HttpBackgroundJob.ExecuteAfterEndOfRequestAsync(
                 $"local-dnc-import-{listId}",
                 listId,
-                static (scope, id) => BackgroundTasks.LocalDncImportBackgroundTask.ProcessEntriesAsync(scope.ServiceProvider, id, CancellationToken.None));
+                traceParent,
+                static (scope, id, jobTraceParent) => RunBackgroundJobAsync(
+                    scope,
+                    ImportJobName,
+                    id,
+                    jobTraceParent,
+                    static (jobScope, jobListId) => BackgroundTasks.LocalDncImportBackgroundTask.ProcessEntriesAsync(jobScope.ServiceProvider, jobListId, CancellationToken.None)));
         });
     }
+
+    /// <summary>
+    /// Runs a job queued after a request as measured deferred work, linked to the request that queued it.
+    /// </summary>
+    private static Task RunBackgroundJobAsync(
+        ShellScope scope,
+        string jobName,
+        string listId,
+        string traceParent,
+        Func<ShellScope, string, Task> job)
+        => DeferredWork.RunAsync(jobName, traceParent, scope, jobScope => job(jobScope, listId));
 
     private IActionResult RedirectToReturnUrlOrIndex(string returnUrl)
     {
@@ -369,20 +398,5 @@ public sealed class LocalDncRegistryAdminController : Controller
         }
 
         return RedirectToAction(nameof(Index));
-    }
-
-    private static string EscapeCsvField(string value)
-    {
-        if (string.IsNullOrEmpty(value))
-        {
-            return string.Empty;
-        }
-
-        if (value.Contains(',') || value.Contains('"') || value.Contains('\n'))
-        {
-            return "\"" + value.Replace("\"", "\"\"") + "\"";
-        }
-
-        return value;
     }
 }

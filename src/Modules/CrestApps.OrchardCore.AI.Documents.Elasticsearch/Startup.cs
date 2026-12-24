@@ -40,7 +40,7 @@ public sealed class Startup : StartupBase
 
         services.AddElasticsearchIndexingSource(AIConstants.AIDocumentsIndexingTaskType, o =>
         {
-            o.DisplayName = S["AI Documents (Elasticsearch)"];
+            o.DisplayName = S["AI documents (Elasticsearch)"];
             o.Description = S["Create an Elasticsearch index for AI documents."];
         });
     }

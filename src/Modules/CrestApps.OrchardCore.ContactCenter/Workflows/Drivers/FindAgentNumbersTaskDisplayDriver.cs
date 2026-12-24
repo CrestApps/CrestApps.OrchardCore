@@ -4,6 +4,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Liquid;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Workflows.Display;
 
@@ -32,6 +33,13 @@ public sealed class FindAgentNumbersTaskDisplayDriver : ActivityDisplayDriver<Fi
     }
 
     /// <inheritdoc/>
+    public override IDisplayResult Edit(FindAgentNumbersTask activity, BuildEditorContext context)
+    {
+        return Initialize<FindAgentNumbersTaskViewModel>($"{ActivityName}_Fields_Edit", model => EditActivityAsync(activity, model))
+            .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.Settings, "10"));
+    }
+
+    /// <inheritdoc/>
     protected override void EditActivity(FindAgentNumbersTask activity, FindAgentNumbersTaskViewModel model)
     {
         model.UserName = activity.UserName;
@@ -46,7 +54,7 @@ public sealed class FindAgentNumbersTaskDisplayDriver : ActivityDisplayDriver<Fi
         // Empty is allowed: the task then returns the default numbers.
         if (!string.IsNullOrWhiteSpace(model.UserName) && !_liquidTemplateManager.Validate(model.UserName, out _))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.UserName), S["The User name expression is invalid."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.UserName), S["The user name expression is invalid."]);
         }
 
         activity.UserName = model.UserName?.Trim();

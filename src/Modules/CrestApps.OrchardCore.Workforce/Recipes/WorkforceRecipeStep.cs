@@ -4,6 +4,8 @@ using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Staff.Models;
+using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.Teams.Core;
 using CrestApps.OrchardCore.Teams.Services;
 using CrestApps.OrchardCore.Workforce.Core;
@@ -21,16 +23,16 @@ namespace CrestApps.OrchardCore.Workforce.Recipes;
 /// </summary>
 internal sealed class WorkforceRecipeStep : NamedRecipeStepHandler
 {
-    internal static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
+    internal static readonly JsonSerializerOptions JsonOptions = RecipeImport.JsonOptions;
 
     private readonly IActivityCodeManager _activityCodeManager;
     private readonly ITeamManager _teamManager;
-    private readonly IWorkerManager _workerManager;
+    private readonly IStaffMemberManager _workerManager;
 
     public WorkforceRecipeStep(
         IActivityCodeManager activityCodeManager,
         ITeamManager teamManager,
-        IWorkerManager workerManager)
+        IStaffMemberManager workerManager)
         : base(WorkforceConstants.RecipeStepName)
     {
         _activityCodeManager = activityCodeManager;
@@ -75,6 +77,16 @@ internal sealed class WorkforceRecipeStep : NamedRecipeStepHandler
         {
             var incoming = Read<WorkforceTeamSettings>(context, node, "Teams") ?? new WorkforceTeamSettings();
 
+            // Recipes written before teams had an address kept it on the Workforce location, as one line.
+            if (team.Address is null
+                && Find(node, "location") is JsonObject location
+                && Find(location, "address") is JsonValue legacy
+                && legacy.TryGetValue<string>(out var line)
+                && !string.IsNullOrWhiteSpace(line))
+            {
+                team.Address = new global::CrestApps.OrchardCore.Addresses.Models.Address { AddressLine1 = line.Trim() };
+            }
+
             team.AlterWorkforceSettings(settings =>
             {
                 // The calendar belongs to the site; an imported team keeps the one it has here.
@@ -94,9 +106,9 @@ internal sealed class WorkforceRecipeStep : NamedRecipeStepHandler
 
         foreach (var node in Nodes(context, "Workers"))
         {
-            var incoming = Read<WorkerProfile>(context, node, "Workers");
+            var incoming = Read<StaffMember>(context, node, "Workers");
 
-            if (incoming is null)
+            if (incoming is null || !ReadLegacyWorkerValues(context, node, incoming))
             {
                 continue;
             }
@@ -137,6 +149,60 @@ internal sealed class WorkforceRecipeStep : NamedRecipeStepHandler
 
             await SaveAsync(context, _workerManager, incoming, match, "worker");
         }
+    }
+
+    /// <summary>
+    /// Reads the values recipes written before workers became staff members kept on the worker itself: the manager as
+    /// <c>managerWorkerId</c>, and the scheduling values that now live in the staff member's
+    /// <see cref="WorkforceStaffSettings"/> properties. A value given this way wins over the one in the properties.
+    /// </summary>
+    /// <returns><see langword="false"/> when a value can't be read; the error is reported.</returns>
+    private static bool ReadLegacyWorkerValues(RecipeExecutionContext context, JsonObject node, StaffMember staff)
+    {
+        try
+        {
+            if (string.IsNullOrEmpty(staff.ManagerId)
+                && Find(node, "managerWorkerId") is JsonValue manager
+                && manager.TryGetValue<string>(out var managerId))
+            {
+                staff.ManagerId = managerId;
+            }
+
+            if (Find(node, nameof(WorkforceStaffSettings.MinHoursPerWeek)) is { } minHoursPerWeek)
+            {
+                staff.MinHoursPerWeek = minHoursPerWeek.Deserialize<decimal?>(JsonOptions);
+            }
+
+            if (Find(node, nameof(WorkforceStaffSettings.MaxHoursPerWeek)) is { } maxHoursPerWeek)
+            {
+                staff.MaxHoursPerWeek = maxHoursPerWeek.Deserialize<decimal?>(JsonOptions);
+            }
+
+            if (Find(node, nameof(WorkforceStaffSettings.MaxHoursPerDay)) is { } maxHoursPerDay)
+            {
+                staff.MaxHoursPerDay = maxHoursPerDay.Deserialize<decimal?>(JsonOptions);
+            }
+
+            if (Find(node, nameof(WorkforceStaffSettings.Availability)) is JsonArray availability)
+            {
+                staff.Availability = availability.Deserialize<List<AvailabilityWindow>>(JsonOptions);
+            }
+
+            return true;
+        }
+        catch (JsonException ex)
+        {
+            context.Errors.Add($"An entry of Workers in the Workforce step can't be read: {ex.Message}");
+
+            return false;
+        }
+    }
+
+    private static JsonNode Find(JsonObject json, string name)
+    {
+        var key = json.Select(pair => pair.Key).FirstOrDefault(candidate => string.Equals(candidate, name, StringComparison.OrdinalIgnoreCase));
+
+        return key is null ? null : json[key];
     }
 
     private static async Task<T> SaveAsync<T>(RecipeExecutionContext context, ICatalogManager<T> manager, T incoming, T existing, string label)

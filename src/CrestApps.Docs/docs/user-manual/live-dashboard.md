@@ -12,7 +12,7 @@ The **live dashboard** is the supervisor's real-time view of the contact center:
 
 | | |
 | --- | --- |
-| **Menu** | Interaction Center > Live dashboard |
+| **Menu** | **Interaction center** → **Live dashboard** |
 | **Permissions** | Monitor the Contact Center in real time (to watch, listen, whisper, barge and message). Take over, end, transfer and record live Contact Center calls, and set agents' state (for the other actions). The *Supervisor* role has both. |
 | **Feature** | Contact Center Supervision & Live Dashboard |
 
@@ -20,7 +20,7 @@ The **live dashboard** is the supervisor's real-time view of the contact center:
 
 <YouTube video="contact-center-dashboard-diagnostics" title="Video overview of the live dashboard diagnostics: the dialer banner, why isn't this dialing, call quality alerts and Free agent" />
 
-<YouTube video="contact-center-agent-walkthroughs" title="Video of the live dashboard summary, queue tiles and agent board filters" start={770} end={799} />
+<YouTube video="contact-center-live-dashboard" title="Video overview of the live dashboard: reading it, the agent board, supervisor actions and who can do what" />
 
 :::info[You see your own queues]
 The dashboard shows the queues and campaigns on **your own** [agent entitlement](skills-and-entitlements.md) record, and you can only act on agents and calls in those queues. A supervisor without an entitlement record sees an empty dashboard, even with the Administrator role.
@@ -28,25 +28,24 @@ The dashboard shows the queues and campaigns on **your own** [agent entitlement]
 
 ## Reading the dashboard
 
-<YouTube video="contact-center-live-dashboard" title="Video of the summary, queue tiles and dialer panel of the live dashboard" start={67} end={119} />
+<YouTube video="contact-center-live-dashboard" title="Video of the summary, queue tiles, dialer panel and Live AI calls of the live dashboard" start={68} end={131} />
 
 The page updates as events happen and refreshes every 10 seconds. The status at the top says *Connected* while live updates work; *Connection lost. Reconnecting...* or *Disconnected. Live updates are paused.* means the numbers may be out of date.
 
 | Area | What it shows |
 | --- | --- |
 | **Dialer banner** | When the Contact Center Paced Dialing feature is on: one line saying whether the dialer is stalled, idle, holding back, dialing or has nothing to call (see [Dialer banner](#dialer-banner)). |
-| **Why isn't this dialing?** | A panel under the queue tiles that explains why work is not being dispatched. It reads *No work is waiting to be dispatched.* when nothing is due. |
+| **Why isn't this dialing?** | A panel under the queue tiles that explains why work is not being dispatched. It reads *No work is waiting to be dispatched.* when nothing is due, and otherwise shows one card for each queue or campaign that has work, with how much is dialable and why the rest is held back. See [Why isn't this dialing?](#why-isnt-this-dialing). |
 | **Summary** | Total waiting across your queues, available agents, agents, and queues. |
 | **Call-quality alerts** | An agent whose recent calls were rated poor, with the likely cause (for example packet loss on their network). Dismiss an alert once handled. See [Call-quality alerts](#call-quality-alerts). |
-| **Why isn't this dialing?** | One card for each queue or campaign that has work, with how much is dialable and why the rest is held back. See [Why isn't this dialing?](#why-isnt-this-dialing). |
 | **Queue tiles** | For each queue: waiting, signed-in agents, available, busy and not-ready agents, the longest wait, and SLA breaches. A tile turns **amber** when the longest wait passes half the SLA threshold and **red** when there is a breach. |
 | **Agent board** | One card per agent with presence, a status badge, active interactions and action buttons. |
 
 Each agent's badge shows their state as their own screens do: *Available*, *Reserved*, *On a call*, *Wrap-up*, or the reason for a not-ready state. An agent the dialer is calling for is *Reserved* until a person answers and they are connected.
 
-<YouTube video="contact-center-live-dashboard" title="Video of the agent board and its filters" start={119} end={156} />
+<YouTube video="contact-center-live-dashboard" title="Video of the agent board and its filters" start={131} end={173} />
 
-Filter the agent board by **Agent** name, **Signed-in queue**, **Signed-in campaign** and **Status** (Available, Busy, On a call, Not ready, Offline). **Busy** groups everyone at work: *Reserved*, *On a call* and *Wrap-up*, as the queue tiles count them. **On a call** keeps only agents who are connected to a call; a *Reserved* agent whose call is still ringing is left out. **Clear** resets the filters; the browser remembers them for next time. The board header shows how many agents match, for example *4 of 12 agents*.
+Filter the agent board by **Agent** name, **Signed-in queue**, **Signed-in campaign** (shown when the site has campaigns) and **Status** (Available, Busy, On a call, Not ready, Offline). **Busy** groups everyone at work: *Reserved*, *On a call* and *Wrap-up*, as the queue tiles count them. **On a call** keeps only agents who are connected to a call; a *Reserved* agent whose call is still ringing is left out. The browser remembers the filters for next time; set a filter back to its *Any* choice to remove it. The board header shows how many agents match, for example *4 of 12 agents*.
 
 Use the dashboard to spot a queue that is backing up, an SLA breach or too few available agents, then move people between queues or ask agents to come back from a break.
 
@@ -89,6 +88,12 @@ When three of an agent's last five calls were rated poor, the dashboard raises a
 
 Alerts appear only while the dashboard is open: a supervisor who opens it later sees none. The cross on an alert (**Dismiss**) hides it in your browser only; reloading the page brings the dashboard back without it.
 
+## Ask an assistant
+
+<YouTube video="ai-agents-contact-center" title="Video of asking the Contact Center Supervisor Agent" start={181} end={236} />
+
+The **Contact center supervisor agent** gives a health check, the state of each agent, callbacks and shared voicemails, and recordings. Tick it on a supervisor's profile; the role needs **Access AI agent - Contact Center Supervisor Agent**. Freeing an agent asks you to click **Allow** first.
+
 ## Free agent
 
 <YouTube video="contact-center-dashboard-diagnostics" title="Video of Free agent for an agent stuck on work that is already over" start={231} end={281} />
@@ -97,11 +102,13 @@ An agent can look busy while nothing backs it: a call the provider has already e
 
 ## Open an agent's activity
 
+<YouTube video="contact-center-live-dashboard" title="Video of Open activity on an agent's card" start={173} end={195} />
+
 An agent who is reserved, on a call or wrapping up shows **Open activity** on their card. The link opens the activity they are working on, on its **Complete** screen: the activity of their live call, or else the newest one routing or the dialer reserved or assigned to them. Dialer work must be completed before the agent is available again. When an agent is stuck on one, complete it for them: choose a disposition and save. Their work ends, and the dialer can give them the next activity. You return to the dashboard afterwards. The link shows only if you have the **Complete activity** permission for other users' activities.
 
 ## Listen, whisper or barge
 
-<YouTube video="contact-center-live-dashboard" title="Video describing how to listen, whisper and barge into a live call" start={156} end={196} />
+<YouTube video="contact-center-live-dashboard" title="Video describing how to listen, whisper and barge into a live call" start={195} end={236} />
 
 You hear the call on **your own soft phone**, so keep it open and signed in. When you start, the system rings your soft phone and it answers by itself. The call does not appear as a call row: a banner at the top of your soft phone shows it instead.
 
@@ -126,7 +133,7 @@ Calls an agent dialed from the keypad, and extension calls between colleagues, c
 
 ## Take over a call
 
-<YouTube video="contact-center-live-dashboard" title="Video describing take over, end, transfer, record, set state and message" start={196} end={236} />
+<YouTube video="contact-center-live-dashboard" title="Video describing take over, end, transfer, record, set state and message" start={236} end={275} />
 
 Taking over hands the call to you and releases the agent, for example when a customer asks for a manager.
 
@@ -149,13 +156,15 @@ Open the **⋮** menu at the right of the agent's name (*More actions for (agent
 
 These are in the same **⋮** menu, and work whether or not the agent is on a call.
 
-- **Set Available**, **Set Not ready** or **Set Break** changes the agent's state under the same rules as their own change: an agent on a call gets the new state when their work ends. **Set Not ready** puts them in **Away**.
+- **Set available**, **Set not ready** or **Set break** changes the agent's state under the same rules as their own change: an agent on a call gets the new state when their work ends. **Set not ready** puts them in **Away**.
 - **Sign out of queues** asks *Sign (agent) out of their queues?* and signs them out of everything.
 - **Message…** sends a short note (up to 500 characters). It appears on the agent's soft phone as *Message from (your name)* until they dismiss it.
 
 The state and sign-out actions need the permission to take over calls; **Message…** needs only the permission to monitor.
 
 ## Live AI calls
+
+<YouTube video="contact-center-live-ai-calls" title="Video overview of supervising live AI calls: the panel, follow, listen, message the AI, take over, and an assistant that watches with you" />
 
 The **Live AI calls** panel lists every phone call an AI voice agent is on right now: the customer, the AI profile, whether the customer called in or the AI called out, and how long the call has lasted. It refreshes every few seconds.
 
@@ -167,13 +176,19 @@ The **Live AI calls** panel lists every phone call an AI voice agent is on right
 
 A call leaves the list when it ends or a person takes it over.
 
+With the **Orchard Core AI Agent** feature on, an AI profile can watch the same calls: on its **Capabilities** tab, tick **List live AI voice calls**, **Get live AI voice call transcript** and **Send note to live AI voice call**, which are in the **Contact Center** group of the **Tools** list. A supervisor can then ask the assistant, in a chat, which calls the AI is on right now. The tools see every live AI call, whoever supervises its campaign. The supervisor needs **Monitor the contact center in real time** to list the calls and read a transcript, and **Take over, end, transfer and record live contact center calls, and set agents' state** to send a note.
+
+<YouTube video="contact-center-live-ai-calls" title="Video of an AI profile with the live AI call tools answering which calls the AI is on" start={197} end={253} />
+
 :::note[More than one server]
 A live (speech-to-speech) AI call runs on the server that answered it. When the site runs on several servers, enable the **Redis** feature so **Message the AI**, **Take over** and the caller's keys reach that server from any other. Without Redis, they reach only calls held by the server your request lands on.
 :::
 
 ## Who can do what
 
-<YouTube video="contact-center-live-dashboard" title="Video of the two permissions that decide what a supervisor can do" start={236} end={263} />
+<YouTube video="contact-center-live-ai-calls" title="Video of the two Contact Center permissions in the Supervisor role" start={253} end={284} />
+
+<YouTube video="contact-center-live-dashboard" title="Video of the two permissions that decide what a supervisor can do" start={275} end={310} />
 
 | Action | Where | Permission |
 | --- | --- | --- |
@@ -181,7 +196,8 @@ A live (speech-to-speech) AI call runs on the server that answered it. When the 
 | **Message…** | **⋮** menu | Monitor |
 | **Take over** | Agent card | Take over calls |
 | **End call…**, **Transfer…**, **Start recording** / **Stop recording** | **⋮** menu | Take over calls |
-| **Set Available**, **Set Not ready**, **Set Break**, **Sign out of queues**, **Free agent…** | **⋮** menu | Take over calls |
+| **Set available**, **Set not ready**, **Set break**, **Sign out of queues**, **Free agent…** | **⋮** menu | Take over calls |
+| **Open activity** | Agent card | Complete activity (other users' activities) |
 
 *Monitor* is *Monitor the Contact Center in real time*; *Take over calls* is *Take over, end, transfer and record live Contact Center calls, and set agents' state*. Every action is recorded in the audit trail under your name.
 

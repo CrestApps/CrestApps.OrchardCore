@@ -1,6 +1,6 @@
+using CrestApps.OrchardCore.Commerce.Emails;
+using CrestApps.OrchardCore.Core.Emails;
 using CrestApps.OrchardCore.Orders.Core;
-using CrestApps.OrchardCore.Orders.Core.Models;
-using CrestApps.OrchardCore.Orders.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
@@ -8,7 +8,6 @@ using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
-using OrchardCore.Liquid;
 using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
@@ -16,15 +15,18 @@ using OrchardCore.Settings;
 namespace CrestApps.OrchardCore.Orders.Drivers;
 
 /// <summary>
-/// Settings › Commerce › Emails: the store's own templates of its emails about orders, and a layout around them.
+/// Settings › Commerce › Emails: the store's own templates of its emails, of every kind a feature registers, and a
+/// layout around them.
 /// </summary>
 public sealed class OrderEmailTemplateSettingsDisplayDriver : SiteDisplayDriver<OrderEmailTemplateSettings>
 {
+    private static readonly LocalizationSource _layoutSource = LocalizationSource.Create<OrderEmailTemplateSettingsDisplayDriver>("Layout");
+    private static readonly LocalizationSource _emailTemplatesSource = LocalizationSource.Create<OrderEmailTemplateSettingsDisplayDriver>("Email templates");
+
     public const string GroupId = "order-emails";
 
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
-    private readonly ILiquidTemplateManager _liquid;
     private readonly IOptions<CommerceEmailOptions> _emailOptions;
     private readonly IStringLocalizerFactory _stringLocalizerFactory;
 
@@ -33,14 +35,12 @@ public sealed class OrderEmailTemplateSettingsDisplayDriver : SiteDisplayDriver<
     public OrderEmailTemplateSettingsDisplayDriver(
         IHttpContextAccessor httpContextAccessor,
         IAuthorizationService authorizationService,
-        ILiquidTemplateManager liquid,
         IOptions<CommerceEmailOptions> emailOptions,
         IStringLocalizerFactory stringLocalizerFactory,
         IStringLocalizer<OrderEmailTemplateSettingsDisplayDriver> stringLocalizer)
     {
         _httpContextAccessor = httpContextAccessor;
         _authorizationService = authorizationService;
-        _liquid = liquid;
         _emailOptions = emailOptions;
         _stringLocalizerFactory = stringLocalizerFactory;
         S = stringLocalizer;
@@ -50,23 +50,30 @@ public sealed class OrderEmailTemplateSettingsDisplayDriver : SiteDisplayDriver<
         => GroupId;
 
     public override IDisplayResult Edit(ISite site, OrderEmailTemplateSettings settings, BuildEditorContext context)
-        => Initialize<OrderEmailTemplateSettingsViewModel>("OrderEmailTemplateSettings_Edit", model =>
-        {
-            model.Layout = settings.Layout;
-            model.Templates = [.. _emailOptions.Value.Kinds.Select(kind =>
+    {
+        ShapeResult Card(string shapeType, string position, LocalizationSource card, string cardPosition)
+            => Initialize<OrderEmailTemplateSettingsViewModel>(shapeType, model =>
             {
-                var entry = settings.Templates.TryGetValue(kind.Name, out var template)
-                    ? new OrderEmailTemplateViewModel { Kind = kind.Name, IsEnabled = template.IsEnabled, Subject = template.Subject, Body = template.Body }
-                    : new OrderEmailTemplateViewModel { Kind = kind.Name, Body = "{{ Content }}" };
+                model.Layout = settings.Layout;
+                model.Templates = [.. _emailOptions.Value.Kinds.Select(kind =>
+                {
+                    var entry = settings.Templates.TryGetValue(kind.Name, out var template)
+                        ? new OrderEmailTemplateViewModel { Kind = kind.Name, IsEnabled = template.IsEnabled, Subject = template.Subject, Body = template.Body }
+                        : new OrderEmailTemplateViewModel { Kind = kind.Name, Body = "{{ Content }}" };
 
-                entry.Title = _stringLocalizerFactory.Localize(kind.Title);
-                entry.Values = kind.Values is null ? null : _stringLocalizerFactory.Localize(kind.Values);
+                    entry.Title = _stringLocalizerFactory.Localize(kind.Title);
+                    entry.Values = kind.Values is null ? null : _stringLocalizerFactory.Localize(kind.Values);
 
-                return entry;
-            })];
-        }).Location("Content:1")
-        .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, OrderPermissions.ManageOrders))
-        .OnGroup(SettingsGroupId);
+                    return entry;
+                })];
+            }).Location(l => l.Zone("Content", position).Card(card, cardPosition))
+            .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, OrderPermissions.ManageOrders))
+            .OnGroup(SettingsGroupId);
+
+        return Combine(
+            Card("OrderEmailTemplateSettingsLayout_Edit", "1", _layoutSource, "10"),
+            Card("OrderEmailTemplateSettingsTemplates_Edit", "1.1", _emailTemplatesSource, "20"));
+    }
 
     public override async Task<IDisplayResult> UpdateAsync(ISite site, OrderEmailTemplateSettings settings, UpdateEditorContext context)
     {
@@ -86,9 +93,10 @@ public sealed class OrderEmailTemplateSettingsDisplayDriver : SiteDisplayDriver<
             ($"Templates[{index}].Body", template.Body),
         }).Append((nameof(model.Layout), model.Layout)))
         {
-            if (!string.IsNullOrWhiteSpace(liquid) && !_liquid.Validate(liquid, out var errors))
+            // Checked with the same restricted Liquid the emails render with.
+            if (!string.IsNullOrWhiteSpace(liquid) && !LiquidTemplatedEmailTemplates.TryValidate(liquid, out var error))
             {
-                context.Updater.ModelState.AddModelError(Prefix, field, S["The Liquid doesn't parse: {0}", string.Join(" ", errors)]);
+                context.Updater.ModelState.AddModelError(Prefix, field, S["The Liquid doesn't parse: {0}", error]);
             }
         }
 
@@ -101,7 +109,7 @@ public sealed class OrderEmailTemplateSettingsDisplayDriver : SiteDisplayDriver<
 
         foreach (var template in (model.Templates ?? []).Where(template => options.HasKind(template.Kind)))
         {
-            templates[template.Kind] = new OrderEmailTemplate
+            templates[template.Kind] = new CommerceEmailTemplate
             {
                 IsEnabled = template.IsEnabled,
                 Subject = string.IsNullOrWhiteSpace(template.Subject) ? null : template.Subject.Trim(),

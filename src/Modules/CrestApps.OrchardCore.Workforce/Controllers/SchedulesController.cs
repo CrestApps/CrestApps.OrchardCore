@@ -1,8 +1,10 @@
 using System.Globalization;
 using CrestApps.Core;
-using CrestApps.OrchardCore.Calendars.Core;
+using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Calendars.Models;
 using CrestApps.OrchardCore.Calendars.Services;
+using CrestApps.OrchardCore.Staff.Models;
+using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.Teams.Models;
 using CrestApps.OrchardCore.Teams.Services;
 using CrestApps.OrchardCore.Workforce.Core.Services;
@@ -19,6 +21,8 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
 using OrchardCore.DisplayManagement;
+using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
@@ -41,11 +45,14 @@ public sealed class SchedulesController : Controller
     private readonly IShiftTemplateManager _templateManager;
     private readonly IActivityCodeManager _activityCodeManager;
     private readonly ITeamManager _teamManager;
-    private readonly IWorkerManager _workerManager;
+    private readonly IStaffMemberManager _workerManager;
     private readonly IWorkforceScopeService _scopeService;
     private readonly ISiteService _siteService;
     private readonly ILocalClock _localClock;
     private readonly INotifier _notifier;
+    private readonly IDisplayManager<ScheduleCreateViewModel> _displayManager;
+    private readonly IUpdateModelAccessor _updateModelAccessor;
+    private readonly IDisplayManager<DraftShiftEditViewModel> _shiftDisplayManager;
 
     internal readonly IHtmlLocalizer H;
     internal readonly IStringLocalizer S;
@@ -66,6 +73,9 @@ public sealed class SchedulesController : Controller
     /// <param name="notifier">The notifier.</param>
     /// <param name="htmlLocalizer">The HTML localizer.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
+    /// <param name="displayManager">The display manager of the editor.</param>
+    /// <param name="updateModelAccessor">The update model accessor.</param>
+    /// <param name="shiftDisplayManager">The display manager of the editor.</param>
     public SchedulesController(
         IAuthorizationService authorizationService,
         ISchedulePlanningService planningService,
@@ -73,13 +83,16 @@ public sealed class SchedulesController : Controller
         IShiftTemplateManager templateManager,
         IActivityCodeManager activityCodeManager,
         ITeamManager teamManager,
-        IWorkerManager workerManager,
+        IStaffMemberManager workerManager,
         IWorkforceScopeService scopeService,
         ISiteService siteService,
         ILocalClock localClock,
         INotifier notifier,
         IHtmlLocalizer<SchedulesController> htmlLocalizer,
-        IStringLocalizer<SchedulesController> stringLocalizer)
+        IStringLocalizer<SchedulesController> stringLocalizer,
+        IDisplayManager<ScheduleCreateViewModel> displayManager,
+        IUpdateModelAccessor updateModelAccessor,
+        IDisplayManager<DraftShiftEditViewModel> shiftDisplayManager)
     {
         _authorizationService = authorizationService;
         _planningService = planningService;
@@ -94,6 +107,9 @@ public sealed class SchedulesController : Controller
         _notifier = notifier;
         H = htmlLocalizer;
         S = stringLocalizer;
+        _displayManager = displayManager;
+        _updateModelAccessor = updateModelAccessor;
+        _shiftDisplayManager = shiftDisplayManager;
     }
 
     /// <summary>
@@ -153,6 +169,8 @@ public sealed class SchedulesController : Controller
 
         model.TeamOptions = await PlanningOptions.TeamsAsync(_teamManager, scope, model.TeamId, HttpContext.RequestAborted);
 
+        model.Editor = await _displayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, true);
+
         return View(model);
     }
 
@@ -170,6 +188,8 @@ public sealed class SchedulesController : Controller
         {
             return Forbid();
         }
+
+        model.Editor = await _displayManager.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, true);
 
         var scope = await _scopeService.GetManagedScopeAsync(User, HttpContext.RequestAborted);
 
@@ -199,6 +219,8 @@ public sealed class SchedulesController : Controller
         }
 
         model.TeamOptions = await PlanningOptions.TeamsAsync(_teamManager, scope, model.TeamId, HttpContext.RequestAborted);
+
+        model.Editor = await _displayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, true);
 
         return View(model);
     }
@@ -244,7 +266,7 @@ public sealed class SchedulesController : Controller
             CanOverride = await _authorizationService.AuthorizeAsync(User, WorkforcePermissions.OverrideLaborRules),
         };
 
-        var members = new Dictionary<string, WorkerProfile>(StringComparer.Ordinal);
+        var members = new Dictionary<string, StaffMember>(StringComparer.Ordinal);
 
         foreach (var day in days)
         {
@@ -379,6 +401,8 @@ public sealed class SchedulesController : Controller
             model.PublishedWorkerName = string.IsNullOrEmpty(published.Data.WorkerId) ? null : (await _workerManager.FindByIdAsync(published.Data.WorkerId, HttpContext.RequestAborted))?.DisplayName;
         }
 
+        model.Editor = await _shiftDisplayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, string.IsNullOrEmpty(id));
+
         return View(model);
     }
 
@@ -477,6 +501,7 @@ public sealed class SchedulesController : Controller
             return denied;
         }
 
+        model.Editor = await _shiftDisplayManager.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, string.IsNullOrEmpty(model.Id));
         var codes = await _activityCodeManager.GetAllAsync(HttpContext.RequestAborted);
         var template = string.IsNullOrEmpty(model.TemplateId) ? null : await _templateManager.FindByIdAsync(model.TemplateId);
 
@@ -492,6 +517,8 @@ public sealed class SchedulesController : Controller
             }
 
             await PopulateShiftAsync(model, period, team, codes);
+
+            model.Editor = await _shiftDisplayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, string.IsNullOrEmpty(model.Id));
 
             return View(model);
         }
@@ -531,13 +558,15 @@ public sealed class SchedulesController : Controller
         if (ModelState.IsValid)
         {
             var (from, to) = PlanningInput.OnDay(model.Date.Value, start, end);
+            var workerId = string.IsNullOrEmpty(model.WorkerId) ? null : model.WorkerId;
+            var workerChanged = !string.Equals(shift.WorkerId, workerId, StringComparison.Ordinal);
 
-            shift.WorkerId = string.IsNullOrEmpty(model.WorkerId) ? null : model.WorkerId;
+            shift.WorkerId = workerId;
             shift.Date = model.Date.Value;
             shift.Start = from;
             shift.End = to;
             shift.TemplateId = template?.ItemId;
-            shift.Segments = SegmentFormat.ToDraft(segments, from);
+            shift.Segments = SegmentFormat.KeepSources(SegmentFormat.ToDraft(segments, from), shift.Segments, workerChanged);
             shift.Notes = string.IsNullOrWhiteSpace(model.Notes) ? null : model.Notes.Trim();
 
             var result = await _planningService.SaveDraftShiftAsync(shift, User.Identity?.Name, HttpContext.RequestAborted);
@@ -556,6 +585,8 @@ public sealed class SchedulesController : Controller
         }
 
         await PopulateShiftAsync(model, period, team, codes);
+
+        model.Editor = await _shiftDisplayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, string.IsNullOrEmpty(model.Id));
 
         return View(model);
     }

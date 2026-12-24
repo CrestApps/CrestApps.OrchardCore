@@ -17,7 +17,7 @@ public sealed class TitlePartSchema : PartSchemaDefinitionBase
                 ("TitlePartSettings", new JsonSchemaBuilder()
                     .Type(SchemaValueType.Object)
                     .Properties(
-                        ("RenderTitle", new JsonSchemaBuilder().Type(SchemaValueType.Boolean)),
+                        ("RenderTitle", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Default(true)),
                         ("Options", new JsonSchemaBuilder()
                             .Type(SchemaValueType.String)
                             .Enum("Editable", "GeneratedDisabled", "GeneratedHidden", "EditableRequired")

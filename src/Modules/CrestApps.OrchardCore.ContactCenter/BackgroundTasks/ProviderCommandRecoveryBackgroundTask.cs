@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
+using CrestApps.OrchardCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore.BackgroundTasks;
@@ -10,21 +11,26 @@ namespace CrestApps.OrchardCore.ContactCenter.BackgroundTasks;
 /// durable provider-command state machine.
 /// </summary>
 [BackgroundTask(
-    Title = "Contact Center Provider Command Recovery",
+    Title = "Contact center provider command recovery",
     Schedule = "* * * * *",
-    Description = "Recovers due Contact Center provider commands for dispatch and reconciliation.",
+    Description = "Recovers due contact center provider commands for dispatch and reconciliation.",
     LockTimeout = 5_000,
     LockExpiration = 1_800_000)]
 public sealed class ProviderCommandRecoveryBackgroundTask : IBackgroundTask
 {
     /// <inheritdoc/>
-    public async Task DoWorkAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken)
+    public Task DoWorkAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken)
+        => this.RunAsync(run => DoWorkAsync(serviceProvider, run, cancellationToken));
+
+    private static async Task DoWorkAsync(IServiceProvider serviceProvider, MeasuredTaskRun run, CancellationToken cancellationToken)
     {
         var workManager = serviceProvider.GetRequiredService<IContactCenterFeatureWorkManager>();
         using var workLease = workManager.TryEnter(ContactCenterConstants.Feature.Voice);
 
         if (workLease is null)
         {
+            run.SkipForLease();
+
             return;
         }
 
@@ -41,6 +47,7 @@ public sealed class ProviderCommandRecoveryBackgroundTask : IBackgroundTask
         }
         catch (Exception ex)
         {
+            run.ReportError(ex);
             logger.LogError(
                 ex,
                 "An error occurred while recovering Contact Center provider commands for feature {FeatureId}.",

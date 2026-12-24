@@ -1,33 +1,30 @@
-using System.Globalization;
 using System.Net;
-using System.Net.Http.Headers;
-using System.Security.Cryptography;
-using System.Text;
 using CrestApps.Core;
+using CrestApps.OrchardCore.AI.Core.Telemetry;
+using CrestApps.OrchardCore.AI.Telemetry;
+using CrestApps.OrchardCore.Core.Security;
+using CrestApps.OrchardCore.Diagnostics;
+using CrestApps.OrchardCore.Webhooks;
+using CrestApps.OrchardCore.Webhooks.Models;
 using Fluid;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
-using OrchardCore.Modules;
 using OrchardCore.Workflows.Abstractions.Models;
 using OrchardCore.Workflows.Activities;
 using OrchardCore.Workflows.Models;
 using OrchardCore.Workflows.Services;
+using ActivityKind = System.Diagnostics.ActivityKind;
+using TagList = System.Diagnostics.TagList;
 
 namespace CrestApps.OrchardCore.AI.Workflows.Models;
 
 /// <summary>
-/// Posts JSON to another system, signed so the receiver can check it came from this site and was not replayed: the
-/// same headers and signature as the commerce webhooks. Failed deliveries are retried a few times before the task
-/// gives up.
+/// Posts JSON to another system, signed so the receiver can check it came from this site and was not replayed: it sends
+/// through the Webhooks building block's <see cref="IWebhookSender"/>, so it has the same headers, signature and egress
+/// guard as every other webhook. Failed deliveries are retried a few times before the task gives up.
 /// </summary>
 public sealed class SendSignedWebhookTask : TaskActivity<SendSignedWebhookTask>
 {
-    /// <summary>
-    /// The name of the HTTP client the webhooks are sent with.
-    /// </summary>
-    public const string HttpClientName = "CrestApps.SignedWebhook";
-
     /// <summary>
     /// The purpose the signing secret is protected with.
     /// </summary>
@@ -35,10 +32,12 @@ public sealed class SendSignedWebhookTask : TaskActivity<SendSignedWebhookTask>
 
     private static readonly TimeSpan[] _retryDelays = [TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(9), TimeSpan.FromSeconds(27)];
 
+    // The area of the retries on crestapps.retry.attempts.
+    private const string RetryArea = "ai.signed_webhook";
+
     private readonly IWorkflowExpressionEvaluator _expressionEvaluator;
-    private readonly IHttpClientFactory _httpClientFactory;
-    private readonly IDataProtectionProvider _dataProtectionProvider;
-    private readonly IClock _clock;
+    private readonly IWebhookSender _webhookSender;
+    private readonly IServiceProvider _serviceProvider;
     private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
@@ -47,23 +46,20 @@ public sealed class SendSignedWebhookTask : TaskActivity<SendSignedWebhookTask>
     /// Initializes a new instance of the <see cref="SendSignedWebhookTask"/> class.
     /// </summary>
     /// <param name="expressionEvaluator">The workflow expression evaluator.</param>
-    /// <param name="httpClientFactory">The HTTP client factory.</param>
-    /// <param name="dataProtectionProvider">The data protection provider the secret is kept with.</param>
-    /// <param name="clock">The clock.</param>
+    /// <param name="webhookSender">Makes each signed attempt.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="logger">The logger.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public SendSignedWebhookTask(
         IWorkflowExpressionEvaluator expressionEvaluator,
-        IHttpClientFactory httpClientFactory,
-        IDataProtectionProvider dataProtectionProvider,
-        IClock clock,
+        IWebhookSender webhookSender,
+        IServiceProvider serviceProvider,
         ILogger<SendSignedWebhookTask> logger,
         IStringLocalizer<SendSignedWebhookTask> stringLocalizer)
     {
         _expressionEvaluator = expressionEvaluator;
-        _httpClientFactory = httpClientFactory;
-        _dataProtectionProvider = dataProtectionProvider;
-        _clock = clock;
+        _webhookSender = webhookSender;
+        _serviceProvider = serviceProvider;
         _logger = logger;
         S = stringLocalizer;
     }
@@ -111,6 +107,15 @@ public sealed class SendSignedWebhookTask : TaskActivity<SendSignedWebhookTask>
     }
 
     /// <summary>
+    /// Gets or sets the name of the Orchard Core secret that holds the signing secret. It wins over the protected value.
+    /// </summary>
+    public string SecretName
+    {
+        get => GetProperty<string>();
+        set => SetProperty(value);
+    }
+
+    /// <summary>
     /// Gets or sets how many times a delivery is tried, from 1 to 5.
     /// </summary>
     public int MaxAttempts
@@ -129,7 +134,7 @@ public sealed class SendSignedWebhookTask : TaskActivity<SendSignedWebhookTask>
         var url = (await RenderAsync(Url, workflowContext))?.Trim();
         var eventName = (await RenderAsync(EventName, workflowContext))?.Trim();
         var body = await RenderAsync(Body, workflowContext, NullEncoder.Default);
-        var secret = UnprotectSecret();
+        var secret = await _serviceProvider.ReadSecretAsync(ProtectorPurpose, new StoredSecret(ProtectedSecret, SecretName), _logger);
         var deliveryId = UniqueId.GenerateId();
 
         var result = new Dictionary<string, object>
@@ -143,9 +148,18 @@ public sealed class SendSignedWebhookTask : TaskActivity<SendSignedWebhookTask>
         workflowContext.Output["Webhook"] = result;
         workflowContext.LastResult = result;
 
+        // The URL, the host and the event name are free text, so they never become tags.
+        using var telemetry = TelemetryScope.Start(
+            AIModuleTelemetry.ActivitySource,
+            "crestapps.ai.webhook.deliver",
+            AIModuleTelemetry.WebhookDeliveryDuration);
+
+        telemetry.SetSpanTag("crestapps.webhook.delivery.id", deliveryId);
+
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
         {
             result["Error"] = "The address is not an http or https URL.";
+            RecordDelivery(telemetry, "invalid_url", statusCode: null);
 
             return Outcome("Failed");
         }
@@ -154,81 +168,69 @@ public sealed class SendSignedWebhookTask : TaskActivity<SendSignedWebhookTask>
         {
             // Unsigned, the receiver cannot trust it.
             result["Error"] = "The signing secret is missing or can't be read. Enter it again.";
+            RecordDelivery(telemetry, "missing_secret", statusCode: null);
 
             return Outcome("Failed");
         }
 
         body = string.IsNullOrWhiteSpace(body) ? "{}" : body;
         var attempts = Math.Clamp(MaxAttempts, 1, 5);
-        var client = _httpClientFactory.CreateClient(HttpClientName);
+        var request = new WebhookSendRequest
+        {
+            Url = uri.AbsoluteUri,
+            Secret = secret,
+            EventId = deliveryId,
+            EventName = eventName,
+            Body = body,
+        };
+
+        var failureReason = "exhausted";
+        int? lastStatusCode = null;
 
         for (var attempt = 1; attempt <= attempts; attempt++)
         {
             result["Attempts"] = attempt;
 
-            try
+            var sent = await _webhookSender.SendAsync(request);
+            result["StatusCode"] = sent.StatusCode;
+            lastStatusCode = sent.StatusCode;
+
+            if (sent.Succeeded)
             {
-                var timestamp = new DateTimeOffset(_clock.UtcNow).ToUnixTimeSeconds();
-                using var request = new HttpRequestMessage(HttpMethod.Post, uri)
-                {
-                    Content = new StringContent(body, Encoding.UTF8, "application/json"),
-                };
+                result["Error"] = null;
+                telemetry.SetSpanTag("crestapps.webhook.attempts", attempt);
+                RecordDelivery(telemetry, failureReason: null, sent.StatusCode);
 
-                request.Headers.Add("X-Webhook-Id", deliveryId);
-
-                if (!string.IsNullOrEmpty(eventName))
-                {
-                    request.Headers.Add("X-Webhook-Event", eventName);
-                }
-
-                request.Headers.Add("X-Webhook-Timestamp", timestamp.ToString(CultureInfo.InvariantCulture));
-                request.Headers.Add("X-Webhook-Signature", Sign(secret, timestamp, body));
-                request.Headers.UserAgent.Add(new ProductInfoHeaderValue("CrestApps-Webhooks", "1.0"));
-
-                using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
-                result["StatusCode"] = (int)response.StatusCode;
-
-                if (response.IsSuccessStatusCode)
-                {
-                    result["Error"] = null;
-
-                    return Outcome("Delivered");
-                }
-
-                result["Error"] = $"{(int)response.StatusCode} {response.ReasonPhrase}";
-
-                if (!IsWorthRetrying(response.StatusCode))
-                {
-                    break;
-                }
+                return Outcome("Delivered");
             }
-            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+
+            result["Error"] = sent.Error;
+
+            // The egress guard refused a host on the site's own network, or the receiver refused it for good: sending it
+            // again is refused again.
+            if (sent.EgressRefused || (sent.StatusCode is { } statusCode && !IsWorthRetrying((HttpStatusCode)statusCode)))
             {
-                result["Error"] = ex.Message;
+                failureReason = sent.EgressRefused ? "egress_refused" : "rejected";
+
+                break;
             }
 
             if (attempt < attempts)
             {
+                AIModuleLog.SignedWebhookRetrying(_logger, deliveryId, sent.StatusCode, attempt + 1, attempts);
+                RetryTelemetry.RecordRetry(RetryArea, GetRetryReason(sent.StatusCode), attempt + 1);
+
                 await Task.Delay(_retryDelays[attempt - 1]);
             }
         }
+
+        telemetry.SetSpanTag("crestapps.webhook.attempts", result["Attempts"]);
+        RecordDelivery(telemetry, failureReason, lastStatusCode);
 
         _logger.LogWarning("The signed webhook '{DeliveryId}' to '{Host}' failed after {Attempts} attempts: {Error}", deliveryId, uri.Host, result["Attempts"], result["Error"]);
 
         return Outcome("Failed");
     }
-
-    /// <summary>
-    /// Returns the signature of a body at a time: <c>v1=</c> and the lowercase hex HMAC-SHA256 of
-    /// <c>{timestamp}.{body}</c>, the same as the commerce webhooks.
-    /// </summary>
-    /// <param name="secret">The signing secret.</param>
-    /// <param name="timestamp">When it was signed, in seconds since 1970.</param>
-    /// <param name="body">The body.</param>
-    public static string Sign(string secret, long timestamp, string body)
-        => "v1=" + Convert.ToHexStringLower(HMACSHA256.HashData(
-            Encoding.UTF8.GetBytes(secret),
-            Encoding.UTF8.GetBytes(timestamp.ToString(CultureInfo.InvariantCulture) + "." + body)));
 
     /// <summary>
     /// Whether a failed response may succeed if sent again: a timeout, too many requests, or a server error.
@@ -237,22 +239,44 @@ public sealed class SendSignedWebhookTask : TaskActivity<SendSignedWebhookTask>
     internal static bool IsWorthRetrying(HttpStatusCode statusCode)
         => statusCode is HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests || (int)statusCode >= 500;
 
-    private string UnprotectSecret()
+    /// <summary>
+    /// The bounded reason a failed attempt is tried again, for <c>crestapps.retry.attempts</c>.
+    /// </summary>
+    /// <param name="statusCode">The status code of the failed attempt, or <see langword="null"/> when no response came.</param>
+    internal static string GetRetryReason(int? statusCode)
+        => statusCode switch
+        {
+            null => "network",
+            (int)HttpStatusCode.RequestTimeout => CrestAppsOrchardCoreTelemetry.OutcomeTimeout,
+            (int)HttpStatusCode.TooManyRequests => "status_429",
+            >= 500 => "status_5xx",
+            _ => CrestAppsOrchardCoreTelemetry.Other,
+        };
+
+    /// <summary>
+    /// Records how a delivery ended: delivered when <paramref name="failureReason"/> is <see langword="null"/>, failed
+    /// for that bounded reason otherwise.
+    /// </summary>
+    /// <param name="telemetry">The delivery's scope.</param>
+    /// <param name="failureReason">Why the delivery failed, or <see langword="null"/> when it was delivered.</param>
+    /// <param name="statusCode">The status code of the last response, or <see langword="null"/>.</param>
+    private static void RecordDelivery(TelemetryScope telemetry, string failureReason, int? statusCode)
     {
-        if (string.IsNullOrEmpty(ProtectedSecret))
+        var statusClass = ExternalCallTelemetry.GetStatusClass(statusCode);
+        telemetry.AddMetricTag(CrestAppsOrchardCoreTelemetry.StatusClassTag, statusClass);
+
+        if (statusCode is { } code)
         {
-            return null;
+            telemetry.SetSpanTag("http.response.status_code", code);
         }
 
-        try
+        if (failureReason is null)
         {
-            return _dataProtectionProvider.CreateProtector(ProtectorPurpose).Unprotect(ProtectedSecret);
+            telemetry.Succeed();
         }
-        catch (CryptographicException ex)
+        else
         {
-            _logger.LogWarning(ex, "The signing secret of a Send Signed Webhook task can't be read; it needs to be entered again.");
-
-            return null;
+            telemetry.Fail(failureReason);
         }
     }
 

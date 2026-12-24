@@ -8,6 +8,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Liquid;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Workflows.Display;
 
@@ -18,6 +19,8 @@ namespace CrestApps.OrchardCore.AI.Workflows.Drivers;
 /// </summary>
 public sealed class SplitTrafficTaskDisplayDriver : ActivityDisplayDriver<SplitTrafficTask, SplitTrafficTaskViewModel>
 {
+    private static readonly LocalizationSource _splitSource = LocalizationSource.Create<SplitTrafficTaskDisplayDriver>("Split");
+
     private readonly ILiquidTemplateManager _liquidTemplateManager;
 
     internal readonly IStringLocalizer S;
@@ -39,6 +42,13 @@ public sealed class SplitTrafficTaskDisplayDriver : ActivityDisplayDriver<SplitT
 
         model.Variants = activity.Variants;
         model.StickyKey = activity.StickyKey;
+    }
+
+    /// <inheritdoc/>
+    public override IDisplayResult Edit(SplitTrafficTask activity, BuildEditorContext context)
+    {
+        return Initialize<SplitTrafficTaskViewModel>(ActivityName + "_Fields_Edit", model => EditActivityAsync(activity, model))
+            .Location(l => l.Zone("Content", "1").Card(_splitSource, "10"));
     }
 
     /// <inheritdoc/>

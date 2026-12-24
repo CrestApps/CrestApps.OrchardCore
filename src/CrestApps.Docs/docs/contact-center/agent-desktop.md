@@ -2,7 +2,7 @@
 sidebar_label: Agent Desktop & Dashboard
 sidebar_position: 2
 title: Agent Desktop and Supervisor Dashboard
-description: How contact center agents work inbound and outbound interactions in the Agent Workspace, and how managers set up and monitor operations with queues, campaigns, and the live supervisor dashboard.
+description: "How agents handle calls in the Agent Workspace, and how managers set up queues and campaigns and watch the live supervisor dashboard."
 user_manual:
   - user-manual/agent-workspace
   - user-manual/calls
@@ -31,9 +31,9 @@ There are two agent tiers, so enable the one that matches how your agents work:
 
 ## Enabling the surfaces
 
-The **My workspace** Agent Workspace activates on its own once **Contact Center Agents**, the **Telephony soft phone**, and a Contact Center voice capability — such as **Contact Center Inbound Voice** or the **Outbound Dialer**, which turn on **Contact Center Voice** and, with it, **Contact Center Real-Time** — are all enabled. It is gated on exactly those capabilities so the workspace cannot activate with missing services. Enable **Contact Center Supervision & Live Dashboard** (`CrestApps.OrchardCore.ContactCenter.Supervision`) for the **Live dashboard**; it explicitly composes Real-Time and Voice. Configure a voice provider such as [Telnyx](../telephony/telnyx.md) or [Asterisk](../telephony/asterisk.md) for voice work.
+The **My workspace** Agent Workspace activates on its own once **Contact center agents**, the **Telephony soft phone**, and a Contact Center voice capability — such as **Contact Center Inbound Voice** or the **Outbound Dialer**, which turn on **Contact Center Voice** and, with it, **Contact Center Real-Time** — are all enabled. It is gated on exactly those capabilities so the workspace cannot activate with missing services. Enable **Contact Center Supervision & Live Dashboard** (`CrestApps.OrchardCore.ContactCenter.Supervision`) for the **Live dashboard**; it explicitly composes Real-Time and Voice. Configure a voice provider such as [Telnyx](../telephony/telnyx.md) or [Asterisk](../telephony/asterisk.md) for voice work.
 
-The corresponding entries appear independently under **Interaction Center**:
+The corresponding entries appear independently under **Interaction center**:
 
 - **My workspace** and **My voicemail greeting** - the Agent Workspace and the agent's own greeting, available to anyone with the `ContactCenterSignIntoQueues` permission.
 - **Live dashboard** - the Supervisor Dashboard, available to anyone with the `MonitorContactCenter` permission (granted to the built-in **Supervisor** role).
@@ -41,11 +41,11 @@ The corresponding entries appear independently under **Interaction Center**:
 
 ## The docked agent bar
 
-Agents do not have to keep the Agent Workspace (or even the soft phone) focused to receive work. When the full-desktop agent experience is active — that is, whenever **Contact Center Agents**, **Contact Center Real-Time**, **Contact Center Voice**, and **Telephony Soft Phone Core** are all enabled — a persistent **docked agent bar** is injected into the **admin** chrome (the layout `Footer` zone) of **every** admin page for any signed-in user who has the `ContactCenterSignIntoQueues` permission. It is admin chrome, not a placeable widget, so no page can accidentally omit it. The bar is always there as a small collapsed tab showing your presence; click it to open the bar. A new phone offer opens it on its own, and so does each call with an activity the agent is given, a dialer call included: once when the agent is connected and again when the call ends, so **Complete activity** is in view. It tucks itself away again when that work is finished or when you click elsewhere on the page.
+Agents do not have to keep the Agent Workspace (or even the soft phone) focused to receive work. When the full-desktop agent experience is active — that is, whenever **Contact center agents**, **Contact Center Real-Time**, **Contact Center Voice**, and **Telephony Soft Phone Core** are all enabled — a persistent **docked agent bar** is injected into the **admin** chrome (the layout `Footer` zone) of **every** admin page for any signed-in user who has the `ContactCenterSignIntoQueues` permission. It is admin chrome, not a placeable widget, so no page can accidentally omit it. The bar is always there as a small collapsed tab showing your presence; click it to open the bar. A new phone offer opens it on its own, and so does each call with an activity the agent is given, a dialer call included: once when the agent is connected and again when the call ends, so **Complete activity** is in view. It tucks itself away again when that work is finished or when you click elsewhere on the page.
 
 The bar is the **CRM-side bridge to the call router**. It holds its own live Contact Center hub connection *outside* the soft phone, so a work assignment reaches the agent wherever they are in the CRM even when the soft phone is running in its own window or the [browser extension](../telephony/index.md). When work is assigned, the bar pops the matched activity's **Complete activity** page, unless the current page has a form with unsaved changes. It shows the ringing offer with **Accept** and **Decline** (a preview offer shows **Dial** and **Skip**), then the active call with a link to the activity. Presence on the bar is read-only: change your status from the soft phone. The bar has no disposition controls of its own; you disposition the work on the activity's **Complete activity** page. What the agent sees on the bar is described in the User Manual's [docked agent bar](../user-manual/agent-workspace.md#the-docked-agent-bar) section.
 
-When the agent is signed in to take calls and the voice provider says no phone of theirs is open, the bar says so above its work context, with an **Open the phone** link to the standalone soft phone page (`/softphone`, the **Telephony Soft Phone Extension** feature) that opens in its own tab. A call offered to an agent with no phone open would otherwise ring nowhere. The state the bar polls carries `phoneOpen`: `true` or `false` from an `IAgentPhoneStatusProvider` (Telnyx answers from its credentials: one registered from a window whose connection is still open and not refused as unavailable since), and `null` when no provider can tell, which shows nothing. The bar polls again every 12 seconds while it shows the warning, so the warning clears once the phone is open.
+When the agent is signed in to take calls and the voice provider says no phone of theirs is open, the bar says so above its work context, with an **Open the phone** link to the standalone soft phone page (`/softphone`, the **Telephony Soft Phone Extension** feature) that opens in its own tab. A call offered to an agent with no phone open would otherwise ring nowhere. The state the bar polls carries `phoneOpen`: `true` or `false` from an `IAgentPhoneStatusProvider` (Telnyx answers from its credentials: one registered from a window whose connection is still open and not refused as unavailable since), and `null` when no provider can tell, which shows nothing. The bar polls again every 12 seconds while it shows the warning, so the warning clears once the phone is open. Routing reads the same answer: while a provider says no phone of the agent's is open, queues, campaigns, direct calls and transfers pass the agent over, and the dialer does not place calls for them. Without that, a customer who answered a dialer call was hung up on because the agent's phone had nowhere to ring. The server logs a warning naming the agent (at most every five minutes while it lasts), and the **Agent availability and wait time** report gives *No phone open* as the reason.
 
 The bar is deliberately **not** injected on:
 
@@ -64,7 +64,7 @@ Agents can only receive work once the routing environment exists. Each screen is
 4. **Inbound entry points** (Entry Points feature) - map an inbound number to a queue, a specific agent or an AI voice agent, with priority, business-hours gating, a closed-hours action (hold, voicemail, overflow, or reject), voicemail delivery and an optional IVR menu. See [Inbound Entry Points and IVR Menus](../user-manual/entry-points-and-ivr.md) and [Voice Routing](voice-routing.md).
 5. **Agent state reason codes** - the not-ready reasons agents choose from the presence menu. See [Agent States](../user-manual/agent-states.md).
 6. **Agent entitlements** (optional Agent Entitlements feature; without it any agent may sign in to any queue or campaign) - the queues and campaigns each user may join. See [Skills and Entitlements](../user-manual/skills-and-entitlements.md). The soft phone lists only these choices, sign-in rejects requests with no authorized membership, routing ignores stale or imported live memberships that are not also entitled, and removing an entitlement immediately prunes the corresponding live session membership, removes connected clients from revoked queue groups, and refreshes their membership snapshot.
-7. **Campaigns and dispositions** - campaigns and dispositions live in the [Omnichannel](../omnichannel/index.md) **Interaction Center**. Every activity carries a **Subject** whose **Subject Flow** is the single decision controller: it defines the dispositions an agent can choose and the follow-up actions each disposition triggers. See [Subject Flow is the single decision controller](index.md#subject-flow-is-the-single-decision-controller), and the User Manual's [Campaigns](../user-manual/campaigns.md), [Dispositions](../user-manual/dispositions.md) and [Subject Flows](../user-manual/subject-flows.md).
+7. **Campaigns and dispositions** - campaigns and dispositions live in the [Omnichannel](../omnichannel/index.md) **Interaction center**. Every activity carries a **Subject** whose **Subject Flow** is the single decision controller: it defines the dispositions an agent can choose and the follow-up actions each disposition triggers. See [Subject Flow is the single decision controller](index.md#subject-flow-is-the-single-decision-controller), and the User Manual's [Campaigns](../user-manual/campaigns.md), [Dispositions](../user-manual/dispositions.md) and [Subject Flows](../user-manual/subject-flows.md).
 8. **Dialer profiles** (Dialer feature) - a reusable dialing mode (preview, power, or progressive), pacing, caller ID and compliance rules. The campaign is picked when activities are loaded, not on the profile. See [Dialer Profiles](../user-manual/dialer-profiles.md) and [Dialer](agents-queues-dialer.md#dialer).
 9. **Callbacks** - use the callback service or workflow bridge to schedule callback requests against a contact, destination, due window, and optional queue. Due callbacks are promoted into outbound callback activities and, when a queue is set, enter the same routing path as other work.
 
@@ -74,7 +74,7 @@ Grant agents the `ContactCenterSignIntoQueues` permission (or a role that includ
 
 <YouTube video="contact-center-live-dashboard" title="Video overview of the live dashboard and supervisor interventions" />
 
-**Interaction Center → Live dashboard** shows summary metrics, a tile per queue (waiting, signed-in, available, busy/reserved/wrap-up and other not-ready agents, the longest wait and SLA breaches, amber near the SLA and red once breached) and an agent board with filters. It connects to the real-time hub and also re-reads its state every 10 seconds, so it can be left open on a wallboard. Reading the dashboard and every supervisor action, step by step, is in the User Manual's [Live Dashboard](../user-manual/live-dashboard.md).
+**Interaction center** → **Live dashboard** shows summary metrics, a tile per queue (waiting, signed-in, available, busy/reserved/wrap-up and other not-ready agents, the longest wait and SLA breaches, amber near the SLA and red once breached) and an agent board with filters. It connects to the real-time hub and also re-reads its state every 10 seconds, so it can be left open on a wallboard. Reading the dashboard and every supervisor action, step by step, is in the User Manual's [Live Dashboard](../user-manual/live-dashboard.md).
 
 The dashboard shows only the queues the supervisor is authorized for (the queues and campaigns on the supervisor's own agent entitlement record), and every action is limited to agents and calls in those queues. A supervisor without an entitlement record sees an empty dashboard.
 
@@ -90,7 +90,7 @@ The agent's **⋮** menu (*More actions for …*) and **Take over** are offered 
 | **End call…** | The supervisor holds `ContactCenterInterveneInCalls` and the call has a provider call id. |
 | **Transfer…** | As End call, and the provider advertises the `CallTransfer` capability. Every monitoring engagement on the call ends before it moves. |
 | **Start recording** / **Stop recording** | As End call, a Contact Center recording service is registered, and the provider advertises the `Recording` capability. Refused while the agent has recording paused for a sensitive-data capture. |
-| **Set Available**, **Set Not ready** (`Away`), **Set Break**, **Sign out of queues** | The supervisor holds `ContactCenterInterveneInCalls`. An agent on a call gets the state when their work ends, as if they had asked for it themselves. |
+| **Set available**, **Set not ready** (`Away`), **Set break**, **Sign out of queues** | The supervisor holds `ContactCenterInterveneInCalls`. An agent on a call gets the state when their work ends, as if they had asked for it themselves. |
 | **Message…** | Any supervisor who can open the dashboard (`MonitorContactCenter`). Up to 500 characters. |
 
 A takeover moves the media first (the customer hears the supervisor before the agent's leg is released) and only then hands the interaction, its talk time from that moment and its after-call work to the supervisor; the released agent goes to wrap-up for queue-routed work or back to ready for a direct call, and a ready supervisor becomes busy so routing does not offer them another call.
@@ -123,7 +123,7 @@ Each key's action is stored as one of these kinds:
 | Send to an agent | `RouteToAgent` | An agent, picked from the tenant's agents. |
 | Open a submenu | `SubMenu` | One of the menus defined here. A key that jumps to a menu drawn under another key (for example back to the main menu) shows as **Go to another menu**. |
 | Send to voicemail | `Voicemail` | None. |
-| Transfer to an approved external number | `ExternalTransfer` | An approved destination from the **External transfer destinations** section of *Settings → Contact Center*. |
+| Transfer to an approved external number | `ExternalTransfer` | An approved destination from the **External transfer destinations** section of ***Settings** → **Contact Center***. |
 | Repeat this menu | `Repeat` | None. |
 
 The editor blocks saving on a missing or unknown first menu, a menu with no name or a duplicate name, a silent menu, a menu with no keys, a repeated or invalid key, a key with no action, an action with no target, and a key that opens a menu that does not exist. Two warnings do not block saving: a menu no key or fallback leads to (callers never hear it), and a queue, agent or destination that is no longer in the lists. The server checks the menu again on save and refuses one that cannot run.
@@ -169,7 +169,7 @@ The Subject Flow is the primary business workflow for work completion. Use it fo
 
 ## For contact center agents: the Agent Workspace
 
-**Interaction Center → My workspace** is the screen an agent keeps open for the whole shift, next to the [Telephony soft phone](../telephony/index.md), which carries the call audio and device controls. What the agent does there, step by step, is in the User Manual's [Agent Workspace](../user-manual/agent-workspace.md) and [Placing and Handling Calls](../user-manual/calls.md). The sections below describe how the workspace behaves underneath.
+**Interaction center** → **My workspace** is the screen an agent keeps open for the whole shift, next to the [Telephony soft phone](../telephony/index.md), which carries the call audio and device controls. What the agent does there, step by step, is in the User Manual's [Agent Workspace](../user-manual/agent-workspace.md) and [Placing and Handling Calls](../user-manual/calls.md). The sections below describe how the workspace behaves underneath.
 
 ### 1. Sign in and set your presence
 
@@ -223,7 +223,7 @@ When a customer must read out a card number, a national identity number, or anot
 
 The **Pause recording** control appears on the active interaction only when every one of these is true:
 
-- The **Recording** feature is enabled and the tenant has turned on **Allow agents to pause recording** on the **Recording governance** tab of *Settings → Contact Center*.
+- The **Recording** feature is enabled and the tenant has turned on **Allow agents to pause recording** on the **Recording governance** tab of ***Settings** → **Contact Center***.
 - The agent holds the `ContactCenterSecurePauseRecording` permission (granted to the built-in **Agent** stereotype).
 - The active voice provider advertises the **RecordingPause** capability and implements the executable recording contract for the live call (for example, the Asterisk provider).
 
@@ -244,7 +244,7 @@ Pausing recording keeps a spoken value out of the recorded media, but the agent 
 
 The **Collect data securely** control appears on the active interaction only when every one of these is true:
 
-- The **Secure Data Capture** feature is enabled and the tenant has turned on **Enable agent-assisted secure data capture** in *Interaction Center → Settings → Secure Data Capture*.
+- The **Secure data capture** feature is enabled and the tenant has turned on **Enable agent-assisted secure data capture** in ***Interaction center** → **Settings** → **Secure data capture***.
 - The agent holds the `ContactCenterInitiateSecureCapture` permission (granted to the built-in **Agent** stereotype).
 
 When the agent starts a capture, the server re-checks the setting and confirms the agent owns the live interaction before it mints a one-time access token. Only one secure capture may be in progress for an interaction at a time, so a second request is refused while one is still collecting. The token is returned to the agent exactly once as a short-lived secure link to share with the customer over the existing channel; only its SHA-256 hash is stored, so a leaked datastore can never reconstruct a usable link. The secure page is served with `Cache-Control: no-store` and `Referrer-Policy: no-referrer` so the token in the link is never cached or leaked through a referrer header. Starting a capture also pauses recording as defense in depth when the tenant leaves **Pause recording during capture** enabled, so a provider that records the whole media path cannot retain the segment either. If the capture cannot be persisted after recording was paused, recording is resumed immediately so a failed start never leaves recording suppressed.
@@ -298,7 +298,7 @@ The voicemail endpoints answer a refusal with a status code and a problem body (
 
 ### 7. Record your voicemail greeting
 
-**Interaction Center → My voicemail greeting** lets an agent record a greeting with the microphone or upload an audio file (MP3, WAV, OGG or WebM, up to 20 MB); see [Record your voicemail greeting](../user-manual/voicemail.md#record-your-voicemail-greeting).
+**Interaction center** → **My voicemail greeting** lets an agent record a greeting with the microphone or upload an audio file (MP3, WAV, OGG or WebM, up to 20 MB); see [Record your voicemail greeting](../user-manual/voicemail.md#record-your-voicemail-greeting).
 
 A saved greeting is uploaded to the telephony provider's own media storage (for Telnyx, Media Storage) and played back from there, so no publicly reachable URL of your own is required. When the agent has no recorded greeting, the caller hears the entry point's **Default voicemail greeting** (configured per dialed number), and if that is also empty, a built-in system greeting. See [Voice routing](voice-routing.md#greeting-then-beep-then-record).
 

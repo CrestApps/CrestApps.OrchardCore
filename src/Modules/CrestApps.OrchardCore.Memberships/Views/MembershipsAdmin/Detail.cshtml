@@ -1,0 +1,164 @@
+@using CrestApps.OrchardCore.Memberships.Services
+@using OrchardCore.DisplayManagement.Html
+@model MembershipDetailViewModel
+@inject OrchardCore.Modules.ILocalClock LocalClock
+
+@functions {
+    // Stored times are UTC; people read them in the site time zone.
+    private async Task<DateTime> LocalAsync(DateTime utc)
+        => (await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(utc, DateTimeKind.Utc))).DateTime;
+}
+
+@{
+    var membership = Model.Membership;
+    var members = membership.Members ?? [];
+    var maxPeople = Math.Max(1, membership.MaxPeople);
+    var isActive = membership.Status == MembershipStatus.Active;
+    var (statusCss, statusLabel) = membership.Status switch
+    {
+        MembershipStatus.Active => ("text-bg-success", T["Active"]),
+        MembershipStatus.Expired => ("text-bg-secondary", T["Expired"]),
+        _ => ("text-bg-danger", T["Ended early"]),
+    };
+}
+
+<zone Name="Title">
+    <breadcrumb name="MembershipsDetail" title="@(new HtmlContentString(membership.UserName ?? string.Empty))">
+        <breadcrumb-item id="Memberships" action="Index" controller="MembershipsAdmin" area="@MembershipsConstants.Feature" permission="@MembershipsPermissions.ManageMemberships.Name">@T["Memberships"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card mb-4">
+            <div class="card-body">
+                <h5 class="card-title">@membership.Title</h5>
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">@T["Status"]</dt>
+                    <dd class="col-sm-8"><span class="badge @statusCss">@statusLabel</span> @membership.EndedReason</dd>
+                    <dt class="col-sm-4">@T["Buyer"]</dt>
+                    <dd class="col-sm-8">@membership.UserName</dd>
+                    <dt class="col-sm-4">@T["Started"]</dt>
+                    <dd class="col-sm-8">@((await LocalAsync(membership.StartsUtc)).ToString("D", System.Globalization.CultureInfo.CurrentCulture))</dd>
+                    <dt class="col-sm-4">@T["Ends"]</dt>
+                    <dd class="col-sm-8">@(membership.EndsUtc is { } ends ? (await LocalAsync(ends)).ToString("D", System.Globalization.CultureInfo.CurrentCulture) : T["No end date"].Value)</dd>
+                    <dt class="col-sm-4">@T["Visits left"]</dt>
+                    <dd class="col-sm-8">@(membership.VisitsLeft is { } left ? left.ToString(System.Globalization.CultureInfo.CurrentCulture) : T["Not counted"].Value)</dd>
+                    <dt class="col-sm-4">@T["People"]</dt>
+                    <dd class="col-sm-8">@T["{0} of {1}", members.Count + 1, maxPeople]</dd>
+                    @if (membership.RoleNames?.Length > 0)
+                    {
+                        <dt class="col-sm-4">@T["Roles"]</dt>
+                        <dd class="col-sm-8">
+                            @foreach (var role in membership.RoleNames)
+                            {
+                                <span class="badge ta-badge fw-normal">@role</span>
+                            }
+                        </dd>
+                    }
+                    @if (membership.ReminderSentUtc is { } reminded)
+                    {
+                        <dt class="col-sm-4">@T["Reminded to renew"]</dt>
+                        <dd class="col-sm-8">@((await LocalAsync(reminded)).ToString("f", System.Globalization.CultureInfo.CurrentCulture))</dd>
+                    }
+                </dl>
+                @if (isActive)
+                {
+                    <a asp-action="End" asp-route-itemId="@membership.ItemId" class="btn btn-sm btn-danger mt-3" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["End the membership"]" data-message="@T["Its people are taken out of its roles now, and their cards stop working. Nothing is refunded."]">@T["End now"]</a>
+                }
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-body">
+                <h5 class="card-title">@T["People and cards"]</h5>
+                <p class="small text-body-secondary">@T["Each person has their own card, scanned or typed at check-in. A person who is a user is put in the membership's roles too."]</p>
+                <table class="table table-sm align-middle">
+                    <thead>
+                        <tr>
+                            <th>@T["Person"]</th>
+                            <th>@T["Card"]</th>
+                            <th class="text-end"><span class="visually-hidden">@T["Actions"]</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>@membership.UserName <span class="badge text-bg-light">@T["Buyer"]</span></td>
+                            <td><code>@MembershipCards.Format(membership.CardNumber)</code></td>
+                            <td></td>
+                        </tr>
+                        @foreach (var member in members)
+                        {
+                            <tr>
+                                <td>
+                                    @member.Name
+                                    @if (!member.Party.IsEmpty)
+                                    {
+                                        var partyName = Model.PartyNames.TryGetValue(member.Party, out var foundName) ? foundName : member.Party.Id;
+
+                                        <span class="badge text-bg-light border">@member.Party.Kind</span>
+                                        @if (!string.Equals(partyName, member.Name, StringComparison.OrdinalIgnoreCase))
+                                        {
+                                            <span class="small text-body-secondary">@partyName</span>
+                                        }
+                                    }
+                                </td>
+                                <td><code>@MembershipCards.Format(member.CardNumber)</code></td>
+                                <td class="text-end">
+                                    <a href="@Url.Action("RemoveMember", "MembershipsAdmin", new { area = MembershipsConstants.Feature, itemId = membership.ItemId, memberId = member.MemberId })" class="btn btn-sm btn-danger" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Take off the membership"]" data-message="@T["Take {0} off this membership? Their card stops working.", member.Name]">@T["Remove"]</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+
+                @if (isActive && members.Count + 1 < maxPeople)
+                {
+                    <form asp-action="AddMember" asp-route-itemId="@membership.ItemId" method="post" class="border-top pt-3" data-membership-add-person>
+                        <div class="row g-2 align-items-end">
+                            <div class="col-md">
+                                <label for="member-name" class="form-label">@T["Name"]</label>
+                                <input id="member-name" name="name" class="form-control" maxlength="255" autocomplete="off" />
+                            </div>
+                            <div class="col-md">
+                                <label for="party" class="form-label d-block">@T["Who they are"]</label>
+                                @await Component.InvokeAsync("PartyPicker", new { name = "party", selectedValues = Array.Empty<string>(), buttonText = T["Choose a record"].Value, smallButton = true })
+                            </div>
+                            <div class="col-md-auto">
+                                <button type="submit" class="btn btn-primary text-nowrap">@T["Add person"]</button>
+                            </div>
+                        </div>
+                        <span class="hint">@T["Give a name, choose the user, contact or customer they are, or both. A record's name is used when the name is left empty."]</span>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card mb-4">
+            <div class="card-body">
+                <h5 class="card-title">@T["Latest check-ins"]</h5>
+                @if (Model.Visits.Count == 0)
+                {
+                    <p class="text-body-secondary mb-0">@T["No one has checked in with this membership yet."]</p>
+                }
+                else
+                {
+                    <table class="table table-sm mb-0">
+                        <tbody>
+                            @foreach (var visit in Model.Visits)
+                            {
+                                <tr>
+                                    <td>@visit.Name</td>
+                                    <td>@((await LocalAsync(visit.CheckedInUtc)).ToString("g", System.Globalization.CultureInfo.CurrentCulture))</td>
+                                    <td class="small text-body-secondary">@visit.CheckedInBy</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+    </div>
+</div>

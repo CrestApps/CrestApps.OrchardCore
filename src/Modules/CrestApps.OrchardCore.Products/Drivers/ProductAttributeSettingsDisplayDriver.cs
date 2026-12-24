@@ -7,6 +7,7 @@ using OrchardCore.ContentTypes.Editors;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using CrestApps.OrchardCore.Products.Services;
 
@@ -23,6 +24,8 @@ namespace CrestApps.OrchardCore.Products.Drivers;
 /// </remarks>
 public sealed class ProductAttributeSettingsDisplayDriver : ContentPartFieldDefinitionDisplayDriver
 {
+    private static readonly LocalizationSource _productListingSource = LocalizationSource.Create<ProductAttributeSettingsDisplayDriver>("Product listing");
+
     private readonly IEnumerable<IProductAttributeValueProvider> _providers;
     private readonly IContentDefinitionManager _contentDefinitionManager;
 
@@ -68,7 +71,7 @@ public sealed class ProductAttributeSettingsDisplayDriver : ContentPartFieldDefi
             viewModel.IsNumber = kind == ProductAttributeValueKind.Number;
             viewModel.CanHaveSwatches = kind is ProductAttributeValueKind.Text or ProductAttributeValueKind.Term;
             viewModel.IsTaxonomy = kind == ProductAttributeValueKind.Term && model.FieldDefinition.Name == "TaxonomyField";
-        }).Location("Content:20");
+        }).Location(l => l.Zone("Content", "20").Card(_productListingSource, "20"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ContentPartFieldDefinition model, UpdatePartFieldEditorContext context)
@@ -116,7 +119,7 @@ public sealed class ProductAttributeSettingsDisplayDriver : ContentPartFieldDefi
         }
 
         return (await _contentDefinitionManager.ListTypeDefinitionsAsync()).Any(type =>
-            type.Parts.Any(part => part.PartDefinition.Name == nameof(ProductPart)) &&
-            type.Parts.Any(part => part.PartDefinition.Name == partName));
+            type.HasPart(nameof(ProductPart)) &&
+            type.HasPart(partName));
     }
 }

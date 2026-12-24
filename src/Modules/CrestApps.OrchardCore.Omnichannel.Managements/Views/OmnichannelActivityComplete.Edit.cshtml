@@ -4,8 +4,6 @@
 
 @model OmnichannelActivityViewModel
 
-<h5 class="mb-3">@T["Activity information"]</h5>
-
 @* Optional values that are not set are left out rather than shown as an empty, full-height row. *@
 
 <div class="ocat-wrapper">
@@ -69,6 +67,16 @@
         <input id="@Html.IdFor(x => x.ScheduledLocal)" class="form-control-plaintext" value="@Model.ScheduledLocal.ToString("g")" readonly />
     </div>
 </div>
+
+@if (Model.CreatedLocal.HasValue)
+{
+    <div class="ocat-wrapper">
+        <label asp-for="CreatedLocal" class="ocat-label">@T["Created at"]</label>
+        <div class="ocat-end">
+            <input id="@Html.IdFor(x => x.CreatedLocal)" class="form-control-plaintext" value="@Model.CreatedLocal.Value.ToString("g")" readonly />
+        </div>
+    </div>
+}
 
 @if (Model.CompletedLocal.HasValue)
 {
@@ -156,7 +164,7 @@
                 @if (Model.ShowWorkflowPreview)
                 {
                     <div id="campaign-actions-preview" class="d-none my-3">
-                        <h5 class="text-uppercase">@T["Workflow Results"]</h5>
+                        <h5 class="text-uppercase">@T["Workflow results"]</h5>
                         <div id="actions-list"></div>
                     </div>
                 }

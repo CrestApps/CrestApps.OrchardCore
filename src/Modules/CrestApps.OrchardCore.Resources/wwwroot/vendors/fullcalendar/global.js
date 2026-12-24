@@ -1,43 +1,47 @@
 /*!
-FullCalendar (Vanilla JS) v7.1.3
+FullCalendar (Vanilla JS) v7.2.0
 Docs & License: https://fullcalendar.io
 (c) 2026 Adam Shaw
 */
 var FullCalendar = (function (exports) {
   'use strict';
 
-  var n$1,l$2,u$2,t$1,i$2,r$1,o$1,e$1,f$2,c$2,a$2,s$1,h,p$2,v$1,y,d={},w$1=[],_=/acit|ex(?:s|g|n|p|$)|rph|grid|ows|mnc|ntw|ine[ch]|zoo|^ord|itera/i,g$1=Array.isArray;function m$1(n,l){for(var u in l)n[u]=l[u];return n}function b(n){n&&n.parentNode&&n.parentNode.removeChild(n);}function k$1(l,u,t){var i,r,o,e={};for(o in u)"key"==o?i=u[o]:"ref"==o?r=u[o]:e[o]=u[o];if(arguments.length>2&&(e.children=arguments.length>3?n$1.call(arguments,2):t),"function"==typeof l&&null!=l.defaultProps)for(o in l.defaultProps)void 0===e[o]&&(e[o]=l.defaultProps[o]);return x(l,e,i,r,null)}function x(n,t,i,r,o){var e={type:n,props:t,key:i,ref:r,__k:null,__:null,__b:0,__e:null,__c:null,constructor:void 0,__v:null==o?++u$2:o,__i:-1,__u:0};return null==o&&null!=l$2.vnode&&l$2.vnode(e),e}function M$1(){return {current:null}}function S(n){return n.children}function C(n,l){this.props=n,this.context=l;}function $$1(n,l){if(null==l)return n.__?$$1(n.__,n.__i+1):null;for(var u;l<n.__k.length;l++)if(null!=(u=n.__k[l])&&null!=u.__e)return u.__e;return "function"==typeof n.type?$$1(n):null}function I(n){if(n.__P&&n.__d){var u=n.__v,t=u.__e,i=[],r=[],o=m$1({},u);o.__v=u.__v+1,l$2.vnode&&l$2.vnode(o),q$1(n.__P,o,u,n.__n,n.__P.namespaceURI,32&u.__u?[t]:null,i,null==t?$$1(u):t,!!(32&u.__u),r),o.__v=u.__v,o.__.__k[o.__i]=o,D(i,o,r),u.__e=u.__=null,o.__e!=t&&P$1(o);}}function P$1(n){if(null!=(n=n.__)&&null!=n.__c)return n.__e=n.__c.base=null,n.__k.some(function(l){if(null!=l&&null!=l.__e)return n.__e=n.__c.base=l.__e}),P$1(n)}function A(n){(!n.__d&&(n.__d=!0)&&i$2.push(n)&&!H$1.__r++||r$1!=l$2.debounceRendering)&&((r$1=l$2.debounceRendering)||o$1)(H$1);}function H$1(){try{for(var n,l=1;i$2.length;)i$2.length>l&&i$2.sort(e$1),n=i$2.shift(),l=i$2.length,I(n);}finally{i$2.length=H$1.__r=0;}}function L(n,l,u,t,i,r,o,e,f,c,a){var s,h,p,v,y,_,g=t&&t.__k||w$1,m=l.length;for(f=T$1(u,l,g,f,m),s=0;s<m;s++)null!=(p=u.__k[s])&&(h=-1!=p.__i&&g[p.__i]||d,p.__i=s,_=q$1(n,p,h,i,r,o,e,f,c,a),v=p.__e,p.ref&&h.ref!=p.ref&&(h.ref&&J$1(h.ref,null,p),a.push(p.ref,p.__c||v,p)),null==y&&null!=v&&(y=v),4&p.__u?(f=j$2(p,f,n),h.__e&&(h.__e=null)):"function"==typeof p.type&&void 0!==_?f=_:v&&(f=v.nextSibling),p.__u&=-7);return u.__e=y,f}function T$1(n,l,u,t,i){var r,o,e,f,c,a=u.length,s=a,h=0;for(n.__k=new Array(i),r=0;r<i;r++)null!=(o=l[r])&&"boolean"!=typeof o&&"function"!=typeof o?("string"==typeof o||"number"==typeof o||"bigint"==typeof o||o.constructor==String?o=n.__k[r]=x(null,o,null,null,null):g$1(o)?o=n.__k[r]=x(S,{children:o},null,null,null):void 0===o.constructor&&o.__b>0?o=n.__k[r]=x(o.type,o.props,o.key,o.ref?o.ref:null,o.__v):n.__k[r]=o,f=r+h,o.__=n,o.__b=n.__b+1,e=null,-1!=(c=o.__i=O$1(o,u,f,s))&&(s--,(e=u[c])&&(e.__u|=2)),null==e||null==e.__v?(-1==c&&(i>a?h--:i<a&&h++),"function"!=typeof o.type&&(o.__u|=4)):c!=f&&(c==f-1?h--:c==f+1?h++:(c>f?h--:h++,o.__u|=4))):n.__k[r]=null;if(s)for(r=0;r<a;r++)null!=(e=u[r])&&0==(2&e.__u)&&(e.__e==t&&(t=$$1(e)),K$1(e,e));return t}function j$2(n,l,u){var t,i;if("function"==typeof n.type){for(t=n.__k,i=0;t&&i<t.length;i++)t[i]&&(t[i].__=n,l=j$2(t[i],l,u));return l}n.__e!=l&&(l&&n.type&&!l.parentNode&&(l=$$1(n)),l=u.insertBefore(n.__e,l||null));do{l=l&&l.nextSibling;}while(null!=l&&8==l.nodeType);return l}function F(n,l){return l=l||[],null==n||"boolean"==typeof n||(g$1(n)?n.some(function(n){F(n,l);}):l.push(n)),l}function O$1(n,l,u,t){var i,r,o,e=n.key,f=n.type,c=l[u],a=null!=c&&0==(2&c.__u);if(null===c&&null==e||a&&e==c.key&&f==c.type)return u;if(t>(a?1:0))for(i=u-1,r=u+1;i>=0||r<l.length;)if(null!=(c=l[o=i>=0?i--:r++])&&0==(2&c.__u)&&e==c.key&&f==c.type)return o;return -1}function z$1(n,l,u){"-"==l[0]?n.setProperty(l,null==u?"":u):n[l]=null==u?"":"number"!=typeof u||_.test(l)?u:u+"px";}function N(n,l,u,t,i){var r,o;n:if("style"==l)if("string"==typeof u)n.style.cssText=u;else {if("string"==typeof t&&(n.style.cssText=t=""),t)for(l in t)u&&l in u||z$1(n.style,l,"");if(u)for(l in u)t&&u[l]==t[l]||z$1(n.style,l,u[l]);}else if("o"==l[0]&&"n"==l[1])r=l!=(l=l.replace(s$1,"$1")),o=l.toLowerCase(),l=o in n||"onFocusOut"==l||"onFocusIn"==l?o.slice(2):l.slice(2),n.l||(n.l={}),n.l[l+r]=u,u?t?u[a$2]=t[a$2]:(u[a$2]=h,n.addEventListener(l,r?v$1:p$2,r)):n.removeEventListener(l,r?v$1:p$2,r);else {if("http://www.w3.org/2000/svg"==i)l=l.replace(/xlink(H|:h)/,"h").replace(/sName$/,"s");else if("width"!=l&&"height"!=l&&"href"!=l&&"list"!=l&&"form"!=l&&"tabIndex"!=l&&"download"!=l&&"rowSpan"!=l&&"colSpan"!=l&&"role"!=l&&"popover"!=l&&l in n)try{n[l]=null==u?"":u;break n}catch(n){}"function"==typeof u||(null==u||!1===u&&"-"!=l[4]?n.removeAttribute(l):n.setAttribute(l,"popover"==l&&1==u?"":u));}}function V$1(n){return function(u){if(this.l){var t=this.l[u.type+n];if(null==u[c$2])u[c$2]=h++;else if(u[c$2]<t[a$2])return;return t(l$2.event?l$2.event(u):u)}}}function q$1(n,u,t,i,r,o,e,f,c,a){var s,h,p,v,y,d,_,k,x,M,I,P,A,H,T,j,F=u.type;if(void 0!==u.constructor)return null;128&t.__u&&(c=!!(32&t.__u),o=[f=u.__e=t.__e]),(s=l$2.__b)&&s(u);n:if("function"==typeof F){h=e.length;try{if(x=u.props,M=F.prototype&&F.prototype.render,I=(s=F.contextType)&&i[s.__c],P=s?I?I.props.value:s.__:i,t.__c?k=(p=u.__c=t.__c).__=p.__E:(M?u.__c=p=new F(x,P):(u.__c=p=new C(x,P),p.constructor=F,p.render=Q$1),I&&I.sub(p),p.state||(p.state={}),p.__n=i,v=p.__d=!0,p.__h=[],p._sb=[]),M&&null==p.__s&&(p.__s=p.state),M&&null!=F.getDerivedStateFromProps&&(p.__s==p.state&&(p.__s=m$1({},p.__s)),m$1(p.__s,F.getDerivedStateFromProps(x,p.__s))),y=p.props,d=p.state,p.__v=u,v)M&&null==F.getDerivedStateFromProps&&null!=p.componentWillMount&&p.componentWillMount(),M&&null!=p.componentDidMount&&p.__h.push(p.componentDidMount);else {if(M&&null==F.getDerivedStateFromProps&&x!==y&&null!=p.componentWillReceiveProps&&p.componentWillReceiveProps(x,P),u.__v==t.__v||!p.__e&&null!=p.shouldComponentUpdate&&!1===p.shouldComponentUpdate(x,p.__s,P)){u.__v!=t.__v&&(p.props=x,p.state=p.__s,p.__d=!1),u.__e=t.__e,u.__k=t.__k,u.__k.some(function(n){n&&(n.__=u);}),w$1.push.apply(p.__h,p._sb),p._sb=[],p.__h.length&&e.push(p),f=$$1(t);break n}null!=p.componentWillUpdate&&p.componentWillUpdate(x,p.__s,P),M&&null!=p.componentDidUpdate&&p.__h.push(function(){p.componentDidUpdate(y,d,_);});}if(p.context=P,p.props=x,p.__P=n,p.__e=!1,A=l$2.__r,H=0,M)p.state=p.__s,p.__d=!1,A&&A(u),s=p.render(p.props,p.state,p.context),w$1.push.apply(p.__h,p._sb),p._sb=[];else do{p.__d=!1,A&&A(u),s=p.render(p.props,p.state,p.context),p.state=p.__s;}while(p.__d&&++H<25);p.state=p.__s,null!=p.getChildContext&&(i=m$1(m$1({},i),p.getChildContext())),M&&!v&&null!=p.getSnapshotBeforeUpdate&&(_=p.getSnapshotBeforeUpdate(y,d)),T=null!=s&&s.type===S&&null==s.key?E$1(s.props.children):s,f=L(n,g$1(T)?T:[T],u,t,i,r,o,e,f,c,a),p.base=u.__e,u.__u&=-161,p.__h.length&&e.push(p),k&&(p.__E=p.__=null);}catch(n){if(e.length=h,u.__v=null,c||null!=o){if(n.then){for(u.__u|=c?160:128;f&&8==f.nodeType&&f.nextSibling;)f=f.nextSibling;null!=o&&(o[o.indexOf(f)]=null),u.__e=f;}else if(null!=o)for(j=o.length;j--;)b(o[j]);}else u.__e=t.__e;null==u.__k&&(u.__k=t.__k||[]),n.then||B$2(u),l$2.__e(n,u,t);}}else null==o&&u.__v==t.__v?(u.__k=t.__k,u.__e=t.__e):f=u.__e=G$1(t.__e,u,t,i,r,o,e,c,a);return (s=l$2.diffed)&&s(u),128&u.__u?void 0:f}function B$2(n){n&&(n.__c&&(n.__c.__e=!0),n.__k&&n.__k.some(B$2));}function D(n,u,t){for(var i=0;i<t.length;i++)J$1(t[i],t[++i],t[++i]);l$2.__c&&l$2.__c(u,n),n.some(function(u){try{n=u.__h,u.__h=[],n.some(function(n){n.call(u);});}catch(n){l$2.__e(n,u.__v);}});}function E$1(n){return "object"!=typeof n||null==n||n.__b>0?n:g$1(n)?n.map(E$1):void 0!==n.constructor?null:m$1({},n)}function G$1(u,t,i,r,o,e,f,c,a){var s,h,p,v,y,w,_,m=i.props||d,k=t.props,x=t.type;if("svg"==x?o="http://www.w3.org/2000/svg":"math"==x?o="http://www.w3.org/1998/Math/MathML":o||(o="http://www.w3.org/1999/xhtml"),null!=e)for(s=0;s<e.length;s++)if((y=e[s])&&"setAttribute"in y==!!x&&(x?y.localName==x:3==y.nodeType)){u=y,e[s]=null;break}if(null==u){if(null==x)return document.createTextNode(k);u=document.createElementNS(o,x,k.is&&k),c&&(l$2.__m&&l$2.__m(t,e),c=!1),e=null;}if(null==x)m===k||c&&u.data==k||(u.data=k);else {if(e="textarea"==x&&null!=k.defaultValue?null:e&&n$1.call(u.childNodes),!c&&null!=e)for(m={},s=0;s<u.attributes.length;s++)m[(y=u.attributes[s]).name]=y.value;for(s in m)y=m[s],"dangerouslySetInnerHTML"==s?p=y:"children"==s||s in k||"value"==s&&"defaultValue"in k||"checked"==s&&"defaultChecked"in k||N(u,s,null,y,o);for(s in k)y=k[s],"children"==s?v=y:"dangerouslySetInnerHTML"==s?h=y:"value"==s?w=y:"checked"==s?_=y:c&&"function"!=typeof y||m[s]===y||N(u,s,y,m[s],o);if(h)c||p&&(h.__html==p.__html||h.__html==u.innerHTML)||(u.innerHTML=h.__html),t.__k=[];else if(p&&(u.innerHTML=""),L("template"==t.type?u.content:u,g$1(v)?v:[v],t,i,r,"foreignObject"==x?"http://www.w3.org/1999/xhtml":o,e,f,e?e[0]:i.__k&&$$1(i,0),c,a),null!=e)for(s=e.length;s--;)b(e[s]);c&&"textarea"!=x||(s="value","progress"==x&&null==w?u.removeAttribute("value"):null!=w&&(w!==u[s]||"progress"==x&&!w||"option"==x&&w!=m[s])&&N(u,s,w,m[s],o),s="checked",null!=_&&_!=u[s]&&N(u,s,_,m[s],o));}return u}function J$1(n,u,t){try{if("function"==typeof n){var i="function"==typeof n.__u;i&&n.__u(),i&&null==u||(n.__u=n(u));}else n.current=u;}catch(n){l$2.__e(n,t);}}function K$1(n,u,t){var i,r;if(l$2.unmount&&l$2.unmount(n),(i=n.ref)&&(i.current&&i.current!=n.__e||J$1(i,null,u)),null!=(i=n.__c)){if(i.componentWillUnmount)try{i.componentWillUnmount();}catch(n){l$2.__e(n,u);}i.base=i.__P=i.__n=null;}if(i=n.__k)for(r=0;r<i.length;r++)i[r]&&K$1(i[r],u,t||"function"!=typeof n.type);t||b(n.__e),n.__c=n.__=n.__e=void 0;}function Q$1(n,l,u){return this.constructor(n,u)}function R(u,t,i){var r,o,e,f;t==document&&(t=document.documentElement),l$2.__&&l$2.__(u,t),o=(r="function"==typeof i)?null:i&&i.__k||t.__k,e=[],f=[],q$1(t,u=(!r&&i||t).__k=k$1(S,null,[u]),o||d,d,t.namespaceURI,!r&&i?[i]:o?null:t.firstChild?n$1.call(t.childNodes):null,e,!r&&i?i:o?o.__e:t.firstChild,r,f),D(e,u,f),u.props.children=null;}function U$1(n,l){R(n,l,U$1);}function W$1(l,u,t){var i,r,o,e,f=m$1({},l.props);for(o in l.type&&l.type.defaultProps&&(e=l.type.defaultProps),u)"key"==o?i=u[o]:"ref"==o?r=u[o]:f[o]=void 0===u[o]&&null!=e?e[o]:u[o];return arguments.length>2&&(f.children=arguments.length>3?n$1.call(arguments,2):t),x(l.type,f,i||l.key,r||l.ref,null)}function X$1(n){function l(n){var u,t;return this.getChildContext||(u=new Set,(t={})[l.__c]=this,this.getChildContext=function(){return t},this.componentWillUnmount=function(){u=null;},this.shouldComponentUpdate=function(n){this.props.value!=n.value&&u.forEach(function(n){n.__e=!0,A(n);});},this.sub=function(n){u.add(n);var l=n.componentWillUnmount;n.componentWillUnmount=function(){u&&u.delete(n),l&&l.call(n);};}),n.children}return l.__c="__cC"+y++,l.__=n,l.Provider=l.__l=(l.Consumer=function(n,l){return n.children(l)}).contextType=l,l}n$1=w$1.slice,l$2={__e:function(n,l,u,t){for(var i,r,o;l=l.__;)if((i=l.__c)&&!i.__)try{if((r=i.constructor)&&null!=r.getDerivedStateFromError&&(i.setState(r.getDerivedStateFromError(n)),o=i.__d),null!=i.componentDidCatch&&(i.componentDidCatch(n,t||{}),o=i.__d),o)return i.__E=i}catch(l){n=l;}throw n}},u$2=0,t$1=function(n){return null!=n&&void 0===n.constructor},C.prototype.setState=function(n,l){var u;u=null!=this.__s&&this.__s!=this.state?this.__s:this.__s=m$1({},this.state),"function"==typeof n&&(n=n(m$1({},u),this.props)),n&&m$1(u,n),null!=n&&this.__v&&(l&&this._sb.push(l),A(this));},C.prototype.forceUpdate=function(n){this.__v&&(this.__e=!0,n&&this.__h.push(n),A(this));},C.prototype.render=S,i$2=[],o$1="function"==typeof Promise?Promise.prototype.then.bind(Promise.resolve()):setTimeout,e$1=function(n,l){return n.__v.__b-l.__v.__b},H$1.__r=0,f$2=Math.random().toString(8),c$2="__d"+f$2,a$2="__a"+f$2,s$1=/(PointerCapture)$|Capture$/i,h=0,p$2=V$1(!1),v$1=V$1(!0),y=0;
+  var n$1,t,r$1,i$1,f$2,u$2,o$1,e$2,l$2,c$2,a$2,s$1,h$1=Symbol.for("pv"),p$1={},y=[],v$1=/^m(i|n|o|s|text|space)$/,w$1=Array.isArray,d=y.slice,_=Object.assign;function g$1(n){n&&n.parentNode&&n.remove();}function k$1(n,t,r){var i,f,u,o={},e=arguments.length;for(u in t)"key"==u?i=t[u]:"ref"==u&&"function"!=typeof n?f=t[u]:o[u]=t[u];return e>2&&(o.children=e>3?d.call(arguments,2):r),m(n,o,i,f,null)}function b(n,t,r){var i,f,u,o=_({},n.props),e=arguments.length;for(u in t)"key"==u?i=t[u]:"ref"==u&&"function"!=typeof n.type?f=t[u]:o[u]=t[u];return e>2&&(o.children=e>3?d.call(arguments,2):r),m(n.type,o,void 0!==i?i:n.key,void 0!==f?f:n.ref,null)}function m(r,i,f,u,o){var e={type:r,props:i,key:f,ref:u,__k:null,__:null,__b:0,__e:null,__c:null,constructor:h$1,__v:o||++t,__i:-1,__u:0};return !o&&n$1.vnode&&n$1.vnode(e),e}function M(){return {current:null}}function $$1(n){return n.children}function x$2(n,t){this.props=n,this.context=t,this.__g=0;}function S(n,t){if(null!=t){for(var r;t<n.__k.length;t++)if((r=n.__k[t])&&r.__e)return r.__e;if("function"!=typeof n.type||n.props.__P)return null}return n.__&&S(n.__,n.__i+1)}function C(t){(8&t.__g||(t.__g|=8,i$1.push(t),u$2++))&&f$2==n$1.debounceRendering||((f$2=n$1.debounceRendering)||queueMicrotask)(j);}function j(){try{for(var t,r,e,l,c,a,s,p=1;i$1.length;)if(n$1.__k&&n$1.__k(),i$1.length>p&&i$1.sort(o$1),t=i$1.shift(),p=i$1.length,t&&8&t.__g&&(c=t.__P)&&(l=(r=t.__v).__e,a=[],s=[],(e=_({constructor:h$1},r)).__v=r.__v+1,n$1.vnode&&n$1.vnode(e),N(c,e,r,t.__n,c.namespaceURI,32&r.__u?[l]:null,a,l||S(r),32&r.__u,s),e.__v=r.__v,e.__.__k[e.__i]=e,B$1(a,e,s),r.__=r.__e=null,e.__e!=l))for(;(e=e.__)&&e.__c&&!e.props.__P;)e.__e=null,e.__k.some(function(n){return n&&(e.__e=n.__e)});}finally{(u$2=i$1.length)&&(f$2||queueMicrotask)(j);}}function L(n,t,r,i,f,u,o,e,l,c,a){var s,h,v,d,_,g,k,b=i.__k||y;for(w$1(t)||(t=[t]),l=H$1(r,t,b,l,g=t.length),s=0;s<g;s++)null!=(v=r.__k[s])&&(h=~v.__i&&b[v.__i]||p$1,v.__i=s,k=N(n,v,h,f,u,o,e,l,c,a),d=v.__e,(h.ref!=v.ref||8&h.__u)&&(h.ref&&E(h.ref,null,v,h),v.ref&&a.push(v.ref,v.__c||d,v)),_=_||d,!(4&v.__u)||v.__v&&l&&l==h.__e&&"function"==typeof v.type?"function"==typeof v.type&&void 0!==k?l=k:d&&(l=d.nextSibling):l=I(v,l,n,!h.__v),h.__&&(h.__=h.__e=null),v.__u&=-21);return r.__e=_,l}function H$1(n,t,r,i,f){var u,o,e,l,c,a,s,p,y,v=r.length,d=v,_=0,g=0,k=n.__k=Array(f);for(u=0;u<f;u++)null!=(o=t[u])&&"boolean"!=typeof o&&"function"!=typeof o?("object"!=typeof o||o.constructor===String?o=k[u]=m(null,o):w$1(o)?o=k[u]=m($$1,{children:o}):o.constructor===h$1&&o.__b?o=k[u]=m(o.type,o.props,o.key,o.ref,o.__v):k[u]=o,l=u+_,o.__=n,o.__b=n.__b+1,e=null,~(c=o.__i=A(o,r,l,d))&&(d--,(e=r[c])&&(e.__u|=2)),e&&e.__v?(o.__u|=16,c==l-1?_--:c==l+1?_++:c!=l&&(c>l?_--:_++,g=1)):(~c||(f>v?_--:f<v&&_++),"function"!=typeof o.type&&(o.__u|=4))):k[u]=null;if(g){for(a=[],s=[],u=0;u<f;u++)if((o=k[u])&&16&o.__u){for(_=0,p=a.length;_<p;)a[y=_+p>>1]<o.__i?_=y+1:p=y;a[_]=o.__i,s[u]=_+1;}for(_=a.length;u--;)s[u]&&(s[u]==_?_--:k[u].__u|=4);}if(d)for(u=0;u<v;u++)!(e=r[u])||2&e.__u||(e.__e==i&&(i=S(e)),F(e,e));return i}function I(n,t,r,i){var f,u,o,e,l;if("function"==typeof n.type){if(n.props.__P)return t;if(f=n.__k)for(u=0;u<f.length;u++)(o=f[u])&&(o.__=n,t=I(o,t,r,!1));return t}for(t&&!t.parentNode&&(t=S(n))&&!t.parentNode&&(t=null),e=n.__e,l=t;l&&8==l.nodeType;)l=l.nextSibling;for(e!=l&&(!i&&r.moveBefore&&e.parentNode?r.moveBefore(e,t):r.insertBefore(e,t||null)),t=e;(t=t&&t.nextSibling)&&8==t.nodeType&&!t.data.startsWith("$s"););return t}function q$1(n,t){return t=t||[],null!=n&&"boolean"!=typeof n&&(w$1(n)?n.some(function(n){q$1(n,t);}):t.push(n)),t}function A(n,t,r,i){var f,u=n.key,o=n.type,e=t[r],l=e&&!(2&e.__u);if(null===e&&null==u||l&&u==e.key&&o==e.type)return r;if(i>(l?1:0)){for(f=r-1;f>=0;f--)if((e=t[f])&&!(2&e.__u)&&u==e.key&&o==e.type)return f;for(f=r+1;f<t.length;f++)if((e=t[f])&&!(2&e.__u)&&u==e.key&&o==e.type)return f}return -1}function O$1(n,t,r){null==r&&(r=""),"-"==t[0]?n.setProperty(t,r):n[t]=r;}function P$2(n,t,r,i,f){var u,o;if("style"==t)if("string"==typeof r)n.style.cssText=r;else {if("string"==typeof i&&(n.style.cssText=i=""),i)for(t in i)r&&t in r||O$1(n.style,t);if(r)for(t in r)i&&r[t]===i[t]||O$1(n.style,t,r[t]);}else if("o"==t[0]&&"n"==t[1])"function"!=typeof r&&(r=null),(n.__e||(n.__e={}))[t]=r,r&&"function"==typeof i||(o=a$2[t]||(a$2[t]=T(t)),(n.__a||(n.__a={}))[t]=c$2,u=t!=(t=t.replace(l$2,"$1")),(t=t.slice(2))[0]<"a"&&(t=t.toLowerCase()),r?n.addEventListener(t,o,u):n.removeEventListener(t,o,u));else {if("http://www.w3.org/2000/svg"==f)t=t.replace(/xlink(H|:h)/,"h").replace(/sName$/,"s");else if("width"!=t&&"height"!=t&&"href"!=t&&"list"!=t&&"form"!=t&&"tabIndex"!=t&&"download"!=t&&"rowSpan"!=t&&"colSpan"!=t&&"role"!=t&&"popover"!=t&&t in n)try{return void(n[t]=null==r?"":r)}catch(n){}if("function"==typeof r)return;null==r||!1===r&&"-"!=t[4]?n.removeAttribute(t):n.setAttribute(t,"popover"==t&&1==r?"":r);}}function T(t){return function(r){var i=this.__e;if(i){if(i=i[t],null==r[e$2])r[e$2]=c$2++;else if(r[e$2]<this.__a[t])return;return i(n$1.event?n$1.event(r):r)}}}function N(t,r,i,f,u,o,e,l,c,a){var s,p,v,w,d,k,b,m,M,C,j,H,I,q,A,O,P,T,N=r.type;if(r.constructor!==h$1)return null;128&i.__u&&(c=32&i.__u,s=i.__c.__z)&&(r.__u|=c,p=o=[],8==s.nodeType?l=V(s,o):o.push(s),l=o[0]||l),(s=n$1.__b)&&s(r);n:if("function"==typeof N){v=e.length;try{if(m=r.props,M=(s=N.prototype)&&s.render,C=(s=N.contextType)&&f[s.__c],j=s?C?C.props.value:s.__:f,(w=i.__c)?(r.__c=w,2&w.__g&&(w.__g|=1)):(M?r.__c=w=new N(m,j):(r.__c=w=new x$2(m,j),w.constructor=N,w.render=G),C&&C.sub(w),w.state||(w.state={}),w.__n=f,w.__g|=8,w.__h=[],w.__k=[]),M&&(w.__s||(w.__s=w.state),N.getDerivedStateFromProps&&(w.__s==w.state&&(w.__s=_({},w.__s)),_(w.__s,N.getDerivedStateFromProps(m,w.__s)))),d=w.props,k=w.state,w.__v=r,i.__c){if(m!==d&&M&&!N.getDerivedStateFromProps&&w.componentWillReceiveProps&&w.componentWillReceiveProps(m,j),r.__v==i.__v&&!(8&w.__g)||!(4&w.__g)&&w.shouldComponentUpdate&&!1===w.shouldComponentUpdate(m,w.__s,j)){r.__v!=i.__v&&(w.props=m,w.state=w.__s,w.__g&=-9),r.__e=i.__e,r.__k=i.__k,r.__k.some(function(n){n&&(n.__=r);}),y.push.apply(w.__h,w.__k),w.__k=[],w.__h.length&&e.push(w),l=S(i);break n}w.componentWillUpdate&&w.componentWillUpdate(m,w.__s,j),M&&w.componentDidUpdate&&w.__h.push(function(){w.componentDidUpdate(d,k,b);});}else M&&!N.getDerivedStateFromProps&&w.componentWillMount&&w.componentWillMount(),M&&w.componentDidMount&&w.__h.push(w.componentDidMount);w.context=j,w.props=m,w.__P=t,w.__g&=-5,H=n$1.__r,I=M?1:25;do{w.__g&=-9,H&&H(r),s=w.render(w.props,w.state=w.__s,w.context);}while(8&w.__g&&--I);M&&(y.push.apply(w.__h,w.__k),w.__k=[]),w.state=w.__s,w.getChildContext&&(f=_({},f,w.getChildContext())),M&&i.__c&&w.getSnapshotBeforeUpdate&&(b=w.getSnapshotBeforeUpdate(d,k)),q=s&&s.type===$$1&&null==s.key?s.props.children:s,m.__P&&(s=l,u=(t=m.__P).namespaceURI,c=o=null,i.props&&i.props.__P!=t&&(i.__k.some(function(n){n&&F(n,n);}),i.__k=null),l=i.__k&&S(i,0)),l=L(t,q,r,i,f,u,o,e,l,c,a),m.__P&&(r.__e=null,l=s),r.__u&=-161,p&&p.some(g$1),w.__h.length&&e.push(w),1&w.__g&&(w.__g&=-4);}catch(t){if(e.length=v,r.__v=null,c||o)if(t&&t.then){if(r.__u|=128|c,o){for(~(P=o.indexOf(l||void 0))||(P=o.length);(T=o[P-1])&&8==T.nodeType;)P--;for(;P<o.length;P++)if(T=o[P])if(o[P]=null,A){if(T==O)break}else {if(8!=T.nodeType)break;T.data.startsWith("$s")&&(O=V(A=T));}}if(!A){for(;l&&8==l.nodeType&&l.nextSibling;)l=l.nextSibling;A=l;}(s=V(A=r.__c.__z||(r.__c.__z=A)))?(r.__e=A,l=s):r.__e=l,l=l&&l.nextSibling;}else o&&o.some(g$1);else r.__e=i.__e;r.__k||(r.__k=i.__k||[]),r.__k.some(function(n){n&&(n.__=r);}),t&&t.then||z$2(r),(s=i.__c)&&s.__v!=r&&((r.__c=s).__v=r),n$1.__e(t,r,i);}}else l=r.__e=D(i.__e,r,i,f,u,o,e,c,a,t);return (s=n$1.diffed)&&s(r),l}function V(n,t){if(n&&8==n.nodeType&&n.data.startsWith("$s"))for(var r=1;n=n.nextSibling;){if(8==n.nodeType)if(n.data.startsWith("$s"))r++;else if(n.data.startsWith("/$s")&&!--r)return n;t&&t.push(n);}}function z$2(n){n&&(n.__c&&(n.__c.__g|=4),n.__k&&n.__k.some(z$2));}function B$1(t,r,i){for(var f=0;f<i.length;)E(i[f++],i[f++],i[f++]);n$1.__c&&n$1.__c(r,t),t.some(function(r){try{t=r.__h,r.__h=[],t.some(function(n){n.call(r);});}catch(t){n$1.__e(t,r.__v);}});}function D(t,r,i,f,u,o,e,l,c,a){var s,h,y,w,_,k,b,m,M=i.props||p$1,$=r.props,x=r.type;if("svg"==x?u="http://www.w3.org/2000/svg":"math"==x?u="http://www.w3.org/1998/Math/MathML":u||(u="http://www.w3.org/1999/xhtml"),o)for(s=0;s<o.length;s++)if((_=o[s])&&(x?_.localName==x:3==_.nodeType)){t=_,o[s]=null;break}if(!t){if(m=a.ownerDocument||document,!x)return m.createTextNode($);t=m.createElementNS(u,x,$.is?$:a),l&&(n$1.__m&&n$1.__m(r,o),l=!1),o=null;}if(x){if(a="template"==x&&t.content||t,o="textarea"==x&&null!=$.defaultValue?null:o&&d.call(a.childNodes),!l&&o)for(M={},s=0;s<t.attributes.length;s++)M[(_=t.attributes[s]).name]=_.value;for(s in M)_=M[s],"dangerouslySetInnerHTML"==s?y=_:"children"==s||s in $||"value"==s&&"defaultValue"in $||"checked"==s&&"defaultChecked"in $||P$2(t,s,null,_,u);for(s in $)_=$[s],"children"==s?w=_:"dangerouslySetInnerHTML"==s?h=_:"value"==s?k=_:"checked"==s?b=_:l&&"function"!=typeof _||M[s]===_||P$2(t,s,_,M[s],u);h?(l||y&&(h.__html==y.__html||h.__html==t.innerHTML)||(t.innerHTML=h.__html),r.__k=[]):(y&&(t.textContent=""),("foreignObject"==x||"http://www.w3.org/1998/Math/MathML"==u&&v$1.test(x))&&(u="http://www.w3.org/1999/xhtml"),L(a,w,r,i,f,u,o,e,o?o[0]:i.__k&&S(i,0),l,c),o&&o.some(g$1)),l&&"textarea"!=x||(s="value","progress"==x&&null==k?t.removeAttribute(s):null==k||k===t[s]&&("progress"!=x||k)||P$2(t,s,k,M[s],u),s="checked",null!=b&&b!=t[s]&&P$2(t,s,b,M[s],u));}else M===$||l&&t.data==$||(t.data=$);return t}function E(t,r,i,f){try{"function"==typeof t?r?r.__x=t(r)||1:f&&(f=f.__c||f.__e)&&(r=f.__x)&&(f.__x=null,"function"==typeof r?r():t(null)):t.current=r;}catch(t){n$1.__e(t,i);}}function F(t,r,i){var f,u,o,e;if(n$1.unmount&&n$1.unmount(t),!(f=t.ref)||f.current&&f.current!=t.__e||E(f,null,r,t),f=t.__c){if(f.componentWillUnmount)try{f.componentWillUnmount();}catch(t){n$1.__e(t,r);}f.__P=f.__n=null;}if(f=t.__k)for(e=0;e<f.length;e++)f[e]&&F(f[e],r,"function"!=typeof t.type||i&&!t.props.__P);i||((f=t.__c)&&(f=f.__z)&&(u=V(f,o=[]))&&(f==t.__e&&o.some(g$1),g$1(u),g$1(f)),g$1(t.__e)),t.__e=t.__c=t.__=null;}function G(n,t,r){return this.constructor(n,r)}function J$1(t,r){var i,f,u,o;n$1.__&&n$1.__(t,r),9==r.nodeType&&(r=r.documentElement),f=(i=t&&32&t.__u)?null:r.__k,r.__k=m($$1,{children:[t]}),u=[],o=[],N(r,r.__k,f||p$1,p$1,r.namespaceURI,f?null:r.firstChild?d.call(r.childNodes):null,u,f?f.__e:r.firstChild,i,o),B$1(u,r.__k,o),r.__k.props.children=null;}function K$1(n,t){n&&"object"==typeof n&&(n.__u|=32),J$1(n,t);}function Q$1(n){function t(n){var r,i;return this.getChildContext||(r=new Set,(i={})[t.__c]=this,this.getChildContext=function(){return i},this.shouldComponentUpdate=function(n){this.props.value!=n.value&&r.forEach(function(n){n.__g|=4,C(n);});},this.sub=function(n){r.add(n);var t=n.componentWillUnmount;n.componentWillUnmount=function(){r.delete(n),t&&t.call(n);};}),n.children}return t.__c="__cC"+s$1++,t.__=n,t.Provider=(t.Consumer=function(n,t){return n.children(t)}).contextType=t,t}function R(n){return n.children}function U$1(n,t){return m(R,{__P:t,children:n})}n$1={__e:function(n,t,r,i){for(var f,o,e;t=t.__;)if((f=t.__c)&&(t=f.__v)&&!(1&f.__g)){f.__g|=4;try{if((e=(o=f.constructor)&&o.getDerivedStateFromError)&&f.setState(o.getDerivedStateFromError(n)),f.componentDidCatch&&(f.componentDidCatch(n,i||{}),e=1),e&&8&f.__g)return void(f.__g|=2)}catch(t){n=t;}}throw u$2=0,n}},t=0,r$1=function(n){return null!=n&&n.constructor===h$1},x$2.prototype.setState=function(n,t){var r=this.__s;r&&r!=this.state||(r=this.__s=_({},this.state)),"function"==typeof n&&(n=n(_({},r),this.props)),n&&(_(r,n),this.__v&&(t&&this.__k.push(t),C(this)));},x$2.prototype.forceUpdate=function(n){this.__v&&(this.__g|=4,n&&this.__h.push(n),C(this));},x$2.prototype.render=$$1,i$1=[],u$2=0,o$1=function(n,t){return n.__v.__b-t.__v.__b},e$2=Symbol(),l$2=/(PointerCapture)$|Capture$/i,c$2=0,a$2={},s$1=0;
 
   var preact = /*#__PURE__*/Object.freeze({
       __proto__: null,
-      Component: C,
-      Fragment: S,
-      cloneElement: W$1,
-      createContext: X$1,
+      Component: x$2,
+      Fragment: $$1,
+      cloneElement: b,
+      createContext: Q$1,
       createElement: k$1,
-      createRef: M$1,
+      createPortal: U$1,
+      createRef: M,
       h: k$1,
-      hydrate: U$1,
-      get isValidElement () { return t$1; },
-      get options () { return l$2; },
-      render: R,
-      toChildArray: F
+      hydrate: K$1,
+      get isValidElement () { return r$1; },
+      get options () { return n$1; },
+      render: J$1,
+      toChildArray: q$1
   });
 
-  var t=/["&<]/;function n(r){if(0===r.length||!1===t.test(r))return r;for(var e=0,n=0,o="",f="";n<r.length;n++){switch(r.charCodeAt(n)){case 34:f="&quot;";break;case 38:f="&amp;";break;case 60:f="&lt;";break;default:continue}n!==e&&(o+=r.slice(e,n)),o+=f,e=n+1;}return n!==e&&(o+=r.slice(e,n)),o}var o=/acit|ex(?:s|g|n|p|$)|rph|grid|ows|mnc|ntw|ine[ch]|zoo|^ord|itera/i,f$1=0,i$1=Array.isArray;function u$1(e,t,n,o,i,u){t||(t={});var a,c,p=t;if("ref"in p)for(c in p={},t)"ref"==c?a=t[c]:p[c]=t[c];var l={type:e,props:p,key:n,ref:a,__k:null,__:null,__b:0,__e:null,__c:null,constructor:void 0,__v:--f$1,__i:-1,__u:0,__source:i,__self:u};if("function"==typeof e&&(a=e.defaultProps))for(c in a)void 0===p[c]&&(p[c]=a[c]);return l$2.vnode&&l$2.vnode(l),l}function a$1(r){var t=u$1(S,{tpl:r,exprs:[].slice.call(arguments,1)});return t.key=t.__v,t}var c$1={},p$1=/[A-Z]/g;function l$1(e,t){if(l$2.attr){var f=l$2.attr(e,t);if("string"==typeof f)return f}if(t=function(r){return null!==r&&"object"==typeof r&&"function"==typeof r.valueOf?r.valueOf():r}(t),"ref"===e||"key"===e)return "";if("style"===e&&"object"==typeof t){var i="";for(var u in t){var a=t[u];if(null!=a&&""!==a){var l="-"==u[0]?u:c$1[u]||(c$1[u]=u.replace(p$1,"-$&").toLowerCase()),s=";";"number"!=typeof a||l.startsWith("--")||o.test(l)||(s="px;"),i=i+l+":"+a+s;}}return e+'="'+n(i)+'"'}return null==t||!1===t||"function"==typeof t||"object"==typeof t?"":!0===t?e:e+'="'+n(""+t)+'"'}function s(r){if(null==r||"boolean"==typeof r||"function"==typeof r)return null;if("object"==typeof r){if(void 0===r.constructor)return r;if(i$1(r)){for(var e=0;e<r.length;e++)r[e]=s(r[e]);return r}}return n(""+r)}
+  var e$1=/["&<]/;function n(r){if(!r.length||!e$1.test(r))return r;for(var t=0,n=0,f="",o="";n<r.length;n++){switch(r.charCodeAt(n)){case 34:o="&quot;";break;case 38:o="&amp;";break;case 60:o="&lt;";break;default:continue}n!=t&&(f+=r.slice(t,n)),f+=o,t=n+1;}return n!=t&&(f+=r.slice(t,n)),f}var f$1=Symbol.for("pv"),o=0,u$1=Array.isArray;function a$1(t,e,n,u,a,i){e||(e={});var c,l,p=e;if("ref"in p&&"function"!=typeof t)for(l in p={},e)"ref"==l?c=e[l]:p[l]=e[l];var s={type:t,props:p,key:n,ref:c,__k:null,__:null,__b:0,__e:null,__c:null,constructor:f$1,__v:--o,__i:-1,__u:0};return (a||i)&&(s.__source=a,s.__self=i),n$1.vnode&&n$1.vnode(s),s}function i(r){var e=a$1($$1,{tpl:r,exprs:[].slice.call(arguments,1)});return e.key=e.__v,e}var c$1={},l$1=/[A-Z]/g;function p(t,e){if(n$1.attr){var f=n$1.attr(t,e);if("string"==typeof f)return f}if(e=function(r){return null!=r&&"object"==typeof r&&"function"==typeof r.valueOf?r.valueOf():r}(e),"ref"==t||"key"==t)return "";if("style"==t&&"object"==typeof e){var o="";for(var u in e){var a=e[u];null!=a&&""!==a&&(o=o+("-"==u[0]?u:c$1[u]||(c$1[u]=u.replace(l$1,"-$&").toLowerCase()))+":"+a+";");}return t+'="'+n(o)+'"'}return null==e||!1===e||"function"==typeof e||"object"==typeof e?"":!0===e?t:t+'="'+n(""+e)+'"'}function s(r){if(null==r||"boolean"==typeof r||"function"==typeof r)return null;if("object"==typeof r){if(r.constructor===f$1)return r;if(u$1(r)){for(var t=0;t<r.length;t++)r[t]=s(r[t]);return r}}return n(""+r)}
 
   var jsxRuntime = /*#__PURE__*/Object.freeze({
       __proto__: null,
-      jsx: u$1,
-      jsxAttr: l$1,
-      jsxDEV: u$1,
+      jsx: a$1,
+      jsxAttr: p,
+      jsxDEV: a$1,
       jsxEscape: s,
-      jsxTemplate: a$1,
-      jsxs: u$1,
-      Fragment: S
+      jsxTemplate: i,
+      jsxs: a$1,
+      Fragment: $$1
   });
 
   const NativeTemporal = globalThis.Temporal;
+
+  // Low-Level
+  const expectedPositive = (entityName, num) => `Non-positive ${entityName}: ${num}`;
   const expectedFinite = (entityName, num) => `Non-finite ${entityName}: ${num}`;
   const forbiddenBigIntToNumber = (entityName) => `Cannot convert bigint to ${entityName}`;
   const invalidObject = 'Invalid object';
@@ -69,17 +73,29 @@ var FullCalendar = (function (exports) {
   function toIntegerWithTrunc(arg, entityName) {
       return Math.trunc(toFiniteNumber(arg, entityName)) || 0; // ensure no -0
   }
+  function toPositiveIntegerWithTruncation(arg, entityName) {
+      return requireNumberIsPositive(toIntegerWithTrunc(arg, entityName), entityName);
+  }
+  /*
+  Already known to be number.
+  */
+  function requireNumberIsPositive(num, entityName = 'number') {
+      if (num <= 0) {
+          throw new RangeError(expectedPositive(entityName, num));
+      }
+      return num;
+  }
   /*
   min/max are inclusive
   */
   function constrainToRange$1(num, min, max) {
       return Math.min(Math.max(num, min), max);
   }
-  function isObjectLike(arg) {
+  function isObjectLike$1(arg) {
       return arg !== null && (typeof arg === 'object' || typeof arg === 'function');
   }
   function requireObjectLike(arg) {
-      if (!isObjectLike(arg)) {
+      if (!isObjectLike$1(arg)) {
           throw new TypeError(invalidObject);
       }
       return arg;
@@ -101,7 +117,7 @@ var FullCalendar = (function (exports) {
 
   const outOfBoundsDate = "Out-of-bounds date";
 
-  const invalidSubstring = substring => `Invalid substring: ${substring}`;
+  const failedParse = s => `Cannot parse: ${s}`;
 
   const constrainToRange = constrainToRange$1;
 
@@ -126,12 +142,13 @@ var FullCalendar = (function (exports) {
     clamped;
   }
 
-  function memoize$1(generator, MapClass = Map) {
+  function memoize$1(generator, MapClass = Map, maxSize = 1e4) {
     const map = new MapClass;
     return (key, ...otherArgs) => {
       if (map.has(key)) {
         return map.get(key);
       }
+      map.size >= maxSize && map.clear();
       const val = generator(key, ...otherArgs);
       return map.set(key, val), val;
     };
@@ -162,6 +179,14 @@ var FullCalendar = (function (exports) {
     return res;
   }
 
+  function zipPropsConst(propNames, propVal) {
+    const res = {};
+    for (const propName of propNames) {
+      res[propName] = propVal;
+    }
+    return res;
+  }
+
   function createPropGetters(propNames) {
     const getters = {};
     for (const propName of propNames) {
@@ -187,16 +212,8 @@ var FullCalendar = (function (exports) {
     return s[0].toUpperCase() + s.substring(1);
   }
 
-  function createRegExp(meat) {
-    return new RegExp(`^${meat}$`, "i");
-  }
-
   function parseSubsecNano(fracStr) {
     return parseInt(fracStr.padEnd(9, "0"));
-  }
-
-  function parseSign(s) {
-    return s && "+" !== s ? -1 : 1;
   }
 
   function parseInt0(s) {
@@ -348,6 +365,10 @@ var FullCalendar = (function (exports) {
     return [ Number(epochSec), Number(nano) ];
   }
 
+  function epochNanoToMilli(epochNano) {
+    return Number(divFloorBigInt(epochNano, bigNanoInMilli));
+  }
+
   function isoDateTimeToEpochNano(isoDateTime) {
     return isoDateToEpochNano(isoDateTime) + BigInt(timeFieldsToNano(isoDateTime));
   }
@@ -357,10 +378,10 @@ var FullCalendar = (function (exports) {
   }
 
   function isoDateToEpochDays(isoDate) {
-    return isoArgsToEpochDays(isoDate.year, isoDate.month, isoDate.day);
+    return isoPartsToEpochDays(isoDate.year, isoDate.month, isoDate.day);
   }
 
-  function isoArgsToEpochDays(isoYear, isoMonth = 1, isoDay = 1) {
+  function isoPartsToEpochDays(isoYear, isoMonth = 1, isoDay = 1) {
     const monthIndex = isoMonth - 1;
     return isoYear += Math.floor(monthIndex / 12), isoMonth = modFloor(monthIndex, 12), 
     Date.UTC(isoYear % 400 - 400, isoMonth, 0) / 864e5 + 146097 * (divTrunc(isoYear, 400) + 1) + isoDay;
@@ -387,14 +408,6 @@ var FullCalendar = (function (exports) {
     return [ month, 0 ];
   }
 
-  function computeIsoFieldsFromParts(year, month, day) {
-    return {
-      year: year,
-      month: month,
-      day: day
-    };
-  }
-
   function computeIsoDaysInMonth(year, month) {
     switch (month) {
      case 2:
@@ -409,41 +422,8 @@ var FullCalendar = (function (exports) {
     return 31;
   }
 
-  function computeIsoDaysInYear(year) {
-    return computeIsoInLeapYear(year) ? 366 : 365;
-  }
-
   function computeIsoInLeapYear(year) {
     return year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
-  }
-
-  function computeIsoDayOfWeek(isoDateFields) {
-    return modFloor(isoArgsToEpochDays(isoDateFields.year, isoDateFields.month, isoDateFields.day) + 4, 7) || 7;
-  }
-
-  function computeIsoDayOfYear(isoDateFields) {
-    return isoArgsToEpochDays(isoDateFields.year, isoDateFields.month, isoDateFields.day) - isoArgsToEpochDays(isoDateFields.year) + 1;
-  }
-
-  function computeIsoWeekFields(isoDateFields) {
-    let yearOfWeek = isoDateFields.year;
-    let weekOfYear = Math.floor((computeIsoDayOfYear(isoDateFields) - computeIsoDayOfWeek(isoDateFields) + 10) / 7);
-    let weeksInYear = computeIsoWeeksInYear(yearOfWeek);
-    return weekOfYear < 1 ? weekOfYear = weeksInYear = computeIsoWeeksInYear(--yearOfWeek) : weekOfYear > weeksInYear && (weekOfYear = 1, 
-    weeksInYear = computeIsoWeeksInYear(++yearOfWeek)), {
-      weekOfYear: weekOfYear,
-      yearOfWeek: yearOfWeek,
-      Ie: weeksInYear
-    };
-  }
-
-  function computeIsoWeeksInYear(year) {
-    const y0DayOfWeek = computeIsoDayOfWeek({
-      year: year,
-      month: 1,
-      day: 1
-    });
-    return 4 === y0DayOfWeek || 3 === y0DayOfWeek && computeIsoInLeapYear(year) ? 53 : 52;
   }
 
   function computeGregoryEraFields({year: year}) {
@@ -475,70 +455,21 @@ var FullCalendar = (function (exports) {
   }
 
   function computeCalendarDateFields(calendar, isoDate) {
-    return calendar ? calendar.ie(isoDate) : isoDate;
+    return calendar ? calendar.ae(isoDate) : isoDate;
   }
 
   function computeCalendarMonthCodeParts(calendar, year, month) {
-    return calendar ? calendar.O(year, month) : computeIsoMonthCodeParts(month);
+    return calendar ? calendar.L(year, month) : computeIsoMonthCodeParts(month);
   }
 
   function computeCalendarEraFields(calendar, isoDate) {
-    return 0 === calendar ? computeGregoryEraFields(isoDate) : calendar ? calendar.h(isoDate) : {};
-  }
-
-  function computeCalendarIsoFieldsFromParts(calendar, year, month, day) {
-    return calendar ? calendar.je(year, month, day) : computeIsoFieldsFromParts(year, month, day);
-  }
-
-  function computeCalendarMonthsInYearForYear(calendar, year) {
-    return calendar ? calendar.k(year) : 12;
-  }
-
-  function computeCalendarDaysInMonthForYearMonth(calendar, year, month) {
-    return calendar ? calendar.p(year, month) : computeIsoDaysInMonth(year, month);
+    return 0 === calendar ? computeGregoryEraFields(isoDate) : calendar && calendar.h?.(isoDate) || {};
   }
 
   function computeCalendarMonthCode(calendar, isoDate) {
     const {year: year, month: month} = computeCalendarDateFields(calendar, isoDate);
     const [monthCodeNumber, isLeapMonth] = computeCalendarMonthCodeParts(calendar, year, month);
     return formatMonthCode(monthCodeNumber, isLeapMonth);
-  }
-
-  function computeCalendarInLeapYear(calendar, isoDate) {
-    const {year: year} = computeCalendarDateFields(calendar, isoDate);
-    return calendar ? calendar.u(year) : computeIsoInLeapYear(year);
-  }
-
-  function computeCalendarMonthsInYear(calendar, isoDate) {
-    const {year: year} = computeCalendarDateFields(calendar, isoDate);
-    return computeCalendarMonthsInYearForYear(calendar, year);
-  }
-
-  function computeCalendarDaysInMonth(calendar, isoDate) {
-    const {year: year, month: month} = computeCalendarDateFields(calendar, isoDate);
-    return computeCalendarDaysInMonthForYearMonth(calendar, year, month);
-  }
-
-  function computeCalendarDaysInYear(calendar, isoDate) {
-    const {year: year} = computeCalendarDateFields(calendar, isoDate);
-    return calendar ? calendar.j(year) : computeIsoDaysInYear(year);
-  }
-
-  function computeCalendarDayOfYear(calendar, isoDate) {
-    if (!calendar) {
-      return computeIsoDayOfYear(isoDate);
-    }
-    const {year: year} = computeCalendarDateFields(calendar, isoDate);
-    const yearStartIsoDate = computeCalendarIsoFieldsFromParts(calendar, year, 1, 1);
-    return isoDateToEpochDays(isoDate) - isoDateToEpochDays(yearStartIsoDate) + 1;
-  }
-
-  function computeCalendarWeekOfYear(calendar, isoDate) {
-    return calendar === isoCalendarImpl ? computeIsoWeekFields(isoDate).weekOfYear : void 0;
-  }
-
-  function computeCalendarYearOfWeek(calendar, isoDate) {
-    return calendar === isoCalendarImpl ? computeIsoWeekFields(isoDate).yearOfWeek : void 0;
   }
 
   const requireString = /*@__PURE__*/ bindArgs(requireType, "string");
@@ -556,6 +487,19 @@ var FullCalendar = (function (exports) {
   function toString$3(arg) {
     return "symbol" == typeof arg && throwTypeError("Cannot convert Symbol to string"), 
     String(arg);
+  }
+
+  function toPrimitiveWithStringHint(arg) {
+    if (!isObjectLike$1(arg)) {
+      return arg;
+    }
+    const exoticToPrimitive = arg[Symbol.toPrimitive];
+    if (null != exoticToPrimitive) {
+      "function" != typeof exoticToPrimitive && throwTypeError();
+      const primitive = Reflect.apply(exoticToPrimitive, arg, [ "string" ]);
+      return isObjectLike$1(primitive) && throwTypeError(), primitive;
+    }
+    return Date.prototype[Symbol.toPrimitive].call(arg, "string");
   }
 
   function toStrictInteger(arg, entityName) {
@@ -591,13 +535,12 @@ var FullCalendar = (function (exports) {
   const plainDateEpochNanoMin = epochNanoMin - bigNanoInUtcDay;
 
   function checkIsoDateTimeInBounds(isoDateTime) {
-    const epochNano = isoDateToEpochNano(isoDateTime);
-    return checkIsoDateEpochNanoInBounds(epochNano), epochNano !== plainDateEpochNanoMin || timeFieldsToNano(isoDateTime) || throwRangeError(outOfBoundsDate), 
-    isoDateTime;
+    return checkIsoDateTimeEpochNanoInBounds(isoDateTimeToEpochNano(isoDateTime)), isoDateTime;
   }
 
-  function checkIsoDateEpochNanoInBounds(epochNano, allowPlainDateLowerEdge = 1) {
-    (epochNano < (allowPlainDateLowerEdge ? plainDateEpochNanoMin : epochNanoMin) || epochNano > epochNanoMax) && throwRangeError(outOfBoundsDate);
+  function checkIsoDateTimeEpochNanoInBounds(epochNano) {
+    return (epochNano <= plainDateEpochNanoMin || epochNano >= epochNanoMax + bigNanoInUtcDay) && throwRangeError(outOfBoundsDate), 
+    epochNano;
   }
 
   function checkEpochNanoInBounds(epochNano) {
@@ -607,6 +550,14 @@ var FullCalendar = (function (exports) {
 
   function isoDateTimeAndOffsetToEpochNano(isoDateTime, offsetNano) {
     return checkEpochNanoInBounds(isoDateToEpochNano(isoDateTime) + BigInt(timeFieldsToNano(isoDateTime) - offsetNano));
+  }
+
+  function roundNumberToInc(num, roundingInc, roundingMode) {
+    return roundWithMode(num / roundingInc, roundingMode) * roundingInc || 0;
+  }
+
+  function roundWithMode(num, roundingMode) {
+    return roundingModeFuncs[roundingMode](num);
   }
 
   function createEpochNanoSlots(epochNano) {
@@ -633,39 +584,22 @@ var FullCalendar = (function (exports) {
     });
   }
 
-  function getEpochMilli(slots) {
-    return epochNano = slots.epochNanoseconds, Number(divFloorBigInt(epochNano, bigNanoInMilli));
-    var epochNano;
-  }
-
-  function getEpochNano(slots) {
-    return slots.epochNanoseconds;
-  }
-
   function roundToMinute$4(offsetNano) {
     return roundNumberToInc(offsetNano, nanoInMinute, 7);
-  }
-
-  function roundNumberToInc(num, roundingInc, roundingMode) {
-    return roundWithMode(num / roundingInc, roundingMode) * roundingInc;
-  }
-
-  function roundWithMode(num, roundingMode) {
-    return roundingModeFuncs[roundingMode](num);
   }
 
   const zonedEpochSlotsToIso = /*@__PURE__*/ memoize$1(_zonedEpochSlotsToIso, WeakMap);
 
   function _zonedEpochSlotsToIso(slots) {
     const {epochNanoseconds: epochNanoseconds, timeZone: timeZone} = slots;
-    const offsetNanoseconds = timeZone.C(epochNanoseconds);
+    const offsetNanoseconds = timeZone.B(epochNanoseconds);
     return {
       ...epochNanoToIsoDateTime(epochNanoseconds + BigInt(offsetNanoseconds)),
       offsetNanoseconds: offsetNanoseconds
     };
   }
 
-  function getSingleInstantFor(timeZone, isoDateTime, disambig = 0, possibleEpochNanos = timeZone.R(isoDateTime)) {
+  function getSingleInstantFor(timeZone, isoDateTime, disambig = 0, possibleEpochNanos = timeZone.N(isoDateTime)) {
     if (1 === possibleEpochNanos.length) {
       return possibleEpochNanos[0];
     }
@@ -674,34 +608,50 @@ var FullCalendar = (function (exports) {
     }
     const zonedEpochNano = isoDateTimeToEpochNano(isoDateTime);
     const gapNano = ((timeZone, zonedEpochNano) => {
-      const startOffsetNano = timeZone.C(zonedEpochNano - bigNanoInUtcDay);
+      const startOffsetNano = timeZone.B(zonedEpochNano - bigNanoInUtcDay);
       return (gapNano => (gapNano > nanoInUtcDay && throwRangeError("Out-of-bounds TimeZone gap"), 
-      gapNano))(timeZone.C(zonedEpochNano + bigNanoInUtcDay) - startOffsetNano);
+      gapNano))(timeZone.B(zonedEpochNano + bigNanoInUtcDay) - startOffsetNano);
     })(timeZone, zonedEpochNano);
     const shiftedIsoDateTime = epochNanoToIsoDateTime(zonedEpochNano + BigInt(gapNano * (2 === disambig ? -1 : 1)));
-    return (possibleEpochNanos = timeZone.R(shiftedIsoDateTime))[2 === disambig ? 0 : possibleEpochNanos.length - 1];
+    return (possibleEpochNanos = timeZone.N(shiftedIsoDateTime))[2 === disambig ? 0 : possibleEpochNanos.length - 1];
   }
 
-  const offsetRegExp = /*@__PURE__*/ createRegExp("([+-])(\\d{2})(?::?(\\d{2})(?::?(\\d{2})(?:[.,](\\d{1,9}))?)?)?");
+  const offsetRegExp = /^([+-])([01]\d|2[0-3])(?:(:?)([0-5]\d)(?:\3([0-5]\d)(?:[.,](\d{1,9}))?)?)?$/;
+
+  function parseOffsetNano(s) {
+    const offsetNano = parseOffsetNanoMaybe(s);
+    return void 0 === offsetNano && throwRangeError(failedParse(s)), offsetNano;
+  }
 
   function parseOffsetNanoMaybe(s, onlyHourMinute) {
     const parts = offsetRegExp.exec(s);
-    if (parts && (s => (s => {
-      "T" !== s[0] && "t" !== s[0] || (s = s.slice(1));
-      const fractionIndex = s.search(/[.,]/);
-      const main = fractionIndex < 0 ? s : s.slice(0, fractionIndex);
-      const parts = main.split(":");
-      return 1 === parts.length ? /^(?:\d{2}|\d{4}|\d{6})$/i.test(main) : (2 === parts.length || 3 === parts.length) && parts.every(part => 2 === part.length && /^\d{2}$/i.test(part));
-    })(s.slice(1)))(parts[0])) {
-      return ((parts, onlyHourMinute) => {
-        const firstSubMinutePart = parts[4] || parts[5];
-        onlyHourMinute && firstSubMinutePart && throwRangeError(invalidSubstring(firstSubMinutePart));
-        const offsetNanoPos = parseInt0(parts[2]) * nanoInHour + parseInt0(parts[3]) * nanoInMinute + parseInt0(parts[4]) * nanoInSec + parseSubsecNano(parts[5] || "");
-        return offsetNano = offsetNanoPos * parseSign(parts[1]), Math.abs(offsetNano) >= nanoInUtcDay && throwRangeError("Out-of-bounds offset"), 
-        offsetNano;
-        var offsetNano;
-      })(parts, onlyHourMinute);
+    if (parts) {
+      return onlyHourMinute && parts[5] && throwRangeError(failedParse(s)), (s => s && "+" !== s ? -1 : 1)(parts[1]) * (parseInt(parts[2]) * nanoInHour + parseInt0(parts[4]) * nanoInMinute + parseInt0(parts[5]) * nanoInSec + parseSubsecNano(parts[6] || ""));
     }
+  }
+
+  const dateFieldRefiners = {
+    era: toString$3,
+    month: toPositiveIntegerWithTruncation,
+    monthCode(monthCode, fieldName) {
+      return requireString(toPrimitiveWithStringHint(monthCode), fieldName);
+    },
+    day: toPositiveIntegerWithTruncation
+  };
+
+  const timeFieldRefiners = /*@__PURE__*/ zipPropsConst(timeFieldNamesAsc, toIntegerWithTrunc);
+
+  const dateTimeFieldRefiners = /*@__PURE__*/ Object.assign({}, dateFieldRefiners, timeFieldRefiners);
+
+  ({
+    offset(offsetString) {
+      return parseOffsetNano(requireString(toPrimitiveWithStringHint(offsetString)));
+    },
+    ...dateTimeFieldRefiners
+  });
+
+  function refineEpochDisambigOptions(options) {
+    return coerceEpochDisambig(normalizeOptions(options));
   }
 
   const RawDateTimeFormat = Intl.DateTimeFormat;
@@ -717,7 +667,7 @@ var FullCalendar = (function (exports) {
   }
 
   const timeZonePeriodDaysByName = {
-    "El_Aaiun": 17,
+    "El_Aaiun": 16,
     "Tucuman": 12,
     "Tirane": 11,
     "Riga": 10,
@@ -734,7 +684,7 @@ var FullCalendar = (function (exports) {
     "DeNoronha": 6
   };
 
-  const minPossibleTransitionSec = -388152e4;
+  const minPossibleTransitionSec = -4e9;
 
   function formatInstantIsoAuto(instantSlots) {
     return formatIsoDateTimeFields(epochNanoToIsoDateTime(instantSlots.epochNanoseconds), void 0) + "Z";
@@ -743,7 +693,7 @@ var FullCalendar = (function (exports) {
   function formatZonedDateTimeIsoAuto(zonedDateTimeSlots) {
     const calendar = zonedDateTimeSlots.calendar;
     const timeZone = zonedDateTimeSlots.timeZone;
-    const offsetNano = timeZone.C(zonedDateTimeSlots.epochNanoseconds);
+    const offsetNano = timeZone.B(zonedDateTimeSlots.epochNanoseconds);
     return formatIsoDateTimeFields(epochNanoToIsoDateTime(zonedDateTimeSlots.epochNanoseconds + BigInt(offsetNano)), void 0) + formatOffsetNano(roundToMinute$4(offsetNano)) + formatTimeZone(timeZone.id, 0) + (calendar === isoCalendarImpl ? "" : formatCalendarId(getCalendarSlotId(calendar), 0));
   }
 
@@ -756,13 +706,13 @@ var FullCalendar = (function (exports) {
     return formatIsoDateFields(isoDateTime) + "T" + formatTimeFields(isoDateTime, subsecDigits);
   }
 
-  function formatIsoDateFields(isoDateFields) {
-    return formatIsoYearMonthFields(isoDateFields) + "-" + padNumber2(isoDateFields.day);
+  function formatIsoDateFields(isoDate) {
+    return formatIsoYearMonthFields(isoDate) + "-" + padNumber2(isoDate.day);
   }
 
-  function formatIsoYearMonthFields(isoDateFields) {
-    const {year: year} = isoDateFields;
-    return (year < 0 || year > 9999 ? getSignStr(year) + padNumber(6, Math.abs(year)) : padNumber(4, year)) + "-" + padNumber2(isoDateFields.month);
+  function formatIsoYearMonthFields(isoDate) {
+    const {year: year} = isoDate;
+    return (year < 0 || year > 9999 ? getSignStr(year) + padNumber(6, Math.abs(year)) : padNumber(4, year)) + "-" + padNumber2(isoDate.month);
   }
 
   function formatTimeFields(timeFields, subsecDigits) {
@@ -813,15 +763,15 @@ var FullCalendar = (function (exports) {
     return resolveTimeZoneRecord(rawId).id;
   }
 
-  function resolveTimeZoneRecord(rawId) {
+  const resolveTimeZoneRecord = /*@__PURE__*/ memoize$1(rawId => {
     const upperRawId = rawId.toUpperCase();
     const offsetRecord = (upperRawId => {
       const offsetNano = parseOffsetNanoMaybe(upperRawId, 1);
       if (void 0 !== offsetNano) {
         return {
           id: formatOffsetNano(offsetNano),
-          _: offsetNano,
-          o: offsetNano
+          X: offsetNano,
+          m: offsetNano
         };
       }
     })(upperRawId);
@@ -834,61 +784,58 @@ var FullCalendar = (function (exports) {
     const normId = "UTC" === upperRawId ? "UTC" : (rawId => (badCharactersRegExp.test(rawId) && throwRangeError(invalidTimeZone(rawId)), 
     icuRegExp.test(rawId) && throwRangeError("Forbidden ICU TimeZone"), rawId.toLowerCase().split("/").map((part, partI) => (part.length <= 3 || /\d/.test(part)) && !/etc|yap/.test(part) ? part.toUpperCase() : part.replace(/baja|dumont|[a-z]+/g, (a, i) => a.length <= 2 && !partI || "in" === a || "chat" === a ? a.toUpperCase() : a.length > 2 || !i ? capitalize(a).replace(/island|noronha|murdo|rivadavia|urville/, capitalize) : a)).join("/")))(rawId);
     return queryNamedTimeZoneRecord(normId);
-  }
+  });
 
   const queryNamedTimeZoneRecord = /*@__PURE__*/ memoize$1(normId => {
     if ("UTC" === normId) {
       return {
         kind: "utc",
         id: normId,
-        o: normId
+        m: normId
       };
     }
-    const upperNormId = normId.toUpperCase();
-    const format = queryTimeZoneIntlFormat(upperNormId);
+    const format = (normId => new RawDateTimeFormat("en-u-hc-h23", {
+      calendar: "iso8601",
+      timeZone: normId,
+      era: "short",
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      hour: "numeric",
+      minute: "numeric",
+      second: "numeric"
+    }))(normId);
     return {
       kind: "named",
       id: normId,
       format: format,
-      o: format.resolvedOptions().timeZone
+      m: format.resolvedOptions().timeZone
     };
   });
-
-  const queryTimeZoneIntlFormat = /*@__PURE__*/ memoize$1(upperNormId => new RawDateTimeFormat("en-u-hc-h23", {
-    calendar: "iso8601",
-    timeZone: upperNormId,
-    era: "short",
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-    hour: "numeric",
-    minute: "numeric",
-    second: "numeric"
-  }));
 
   function queryTimeZone(rawTimeZoneId) {
     const record = resolveTimeZoneRecord(rawTimeZoneId);
     return queryTimeZoneRecord(record.id, record);
   }
 
-  const queryTimeZoneRecord = /*@__PURE__*/ memoize$1((normTimeZoneId, record) => "named" === record.kind ? new IntlTimeZone(normTimeZoneId, record.o, record.format) : new FixedTimeZone(normTimeZoneId, record.o, "fixed" === record.kind ? record._ : 0));
+  const queryTimeZoneRecord = /*@__PURE__*/ memoize$1((normTimeZoneId, record) => "named" === record.kind ? new IntlTimeZone(normTimeZoneId, record.m, record.format) : new FixedTimeZone(normTimeZoneId, record.m, "fixed" === record.kind ? record.X : 0));
 
   class FixedTimeZone {
     constructor(id, compareKey, offsetNano) {
-      this.id = id, this.o = compareKey, this._ = offsetNano;
+      this.id = id, this.m = compareKey, this.X = offsetNano;
     }
-    C() {
-      return this._;
+    B() {
+      return this.X;
     }
-    R(isoDateTime) {
-      return [ isoDateTimeAndOffsetToEpochNano(isoDateTime, this._) ];
+    N(isoDateTime) {
+      return [ isoDateTimeAndOffsetToEpochNano(isoDateTime, this.X) ];
     }
-    U() {}
+    C() {}
   }
 
   class IntlTimeZone {
     constructor(id, compareKey, format) {
-      this.id = id, this.o = compareKey, this.qe = ((computeOffsetSec, periodDays) => {
+      this.id = id, this.m = compareKey, this.oe = ((computeOffsetSec, periodDays) => {
         const getSample = memoize$1(computeOffsetSec);
         const getSplit = memoize$1(createSplitTuple);
         const periodSec = 86400 * periodDays;
@@ -900,6 +847,26 @@ var FullCalendar = (function (exports) {
           const endOffsetSec = getSample(clampedEndEpochSec);
           return startOffsetSec === endOffsetSec ? startOffsetSec : pinch(getSplit(clampedStartEpochSec, clampedEndEpochSec), startOffsetSec, endOffsetSec, epochSec);
         }
+        function searchTransition(searchEpochSec, direction, searchLimit, epochSec = searchEpochSec) {
+          let [startEpochSec, endEpochSec] = computePeriod(searchEpochSec, periodSec);
+          const inc = periodSec * direction;
+          const inBounds = () => direction < 0 ? endEpochSec > searchLimit : startEpochSec < searchLimit;
+          for (;inBounds(); ) {
+            const clampedStartEpochSec = clampIntlSampleEpochSec(startEpochSec);
+            const clampedEndEpochSec = clampIntlSampleEpochSec(endEpochSec);
+            const startOffsetSec = getSample(clampedStartEpochSec);
+            const endOffsetSec = getSample(clampedEndEpochSec);
+            if (startOffsetSec !== endOffsetSec) {
+              const split = getSplit(clampedStartEpochSec, clampedEndEpochSec);
+              pinch(split, startOffsetSec, endOffsetSec);
+              const transitionEpochSec = split[0];
+              if ((compareNumbers$1(transitionEpochSec, epochSec) || 1) === direction) {
+                return transitionEpochSec;
+              }
+            }
+            startEpochSec += inc, endEpochSec += inc;
+          }
+        }
         function pinch(split, startOffsetSec, endOffsetSec, forEpochSec) {
           let offsetSec;
           let splitDurSec;
@@ -910,7 +877,7 @@ var FullCalendar = (function (exports) {
           return offsetSec;
         }
         return {
-          Ee(zonedEpochSec) {
+          Ae(zonedEpochSec) {
             const wideOffsetSec0 = getOffsetSec(zonedEpochSec - 86400);
             const wideOffsetSec1 = getOffsetSec(zonedEpochSec + 86400);
             const wideUtcEpochSec0 = zonedEpochSec - wideOffsetSec0;
@@ -921,45 +888,22 @@ var FullCalendar = (function (exports) {
             const narrowOffsetSec0 = getOffsetSec(wideUtcEpochSec0);
             return narrowOffsetSec0 === getOffsetSec(wideUtcEpochSec1) ? [ zonedEpochSec - narrowOffsetSec0 ] : wideOffsetSec0 > wideOffsetSec1 ? [ wideUtcEpochSec0, wideUtcEpochSec1 ] : [];
           },
-          De: getOffsetSec,
-          U: function getTransition(epochSec, direction) {
-            if (direction > 0 && epochSec >= 864e10) {
-              return;
-            }
-            if (direction < 0) {
-              if (epochSec <= minPossibleTransitionSec) {
-                return;
-              }
-              const lookaheadEpochSec = getCurrentEpochSec() + 94867200;
-              if (epochSec > lookaheadEpochSec) {
-                return getTransition(lookaheadEpochSec, -1);
-              }
-            }
-            const searchEpochSec = direction > 0 ? Math.max(epochSec, minPossibleTransitionSec) : epochSec;
-            let [startEpochSec, endEpochSec] = computePeriod(searchEpochSec, periodSec);
-            const inc = periodSec * direction;
-            const searchLimit = direction > 0 ? Math.max(epochSec, getCurrentEpochSec()) + 94867200 : minPossibleTransitionSec;
-            const inBounds = () => direction < 0 ? endEpochSec > searchLimit : startEpochSec < searchLimit;
-            for (;inBounds(); ) {
-              const clampedStartEpochSec = clampIntlSampleEpochSec(startEpochSec);
-              const clampedEndEpochSec = clampIntlSampleEpochSec(endEpochSec);
-              const startOffsetSec = getSample(clampedStartEpochSec);
-              const endOffsetSec = getSample(clampedEndEpochSec);
-              if (startOffsetSec !== endOffsetSec) {
-                const split = getSplit(clampedStartEpochSec, clampedEndEpochSec);
-                pinch(split, startOffsetSec, endOffsetSec);
-                const transitionEpochSec = split[0];
-                if ((compareNumbers$1(transitionEpochSec, epochSec) || 1) === direction) {
-                  return transitionEpochSec;
+          ze: getOffsetSec,
+          C(epochSec, direction) {
+            if (!(direction > 0 && epochSec >= 864e10)) {
+              if (direction < 0) {
+                if (epochSec <= minPossibleTransitionSec) {
+                  return;
                 }
+                return epochSec > 4e9 ? searchTransition(epochSec, -1, epochSec - 94867200) ?? searchTransition(4e9, -1, minPossibleTransitionSec) : searchTransition(epochSec, -1, minPossibleTransitionSec);
               }
-              startEpochSec += inc, endEpochSec += inc;
+              return searchTransition(Math.max(epochSec, minPossibleTransitionSec) - 1, 1, Math.max(epochSec, Math.floor(Date.now() / 1e3)) + 94867200, epochSec);
             }
           }
         };
       })((format => epochSec => {
         const intlParts = formatEpochMilliToPartsRecord(format, 1e3 * epochSec);
-        return 86400 * isoArgsToEpochDays((intlParts => {
+        return 86400 * isoPartsToEpochDays((intlParts => {
           const relatedYear = intlParts.relatedYear;
           if (void 0 !== relatedYear) {
             return parseInt(relatedYear);
@@ -969,28 +913,24 @@ var FullCalendar = (function (exports) {
         })(intlParts), parseInt(intlParts.month), parseInt(intlParts.day)) + 3600 * parseInt(intlParts.hour) + 60 * parseInt(intlParts.minute) + parseInt(intlParts.second) - epochSec;
       })(format), (timeZoneId => {
         const timeZoneName = timeZoneId.split("/").pop();
-        return timeZonePeriodDaysByName[timeZoneName] || 60;
+        return timeZonePeriodDaysByName[timeZoneName] || 19;
       })(id));
     }
-    C(epochNano) {
-      return this.qe.De((epochNano => epochNanoToSecMod(epochNano)[0])(epochNano)) * nanoInSec;
+    B(epochNano) {
+      return this.oe.ze((epochNano => epochNanoToSecMod(epochNano)[0])(epochNano)) * nanoInSec;
     }
-    R(isoDateTime) {
+    N(isoDateTime) {
       const zonedEpochSec = 86400 * isoDateToEpochDays(isoDateTime) + timeFieldsToSec(isoDateTime);
       const subsecNano = timeFieldsToSubsecNano(isoDateTime);
-      return this.qe.Ee(zonedEpochSec).map(epochSec => checkEpochNanoInBounds(BigInt(epochSec) * bigNanoInSec + BigInt(subsecNano)));
+      return this.oe.Ae(zonedEpochSec).map(epochSec => checkEpochNanoInBounds(BigInt(epochSec) * bigNanoInSec + BigInt(subsecNano)));
     }
-    U(epochNano, direction) {
+    C(epochNano, direction) {
       const [epochSec, subsecNano] = epochNanoToSecMod(epochNano);
-      const resEpochSec = this.qe.U(epochSec + (direction > 0 || subsecNano ? 1 : 0), direction);
+      const resEpochSec = this.oe.C(epochSec + (direction > 0 || subsecNano ? 1 : 0), direction);
       if (void 0 !== resEpochSec) {
         return BigInt(resEpochSec) * bigNanoInSec;
       }
     }
-  }
-
-  function getCurrentEpochSec() {
-    return Math.floor(Date.now() / 1e3);
   }
 
   function createSplitTuple(startEpochSec, endEpochSec) {
@@ -1010,17 +950,70 @@ var FullCalendar = (function (exports) {
     return createZonedEpochNanoSlots(instantSlots.epochNanoseconds, timeZone, calendar);
   }
 
-  function plainDateTimeToZonedDateTime(plainDateTimeSlots, timeZone, options) {
-    const epochNano = ((timeZone, isoDateTime, options) => {
-      const epochDisambig = (options => coerceEpochDisambig(normalizeOptions(options)))(options);
-      return getSingleInstantFor(timeZone, isoDateTime, epochDisambig);
-    })(timeZone, plainDateTimeSlots, options);
-    return createZonedEpochNanoSlots(checkEpochNanoInBounds(epochNano), timeZone, plainDateTimeSlots.calendar);
+  function dateTimeToZonedDateTime(plainDateTimeSlots, timeZone, epochDisambig) {
+    return createZonedEpochNanoSlots(checkEpochNanoInBounds(getSingleInstantFor(timeZone, plainDateTimeSlots, epochDisambig)), timeZone, plainDateTimeSlots.calendar);
   }
 
   function epochMilliToInstant(epochMilli) {
     return createEpochNanoSlots(checkEpochNanoInBounds(BigInt(toStrictInteger(epochMilli)) * bigNanoInMilli));
   }
+
+  function createOptionsTransformer(shapeFieldNames, invalidShapeFieldNames, ignoredFieldNames, defaultShapeFields, dateStyleReplacementFields) {
+    const shapeFieldNameSet = new Set(shapeFieldNames);
+    const invalidShapeFieldNameSet = new Set(invalidShapeFieldNames);
+    const ignoredFieldNameSet = new Set(ignoredFieldNames);
+    return (options, allowPartialOverlap) => {
+      let dateStyle;
+      let timeStyle;
+      const granularShapeFields = {};
+      const modifierFields = {};
+      const otherFields = {};
+      let hasInvalidGranularShapeFields = 0;
+      let hasInvalidStyleFields = 0;
+      for (const name of Object.keys(options)) {
+        const value = options[name];
+        void 0 === value || ignoredFieldNameSet.has(name) || (shapeFieldNameSet.has(name) ? "dateStyle" === name ? dateStyle = value : "timeStyle" === name ? timeStyle = value : granularShapeFields[name] = value : "era" === name ? modifierFields[name] = value : invalidShapeFieldNameSet.has(name) ? "dateStyle" === name || "timeStyle" === name ? hasInvalidStyleFields = 1 : hasInvalidGranularShapeFields = 1 : otherFields[name] = value);
+      }
+      const hasDateStyle = void 0 !== dateStyle;
+      const hasTimeStyle = void 0 !== timeStyle;
+      const hasAnyStyle = hasDateStyle || hasTimeStyle;
+      const hasGranularShapeFields = Object.keys(granularShapeFields).length > 0;
+      const hasInvalids = hasInvalidGranularShapeFields || hasInvalidStyleFields;
+      const hasShapeFields = hasGranularShapeFields || hasDateStyle || hasTimeStyle;
+      const hasModifierFields = Object.keys(modifierFields).length > 0;
+      (!allowPartialOverlap && hasInvalids || allowPartialOverlap && hasInvalids && !hasShapeFields || hasAnyStyle && (hasGranularShapeFields || hasModifierFields || hasInvalidGranularShapeFields)) && throwTypeError("Invalid formatting options");
+      const transformedOptions = {};
+      return hasAnyStyle || hasShapeFields || Object.assign(transformedOptions, defaultShapeFields), 
+      Object.assign(transformedOptions, granularShapeFields, modifierFields, otherFields), 
+      hasDateStyle && (dateStyleReplacementFields ? Object.assign(transformedOptions, dateStyleReplacementFields[dateStyle]) : transformedOptions.dateStyle = dateStyle), 
+      hasTimeStyle && (transformedOptions.timeStyle = timeStyle), transformedOptions;
+    };
+  }
+
+  const dateDefaultShapeFields = {
+    year: "numeric",
+    month: "numeric",
+    day: "numeric"
+  };
+
+  const timeDefaultShapeFields = {
+    hour: "numeric",
+    minute: "numeric",
+    second: "numeric"
+  };
+
+  const dateTimeDefaultShapeFields = /*@__PURE__*/ Object.assign({}, dateDefaultShapeFields, timeDefaultShapeFields);
+
+  const dateShapeFieldNames = [ "weekday", "year", "month", "day", "dateStyle" ];
+
+  const timeShapeFieldNames = [ "dayPeriod", "hour", "minute", "second", "fractionalSecondDigits", "timeStyle" ];
+
+  const dateTimeShapeFieldNames = /*@__PURE__*/ dateShapeFieldNames.concat(timeShapeFieldNames);
+
+  /*@__PURE__*/ createOptionsTransformer(dateTimeShapeFieldNames, [], [], {
+    ...dateTimeDefaultShapeFields,
+    timeZoneName: "short"
+  });
 
   const PlainDateTimeBranding = "PlainDateTime";
 
@@ -1029,27 +1022,20 @@ var FullCalendar = (function (exports) {
   const InstantBranding = "Instant";
 
   function defineTemporalClass(branding, cls, getSlots, ...getterMaps) {
-    Object.defineProperties(cls, createNameDescriptors(branding)), Object.defineProperties(cls.prototype, createStringTagDescriptors("Temporal." + branding));
-    for (const getterMap of getterMaps) {
-      defineSlotGetters(cls.prototype, getSlots, getterMap);
-    }
-    return cls;
-  }
-
-  function defineSlotGetters(destPrototype, getSlots, getterMap) {
-    Object.defineProperties(destPrototype, mapProps(getter => ({
+    return Object.defineProperties(cls, createNameDescriptors(branding)), Object.defineProperties(cls.prototype, createStringTagDescriptors("Temporal." + branding)), 
+    Object.defineProperties(cls.prototype, mapProps(getter => ({
       get() {
         return getter(getSlots(this));
       },
       configurable: 1
-    }), getterMap));
+    }), Object.assign({}, ...getterMaps))), cls;
   }
 
-  const attachDebugString = "noop" === noop.name ? instance => {
+  const attachDebugString = "noop" !== noop.name || globalThis.process ? noop : instance => {
     Object.defineProperty(instance, "_str_", {
       value: instance.toJSON()
     });
-  } : noop;
+  };
 
   function invalidRecordType() {
     throwTypeError(invalidCallingContext);
@@ -1080,51 +1066,6 @@ var FullCalendar = (function (exports) {
     }
   };
 
-  const yearMonthDerivedGetters = {
-    daysInMonth(slots) {
-      return computeCalendarDaysInMonth(slots.calendar, slots);
-    },
-    daysInYear(slots) {
-      return computeCalendarDaysInYear(slots.calendar, slots);
-    },
-    monthsInYear(slots) {
-      return computeCalendarMonthsInYear(slots.calendar, slots);
-    },
-    inLeapYear(slots) {
-      return computeCalendarInLeapYear(slots.calendar, slots);
-    }
-  };
-
-  const dateDerivedGetters = {
-    dayOfWeek(slots) {
-      return computeIsoDayOfWeek(slots);
-    },
-    dayOfYear(slots) {
-      return computeCalendarDayOfYear(slots.calendar, slots);
-    },
-    weekOfYear(slots) {
-      return computeCalendarWeekOfYear(slots.calendar, slots);
-    },
-    yearOfWeek(slots) {
-      return computeCalendarYearOfWeek(slots.calendar, slots);
-    },
-    daysInWeek() {
-      return 7;
-    },
-    daysInMonth(slots) {
-      return computeCalendarDaysInMonth(slots.calendar, slots);
-    },
-    daysInYear(slots) {
-      return computeCalendarDaysInYear(slots.calendar, slots);
-    },
-    monthsInYear(slots) {
-      return computeCalendarMonthsInYear(slots.calendar, slots);
-    },
-    inLeapYear(slots) {
-      return computeCalendarInLeapYear(slots.calendar, slots);
-    }
-  };
-
   function createNativeGetters(shimGetters) {
     return createPropGetters(Object.keys(shimGetters));
   }
@@ -1132,8 +1073,6 @@ var FullCalendar = (function (exports) {
   const timeGetters = /*@__PURE__*/ createNativeGetters(timeGetters$1);
 
   const dateFieldGetters = /*@__PURE__*/ createNativeGetters(dateFieldGetters$1);
-
-  createNativeGetters(yearMonthDerivedGetters), createNativeGetters(dateDerivedGetters);
 
   const PlainDateTimeRecordBranding = `${PlainDateTimeBranding}Record`;
 
@@ -1198,9 +1137,14 @@ var FullCalendar = (function (exports) {
   }
 
   function getCalendarRecordImplCreator(record) {
-    const getImpl = getCalendarSlots(record).Be;
+    const getImpl = getCalendarSlots(record).xe;
     return getImpl || throwRangeError(exoticCalendarRequired(getCalendarRecordId(record), "getExotic or getAny")), 
     getImpl;
+  }
+
+  function requireTimeZoneId(timeZoneId) {
+    return "string" == typeof timeZoneId && timeZoneId.includes("[") && throwRangeError(invalidTimeZone(timeZoneId)), 
+    timeZoneId;
   }
 
   function refineNativeCalendarArgMaybe(calendarRecord) {
@@ -1237,7 +1181,7 @@ var FullCalendar = (function (exports) {
   }
 
   function toZonedDateTime$1$1(record, timeZoneId, options) {
-    return createNativeZonedDateTimeRecord(getNativePlainDateTime(record).toZonedDateTime(timeZoneId, options));
+    return createNativeZonedDateTimeRecord(getNativePlainDateTime(record).toZonedDateTime(requireTimeZoneId(timeZoneId), options));
   }
 
   const getNativeZonedDateTime = getZonedDateTimeSlots;
@@ -1299,7 +1243,7 @@ var FullCalendar = (function (exports) {
   }
 
   function toZonedDateTimeISO$2(record, timeZoneId) {
-    return createNativeZonedDateTimeRecord(getNativeInstant(record).toZonedDateTimeISO(timeZoneId));
+    return createNativeZonedDateTimeRecord(getNativeInstant(record).toZonedDateTimeISO(requireTimeZoneId(timeZoneId)));
   }
 
   function refineShimCalendarArgMaybe(calendarRecord) {
@@ -1346,7 +1290,7 @@ var FullCalendar = (function (exports) {
   }
 
   function toZonedDateTime$1(record, timeZoneId, options) {
-    return createShimZonedDateTimeRecord(plainDateTimeToZonedDateTime(getShimPlainDateTimeSlots(record), queryTimeZone(refineTimeZoneId(timeZoneId)), options));
+    return createShimZonedDateTimeRecord(dateTimeToZonedDateTime(getShimPlainDateTimeSlots(record), queryTimeZone(refineTimeZoneId(timeZoneId)), refineEpochDisambigOptions(options)));
   }
 
   const getShimZonedDateTimeSlots = getZonedDateTimeSlots;
@@ -1359,10 +1303,10 @@ var FullCalendar = (function (exports) {
       return getShimZonedDateTimeSlots(this).timeZone.id;
     }
     get epochMilliseconds() {
-      return getEpochMilli(getShimZonedDateTimeSlots(this));
+      return epochNanoToMilli(getShimZonedDateTimeSlots(this).epochNanoseconds);
     }
     get epochNanoseconds() {
-      return getEpochNano(getShimZonedDateTimeSlots(this));
+      return getShimZonedDateTimeSlots(this).epochNanoseconds;
     }
     toJSON() {
       return formatZonedDateTimeIsoAuto(getShimZonedDateTimeSlots(this));
@@ -1393,10 +1337,10 @@ var FullCalendar = (function (exports) {
 
   const ShimInstantRecord = /*@__PURE__*/ defineTemporalClass(InstantRecordBranding, class {
     get epochMilliseconds() {
-      return getEpochMilli(getShimInstantSlots(this));
+      return epochNanoToMilli(getShimInstantSlots(this).epochNanoseconds);
     }
     get epochNanoseconds() {
-      return getEpochNano(getShimInstantSlots(this));
+      return getShimInstantSlots(this).epochNanoseconds;
     }
     toJSON() {
       return formatInstantIsoAuto(getShimInstantSlots(this));
@@ -2524,7 +2468,7 @@ var FullCalendar = (function (exports) {
       }
   }
 
-  var classNames = {"popoverZ":"fc-pj","isolate":"fc-L2","borderBoxRoot":"fc-oK","notAllowed":"fc-Nr","noScrollbars":"fc-h3","noShrink":"fc-s2","calendarScreenRoot":"fc-Qd","safeTiles":"fc-j1","calendarPrintRoot":"fc-Fn","cursorPointer":"fc-3A","cursorResizeT":"fc-3Z","cursorResizeB":"fc-Bn","cursorResizeS":"fc-Bs","cursorResizeE":"fc-mJ","cursorColResizer":"fc-xg","hit":"fc-B6","hitX":"fc-If","hitY":"fc-uS","hitXSkinny":"fc-gw","selectNone":"fc-Qx","invisible":"fc-DP","borderless":"fc-m0","borderlessX":"fc-lH","borderlessY":"fc-T4","borderlessTop":"fc-7v","borderlessBottom":"fc-C1","borderlessStart":"fc-QG","borderlessEnd":"fc-N5","flexRow":"fc-4L","flexCol":"fc-Ir","grow":"fc-o7","liquid":"fc-bx","minHeight0":"fc-PC","liquidX":"fc-rJ","printTable":"fc-2n","noPadding":"fc-Ib","noPaddingY":"fc-ho","noMargin":"fc-Yg","noMarginY":"fc-4U","noMarginX":"fc-mC","whiteSpaceNoWrap":"fc-XZ","whiteSpacePre":"fc-5Z","overflowAnchorNone":"fc-0T","pointerEventsNone":"fc-8Y","crop":"fc-Zz","cropNowrap":"fc-Sr","rel":"fc-7Q","abs":"fc-Rs","start0":"fc-Hv","end0":"fc-97","fill":"fc-ou","fillTop":"fc-b1","fillX":"fc-7k","fillY":"fc-5V","fillStart":"fc-Z6","sticky":"fc-TI","stickyT":"fc-G7","stickyS":"fc-lC","tableHeaderSticky":"fc-hw","contentBox":"fc-Ap","offscreen":"fc-hI","srOnly":"fc-GR","alignCenter":"fc-Hi","alignStart":"fc-Yj","alignEnd":"fc-io","footerScrollbarSticky":"fc-4I","footerScrollbar":"fc-Nd","breakInsideAvoid":"fc-Gu","printCellContentMinHeight":"fc-2s","flowRoot":"fc-es","z0":"fc-QB","z1":"fc-eY","z2":"fc-qd","z3":"fc-9p","z4":"fc-65","z5":"fc-Hy","z1000":"fc-T7","z9999":"fc-mO","focusZ2":"fc-zL","internalTimelineSlot":"fc-7y","internalEvent":"fc-Rq","internalEventMirror":"fc-wf","internalEventDraggable":"fc-QY","internalEventSelected":"fc-1d","internalEventResizable":"fc-3d","internalEventResizer":"fc-bM","internalEventResizerStart":"fc-ik","internalEventResizerEnd":"fc-lw","internalBgEvent":"fc-Sz","internalMoreLink":"fc-4D","internalNavLink":"fc-Wa","internalPopover":"fc-JJ","internalView":"fc-Ix","internalScroller":"fc-0s"};
+  var classNames = {"z0":"fc-ju","z1":"fc-Tr","z2":"fc-wz","z3":"fc-I3","z4":"fc-X4","z5":"fc-qG","z1000":"fc-Ci","z9999":"fc-xp","focusZ2":"fc-z8","isolate":"fc-PS","borderBoxRoot":"fc-RV","notAllowed":"fc-CL","noScrollbars":"fc-2q","noShrink":"fc-35","calendarScreenRoot":"fc-Ae","safeTiles":"fc-xw","calendarPrintRoot":"fc-vZ","cursorPointer":"fc-mO","cursorResizeT":"fc-DT","cursorResizeB":"fc-Cc","cursorResizeS":"fc-xC","cursorResizeE":"fc-qT","cursorColResizer":"fc-tv","hit":"fc-uZ","hitX":"fc-xT","hitY":"fc-qY","hitXSkinny":"fc-PY","selectNone":"fc-Zg","borderless":"fc-Xa","borderlessX":"fc-Pp","borderlessY":"fc-fu","borderlessTop":"fc-Yo","borderlessBottom":"fc-G7","borderlessStart":"fc-os","borderlessEnd":"fc-W4","flexRow":"fc-RQ","flexCol":"fc-aV","flexWrap":"fc-M0","justifyBetween":"fc-YG","grow":"fc-jC","liquid":"fc-DW","minHeight0":"fc-UV","liquidX":"fc-vK","printTable":"fc-F1","noPadding":"fc-NA","noPaddingY":"fc-BB","noMargin":"fc-zc","noMarginY":"fc-B5","noMarginX":"fc-Sn","whiteSpaceNoWrap":"fc-i5","whiteSpacePre":"fc-am","overflowAnchorNone":"fc-hy","pointerEventsNone":"fc-fs","crop":"fc-OQ","cropNowrap":"fc-iF","rel":"fc-Lc","abs":"fc-s9","start0":"fc-NX","end0":"fc-Ap","fill":"fc-JI","fillTop":"fc-e8","fillX":"fc-v8","fillY":"fc-VY","fillStart":"fc-Ni","sticky":"fc-Mc","stickyT":"fc-r3","stickyS":"fc-Sk","tableHeaderSticky":"fc-S7","contentBox":"fc-8u","offscreen":"fc-Ww","srOnly":"fc-87","alignCenter":"fc-NE","alignStart":"fc-d3","alignEnd":"fc-4n","footerScrollbarSticky":"fc-HF","footerScrollbar":"fc-JY","breakInsideAvoid":"fc-s5","printCellContentMinHeight":"fc-eh","flowRoot":"fc-Jd","internalTimelineSlot":"fc-I0","internalEvent":"fc-Ga","internalEventMirror":"fc-TL","internalEventDraggable":"fc-Fy","internalEventSelected":"fc-wU","internalEventResizable":"fc-Ix","internalEventResizer":"fc-b2","internalEventResizerStart":"fc-HS","internalEventResizerEnd":"fc-V6","internalBgEvent":"fc-Ym","internalMoreLink":"fc-ie","internalNavLink":"fc-B9","internalPopover":"fc-fH","internalView":"fc-fr","internalScroller":"fc-ub"};
 
   function joinClassNames(...args) {
       return args.filter(Boolean).join(' ');
@@ -3020,328 +2964,1783 @@ var FullCalendar = (function (exports) {
   // base options
   // ------------
   const BASE_OPTION_REFINERS = {
+      /**
+       * What happens when the user clicks a day nav link: the name of a view to open, or a function
+       * receiving the date and native event. By default, the calendar switches to a day view, preferring
+       * one that has a toolbar button.
+       * @see https://fullcalendar.io/docs/navLinkDayClick
+       */
       navLinkDayClick: identity,
+      /**
+       * What happens when the user clicks a week nav link (a week number): the name of a view to open, or
+       * a function receiving the week's start date and native event. By default, the calendar switches to
+       * a week view, preferring one that has a toolbar button.
+       * @see https://fullcalendar.io/docs/navLinkWeekClick
+       */
       navLinkWeekClick: identity,
+      /**
+       * The exact length of a view's date range, as a Duration such as `{ days: 4 }`. Mainly used to
+       * define custom views.
+       * @see https://fullcalendar.io/docs/duration
+       */
       duration: createDuration,
+      /**
+       * Custom toolbar buttons, plus overrides for the built-in ones (`today`, `prev`, `next`, view
+       * buttons, and so on), keyed by name. Each entry can set the button's text, hint, click handler,
+       * icon, and display mode; reference the names in `headerToolbar` or `footerToolbar`.
+       * @see https://fullcalendar.io/docs/buttons
+       */
       buttons: identity,
+      /**
+       * Custom toolbar elements keyed by name, each a content injection input receiving
+       * `ToolbarElementInfo`, or `true` to have `toolbarElementContent` draw it. Reference the names in
+       * `headerToolbar` or `footerToolbar` alongside buttons and `title`.
+       * @see https://fullcalendar.io/docs/toolbarElements
+       */
       toolbarElements: identity,
+      /**
+       * The content of every custom toolbar element declared in `toolbarElements`, receiving
+       * `ToolbarElementInfo`, so one generator, Vue slot or Angular template can draw them all by the
+       * element's `name`. An element's own content wins over it, and can return `true` to fall back to it.
+       * @see https://fullcalendar.io/docs/toolbarElementContent
+       */
+      toolbarElementContent: identity,
+      /**
+       * Text for the toolbar's `prev` button. Defined by the locale; only visible when the button
+       * displays text (see `buttonDisplay`).
+       */
       prevText: String,
+      /**
+       * Text for the toolbar's `next` button. Defined by the locale; only visible when the button
+       * displays text (see `buttonDisplay`).
+       */
       nextText: String,
+      /**
+       * Text for the toolbar's `prevYear` button. Defined by the locale; only visible when the button
+       * displays text (see `buttonDisplay`).
+       */
       prevYearText: String,
+      /**
+       * Text for the toolbar's `nextYear` button. Defined by the locale; only visible when the button
+       * displays text (see `buttonDisplay`).
+       */
       nextYearText: String,
+      /**
+       * Text for the toolbar's `today` button. Defined by the locale; only visible when the button
+       * displays text (see `buttonDisplay`).
+       */
       todayText: String,
+      /**
+       * Text for the word "year", used for buttons of year-long views and in navigation button hints.
+       * Defined by the locale.
+       */
       yearText: String,
+      /**
+       * Text for the word "month", used for buttons of month-long views and in navigation button hints.
+       * Defined by the locale.
+       */
       monthText: String,
+      /**
+       * Text for the word "week", used for buttons of week-long views, navigation button hints, and week
+       * numbers formatted with `week: 'long'`. Defined by the locale.
+       * @see https://fullcalendar.io/docs/weekTextLong
+       */
       weekTextLong: String,
+      /**
+       * The short label for week numbers, such as "W", used when week numbers are formatted with
+       * `week: 'short'` or `week: 'narrow'`. Defined by the locale.
+       * @see https://fullcalendar.io/docs/weekTextShort
+       */
       weekTextShort: String,
+      /**
+       * Text for the word "day", used for buttons of day-long views and in navigation button hints.
+       * Defined by the locale.
+       */
       dayText: String,
+      /**
+       * Text for the toolbar buttons of list views. If `false`, list view buttons use the text of their
+       * duration's unit, such as "Week". Defined by the locale.
+       */
       listText: identity,
+      /**
+       * The accessible label for the `today` button. A string where `$0` is replaced by the current
+       * unit's text (such as "month"), or a function receiving that text and the unit name. Defined by
+       * the locale.
+       */
       todayHint: identity,
+      /**
+       * The accessible label for the `prev` button, and for `prevYear` (with "year" as the text). A
+       * string where `$0` is replaced by the current unit's text (such as "month"), or a function
+       * receiving that text and the unit name. Defined by the locale.
+       */
       prevHint: identity,
+      /**
+       * The accessible label for the `next` button, and for `nextYear` (with "year" as the text). A
+       * string where `$0` is replaced by the current unit's text (such as "month"), or a function
+       * receiving that text and the unit name. Defined by the locale.
+       */
       nextHint: identity,
       // TODO: make type for hint input
+      /**
+       * Whether toolbar buttons show an icon, text, or both: `'auto'` (the default; an icon if the theme
+       * provides one, otherwise text), `'icon'`, `'text'`, `'icon-text'`, or `'text-icon'`. Individual
+       * buttons can override this via `buttons`.
+       * @see https://fullcalendar.io/docs/buttonDisplay
+       */
       buttonDisplay: identity,
+      /**
+       * Class names for buttons joined with commas in the toolbar setting (e.g. "prev,next"), shown as
+       * one group. A string, or a function that receives `ButtonGroupInfo` and returns one.
+       * @see https://fullcalendar.io/docs/toolbar-render-hooks
+       */
       buttonGroupClass: refineClassNameGenerator,
+      /**
+       * Class names for a single toolbar button, such as prev, next, today or a view name. A string, or a
+       * function that receives `ButtonInfo` and returns one.
+       * @see https://fullcalendar.io/docs/toolbar-render-hooks
+       */
       buttonClass: refineClassNameGenerator,
+      /**
+       * The icon of every toolbar button that shows one, receiving `ButtonInfo`, so one generator, Vue
+       * slot or Angular template can draw them all by the button's `name`. A button's own `iconContent`
+       * or `iconClass` wins over it, and its `iconContent` can return `true` to fall back to it. Doesn't
+       * decide which buttons show an icon: with `buttonDisplay: 'auto'`, only a button's own icon does,
+       * so set `display: 'icon'` on the buttons this draws.
+       * @see https://fullcalendar.io/docs/buttonIconContent
+       */
+      buttonIconContent: identity,
+      /**
+       * The duration assumed for all-day events that have no `end`. The event's actual `end` stays unset
+       * unless `forceEventDuration` is `true`.
+       * @see https://fullcalendar.io/docs/defaultAllDayEventDuration
+       */
       defaultAllDayEventDuration: createDuration,
+      /**
+       * The duration assumed for timed events that have no `end`. The event's actual `end` stays unset
+       * unless `forceEventDuration` is `true`.
+       * @see https://fullcalendar.io/docs/defaultTimedEventDuration
+       */
       defaultTimedEventDuration: createDuration,
+      /**
+       * How far a timed event must extend into a day before it is displayed on that day, as a Duration
+       * such as `'09:00'`. Applies to day-based layouts like DayGrid, list, and day-slotted timeline
+       * views, not TimeGrid.
+       * @see https://fullcalendar.io/docs/nextDayThreshold
+       */
       nextDayThreshold: createDuration,
+      /**
+       * The time of day the view is initially scrolled to in time-axis views, as a Duration such as
+       * `'08:00'`. Earlier times remain reachable by scrolling.
+       * @see https://fullcalendar.io/docs/scrollTime
+       */
       scrollTime: createDuration,
+      /**
+       * Whether the view scrolls back to `scrollTime` each time the date range changes.
+       * @see https://fullcalendar.io/docs/scrollTimeReset
+       */
       scrollTimeReset: Boolean,
+      /**
+       * The first time of day displayed in time-axis views, as a Duration such as `'08:00'`. Defaults to
+       * midnight.
+       * @see https://fullcalendar.io/docs/slotMinTime
+       */
       slotMinTime: createDuration,
+      /**
+       * The time of day at which time-axis views end, as an exclusive Duration such as `'18:00'`.
+       * Defaults to `'24:00'`.
+       * @see https://fullcalendar.io/docs/slotMaxTime
+       */
       slotMaxTime: createDuration,
+      /**
+       * The date format of the title in the "+more" event popover, as a date formatter.
+       * @see https://fullcalendar.io/docs/popoverFormat
+       */
       popoverFormat: createFormatter,
+      /**
+       * The length of each time slot in TimeGrid and timeline views, as a Duration such as `'00:15:00'`.
+       * @see https://fullcalendar.io/docs/slotDuration
+       */
       slotDuration: createDuration,
+      /**
+       * The time interval that dragged events and date selections snap to, as a Duration. Defaults to
+       * `slotDuration`.
+       * @see https://fullcalendar.io/docs/snapDuration
+       */
       snapDuration: createDuration,
+      /**
+       * The buttons and title displayed above the calendar. An object whose `start`, `center`, and
+       * `end` properties are strings like `'prev,next today'`. Omit or set `false` for no toolbar.
+       * @see https://fullcalendar.io/docs/headerToolbar
+       */
       headerToolbar: identity,
+      /**
+       * The buttons and title displayed below the calendar. Accepts the same values as `headerToolbar`;
+       * omit or set `false` for no footer toolbar.
+       * @see https://fullcalendar.io/docs/footerToolbar
+       */
       footerToolbar: identity,
+      /**
+       * How the header and footer toolbars arrange their sections. `'wrap'` lays them out in a row,
+       * spaced apart, wrapping onto a new line when they don't fit; the stock themes set it. `'none'`, the
+       * default, adds no layout, so `toolbarClass` and `toolbarSectionClass` arrange them, breakpoints
+       * included. Class generators for the toolbar and its sections receive it as `layout`.
+       * @see https://fullcalendar.io/docs/toolbarLayout
+       */
+      toolbarLayout: String,
+      /**
+       * Whether events without an `end` get one assigned, computed from `defaultTimedEventDuration` or
+       * `defaultAllDayEventDuration`.
+       * @see https://fullcalendar.io/docs/forceEventDuration
+       */
       forceEventDuration: Boolean,
       // TODO: move to timegrid
+      /**
+       * Class names for one day's vertical column of time slots, where its timed events appear. A string,
+       * or a function that receives `DayLaneInfo` and returns one.
+       * @see https://fullcalendar.io/docs/day-lane-render-hooks
+       */
       dayLaneClass: refineClassNameGenerator,
+      /**
+       * Class names for the wrapper inside a day lane that holds its timed events. A string, or a
+       * function that receives `DayLaneInfo` and returns one.
+       * @see https://fullcalendar.io/docs/day-lane-render-hooks
+       */
       dayLaneInnerClass: refineClassNameGenerator,
+      /**
+       * Called right after each `dayLane` part's element is added to the DOM.
+       * @see https://fullcalendar.io/docs/day-lane-render-hooks
+       */
       dayLaneDidMount: identity,
+      /**
+       * Called right before each `dayLane` part's element is removed from the DOM.
+       * @see https://fullcalendar.io/docs/day-lane-render-hooks
+       */
       dayLaneWillUnmount: identity,
+      /**
+       * The view shown when the calendar first loads, such as `'dayGridMonth'` or `'timeGridWeek'`.
+       * If omitted, the default view of the first plugin that provides one is used.
+       * @see https://fullcalendar.io/docs/initialView
+       */
       initialView: String,
+      /**
+       * The width-to-height ratio of the calendar's view area, used to size the calendar when neither
+       * `height` nor `contentHeight` is set. Larger numbers make a shorter calendar.
+       * @see https://fullcalendar.io/docs/aspectRatio
+       */
       aspectRatio: Number,
+      /**
+       * Whether to include Saturday and Sunday in the calendar's views.
+       * @see https://fullcalendar.io/docs/weekends
+       */
       weekends: Boolean,
+      /**
+       * How week numbers are calculated: `'local'` (the locale's method, the default), `'ISO'`, or a
+       * function that receives a Date and returns a week number.
+       * @see https://fullcalendar.io/docs/weekNumberCalculation
+       */
       weekNumberCalculation: identity,
+      /**
+       * Whether to display week numbers: in each row of DayGrid views with more than one row, in the
+       * corner of TimeGrid views, and as a header row in timeline views with day or hour slots.
+       * @see https://fullcalendar.io/docs/weekNumbers
+       */
       weekNumbers: Boolean,
+      /**
+       * Class names for the corner cell above the time axis that shows the week number, in TimeGrid
+       * views. A string, or a function that receives `WeekNumberHeaderInfo` and returns one.
+       * @see https://fullcalendar.io/docs/week-number-header-render-hooks
+       */
       weekNumberHeaderClass: refineClassNameGenerator,
+      /**
+       * Class names for the text wrapper inside the week-number header. A string, or a function that
+       * receives `WeekNumberHeaderInfo` and returns one.
+       * @see https://fullcalendar.io/docs/week-number-header-render-hooks
+       */
       weekNumberHeaderInnerClass: refineClassNameGenerator,
+      /**
+       * Custom content for each `weekNumberHeader` part, injected inside it in place of its default
+       * content.
+       * @see https://fullcalendar.io/docs/week-number-header-render-hooks
+       */
       weekNumberHeaderContent: identity,
+      /**
+       * Called right after each `weekNumberHeader` part's element is added to the DOM.
+       * @see https://fullcalendar.io/docs/week-number-header-render-hooks
+       */
       weekNumberHeaderDidMount: identity,
+      /**
+       * Called right before each `weekNumberHeader` part's element is removed from the DOM.
+       * @see https://fullcalendar.io/docs/week-number-header-render-hooks
+       */
       weekNumberHeaderWillUnmount: identity,
+      /**
+       * Class names for the week number shown inside the first day cell of each row, in day grids. A
+       * string, or a function that receives `InlineWeekNumberInfo` and returns one.
+       * @see https://fullcalendar.io/docs/inline-week-number-render-hooks
+       */
       inlineWeekNumberClass: refineClassNameGenerator,
+      /**
+       * Custom content for each `inlineWeekNumber` part, injected inside it in place of its default
+       * content.
+       * @see https://fullcalendar.io/docs/inline-week-number-render-hooks
+       */
       inlineWeekNumberContent: identity,
+      /**
+       * Called right after each `inlineWeekNumber` part's element is added to the DOM.
+       * @see https://fullcalendar.io/docs/inline-week-number-render-hooks
+       */
       inlineWeekNumberDidMount: identity,
+      /**
+       * Called right before each `inlineWeekNumber` part's element is removed from the DOM.
+       * @see https://fullcalendar.io/docs/inline-week-number-render-hooks
+       */
       inlineWeekNumberWillUnmount: identity,
+      /**
+       * Whether events can be dragged and resized. Requires the interaction plugin. Use
+       * `eventStartEditable` or `eventDurationEditable` to control each separately.
+       * @see https://fullcalendar.io/docs/editable
+       */
       editable: Boolean,
       controller: identity,
+      /**
+       * Whether to display a marker at the current time in TimeGrid and timeline views. It repositions
+       * itself as time passes.
+       * @see https://fullcalendar.io/docs/nowIndicator
+       */
       nowIndicator: Boolean,
+      /**
+       * Whether the now indicator snaps to the start of the current time unit (such as the hour) instead
+       * of tracking the exact time. `'auto'` (the default) decides based on the view's slot duration.
+       */
       nowIndicatorSnap: identity,
+      /**
+       * Class names for the marker for the current time on the time axis. A string, or a function that
+       * receives `NowIndicatorHeaderInfo` and returns one.
+       * @see https://fullcalendar.io/docs/now-indicator-header-render-hooks
+       */
       nowIndicatorHeaderClass: refineClassNameGenerator,
+      /**
+       * Content rendered inside each `nowIndicatorHeader` part, which is otherwise empty.
+       * @see https://fullcalendar.io/docs/now-indicator-header-render-hooks
+       */
       nowIndicatorHeaderContent: identity,
+      /**
+       * Called right after each `nowIndicatorHeader` part's element is added to the DOM.
+       * @see https://fullcalendar.io/docs/now-indicator-header-render-hooks
+       */
       nowIndicatorHeaderDidMount: identity,
+      /**
+       * Called right before each `nowIndicatorHeader` part's element is removed from the DOM.
+       * @see https://fullcalendar.io/docs/now-indicator-header-render-hooks
+       */
       nowIndicatorHeaderWillUnmount: identity,
+      /**
+       * Class names for the dot on the time axis beside the current-time line. A string only; functions
+       * are not accepted.
+       * @see https://fullcalendar.io/docs/now-indicator-dot-render-hooks
+       */
       nowIndicatorDotClass: refineClassName,
+      /**
+       * Class names for the line marking the current time across the slots. A string, or a function that
+       * receives `NowIndicatorLineInfo` and returns one.
+       * @see https://fullcalendar.io/docs/now-indicator-line-render-hooks
+       */
       nowIndicatorLineClass: refineClassNameGenerator,
+      /**
+       * Content rendered inside each `nowIndicatorLine` part, which is otherwise empty.
+       * @see https://fullcalendar.io/docs/now-indicator-line-render-hooks
+       */
       nowIndicatorLineContent: identity,
+      /**
+       * Called right after each `nowIndicatorLine` part's element is added to the DOM.
+       * @see https://fullcalendar.io/docs/now-indicator-line-render-hooks
+       */
       nowIndicatorLineDidMount: identity,
+      /**
+       * Called right before each `nowIndicatorLine` part's element is removed from the DOM.
+       * @see https://fullcalendar.io/docs/now-indicator-line-render-hooks
+       */
       nowIndicatorLineWillUnmount: identity,
+      /**
+       * In month views, whether to render the dates from the previous and next months that fill out the
+       * first and last weeks. When `false`, those cells are blank and show no events.
+       * @see https://fullcalendar.io/docs/showNonCurrentDates
+       */
       showNonCurrentDates: Boolean,
+      /**
+       * Whether to fetch events only when the calendar needs dates it has not already fetched. When
+       * `false`, events are refetched whenever the view or date range changes.
+       * @see https://fullcalendar.io/docs/lazyFetching
+       */
       lazyFetching: Boolean,
+      /**
+       * The name of the query parameter that JSON feed requests use for the start of the requested range.
+       * Defaults to `'start'`.
+       * @see https://fullcalendar.io/docs/startParam
+       */
       startParam: String,
+      /**
+       * The name of the query parameter that JSON feed requests use for the exclusive end of the
+       * requested range. Defaults to `'end'`.
+       * @see https://fullcalendar.io/docs/endParam
+       */
       endParam: String,
+      /**
+       * The name of the query parameter that JSON feed requests use for the calendar's time zone. Not
+       * sent when `timeZone` is `'local'`. Defaults to `'timeZone'`.
+       * @see https://fullcalendar.io/docs/timeZoneParam
+       */
       timeZoneParam: String,
+      /**
+       * The time zone used to display and interpret dates: `'local'` (the default), `'UTC'`, or a
+       * named IANA time zone such as `'America/New_York'`.
+       * @see https://fullcalendar.io/docs/timeZone
+       */
       timeZone: String,
+      /**
+       * Locale definitions to make available to the calendar, such as imported locale files. The active
+       * one is chosen with `locale`.
+       * @see https://fullcalendar.io/docs/locale
+       */
       locales: identity,
+      /**
+       * The locale used for the calendar's text, date formats, first day of the week, and week numbering.
+       * A locale code such as `'es'` (it must be loaded via `locales` or imported globally), or a locale
+       * object.
+       * @see https://fullcalendar.io/docs/locale
+       */
       locale: identity,
+      /**
+       * How long, in milliseconds, an event takes to animate back to its original position after an
+       * unsuccessful drag.
+       * @see https://fullcalendar.io/docs/dragRevertDuration
+       */
       dragRevertDuration: Number,
+      /**
+       * Whether scroll containers automatically scroll when the pointer nears their edge while dragging
+       * an event or selecting dates.
+       * @see https://fullcalendar.io/docs/dragScroll
+       */
       dragScroll: Boolean,
+      /**
+       * Whether an event keeps roughly the same duration when dragged between the all-day section and the
+       * time slots. When `false`, its duration resets to `defaultAllDayEventDuration` or
+       * `defaultTimedEventDuration`.
+       * @see https://fullcalendar.io/docs/allDayMaintainDuration
+       */
       allDayMaintainDuration: Boolean,
+      /**
+       * Whether clicking elsewhere on the page clears the current date selection. See also
+       * `unselectCancel`.
+       * @see https://fullcalendar.io/docs/unselectAuto
+       */
       unselectAuto: Boolean,
+      /**
+       * Which external draggable elements may be dropped onto the calendar: a CSS selector, or a
+       * function that receives the draggable element and returns `true` to accept it.
+       * @see https://fullcalendar.io/docs/dropAccept
+       */
       dropAccept: identity, // TODO: type draggable
+      /**
+       * The sort order for events that occupy the same day or time: event field names (prefix with `-`
+       * for descending) as a comma-separated string or array, or a comparison function. Defaults to
+       * `'start,-duration,allDay,title'`.
+       * @see https://fullcalendar.io/docs/eventOrder
+       */
       eventOrder: parseFieldSpecs,
+      /**
+       * Whether to follow `eventOrder` strictly. By default, the order is relaxed when doing so makes the
+       * layout more compact.
+       * @see https://fullcalendar.io/docs/eventOrderStrict
+       */
       eventOrderStrict: Boolean,
+      /**
+       * Whether a multi-day event in a DayGrid view can be split around a "+more" link. When `false`, the
+       * whole event is hidden into the "+more" link if any of its days overflows.
+       * @see https://fullcalendar.io/docs/eventSlicing
+       */
       eventSlicing: Boolean, // default: true
+      /**
+       * How events are laid out in TimeGrid views when printing: `'auto'` (the default; stacked in
+       * browsers that print positioned elements poorly, such as Firefox), `'stack'`, or `'grid'`.
+       * Printing requires the premium adaptive plugin.
+       * @see https://fullcalendar.io/docs/eventPrintLayout
+       */
       eventPrintLayout: String,
+      /**
+       * On touch devices, how long in milliseconds the user must hold down before dragging an event or
+       * selecting dates. `eventLongPressDelay` and `selectLongPressDelay` override it for each case.
+       * @see https://fullcalendar.io/docs/longPressDelay
+       */
       longPressDelay: Number,
+      /**
+       * How many pixels the mouse must move before an event drag begins.
+       * @see https://fullcalendar.io/docs/eventDragMinDistance
+       */
       eventDragMinDistance: Number,
+      /**
+       * Whether the time slots of TimeGrid and resource timeline views stretch to fill the view's height
+       * when they would otherwise leave empty space.
+       * @see https://fullcalendar.io/docs/expandRows
+       */
       expandRows: Boolean,
+      /**
+       * The height of the whole calendar, including toolbars: a number of pixels, `'auto'` for the
+       * natural height with no scrolling, or any CSS value such as `'100%'`. If unset, the height is
+       * derived from `contentHeight` or `aspectRatio`.
+       * @see https://fullcalendar.io/docs/height
+       */
       height: identity,
+      /**
+       * The height of the calendar's view area, excluding toolbars: a number of pixels, a CSS value, or
+       * `'auto'` for the natural height with no scrolling. Ignored if `height` is set.
+       * @see https://fullcalendar.io/docs/contentHeight
+       */
       contentHeight: identity,
+      /**
+       * The text direction of the calendar: `'ltr'` or `'rtl'`. Defaults to the locale's direction.
+       * @see https://fullcalendar.io/docs/direction
+       */
       direction: String,
+      /**
+       * The calendar's color scheme, such as `'light'` or `'dark'`, applied to its root element,
+       * popovers, and drag mirrors as a `data-color-scheme` attribute. If unset, the scheme is inherited
+       * from an ancestor's `data-color-scheme` attribute.
+       * For the Web Component, set `data-color-scheme` on `<full-calendar>` or an ancestor to switch the page palette.
+       * @see https://fullcalendar.io/docs/color-palettes
+       */
       colorScheme: String,
+      /**
+       * The date format of week number text, as a date formatter such as `{ week: 'narrow' }`. The label
+       * comes from `weekTextShort` or `weekTextLong`.
+       * @see https://fullcalendar.io/docs/weekNumberFormat
+       */
       weekNumberFormat: createFormatter,
+      /**
+       * Whether the user can resize an event from its starting edge, in addition to its ending edge.
+       * @see https://fullcalendar.io/docs/eventResizableFromStart
+       */
       eventResizableFromStart: Boolean,
+      /**
+       * Whether to display the time text of timed events. If unset, each view chooses its own default.
+       * @see https://fullcalendar.io/docs/displayEventTime
+       */
       displayEventTime: Boolean,
+      /**
+       * Whether to include the end time in an event's time text. If unset, each view chooses its own
+       * default.
+       * @see https://fullcalendar.io/docs/displayEventEnd
+       */
       displayEventEnd: Boolean,
+      /**
+       * Whether to render each event source as soon as it arrives, rather than waiting for all sources to
+       * finish fetching and rendering them together.
+       * @see https://fullcalendar.io/docs/progressiveEventRendering
+       */
       progressiveEventRendering: Boolean,
+      /**
+       * Highlights business hours and dims the rest. `true` uses Monday to Friday, 9am to 5pm; an object
+       * or array of objects with `daysOfWeek`, `startTime`, and `endTime` sets custom hours.
+       * @see https://fullcalendar.io/docs/businessHours
+       */
       businessHours: identity,
+      /**
+       * The date the calendar displays when it first loads, as anything that parses into a date, such as
+       * `'2026-02-01'`. Defaults to today.
+       * @see https://fullcalendar.io/docs/initialDate
+       */
       initialDate: identity,
+      /**
+       * The calendar's current date and time, used for "today" highlighting and the now indicator. A
+       * parsable date, or a function returning one. Defaults to the system clock.
+       * @see https://fullcalendar.io/docs/now
+       */
       now: identity,
+      /**
+       * A function that converts each raw event received from an event source into a parsable event
+       * object, or returns `false` to discard it. Not called for `addEvent`.
+       * @see https://fullcalendar.io/docs/eventDataTransform
+       */
       eventDataTransform: identity,
+      /**
+       * Whether the view's date headers stick to the top of the viewport while the page scrolls: `true`,
+       * `false`, or `'auto'` (the default; sticky when `height` or `contentHeight` is `'auto'`).
+       * @see https://fullcalendar.io/docs/tableHeaderSticky
+       */
       tableHeaderSticky: identity,
+      /**
+       * Whether a view's horizontal scrollbar sticks to the bottom of the viewport while the page
+       * scrolls: `true`, `false`, or `'auto'` (the default). It only sticks when `height` or
+       * `contentHeight` is `'auto'`, and `'auto'` turns it on in that case.
+       * @see https://fullcalendar.io/docs/footerScrollbarSticky
+       */
       footerScrollbarSticky: identity,
+      /**
+       * The `allDay` value assigned to events that do not specify one. If unset, `allDay` is guessed from
+       * the event's start and end values.
+       * @see https://fullcalendar.io/docs/defaultAllDay
+       */
       defaultAllDay: Boolean,
+      /**
+       * Called when fetching from an event source fails, with an error object. For JSON feeds, the
+       * error's `response` property holds the HTTP response.
+       * @see https://fullcalendar.io/docs/eventSourceFailure
+       */
       eventSourceFailure: identity,
+      /**
+       * Called when an event source fetch succeeds, with the raw event data and, for JSON feeds, the HTTP
+       * response. It may return a new array of event inputs to use instead.
+       * @see https://fullcalendar.io/docs/eventSourceSuccess
+       */
       eventSourceSuccess: identity,
+      /**
+       * The default rendering style for events: `'auto'`, `'block'`, `'list-item'`, `'background'`,
+       * `'inverse-background'`, or `'none'`. Event sources and individual events can override it with
+       * their `display` property.
+       * @see https://fullcalendar.io/docs/eventDisplay
+       */
       eventDisplay: String, // TODO: give more specific
+      /**
+       * Whether events can be dragged to change their start. Overrides `editable` for dragging; requires
+       * the interaction plugin.
+       * @see https://fullcalendar.io/docs/eventStartEditable
+       */
       eventStartEditable: Boolean,
+      /**
+       * Whether events can be resized to change their duration. Overrides `editable` for resizing;
+       * requires the interaction plugin.
+       * @see https://fullcalendar.io/docs/eventDurationEditable
+       */
       eventDurationEditable: Boolean,
+      /**
+       * Whether events being dragged or resized may overlap other events. `true`, `false`, or a function
+       * that receives the stationary and moving events and returns whether that overlap is allowed.
+       * @see https://fullcalendar.io/docs/eventOverlap
+       */
       eventOverlap: identity,
+      /**
+       * Limits where events can be dragged or resized: an event `groupId`, `'businessHours'`, or an
+       * object describing a time window or date range that the event must stay within.
+       * @see https://fullcalendar.io/docs/eventConstraint
+       */
       eventConstraint: identity,
+      /**
+       * A function that decides whether an event may be dragged or resized to a given location. It
+       * receives the proposed date span and the event, and returns `true` to allow it.
+       * @see https://fullcalendar.io/docs/eventAllow
+       */
       eventAllow: identity,
+      /**
+       * The color of all foreground events, as any CSS color. Event sources and individual events can
+       * override it with their `color` property.
+       * @see https://fullcalendar.io/docs/eventColor
+       */
       eventColor: String,
+      /**
+       * The color used for text and other elements drawn on top of events' color, as any CSS color. Event
+       * sources and individual events can override it with their `contrastColor` property.
+       * @see https://fullcalendar.io/docs/eventContrastColor
+       */
       eventContrastColor: String,
+      /**
+       * Called right after each `event` part's element is added to the DOM.
+       * @see https://fullcalendar.io/docs/event-render-hooks
+       */
       eventDidMount: identity,
+      /**
+       * Called right before each `event` part's element is removed from the DOM.
+       * @see https://fullcalendar.io/docs/event-render-hooks
+       */
       eventWillUnmount: identity,
+      /**
+       * Custom content for each event, rendered as the content of its `eventInner` element in place of
+       * the default time and title.
+       * @see https://fullcalendar.io/docs/event-render-hooks
+       */
       eventContent: identity,
+      /**
+       * Class names for every foreground event, in any view. More specific options also apply:
+       * `blockEventClass` plus `rowEventClass` or `columnEventClass` for block events, or
+       * `listItemEventClass` for list-item events. A string, or a function that receives
+       * `EventDisplayInfo` and returns one.
+       * @see https://fullcalendar.io/docs/event-render-hooks
+       */
       eventClass: refineClassNameGenerator,
+      /**
+       * Class names for the wrapper around an event's time and title. A string, or a function that
+       * receives `EventDisplayInfo` and returns one.
+       * @see https://fullcalendar.io/docs/event-render-hooks
+       */
       eventInnerClass: refineClassNameGenerator,
+      /**
+       * Class names for an event's time text. A string, or a function that receives `EventTextInfo` and
+       * returns one.
+       * @see https://fullcalendar.io/docs/event-render-hooks
+       */
       eventTimeClass: refineClassNameGenerator,
+      /**
+       * Class names for an event's title text. A string, or a function that receives `EventTextInfo` and
+       * returns one.
+       * @see https://fullcalendar.io/docs/event-render-hooks
+       */
       eventTitleClass: refineClassNameGenerator,
+      /**
+       * Class names for an element before an event's content, used for decoration and as the start
+       * resize handle. Rendered only when it has class names, or content from `rowEventBeforeContent` in
+       * row events. A string, or a function that receives `EventDisplayInfo` and returns one.
+       * @see https://fullcalendar.io/docs/event-render-hooks
+       */
       eventBeforeClass: refineClassNameGenerator,
+      /**
+       * Class names for an element after an event's content, used for decoration and as the end resize
+       * handle. Rendered only when it has class names, or content from `rowEventAfterContent` in row
+       * events. A string, or a function that receives `EventDisplayInfo` and returns one.
+       * @see https://fullcalendar.io/docs/event-render-hooks
+       */
       eventAfterClass: refineClassNameGenerator,
       //
+      /**
+       * Class names for a bullet-point event with a colored dot: single-day timed events in DayGrid
+       * views (or any event with `display: 'list-item'`), and every event in list views. A string, or a
+       * function that receives `EventDisplayInfo` and returns one.
+       * @see https://fullcalendar.io/docs/list-item-event-render-hooks
+       */
       listItemEventClass: refineClassNameGenerator,
+      /**
+       * Class names for the content wrapper of a list item event. A string, or a function that receives
+       * `EventDisplayInfo` and returns one.
+       * @see https://fullcalendar.io/docs/list-item-event-render-hooks
+       */
       listItemEventInnerClass: refineClassNameGenerator,
+      /**
+       * Class names for the time text of a list item event. A string, or a function that receives
+       * `EventTextInfo` and returns one.
+       * @see https://fullcalendar.io/docs/list-item-event-render-hooks
+       */
       listItemEventTimeClass: refineClassNameGenerator,
+      /**
+       * Class names for the title text of a list item event. A string, or a function that receives
+       * `EventTextInfo` and returns one.
+       * @see https://fullcalendar.io/docs/list-item-event-render-hooks
+       */
       listItemEventTitleClass: refineClassNameGenerator,
+      /**
+       * Class names for the before element of a list item event. A string, or a function that receives
+       * `EventDisplayInfo` and returns one.
+       * @see https://fullcalendar.io/docs/list-item-event-render-hooks
+       */
       listItemEventBeforeClass: refineClassNameGenerator,
+      /**
+       * Class names for the after element of a list item event. A string, or a function that receives
+       * `EventDisplayInfo` and returns one.
+       * @see https://fullcalendar.io/docs/list-item-event-render-hooks
+       */
       listItemEventAfterClass: refineClassNameGenerator,
       //
+      /**
+       * Class names for a color-filled rectangular event: every event except list items. A string, or a
+       * function that receives `EventDisplayInfo` and returns one.
+       * @see https://fullcalendar.io/docs/block-event-render-hooks
+       */
       blockEventClass: refineClassNameGenerator,
+      /**
+       * Class names for the content wrapper of a block event. A string, or a function that receives
+       * `EventDisplayInfo` and returns one.
+       * @see https://fullcalendar.io/docs/block-event-render-hooks
+       */
       blockEventInnerClass: refineClassNameGenerator,
+      /**
+       * Class names for the time text of a block event. A string, or a function that receives
+       * `EventTextInfo` and returns one.
+       * @see https://fullcalendar.io/docs/block-event-render-hooks
+       */
       blockEventTimeClass: refineClassNameGenerator,
+      /**
+       * Class names for the title text of a block event. A string, or a function that receives
+       * `EventTextInfo` and returns one.
+       * @see https://fullcalendar.io/docs/block-event-render-hooks
+       */
       blockEventTitleClass: refineClassNameGenerator,
+      /**
+       * Class names for the before element of a block event. A string, or a function that receives
+       * `EventDisplayInfo` and returns one.
+       * @see https://fullcalendar.io/docs/block-event-render-hooks
+       */
       blockEventBeforeClass: refineClassNameGenerator,
+      /**
+       * Class names for the after element of a block event. A string, or a function that receives
+       * `EventDisplayInfo` and returns one.
+       * @see https://fullcalendar.io/docs/block-event-render-hooks
+       */
       blockEventAfterClass: refineClassNameGenerator,
       //
+      /**
+       * Class names for a horizontal bar event: all-day and multi-day events in day grids, all-day events
+       * in time grids, and timeline events. A string, or a function that receives `EventDisplayInfo` and
+       * returns one.
+       * @see https://fullcalendar.io/docs/row-event-render-hooks
+       */
       rowEventClass: refineClassNameGenerator,
+      /**
+       * Class names for the content wrapper of a row event. A string, or a function that receives
+       * `EventDisplayInfo` and returns one.
+       * @see https://fullcalendar.io/docs/row-event-render-hooks
+       */
       rowEventInnerClass: refineClassNameGenerator,
+      /**
+       * Class names for the time text of a row event, when it shows one. A string, or a function that
+       * receives `EventTextInfo` and returns one.
+       * @see https://fullcalendar.io/docs/row-event-render-hooks
+       */
       rowEventTimeClass: refineClassNameGenerator,
+      /**
+       * Class names for the title text of a row event. A string, or a function that receives
+       * `EventTextInfo` and returns one.
+       * @see https://fullcalendar.io/docs/row-event-render-hooks
+       */
       rowEventTitleClass: refineClassNameGenerator,
+      /**
+       * Whether a row event's title stays in view when the event is partly scrolled out horizontally, for
+       * example in timeline views.
+       * @see https://fullcalendar.io/docs/row-event-render-hooks
+       */
       rowEventTitleSticky: Boolean,
+      /**
+       * Class names for the before element of a row event. A string, or a function that receives
+       * `EventDisplayInfo` and returns one.
+       * @see https://fullcalendar.io/docs/row-event-render-hooks
+       */
       rowEventBeforeClass: refineClassNameGenerator,
+      /**
+       * Content rendered inside each row event's `rowEventBefore` element, which is otherwise empty.
+       * @see https://fullcalendar.io/docs/row-event-render-hooks
+       */
       rowEventBeforeContent: identity,
+      /**
+       * Class names for the after element of a row event. A string, or a function that receives
+       * `EventDisplayInfo` and returns one.
+       * @see https://fullcalendar.io/docs/row-event-render-hooks
+       */
       rowEventAfterClass: refineClassNameGenerator,
+      /**
+       * Content rendered inside each row event's `rowEventAfter` element, which is otherwise empty.
+       * @see https://fullcalendar.io/docs/row-event-render-hooks
+       */
       rowEventAfterContent: identity,
       //
+      /**
+       * Class names for a vertical event in a day lane: timed events in time grids. A string, or a
+       * function that receives `EventDisplayInfo` and returns one.
+       * @see https://fullcalendar.io/docs/column-event-render-hooks
+       */
       columnEventClass: refineClassNameGenerator,
+      /**
+       * Class names for the content wrapper of a column event. A string, or a function that receives
+       * `EventDisplayInfo` and returns one.
+       * @see https://fullcalendar.io/docs/column-event-render-hooks
+       */
       columnEventInnerClass: refineClassNameGenerator,
+      /**
+       * Class names for the time text of a column event. A string, or a function that receives
+       * `EventTextInfo` and returns one.
+       * @see https://fullcalendar.io/docs/column-event-render-hooks
+       */
       columnEventTimeClass: refineClassNameGenerator,
+      /**
+       * Class names for the title text of a column event. A string, or a function that receives
+       * `EventTextInfo` and returns one.
+       * @see https://fullcalendar.io/docs/column-event-render-hooks
+       */
       columnEventTitleClass: refineClassNameGenerator,
+      /**
+       * Whether a column event's title stays in view when the event is partly scrolled out vertically, in
+       * TimeGrid views.
+       * @see https://fullcalendar.io/docs/column-event-render-hooks
+       */
       columnEventTitleSticky: Boolean,
+      /**
+       * Class names for the before element of a column event. A string, or a function that receives
+       * `EventDisplayInfo` and returns one.
+       * @see https://fullcalendar.io/docs/column-event-render-hooks
+       */
       columnEventBeforeClass: refineClassNameGenerator,
+      /**
+       * Class names for the after element of a column event. A string, or a function that receives
+       * `EventDisplayInfo` and returns one.
+       * @see https://fullcalendar.io/docs/column-event-render-hooks
+       */
       columnEventAfterClass: refineClassNameGenerator,
       //
+      /**
+       * Class names for a background event: shading behind a day or time range. A string, or a function
+       * that receives `EventDisplayInfo` and returns one.
+       * @see https://fullcalendar.io/docs/background-event-render-hooks
+       */
       backgroundEventClass: refineClassNameGenerator,
+      /**
+       * Called right after each `backgroundEvent` part's element is added to the DOM.
+       * @see https://fullcalendar.io/docs/background-event-render-hooks
+       */
       backgroundEventDidMount: identity,
+      /**
+       * Called right before each `backgroundEvent` part's element is removed from the DOM.
+       * @see https://fullcalendar.io/docs/background-event-render-hooks
+       */
       backgroundEventWillUnmount: identity,
+      /**
+       * Custom content for each `backgroundEvent` part, injected inside it in place of its default
+       * content.
+       * @see https://fullcalendar.io/docs/background-event-render-hooks
+       */
       backgroundEventContent: identity,
+      /**
+       * Class names for the wrapper inside a background event. A string, or a function that receives
+       * `EventDisplayInfo` and returns one.
+       * @see https://fullcalendar.io/docs/background-event-render-hooks
+       */
       backgroundEventInnerClass: refineClassNameGenerator,
+      /**
+       * Class names for a background event's title text, where shown. A string, or a function that
+       * receives `EventTextInfo` and returns one.
+       * @see https://fullcalendar.io/docs/background-event-render-hooks
+       */
       backgroundEventTitleClass: refineClassNameGenerator,
+      /**
+       * The color of all background events, as any CSS color.
+       * @see https://fullcalendar.io/docs/backgroundEventColor
+       */
       backgroundEventColor: String,
+      /**
+       * Limits where the user can select dates: an event `groupId`, `'businessHours'`, or an object
+       * describing a time window or date range that the selection must stay within.
+       * @see https://fullcalendar.io/docs/selectConstraint
+       */
       selectConstraint: identity,
+      /**
+       * Whether the user may select a range that overlaps events. `true`, `false`, or a function that
+       * receives each overlapping event and returns whether that overlap is allowed.
+       * @see https://fullcalendar.io/docs/selectOverlap
+       */
       selectOverlap: identity,
+      /**
+       * A function that decides whether a potential date selection is allowed. It receives information
+       * about the selection and returns `true` to allow it.
+       * @see https://fullcalendar.io/docs/selectAllow
+       */
       selectAllow: identity,
+      /**
+       * Whether events dragged from other calendars can be dropped onto this one. Also requires
+       * `editable` and the interaction plugin. External draggable elements can be dropped regardless of
+       * this setting; filter them with `dropAccept`.
+       * @see https://fullcalendar.io/docs/droppable
+       */
       droppable: Boolean,
+      /**
+       * A CSS selector for elements that do not clear the current date selection when clicked, despite
+       * `unselectAuto`.
+       * @see https://fullcalendar.io/docs/unselectCancel
+       */
       unselectCancel: String,
+      /**
+       * The date format of time slot labels in TimeGrid and timeline views. Timeline views also accept an
+       * array of formats, one per header row.
+       * @see https://fullcalendar.io/docs/slotHeaderFormat
+       */
       slotHeaderFormat: identity,
+      /**
+       * Class names for one time slot's long strip: across all days in a time grid, down through all
+       * resources in a timeline. A string, or a function that receives `SlotLaneInfo` and returns one.
+       * @see https://fullcalendar.io/docs/slot-lane-render-hooks
+       */
       slotLaneClass: refineClassNameGenerator,
+      /**
+       * Called right after each `slotLane` part's element is added to the DOM.
+       * @see https://fullcalendar.io/docs/slot-lane-render-hooks
+       */
       slotLaneDidMount: identity,
+      /**
+       * Called right before each `slotLane` part's element is removed from the DOM.
+       * @see https://fullcalendar.io/docs/slot-lane-render-hooks
+       */
       slotLaneWillUnmount: identity,
+      /**
+       * Class names for one time label: on the left of a time grid, or along the top of a timeline. A
+       * string, or a function that receives `SlotHeaderInfo` and returns one.
+       * @see https://fullcalendar.io/docs/slot-header-render-hooks
+       */
       slotHeaderClass: refineClassNameGenerator,
+      /**
+       * Class names for the text wrapper inside a time label; may be a nav link in timelines. A string,
+       * or a function that receives `SlotHeaderInfo` and returns one.
+       * @see https://fullcalendar.io/docs/slot-header-render-hooks
+       */
       slotHeaderInnerClass: refineClassNameGenerator,
+      /**
+       * Custom content for each `slotHeader` part, injected inside it in place of its default content.
+       * @see https://fullcalendar.io/docs/slot-header-render-hooks
+       */
       slotHeaderContent: identity,
+      /**
+       * Called right after each `slotHeader` part's element is added to the DOM.
+       * @see https://fullcalendar.io/docs/slot-header-render-hooks
+       */
       slotHeaderDidMount: identity,
+      /**
+       * Called right before each `slotHeader` part's element is removed from the DOM.
+       * @see https://fullcalendar.io/docs/slot-header-render-hooks
+       */
       slotHeaderWillUnmount: identity,
+      /**
+       * The horizontal alignment of slot header text in timeline views: `'start'`, `'center'`, or
+       * `'end'`, or a function of the header's `level` and `isTime` that returns one.
+       * @see https://fullcalendar.io/docs/slot-header-render-hooks
+       */
       slotHeaderAlign: identity,
+      /**
+       * In timeline views, whether the labels in the upper slot header rows (such as the dates above the
+       * times) stay in view while scrolling horizontally. A number or CSS length sets their offset from
+       * the edge.
+       * @see https://fullcalendar.io/docs/slot-header-render-hooks
+       */
       slotHeaderSticky: identity,
+      /**
+       * Class names for the row of time labels above a timeline. A string only; functions are not
+       * accepted.
+       * @see https://fullcalendar.io/docs/slot-header-row-render-hooks
+       */
       slotHeaderRowClass: refineClassName,
+      /**
+       * Class names for the line between the time labels and the slots. A string, or a function of the
+       * part's info that returns one.
+       * @see https://fullcalendar.io/docs/slot-header-divider-render-hooks
+       */
       slotHeaderDividerClass: refineClassNameGenerator,
+      /**
+       * The maximum number of events to show in a day cell, not counting the "+more" link that reveals
+       * the rest in a popover. If `true`, the limit is determined by the height of the cell (in
+       * TimeGrid's all-day section, five rows).
+       * @see https://fullcalendar.io/docs/dayMaxEvents
+       */
       dayMaxEvents: identity,
+      /**
+       * The maximum number of event rows in a day cell, including the "+more" link that reveals the rest
+       * in a popover. If `true`, the limit is determined by the height of the cell (in TimeGrid's all-day
+       * section, five rows).
+       * @see https://fullcalendar.io/docs/dayMaxEventRows
+       */
       dayMaxEventRows: identity,
+      /**
+       * A minimum width in pixels for day columns in DayGrid, TimeGrid, and vertical resource views;
+       * below it, the view scrolls horizontally. Requires the premium scrollgrid plugin.
+       * @see https://fullcalendar.io/docs/dayMinWidth
+       */
       dayMinWidth: Number,
+      /**
+       * How often time slots are labeled, as a Duration such as `'01:00'`. If unset, an interval is
+       * computed from `slotDuration`.
+       * @see https://fullcalendar.io/docs/slotHeaderInterval
+       */
       slotHeaderInterval: createDuration,
       // in core because more-popover needs it
+      /**
+       * Class names for a header cell naming one day of the week or one date, above its column. Also the
+       * date heading in the "+more" popover. A string, or a function that receives `DayHeaderInfo` and
+       * returns one.
+       * @see https://fullcalendar.io/docs/day-header-render-hooks
+       */
       dayHeaderClass: refineClassNameGenerator,
+      /**
+       * Class names for the text wrapper inside a day header; may be a nav link. A string, or a function
+       * that receives `DayHeaderInfo` and returns one.
+       * @see https://fullcalendar.io/docs/day-header-render-hooks
+       */
       dayHeaderInnerClass: refineClassNameGenerator,
+      /**
+       * Custom content for each `dayHeader` part, injected inside it in place of its default content.
+       * @see https://fullcalendar.io/docs/day-header-render-hooks
+       */
       dayHeaderContent: identity,
+      /**
+       * Called right after each `dayHeader` part's element is added to the DOM.
+       * @see https://fullcalendar.io/docs/day-header-render-hooks
+       */
       dayHeaderDidMount: identity,
+      /**
+       * Called right before each `dayHeader` part's element is removed from the DOM.
+       * @see https://fullcalendar.io/docs/day-header-render-hooks
+       */
       dayHeaderWillUnmount: identity,
+      /**
+       * The horizontal alignment of day header text: `'start'`, `'center'`, or `'end'`, or a function of
+       * the header's `level`, `inPopover`, and `isNarrow` that returns one. Themes set their own default.
+       * @see https://fullcalendar.io/docs/day-header-render-hooks
+       */
       dayHeaderAlign: identity,
       // stickiness for cell-inner-contents laterally. experimental settings
       _dayHeaderSticky: identity,
+      /**
+       * Class names for the row of day headers above the grid. A string only; functions are not accepted.
+       * @see https://fullcalendar.io/docs/day-header-row-render-hooks
+       */
       dayHeaderRowClass: refineClassName,
+      /**
+       * Class names for the line between the day headers and the grid body. A string, or a function that
+       * receives `DayHeaderDividerInfo` and returns one.
+       * @see https://fullcalendar.io/docs/day-header-divider-render-hooks
+       */
       dayHeaderDividerClass: refineClassNameGenerator,
+      /**
+       * Class names for one horizontal row of day cells, usually a week. A string only; functions are not
+       * accepted.
+       * @see https://fullcalendar.io/docs/day-row-render-hooks
+       */
       dayRowClass: refineClassName,
+      /**
+       * Called right after each `dayCell` part's element is added to the DOM.
+       * @see https://fullcalendar.io/docs/day-cell-render-hooks
+       */
       dayCellDidMount: identity,
+      /**
+       * Called right before each `dayCell` part's element is removed from the DOM.
+       * @see https://fullcalendar.io/docs/day-cell-render-hooks
+       */
       dayCellWillUnmount: identity,
+      /**
+       * Class names for one day's cell in a day grid, holding its date number and its events. Also the
+       * body of the "+more" popover. A string, or a function that receives `DayCellInfo` and returns one.
+       * @see https://fullcalendar.io/docs/day-cell-render-hooks
+       */
       dayCellClass: refineClassNameGenerator,
+      /**
+       * Class names for the middle of a day cell, where its events are stacked. A string, or a function
+       * that receives `DayCellInfo` and returns one.
+       * @see https://fullcalendar.io/docs/day-cell-render-hooks
+       */
       dayCellInnerClass: refineClassNameGenerator,
+      /**
+       * Custom content for each `dayCellTop` part, injected inside it in place of its default content.
+       * @see https://fullcalendar.io/docs/day-cell-render-hooks
+       */
       dayCellTopContent: identity,
+      /**
+       * Class names for the top of a day cell, where the date number appears. A string, or a function
+       * that receives `DayCellInfo` and returns one.
+       * @see https://fullcalendar.io/docs/day-cell-render-hooks
+       */
       dayCellTopClass: refineClassNameGenerator,
+      /**
+       * Class names for the date number inside a day cell's top; may be a nav link. A string, or a
+       * function that receives `DayCellInfo` and returns one.
+       * @see https://fullcalendar.io/docs/day-cell-render-hooks
+       */
       dayCellTopInnerClass: refineClassNameGenerator,
+      /**
+       * Class names for the bottom of a day cell, where the "+more" link would sit. A string, or a
+       * function that receives `DayCellInfo` and returns one.
+       * @see https://fullcalendar.io/docs/day-cell-render-hooks
+       */
       dayCellBottomClass: refineClassNameGenerator,
+      /**
+       * Whether TimeGrid views show the all-day section at the top. When `false`, all-day events are
+       * not displayed in those views.
+       * @see https://fullcalendar.io/docs/allDaySlot
+       */
       allDaySlot: Boolean,
+      /**
+       * The label for the all-day section of TimeGrid views, also used as the time text of all-day events
+       * in list views. Defined by the locale.
+       */
       allDayText: String,
+      /**
+       * Class names for the cell to the left of the all-day row, labeling it ("all-day"). A string, or a
+       * function that receives `AllDayHeaderInfo` and returns one.
+       * @see https://fullcalendar.io/docs/all-day-header-render-hooks
+       */
       allDayHeaderClass: refineClassNameGenerator,
+      /**
+       * Class names for the text wrapper inside the all-day header. A string, or a function that receives
+       * `AllDayHeaderInfo` and returns one.
+       * @see https://fullcalendar.io/docs/all-day-header-render-hooks
+       */
       allDayHeaderInnerClass: refineClassNameGenerator,
+      /**
+       * Custom content for each `allDayHeader` part, injected inside it in place of its default content.
+       * @see https://fullcalendar.io/docs/all-day-header-render-hooks
+       */
       allDayHeaderContent: identity,
+      /**
+       * Called right after each `allDayHeader` part's element is added to the DOM.
+       * @see https://fullcalendar.io/docs/all-day-header-render-hooks
+       */
       allDayHeaderDidMount: identity,
+      /**
+       * Called right before each `allDayHeader` part's element is removed from the DOM.
+       * @see https://fullcalendar.io/docs/all-day-header-render-hooks
+       */
       allDayHeaderWillUnmount: identity,
+      /**
+       * A screen-reader label for the timed section of TimeGrid views. Defined by the locale.
+       */
       timedText: String,
+      /**
+       * The minimum width in pixels of each time slot in timeline views. If unset, a width is computed
+       * automatically.
+       * @see https://fullcalendar.io/docs/slotMinWidth
+       */
       slotMinWidth: Number,
+      /**
+       * The minimum height in pixels of each time slot in TimeGrid views. Slots are never shorter than
+       * their content requires.
+       * @see https://fullcalendar.io/docs/slotMinHeight
+       */
       slotMinHeight: Number,
+      /**
+       * Whether day names, dates, and week numbers become links that navigate to a day or week view. Use
+       * `navLinkDayClick` and `navLinkWeekClick` to customize the destination.
+       * @see https://fullcalendar.io/docs/navLinks
+       */
       navLinks: Boolean,
+      /**
+       * The date format of the time text shown on events, as a date formatter. Each view has its own
+       * default.
+       * @see https://fullcalendar.io/docs/eventTimeFormat
+       */
       eventTimeFormat: createFormatter,
+      /**
+       * How many milliseconds to wait after a change before rerendering, so that rapid successive changes
+       * are batched into one render. Off by default. Ignored by the React and Preact components, which
+       * rerender when their framework does.
+       * @see https://fullcalendar.io/docs/rerenderDelay
+       */
       rerenderDelay: Number, // TODO: move to vanilla right? nah keep here
+      /**
+       * The text after the count in "+more" links, such as "more" in "+2 more", or a function that
+       * receives the count and returns the full text. Defined by the locale.
+       */
       moreLinkText: identity, // this not enforced :( check others too
+      /**
+       * The accessible label for "+more" links. A string where `$0` is replaced by the number of hidden
+       * events, or a function that receives that number. Defined by the locale.
+       * @see https://fullcalendar.io/docs/hints
+       */
       moreLinkHint: identity,
+      /**
+       * How many pixels the mouse must move after pressing before a date selection begins. Useful for
+       * telling a selection apart from a `dateClick`.
+       * @see https://fullcalendar.io/docs/selectMinDistance
+       */
       selectMinDistance: Number,
+      /**
+       * Whether the user can select dates or time slots by clicking and dragging. Requires the
+       * interaction plugin.
+       * @see https://fullcalendar.io/docs/selectable
+       */
       selectable: Boolean,
+      /**
+       * On touch devices, how long in milliseconds the user must hold down before a date selection
+       * begins. Defaults to `longPressDelay`.
+       * @see https://fullcalendar.io/docs/selectLongPressDelay
+       */
       selectLongPressDelay: Number,
+      /**
+       * On touch devices, how long in milliseconds the user must hold down on an event before it can be
+       * dragged. Defaults to `longPressDelay`.
+       * @see https://fullcalendar.io/docs/eventLongPressDelay
+       */
       eventLongPressDelay: Number,
+      /**
+       * Whether to draw a placeholder event while the user drags to select time slots, instead of only
+       * highlighting them. Applies to TimeGrid views.
+       * @see https://fullcalendar.io/docs/selectMirror
+       */
       selectMirror: Boolean,
+      /**
+       * The maximum number of events stacked side by side in TimeGrid views, or top to bottom in timeline
+       * views, before the rest are collapsed into a "+more" link. Unlimited if unset.
+       * @see https://fullcalendar.io/docs/eventMaxStack
+       */
       eventMaxStack: Number,
+      /**
+       * The minimum height in pixels of events in TimeGrid views.
+       * @see https://fullcalendar.io/docs/eventMinHeight
+       */
       eventMinHeight: Number,
+      /**
+       * The minimum width in pixels of events in timeline views.
+       * @see https://fullcalendar.io/docs/eventMinWidth
+       */
       eventMinWidth: Number,
+      /**
+       * The height in pixels below which an event in a TimeGrid view gets its compact "short" layout.
+       * @see https://fullcalendar.io/docs/eventShortHeight
+       */
       eventShortHeight: Number,
+      /**
+       * Whether timed events in TimeGrid views may visually overlap one another. When `false`, they are
+       * placed fully side by side.
+       * @see https://fullcalendar.io/docs/slotEventOverlap
+       */
       slotEventOverlap: Boolean,
+      /**
+       * The day each week begins on, where Sunday is `0`, Monday is `1`, and so on. Defaults to the
+       * locale's first day, or Monday when `weekNumberCalculation` is `'ISO'`.
+       * @see https://fullcalendar.io/docs/firstDay
+       */
       firstDay: Number,
+      /**
+       * The number of visible days a view displays; days hidden by `weekends` or `hiddenDays` are
+       * skipped and not counted. Mainly used to define custom views.
+       * @see https://fullcalendar.io/docs/dayCount
+       */
       dayCount: Number,
+      /**
+       * The unit a custom view's start date is aligned to, such as `'week'` or `'month'`. If unset, it is
+       * derived from the view's duration; ignored when `visibleRange` is set.
+       * @see https://fullcalendar.io/docs/dateAlignment
+       */
       dateAlignment: String,
+      /**
+       * How far the calendar moves when navigating to the previous or next period, as a Duration.
+       * Defaults to the view's duration.
+       * @see https://fullcalendar.io/docs/dateIncrement
+       */
       dateIncrement: createDuration,
+      /**
+       * Days of the week to hide, as an array of numbers where Sunday is `0`, Monday is `1`, and so on.
+       * @see https://fullcalendar.io/docs/hiddenDays
+       */
       hiddenDays: identity,
+      /**
+       * Whether month views always display six weeks. If `false`, each month shows four, five, or six
+       * weeks, depending on how many it spans.
+       * @see https://fullcalendar.io/docs/fixedWeekCount
+       */
       fixedWeekCount: Boolean,
+      /**
+       * Limits which dates the user can navigate to and where events can be placed: an object with
+       * `start` and/or `end` dates, or a function that receives today's date and returns one. Dates
+       * outside the range are disabled.
+       * @see https://fullcalendar.io/docs/validRange
+       */
       validRange: identity, // `this` works?
+      /**
+       * The exact date range a view displays: an object with `start` and exclusive `end` dates, or a
+       * function that receives the calendar's current date (the one navigated to) and returns one.
+       * @see https://fullcalendar.io/docs/visibleRange
+       */
       visibleRange: identity, // `this` works?
+      /**
+       * The date format of the toolbar title, as a date formatter. Each view has its own default.
+       * @see https://fullcalendar.io/docs/titleFormat
+       */
       titleFormat: identity,
+      /**
+       * Whether events are focusable and keyboard-activatable. When unset, each event's own
+       * `interactive` property decides, falling back to whether an `eventClick` handler is defined.
+       * Events with a `url` are always interactive.
+       * @see https://fullcalendar.io/docs/eventInteractive
+       */
       eventInteractive: Boolean,
       // only used by list-view, but languages define the value, so we need it in base options
+      /**
+       * The message list views display when there are no events in the date range. Defined by the locale.
+       * @see https://fullcalendar.io/docs/no-events-render-hooks
+       */
       noEventsText: String,
+      /**
+       * The accessible label for toolbar buttons that switch views. A string where `$0` is replaced by
+       * the button text, or a function that receives the button text and view name. Defined by the
+       * locale.
+       * @see https://fullcalendar.io/docs/hints
+       */
       viewHint: identity,
+      /**
+       * The accessible label for a toolbar button group made only of view buttons. Defined by the locale.
+       */
       viewChangeHint: String, // for the tab container
+      /**
+       * The accessible label for nav links. A string where `$0` is replaced by the formatted date, or a
+       * function that receives that text and the Date. Defined by the locale.
+       * @see https://fullcalendar.io/docs/hints
+       */
       navLinkHint: identity,
+      /**
+       * The accessible label for the close button of the "+more" event popover. Defined by the locale.
+       * @see https://fullcalendar.io/docs/hints
+       */
       closeHint: String,
+      /**
+       * The accessible label for a group of events, such as each day's events in list views and the
+       * events area of timeline views. Defined by the locale.
+       */
       eventsHint: String,
+      /**
+       * The heading level of the toolbar title, applied as `aria-level` (`2` makes it act like an
+       * `<h2>`), so it fits the page's heading hierarchy.
+       * @see https://fullcalendar.io/docs/headingLevel
+       */
       headingLevel: Number,
+      /**
+       * What happens when the user clicks a "+more" link: `'popover'` (the default), `'week'`, `'day'`, a
+       * view name, or a function that receives information about the hidden events and may return one of
+       * those values.
+       * @see https://fullcalendar.io/docs/moreLinkClick
+       */
       moreLinkClick: identity,
+      /**
+       * Custom content for each `moreLink` part, injected inside it in place of its default content.
+       * @see https://fullcalendar.io/docs/more-link-render-hooks
+       */
       moreLinkContent: identity,
+      /**
+       * Called right after each `moreLink` part's element is added to the DOM.
+       * @see https://fullcalendar.io/docs/more-link-render-hooks
+       */
       moreLinkDidMount: identity,
+      /**
+       * Called right before each `moreLink` part's element is removed from the DOM.
+       * @see https://fullcalendar.io/docs/more-link-render-hooks
+       */
       moreLinkWillUnmount: identity,
+      /**
+       * Class names for a "+N more" link, shown when a day or slot has more events than fit. A string, or
+       * a function that receives `MoreLinkInfo` and returns one.
+       * @see https://fullcalendar.io/docs/more-link-render-hooks
+       */
       moreLinkClass: refineClassNameGenerator,
+      /**
+       * Class names for the text wrapper inside a "+N more" link. A string, or a function that receives
+       * `MoreLinkInfo` and returns one.
+       * @see https://fullcalendar.io/docs/more-link-render-hooks
+       */
       moreLinkInnerClass: refineClassNameGenerator,
       //
+      /**
+       * Class names for a "+N more" link in a row layout: day cells and timeline rows. A string, or a
+       * function that receives `MoreLinkInfo` and returns one.
+       * @see https://fullcalendar.io/docs/row-more-link-render-hooks
+       */
       rowMoreLinkClass: refineClassNameGenerator,
+      /**
+       * Class names for the text wrapper inside a row "+N more" link. A string, or a function that
+       * receives `MoreLinkInfo` and returns one.
+       * @see https://fullcalendar.io/docs/row-more-link-render-hooks
+       */
       rowMoreLinkInnerClass: refineClassNameGenerator,
       //
+      /**
+       * Class names for a "+N more" link in a day lane, when too many timed events overlap. A string, or
+       * a function that receives `MoreLinkInfo` and returns one.
+       * @see https://fullcalendar.io/docs/column-more-link-render-hooks
+       */
       columnMoreLinkClass: refineClassNameGenerator,
+      /**
+       * Class names for the text wrapper inside a column "+N more" link. A string, or a function that
+       * receives `MoreLinkInfo` and returns one.
+       * @see https://fullcalendar.io/docs/column-more-link-render-hooks
+       */
       columnMoreLinkInnerClass: refineClassNameGenerator,
+      /**
+       * Class names for a date or week number that navigates to that day or week when clicked (with the
+       * `navLinks` setting). A string only; functions are not accepted.
+       * @see https://fullcalendar.io/docs/navLinkClass
+       */
       navLinkClass: refineClassName,
+      /**
+       * The date format used instead of `dayCellFormat` for the view's first date and the first day of
+       * each month, when a DayGrid view spans more than one month.
+       * @see https://fullcalendar.io/docs/monthStartFormat
+       */
       monthStartFormat: createFormatter,
+      /**
+       * The date format of the day number in each DayGrid day cell.
+       * @see https://fullcalendar.io/docs/dayCellFormat
+       */
       dayCellFormat: createFormatter,
       // for connectors
       // (can't be part of plugin system b/c must be provided at runtime)
       handleCustomRendering: identity,
       customRenderingMetaMap: identity,
+      /**
+       * Class names for the popover listing every event of a day, opened by a "+N more" link. A string
+       * only; functions are not accepted.
+       * @see https://fullcalendar.io/docs/popover-render-hooks
+       */
       popoverClass: refineClassName,
+      /**
+       * Class names for the popover's close button. A string only; functions are not accepted.
+       * @see https://fullcalendar.io/docs/popover-render-hooks
+       */
       popoverCloseClass: refineClassName,
+      /**
+       * Content rendered inside the popover's close button (the `popoverClose` part), typically an icon.
+       * Empty unless a theme provides one.
+       * @see https://fullcalendar.io/docs/popover-render-hooks
+       */
       popoverCloseContent: identity,
+      /**
+       * The column width in pixels below which day columns switch to their narrow date text and layout.
+       * @see https://fullcalendar.io/docs/dayNarrowWidth
+       */
       dayNarrowWidth: Number,
+      /**
+       * Whether to remove the borders around the calendar's outer edge.
+       * @see https://fullcalendar.io/docs/borderless
+       */
       borderless: Boolean,
+      /**
+       * Whether to remove the calendar's left and right outer borders. Themes may also indent the
+       * toolbars to align with the calendar body.
+       * @see https://fullcalendar.io/docs/borderless
+       */
       borderlessX: Boolean,
+      /**
+       * Whether to remove the calendar's top outer border.
+       * @see https://fullcalendar.io/docs/borderless
+       */
       borderlessTop: Boolean,
+      /**
+       * Whether to remove the calendar's bottom outer border.
+       * @see https://fullcalendar.io/docs/borderless
+       */
       borderlessBottom: Boolean,
+      /**
+       * Class names for an empty spacer that keeps columns aligned, e.g. under resource rows that don't
+       * fill the height. A string, or a function of the part's info that returns one.
+       * @see https://fullcalendar.io/docs/filler-render-hooks
+       */
       fillerClass: refineClassNameGenerator,
+      /**
+       * Class names for the toolbar above the view. A string, or a function that receives `ToolbarInfo`
+       * and returns one.
+       * @see https://fullcalendar.io/docs/toolbar-render-hooks
+       */
       headerToolbarClass: refineClassNameGenerator,
+      /**
+       * Class names for the toolbar below the view. A string, or a function that receives `ToolbarInfo`
+       * and returns one.
+       * @see https://fullcalendar.io/docs/toolbar-render-hooks
+       */
       footerToolbarClass: refineClassNameGenerator,
+      /**
+       * Class names for a toolbar, header or footer, holding up to three sections (start, center, end). A
+       * string, or a function that receives `ToolbarInfo` and returns one.
+       * @see https://fullcalendar.io/docs/toolbar-render-hooks
+       */
       toolbarClass: refineClassNameGenerator,
+      /**
+       * Class names for one of a toolbar's start, center and end sections. A string, or a function that
+       * receives `ToolbarSectionInfo` and returns one.
+       * @see https://fullcalendar.io/docs/toolbar-render-hooks
+       */
       toolbarSectionClass: refineClassNameGenerator,
+      /**
+       * Class names for the title text in a toolbar, usually the current date range. A string only;
+       * functions are not accepted.
+       * @see https://fullcalendar.io/docs/toolbar-render-hooks
+       */
       toolbarTitleClass: refineClassName,
+      /**
+       * Class names for the grid layout of the view, with a header and a body. Shares the view element in
+       * grid and timeline views; in multi-month views, each month has its own. A string, or a function that
+       * receives `TableDisplayInfo` and returns one.
+       * @see https://fullcalendar.io/docs/table-render-hooks
+       */
       tableClass: refineClassNameGenerator,
+      /**
+       * Class names for the fixed header above the grid: day names, or times in timelines. A string, or a
+       * function that receives `TableHeaderInfo` and returns one.
+       * @see https://fullcalendar.io/docs/table-render-hooks
+       */
       tableHeaderClass: refineClassNameGenerator,
+      /**
+       * Class names for the scrolling body of the grid, where cells, lanes and events appear. A string,
+       * or a function that receives `TableBodyInfo` and returns one.
+       * @see https://fullcalendar.io/docs/table-render-hooks
+       */
       tableBodyClass: refineClassNameGenerator,
+      /**
+       * Class names for shading over times or days outside business hours. A string only; functions are
+       * not accepted.
+       * @see https://fullcalendar.io/docs/business-hours-render-hooks
+       */
       nonBusinessHoursClass: refineClassName,
+      /**
+       * Class names for the shaded area showing a date range the user is selecting. A string only;
+       * functions are not accepted.
+       * @see https://fullcalendar.io/docs/highlight-render-hooks
+       */
       highlightClass: refineClassName,
       // daygrid-only
+      /**
+       * Whether to display the row of day headers at the top of DayGrid and TimeGrid views.
+       * @see https://fullcalendar.io/docs/dayHeaders
+       */
       dayHeaders: Boolean,
+      /**
+       * The date format of the day headers, as a date formatter. Each view has its own default.
+       * @see https://fullcalendar.io/docs/dayHeaderFormat
+       */
       dayHeaderFormat: createFormatter,
       // timegrid-only
+      /**
+       * Class names for the line between the all-day row and the timed slots. A string only; functions
+       * are not accepted.
+       * @see https://fullcalendar.io/docs/all-day-divider-render-hooks
+       */
       allDayDividerClass: refineClassName,
       // list-only
+      /**
+       * Class names for the container for all of a list view's day sections. A string only; functions are
+       * not accepted.
+       * @see https://fullcalendar.io/docs/list-day-render-hooks
+       */
       listDaysClass: refineClassName, // rename this?
+      /**
+       * Class names for one day's section in a list view: its heading and its events. A string, or a
+       * function that receives `ListDayInfo` and returns one.
+       * @see https://fullcalendar.io/docs/list-day-render-hooks
+       */
       listDayClass: refineClassNameGenerator,
       //
+      /**
+       * The date format of the main text in each list view day header, or `false` to show none.
+       * @see https://fullcalendar.io/docs/listDayFormat
+       */
       listDayFormat: createFalsableFormatter, // defaults specified in list plugins
+      /**
+       * The date format of the secondary text in each list view day header, or `false` to show none.
+       * @see https://fullcalendar.io/docs/listDayAltFormat
+       */
       listDayAltFormat: createFalsableFormatter, // "
       //
+      /**
+       * Called right after each `listDayHeader` part's element is added to the DOM.
+       * @see https://fullcalendar.io/docs/list-day-header-render-hooks
+       */
       listDayHeaderDidMount: identity,
+      /**
+       * Called right before each `listDayHeader` part's element is removed from the DOM.
+       * @see https://fullcalendar.io/docs/list-day-header-render-hooks
+       */
       listDayHeaderWillUnmount: identity,
+      /**
+       * Class names for the date heading above a list view day's events. A string, or a function that
+       * receives `ListDayHeaderInfo` and returns one.
+       * @see https://fullcalendar.io/docs/list-day-header-render-hooks
+       */
       listDayHeaderClass: refineClassNameGenerator,
+      /**
+       * Class names for one of the two halves of a list view day heading (day name and date); may be a
+       * nav link. A string, or a function that receives `ListDayHeaderInnerInfo` and returns one.
+       * @see https://fullcalendar.io/docs/list-day-header-render-hooks
+       */
       listDayHeaderInnerClass: refineClassNameGenerator,
+      /**
+       * Custom content for each text element of a list view day header (the `listDayHeaderInner` parts,
+       * one each for `listDayFormat` and `listDayAltFormat`), in place of the formatted date.
+       * @see https://fullcalendar.io/docs/list-day-header-render-hooks
+       */
       listDayHeaderContent: identity,
       //
+      /**
+       * Class names for the wrapper around one list view day's events. A string, or a function that
+       * receives `ListDayEventsInfo` and returns one.
+       * @see https://fullcalendar.io/docs/list-day-render-hooks
+       */
       listDayBodyClass: refineClassNameGenerator,
       //
+      /**
+       * Class names for the "No events to display" message in an empty list view. A string, or a function
+       * that receives `NoEventsInfo` and returns one.
+       * @see https://fullcalendar.io/docs/no-events-render-hooks
+       */
       noEventsClass: refineClassNameGenerator,
+      /**
+       * Class names for the text wrapper inside the no-events message. A string, or a function that
+       * receives `NoEventsInfo` and returns one.
+       * @see https://fullcalendar.io/docs/no-events-render-hooks
+       */
       noEventsInnerClass: refineClassNameGenerator,
+      /**
+       * Custom content for each `noEvents` part, injected inside it in place of its default content.
+       * @see https://fullcalendar.io/docs/no-events-render-hooks
+       */
       noEventsContent: identity,
+      /**
+       * Called right after each `noEvents` part's element is added to the DOM.
+       * @see https://fullcalendar.io/docs/no-events-render-hooks
+       */
       noEventsDidMount: identity,
+      /**
+       * Called right before each `noEvents` part's element is removed from the DOM.
+       * @see https://fullcalendar.io/docs/no-events-render-hooks
+       */
       noEventsWillUnmount: identity,
       // noEventsText is defined in base options
       // multimonth-only
+      /**
+       * The maximum number of months per row in multi-month views. Fewer are shown when each month would
+       * be narrower than `singleMonthMinWidth`.
+       * @see https://fullcalendar.io/docs/multiMonthMaxColumns
+       */
       multiMonthMaxColumns: Number,
       //
+      /**
+       * The minimum width in pixels of each month in multi-month views. When months would be narrower,
+       * they wrap onto more rows.
+       * @see https://fullcalendar.io/docs/singleMonthMinWidth
+       */
       singleMonthMinWidth: Number,
+      /**
+       * The date format of the title above each month in multi-month views.
+       * @see https://fullcalendar.io/docs/singleMonthTitleFormat
+       */
       singleMonthTitleFormat: createFormatter,
+      /**
+       * Called right after each `singleMonth` part's element is added to the DOM.
+       * @see https://fullcalendar.io/docs/single-month-render-hooks
+       */
       singleMonthDidMount: identity,
+      /**
+       * Called right before each `singleMonth` part's element is removed from the DOM.
+       * @see https://fullcalendar.io/docs/single-month-render-hooks
+       */
       singleMonthWillUnmount: identity,
+      /**
+       * Class names for one month's block in multi-month views, with its own header and grid. A string, or
+       * a function that receives `SingleMonthInfo` and returns one.
+       * @see https://fullcalendar.io/docs/single-month-render-hooks
+       */
       singleMonthClass: refineClassNameGenerator,
+      /**
+       * Class names for the month name above each month's grid ("January 2026"). A string, or a function
+       * that receives `SingleMonthHeaderInfo` and returns one.
+       * @see https://fullcalendar.io/docs/single-month-header-render-hooks
+       */
       singleMonthHeaderClass: refineClassNameGenerator,
+      /**
+       * Class names for the text wrapper inside a month header; may be a nav link. A string, or a
+       * function that receives `SingleMonthHeaderInfo` and returns one.
+       * @see https://fullcalendar.io/docs/single-month-header-render-hooks
+       */
       singleMonthHeaderInnerClass: refineClassNameGenerator,
+      /**
+       * Class names for the view element: everything between the toolbars. A string, or a function that
+       * receives `ViewDisplayInfo` and returns one. Can differ per view, in a `views` entry.
+       * @see https://fullcalendar.io/docs/view-render-hooks
+       */
+      viewClass: refineClassNameGenerator,
+      /**
+       * Called right after each `view` part's element is added to the DOM.
+       * @see https://fullcalendar.io/docs/view-render-hooks
+       */
+      viewDidMount: identity,
+      /**
+       * Called right before each `view` part's element is removed from the DOM.
+       * @see https://fullcalendar.io/docs/view-render-hooks
+       */
+      viewWillUnmount: identity,
   };
   // do NOT give a type here. need `typeof BASE_OPTION_DEFAULTS` to give real results.
   // raw values.
@@ -3379,6 +4778,7 @@ var FullCalendar = (function (exports) {
       eventOrder: 'start,-duration,allDay,title',
       eventSlicing: true,
       eventPrintLayout: 'auto',
+      toolbarLayout: 'none',
       popoverFormat: { month: 'long', day: 'numeric', year: 'numeric' },
       longPressDelay: 1000,
       eventDragMinDistance: 5, // only applies to mouse
@@ -3407,16 +4807,73 @@ var FullCalendar = (function (exports) {
   // calendar listeners
   // ------------------
   const CALENDAR_LISTENER_REFINERS = {
+      /**
+       * Called after the calendar's date range is first set or changes, such as on navigation or a
+       * view switch, once the new dates have rendered.
+       * @see https://fullcalendar.io/docs/datesSet
+       */
       datesSet: identity,
+      /**
+       * Called after the calendar's events are first loaded or change in any way, with an array of every
+       * event in memory (the same as `getEvents()`).
+       * @see https://fullcalendar.io/docs/eventsSet
+       */
       eventsSet: identity,
+      /**
+       * Called after an event is added to the calendar, via `addEvent` or by dropping another calendar's
+       * event. Not called for external draggable elements (see `eventReceive`). The info includes
+       * `revert` to undo the addition.
+       * @see https://fullcalendar.io/docs/eventAdd
+       */
       eventAdd: identity,
+      /**
+       * Called after an event is modified, via its setter methods or by dragging or resizing. The info
+       * includes the updated event, the previous `oldEvent`, and `revert` to undo the change.
+       * @see https://fullcalendar.io/docs/eventChange
+       */
       eventChange: identity,
+      /**
+       * Called after an event is removed from the calendar, via `remove()` or by dragging it to another
+       * calendar. The info includes `revert` to undo the removal.
+       * @see https://fullcalendar.io/docs/eventRemove
+       */
       eventRemove: identity,
+      /**
+       * Called when the user clicks an event, with the event, its element, the native `jsEvent`, and
+       * the view. Call `info.jsEvent.preventDefault()` to stop the browser from following the event's `url`.
+       * @see https://fullcalendar.io/docs/eventClick
+       */
       eventClick: identity, // TODO: resource for scheduler????
+      /**
+       * Called when the pointer moves onto an event, with the event, its element, the native `jsEvent`,
+       * and the view.
+       * @see https://fullcalendar.io/docs/eventMouseEnter
+       */
       eventMouseEnter: identity,
+      /**
+       * Called when the pointer moves off an event, with the event, its element, the native `jsEvent`,
+       * and the view.
+       * @see https://fullcalendar.io/docs/eventMouseLeave
+       */
       eventMouseLeave: identity,
+      /**
+       * Called when a date or time range is selected, by the user (requires the interaction plugin and
+       * `selectable`) or via the `select()` method. The info includes the range's `start`, exclusive
+       * `end`, `allDay`, the native `jsEvent`, and the view.
+       * @see https://fullcalendar.io/docs/select-callback
+       */
       select: identity, // resource for scheduler????
+      /**
+       * Called when the current date selection is cleared, with an object holding the native `jsEvent`
+       * (if any) and the view.
+       * @see https://fullcalendar.io/docs/unselect-callback
+       */
       unselect: identity,
+      /**
+       * Called with `true` when the calendar starts fetching events (or resources, with premium resource
+       * plugins), and with `false` when all fetching is done.
+       * @see https://fullcalendar.io/docs/loading
+       */
       loading: identity,
       // internal
       _unmount: identity,
@@ -3427,40 +4884,161 @@ var FullCalendar = (function (exports) {
       _noEventResize: identity,
       _timeScrollRequest: identity,
       // interaction-plugin-only
+      /**
+       * Called when the user clicks a date or time slot. The info includes the clicked `date`, `allDay`,
+       * the element, the native `jsEvent`, and the view. Requires the interaction plugin.
+       * @see https://fullcalendar.io/docs/dateClick
+       */
       dateClick: identity,
+      /**
+       * Called when the user starts dragging an event, with the event, the native `jsEvent`, and the
+       * view.
+       * @see https://fullcalendar.io/docs/eventDragStart
+       */
       eventDragStart: identity,
+      /**
+       * Called when the user stops dragging an event, whether or not it moved, before the event is
+       * modified and before `eventDrop`.
+       * @see https://fullcalendar.io/docs/eventDragStop
+       */
       eventDragStop: identity,
+      /**
+       * Called when the user drops an event at a different date or time. The info includes the updated
+       * event, the previous `oldEvent`, the `delta`, and `revert` to undo the move.
+       * @see https://fullcalendar.io/docs/eventDrop
+       */
       eventDrop: identity,
+      /**
+       * Called when the user starts resizing an event, with the event, the native `jsEvent`, and the
+       * view.
+       * @see https://fullcalendar.io/docs/eventResizeStart
+       */
       eventResizeStart: identity,
+      /**
+       * Called when the user stops resizing an event, whether or not it changed, before the event is
+       * modified and before `eventResize`.
+       * @see https://fullcalendar.io/docs/eventResizeStop
+       */
       eventResizeStop: identity,
+      /**
+       * Called when the user resizes an event and its duration changes. The info includes the updated
+       * event, the previous `oldEvent`, the start and end deltas, and `revert` to undo the resize.
+       * @see https://fullcalendar.io/docs/eventResize
+       */
       eventResize: identity,
+      /**
+       * Called when an external draggable element, or another calendar's event, is dropped onto the
+       * calendar. Requires the interaction plugin.
+       * @see https://fullcalendar.io/docs/drop
+       */
       drop: identity,
+      /**
+       * Called when an external draggable element with event data, or another calendar's event, is
+       * dropped onto the calendar and becomes an event. The info includes `revert` to undo it.
+       * @see https://fullcalendar.io/docs/eventReceive
+       */
       eventReceive: identity,
+      /**
+       * Called when one of this calendar's events is dropped onto another calendar, just before it is
+       * removed from this one. The info includes `revert` to restore it.
+       * @see https://fullcalendar.io/docs/eventLeave
+       */
       eventLeave: identity,
   };
   // calendar-only options (not for view-specific)
   // ---------------------------------------------
   const CALENDAR_ONLY_OPTION_REFINERS = {
+      /**
+       * Class names for the calendar's root element. A string, or a function that receives
+       * `CalendarDisplayInfo` and returns one. Same as `className`.
+       * @see https://fullcalendar.io/docs/className
+       */
       class: refineClassNameGenerator,
+      /**
+       * Class names for the calendar's root element. A string, or a function that receives
+       * `CalendarDisplayInfo` and returns one. Same as `class`.
+       * @see https://fullcalendar.io/docs/className
+       */
       className: refineClassNameGenerator,
-      viewClass: refineClassNameGenerator,
-      viewDidMount: identity,
-      viewWillUnmount: identity,
+      /**
+       * Class names for the calendar root, its popovers, and the floating copy of a dragged event.
+       * Use a space-separated string to share styles such as CSS variables across these elements.
+       * @see https://fullcalendar.io/docs/scopeClass
+       */
+      scopeClass: refineClassName,
+      /**
+       * Per-view settings and custom view definitions, keyed by view name (such as `timeGridWeek`), view
+       * type (such as `timeGrid`), or duration unit (such as `week`, for every one-week view). A custom
+       * view entry sets `type` plus a duration, visible range, or day count.
+       * @see https://fullcalendar.io/docs/view-specific-options
+       */
       views: identity,
+      /**
+       * The plugins to load, such as the interaction plugin or premium view plugins.
+       * @see https://fullcalendar.io/docs/plugin-index
+       */
       plugins: identity,
+      /**
+       * Events to load when the calendar initializes, in any form `events` accepts. Unlike `events`,
+       * later changes to this value are ignored, so events can then be managed through the API.
+       * @see https://fullcalendar.io/docs/initialEvents
+       */
       initialEvents: identity,
+      /**
+       * The calendar's events: an array of event objects, a JSON feed URL, a function that supplies
+       * events, or an event source object.
+       * @see https://fullcalendar.io/docs/event-source
+       */
       events: identity,
+      /**
+       * Multiple event sources, each in any form `events` accepts: an array, a JSON feed URL, a function,
+       * or an event source object.
+       * @see https://fullcalendar.io/docs/eventSources
+       */
       eventSources: identity,
   };
   // view-specific options
   // ---------------------
   const VIEW_ONLY_OPTION_REFINERS = {
+      /**
+       * The existing view type that a custom view is based on, such as `'timeGrid'` or `'dayGrid'`. Used
+       * in a `views` entry along with a duration, visible range, or day count.
+       * @see https://fullcalendar.io/docs/custom-view-with-settings
+       */
       type: String,
+      /**
+       * A component that renders a custom view from scratch, written for the UI library of your
+       * FullCalendar package (for example React or Preact). Used in a `views` entry.
+       * @see https://fullcalendar.io/docs/custom-view-with-js
+       */
       component: identity,
+      /**
+       * In a `views` entry, class names for the view's root element. A string, or a function that
+       * receives `ViewDisplayInfo` and returns one. Same as `className`.
+       * @see https://fullcalendar.io/docs/custom-view-with-js
+       */
       class: refineClassNameGenerator,
+      /**
+       * In a `views` entry, class names for the view's root element. A string, or a function that
+       * receives `ViewDisplayInfo` and returns one. Same as `class`.
+       * @see https://fullcalendar.io/docs/custom-view-with-js
+       */
       className: refineClassNameGenerator,
+      /**
+       * In a `views` entry, renders a custom view from scratch: a content injection input, or a function
+       * that receives `ViewContentInfo` (including the view's dates and events) and returns one.
+       * @see https://fullcalendar.io/docs/custom-view-with-js
+       */
       content: identity,
+      /**
+       * In a `views` entry, called right after the view's element is added to the DOM.
+       * @see https://fullcalendar.io/docs/custom-view-with-js
+       */
       didMount: identity,
+      /**
+       * In a `views` entry, called right before the view's element is removed from the DOM.
+       * @see https://fullcalendar.io/docs/custom-view-with-js
+       */
       willUnmount: identity,
       // internal only
       buttonTextKey: String,
@@ -3474,6 +5052,8 @@ var FullCalendar = (function (exports) {
       headerToolbar: isMaybePropsEqualShallow,
       footerToolbar: isMaybePropsEqualShallow,
       buttons: isMaybePropsEqualDepth1,
+      toolbarElements: isMaybePropsEqualShallow, // an equal-but-new value, like `{ search: true }` from a React rerender
+      locales: isMaybeArraysEqual,
       plugins: isMaybeArraysEqual,
       events: isMaybeArraysEqual,
       eventSources: isMaybeArraysEqual,
@@ -3503,8 +5083,14 @@ var FullCalendar = (function (exports) {
   function identity(raw) {
       return raw;
   }
+  /*
+  `false` refines to `null`, turning the formatted text off. A nullish input stays `undefined`, for the default.
+  */
   function createFalsableFormatter(input) {
-      return input === false ? null : createFormatter(input);
+      if (input === false) {
+          return null;
+      }
+      return createFormatter(input) ?? undefined;
   }
 
   /*
@@ -3534,22 +5120,22 @@ var FullCalendar = (function (exports) {
   */
   function buildRangeEdgeOutput(marker, instantMs, dateEnv, omitTime) {
       const canonicalMarker = instantMs != null ? dateEnv.timestampToMarker(instantMs) : marker;
-      const timeZoneOffset = instantMs != null
-          ? Math.round((canonicalMarker.valueOf() - instantMs) / 60000)
-          : dateEnv.offsetForMarker(marker);
       if (!omitTime && instantMs != null) {
+          // the offset of this exact instant. offsetForMarker can't tell the two copies of a repeated hour apart
+          const timeZoneOffset = Math.round((canonicalMarker.valueOf() - instantMs) / 60000);
           return {
               marker: canonicalMarker,
               date: new Date(instantMs),
               dateStr: buildIsoString(canonicalMarker, timeZoneOffset),
           };
       }
+      const date = dateEnv.toDate(marker);
+      // a nonexistent (DST-gap) wall-clock time resolves forward in `date`. the string names that same time
+      const resolvedMarker = omitTime ? marker : dateEnv.timestampToMarker(date.valueOf());
       return {
           marker: canonicalMarker,
-          date: dateEnv.toDate(marker),
-          dateStr: omitTime
-              ? dateEnv.formatIso(marker, { omitTime })
-              : buildIsoString(marker, timeZoneOffset),
+          date,
+          dateStr: dateEnv.formatIso(resolvedMarker, { omitTime }),
       };
   }
   // the exact epoch instant of a range's start: the stored instant when present, otherwise
@@ -3905,6 +5491,7 @@ var FullCalendar = (function (exports) {
           className: joinClassNames(item0.className, item1.className),
       };
   }
+  const EMPTY_EVENT_UI_BASES = { base: EMPTY_EVENT_UI, bySource: {} };
 
   const EVENT_NON_DATE_REFINERS = {
       id: String,
@@ -4566,7 +6153,7 @@ var FullCalendar = (function (exports) {
               let { eventStore } = context.getCurrentData();
               let relevantEvents = getRelevantEvents(eventStore, instance.instanceId);
               let eventConfigBase = {
-                  '': {
+                  base: {
                       display: '',
                       startEditable: true,
                       durationEditable: true,
@@ -4577,6 +6164,7 @@ var FullCalendar = (function (exports) {
                       contrastColor: '',
                       className: '',
                   },
+                  bySource: {}, // a source's editable:false mustn't block the API
               };
               relevantEvents = applyMutationToEventStore(relevantEvents, eventConfigBase, mutation, context);
               let oldEvent = new EventImpl(context, def, instance); // snapshot
@@ -4873,16 +6461,23 @@ var FullCalendar = (function (exports) {
   /*
   I wish we didn't need to deal with inheritance of all properties all together
   I wish you could resolve just eventDisplay first, then the others
+
+  Lowest to highest. A resource's UI comes in as sectionUi in resource views, below the source's, but as
+  getExtraUi in views without resources, above it. The documented order puts it above the source everywhere;
+  this keeps the existing behavior until a release that can change it.
   */
   function compileEventUi(eventDef, eventUiBases) {
-      const uis = [];
-      const fallbackBase = eventUiBases[''];
-      const defBase = eventUiBases[eventDef.defId];
-      if (fallbackBase) {
-          uis.push(fallbackBase);
+      const uis = [eventUiBases.base];
+      const sourceUi = eventUiBases.bySource[eventDef.sourceId];
+      const extraUi = eventUiBases.getExtraUi?.(eventDef);
+      if (eventUiBases.sectionUi) {
+          uis.push(eventUiBases.sectionUi);
       }
-      if (defBase) {
-          uis.push(defBase);
+      if (sourceUi) {
+          uis.push(sourceUi);
+      }
+      if (extraUi) {
+          uis.push(extraUi);
       }
       uis.push(eventDef.ui);
       return combineEventUis(uis);
@@ -5183,8 +6778,14 @@ var FullCalendar = (function (exports) {
       return false;
   }
 
-  const globalLocales = [];
+  /*
+  The built-in English locale, exported for an app that changes some of English's text. Spread it into
+  a locale of your own, which replaces the built-in one, rather than passing only the changed fields,
+  which would lose the rest of English's text.
 
+  Core's built-in en is this same object. This file imports only a type, so the locales/en entry carries
+  no core code.
+  */
   const MINIMAL_RAW_EN_LOCALE = {
       code: 'en',
       week: {
@@ -5231,6 +6832,9 @@ var FullCalendar = (function (exports) {
           return `Show ${eventCnt} more event${eventCnt === 1 ? '' : 's'}`;
       },
   };
+
+  const globalLocales = [];
+
   function organizeRawLocales(explicitRawLocales) {
       let defaultCode = explicitRawLocales.length > 0 ? explicitRawLocales[0].code : 'en';
       let allRawLocales = globalLocales.concat(explicitRawLocales);
@@ -5862,9 +7466,137 @@ var FullCalendar = (function (exports) {
       },
   ];
 
-  var r,u,i,f=[],c=l$2,e=c.__b,a=c.__r,v=c.diffed,l=c.__c,m=c.unmount,p=c.__;function j$1(){for(var n;n=f.shift();){var t=n.__H;if(n.__P&&t)try{t.__h.some(z),t.__h.some(B$1),t.__h=[];}catch(r){t.__h=[],c.__e(r,n.__v);}}}c.__b=function(n){r=null,e&&e(n);},c.__=function(n,t){n&&t.__k&&t.__k.__m&&(n.__m=t.__k.__m),p&&p(n,t);},c.__r=function(n){a&&a(n);var i=(r=n.__c).__H;i&&(u===r?(i.__h=[],r.__h=[],i.__.some(function(n){n.__N&&(n.__=n.__N),n.u=n.__N=void 0;})):(i.__h.some(z),i.__h.some(B$1),i.__h=[],0)),u=r;},c.diffed=function(n){v&&v(n);var t=n.__c;t&&t.__H&&(t.__H.__h.length&&(1!==f.push(t)&&i===c.requestAnimationFrame||((i=c.requestAnimationFrame)||w)(j$1)),t.__H.__.some(function(n){n.u&&(n.__H=n.u,n.u=void 0);})),u=r=null;},c.__c=function(n,t){t.some(function(n){try{n.__h.some(z),n.__h=n.__h.filter(function(n){return !n.__||B$1(n)});}catch(r){t.some(function(n){n.__h&&(n.__h=[]);}),t=[],c.__e(r,n.__v);}}),l&&l(n,t);},c.unmount=function(n){m&&m(n);var t,r=n.__c;r&&r.__H&&(r.__H.__.some(function(n){try{z(n);}catch(n){t=n;}}),r.__H=void 0,t&&c.__e(t,r.__v));};var k="function"==typeof requestAnimationFrame;function w(n){var t,r=function(){clearTimeout(u),k&&cancelAnimationFrame(t),setTimeout(n);},u=setTimeout(r,35);k&&(t=requestAnimationFrame(r));}function z(n){var t=r,u=n.__c;"function"==typeof u&&(n.__c=void 0,u()),r=t;}function B$1(n){var t=r;n.__c=n.__(),r=t;}
+  var r,u,f=[],c=[],e=n$1,a=e.__r,v=e.diffed,l=e.__c,h=e.unmount;function x$1(n){for(var t,r=[],u=function(){try{z$1(t);}catch(u){n?e.__e(u,{__:(t=t.__P)&&t.__v}):(t.__c=function(){throw u},r.push(t));}};t=c.shift();)u();c=r;}function O(){var n;do{for(x$1(1);n=f.shift();){var t=n.__H;if(n.__P&&t)try{t.__h.some(z$1),t.__h.some(B),t.__h=[];}catch(r){t.__h=[],e.__e(r,n.__v);}}}while(c.length)}e.__k=x$1,e.__r=function(n){a&&a(n);var u=n.__c,o=u.__H;o&&(r==u?u.__h=[]:(o.__h.some(z$1),o.__h.some(B)),o.__h=[],o.__.some(function(n){n.__N&&(n.__=n.__N),n.u=n.__N=void 0;})),r=u;},e.diffed=function(n){v&&v(n);var t=n.__c;t&&t.__H&&(t.__H.__h.length&&k(f.push(t)),t.__H.__.some(function(n){n.u&&(n.__H=n.u);})),r=null;},e.__c=function(n,t){t.some(function(n){try{n.__h.some(z$1),n.__h=n.__h.filter(function(n){return !n.__||B(n)});}catch(t){n.__h=[function(){throw t}];}}),l&&l(n,t);},e.unmount=function(n){h&&h(n);var t,r,u=n.__c;u&&u.__H&&(u.__H.__.some(function(u){try{if(u.__P&&u.__c){if(void 0===r){for(r=n.__;r&&(!r.__c||!r.__c.__P);)r=r.__;r=r&&r.__c;}u.__P=r,k(c.push(u));}else z$1(u);}catch(n){t=n;}}),u.__H=void 0,t&&e.__e(t,u.__v));};var P$1="function"==typeof requestAnimationFrame;function g(n){var t=function(){clearTimeout(r),P$1&&cancelAnimationFrame(u),setTimeout(n);},r=setTimeout(t,35),u=P$1&&requestAnimationFrame(t);}function k(n){1!=n&&u==e.requestAnimationFrame||((u=e.requestAnimationFrame)||g)(O);}function z$1(n){var t=n.__c;"function"==typeof t&&(n.__c=void 0,t());}function B(n){n.__c=n.__();}
 
-  function g(n,t){for(var e in t)n[e]=t[e];return n}function E(n,t){for(var e in n)if("__source"!==e&&!(e in t))return !0;for(var r in t)if("__source"!==r&&n[r]!==t[r])return !0;return !1}function M(n,t){this.props=n,this.context=t;}(M.prototype=new C).isPureReactComponent=!0,M.prototype.shouldComponentUpdate=function(n,t){return E(this.props,n)||E(this.state,t)};var T=l$2.__b;l$2.__b=function(n){n.type&&n.type.__f&&n.ref&&(n.props.ref=n.ref,n.ref=null),T&&T(n);};var O=l$2.__e;l$2.__e=function(n,t,e,r){if(n.then)for(var u,o=t;o=o.__;)if((u=o.__c)&&u.__c)return null==t.__e&&(t.__e=e.__e,t.__k=e.__k||[]),u.__c(n,t);O(n,t,e,r);};var U=l$2.unmount;function V(n,t,e){return n&&(n.__c&&n.__c.__H&&(n.__c.__H.__.forEach(function(n){"function"==typeof n.__c&&n.__c();}),n.__c.__H=null),null!=(n=g({},n)).__c&&(n.__c.__P===e&&(n.__c.__P=t),n.__c.__e=!0,n.__c=null),n.__k=n.__k&&n.__k.map(function(n){return V(n,t,e)})),n}function W(n,t,e){return n&&e&&(n.__v=null,n.__k=n.__k&&n.__k.map(function(n){return W(n,t,e)}),n.__c&&n.__c.__P===t&&(n.__e&&e.appendChild(n.__e),n.__c.__e=!0,n.__c.__P=e)),n}function P(){this.__u=0,this.o=null,this.__b=null;}function j(n){var t=n.__&&n.__.__c;return t&&t.__a&&t.__a(n)}function B(){this.i=null,this.l=null;}l$2.unmount=function(n){var t=n.__c;t&&(t.__z=!0),t&&t.__R&&t.__R(),t&&32&n.__u&&(n.type=null),U&&U(n);},(P.prototype=new C).__c=function(n,t){var e=t.__c,r=this;null==r.o&&(r.o=[]),r.o.push(e);var u=j(r.__v),o=!1,i=function(){o||r.__z||(o=!0,e.__R=null,u?u(f):f());};e.__R=i;var l=e.__P;e.__P=null;var f=function(){if(!--r.__u){if(r.state.__a){var n=r.state.__a;r.__v.__k[0]=W(n,n.__c.__P,n.__c.__O);}var t;for(r.setState({__a:r.__b=null});t=r.o.pop();)t.__P=l,t.forceUpdate();}};r.__u++||32&t.__u||r.setState({__a:r.__b=r.__v.__k[0]}),n.then(i,i);},P.prototype.componentWillUnmount=function(){this.o=[];},P.prototype.render=function(n,e){if(this.__b){if(this.__v.__k){var r=document.createElement("div"),o=this.__v.__k[0].__c;this.__v.__k[0]=V(this.__b,r,o.__O=o.__P);}this.__b=null;}var i=e.__a&&k$1(S,null,n.fallback);return i&&(i.__u&=-33),[k$1(S,null,e.__a?null:n.children),i]};var H=function(n,t,e){if(++e[1]===e[0]&&n.l.delete(t),n.props.revealOrder&&("t"!==n.props.revealOrder[0]||!n.l.size))for(e=n.i;e;){for(;e.length>3;)e.pop()();if(e[1]<e[0])break;n.i=e=e[2];}};function Z(n){return this.getChildContext=function(){return n.context},n.children}function Y(n){var e=this,r=n.h;if(e.componentWillUnmount=function(){R(null,e.v),e.v=null,e.h=null;},e.h&&e.h!==r&&e.componentWillUnmount(),!e.v){for(var u=e.__v;null!==u&&!u.__m&&null!==u.__;)u=u.__;e.h=r,e.v={nodeType:1,parentNode:r,childNodes:[],__k:{__m:u.__m},contains:function(){return !0},namespaceURI:r.namespaceURI,insertBefore:function(n,t){this.childNodes.push(n),e.h.insertBefore(n,t);},removeChild:function(n){this.childNodes.splice(this.childNodes.indexOf(n)>>>1,1),e.h.removeChild(n);}};}R(k$1(Z,{context:e.context},n.__v),e.v);}function $(n,e){var r=k$1(Y,{__v:n,h:e});return r.containerInfo=e,r}(B.prototype=new C).__a=function(n){var t=this,e=j(t.__v),r=t.l.get(n);return r[0]++,function(u){var o=function(){t.props.revealOrder?(r.push(u),H(t,n,r)):u();};e?e(o):o();}},B.prototype.render=function(n){this.i=null,this.l=new Map;var t=F(n.children);n.revealOrder&&"b"===n.revealOrder[0]&&t.reverse();for(var e=t.length;e--;)this.l.set(t[e],this.i=[1,0,this.i]);return n.children},B.prototype.componentDidUpdate=B.prototype.componentDidMount=function(){var n=this;this.l.forEach(function(t,e){H(n,e,t);});};var q="undefined"!=typeof Symbol&&Symbol.for&&Symbol.for("react.element")||60103,G=/^(?:accent|alignment|arabic|baseline|cap|clip(?!PathU)|color|dominant|fill|flood|font|glyph(?!R)|horiz|image(!S)|letter|lighting|marker(?!H|W|U)|overline|paint|pointer|shape|stop|strikethrough|stroke|text(?!L)|transform|underline|unicode|units|v|vector|vert|word|writing|x(?!C))[A-Z]/,J=/^on(Ani|Tra|Tou|BeforeInp|Compo)/,K=/[A-Z0-9]/g,Q="undefined"!=typeof document,X=function(n){return ("undefined"!=typeof Symbol&&"symbol"==typeof Symbol()?/fil|che|rad/:/fil|che|ra/).test(n)};function nn(n,t,e){return null==t.__k&&(t.textContent=""),R(n,t),"function"==typeof e&&e(),n?n.__c:null}C.prototype.isReactComponent=!0,["componentWillMount","componentWillReceiveProps","componentWillUpdate"].forEach(function(t){Object.defineProperty(C.prototype,t,{configurable:!0,get:function(){return this["UNSAFE_"+t]},set:function(n){Object.defineProperty(this,t,{configurable:!0,writable:!0,value:n});}});});var en=l$2.event;l$2.event=function(n){return en&&(n=en(n)),n.persist=function(){},n.isPropagationStopped=function(){return this.cancelBubble},n.isDefaultPrevented=function(){return this.defaultPrevented},n.nativeEvent=n};var un={configurable:!0,get:function(){return this.class}},on=l$2.vnode;l$2.vnode=function(n){"string"==typeof n.type&&function(n){var t=n.props,e=n.type,u={},o=-1==e.indexOf("-");for(var i in t){var l=t[i];if(!("value"===i&&"defaultValue"in t&&null==l||Q&&"children"===i&&"noscript"===e||"class"===i||"className"===i)){var f=i.toLowerCase();"defaultValue"===i&&"value"in t&&null==t.value?i="value":"download"===i&&!0===l?l="":"translate"===f&&"no"===l?l=!1:"o"===f[0]&&"n"===f[1]?"ondoubleclick"===f?i="ondblclick":"onchange"!==f||"input"!==e&&"textarea"!==e||X(t.type)?"onfocus"===f?i="onfocusin":"onblur"===f?i="onfocusout":J.test(i)&&(i=f):f=i="oninput":o&&G.test(i)?i=i.replace(K,"-$&").toLowerCase():null===l&&(l=void 0),"oninput"===f&&u[i=f]&&(i="oninputCapture"),u[i]=l;}}"select"==e&&(u.multiple&&Array.isArray(u.value)&&(u.value=F(t.children).forEach(function(n){n.props.selected=-1!=u.value.indexOf(n.props.value);})),null!=u.defaultValue&&(u.value=F(t.children).forEach(function(n){n.props.selected=u.multiple?-1!=u.defaultValue.indexOf(n.props.value):u.defaultValue==n.props.value;}))),t.class&&!t.className?(u.class=t.class,Object.defineProperty(u,"className",un)):t.className&&(u.class=u.className=t.className),n.props=u;}(n),n.$$typeof=q,on&&on(n);};var ln=l$2.__r;l$2.__r=function(n){ln&&ln(n),n.__c;};var fn=l$2.diffed;l$2.diffed=function(n){fn&&fn(n);var t=n.props,e=n.__e;null!=e&&"textarea"===n.type&&"value"in t&&t.value!==e.value&&(e.value=null==t.value?"":t.value);};function hn(n){return !!n&&n.$$typeof===q}function pn(n){return !!n.__k&&(R(null,n),!0)}var bn=function(n,t){var r,u=l$2.debounceRendering;l$2.debounceRendering=function(n){r=n;};try{var o=n(t);return r&&r(),o}finally{l$2.debounceRendering=u;}};
+  var w=Object.assign;var x=/^(-|f[lo].*[^se]$|g.{5,}[^ps]$|z|o[pr]|(W.{5})?[lL]i.*(t|mp)$|an|(bo|s).{4}Im|sca|m.{6}[ds]|ta|c.*[st]$|wido|ini|asp|fill|st)/;function U(n,t){var e=U$1(n,t);return e.containerInfo=t,e}var P=Symbol.for("react.element"),$=/^(?:accent|alignment|arabic|baseline|cap|clip(?!PathU)|color|dominant|fill|flood|font|glyph(?!R)|horiz|image(?!S)|letter|lighting|marker(?!H|W|U)|overline|paint|pointer|shape|stop|strikethrough|stroke|text(?!L)|transform|underline|unicode|units|v|vector|vert|word|writing|x(?!C))[A-Z]/,z=/[A-Z0-9]/g,H=typeof document<"u";var Y=function(n){return /fil|che|rad/.test(n)};function q(n,t,e){return null==t.__k&&(t.textContent=""),J$1(n,t),"function"==typeof e&&e(),n?n.__c:null}x$2.prototype.isReactComponent=!0,["componentWillMount","componentWillReceiveProps","componentWillUpdate"].forEach(function(n){Object.defineProperty(x$2.prototype,n,{configurable:!0,get:function(){return this["UNSAFE_"+n]},set:function(t){Object.defineProperty(this,n,{configurable:!0,writable:!0,value:t});}});});var J=n$1.event;n$1.event=function(n){return J&&(n=J(n)),n.persist=function(){},n.isPropagationStopped=function(){return this.cancelBubble},n.isDefaultPrevented=function(){return this.defaultPrevented},n.nativeEvent=n};var K={configurable:!0,get:function(){return this.class}},Q=n$1.vnode;n$1.vnode=function(t){if("string"==typeof t.type)!function(t){var e=t.props,r=t.type,u={},i=-1==r.indexOf("-");for(var o in e){var f=e[o];if(!("value"==o&&"defaultValue"in e&&null==f||H&&"children"==o&&"noscript"==r||"class"==o||"className"==o)){if("style"==o&&f&&f.constructor==Object){var l=void 0;for(var a in f)"number"!=typeof f[a]||x.test(a)||(l||(l=f=w({},f)),f[a]+="px");}else if("defaultValue"==o&&"value"in e&&null==e.value)o="value";else if("download"==o&&!0===f)f="";else if("translate"==o&&"no"===f)f=!1;else if("o"==o[0]&&"n"==o[1]){var c=o.toLowerCase();"ondoubleclick"==c?o="ondblclick":"onchange"!=c||"input"!=r&&"textarea"!=r||Y(e.type)?"onfocus"==c?o="onfocusin":"onblur"==c&&(o="onfocusout"):c=o="oninput","oninput"==c&&u[o=c]&&(o="oninputCapture");}else i&&"children"!=o&&$.test(o)?o=o.replace(z,"-$&").toLowerCase():null===f&&(f=void 0);u[o]=f;}}"select"==r&&function(t,e){var r=null!=e.defaultValue?e.defaultValue:e.multiple&&Array.isArray(e.value)?e.value:null;null!=r&&(e.value=q$1(t.children).forEach(function(n){n.props.selected=e.multiple?-1!=r.indexOf(n.props.value):r==n.props.value;}));}(e,u),e.class&&!e.className?(u.class=e.class,Object.defineProperty(u,"className",K)):e.className&&(u.class=u.className=e.className),t.props=u;}(t);else if("function"==typeof t.type&&("ref"in t.props&&"prototype"in t.type&&t.type.prototype.render&&(t.ref=t.props.ref,delete t.props.ref),t.type.defaultProps)){var e=w({},t.props);for(var r in t.type.defaultProps)void 0===e[r]&&(e[r]=t.type.defaultProps[r]);t.props=e;}t.ref&&!("ref"in t.props)&&Object.defineProperty(t.props,"ref",{value:t.ref,configurable:!0,writable:!0}),t.$$typeof=P,Q&&Q(t);};function sn(n){return !!n&&n.$$typeof===P}function pn(n){return !!n.__k&&(J$1(null,n),!0)}var yn=function(n,t){var e,r=n$1.debounceRendering,i=n$1.__k;n$1.debounceRendering=function(n){e=n;};try{var o=n(t);return n$1.__k=void 0,e&&e(),o}finally{n$1.debounceRendering=r,n$1.__k=i;}};
+
+  class Emitter {
+      constructor() {
+          this.handlers = {};
+          this.thisContext = null;
+      }
+      setThisContext(thisContext) {
+          this.thisContext = thisContext;
+      }
+      setOptions(options) {
+          this.options = options;
+      }
+      on(type, handler) {
+          addToHash(this.handlers, type, handler);
+      }
+      off(type, handler) {
+          removeFromHash(this.handlers, type, handler);
+      }
+      trigger(type, ...args) {
+          let attachedHandlers = this.handlers[type] || [];
+          let optionHandler = this.options && this.options[type];
+          let handlers = [].concat(optionHandler || [], attachedHandlers);
+          for (let handler of handlers) {
+              handler.apply(this.thisContext, args);
+          }
+      }
+      hasHandlers(type) {
+          return Boolean((this.handlers[type] && this.handlers[type].length) ||
+              (this.options && this.options[type]));
+      }
+  }
+  function addToHash(hash, type, handler) {
+      (hash[type] || (hash[type] = []))
+          .push(handler);
+  }
+  function removeFromHash(hash, type, handler) {
+      if (handler) {
+          if (hash[type]) {
+              hash[type] = hash[type].filter((func) => func !== handler);
+          }
+      }
+      else {
+          delete hash[type]; // remove all handler funcs for this type
+      }
+  }
+
+  /*
+  Tracks short-lived async work that leads to rendering (animation frames, short timers,
+  ResizeObserver deliveries), so automated tests can wait for rendering to finish instead of sleeping.
+  Long timers (now-indicator, scroll-end debounce, long-press delay) and drag auto-scrolling, which
+  runs for as long as the pointer stays near an edge, are deliberately not tracked.
+  */
+  let pendingCnt = 0;
+  let activityCnt = 0;
+  /*
+  Marks async work as pending until the returned function is called (once).
+  */
+  function holdSettle() {
+      let isReleased = false;
+      pendingCnt++;
+      return () => {
+          if (!isReleased) {
+              isReleased = true;
+              pendingCnt--;
+              activityCnt++;
+          }
+      };
+  }
+  /*
+  Records that something happened that might lead to more rendering.
+  */
+  function markSettleActivity() {
+      activityCnt++;
+  }
+  function settleRequestAnimationFrame(callback) {
+      const release = holdSettle();
+      requestAnimationFrame(() => {
+          try {
+              callback();
+          }
+          finally {
+              release();
+          }
+      });
+  }
+  const pendingTimeouts = new Map();
+  function settleSetTimeout(callback, ms) {
+      const release = holdSettle();
+      const id = setTimeout(() => {
+          pendingTimeouts.delete(id);
+          try {
+              callback();
+          }
+          finally {
+              release();
+          }
+      }, ms);
+      pendingTimeouts.set(id, release);
+      return id;
+  }
+  function settleClearTimeout(id) {
+      const release = pendingTimeouts.get(id);
+      if (release) {
+          pendingTimeouts.delete(id);
+          clearTimeout(id);
+          release();
+      }
+  }
+  /*
+  Resolves once nothing tracked is pending and a whole animation frame has passed without activity.
+  ResizeObserver callbacks run after animation-frame callbacks within a frame, so activity is compared
+  between two consecutive frames rather than checked within one.
+  */
+  function whenSettled() {
+      return new Promise((resolve) => {
+          let prevActivityCnt = -1;
+          function check() {
+              if (!pendingCnt && activityCnt === prevActivityCnt) {
+                  resolve();
+              }
+              else {
+                  prevActivityCnt = activityCnt;
+                  requestAnimationFrame(check);
+              }
+          }
+          requestAnimationFrame(check);
+      });
+  }
 
   function memoize(workerFunc, resEquality, teardownFunc) {
       let currentArgs;
@@ -5907,8 +7639,8 @@ var FullCalendar = (function (exports) {
       };
   }
 
-  const ViewContextType = X$1({}); // for Components
-  function buildViewContext(viewSpec, viewApi, viewOptions, dateProfileGenerator, dateEnv, nowManager, pluginHooks, dispatch, getCurrentData, emitter, calendarApi, baseId, registerInteractiveComponent, unregisterInteractiveComponent) {
+  const ViewContextType = Q$1({}); // for Components
+  function buildViewContext(viewSpec, viewApi, viewOptions, dateProfileGenerator, dateEnv, nowManager, pluginHooks, dispatch, getCurrentData, emitter, calendarApi, baseId, scopeClass, registerInteractiveComponent, unregisterInteractiveComponent) {
       return {
           dateEnv,
           nowManager,
@@ -5922,13 +7654,14 @@ var FullCalendar = (function (exports) {
           viewApi,
           dateProfileGenerator,
           baseId,
+          scopeClass,
           registerInteractiveComponent,
           unregisterInteractiveComponent,
       };
   }
 
   /* eslint max-classes-per-file: off */
-  class PureComponent extends C {
+  class PureComponent extends x$2 {
       // debug: boolean
       shouldComponentUpdate(nextProps, nextState) {
           return !isPropsEqualWithMap(this.props, nextProps, this.propEquality /*, this.debug && 'props' */) ||
@@ -5970,6 +7703,7 @@ var FullCalendar = (function (exports) {
           this.id = guid();
           this.queuedDomNodes = [];
           this.currentDomNodes = [];
+          this.isCustomRendering = false; // whether the UI-framework renders this element's content
           this.handleEl = (el) => {
               this.el = el;
               if (this.props.elRef) {
@@ -5986,7 +7720,8 @@ var FullCalendar = (function (exports) {
           let innerContent;
           let queuedDomNodes = [];
           let currentGeneratorMeta;
-          if (customGenerator != null) {
+          if (hasCustomRenderingHandler(props.generatorName, options)) ;
+          else if (customGenerator != null) {
               const customGeneratorRes = typeof customGenerator === 'function' ?
                   customGenerator(renderProps) :
                   customGenerator;
@@ -6003,7 +7738,7 @@ var FullCalendar = (function (exports) {
                       queuedDomNodes = Array.prototype.slice.call(customGeneratorRes.domNodes);
                   }
                   else if (isObject
-                      ? hn(customGeneratorRes) // vdom node
+                      ? sn(customGeneratorRes) // vdom node
                       : typeof customGeneratorRes !== 'function' // primitive value (like string or number)
                   ) {
                       // use in vdom
@@ -6016,7 +7751,7 @@ var FullCalendar = (function (exports) {
               }
           }
           else {
-              useDefault = !hasCustomRenderingHandler(props.generatorName, options);
+              useDefault = true;
           }
           if (useDefault && defaultGenerator) {
               innerContent = defaultGenerator(renderProps);
@@ -6042,14 +7777,18 @@ var FullCalendar = (function (exports) {
           if (handleCustomRendering) {
               const generatorMeta = this.currentGeneratorMeta ??
                   customRenderingMetaMap?.[props.generatorName];
-              if (generatorMeta) {
+              const isCustomRendering = Boolean(isActive && generatorMeta);
+              // also when the UI-framework rendered here before, so it removes its content: on unmount, or
+              // when core renders instead, such as when the slot was removed
+              if (isCustomRendering || this.isCustomRendering) {
                   handleCustomRendering({
                       id: this.id,
-                      isActive,
+                      isActive: isCustomRendering,
                       containerEl: this.el,
                       generatorMeta,
                       renderProps: props.renderProps,
                   });
+                  this.isCustomRendering = isCustomRendering;
               }
           }
       }
@@ -6094,9 +7833,9 @@ var FullCalendar = (function (exports) {
       return attrs;
   }
 
-  const RenderId = X$1(0);
+  const RenderId = Q$1(0);
 
-  class ContentContainer extends C {
+  class ContentContainer extends x$2 {
       constructor() {
           super(...arguments);
           this.InnerContent = InnerContentInjector.bind(undefined, this);
@@ -6194,7 +7933,8 @@ var FullCalendar = (function (exports) {
   function getScrollerSyncerClass(pluginHooks) {
       const ScrollerSyncer = pluginHooks.scrollerSyncerClass;
       if (!ScrollerSyncer) {
-          throw new RangeError('Must import @fullcalendar/scrollgrid');
+          throw new RangeError('dayMinWidth requires the scrollgrid plugin, from your scheduler package, '
+              + 'such as @fullcalendar/react-scheduler/scrollgrid');
       }
       return ScrollerSyncer;
   }
@@ -6202,9 +7942,10 @@ var FullCalendar = (function (exports) {
   class NowTimerRunner {
       constructor(handleChange) {
           this.handleChange = handleChange;
-          this.isMounted = false;
+          this.isStarted = false;
           this.handleRefresh = () => {
               let timing = this.computeTiming();
+              this.nextChangeMs = timing.nextChangeMs;
               if (timing.nowDate.valueOf() !== this.nowDate.valueOf() ||
                   timing.nowMs !== this.nowMs // marker alone can't detect fold-hour changes
               ) {
@@ -6222,9 +7963,13 @@ var FullCalendar = (function (exports) {
               }
           };
       }
+      /*
+      Computes the outputs. Called during render, so it never arms the timer or adds listeners itself:
+      a render that never mounts (a discarded Suspense render) or that runs while hidden in a React
+      <Activity> would leave them with nothing to clean them up (#8112, #8092). start() does that.
+      */
       update(input) {
-          if (!this.isMounted) {
-              this.isMounted = true;
+          if (!this.nowManager) {
               // init inputs
               this.unit = input.unit;
               this.unitValue = input.unitValue;
@@ -6236,14 +7981,7 @@ var FullCalendar = (function (exports) {
               this.nowDate = timing.nowDate;
               this.nowMs = timing.nowMs;
               this.todayRange = timing.todayRange;
-              // init listeners
-              this.setTimeout(timing.waitMs);
-              this.nowManager.addResetListener(this.handleRefresh);
-              // fired tab becomes visible after being hidden
-              // SSR check. CalendarDataManager calls top-level sync :(
-              if (typeof document !== 'undefined') {
-                  document.addEventListener('visibilitychange', this.handleVisibilityChange);
-              }
+              this.nextChangeMs = timing.nextChangeMs;
           }
           else if (input.unit !== this.unit ||
               input.unitValue !== this.unitValue ||
@@ -6263,8 +8001,11 @@ var FullCalendar = (function (exports) {
               this.nowDate = timing.nowDate;
               this.nowMs = timing.nowMs;
               this.todayRange = timing.todayRange;
-              this.clearTimeout();
-              this.setTimeout(timing.waitMs);
+              this.nextChangeMs = timing.nextChangeMs;
+              if (this.isStarted) {
+                  this.clearTimeout();
+                  this.setTimeout(timing.waitMs);
+              }
           }
           return {
               nowDate: this.nowDate,
@@ -6272,12 +8013,36 @@ var FullCalendar = (function (exports) {
               todayRange: this.todayRange,
           };
       }
-      destroy() {
-          if (this.isMounted) {
-              this.isMounted = false;
+      /*
+      Arms the timer and adds the listeners. Call on mount, after the first update(). Idempotent, and
+      callable again after stop(), for remounts (React Strict Mode, a shown <Activity>).
+      Refreshes the outputs only if their change came due while stopped, so mounting alone never
+      causes a re-render. Otherwise waits out the remainder.
+      */
+      start() {
+          if (!this.isStarted && this.nowManager) {
+              this.isStarted = true;
+              this.nowManager.addResetListener(this.handleRefresh);
+              // fired tab becomes visible after being hidden
+              // SSR check. the vanilla Calendar starts in its constructor
+              if (typeof document !== 'undefined') {
+                  document.addEventListener('visibilitychange', this.handleVisibilityChange);
+              }
+              const remainingMs = this.nextChangeMs - this.nowManager.getEpochMs();
+              if (remainingMs > 0) {
+                  this.setTimeout(remainingMs);
+              }
+              else {
+                  this.handleRefresh();
+              }
+          }
+      }
+      stop() {
+          if (this.isStarted) {
+              this.isStarted = false;
               this.clearTimeout();
               this.nowManager.removeResetListener(this.handleRefresh);
-              // SSR check. CalendarDataManager calls top-level sync :(
+              // SSR check. the vanilla Calendar starts in its constructor
               if (typeof document !== 'undefined') {
                   document.removeEventListener('visibilitychange', this.handleVisibilityChange);
               }
@@ -6316,6 +8081,7 @@ var FullCalendar = (function (exports) {
               nowMs,
               todayRange: buildDayRange(nowDate),
               waitMs,
+              nextChangeMs: unroundedNowMs + waitMs,
           };
       }
       setTimeout(waitMs = this.computeTiming().waitMs) {
@@ -6328,6 +8094,7 @@ var FullCalendar = (function (exports) {
               this.nowDate = timing.nowDate;
               this.nowMs = timing.nowMs;
               this.todayRange = timing.todayRange;
+              this.nextChangeMs = timing.nextChangeMs;
               this.handleChange();
               this.setTimeout(timing.waitMs);
           }, waitMs);
@@ -6414,7 +8181,7 @@ var FullCalendar = (function (exports) {
       // happens for watchers that die and report `null` as dimension
       if (!isHandling && !isStalling) {
           isStalling = true;
-          requestAnimationFrame(() => {
+          settleRequestAnimationFrame(() => {
               isStalling = false;
               flushAfterSize();
           });
@@ -6455,9 +8222,9 @@ var FullCalendar = (function (exports) {
       isHandling = true;
       isAcquiringImmediately = true;
       try {
-          bn(callback);
+          yn(callback);
           if (!wasHandling) {
-              bn(() => {
+              yn(() => {
                   flushAfterSize();
                   isHandling = false; // before drain's own commit, so late afterSize calls schedule a flush
               });
@@ -6475,6 +8242,7 @@ var FullCalendar = (function (exports) {
   // thus doesn't need !isHandling check like checkConfigMap
   const globalResizeObserver = typeof ResizeObserver !== 'undefined' && new ResizeObserver((entries) => {
       isHandling = true;
+      markSettleActivity();
       // // debug
       // console.log('RESIZE-OBSERVER', entries.map((entry) => entry.target))
       for (let entry of entries) {
@@ -6503,7 +8271,7 @@ var FullCalendar = (function (exports) {
               config.callback(width, height);
           }
       }
-      bn(() => {
+      yn(() => {
           flushAfterSize();
           isHandling = false;
       });
@@ -7075,51 +8843,6 @@ var FullCalendar = (function (exports) {
   // global state
   const interactionSettingsStore = {};
 
-  class Emitter {
-      constructor() {
-          this.handlers = {};
-          this.thisContext = null;
-      }
-      setThisContext(thisContext) {
-          this.thisContext = thisContext;
-      }
-      setOptions(options) {
-          this.options = options;
-      }
-      on(type, handler) {
-          addToHash(this.handlers, type, handler);
-      }
-      off(type, handler) {
-          removeFromHash(this.handlers, type, handler);
-      }
-      trigger(type, ...args) {
-          let attachedHandlers = this.handlers[type] || [];
-          let optionHandler = this.options && this.options[type];
-          let handlers = [].concat(optionHandler || [], attachedHandlers);
-          for (let handler of handlers) {
-              handler.apply(this.thisContext, args);
-          }
-      }
-      hasHandlers(type) {
-          return Boolean((this.handlers[type] && this.handlers[type].length) ||
-              (this.options && this.options[type]));
-      }
-  }
-  function addToHash(hash, type, handler) {
-      (hash[type] || (hash[type] = []))
-          .push(handler);
-  }
-  function removeFromHash(hash, type, handler) {
-      if (handler) {
-          if (hash[type]) {
-              hash[type] = hash[type].filter((func) => func !== handler);
-          }
-      }
-      else {
-          delete hash[type]; // remove all handler funcs for this type
-      }
-  }
-
   // TODO: easier way to add new hooks? need to update a million things
   function refinePluginDef(input) {
       return {
@@ -7353,7 +9076,7 @@ var FullCalendar = (function (exports) {
   TODO: converge with ViewContainer
   */
   function createViewHookComponent(contentGenerator) {
-      return (viewProps) => (u$1(ViewContextType.Consumer, { children: (context) => {
+      return (viewProps) => (a$1(ViewContextType.Consumer, { children: (context) => {
               const { options, viewSpec } = context;
               const renderProps = {
                   // the "extra" props, for sliceEvents...
@@ -7365,7 +9088,7 @@ var FullCalendar = (function (exports) {
                   isHeightAuto: getIsHeightAuto(options),
                   view: context.viewApi,
               };
-              return (u$1(ContentContainer, { tag: "div", className: joinClassNames(generateClassName(options.viewClass, renderProps), 
+              return (a$1(ContentContainer, { tag: "div", className: joinClassNames(generateClassName(options.viewClass, renderProps), 
                   // WORKAROUND for way calendar's className would get merged into view's className
                   generateClassName(viewSpec.optionDefaults.class, renderProps), generateClassName(viewSpec.optionDefaults.className, renderProps), generateClassName(viewSpec.optionOverrides.class, renderProps), generateClassName(viewSpec.optionOverrides.className, renderProps)), renderProps: renderProps, generatorName: undefined, customGenerator: contentGenerator, didMount: options.didMount || options.viewDidMount, willUnmount: options.willUnmount || options.viewWillUnmount }));
           } }));
@@ -7670,6 +9393,9 @@ var FullCalendar = (function (exports) {
       get title() {
           return this.getCurrentData().viewTitle;
       }
+      get titleParts() {
+          return this.getCurrentData().viewTitleParts;
+      }
       get activeStart() {
           return this.dateEnv.toDate(this.getCurrentData().dateProfile.activeRange.start);
       }
@@ -7720,8 +9446,8 @@ var FullCalendar = (function (exports) {
       return rawDefs;
   }
 
-  // Computes what the title at the top of the calendarApi should be for this view
-  function buildTitle(dateProfile, viewOptions, dateEnv) {
+  // Computes the parts of the title at the top of the calendarApi for this view
+  function buildTitleParts(dateProfile, viewOptions, dateEnv) {
       let range;
       // for views that span a large unit of time, show the proper interval, ignoring stray days before and after
       if (/^(year|month)$/.test(dateProfile.currentRangeUnit)) {
@@ -7741,7 +9467,7 @@ var FullCalendar = (function (exports) {
               parts = dateEnv.formatRangeToParts(range.start, range.end, createFormatter(buildTitleFormat(dateProfile, viewOptions.disallowAmbigTitle, 'short')), options);
           }
       }
-      return joinDateTimeFormatParts(parts);
+      return parts;
   }
   // Generates the format string that should be used to generate the title for the current date range.
   // Attempts to compute the most appropriate format if not explicitly specified with `titleFormat`.
@@ -7857,7 +9583,8 @@ var FullCalendar = (function (exports) {
           this.buildEventUiBases = memoize(buildEventUiBases);
           this.parseContextBusinessHours = memoizeObjArg(parseContextBusinessHours);
           this.buildToolbarProps = memoize(buildToolbarProps);
-          this.buildTitle = memoize(buildTitle);
+          this.buildTitleParts = memoize(buildTitleParts);
+          this.joinTitleParts = memoize(joinDateTimeFormatParts);
           this.nowManager = new CalendarNowManager();
           this.isDrainingActionQueue = false;
           this.actionQueue = [];
@@ -7885,8 +9612,15 @@ var FullCalendar = (function (exports) {
           this.nowManager = new CalendarNowManager();
           this.nowTimer = new NowTimerRunner(this.handleNowChange);
       }
+      /*
+      Starts the timer that keeps today current. Call after the first update(), when the calendar mounts.
+      Idempotent, and callable again after destroy(), for remounts (React Strict Mode, a shown <Activity>)
+      */
+      mount() {
+          this.nowTimer.start();
+      }
       destroy() {
-          this.nowTimer.destroy();
+          this.nowTimer.stop();
       }
       /*
       Will NOT trigger onDataChange unless there were other actions in the queue
@@ -8014,9 +9748,7 @@ var FullCalendar = (function (exports) {
           // === UI computation ===
           let { eventUiSingleBase, selectionConfig } = this.buildViewUiProps(calendarContext);
           let eventUiBySource = this.buildEventUiBySource(eventSources);
-          let eventUiBases = isInit
-              ? {}
-              : this.buildEventUiBases(renderableEventStore.defs, eventUiSingleBase, eventUiBySource);
+          let eventUiBases = this.buildEventUiBases(eventUiSingleBase, eventUiBySource);
           // === Build new state ===
           let newState = {
               dynamicOptionOverrides,
@@ -8050,10 +9782,12 @@ var FullCalendar = (function (exports) {
               this.emitter.trigger('loading', false);
           }
           // === Build CalendarData ===
-          let viewTitle = this.buildTitle(dateProfile, currentViewData.options, optionsData.dateEnv);
+          let viewTitleParts = this.buildTitleParts(dateProfile, currentViewData.options, optionsData.dateEnv);
+          let viewTitle = this.joinTitleParts(viewTitleParts);
           let toolbarProps = this.buildToolbarProps(currentViewData.viewSpec, dateProfile, currentViewData.dateProfileGenerator, currentDate, nowDate, viewTitle);
           let newData = {
               viewTitle,
+              viewTitleParts,
               nowManager: this.nowManager,
               calendarApi: config.calendarApi,
               dispatch: this.dispatch,
@@ -8109,6 +9843,12 @@ var FullCalendar = (function (exports) {
       // always called from behind a memoizer
       processRawCalendarOptions(optionOverrides, dynamicOptionOverrides) {
           let { locales, locale } = mergeCalendarOptions(BASE_OPTION_DEFAULTS, optionOverrides, dynamicOptionOverrides);
+          // Locale defaults are needed before the option comparators run. Reuse the array here
+          // too, so an inline [enLocale] doesn't rebuild the date environment and fire datesSet.
+          let currentRefined = this.currentCalendarOptionsRefined;
+          if (isMaybeArraysEqual(locales, currentRefined.locales)) {
+              locales = currentRefined.locales;
+          }
           let availableLocaleData = this.organizeRawLocales(locales);
           let availableRawLocales = availableLocaleData.map;
           let localeDefaults = this.buildLocale(locale || availableLocaleData.defaultCode, availableRawLocales).options;
@@ -8123,7 +9863,6 @@ var FullCalendar = (function (exports) {
           let raw = mergeCalendarOptions(BASE_OPTION_DEFAULTS, ...pluginHooks.optionDefaults, localeDefaults, filterKnownOptions(mergeCalendarOptions(optionOverrides, dynamicOptionOverrides), refiners));
           let refined = {};
           let currentRaw = this.currentCalendarOptionsInput;
-          let currentRefined = this.currentCalendarOptionsRefined;
           let anyChanges = false;
           for (let optionName in raw) {
               if (this.optionsForRefining.indexOf(optionName) === -1 && (raw[optionName] === currentRaw[optionName] || (COMPLEX_OPTION_COMPARATORS[optionName] &&
@@ -8136,7 +9875,7 @@ var FullCalendar = (function (exports) {
                   anyChanges = true;
               }
           }
-          if (anyChanges) {
+          if (anyChanges || hasRemovedOptions(currentRaw, raw)) {
               this.currentCalendarOptionsInput = raw;
               this.currentCalendarOptionsRefined = refined;
               this.stableOptionOverrides = optionOverrides;
@@ -8214,7 +9953,7 @@ var FullCalendar = (function (exports) {
                   anyChanges = true;
               }
           }
-          if (anyChanges) {
+          if (anyChanges || hasRemovedOptions(currentRaw, raw)) {
               this.currentViewOptionsInput = raw;
               this.currentViewOptionsRefined = refined;
           }
@@ -8223,6 +9962,15 @@ var FullCalendar = (function (exports) {
               refinedOptions: this.currentViewOptionsRefined,
           };
       }
+  }
+  // Iterating the new options alone misses a removed option with no default.
+  function hasRemovedOptions(previous, next) {
+      for (const name in previous) {
+          if (!(name in next)) {
+              return true;
+          }
+      }
+      return false;
   }
   function buildDateEnv$1(timeZone, explicitLocale, weekNumberCalculation, firstDay, weekTextLong, weekTextShort, pluginHooks, availableLocaleData) {
       let locale = buildLocale(explicitLocale || availableLocaleData.defaultCode, availableLocaleData.map);
@@ -8250,17 +9998,8 @@ var FullCalendar = (function (exports) {
   /*
   The result of this is processed by compileEventUi
   */
-  function buildEventUiBases(eventDefs, eventUiSingleBase, eventUiBySource) {
-      let eventUiBases = {
-          '': eventUiSingleBase, // fallback
-      };
-      for (let defId in eventDefs) {
-          let def = eventDefs[defId];
-          if (def.sourceId && eventUiBySource[def.sourceId]) {
-              eventUiBases[defId] = eventUiBySource[def.sourceId];
-          }
-      }
-      return eventUiBases;
+  function buildEventUiBases(eventUiSingleBase, eventUiBySource) {
+      return { base: eventUiSingleBase, bySource: eventUiBySource };
   }
   function buildViewUiProps(calendarContext) {
       const { options } = calendarContext;
@@ -8764,7 +10503,7 @@ var FullCalendar = (function (exports) {
       return options[singleUnit + 'TextLong'] || options[singleUnit + 'Text'];
   }
 
-  class CalendarMediaRoot extends C {
+  class CalendarMediaRoot extends x$2 {
       constructor() {
           super(...arguments);
           this.state = {
@@ -8811,29 +10550,67 @@ var FullCalendar = (function (exports) {
           borderlessTop: Boolean(borderlessTop),
           borderlessBottom: Boolean(borderlessBottom),
       };
-      return joinClassNames(generateClassName(options.class, calendarDisplayData), generateClassName(options.className, calendarDisplayData), classNames.borderBoxRoot, classNames.isolate, classNames.flexCol, forPrint ? classNames.calendarPrintRoot : classNames.calendarScreenRoot);
+      return joinClassNames(options.scopeClass, generateClassName(options.class, calendarDisplayData), generateClassName(options.className, calendarDisplayData), classNames.borderBoxRoot, classNames.isolate, classNames.flexCol, forPrint ? classNames.calendarPrintRoot : classNames.calendarScreenRoot);
   }
 
   class ButtonIcon extends BaseComponent {
+      constructor() {
+          super(...arguments);
+          this.mergeContentGenerators = memoize(mergeContentInjectors);
+      }
       render() {
-          const { contentGenerator, className } = this.props;
-          if (contentGenerator) {
+          const { props } = this;
+          const { options } = this.context;
+          const { contentGenerator, className } = props;
+          /*
+          The button's own iconContent, then its own iconClass, then the top-level buttonIconContent.
+          A UI-framework slot/template for buttonIconContent beats all of them (see ContentInjector)
+          */
+          if (contentGenerator ||
+              hasCustomRenderingHandler('buttonIconContent', options) ||
+              (!className && options.buttonIconContent != null)) {
               // TODO: somehow give className to the svg?
-              return (u$1(ContentContainer, { tag: 'span', style: { display: 'contents' }, attrs: { 'aria-hidden': true }, renderProps: {}, generatorName: undefined, customGenerator: contentGenerator }));
+              return (a$1(ContentContainer, { tag: 'span', style: { display: 'contents' }, attrs: { 'aria-hidden': true }, renderProps: props.renderProps, generatorName: 'buttonIconContent', customGenerator: this.mergeContentGenerators(options.buttonIconContent, contentGenerator) }));
           }
-          if (className !== undefined) {
-              return (u$1("span", { "aria-hidden": true, className: className }));
+          if (className) {
+              return (a$1("span", { "aria-hidden": true, className: className }));
           }
       }
   }
 
+  /*
+  A custom toolbar element. Its own content wins over the top-level toolbarElementContent, and a
+  UI-framework slot/template for toolbarElementContent beats both (see ContentInjector)
+  */
+  class ToolbarElement extends BaseComponent {
+      constructor() {
+          super(...arguments);
+          this.buildContentGenerator = memoize(buildContentGenerator);
+      }
+      render() {
+          const { props } = this;
+          const { options } = this.context;
+          return (a$1(ContentContainer, { tag: 'span', style: { display: 'contents' }, renderProps: { name: props.name }, generatorName: 'toolbarElementContent', customGenerator: this.buildContentGenerator(options.toolbarElementContent, props.content) }));
+      }
+  }
+  function buildContentGenerator(topLevelContent, ownContent) {
+      // a static `true` only declares the element, so the top-level one draws it
+      return ownContent === true
+          ? topLevelContent
+          : mergeContentInjectors(topLevelContent, ownContent);
+  }
+
+  // shared, so a grouped button's ButtonInfo stays shallow-equal across renders and its icon isn't rerendered
+  const BUTTON_GROUP_WITH_SELECTION = Object.freeze({ hasSelection: true });
+  const BUTTON_GROUP_WITHOUT_SELECTION = Object.freeze({ hasSelection: false });
   class ToolbarSection extends BaseComponent {
       render() {
           let { props } = this;
           let { options } = this.context;
           let children = props.widgetGroups.map((widgetGroup) => this.renderWidgetGroup(widgetGroup));
+          let layout = options.toolbarLayout;
           return k$1('div', {
-              className: generateClassName(options.toolbarSectionClass, { name: props.name }),
+              className: joinClassNames(generateClassName(options.toolbarSectionClass, { name: props.name, layout }), layout === 'wrap' && joinClassNames(classNames.noShrink, classNames.flexRow, classNames.alignCenter)),
           }, ...children);
       }
       renderWidgetGroup(widgetGroup) {
@@ -8851,13 +10628,16 @@ var FullCalendar = (function (exports) {
                   isOnlyView = false;
               }
           }
+          // two or more view buttons form a tablist. a tab must be in one, so a lone view button is a
+          // toggle button instead, like a view button grouped with other buttons
+          let isTablist = isOnlyButtons && isOnlyView && widgetGroup.length > 1;
           for (let widget of widgetGroup) {
               let { name, customElement, buttonHint } = widget;
               if (name === 'title') {
-                  children.push(u$1("div", { role: 'heading', "aria-level": options.headingLevel, id: props.titleId, className: joinClassNames(options.toolbarTitleClass), children: props.title }));
+                  children.push(a$1("div", { role: 'heading', "aria-level": options.headingLevel, id: props.titleId, className: joinClassNames(options.toolbarTitleClass), children: props.title }));
               }
               else if (customElement) {
-                  children.push(u$1(ContentContainer, { tag: 'span', style: { display: 'contents' }, renderProps: {}, generatorName: undefined, customGenerator: customElement }));
+                  children.push(a$1(ToolbarElement, { name: name, content: customElement }));
               }
               else {
                   let isSelected = name === props.selectedButton;
@@ -8870,12 +10650,10 @@ var FullCalendar = (function (exports) {
                           ? 'icon'
                           : 'text';
                   }
-                  let iconNode;
-                  if (buttonDisplay !== 'text') {
-                      iconNode = (u$1(ButtonIcon, { className: widget.buttonIconClass, contentGenerator: widget.buttonIconContent }));
-                  }
                   let inGroup = widgetGroup.length > 1 && isOnlyButtons;
-                  let buttonGroup = inGroup ? { hasSelection: isOnlyView } : null;
+                  let buttonGroup = inGroup
+                      ? (isOnlyView ? BUTTON_GROUP_WITH_SELECTION : BUTTON_GROUP_WITHOUT_SELECTION)
+                      : null;
                   let renderProps = {
                       name,
                       text: widget.buttonText,
@@ -8885,12 +10663,19 @@ var FullCalendar = (function (exports) {
                       isIconOnly: buttonDisplay === 'icon',
                       buttonGroup,
                   };
-                  children.push(u$1(ContentContainer, { tag: 'button', attrs: {
+                  let iconNode;
+                  if (buttonDisplay !== 'text') {
+                      iconNode = (a$1(ButtonIcon, { renderProps: renderProps, className: widget.buttonIconClass, contentGenerator: widget.buttonIconContent }));
+                  }
+                  children.push(a$1(ContentContainer, { tag: 'button', attrs: {
                           type: 'button',
                           disabled: isDisabled,
-                          ...((isOnlyButtons && isOnlyView)
+                          ...(isTablist
                               ? { 'role': 'tab', 'aria-selected': isSelected }
-                              : { 'aria-pressed': isSelected }),
+                              : widget.isView
+                                  ? { 'aria-pressed': isSelected }
+                                  : {} // not a toggle: prev, next, today and custom buttons
+                          ),
                           'aria-label': typeof buttonHint === 'function'
                               ? buttonHint(props.navUnit)
                               : buttonHint,
@@ -8900,15 +10685,15 @@ var FullCalendar = (function (exports) {
                           : buttonDisplay === 'icon'
                               ? iconNode
                               : buttonDisplay === 'icon-text'
-                                  ? (u$1(S, { children: [iconNode, widget.buttonText] }))
-                                  : (u$1(S, { children: [widget.buttonText, iconNode] })) // text-icon
+                                  ? (a$1($$1, { children: [iconNode, widget.buttonText] }))
+                                  : (a$1($$1, { children: [widget.buttonText, iconNode] })) // text-icon
                       ) }));
               }
           }
           if (children.length > 1) {
               return k$1('div', {
-                  role: (isOnlyButtons && isOnlyView) ? 'tablist' : undefined,
-                  'aria-label': (isOnlyButtons && isOnlyView) ? options.viewChangeHint : undefined,
+                  role: isTablist ? 'tablist' : undefined,
+                  'aria-label': isTablist ? options.viewChangeHint : undefined,
                   className: joinClassNames(generateClassName(options.buttonGroupClass, { hasSelection: isOnlyView }), classNames.isolate),
               }, ...children);
           }
@@ -8922,12 +10707,16 @@ var FullCalendar = (function (exports) {
           let options = this.context.options;
           let { sectionWidgets } = props.model;
           const { borderlessX, borderlessTop, borderlessBottom } = computeViewBorderless(options);
+          const layout = options.toolbarLayout;
+          const toolbarInfo = { borderlessX, borderlessTop, borderlessBottom, layout };
           const toolbarClassOption = props.isHeader ? options.headerToolbarClass : options.footerToolbarClass;
-          return (u$1("div", { className: joinClassNames(generateClassName(toolbarClassOption, { borderlessX, borderlessTop, borderlessBottom }), generateClassName(options.toolbarClass, { borderlessX, borderlessTop, borderlessBottom })), children: [this.renderSection('start', sectionWidgets.start), this.renderSection('center', sectionWidgets.center), this.renderSection('end', sectionWidgets.end)] }));
+          return (a$1("div", { className: joinClassNames(generateClassName(toolbarClassOption, toolbarInfo), generateClassName(options.toolbarClass, toolbarInfo), 
+              // arrangement only: the gap and padding are the theme's
+              layout === 'wrap' && joinClassNames(classNames.flexRow, classNames.flexWrap, classNames.alignCenter, classNames.justifyBetween)), children: [this.renderSection('start', sectionWidgets.start), this.renderSection('center', sectionWidgets.center), this.renderSection('end', sectionWidgets.end)] }));
       }
       renderSection(name, widgetGroups) {
           let { props } = this;
-          return (u$1(ToolbarSection, { name: name, widgetGroups: widgetGroups, title: props.title, titleId: props.titleId, navUnit: props.navUnit, selectedButton: props.selectedButton, isTodayEnabled: props.isTodayEnabled, isPrevEnabled: props.isPrevEnabled, isNextEnabled: props.isNextEnabled }, name));
+          return (a$1(ToolbarSection, { name: name, widgetGroups: widgetGroups, title: props.title, titleId: props.titleId, navUnit: props.navUnit, selectedButton: props.selectedButton, isTodayEnabled: props.isTodayEnabled, isPrevEnabled: props.isPrevEnabled, isNextEnabled: props.isNextEnabled }, name));
       }
   }
 
@@ -9053,8 +10842,8 @@ var FullCalendar = (function (exports) {
           else {
               viewAspectRatio = Math.max(options.aspectRatio, 0.5); // prevent from getting too tall
           }
-          let viewContext = this.buildViewContext(props.viewSpec, props.viewApi, props.options, props.dateProfileGenerator, props.dateEnv, props.nowManager, props.pluginHooks, props.dispatch, props.getCurrentData, props.emitter, props.calendarApi, props.baseId, this.registerInteractiveComponent, this.unregisterInteractiveComponent);
-          return (u$1(ViewContextType.Provider, { value: viewContext, children: [toolbarConfig.header && (u$1(Toolbar, { model: toolbarConfig.header, isHeader: true, titleId: this.viewTitleId, ...props.toolbarProps })), u$1("div", { className: joinClassNames(classNames.flexCol, classNames.rel, 
+          let viewContext = this.buildViewContext(props.viewSpec, props.viewApi, props.options, props.dateProfileGenerator, props.dateEnv, props.nowManager, props.pluginHooks, props.dispatch, props.getCurrentData, props.emitter, props.calendarApi, props.baseId, props.calendarOptions.scopeClass || '', this.registerInteractiveComponent, this.unregisterInteractiveComponent);
+          return (a$1(ViewContextType.Provider, { value: viewContext, children: [toolbarConfig.header && (a$1(Toolbar, { model: toolbarConfig.header, isHeader: true, titleId: this.viewTitleId, ...props.toolbarProps })), a$1("div", { className: joinClassNames(classNames.flexCol, classNames.rel, 
                       // prevents browsers' "scroll anchoring behavior", which cause scroll thrashing
                       // when clicking "Next" for month-view, because rows would flex-grow while other rows
                       // temporarily removed. This behavior probably universally unhelpful for our uses,
@@ -9065,7 +10854,7 @@ var FullCalendar = (function (exports) {
                       classNames.minHeight0, viewHeightLiquid && classNames.liquid), style: {
                           height: viewHeight,
                           aspectRatio: viewAspectRatio != null ? String(viewAspectRatio) : undefined,
-                      }, children: [this.renderView(joinClassNames((viewHeightLiquid || viewHeight) && classNames.liquid, viewAspectRatio != null && classNames.fill, classNames.internalView)), this.buildAppendContent()] }), toolbarConfig.footer && (u$1(Toolbar, { model: toolbarConfig.footer, isHeader: false, ...props.toolbarProps }))] }));
+                      }, children: [this.renderView(joinClassNames((viewHeightLiquid || viewHeight) && classNames.liquid, viewAspectRatio != null && classNames.fill, classNames.internalView)), this.buildAppendContent()] }), toolbarConfig.footer && (a$1(Toolbar, { model: toolbarConfig.footer, isHeader: false, ...props.toolbarProps }))] }));
       }
       renderView(className) {
           const { props } = this;
@@ -9094,11 +10883,11 @@ var FullCalendar = (function (exports) {
               Object.assign(viewProps, transformer.transform(viewProps, contentProps));
           }
           let ViewComponent = viewSpec.component;
-          return (u$1(ViewComponent, { ...viewProps }));
+          return (a$1(ViewComponent, { ...viewProps }));
       }
       buildAppendContent() {
           const { props } = this;
-          return (u$1(S, { children: props.pluginHooks.viewContainerAppends.map((buildAppendContent, i) => (u$1(S, { children: buildAppendContent(props) }, i))) }));
+          return (a$1($$1, { children: props.pluginHooks.viewContainerAppends.map((buildAppendContent, i) => (a$1($$1, { children: buildAppendContent(props) }, i))) }));
       }
       // BE AWARE React StrictMode might execute this twice
       componentDidMount() {
@@ -9138,144 +10927,9 @@ var FullCalendar = (function (exports) {
       return theClasses.map((TheClass) => new TheClass());
   }
 
-  function pointInsideRect(point, rect) {
-      return point.left >= rect.left &&
-          point.left < rect.right &&
-          point.top >= rect.top &&
-          point.top < rect.bottom;
-  }
-  // Returns a new rectangle that is the intersection of the two rectangles. If they don't intersect, returns false
-  function intersectRects(rect1, rect2) {
-      let res = {
-          left: Math.max(rect1.left, rect2.left),
-          right: Math.min(rect1.right, rect2.right),
-          top: Math.max(rect1.top, rect2.top),
-          bottom: Math.min(rect1.bottom, rect2.bottom),
-      };
-      if (res.left < res.right && res.top < res.bottom) {
-          return res;
-      }
-      return false;
-  }
-  // Returns a new point that will have been moved to reside within the given rectangle
-  function constrainPoint(point, rect) {
-      return {
-          left: Math.min(Math.max(point.left, rect.left), rect.right),
-          top: Math.min(Math.max(point.top, rect.top), rect.bottom),
-      };
-  }
-  // Returns a point that is the center of the given rectangle
-  function getRectCenter(rect) {
-      return {
-          left: (rect.left + rect.right) / 2,
-          top: (rect.top + rect.bottom) / 2,
-      };
-  }
-  // Subtracts point2's coordinates from point1's coordinates, returning a delta
-  function diffPoints(point1, point2) {
-      return {
-          left: point1.left - point2.left,
-          top: point1.top - point2.top,
-      };
-  }
-
-  function computeEdges(el, getPadding = false) {
-      let computedStyle = window.getComputedStyle(el);
-      let borderLeft = parseInt(computedStyle.borderLeftWidth, 10) || 0;
-      let borderRight = parseInt(computedStyle.borderRightWidth, 10) || 0;
-      let borderTop = parseInt(computedStyle.borderTopWidth, 10) || 0;
-      let borderBottom = parseInt(computedStyle.borderBottomWidth, 10) || 0;
-      let badScrollbarWidths = computeScrollbarWidthsForEl(el); // includes border!
-      let scrollbarLeftRight = badScrollbarWidths.y - borderLeft - borderRight;
-      let scrollbarBottom = badScrollbarWidths.x - borderTop - borderBottom;
-      let res = {
-          borderLeft,
-          borderRight,
-          borderTop,
-          borderBottom,
-          scrollbarBottom,
-          scrollbarLeft: 0,
-          scrollbarRight: 0,
-      };
-      if (computedStyle.direction === 'rtl') {
-          res.scrollbarLeft = scrollbarLeftRight;
-      }
-      else {
-          res.scrollbarRight = scrollbarLeftRight;
-      }
-      if (getPadding) {
-          res.paddingLeft = parseInt(computedStyle.paddingLeft, 10) || 0;
-          res.paddingRight = parseInt(computedStyle.paddingRight, 10) || 0;
-          res.paddingTop = parseInt(computedStyle.paddingTop, 10) || 0;
-          res.paddingBottom = parseInt(computedStyle.paddingBottom, 10) || 0;
-      }
-      return res;
-  }
-  function computeInnerRect(el, goWithinPadding = false, doFromWindowViewport) {
-      let outerRect = doFromWindowViewport ? el.getBoundingClientRect() : computeRect(el);
-      let edges = computeEdges(el, goWithinPadding);
-      let res = {
-          left: outerRect.left + edges.borderLeft + edges.scrollbarLeft,
-          right: outerRect.right - edges.borderRight - edges.scrollbarRight,
-          top: outerRect.top + edges.borderTop,
-          bottom: outerRect.bottom - edges.borderBottom - edges.scrollbarBottom,
-      };
-      if (goWithinPadding) {
-          res.left += edges.paddingLeft;
-          res.right -= edges.paddingRight;
-          res.top += edges.paddingTop;
-          res.bottom -= edges.paddingBottom;
-      }
-      return res;
-  }
-  function computeRect(el) {
-      let rect = el.getBoundingClientRect();
-      return {
-          left: rect.left + window.scrollX,
-          top: rect.top + window.scrollY,
-          right: rect.right + window.scrollX,
-          bottom: rect.bottom + window.scrollY,
-      };
-  }
-  /*
-  Returns relative to viewport origin
-  */
-  function computeClippedClientRect(el) {
-      let clippingParents = getClippingParents(el);
-      let rect = el.getBoundingClientRect();
-      for (let clippingParent of clippingParents) {
-          let intersection = intersectRects(rect, clippingParent.getBoundingClientRect());
-          if (intersection) {
-              rect = intersection;
-          }
-          else {
-              return null;
-          }
-      }
-      return rect;
-  }
-  // does not return window
-  function getClippingParents(el) {
-      let parents = [];
-      while (el instanceof HTMLElement) { // will stop when gets to document or null
-          let computedStyle = window.getComputedStyle(el);
-          if (computedStyle.position === 'fixed') {
-              break;
-          }
-          if ((/(auto|scroll)/).test(computedStyle.overflow + computedStyle.overflowY + computedStyle.overflowX)) {
-              parents.push(el);
-          }
-          el = el.parentNode;
-      }
-      return parents;
-  }
-  // WARNING: will include border
-  function computeScrollbarWidthsForEl(el) {
-      return {
-          x: el.offsetHeight - el.clientHeight,
-          y: el.offsetWidth - el.clientWidth,
-      };
-  }
+  // TODO: get rid of this in favor of options system,
+  // tho it's really easy to access this globally rather than pass thru options.
+  const config = {};
 
   function getAppendableRoot(el) {
       const root = el.getRootNode();
@@ -9315,7 +10969,7 @@ var FullCalendar = (function (exports) {
       return ev.composedPath?.()[0] ?? ev.target;
   }
 
-  class NowTimer extends C {
+  class NowTimer extends x$2 {
       constructor(props, context) {
           super(props, context);
           this.handleChange = () => {
@@ -9334,8 +10988,12 @@ var FullCalendar = (function (exports) {
           });
           return props.children(nowDate, todayRange, nowMs);
       }
+      // the timer runs only while mounted, so Strict Mode and <Activity> remounts start it again
+      componentDidMount() {
+          this.runner.start();
+      }
       componentWillUnmount() {
-          this.runner.destroy();
+          this.runner.stop();
       }
   }
   NowTimer.contextType = ViewContextType;
@@ -9436,7 +11094,7 @@ var FullCalendar = (function (exports) {
               isHeightAuto: getIsHeightAuto(options),
               viewApi: context.viewApi,
           });
-          return (u$1(ContentContainer, { elRef: props.elRef, tag: props.tag || 'div', attrs: props.attrs, style: props.style, className: joinClassNames(props.className, generateClassName(options.viewClass, renderProps), 
+          return (a$1(ContentContainer, { elRef: props.elRef, tag: props.tag || 'div', attrs: props.attrs, style: props.style, className: joinClassNames(props.className, generateClassName(options.viewClass, renderProps), 
               // WORKAROUND for way calendar's className would get merged into view's className
               generateClassName(viewSpec.optionDefaults.class, renderProps), generateClassName(viewSpec.optionDefaults.className, renderProps), generateClassName(viewSpec.optionOverrides.class, renderProps), generateClassName(viewSpec.optionOverrides.className, renderProps)), renderProps: renderProps, generatorName: undefined, didMount: options.didMount || options.viewDidMount, willUnmount: options.willUnmount || options.viewWillUnmount, children: () => props.children }));
       }
@@ -9487,8 +11145,9 @@ var FullCalendar = (function (exports) {
   }
 
   class DelayedRunner {
-      constructor(drainedOption) {
+      constructor(drainedOption, isSettleUntracked = false) {
           this.drainedOption = drainedOption;
+          this.isSettleUntracked = isSettleUntracked;
           this.isRunning = false;
           this.isDirty = false;
           this.pauseDepths = {};
@@ -9502,8 +11161,10 @@ var FullCalendar = (function (exports) {
                   this.tryDrain();
               }
               else {
-                  this.timeoutId = setTimeout(// NOT OPTIMAL! TODO: look at debounce
-                  this.tryDrain.bind(this), delay);
+                  const drain = this.tryDrain.bind(this);
+                  this.timeoutId = this.isSettleUntracked
+                      ? setTimeout(drain, delay) // NOT OPTIMAL! TODO: look at debounce
+                      : settleSetTimeout(drain, delay);
               }
           }
       }
@@ -9548,7 +11209,12 @@ var FullCalendar = (function (exports) {
       }
       clearTimeout() {
           if (this.timeoutId) {
-              clearTimeout(this.timeoutId);
+              if (this.isSettleUntracked) {
+                  clearTimeout(this.timeoutId);
+              }
+              else {
+                  settleClearTimeout(this.timeoutId);
+              }
               this.timeoutId = 0;
           }
       }
@@ -9559,6 +11225,8 @@ var FullCalendar = (function (exports) {
       }
   }
 
+  // ms without scroll events after which a scroll has ended. Settable for tests
+  config.scrollEndWait = 500;
   /*
   NOTE: detection is complicated (w/ touch and wheel) because ScrollerSyncer needs to know about it,
   but are we sure we can't just ignore programmatic scrollTo() calls with a flag? and determine the
@@ -9592,7 +11260,7 @@ var FullCalendar = (function (exports) {
               }
               this.startScroll();
               this.emitter.trigger('scroll', this.getIsDevice());
-              this.scrollWaiter.request(500);
+              this.scrollWaiter.request(config.scrollEndWait);
           };
           this.handleScrollWait = () => {
               this.isScrollRecent = false;
@@ -9629,8 +11297,9 @@ var FullCalendar = (function (exports) {
                   this.endScroll();
               }
           };
-          this.wheelWaiter = new DelayedRunner(this.handleWheelWait);
-          this.scrollWaiter = new DelayedRunner(this.handleScrollWait);
+          // scroll-end detection waits a long while (config.scrollEndWait), so tests don't wait on it by default
+          this.wheelWaiter = new DelayedRunner(this.handleWheelWait, /* isSettleUntracked = */ true);
+          this.scrollWaiter = new DelayedRunner(this.handleScrollWait, /* isSettleUntracked = */ true);
           el.addEventListener('scroll', this.handleScroll, { passive: true });
           el.addEventListener('wheel', this.handleWheel, { passive: true });
           el.addEventListener('mousedown', this.handleMouseDown);
@@ -9738,12 +11407,12 @@ var FullCalendar = (function (exports) {
           // if there's only one axis that needs scrolling, the other axis will unintentionally have
           // scrollbars too if we don't force to 'hidden'
           const fallbackOverflow = (props.horizontal || props.vertical) ? 'hidden' : '';
-          return (u$1("div", { ref: this.handleEl, className: joinClassNames(props.className, classNames.noPadding, classNames.rel, // for children fillTop/fillStart
+          return (a$1("div", { ref: this.handleEl, className: joinClassNames(props.className, classNames.noPadding, classNames.rel, // for children fillTop/fillStart
               props.hideScrollbars && classNames.noScrollbars, classNames.internalScroller), style: {
                   ...props.style,
                   overflowX: (props.horizontal ? 'auto' : fallbackOverflow),
                   overflowY: (props.vertical ? 'auto' : fallbackOverflow),
-              }, children: [props.children, Boolean(props.clientWidthRef) && (u$1("div", { ref: this.handleHRuler, className: classNames.fillTop })), Boolean(props.clientHeightRef || props.bottomScrollbarWidthRef) && (u$1("div", { ref: this.handleVRuler, className: classNames.fillStart }))] }));
+              }, children: [props.children, Boolean(props.clientWidthRef) && (a$1("div", { ref: this.handleHRuler, className: classNames.fillTop })), Boolean(props.clientHeightRef || props.bottomScrollbarWidthRef) && (a$1("div", { ref: this.handleVRuler, className: classNames.fillStart }))] }));
       }
       endScroll() {
           this.listener.endScroll();
@@ -9922,9 +11591,12 @@ var FullCalendar = (function (exports) {
           const beforeClassName = joinClassNames(generateClassName(options.eventBeforeClass, renderProps), isBlock && generateClassName(options.blockEventBeforeClass, renderProps), props.display === 'row' && generateClassName(options.rowEventBeforeClass, renderProps), props.display === 'column' && generateClassName(options.columnEventBeforeClass, renderProps), props.display === 'list-item' && generateClassName(options.listItemEventBeforeClass, renderProps));
           const afterClassName = joinClassNames(generateClassName(options.eventAfterClass, renderProps), isBlock && generateClassName(options.blockEventAfterClass, renderProps), props.display === 'row' && generateClassName(options.rowEventAfterClass, renderProps), props.display === 'column' && generateClassName(options.columnEventAfterClass, renderProps), props.display === 'list-item' && generateClassName(options.listItemEventAfterClass, renderProps));
           const innerClassName = joinClassNames(generateClassName(options.eventInnerClass, renderProps), isBlock && generateClassName(options.blockEventInnerClass, renderProps), props.display === 'row' && generateClassName(options.rowEventInnerClass, renderProps), props.display === 'column' && generateClassName(options.columnEventInnerClass, renderProps), props.display === 'list-item' && generateClassName(options.listItemEventInnerClass, renderProps), !props.disableLiquid && classNames.liquid);
-          const beforeContent = props.display === 'row' && options.rowEventBeforeContent;
-          const afterContent = props.display === 'row' && options.rowEventAfterContent;
-          return (u$1(ContentContainer, { tag: tag, attrs: {
+          // a UI-framework slot/template counts as content too
+          const hasBeforeContent = props.display === 'row' && (Boolean(options.rowEventBeforeContent) ||
+              hasCustomRenderingHandler('rowEventBeforeContent', options));
+          const hasAfterContent = props.display === 'row' && (Boolean(options.rowEventAfterContent) ||
+              hasCustomRenderingHandler('rowEventAfterContent', options));
+          return (a$1(ContentContainer, { tag: tag, attrs: {
                   ...props.attrs,
                   ...attrs,
                   // HACK because this event-element gets attached to root during some dragging
@@ -9932,17 +11604,17 @@ var FullCalendar = (function (exports) {
               }, className: outerClassName, style: {
                   '--fc-event-color': renderProps.color,
                   '--fc-event-contrast-color': renderProps.contrastColor,
-              }, elRef: this.handleEl, renderProps: renderProps, generatorName: "eventContent", customGenerator: options.eventContent, defaultGenerator: renderInnerContent$2, classNameGenerator: options.eventClass, didMount: options.eventDidMount, willUnmount: options.eventWillUnmount, children: (InnerContent) => (u$1(S, { children: [Boolean(renderProps.isSelected && isBlock) && (u$1("div", { className: props.display === 'column'
+              }, elRef: this.handleEl, renderProps: renderProps, generatorName: "eventContent", customGenerator: options.eventContent, defaultGenerator: renderInnerContent$2, classNameGenerator: options.eventClass, didMount: options.eventDidMount, willUnmount: options.eventWillUnmount, children: (InnerContent) => (a$1($$1, { children: [Boolean(renderProps.isSelected && isBlock) && (a$1("div", { className: props.display === 'column'
                               ? classNames.hitX
-                              : classNames.hitY })), (beforeClassName || beforeContent) && (u$1("div", { className: joinClassNames(beforeClassName, !props.disableZindexes && classNames.z1, renderProps.isStartResizable && joinClassNames(props.display === 'column'
+                              : classNames.hitY })), (beforeClassName || hasBeforeContent) && (a$1("div", { className: joinClassNames(beforeClassName, !props.disableZindexes && classNames.z1, renderProps.isStartResizable && joinClassNames(props.display === 'column'
                               ? classNames.cursorResizeT
                               : classNames.cursorResizeS, 
                           // these classnames required for dnd
-                          classNames.internalEventResizer, classNames.internalEventResizerStart)), children: [beforeContent && (u$1(ContentContainer, { tag: 'div', style: { display: 'contents' }, attrs: { 'aria-hidden': true }, renderProps: renderProps, generatorName: undefined, customGenerator: beforeContent })), Boolean(renderProps.isStartResizable && renderProps.isSelected) && (u$1("div", { className: classNames.hit }))] })), u$1(InnerContent, { tag: "div", className: joinClassNames(innerClassName, !props.disableZindexes && classNames.z0) }), (afterClassName || afterContent) && (u$1("div", { className: joinClassNames(afterClassName, !props.disableZindexes && classNames.z1, renderProps.isEndResizable && joinClassNames(props.display === 'column'
+                          classNames.internalEventResizer, classNames.internalEventResizerStart)), children: [hasBeforeContent && (a$1(ContentContainer, { tag: 'div', style: { display: 'contents' }, attrs: { 'aria-hidden': true }, renderProps: renderProps, generatorName: 'rowEventBeforeContent', customGenerator: options.rowEventBeforeContent })), Boolean(renderProps.isStartResizable && renderProps.isSelected) && (a$1("div", { className: classNames.hit }))] })), a$1(InnerContent, { tag: "div", className: joinClassNames(innerClassName, !props.disableZindexes && classNames.z0) }), (afterClassName || hasAfterContent) && (a$1("div", { className: joinClassNames(afterClassName, !props.disableZindexes && classNames.z1, renderProps.isEndResizable && joinClassNames(props.display === 'column'
                               ? classNames.cursorResizeB
                               : classNames.cursorResizeE, 
                           // these classnames required for dnd
-                          classNames.internalEventResizer, classNames.internalEventResizerEnd)), children: [afterContent && (u$1(ContentContainer, { tag: 'div', style: { display: 'contents' }, attrs: { 'aria-hidden': true }, renderProps: renderProps, generatorName: undefined, customGenerator: afterContent })), Boolean(renderProps.isEndResizable && renderProps.isSelected) && (u$1("div", { className: classNames.hit }))] }))] })) }));
+                          classNames.internalEventResizer, classNames.internalEventResizerEnd)), children: [hasAfterContent && (a$1(ContentContainer, { tag: 'div', style: { display: 'contents' }, attrs: { 'aria-hidden': true }, renderProps: renderProps, generatorName: 'rowEventAfterContent', customGenerator: options.rowEventAfterContent })), Boolean(renderProps.isEndResizable && renderProps.isSelected) && (a$1("div", { className: classNames.hit }))] }))] })) }));
       }
       componentDidUpdate(prevProps) {
           if (this.el && this.props.eventRange !== prevProps.eventRange) {
@@ -9954,7 +11626,146 @@ var FullCalendar = (function (exports) {
       seg: isPropsEqualShallow,
   });
   function renderInnerContent$2(innerProps) {
-      return (u$1(S, { children: [innerProps.timeText && (u$1("div", { className: innerProps.timeClass, children: innerProps.timeText })), u$1("div", { className: innerProps.titleClass, children: innerProps.event.title || u$1(S, { children: "\u00A0" }) })] }));
+      return (a$1($$1, { children: [innerProps.timeText && (a$1("div", { className: innerProps.timeClass, children: innerProps.timeText })), a$1("div", { className: innerProps.titleClass, children: innerProps.event.title || a$1($$1, { children: "\u00A0" }) })] }));
+  }
+
+  function pointInsideRect(point, rect) {
+      return point.left >= rect.left &&
+          point.left < rect.right &&
+          point.top >= rect.top &&
+          point.top < rect.bottom;
+  }
+  // Returns a new rectangle that is the intersection of the two rectangles. If they don't intersect, returns false
+  function intersectRects(rect1, rect2) {
+      let res = {
+          left: Math.max(rect1.left, rect2.left),
+          right: Math.min(rect1.right, rect2.right),
+          top: Math.max(rect1.top, rect2.top),
+          bottom: Math.min(rect1.bottom, rect2.bottom),
+      };
+      if (res.left < res.right && res.top < res.bottom) {
+          return res;
+      }
+      return false;
+  }
+  // Returns a new point that will have been moved to reside within the given rectangle
+  function constrainPoint(point, rect) {
+      return {
+          left: Math.min(Math.max(point.left, rect.left), rect.right),
+          top: Math.min(Math.max(point.top, rect.top), rect.bottom),
+      };
+  }
+  // Returns a point that is the center of the given rectangle
+  function getRectCenter(rect) {
+      return {
+          left: (rect.left + rect.right) / 2,
+          top: (rect.top + rect.bottom) / 2,
+      };
+  }
+  // Subtracts point2's coordinates from point1's coordinates, returning a delta
+  function diffPoints(point1, point2) {
+      return {
+          left: point1.left - point2.left,
+          top: point1.top - point2.top,
+      };
+  }
+
+  function computeEdges(el, getPadding = false) {
+      let computedStyle = window.getComputedStyle(el);
+      let borderLeft = parseInt(computedStyle.borderLeftWidth, 10) || 0;
+      let borderRight = parseInt(computedStyle.borderRightWidth, 10) || 0;
+      let borderTop = parseInt(computedStyle.borderTopWidth, 10) || 0;
+      let borderBottom = parseInt(computedStyle.borderBottomWidth, 10) || 0;
+      let badScrollbarWidths = computeScrollbarWidthsForEl(el); // includes border!
+      let scrollbarLeftRight = badScrollbarWidths.y - borderLeft - borderRight;
+      let scrollbarBottom = badScrollbarWidths.x - borderTop - borderBottom;
+      let res = {
+          borderLeft,
+          borderRight,
+          borderTop,
+          borderBottom,
+          scrollbarBottom,
+          scrollbarLeft: 0,
+          scrollbarRight: 0,
+      };
+      if (computedStyle.direction === 'rtl') {
+          res.scrollbarLeft = scrollbarLeftRight;
+      }
+      else {
+          res.scrollbarRight = scrollbarLeftRight;
+      }
+      if (getPadding) {
+          res.paddingLeft = parseInt(computedStyle.paddingLeft, 10) || 0;
+          res.paddingRight = parseInt(computedStyle.paddingRight, 10) || 0;
+          res.paddingTop = parseInt(computedStyle.paddingTop, 10) || 0;
+          res.paddingBottom = parseInt(computedStyle.paddingBottom, 10) || 0;
+      }
+      return res;
+  }
+  function computeInnerRect(el, goWithinPadding = false, doFromWindowViewport) {
+      let outerRect = doFromWindowViewport ? el.getBoundingClientRect() : computeRect(el);
+      let edges = computeEdges(el, goWithinPadding);
+      let res = {
+          left: outerRect.left + edges.borderLeft + edges.scrollbarLeft,
+          right: outerRect.right - edges.borderRight - edges.scrollbarRight,
+          top: outerRect.top + edges.borderTop,
+          bottom: outerRect.bottom - edges.borderBottom - edges.scrollbarBottom,
+      };
+      if (goWithinPadding) {
+          res.left += edges.paddingLeft;
+          res.right -= edges.paddingRight;
+          res.top += edges.paddingTop;
+          res.bottom -= edges.paddingBottom;
+      }
+      return res;
+  }
+  function computeRect(el) {
+      let rect = el.getBoundingClientRect();
+      return {
+          left: rect.left + window.scrollX,
+          top: rect.top + window.scrollY,
+          right: rect.right + window.scrollX,
+          bottom: rect.bottom + window.scrollY,
+      };
+  }
+  /*
+  Returns relative to viewport origin
+  */
+  function computeClippedClientRect(el) {
+      let clippingParents = getClippingParents(el);
+      let rect = el.getBoundingClientRect();
+      for (let clippingParent of clippingParents) {
+          let intersection = intersectRects(rect, clippingParent.getBoundingClientRect());
+          if (intersection) {
+              rect = intersection;
+          }
+          else {
+              return null;
+          }
+      }
+      return rect;
+  }
+  // does not return window
+  function getClippingParents(el) {
+      let parents = [];
+      while (el instanceof HTMLElement) { // will stop when gets to document or null
+          let computedStyle = window.getComputedStyle(el);
+          if (computedStyle.position === 'fixed') {
+              break;
+          }
+          if ((/(auto|scroll)/).test(computedStyle.overflow + computedStyle.overflowY + computedStyle.overflowX)) {
+              parents.push(el);
+          }
+          el = el.parentNode;
+      }
+      return parents;
+  }
+  // WARNING: will include border
+  function computeScrollbarWidthsForEl(el) {
+      return {
+          x: el.offsetHeight - el.clientHeight,
+          y: el.offsetWidth - el.clientWidth,
+      };
   }
 
   class Slicer {
@@ -9999,17 +11810,19 @@ var FullCalendar = (function (exports) {
       sliceNowDate(// does not memoize
       date, dateProfile, nextDayThreshold, context, ...extraArgs) {
           return this._sliceDateSpan({ range: { start: date, end: addMs(date, 1) }, allDay: false }, // add 1 ms, protect against null range
-          dateProfile, nextDayThreshold, {}, context, ...extraArgs);
+          dateProfile, nextDayThreshold, EMPTY_EVENT_UI_BASES, context, ...extraArgs);
       }
       _sliceBusinessHours(businessHours, dateProfile, nextDayThreshold, context, ...extraArgs) {
-          if (!businessHours) {
+          let activeRange = computeActiveRange(dateProfile, Boolean(nextDayThreshold));
+          if (!businessHours || !activeRange) {
               return [];
           }
-          return this._sliceEventStore(expandRecurring(businessHours, computeActiveRange(dateProfile, Boolean(nextDayThreshold)), context), {}, dateProfile, nextDayThreshold, ...extraArgs).bg;
+          return this._sliceEventStore(expandRecurring(businessHours, activeRange, context), EMPTY_EVENT_UI_BASES, dateProfile, nextDayThreshold, ...extraArgs).bg;
       }
       _sliceEventStore(eventStore, eventUiBases, dateProfile, nextDayThreshold, ...extraArgs) {
-          if (eventStore) {
-              let rangeRes = sliceEventStore(eventStore, eventUiBases, computeActiveRange(dateProfile, Boolean(nextDayThreshold)), nextDayThreshold);
+          let activeRange = computeActiveRange(dateProfile, Boolean(nextDayThreshold));
+          if (eventStore && activeRange) {
+              let rangeRes = sliceEventStore(eventStore, eventUiBases, activeRange, nextDayThreshold);
               return {
                   bg: this.sliceEventRanges(rangeRes.bg, extraArgs),
                   fg: this.sliceEventRanges(rangeRes.fg, extraArgs),
@@ -10018,10 +11831,11 @@ var FullCalendar = (function (exports) {
           return { bg: [], fg: [] };
       }
       _sliceInteraction(interaction, eventUiBases, dateProfile, nextDayThreshold, ...extraArgs) {
-          if (!interaction) {
+          let activeRange = computeActiveRange(dateProfile, Boolean(nextDayThreshold));
+          if (!interaction || !activeRange) {
               return null;
           }
-          let rangeRes = sliceEventStore(interaction.mutatedEvents, eventUiBases, computeActiveRange(dateProfile, Boolean(nextDayThreshold)), nextDayThreshold);
+          let rangeRes = sliceEventStore(interaction.mutatedEvents, eventUiBases, activeRange, nextDayThreshold);
           return {
               segs: this.sliceEventRanges(rangeRes.fg, extraArgs),
               affectedInstances: interaction.affectedEvents.instances,
@@ -10029,10 +11843,10 @@ var FullCalendar = (function (exports) {
           };
       }
       _sliceDateSpan(dateSpan, dateProfile, nextDayThreshold, eventUiBases, context, ...extraArgs) {
-          if (!dateSpan) {
+          let activeRange = computeActiveRange(dateProfile, Boolean(nextDayThreshold));
+          if (!dateSpan || !activeRange) {
               return [];
           }
-          let activeRange = computeActiveRange(dateProfile, Boolean(nextDayThreshold));
           let slicedDateSpan = this.intersectDateSpan(dateSpan, activeRange, ...extraArgs);
           if (slicedDateSpan) {
               dateSpan = slicedDateSpan;
@@ -10081,9 +11895,13 @@ var FullCalendar = (function (exports) {
   TODO: should be part of DateProfile!
   TimelineDateProfile already does this btw
   */
+  /*
+  Null when the date profile has no active range, such as a multiMonth month entirely outside
+  validRange (#8134). Nothing is sliced into it
+  */
   function computeActiveRange(dateProfile, isComponentAllDay) {
       let range = dateProfile.activeRange;
-      if (isComponentAllDay) {
+      if (!range || isComponentAllDay) {
           return range;
       }
       return {
@@ -10245,10 +12063,6 @@ var FullCalendar = (function (exports) {
           datesRepDistinctDays,
       };
   }
-  const dowDates = [];
-  for (let dow = 0; dow < 7; dow++) {
-      dowDates.push(addDays(new Date(259200000), dow)); // start with Sun, 04 Jan 1970 00:00:00 GMT)
-  }
   /*
   For header cells: data
   */
@@ -10314,7 +12128,6 @@ var FullCalendar = (function (exports) {
               const isMajor = isMajorMod != null && !(i % isMajorMod);
               const renderProps = {
                   ...dateMeta,
-                  date: dowDates[dow],
                   isMajor,
                   isSticky: false, // HACK. gets overridden
                   inPopover: false,
@@ -10348,7 +12161,7 @@ var FullCalendar = (function (exports) {
           this.current = new Map();
           this.callbacks = new Map;
           this.handleValue = (val, key) => {
-              let { current, callbacks } = this;
+              let { current } = this;
               let priorExists = current.has(key);
               let priorVal = priorExists ? current.get(key) : null;
               let anyChange = false;
@@ -10356,7 +12169,6 @@ var FullCalendar = (function (exports) {
               if (val === null) {
                   if (priorExists && !this.ignoreDeletes) {
                       current.delete(key);
-                      callbacks.delete(key);
                       anyChange = true;
                   }
               }
@@ -10372,13 +12184,26 @@ var FullCalendar = (function (exports) {
               }
           };
       }
+      /*
+      Returns the same callback for a key for as long as that key's element is mounted, so the
+      framework doesn't see a changed ref on every render. React's StrictMode calls a ref with the
+      element, then null, then the element again with the same callback, so a value restores the
+      callback's cache entry.
+      */
       createRef(key) {
-          let refCallback = this.callbacks.get(key);
+          let { callbacks } = this;
+          let refCallback = callbacks.get(key);
           if (!refCallback) {
               refCallback = (val) => {
+                  if (val === null) {
+                      callbacks.delete(key);
+                  }
+                  else {
+                      callbacks.set(key, refCallback);
+                  }
                   this.handleValue(val, key);
               };
-              this.callbacks.set(key, refCallback);
+              callbacks.set(key, refCallback);
           }
           return refCallback;
       }
@@ -10387,10 +12212,10 @@ var FullCalendar = (function (exports) {
   class Ruler extends BaseComponent {
       constructor() {
           super(...arguments);
-          this.elRef = M$1();
+          this.elRef = M();
       }
       render() {
-          return (u$1("div", { ref: this.elRef }));
+          return (a$1("div", { ref: this.elRef }));
       }
       componentDidMount() {
           this._isUnmounting = false;
@@ -10507,10 +12332,10 @@ var FullCalendar = (function (exports) {
           // does not include backgroundEventClass.. added below
           const outerClassName = joinClassNames(eventUi.className, classNames.fill, classNames.internalEvent, classNames.internalBgEvent, props.isVertical ? classNames.flexCol : classNames.flexRow);
           const innerClassName = joinClassNames(generateClassName(options.backgroundEventInnerClass, renderProps), classNames.liquid);
-          return (u$1(ContentContainer, { tag: 'div', className: outerClassName, style: {
+          return (a$1(ContentContainer, { tag: 'div', className: outerClassName, style: {
                   '--fc-event-color': renderProps.color,
                   '--fc-event-contrast-color': renderProps.contrastColor,
-              }, defaultGenerator: renderInnerContent$1, elRef: this.handleEl, renderProps: renderProps, generatorName: "backgroundEventContent", customGenerator: options.backgroundEventContent, classNameGenerator: options.backgroundEventClass, didMount: options.backgroundEventDidMount, willUnmount: options.backgroundEventWillUnmount, children: (InnerContent) => (u$1(InnerContent, { tag: 'div', className: innerClassName })) }));
+              }, defaultGenerator: renderInnerContent$1, elRef: this.handleEl, renderProps: renderProps, generatorName: "backgroundEventContent", customGenerator: options.backgroundEventContent, classNameGenerator: options.backgroundEventClass, didMount: options.backgroundEventDidMount, willUnmount: options.backgroundEventWillUnmount, children: (InnerContent) => (a$1(InnerContent, { tag: 'div', className: innerClassName })) }));
       }
       componentDidUpdate(prevProps) {
           if (this.el && this.props.eventRange !== prevProps.eventRange) {
@@ -10520,12 +12345,12 @@ var FullCalendar = (function (exports) {
   }
   function renderInnerContent$1(props) {
       let { title } = props.event;
-      return title && (u$1("div", { className: props.titleClass, children: props.event.title }));
+      return title && (a$1("div", { className: props.titleClass, children: props.event.title }));
   }
   // Other types of fills
   // -------------------------------------------------------------------------------------------------
   function renderFill(fillType, options) {
-      return (u$1("div", { className: joinClassNames(fillType === 'non-business' ? options.nonBusinessHoursClass :
+      return (a$1("div", { className: joinClassNames(fillType === 'non-business' ? options.nonBusinessHoursClass :
               fillType === 'highlight' ? options.highlightClass : undefined, classNames.fill) }));
   }
 
@@ -10542,9 +12367,9 @@ var FullCalendar = (function (exports) {
           super(...arguments);
           // memo
           this.getDateMeta = memoize(getDateMeta);
-          this.closeRef = M$1();
-          this.focusStartRef = M$1();
-          this.focusEndRef = M$1();
+          this.closeRef = M();
+          this.focusStartRef = M();
+          this.focusEndRef = M();
           this.handleRootEl = (rootEl) => {
               this.rootEl = rootEl;
               if (rootEl) {
@@ -10599,6 +12424,7 @@ var FullCalendar = (function (exports) {
               textParts,
               get weekdayText() { return findWeekdayText(textParts); },
               get dayNumberText() { return findDayNumberText(textParts); },
+              get monthText() { return findMonthText(textParts); },
               view: viewApi,
           };
           const dayCellRenderProps = {
@@ -10608,12 +12434,13 @@ var FullCalendar = (function (exports) {
               isNarrow: false,
               inPopover: true,
               hasNavLink: false,
-              get weekdayText() { return findWeekdayText(textParts); },
-              get dayNumberText() { return findDayNumberText(textParts); },
-              get monthText() { return findMonthText(textParts); },
               view: viewApi,
+              // the popover's day cell has no label of its own
               text: '',
               textParts: [],
+              weekdayText: '',
+              dayNumberText: '',
+              monthText: '',
               options: { businessHours: Boolean(options.businessHours) },
           };
           const fullDateStr = formatDayString(startDate);
@@ -10625,23 +12452,23 @@ var FullCalendar = (function (exports) {
               ? dayHeaderAlign({ level: 0, inPopover: true, isNarrow: false })
               : dayHeaderAlign;
           const isRtl = computeElIsRtl(props.alignEl);
-          return $(u$1("div", { "data-date": fullDateStr, id: props.id, role: 'dialog', "aria-labelledby": props.titleId, className: joinClassNames(options.popoverClass, classNames.flexCol, classNames.popoverZ, classNames.abs, classNames.borderBoxRoot, classNames.internalPopover), style: {
+          return U(a$1("div", { "data-date": fullDateStr, id: props.id, role: 'dialog', "aria-labelledby": props.titleId, className: joinClassNames(context.scopeClass, options.popoverClass, classNames.flexCol, classNames.abs, classNames.borderBoxRoot, classNames.internalPopover), style: {
                   // positioning is mutated directly in updateSize, HOWEVER, we don't want popover to start
                   // low on screen because might cause unnecessary scrollbars
                   top: 0,
                   left: 0,
               }, 
               // HACK because of portal
-              dir: isRtl ? 'rtl' : undefined, "data-color-scheme": options.colorScheme || undefined, ref: this.handleRootEl, children: [u$1("div", { tabIndex: 0, style: { outline: 'none' }, ref: this.focusStartRef }), u$1("div", { className: joinClassNames(generateClassName(options.dayHeaderClass, dayHeaderRenderProps), classNames.flexCol, classNames.borderlessX, classNames.borderlessTop, align === 'center' ? classNames.alignCenter :
+              dir: isRtl ? 'rtl' : undefined, "data-color-scheme": options.colorScheme || undefined, ref: this.handleRootEl, children: [a$1("div", { tabIndex: 0, style: { outline: 'none' }, ref: this.focusStartRef }), a$1("div", { className: joinClassNames(generateClassName(options.dayHeaderClass, dayHeaderRenderProps), classNames.flexCol, classNames.borderlessX, classNames.borderlessTop, align === 'center' ? classNames.alignCenter :
                           align === 'end' ? classNames.alignEnd :
-                              classNames.alignStart), children: [u$1("div", { children: u$1(ContentContainer, { tag: "div", attrs: {
+                              classNames.alignStart), children: [a$1("div", { children: a$1(ContentContainer, { tag: "div", attrs: {
                                       id: props.titleId,
                                       // NOTE: more-popover never has nav-links
-                                  }, generatorName: "dayHeaderContent", renderProps: dayHeaderRenderProps, customGenerator: options.dayHeaderContent, defaultGenerator: renderText, classNameGenerator: options.dayHeaderInnerClass, didMount: options.dayHeaderDidMount, willUnmount: options.dayHeaderWillUnmount }) }), u$1(ContentContainer, { tag: 'button', attrs: {
+                                  }, generatorName: "dayHeaderContent", renderProps: dayHeaderRenderProps, customGenerator: options.dayHeaderContent, defaultGenerator: renderText, classNameGenerator: options.dayHeaderInnerClass, didMount: options.dayHeaderDidMount, willUnmount: options.dayHeaderWillUnmount }) }), a$1(ContentContainer, { tag: 'button', attrs: {
                                   'aria-label': options.closeHint,
                                   ...createAriaClickAttrs(this.handleClose)
-                              }, elRef: this.closeRef, className: joinClassNames(options.popoverCloseClass, classNames.flexRow, classNames.cursorPointer), renderProps: {}, customGenerator: options.popoverCloseContent, generatorName: 'popoverCloseContent' })] }), u$1("div", { className: joinClassNames(generateClassName(options.dayCellClass, dayCellRenderProps), classNames.flexCol, classNames.borderless), children: u$1("div", { role: 'list' // children are list items
-                          , className: generateClassName(options.dayCellInnerClass, dayCellRenderProps), children: props.children }) }), u$1("div", { tabIndex: 0, style: { outline: 'none' }, ref: this.focusEndRef })] }), getAppendableRoot(props.alignEl));
+                              }, elRef: this.closeRef, className: joinClassNames(options.popoverCloseClass, classNames.flexRow, classNames.cursorPointer), renderProps: {}, customGenerator: options.popoverCloseContent, generatorName: 'popoverCloseContent' })] }), a$1("div", { className: joinClassNames(generateClassName(options.dayCellClass, dayCellRenderProps), classNames.flexCol, classNames.borderless), children: a$1("div", { role: 'list' // children are list items
+                          , className: generateClassName(options.dayCellInnerClass, dayCellRenderProps), children: props.children }) }), a$1("div", { tabIndex: 0, style: { outline: 'none' }, ref: this.focusEndRef })] }), getAppendableRoot(props.alignEl));
       }
       queryHit(isRtl, positionLeft, positionTop, elWidth, elHeight) {
           let { rootEl, props } = this;
@@ -10675,13 +12502,44 @@ var FullCalendar = (function (exports) {
           this.focusStartRef.current.addEventListener('focus', this.handleClose);
           this.focusEndRef.current.addEventListener('focus', this.handleClose);
           this.closeRef.current.focus({ preventScroll: true });
+          this.applyZIndex();
           this.updateSize();
+      }
+      componentDidUpdate() {
+          if (this.rootEl.className !== this.zIndexClassName) {
+              this.applyZIndex();
+          }
       }
       componentWillUnmount() {
           document.removeEventListener('mousedown', this.handleDocumentMouseDown);
           document.removeEventListener('keydown', this.handleDocumentKeyDown);
           this.focusStartRef.current.removeEventListener('focus', this.handleClose);
           this.focusEndRef.current.removeEventListener('focus', this.handleClose);
+      }
+      /*
+      The popover's z-index comes from popoverClass, like the rest of its look. The deprecated
+      --fc-popover-z variable still works, ranked as it was when it was the only way:
+      1. set on the popover itself (by popoverClass, as themes did), it wins
+      2. otherwise, a z-index from popoverClass applies
+      3. otherwise, the variable inherited from the page (ex: :root) applies
+      4. otherwise, the old default
+      Set inline, so it beats an ordinary class but not an !important one, as the variable did.
+      TODO(v8): remove the variable and the default, leaving the theme's class.
+      */
+      applyZIndex() {
+          let { rootEl: popoverEl } = this;
+          this.zIndexClassName = popoverEl.className;
+          popoverEl.style.zIndex = ''; // in case the classes changed, let it show through
+          let computedStyle = window.getComputedStyle(popoverEl);
+          let zVar = computedStyle.getPropertyValue('--fc-popover-z').trim();
+          let parentEl = popoverEl.parentElement || popoverEl.parentNode?.host;
+          let inheritedZVar = parentEl ? window.getComputedStyle(parentEl).getPropertyValue('--fc-popover-z').trim() : '';
+          if (zVar && zVar !== inheritedZVar) {
+              popoverEl.style.zIndex = 'var(--fc-popover-z)';
+          }
+          else if (computedStyle.zIndex === 'auto') {
+              popoverEl.style.zIndex = zVar ? 'var(--fc-popover-z)' : '4';
+          }
       }
       updateSize() {
           let { alignEl, alignParentTop } = this.props;
@@ -10751,11 +12609,11 @@ var FullCalendar = (function (exports) {
           const { props, context } = this;
           const { options } = context;
           const renderProps = buildMoreLinkRenderProps(props.num, props.isNarrow, props.isMicro, props.display, props.renderProps, context);
-          return (u$1(ContentContainer, { tag: 'div', elRef: props.elRef, className: joinClassNames(generateClassName(props.display === 'row'
+          return (a$1(ContentContainer, { tag: 'div', elRef: props.elRef, className: joinClassNames(generateClassName(props.display === 'row'
                   ? options.rowMoreLinkClass
                   : options.columnMoreLinkClass, renderProps), props.className, props.display === 'row'
                   ? classNames.flexRow
-                  : classNames.flexCol, classNames.internalMoreLink, classNames.cursorPointer), style: props.style, attrs: props.attrs, renderProps: renderProps, generatorName: "moreLinkContent", customGenerator: options.moreLinkContent, defaultGenerator: renderMoreLinkText, classNameGenerator: options.moreLinkClass, didMount: props.didMount, willUnmount: props.willUnmount, children: (InnerContent) => (u$1(InnerContent, { tag: 'div', className: joinClassNames(generateClassName(options.moreLinkInnerClass, renderProps), generateClassName(props.display === 'row'
+                  : classNames.flexCol, classNames.internalMoreLink, classNames.cursorPointer), style: props.style, attrs: props.attrs, renderProps: renderProps, generatorName: "moreLinkContent", customGenerator: options.moreLinkContent, defaultGenerator: renderMoreLinkText, classNameGenerator: options.moreLinkClass, didMount: props.didMount, willUnmount: props.willUnmount, children: (InnerContent) => (a$1(InnerContent, { tag: 'div', className: joinClassNames(generateClassName(options.moreLinkInnerClass, renderProps), generateClassName(props.display === 'row'
                       ? options.rowMoreLinkInnerClass
                       : options.columnMoreLinkInnerClass, renderProps), props.display === 'row'
                       ? classNames.stickyS
@@ -10823,7 +12681,7 @@ var FullCalendar = (function (exports) {
           const popoverId = baseId + 'popover-' + range.start.toISOString();
           const renderProps = buildMoreLinkRenderProps(moreCnt, props.isNarrow, props.isMicro, props.display, props.renderProps, context);
           const hint = formatWithOrdinals(options.moreLinkHint, [moreCnt], renderProps.longText);
-          return (u$1(S, { children: [Boolean(moreCnt) && (u$1(MoreLinkTrigger, { num: moreCnt, display: props.display, isNarrow: props.isNarrow, isMicro: props.isMicro, renderProps: props.renderProps, elRef: this.handleLinkEl, className: props.className, style: props.style, attrs: {
+          return (a$1($$1, { children: [Boolean(moreCnt) && (a$1(MoreLinkTrigger, { num: moreCnt, display: props.display, isNarrow: props.isNarrow, isMicro: props.isMicro, renderProps: props.renderProps, elRef: this.handleLinkEl, className: props.className, style: props.style, attrs: {
                           ...props.attrs,
                           ...createAriaClickAttrs(this.handleClick),
                           title: hint,
@@ -10831,7 +12689,7 @@ var FullCalendar = (function (exports) {
                           'aria-haspopup': 'dialog',
                           'aria-expanded': state.isPopoverOpen,
                           'aria-controls': state.isPopoverOpen ? popoverId : undefined,
-                      }, didMount: options.moreLinkDidMount, willUnmount: options.moreLinkWillUnmount })), state.isPopoverOpen && (u$1(MorePopover, { id: popoverId, titleId: popoverId + '-title', startDate: range.start, endDate: range.end, dateProfile: props.dateProfile, todayRange: props.todayRange, dateSpanProps: props.dateSpanProps, renderProps: props.renderProps, alignEl: props.alignElRef ? props.alignElRef.current : this.linkEl, alignParentTop: props.alignParentTop, forceTimed: props.forceTimed, onClose: this.handlePopoverClose, children: props.popoverContent() }))] }));
+                      }, didMount: options.moreLinkDidMount, willUnmount: options.moreLinkWillUnmount })), state.isPopoverOpen && (a$1(MorePopover, { id: popoverId, titleId: popoverId + '-title', startDate: range.start, endDate: range.end, dateProfile: props.dateProfile, todayRange: props.todayRange, dateSpanProps: props.dateSpanProps, renderProps: props.renderProps, alignEl: props.alignElRef ? props.alignElRef.current : this.linkEl, alignParentTop: props.alignParentTop, forceTimed: props.forceTimed, onClose: this.handlePopoverClose, children: props.popoverContent() }))] }));
       }
   }
   function renderMoreLinkText(props) {
@@ -10893,15 +12751,16 @@ var FullCalendar = (function (exports) {
   class DayGridMoreLink extends BaseComponent {
       render() {
           let { props } = this;
-          return (u$1(MoreLinkContainer, { display: 'row', className: joinClassNames(props.className, DAY_GRID_CELL_CONTENT_Z_CLASS), isNarrow: props.isNarrow, isMicro: props.isMicro, dateProfile: props.dateProfile, todayRange: props.todayRange, allDayDate: props.allDayDate, segs: props.segs, hiddenSegs: props.hiddenSegs, alignElRef: props.alignElRef, alignParentTop: props.alignParentTop, dateSpanProps: props.dateSpanProps, renderProps: props.renderProps, popoverContent: () => (u$1(S, { children: props.segs.map((seg) => {
+          return (a$1(MoreLinkContainer, { display: 'row', className: joinClassNames(props.className, DAY_GRID_CELL_CONTENT_Z_CLASS), isNarrow: props.isNarrow, isMicro: props.isMicro, dateProfile: props.dateProfile, todayRange: props.todayRange, allDayDate: props.allDayDate, segs: props.segs, hiddenSegs: props.hiddenSegs, alignElRef: props.alignElRef, alignParentTop: props.alignParentTop, dateSpanProps: props.dateSpanProps, renderProps: props.renderProps, popoverContent: () => (a$1($$1, { children: props.segs.map((seg) => {
                       let { eventRange } = seg;
                       let { instanceId } = eventRange.instance;
                       let isDragging = Boolean(props.eventDrag && props.eventDrag.affectedInstances[instanceId]);
                       let isResizing = Boolean(props.eventResize && props.eventResize.affectedInstances[instanceId]);
                       let isInvisible = isDragging || isResizing;
-                      return (u$1("div", { role: 'listitem', style: {
+                      return (a$1("div", { role: 'listitem', style: {
                               visibility: isInvisible ? 'hidden' : undefined,
-                          }, children: u$1(StandardEvent, { display: hasListItemDisplay(seg, eventRange) ? 'list-item' : 'row', eventRange: eventRange, isStart: seg.isStart, isEnd: seg.isEnd, isDragging: isDragging, isResizing: isResizing, isMirror: false, isSelected: instanceId === props.eventSelection, defaultTimeFormat: DEFAULT_TABLE_EVENT_TIME_FORMAT, defaultDisplayEventEnd: false, renderProps: props.renderProps, ...getEventRangeMeta(eventRange, props.todayRange) }) }, instanceId));
+                          }, children: a$1(StandardEvent, { display: hasListItemDisplay(seg, eventRange) ? 'list-item' : 'row', eventRange: eventRange, isStart: seg.isStart, isEnd: seg.isEnd, isDragging: isDragging, isResizing: isResizing, isMirror: false, isSelected: instanceId === props.eventSelection, disableResizing // the popover shows one day, so a resize has nowhere to go, as in the time grid's popover
+                              : true, defaultTimeFormat: DEFAULT_TABLE_EVENT_TIME_FORMAT, defaultDisplayEventEnd: false, renderProps: props.renderProps, ...getEventRangeMeta(eventRange, props.todayRange) }) }, instanceId));
                   }) })) }));
       }
   }
@@ -10913,7 +12772,7 @@ var FullCalendar = (function (exports) {
           this.getDateMeta = memoize(getDayGridCellDateMeta);
           this.refineRenderProps = memoizeObjArg(refineRenderProps);
           // ref
-          this.rootElRef = M$1();
+          this.rootElRef = M();
           this.handleBodyEl = (bodyEl) => {
               if (this.disconnectBodyHeight) {
                   this.disconnectBodyHeight();
@@ -10983,33 +12842,33 @@ var FullCalendar = (function (exports) {
               businessHours: Boolean(options.businessHours),
           });
           if (dateMeta.isDisabled) {
-              return (u$1(CellTag, { role: 'cell', "aria-disabled": true, className: joinClassNames(generateClassName(options.dayCellClass, renderProps), props.className, baseClassName), style: cellStyle, children: props.fills }));
+              return (a$1(CellTag, { role: 'cell', "aria-disabled": true, className: joinClassNames(generateClassName(options.dayCellClass, renderProps), props.className, baseClassName), style: cellStyle, children: props.fills }));
           }
           const fullDateStr = buildDateStr(context, props.date);
           // only when the day number is shown: otherwise, the column header already reads the full date
           const hasA11yDateText = props.showDayNumber && !hasNavLink;
-          return (u$1(ContentContainer, { tag: CellTag, elRef: this.rootElRef, className: joinClassNames(props.className, baseClassName), attrs: {
+          return (a$1(ContentContainer, { tag: CellTag, elRef: this.rootElRef, className: joinClassNames(props.className, baseClassName), attrs: {
                   ...props.attrs,
                   role: 'cell',
                   ...(renderProps.isToday ? { 'aria-current': 'date' } : {}),
                   'data-date': formatDayString(props.date),
               }, style: cellStyle, renderProps: renderProps, generatorName: "dayCellTopContent" // !!! for top
-              , customGenerator: options.dayCellTopContent /* !!! for top */, defaultGenerator: renderTopInner, classNameGenerator: options.dayCellClass, didMount: options.dayCellDidMount, willUnmount: options.dayCellWillUnmount, children: (InnerContent) => (u$1(S, { children: [props.fills, u$1("div", { 
+              , customGenerator: options.dayCellTopContent /* !!! for top */, defaultGenerator: renderTopInner, classNameGenerator: options.dayCellClass, didMount: options.dayCellDidMount, willUnmount: options.dayCellWillUnmount, children: (InnerContent) => (a$1($$1, { children: [props.fills, a$1("div", { 
                           // otherwise VoiceOver finds an empty group when there's no day number (ex: TimeGrid all-day).
                           // children (srOnly date, day number, custom content) stay readable
                           role: 'presentation', className: joinClassNames(classNames.rel, // puts it above bg-fills, which are positioned on TOP of this component :|
                           DAY_GRID_CELL_CONTENT_Z_CLASS, generateClassName(options.dayCellTopClass, renderProps)), children: [hasA11yDateText && ( // a nav link is already labeled
-                              u$1("div", { className: classNames.srOnly, children: fullDateStr })), props.showDayNumber && (u$1(InnerContent // the dayCellTopContent
+                              a$1("div", { className: classNames.srOnly, children: fullDateStr })), props.showDayNumber && (a$1(InnerContent // the dayCellTopContent
                               , { tag: 'div', attrs: hasNavLink
                                       ? buildNavLinkAttrs(context, props.date, undefined, fullDateStr)
                                       : { 'aria-hidden': true } // screen readers read the srOnly full date above, not this day number
-                                  , className: generateClassName(options.dayCellTopInnerClass, renderProps) }))] }), u$1("div", { className: joinClassNames(!tableMode && classNames.flexCol, !tableMode && (props.fgLiquidHeight ? classNames.liquid : classNames.grow), tableMode && classNames.printCellContentMinHeight), ref: this.handleBodyEl, children: [u$1("div", { 
+                                  , className: generateClassName(options.dayCellTopInnerClass, renderProps) }))] }), a$1("div", { className: joinClassNames(!tableMode && classNames.flexCol, !tableMode && (props.fgLiquidHeight ? classNames.liquid : classNames.grow), tableMode && classNames.printCellContentMinHeight), ref: this.handleBodyEl, children: [a$1("div", { 
                                   // without events of its own, it's still sized (space reserved for multi-day events from
                                   // earlier days), and VoiceOver would find an empty group
                                   role: props.fgIsList ? 'list' : 'presentation', className: joinClassNames(classNames.rel, // origin for this cell's foreground event wrappers
-                                  generateClassName(options.dayCellInnerClass, renderProps)), style: { minHeight: props.fgHeight }, children: props.fg }), u$1(DayGridMoreLink, { className: classNames.rel, allDayDate: props.date, segs: props.segs, hiddenSegs: props.hiddenSegs, alignElRef: this.rootElRef, alignParentTop: props.showDayNumber
+                                  generateClassName(options.dayCellInnerClass, renderProps)), style: { minHeight: props.fgHeight }, children: props.fg }), a$1(DayGridMoreLink, { className: classNames.rel, allDayDate: props.date, segs: props.segs, hiddenSegs: props.hiddenSegs, alignElRef: this.rootElRef, alignParentTop: props.showDayNumber
                                       ? '[role=row]'
-                                      : `.${classNames.internalView}`, dateSpanProps: props.dateSpanProps, renderProps: props.renderProps, dateProfile: props.dateProfile, eventSelection: props.eventSelection, eventDrag: props.eventDrag, eventResize: props.eventResize, todayRange: props.todayRange, isNarrow: props.isNarrow, isMicro: props.isMicro })] }), u$1("div", { role: 'presentation' // otherwise VoiceOver finds an empty group. not aria-hidden, which would hide any content too
+                                      : `.${classNames.internalView}`, dateSpanProps: props.dateSpanProps, renderProps: props.renderProps, dateProfile: props.dateProfile, eventSelection: props.eventSelection, eventDrag: props.eventDrag, eventResize: props.eventResize, todayRange: props.todayRange, isNarrow: props.isNarrow, isMicro: props.isMicro })] }), a$1("div", { role: 'presentation' // otherwise VoiceOver finds an empty group. not aria-hidden, which would hide any content too
                           , className: joinClassNames(classNames.rel, // puts it above bg-fills
                           DAY_GRID_CELL_CONTENT_Z_CLASS, generateClassName(options.dayCellBottomClass, renderProps)) })] })) }));
       }
@@ -11029,7 +12888,7 @@ var FullCalendar = (function (exports) {
       };
   }
   function renderTopInner(props) {
-      return props.text || u$1(S, { children: "\u00A0" }); // TODO: DRY?
+      return props.text || a$1($$1, { children: "\u00A0" }); // TODO: DRY?
   }
   function shouldDisplayMonthStart(date, currentRange, dateEnv) {
       const { start: currentStart, end: currentEnd } = currentRange;
@@ -11071,15 +12930,15 @@ var FullCalendar = (function (exports) {
       };
   }
 
-  class MeasuredHeightHarness extends C {
+  class MeasuredHeightHarness extends x$2 {
       constructor() {
           super(...arguments);
-          this.rootElRef = M$1();
+          this.rootElRef = M();
           this._isUnmounting = false;
       }
       render() {
           const { props } = this;
-          return (u$1("div", { ...props.attrs, className: props.className, style: props.style, ref: this.rootElRef, children: props.children }));
+          return (a$1("div", { ...props.attrs, className: props.className, style: props.style, ref: this.rootElRef, children: props.children }));
       }
       componentDidMount() {
           this._isUnmounting = false;
@@ -11254,9 +13113,11 @@ var FullCalendar = (function (exports) {
    * coverage accumulator; with a level tax, only newly covered runs reserve the
    * bottom event level for a more link, evicting any slice already there.
    */
-  function buildLevelLimitedLayout(segs, eventOrderStrict, eventSlicing, maxLevels, moreLinkLevelTax, sliceHeights) {
+  function buildLevelLimitedLayout(segs, eventOrderStrict, eventSlicing, maxLevels, 
+  /** Whether a more-link takes the final level, like an event row. */
+  moreLinkTakesLevel, sliceHeights) {
       const { segLevels, excludedSegs } = buildSegLevels(segs, eventOrderStrict, maxLevels);
-      const placement = placeExtraSlicesInLevels(convertSegLevelsToWholeSlices(segLevels), convertSegsToWholeSlices(excludedSegs), eventOrderStrict, eventSlicing, moreLinkLevelTax);
+      const placement = placeExtraSlicesInLevels(convertSegLevelsToWholeSlices(segLevels), convertSegsToWholeSlices(excludedSegs), eventOrderStrict, eventSlicing, moreLinkTakesLevel ? findFinalLevel : undefined);
       const resolution = resolveLevelCoords(placement.sliceLevels, sliceHeights);
       return {
           renderSlices: flatArray(placement.sliceLevels),
@@ -11268,7 +13129,7 @@ var FullCalendar = (function (exports) {
   }
   /**
    * Resolves the bounded whole-slice frontier, then offers excluded slices back
-   * to its occupied logical territory through slicing. Exact pixel pruning hides
+   * to its occupied logical territory, whole or sliced. Exact pixel pruning hides
    * any measured result that crosses the canvas or an existing more-link band.
    * Placement-only slices remain mounted as invisible measurement donors until
    * measured, preventing mount-measure cycles.
@@ -11292,29 +13153,49 @@ var FullCalendar = (function (exports) {
               isSettled: wholeResolution.isSettled,
           };
       }
-      // Pending frontier wholes stay out of links until measured; beyond-frontier
-      // wholes are definite logical exclusions and hide without measurement.
+      // Pending frontier wholes stay out of links until measured. Beyond-frontier
+      // wholes join the exclusions unmeasured: placement may put them back, whole
+      // or sliced, and they mount without a coordinate until measured.
       const excludedWholeSlices = wholeResolution.excludedSlices.concat(domExcludedWholeSlices);
       excludedWholeSlices.sort(compareByEventOrder);
-      // With slicing, the level tax punches link holes while preserving event
-      // remainders; otherwise measured pruning makes the smarter pixel choice.
-      const placement = placeExtraSlicesInLevels(wholeResolution.placementSliceLevels, excludedWholeSlices, eventOrderStrict, eventSlicing, 
-      /* moreLinkLevelTax = */ eventSlicing ? 1 : 0, 
-      /* requiresSlicing = */ true, 
-      /* taxDeepestOccupiedLevel = */ true);
-      const sliceResolution = resolveLevelCoords(placement.sliceLevels, sliceHeights);
       // More links always render. When one consumes the full budget or more, zero
       // is the deepest coordinate an intersecting event may reach.
       const moreLinkEventMax = Math.max(0, canvasHeight - moreLinkHeight);
+      // A link sits below the last level with an event over its span, and takes
+      // that level unless all those events already end above the link band. An
+      // event without a whole-pass coordinate counts as reaching into the band.
+      function findMoreLinkLevel(span, levels) {
+          for (let levelIndex = levels.length - 1; levelIndex >= 0; levelIndex--) {
+              const occupants = findIntersections(levels[levelIndex], span);
+              if (occupants.length) {
+                  return occupants.every(isAboveMoreLink) ? levelIndex + 1 : levelIndex;
+              }
+          }
+          return 0;
+      }
+      function isAboveMoreLink(slice) {
+          const sliceBottom = getSliceBottom(slice, wholeResolution.sliceCoords, sliceHeights);
+          return sliceBottom !== undefined &&
+              sliceBottom <= moreLinkEventMax + GEOMETRY_TOLERANCE;
+      }
+      const placement = placeExtraSlicesInLevels(wholeResolution.placementSliceLevels, excludedWholeSlices, eventOrderStrict, eventSlicing, 
+      // Without slicing, links take no levels here, since pruning decides better
+      // after placement. Events that overflow are pruned then, judged by final
+      // coordinates, rather than displaced now by whole-pass coordinates that
+      // placement goes on to change.
+      eventSlicing ? findMoreLinkLevel : undefined);
+      const sliceResolution = resolveLevelCoords(placement.sliceLevels, sliceHeights);
       // Remove exact canvas and more-link overflows from the coordinated layout.
       const pixelPrunedSlices = prunePixelLimitedSliceLevels(placement.sliceLevels, placement.hiddenSlices, sliceResolution.sliceCoords, sliceHeights, canvasHeight, moreLinkEventMax);
-      // Keep all frontier wholes and placement-added slices mounted as measurement
-      // donors; missing coordinates make rejected or pending slices invisible.
-      // Disjoint: requiresSlicing bars whole re-insertion, so every added slice is
-      // a freshly cut object, never a frontier whole.
-      const renderSlices = flatArray(domWholeSliceLevels).concat(placement.addedSlices);
-      // Frontier wholes resolve in the whole pass and every placement-added slice
-      // resolves in the placement pass, so together the two cover the render set.
+      // Mount every DOM whole, whatever its fate, plus everything in the final
+      // topology; missing coordinates make rejected or pending slices invisible.
+      // A DOM whole that placement kept or put back is in both, mounted once.
+      const renderSlices = [...new Set([
+              ...flatArray(domWholeSliceLevels),
+              ...flatArray(placement.sliceLevels),
+          ])];
+      // DOM wholes resolve in the whole pass and the final topology resolves in
+      // the placement pass, so together the two cover the render set.
       const isSettled = wholeResolution.isSettled && sliceResolution.isSettled;
       return {
           renderSlices,
@@ -11525,24 +13406,22 @@ var FullCalendar = (function (exports) {
           }
       }
   }
+  /** A link takes the final level, like an event row. */
+  function findFinalLevel(_span, levels) {
+      return levels.length - 1;
+  }
   /**
    * Fires event-ordered extras into a fixed set of logical levels. Repacking may
    * reuse gaps in the received levels but never creates additional levels.
-   * By default, a more-link tax reserves the globally final level. Pixel flows
-   * can instead reserve the deepest occupied level local to each link span and
-   * require initial extras to expose some hidden coverage before admission.
+   * With `findMoreLinkLevel`, each new stretch of more-link coverage takes the
+   * level it returns; without it, links take no level.
    *
    * PRECONDITION: `extraSlices` is sorted by event order.
    *
    * SIDE EFFECT: mutates `sliceLevels`; callers transfer ownership of its outer
    * array and level arrays to this placement operation.
    */
-  function placeExtraSlicesInLevels(sliceLevels, extraSlices, eventOrderStrict, eventSlicing, moreLinkLevelTax, 
-  /** Whether initial extras must leave hidden coverage before admission. */
-  requiresSlicing = false, 
-  /** Whether each link taxes its deepest locally occupied level. */
-  taxDeepestOccupiedLevel = false) {
-      const addedSliceSet = new Set();
+  function placeExtraSlicesInLevels(sliceLevels, extraSlices, eventOrderStrict, eventSlicing, findMoreLinkLevel) {
       // Hidden membership remains flat for whole-layout operations. More-link
       // groups duplicate that membership locally while also recording which
       // lateral territory has already fired its link tax.
@@ -11555,13 +13434,13 @@ var FullCalendar = (function (exports) {
           eventOrderStrict,
       };
       const work = [];
-      pushFire(extraSlices, requiresSlicing);
+      pushFire(extraSlices);
       // LIFO runs newly created link reservations before older unrelated extras,
       // so an extra cannot insert into space that a fresh reservation will claim.
       while (work.length) {
           const item = work.pop();
           if (item.type === 'fire') {
-              fire(item.slice, item.requiresSlicing);
+              fire(item.slice);
           }
           else {
               fireMoreLink(item.span);
@@ -11570,30 +13449,25 @@ var FullCalendar = (function (exports) {
       return {
           sliceLevels,
           hiddenSlices,
-          addedSlices: [...addedSliceSet],
       };
-      /** Tries an allowed whole insertion before scored same-level slice plans. */
-      function fire(slice, requiresSlicing) {
-          if (!requiresSlicing) {
-              const levelIndex = findInsertionLevel(slice, placementState);
-              if (levelIndex !== null) {
-                  insertLaterally(sliceLevels[levelIndex], slice);
-                  addedSliceSet.add(slice);
-                  return;
-              }
+      /** Tries a whole insertion before scored same-level slice plans. */
+      function fire(slice) {
+          const levelIndex = findInsertionLevel(slice, placementState);
+          if (levelIndex !== null) {
+              insertLaterally(sliceLevels[levelIndex], slice);
+              return;
           }
           if (!eventSlicing) {
               hide(slice);
               return;
           }
-          const plan = findBestSlicePlan(slice, placementState, requiresSlicing);
+          const plan = findBestSlicePlan(slice, placementState);
           if (!plan) {
               hide(slice);
               return;
           }
           for (const visibleSlice of plan.slices) {
               insertLaterally(sliceLevels[plan.levelIndex], visibleSlice);
-              addedSliceSet.add(visibleSlice);
           }
           for (const hiddenSlice of subtractSpansFromSlice(slice, plan.slices)) {
               hide(hiddenSlice);
@@ -11605,51 +13479,43 @@ var FullCalendar = (function (exports) {
           // Only the set difference is fresh more-link territory; it can consist of
           // several disjoint runs.
           const newMoreLinkSpans = addHiddenSliceToGroups(moreLinkGroups, slice);
-          if (moreLinkLevelTax) {
+          if (findMoreLinkLevel) {
               for (let i = newMoreLinkSpans.length - 1; i >= 0; i--) {
                   work.push({ type: 'moreLink', span: newMoreLinkSpans[i] });
               }
           }
       }
       /**
-       * Reserves one logical level over fresh accumulator coverage. The ordinary
-       * flow taxes the final level; span-local mode taxes the deepest level with
-       * an intersecting occupant, ignoring unrelated deeper territory.
+       * Reserves the link's level over fresh accumulator coverage, displacing
+       * every event over the span at that level or a higher-numbered one.
        */
       function fireMoreLink(span) {
           if (!sliceLevels.length) {
               return;
           }
-          let taxedLevelIndex = sliceLevels.length - 1;
-          let victims = findIntersections(sliceLevels[taxedLevelIndex], span);
-          if (taxDeepestOccupiedLevel) {
-              while (!victims.length && taxedLevelIndex > 0) {
-                  taxedLevelIndex--;
-                  victims = findIntersections(sliceLevels[taxedLevelIndex], span);
-              }
-          }
+          const reservedLevelIndex = findMoreLinkLevel(span, sliceLevels);
           insertLaterally(moreLinkReservations, {
               ...span,
-              levelIndex: taxedLevelIndex,
+              levelIndex: reservedLevelIndex,
           });
-          const taxedLevel = sliceLevels[taxedLevelIndex];
-          for (const victim of victims) {
-              taxedLevel.splice(taxedLevel.indexOf(victim), 1);
-              addedSliceSet.delete(victim);
-              if (eventSlicing) {
-                  hide(intersectSlice(victim, span));
-                  // The remainder has already satisfied the slicing requirement.
-                  pushFire(subtractSpansFromSlice(victim, [span]), false);
-              }
-              else {
-                  hide(victim);
+          for (let levelIndex = reservedLevelIndex; levelIndex < sliceLevels.length; levelIndex++) {
+              const level = sliceLevels[levelIndex];
+              for (const victim of findIntersections(level, span)) {
+                  level.splice(level.indexOf(victim), 1);
+                  if (eventSlicing) {
+                      hide(intersectSlice(victim, span));
+                      pushFire(subtractSpansFromSlice(victim, [span]));
+                  }
+                  else {
+                      hide(victim);
+                  }
               }
           }
       }
       /** Reversing preserves received order on the LIFO work stack. */
-      function pushFire(slices, requiresSlicing) {
+      function pushFire(slices) {
           for (let i = slices.length - 1; i >= 0; i--) {
-              work.push({ type: 'fire', slice: slices[i], requiresSlicing });
+              work.push({ type: 'fire', slice: slices[i] });
           }
       }
   }
@@ -11703,7 +13569,7 @@ var FullCalendar = (function (exports) {
    * Scores the best one-, two-, or three-run insertion offered by each level.
    * Runs from different levels are deliberately never mixed into one plan.
    */
-  function findBestSlicePlan(slice, state, requiresSlicing) {
+  function findBestSlicePlan(slice, state) {
       let selected = null;
       const sourceLength = getSpanLength(slice);
       for (let levelIndex = 0; levelIndex < state.levels.length; levelIndex++) {
@@ -11722,10 +13588,11 @@ var FullCalendar = (function (exports) {
           let visibleLength = 0;
           for (let sliceCount = 1; sliceCount <= Math.min(MAX_SLICES_PER_PLAN, runs.length); sliceCount++) {
               visibleLength += getSpanLength(runs[sliceCount - 1]);
-              // Full exposure leaves no hidden coverage, and visible length only
-              // grows with more runs, so no longer plan can satisfy slicing either.
-              if (requiresSlicing &&
-                  visibleLength >= sourceLength - GEOMETRY_TOLERANCE) {
+              // Full exposure is a whole insertion, which fire() already found
+              // impossible, and visible length only grows with more runs. A plan
+              // cutting a full-span slice would also put a second object under the
+              // whole's key.
+              if (visibleLength >= sourceLength - GEOMETRY_TOLERANCE) {
                   break;
               }
               const candidate = {
@@ -11926,9 +13793,9 @@ var FullCalendar = (function (exports) {
    * Builds an immediately renderable kernel layout for unlimited and numeric
    * DayGrid modes. Boolean-auto uses the pixel-limited adapter below.
    */
-  function buildDayGridLevelPlacements(eventOrderedSegs, maxLevels, moreLinkLevelTax, orderStrict, eventSlicing, columnCount, sliceHeights) {
+  function buildDayGridLevelPlacements(eventOrderedSegs, maxLevels, moreLinkTakesLevel, orderStrict, eventSlicing, columnCount, sliceHeights) {
       const sourceSegs = buildDayGridSegSources(eventOrderedSegs);
-      const layout = buildLevelLimitedLayout(sourceSegs, orderStrict, eventSlicing, maxLevels, moreLinkLevelTax, sliceHeights);
+      const layout = buildLevelLimitedLayout(sourceSegs, orderStrict, eventSlicing, maxLevels, moreLinkTakesLevel, sliceHeights);
       return buildDayGridPlacementLayout(sourceSegs, layout, sliceHeights, columnCount);
   }
   /** Builds the boolean-auto DayGrid route with a real pixel ceiling. */
@@ -11996,12 +13863,9 @@ var FullCalendar = (function (exports) {
           default: return Infinity;
       }
   }
-  /**
-   * Logical levels an active more link charges its column. Only `dayMaxEventRows`
-   * counts the link as one of its rows.
-   */
-  function computeDayGridMoreLinkLevelTax(mode) {
-      return mode === 'maxEventRows' ? 1 : 0;
+  /** Whether a more link takes a level. Only `dayMaxEventRows` counts it as a row. */
+  function computeDayGridMoreLinkTakesLevel(mode) {
+      return mode === 'maxEventRows';
   }
   function buildDayGridPlacementLayout(sourceSegs, layout, sliceHeights, columnCount) {
       const { hiddenSlices, renderSlices, sliceCoords, } = layout;
@@ -12049,7 +13913,7 @@ var FullCalendar = (function (exports) {
   const DEFAULT_PRINT_MAX_LEVELS = 200;
   function planPrintDomCandidates(eventOrderedSegs, eventOrderStrict, eventSlicing) {
       const { segLevels, excludedSegs } = buildSegLevels(eventOrderedSegs, eventOrderStrict, DEFAULT_PRINT_MAX_LEVELS);
-      const placement = placeExtraSlicesInLevels(convertSegLevelsToWholeSlices(segLevels), convertSegsToWholeSlices(excludedSegs), eventOrderStrict, eventSlicing, 0);
+      const placement = placeExtraSlicesInLevels(convertSegLevelsToWholeSlices(segLevels), convertSegsToWholeSlices(excludedSegs), eventOrderStrict, eventSlicing);
       return {
           sliceLevels: placement.sliceLevels,
           hiddenSlices: placement.hiddenSlices,
@@ -12213,7 +14077,7 @@ var FullCalendar = (function (exports) {
               const [maxMainTop, minMainHeight] = this.computeFgDims();
               const screenLayout = placementMode === 'auto'
                   ? buildDayGridPixelPlacements(fgEventSegs, options.eventOrderStrict, options.eventSlicing, cells.length, minMainHeight, props.moreLinkHeight, this.levelCapacity, this.sliceHeightRefMap.current)
-                  : buildDayGridLevelPlacements(fgEventSegs, computeDayGridDomCandidateMaxLevels(placementMode, props.dayMaxEvents, props.dayMaxEventRows, Infinity), computeDayGridMoreLinkLevelTax(placementMode), options.eventOrderStrict, options.eventSlicing, cells.length, this.sliceHeightRefMap.current);
+                  : buildDayGridLevelPlacements(fgEventSegs, computeDayGridDomCandidateMaxLevels(placementMode, props.dayMaxEvents, props.dayMaxEventRows, Infinity), computeDayGridMoreLinkTakesLevel(placementMode), options.eventOrderStrict, options.eventSlicing, cells.length, this.sliceHeightRefMap.current);
               screenColumns = screenLayout.columns;
               screenSliceCoords = screenLayout.sliceCoords;
               if (maxMainTop != null) {
@@ -12235,7 +14099,7 @@ var FullCalendar = (function (exports) {
           const weekNumberRenderProps = this.buildWeekNumberRenderProps(weekDateMarker, context, props.cellIsNarrow, hasNavLink);
           const fillsByCol = cells.map(() => []);
           // Table mode gives this theme-positioned node a row-wide canvas hosted by the first cell.
-          const weekNumberNode = (props.showWeekNumbers && !props.cellIsMicro) ? (u$1(ContentContainer, { tag: "div", attrs: {
+          const weekNumberNode = (props.showWeekNumbers && !props.cellIsMicro) ? (a$1(ContentContainer, { tag: "div", attrs: {
                   ...(hasNavLink
                       ? buildNavLinkAttrs(context, weekDateMarker, 'week', fullWeekStr, 
                       /* isTabbable = */ false)
@@ -12244,7 +14108,7 @@ var FullCalendar = (function (exports) {
                   'aria-hidden': true, // HACK: never part of a11y tree because row already has label and role not allowed
               }, className: DAY_GRID_EVENT_Z_CLASS, renderProps: weekNumberRenderProps, generatorName: "inlineWeekNumberContent", customGenerator: options.inlineWeekNumberContent, defaultGenerator: renderText$1, classNameGenerator: options.inlineWeekNumberClass, didMount: options.inlineWeekNumberDidMount, willUnmount: options.inlineWeekNumberWillUnmount })) : null;
           if (tableMode && weekNumberNode) {
-              fillsByCol[0].push(u$1("div", { className: joinClassNames(classNames.fillY, classNames.start0, classNames.pointerEventsNone), style: {
+              fillsByCol[0].push(a$1("div", { className: joinClassNames(classNames.fillY, classNames.start0, classNames.pointerEventsNone), style: {
                       width: this.computeSpanWidth(0, cells.length),
                   }, children: weekNumberNode }, "week-number"));
           }
@@ -12252,7 +14116,7 @@ var FullCalendar = (function (exports) {
           this.appendFillSegs(fillsByCol, props.bgEventSegs, 'bg-event', DAY_GRID_BG_EVENT_Z_CLASS);
           this.appendFillSegs(fillsByCol, highlightSegs, 'highlight', DAY_GRID_HIGHLIGHT_Z_CLASS);
           const RowTag = tableMode ? 'tr' : 'div';
-          return (u$1(RowTag, { role: props.role /* !!! */, "aria-label": props.role === 'row' // HACK
+          return (a$1(RowTag, { role: props.role /* !!! */, "aria-label": props.role === 'row' // HACK
                   ? fullWeekStr
                   : undefined // can't have label on non-role div
               , className: joinClassNames(options.dayRowClass, props.className, tableMode && classNames.borderless, !tableMode && classNames.flexRow, !tableMode && classNames.rel, // origin for the inline week number
@@ -12273,7 +14137,7 @@ var FullCalendar = (function (exports) {
                               ...this.renderMirrorFgSegs(col, screenMainOffsetsByCol[col], screenSliceCoords),
                           ];
                       }
-                      return (u$1(DayGridCell, { dateProfile: props.dateProfile, todayRange: props.todayRange, date: cell.date, isMajor: cell.isMajor, isDisabled: cell.isDisabled, showDayNumber: props.showDayNumbers, isNarrow: props.cellIsNarrow, isMicro: props.cellIsMicro, borderStart: Boolean(col), borderBottom: props.borderBottom, tableMode: tableMode, 
+                      return (a$1(DayGridCell, { dateProfile: props.dateProfile, todayRange: props.todayRange, date: cell.date, isMajor: cell.isMajor, isDisabled: cell.isDisabled, showDayNumber: props.showDayNumbers, isNarrow: props.cellIsNarrow, isMicro: props.cellIsMicro, borderStart: Boolean(col), borderBottom: props.borderBottom, tableMode: tableMode, 
                           // content
                           fills: fillsByCol[col], segs: printPopover ? printPopover.segs : screenColumns[col].segs, hiddenSegs: printPopover ? printPopover.hiddenSegs : screenColumns[col].hiddenSegs, fgLiquidHeight: printPlan ? false : screenFgLiquidHeight, fg: fg, fgIsList: Boolean(screenRenderSlices?.length), eventDrag: printPlan ? null : props.eventDrag, eventResize: printPlan ? null : props.eventResize, eventSelection: props.eventSelection, 
                           // render hooks
@@ -12302,7 +14166,7 @@ var FullCalendar = (function (exports) {
               const isDragging = Boolean(props.eventDrag && props.eventDrag.affectedInstances[instanceId]);
               const isResizing = Boolean(props.eventResize && props.eventResize.affectedInstances[instanceId]);
               const isSelected = instanceId === eventSelection;
-              nodes.push(u$1(MeasuredHeightHarness, { attrs: { 'aria-hidden': true }, className: joinClassNames(classNames.abs, classNames.start0, DAY_GRID_INTERACTION_Z_CLASS), style: {
+              nodes.push(a$1(MeasuredHeightHarness, { attrs: { 'aria-hidden': true }, className: joinClassNames(classNames.abs, classNames.start0, DAY_GRID_INTERACTION_Z_CLASS), style: {
                       top,
                       width: this.computeSpanWidth(seg.start, seg.end),
                   }, heightRef: null, children: this.renderEventContent(seg, eventRange, {
@@ -12331,9 +14195,12 @@ var FullCalendar = (function (exports) {
               const isResizing = Boolean(props.eventResize && props.eventResize.affectedInstances[instanceId]);
               const isInvisible = isDragging || isResizing || top == null;
               const isSelected = instanceId === eventSelection;
-              nodes.push(u$1(MeasuredHeightHarness, { attrs: { role: 'listitem' }, className: joinClassNames(classNames.abs, classNames.start0, isSelected ? DAY_GRID_INTERACTION_Z_CLASS : DAY_GRID_EVENT_Z_CLASS), style: {
+              nodes.push(a$1(MeasuredHeightHarness, { attrs: { role: 'listitem' }, className: joinClassNames(classNames.abs, classNames.start0, isSelected ? DAY_GRID_INTERACTION_Z_CLASS : DAY_GRID_EVENT_Z_CLASS), style: {
                       visibility: isInvisible ? 'hidden' : undefined,
                       top,
+                      // HACK: a slice with no top is hidden but stays mounted so its height can be measured. Pinning its bottom
+                      // to the cell's keeps its box from hanging past the last row, which made the grid scroll (#7581)
+                      bottom: top == null ? 0 : undefined,
                       width: this.computeSpanWidth(slice.start, slice.end),
                   }, heightRef: this.sliceHeightRefMap.createRef(key), children: this.renderEventContent(slice, eventRange, {
                       isDragging,
@@ -12353,7 +14220,7 @@ var FullCalendar = (function (exports) {
           const isListItem = hasListItemDisplay(range, eventRange);
           // the range's starting cell supplies extra render props
           const cellRenderProps = props.cells[range.start]?.renderProps;
-          return (u$1(StandardEvent, { display: isListItem ? 'list-item' : 'row', eventRange: eventRange, isStart: range.isStart, isEnd: range.isEnd, isDragging: Boolean(interaction.isDragging), isResizing: Boolean(interaction.isResizing), isMirror: Boolean(interaction.isMirror), isSelected: Boolean(interaction.isSelected), isNarrow: props.cellIsNarrow, defaultTimeFormat: DEFAULT_TABLE_EVENT_TIME_FORMAT, defaultDisplayEventEnd: props.cells.length === 1, disableResizing: isListItem, forcedTimeText: props.cellIsMicro ? '' : undefined, renderProps: cellRenderProps, ...getEventRangeMeta(eventRange, props.todayRange) }));
+          return (a$1(StandardEvent, { display: isListItem ? 'list-item' : 'row', eventRange: eventRange, isStart: range.isStart, isEnd: range.isEnd, isDragging: Boolean(interaction.isDragging), isResizing: Boolean(interaction.isResizing), isMirror: Boolean(interaction.isMirror), isSelected: Boolean(interaction.isSelected), isNarrow: props.cellIsNarrow, defaultTimeFormat: DEFAULT_TABLE_EVENT_TIME_FORMAT, defaultDisplayEventEnd: props.cells.length === 1, disableResizing: isListItem, forcedTimeText: props.cellIsMicro ? '' : undefined, renderProps: cellRenderProps, ...getEventRangeMeta(eventRange, props.todayRange) }));
       }
       /** Renders aligned print slots with in-flow event wrappers that can paginate with their bands. */
       renderPrintBandSlots(slots) {
@@ -12363,11 +14230,11 @@ var FullCalendar = (function (exports) {
               let eventNode = null;
               if (slice) {
                   const sliceKey = getDayGridPrintSliceKey(slice);
-                  eventNode = (u$1(MeasuredHeightHarness, { className: joinClassNames(classNames.rel, classNames.flowRoot, DAY_GRID_EVENT_Z_CLASS), style: {
+                  eventNode = (a$1(MeasuredHeightHarness, { className: joinClassNames(classNames.rel, classNames.flowRoot, DAY_GRID_EVENT_Z_CLASS), style: {
                           width: this.computeSpanWidth(slice.start, slice.end),
                       }, heightRef: printSegHeightRefMap.createRef(sliceKey), children: this.renderEventContent(slice, slice.sourceSeg.eventRange, {}) }, sliceKey));
               }
-              return (u$1("div", { className: classNames.breakInsideAvoid, style: { height: slot.thickness }, children: eventNode }, slot.levelIndex));
+              return (a$1("div", { className: classNames.breakInsideAvoid, style: { height: slot.thickness }, children: eventNode }, slot.levelIndex));
           });
       }
       computeSpanWidth(start, end) {
@@ -12388,10 +14255,10 @@ var FullCalendar = (function (exports) {
           const { props, context } = this;
           const { todayRange } = props;
           for (const seg of segs) {
-              fillsByCol[seg.start].push(u$1("div", { "aria-hidden": true, className: joinClassNames(classNames.fillY, classNames.start0, zClassName), style: {
+              fillsByCol[seg.start].push(a$1("div", { "aria-hidden": true, className: joinClassNames(classNames.fillY, classNames.start0, zClassName), style: {
                       width: this.computeSpanWidth(seg.start, seg.end),
                   }, children: fillType === 'bg-event' ?
-                      u$1(BgEvent, { eventRange: seg.eventRange, isStart: seg.isStart, isEnd: seg.isEnd, isNarrow: props.cellIsNarrow, isVertical: false, renderProps: props.cells[seg.start]?.renderProps, ...getEventRangeMeta(seg.eventRange, todayRange) }) : (renderFill(fillType, context.options)) }, `${fillType}:${buildEventRangeKey(seg.eventRange)}:${seg.start}:${seg.end}`));
+                      a$1(BgEvent, { eventRange: seg.eventRange, isStart: seg.isStart, isEnd: seg.isEnd, isNarrow: props.cellIsNarrow, isVertical: false, renderProps: props.cells[seg.start]?.renderProps, ...getEventRangeMeta(seg.eventRange, todayRange) }) : (renderFill(fillType, context.options)) }, `${fillType}:${buildEventRangeKey(seg.eventRange)}:${seg.start}:${seg.end}`));
           }
       }
       // Sizing
@@ -12719,10 +14586,10 @@ var FullCalendar = (function (exports) {
           let rowBasis = computeRowBasis(props.visibleWidth, rowCount, isHeightAuto, options);
           const needsMoreLinkProbe = !props.forPrint && resolveDayGridPlacementMode(props.dayMaxEvents, props.dayMaxEventRows) === 'auto';
           const RowsTag = tableMode ? 'tbody' : 'div';
-          return (u$1(S, { children: [u$1(RowsTag, { role: "rowgroup", className: joinClassNames(props.className, 
+          return (a$1($$1, { children: [a$1(RowsTag, { role: "rowgroup", className: joinClassNames(props.className, 
                       // HACK for Safari. Can't do break-inside:avoid with flexbox items, likely b/c it's not standard:
                       // https://stackoverflow.com/a/60256345
-                      !tableMode && !props.forPrint && classNames.flexCol), style: tableMode ? undefined : { width: props.width }, ref: this.handleRootEl, children: cellRows.map((cells, row) => (u$1(DayGridRow, { role: "row", dateProfile: props.dateProfile, todayRange: props.todayRange, cells: cells, cellIsNarrow: props.cellIsNarrow, cellIsMicro: props.cellIsMicro, showDayNumbers: rowCount > 1, showWeekNumbers: rowCount > 1 && options.weekNumbers, forPrint: props.forPrint, tableMode: tableMode, borderBottom: row < rowCount - 1, 
+                      !tableMode && !props.forPrint && classNames.flexCol), style: tableMode ? undefined : { width: props.width }, ref: this.handleRootEl, children: cellRows.map((cells, row) => (a$1(DayGridRow, { role: "row", dateProfile: props.dateProfile, todayRange: props.todayRange, cells: cells, cellIsNarrow: props.cellIsNarrow, cellIsMicro: props.cellIsMicro, showDayNumbers: rowCount > 1, showWeekNumbers: rowCount > 1 && options.weekNumbers, forPrint: props.forPrint, tableMode: tableMode, borderBottom: row < rowCount - 1, 
                           // if not auto-height, distribute height of container somewhat evently to rows
                           className: rowHeightsRedistribute ? classNames.grow : undefined, 
                           // content
@@ -12730,7 +14597,7 @@ var FullCalendar = (function (exports) {
                           // dimensions
                           colWidth: props.colWidth, basis: rowBasis, moreLinkHeight: state.moreLinkHeight, 
                           // refs
-                          heightRef: rowHeightRefMap.createRef(cells[0].key) }, firstCellKey + ':' + cells[0].key))) }), needsMoreLinkProbe && (u$1(MoreLinkTrigger, { num: 1, display: 'row', isNarrow: props.cellIsNarrow, isMicro: props.cellIsMicro, elRef: this.handleMoreLinkEl, className: classNames.offscreen, attrs: {
+                          heightRef: rowHeightRefMap.createRef(cells[0].key) }, firstCellKey + ':' + cells[0].key))) }), needsMoreLinkProbe && (a$1(MoreLinkTrigger, { num: 1, display: 'row', isNarrow: props.cellIsNarrow, isMicro: props.cellIsMicro, elRef: this.handleMoreLinkEl, className: classNames.offscreen, attrs: {
                           'aria-hidden': true, // redundant with .offscreen's visibility, but marks it as a probe
                       } }))] }));
       }
@@ -12850,7 +14717,7 @@ var FullCalendar = (function (exports) {
           const baseClassName = joinClassNames(dataConfig.className, classNames.noMargin, classNames.noPadding, !tableMode && classNames.flexCol, classNames.borderlessTop, classNames.borderlessEnd, !props.borderStart && classNames.borderlessStart, !(tableMode && props.borderBottom) && classNames.borderlessBottom, isLiquid && !isSpanning && classNames.liquid);
           // Structural gaps share cell geometry but never invoke the row's render hooks.
           if (dataConfig.blank) {
-              return (u$1(CellTag, { role: 'cell' // is empty so can't be columnheader
+              return (a$1(CellTag, { role: 'cell' // is empty so can't be columnheader
                   , "aria-colspan": dataConfig.colSpan, colSpan: tableMode ? colSpan : undefined, ...dataConfig.attrs, className: joinClassNames(baseClassName, generateClassName(dataConfig.blank.classNameGenerator, {
                       ...dataConfig.renderProps,
                       isNarrow: props.cellIsNarrow,
@@ -12903,7 +14770,7 @@ var FullCalendar = (function (exports) {
           const alignClassName = align === 'center' ? classNames.alignCenter :
               align === 'end' ? classNames.alignEnd :
                   classNames.alignStart;
-          return (u$1(ContentContainer, { tag: CellTag, attrs: {
+          return (a$1(ContentContainer, { tag: CellTag, attrs: {
                   role: 'columnheader',
                   'aria-colspan': dataConfig.colSpan,
                   colSpan: tableMode ? colSpan : undefined,
@@ -12911,10 +14778,10 @@ var FullCalendar = (function (exports) {
               }, className: joinClassNames(baseClassName, !tableMode && alignClassName, !isSticky && classNames.crop), style: style, renderProps: finalRenderProps, generatorName: renderConfig.generatorName, customGenerator: renderConfig.customGenerator, defaultGenerator: renderText$1, classNameGenerator: 
               // don't use custom classNames if disabled
               // TODO: make DRY with DayCellContainer
-              isDisabled ? undefined : renderConfig.classNameGenerator, didMount: renderConfig.didMount, willUnmount: renderConfig.willUnmount, children: (InnerContainer) => (u$1(S, { children: [dataConfig.a11yText && (u$1("div", { className: classNames.srOnly, children: dataConfig.a11yText })), u$1("div", { "aria-hidden": dataConfig.a11yText ? true : undefined, ref: this.handleInnerEl, className: joinClassNames(classNames.flexCol, classNames.noShrink, classNames.whiteSpaceNoWrap, tableMode && alignClassName, isSticky && classNames.sticky), style: {
+              isDisabled ? undefined : renderConfig.classNameGenerator, didMount: renderConfig.didMount, willUnmount: renderConfig.willUnmount, children: (InnerContainer) => (a$1($$1, { children: [dataConfig.a11yText && (a$1("div", { className: classNames.srOnly, children: dataConfig.a11yText })), a$1("div", { "aria-hidden": dataConfig.a11yText ? true : undefined, ref: this.handleInnerEl, className: joinClassNames(classNames.flexCol, classNames.noShrink, classNames.whiteSpaceNoWrap, tableMode && alignClassName, isSticky && classNames.sticky), style: {
                               left: edgeCoord,
                               right: edgeCoord,
-                          }, children: u$1(InnerContainer, { tag: 'div', attrs: dataConfig.innerAttrs, className: generateClassName(renderConfig.innerClassNameGenerator, finalRenderProps) }) })] })) }));
+                          }, children: a$1(InnerContainer, { tag: 'div', attrs: dataConfig.innerAttrs, className: generateClassName(renderConfig.innerClassNameGenerator, finalRenderProps) }) })] })) }));
       }
       componentDidMount() {
           this._isUnmounting = false;
@@ -12923,7 +14790,7 @@ var FullCalendar = (function (exports) {
           this._isUnmounting = true;
       }
       buildDayHeaderRenderProps(renderProps, cellIsNarrow, rowLevel, cellIsMicro, dateMarker, dayHeaderFormat, datesRepDistinctDays, dateEnv) {
-          const baseText = this.buildDayHeaderText(datesRepDistinctDays ? dateMarker : renderProps.date, dayHeaderFormat, datesRepDistinctDays, dateEnv);
+          const baseText = this.buildDayHeaderText(dateMarker, dayHeaderFormat, datesRepDistinctDays, dateEnv);
           const textData = cellIsMicro
               ? this.buildDayHeaderText(dateMarker, dayHeaderMicroFormat, false, dateEnv)
               : baseText;
@@ -12935,16 +14802,22 @@ var FullCalendar = (function (exports) {
               textParts: textData.textParts,
               weekdayText: cellIsMicro ? textData.text : baseText.weekdayText,
               dayNumberText: baseText.dayNumberText,
+              monthText: baseText.monthText,
           };
       }
   }
-  function buildDayHeaderText(date, formatter, includeDayNumber, dateEnv) {
+  /*
+  `isDated` is false for headers that name only a weekday, whose date is just the first row's day of that
+  weekday, so its day number and month don't describe the column.
+  */
+  function buildDayHeaderText(date, formatter, isDated, dateEnv) {
       const textParts = dateEnv.formatToParts(date, formatter);
       return {
           text: joinDateTimeFormatParts(textParts),
           textParts,
           weekdayText: findWeekdayText(textParts),
-          dayNumberText: includeDayNumber ? findDayNumberText(textParts) : '',
+          dayNumberText: isDated ? findDayNumberText(textParts) : '',
+          monthText: isDated ? findMonthText(textParts) : '',
       };
   }
 
@@ -12974,9 +14847,9 @@ var FullCalendar = (function (exports) {
           const { tableMode } = props;
           const { options } = context;
           const RowTag = tableMode ? 'tr' : 'div';
-          return (u$1(RowTag, { role: props.role /* !!! */, "aria-rowindex": props.rowIndex != null ? 1 + props.rowIndex : undefined, className: joinClassNames(options.dayHeaderRowClass, props.className, tableMode && classNames.borderless, !tableMode && classNames.flexRow, !tableMode && classNames.contentBox, !tableMode && classNames.borderlessX, !tableMode && classNames.borderlessTop, (!tableMode && !props.borderBottom) && classNames.borderlessBottom), style: {
+          return (a$1(RowTag, { role: props.role /* !!! */, "aria-rowindex": props.rowIndex != null ? 1 + props.rowIndex : undefined, className: joinClassNames(options.dayHeaderRowClass, props.className, tableMode && classNames.borderless, !tableMode && classNames.flexRow, !tableMode && classNames.contentBox, !tableMode && classNames.borderlessX, !tableMode && classNames.borderlessTop, (!tableMode && !props.borderBottom) && classNames.borderlessBottom), style: {
                   height: props.height,
-              }, children: props.dataConfigs.map((dataConfig, cellI) => (u$1(DayGridHeaderCell, { renderConfig: props.renderConfig, dataConfig: dataConfig, borderStart: Boolean(cellI), colWidth: props.colWidth, viewportWidth: props.viewportWidth, innerHeightRef: this.innerHeightRefMap.createRef(dataConfig.key), cellIsNarrow: props.cellIsNarrow, cellIsMicro: props.cellIsMicro, rowLevel: props.rowLevel, tableMode: tableMode, borderBottom: props.borderBottom }, dataConfig.key))) }));
+              }, children: props.dataConfigs.map((dataConfig, cellI) => (a$1(DayGridHeaderCell, { renderConfig: props.renderConfig, dataConfig: dataConfig, borderStart: Boolean(cellI), colWidth: props.colWidth, viewportWidth: props.viewportWidth, innerHeightRef: this.innerHeightRefMap.createRef(dataConfig.key), cellIsNarrow: props.cellIsNarrow, cellIsMicro: props.cellIsMicro, rowLevel: props.rowLevel, tableMode: tableMode, borderBottom: props.borderBottom }, dataConfig.key))) }));
       }
       componentDidMount() {
           this._isUnmounting = false;
@@ -13006,14 +14879,14 @@ var FullCalendar = (function (exports) {
               borderlessBottom: props.borderlessBottom,
               multiMonthColumns: props.multiMonthColumns,
           };
-          return (u$1("table", { role: "presentation", className: joinClassNames(generateClassName(options.tableClass, tableDisplayInfo), classNames.printTable), style: props.style, children: [u$1("colgroup", { children: props.cellRows[0].map((cell) => u$1("col", {}, cell.key)) }), props.showHeader && (u$1("thead", { ref: props.headerElRef, role: "rowgroup", className: generateClassName(options.tableHeaderClass, {
+          return (a$1("table", { role: "presentation", className: joinClassNames(generateClassName(options.tableClass, tableDisplayInfo), classNames.printTable), style: props.style, children: [a$1("colgroup", { children: props.cellRows[0].map((cell) => a$1("col", {}, cell.key)) }), props.showHeader && (a$1("thead", { ref: props.headerElRef, role: "rowgroup", className: generateClassName(options.tableHeaderClass, {
                           ...tableDisplayInfo,
                           isSticky: false,
-                      }), children: [u$1(DayGridHeaderRows, { tableMode: true, headerTiers: props.headerTiers, cellIsNarrow: props.cellIsNarrow, cellIsMicro: props.cellIsMicro }), u$1("tr", { role: "presentation", children: u$1("th", { role: "presentation", colSpan: props.cellRows[0].length, className: joinClassNames(classNames.noPadding, generateClassName(options.dayHeaderDividerClass, {
+                      }), children: [a$1(DayGridHeaderRows, { tableMode: true, headerTiers: props.headerTiers, cellIsNarrow: props.cellIsNarrow, cellIsMicro: props.cellIsMicro }), a$1("tr", { role: "presentation", children: a$1("th", { role: "presentation", colSpan: props.cellRows[0].length, className: joinClassNames(classNames.noPadding, generateClassName(options.dayHeaderDividerClass, {
                                       isSticky: false,
                                       multiMonthColumns: props.multiMonthColumns,
                                       options: { allDaySlot: Boolean(options.allDaySlot) },
-                                  })) }) })] })), u$1(DayGridRows, { dateProfile: props.dateProfile, todayRange: props.todayRange, cellRows: props.cellRows, forPrint: true, tableMode: true, className: generateClassName(options.tableBodyClass, tableDisplayInfo), dayMaxEvents: undefined, dayMaxEventRows: props.dayMaxEventRows, fgEventSegs: props.fgEventSegs, bgEventSegs: props.bgEventSegs, businessHourSegs: props.businessHourSegs, dateSelectionSegs: [], eventDrag: null, eventResize: null, eventSelection: props.eventSelection, visibleWidth: props.visibleWidth, cellIsNarrow: props.cellIsNarrow, cellIsMicro: props.cellIsMicro, rowHeightRefMap: props.rowHeightRefMap })] }));
+                                  })) }) })] })), a$1(DayGridRows, { dateProfile: props.dateProfile, todayRange: props.todayRange, cellRows: props.cellRows, forPrint: true, tableMode: true, className: generateClassName(options.tableBodyClass, tableDisplayInfo), dayMaxEvents: undefined, dayMaxEventRows: props.dayMaxEventRows, fgEventSegs: props.fgEventSegs, bgEventSegs: props.bgEventSegs, businessHourSegs: props.businessHourSegs, dateSelectionSegs: [], eventDrag: null, eventResize: null, eventSelection: props.eventSelection, visibleWidth: props.visibleWidth, cellIsNarrow: props.cellIsNarrow, cellIsMicro: props.cellIsMicro, rowHeightRefMap: props.rowHeightRefMap })] }));
       }
   }
 
@@ -13023,9 +14896,9 @@ var FullCalendar = (function (exports) {
   class DayGridHeader extends BaseComponent {
       render() {
           const { props } = this;
-          return (u$1("div", { role: 'rowgroup', className: joinClassNames(props.className, classNames.flexCol, props.width == null && classNames.liquid), style: {
+          return (a$1("div", { role: 'rowgroup', className: joinClassNames(props.className, classNames.flexCol, props.width == null && classNames.liquid), style: {
                   width: props.width,
-              }, children: u$1(DayGridHeaderRows, { headerTiers: props.headerTiers, colWidth: props.colWidth, viewportWidth: props.viewportWidth, cellIsNarrow: props.cellIsNarrow, cellIsMicro: props.cellIsMicro }) }));
+              }, children: a$1(DayGridHeaderRows, { headerTiers: props.headerTiers, colWidth: props.colWidth, viewportWidth: props.viewportWidth, cellIsNarrow: props.cellIsNarrow, cellIsMicro: props.cellIsMicro }) }));
       }
   }
 
@@ -13066,19 +14939,19 @@ var FullCalendar = (function (exports) {
           const cellIsMicro = measuredColWidth != null && measuredColWidth <= dayMicroWidth;
           const cellIsNarrow = cellIsMicro || (measuredColWidth != null && measuredColWidth <= options.dayNarrowWidth);
           if (props.forPrint) {
-              return (u$1(DayGridLayoutPrint, { dateProfile: props.dateProfile, todayRange: props.todayRange, cellRows: props.cellRows, headerTiers: props.headerTiers, showHeader: Boolean(options.dayHeaders), fgEventSegs: props.fgEventSegs, bgEventSegs: props.bgEventSegs, businessHourSegs: props.businessHourSegs, eventSelection: props.eventSelection, dayMaxEventRows: options.dayMaxEventRows, borderlessX: borderlessX, borderlessTop: borderlessTop, borderlessBottom: borderlessBottom, multiMonthColumns: 0, visibleWidth: totalWidth, cellIsNarrow: cellIsNarrow, cellIsMicro: cellIsMicro, rowHeightRefMap: props.rowHeightRefMap }));
+              return (a$1(DayGridLayoutPrint, { dateProfile: props.dateProfile, todayRange: props.todayRange, cellRows: props.cellRows, headerTiers: props.headerTiers, showHeader: Boolean(options.dayHeaders), fgEventSegs: props.fgEventSegs, bgEventSegs: props.bgEventSegs, businessHourSegs: props.businessHourSegs, eventSelection: props.eventSelection, dayMaxEventRows: options.dayMaxEventRows, borderlessX: borderlessX, borderlessTop: borderlessTop, borderlessBottom: borderlessBottom, multiMonthColumns: 0, visibleWidth: totalWidth, cellIsNarrow: cellIsNarrow, cellIsMicro: cellIsMicro, rowHeightRefMap: props.rowHeightRefMap }));
           }
-          return (u$1(S, { children: [options.dayHeaders && (u$1("div", { className: joinClassNames(generateClassName(options.tableHeaderClass, {
+          return (a$1($$1, { children: [options.dayHeaders && (a$1("div", { className: joinClassNames(generateClassName(options.tableHeaderClass, {
                           isSticky: tableHeaderSticky,
                           borderlessX,
                           borderlessTop,
                           borderlessBottom,
                           multiMonthColumns: 0,
-                      }), classNames.flexCol, tableHeaderSticky && classNames.tableHeaderSticky), children: [u$1("div", { className: classNames.flexRow, children: [u$1(DayGridHeader, { headerTiers: props.headerTiers, cellIsNarrow: cellIsNarrow, cellIsMicro: cellIsMicro }), Boolean(endScrollbarWidth) && (u$1("div", { className: joinClassNames(generateClassName(options.fillerClass, { inTableHeader: true }), classNames.borderlessY, classNames.borderlessEnd), style: { minWidth: endScrollbarWidth } }))] }), u$1("div", { className: generateClassName(options.dayHeaderDividerClass, {
+                      }), classNames.flexCol, tableHeaderSticky && classNames.tableHeaderSticky), children: [a$1("div", { className: classNames.flexRow, children: [a$1(DayGridHeader, { headerTiers: props.headerTiers, cellIsNarrow: cellIsNarrow, cellIsMicro: cellIsMicro }), Boolean(endScrollbarWidth) && (a$1("div", { className: joinClassNames(generateClassName(options.fillerClass, { inTableHeader: true }), classNames.borderlessY, classNames.borderlessEnd), style: { minWidth: endScrollbarWidth } }))] }), a$1("div", { className: generateClassName(options.dayHeaderDividerClass, {
                                   isSticky: tableHeaderSticky,
                                   multiMonthColumns: 0,
                                   options: { allDaySlot: Boolean(options.allDaySlot) },
-                              }) })] })), u$1(Scroller, { vertical: verticalScrollbars, className: joinClassNames(generateClassName(options.tableBodyClass, {
+                              }) })] })), a$1(Scroller, { vertical: verticalScrollbars, className: joinClassNames(generateClassName(options.tableBodyClass, {
                           borderlessX,
                           borderlessTop,
                           borderlessBottom,
@@ -13086,13 +14959,13 @@ var FullCalendar = (function (exports) {
                       }), 
                       // HACK for Safari. Can't do break-inside:avoid with flexbox items, likely b/c it's not standard:
                       // https://stackoverflow.com/a/60256345
-                      !props.forPrint && classNames.flexCol, verticalScrollbars && classNames.liquid), ref: this.handleScroller, clientWidthRef: this.handleClientWidth, children: u$1(DayGridRows, { dateProfile: props.dateProfile, todayRange: props.todayRange, cellRows: props.cellRows, forPrint: props.forPrint, isHitComboAllowed: props.isHitComboAllowed, className: classNames.grow, dayMaxEvents: props.forPrint ? undefined : options.dayMaxEvents, dayMaxEventRows: options.dayMaxEventRows, 
+                      !props.forPrint && classNames.flexCol, verticalScrollbars && classNames.liquid), ref: this.handleScroller, clientWidthRef: this.handleClientWidth, children: a$1(DayGridRows, { dateProfile: props.dateProfile, todayRange: props.todayRange, cellRows: props.cellRows, forPrint: props.forPrint, isHitComboAllowed: props.isHitComboAllowed, className: classNames.grow, dayMaxEvents: props.forPrint ? undefined : options.dayMaxEvents, dayMaxEventRows: options.dayMaxEventRows, 
                           // content
                           fgEventSegs: props.fgEventSegs, bgEventSegs: props.bgEventSegs, businessHourSegs: props.businessHourSegs, dateSelectionSegs: props.dateSelectionSegs, eventDrag: props.eventDrag, eventResize: props.eventResize, eventSelection: props.eventSelection, 
                           // dimensions
                           visibleWidth: totalWidth, cellIsNarrow: cellIsNarrow, cellIsMicro: cellIsMicro, 
                           // refs
-                          rowHeightRefMap: props.rowHeightRefMap }) }), u$1(Ruler, { widthRef: this.handleTotalWidth })] }));
+                          rowHeightRefMap: props.rowHeightRefMap }) }), a$1(Ruler, { widthRef: this.handleTotalWidth })] }));
       }
       componentDidMount() {
           this._isUnmounting = false;
@@ -13105,7 +14978,7 @@ var FullCalendar = (function (exports) {
   class FooterScrollbar extends BaseComponent {
       constructor() {
           super(...arguments);
-          this.rootElRef = M$1();
+          this.rootElRef = M();
       }
       render() {
           const { props } = this;
@@ -13113,7 +14986,7 @@ var FullCalendar = (function (exports) {
           // the outer dimensions change, but the inner dimensions do not. The Scroller's
           // dimension-watching, when used in ponyfill-mode, can't fire on border-box change, so we
           // workaround it by monitoring dimensions of a wrapper instead
-          return (u$1("div", { ref: this.rootElRef, className: joinClassNames(classNames.footerScrollbar, props.isSticky && classNames.footerScrollbarSticky), children: u$1(Scroller, { horizontal: true, ref: props.scrollerRef, children: u$1("div", { style: { minWidth: props.canvasWidth } }) }) }));
+          return (a$1("div", { ref: this.rootElRef, className: joinClassNames(classNames.footerScrollbar, props.isSticky && classNames.footerScrollbarSticky), children: a$1(Scroller, { horizontal: true, ref: props.scrollerRef, children: a$1("div", { style: { minWidth: props.canvasWidth } }) }) }));
       }
       componentDidMount() {
           this._isUnmounting = false;
@@ -13134,9 +15007,9 @@ var FullCalendar = (function (exports) {
       constructor() {
           super(...arguments);
           this.state = {};
-          this.headerScrollerRef = M$1();
-          this.bodyScrollerRef = M$1();
-          this.footerScrollerRef = M$1();
+          this.headerScrollerRef = M();
+          this.bodyScrollerRef = M();
+          this.footerScrollerRef = M();
           // Sizing
           // -----------------------------------------------------------------------------------------------
           this.handleTotalWidth = (totalWidth) => {
@@ -13167,19 +15040,19 @@ var FullCalendar = (function (exports) {
           const cellIsMicro = measuredColWidth != null && measuredColWidth <= dayMicroWidth;
           const cellIsNarrow = cellIsMicro || (measuredColWidth != null && measuredColWidth <= options.dayNarrowWidth);
           if (props.forPrint) {
-              return (u$1(DayGridLayoutPrint, { dateProfile: props.dateProfile, todayRange: props.todayRange, cellRows: props.cellRows, headerTiers: props.headerTiers, showHeader: Boolean(options.dayHeaders), fgEventSegs: props.fgEventSegs, bgEventSegs: props.bgEventSegs, businessHourSegs: props.businessHourSegs, eventSelection: props.eventSelection, dayMaxEventRows: options.dayMaxEventRows, borderlessX: borderlessX, borderlessTop: borderlessTop, borderlessBottom: borderlessBottom, multiMonthColumns: 0, visibleWidth: totalWidth, cellIsNarrow: cellIsNarrow, cellIsMicro: cellIsMicro, rowHeightRefMap: props.rowHeightRefMap }));
+              return (a$1(DayGridLayoutPrint, { dateProfile: props.dateProfile, todayRange: props.todayRange, cellRows: props.cellRows, headerTiers: props.headerTiers, showHeader: Boolean(options.dayHeaders), fgEventSegs: props.fgEventSegs, bgEventSegs: props.bgEventSegs, businessHourSegs: props.businessHourSegs, eventSelection: props.eventSelection, dayMaxEventRows: options.dayMaxEventRows, borderlessX: borderlessX, borderlessTop: borderlessTop, borderlessBottom: borderlessBottom, multiMonthColumns: 0, visibleWidth: totalWidth, cellIsNarrow: cellIsNarrow, cellIsMicro: cellIsMicro, rowHeightRefMap: props.rowHeightRefMap }));
           }
-          return (u$1(S, { children: [options.dayHeaders && (u$1("div", { className: joinClassNames(generateClassName(options.tableHeaderClass, {
+          return (a$1($$1, { children: [options.dayHeaders && (a$1("div", { className: joinClassNames(generateClassName(options.tableHeaderClass, {
                           isSticky: tableHeaderSticky,
                           borderlessX,
                           borderlessTop,
                           borderlessBottom,
                           multiMonthColumns: 0,
-                      }), classNames.flexCol, tableHeaderSticky && classNames.tableHeaderSticky), children: [u$1(Scroller, { horizontal: true, hideScrollbars: true, className: classNames.flexRow, ref: this.headerScrollerRef, children: [u$1(DayGridHeader, { headerTiers: props.headerTiers, colWidth: appliedColWidth, viewportWidth: clientWidth, width: canvasWidth, cellIsNarrow: cellIsNarrow, cellIsMicro: cellIsMicro }), Boolean(endScrollbarWidth) && (u$1("div", { className: joinClassNames(generateClassName(options.fillerClass, { inTableHeader: true }), classNames.borderlessY, classNames.borderlessEnd), style: { minWidth: endScrollbarWidth } }))] }), u$1("div", { className: generateClassName(options.dayHeaderDividerClass, {
+                      }), classNames.flexCol, tableHeaderSticky && classNames.tableHeaderSticky), children: [a$1(Scroller, { horizontal: true, hideScrollbars: true, className: classNames.flexRow, ref: this.headerScrollerRef, children: [a$1(DayGridHeader, { headerTiers: props.headerTiers, colWidth: appliedColWidth, viewportWidth: clientWidth, width: canvasWidth, cellIsNarrow: cellIsNarrow, cellIsMicro: cellIsMicro }), Boolean(endScrollbarWidth) && (a$1("div", { className: joinClassNames(generateClassName(options.fillerClass, { inTableHeader: true }), classNames.borderlessY, classNames.borderlessEnd), style: { minWidth: endScrollbarWidth } }))] }), a$1("div", { className: generateClassName(options.dayHeaderDividerClass, {
                                   isSticky: tableHeaderSticky,
                                   multiMonthColumns: 0,
                                   options: { allDaySlot: Boolean(options.allDaySlot) },
-                              }) })] })), u$1(Scroller, { vertical: verticalScrollbars, horizontal: true, hideScrollbars: footerScrollbarSticky ||
+                              }) })] })), a$1(Scroller, { vertical: verticalScrollbars, horizontal: true, hideScrollbars: footerScrollbarSticky ||
                           props.forPrint // prevents blank space in print-view on Safari
                       , className: joinClassNames(generateClassName(options.tableBodyClass, {
                           borderlessX,
@@ -13189,13 +15062,13 @@ var FullCalendar = (function (exports) {
                       }), 
                       // HACK for Safari. Can't do break-inside:avoid with flexbox items, likely b/c it's not standard:
                       // https://stackoverflow.com/a/60256345
-                      !props.forPrint && classNames.flexCol, verticalScrollbars && classNames.liquid), ref: this.bodyScrollerRef, clientWidthRef: this.handleClientWidth, children: u$1(DayGridRows, { dateProfile: props.dateProfile, todayRange: props.todayRange, cellRows: props.cellRows, forPrint: props.forPrint, isHitComboAllowed: props.isHitComboAllowed, className: classNames.grow, dayMaxEvents: props.forPrint ? undefined : options.dayMaxEvents, dayMaxEventRows: options.dayMaxEventRows, 
+                      !props.forPrint && classNames.flexCol, verticalScrollbars && classNames.liquid), ref: this.bodyScrollerRef, clientWidthRef: this.handleClientWidth, children: a$1(DayGridRows, { dateProfile: props.dateProfile, todayRange: props.todayRange, cellRows: props.cellRows, forPrint: props.forPrint, isHitComboAllowed: props.isHitComboAllowed, className: classNames.grow, dayMaxEvents: props.forPrint ? undefined : options.dayMaxEvents, dayMaxEventRows: options.dayMaxEventRows, 
                           // content
                           fgEventSegs: props.fgEventSegs, bgEventSegs: props.bgEventSegs, businessHourSegs: props.businessHourSegs, dateSelectionSegs: props.dateSelectionSegs, eventDrag: props.eventDrag, eventResize: props.eventResize, eventSelection: props.eventSelection, 
                           // dimensions
                           colWidth: appliedColWidth, width: canvasWidth, visibleWidth: totalWidth, cellIsNarrow: cellIsNarrow, cellIsMicro: cellIsMicro, 
                           // refs
-                          rowHeightRefMap: props.rowHeightRefMap }) }), Boolean(footerScrollbarSticky) && (u$1(FooterScrollbar, { isSticky: true, canvasWidth: canvasWidth, scrollerRef: this.footerScrollerRef })), u$1(Ruler, { widthRef: this.handleTotalWidth })] }));
+                          rowHeightRefMap: props.rowHeightRefMap }) }), Boolean(footerScrollbarSticky) && (a$1(FooterScrollbar, { isSticky: true, canvasWidth: canvasWidth, scrollerRef: this.footerScrollerRef })), a$1(Ruler, { widthRef: this.handleTotalWidth })] }));
       }
       // Lifecycle
       // -----------------------------------------------------------------------------------------------
@@ -13231,11 +15104,12 @@ var FullCalendar = (function (exports) {
       constructor() {
           super(...arguments);
           // ref
-          this.scrollerRef = M$1();
+          this.scrollerRef = M();
           this.rowHeightRefMap = new RefMap(() => {
               afterSize(this.updateScrollY);
           });
           this.scrollDate = null;
+          this.scrollY = null; // where the user scrolled to, once scrollDate is cleared
           this.updateScrollY = () => {
               if (this._isUnmounting)
                   return;
@@ -13256,6 +15130,7 @@ var FullCalendar = (function (exports) {
           this.handleScrollEnd = (isDevice) => {
               if (isDevice) {
                   this.scrollDate = null;
+                  this.scrollY = this.scrollerRef.current?.y ?? null;
               }
           };
       }
@@ -13274,7 +15149,7 @@ var FullCalendar = (function (exports) {
               scrollerRef: this.scrollerRef,
               rowHeightRefMap: this.rowHeightRefMap,
           };
-          return (u$1(ViewContainer, { viewSpec: context.viewSpec, attrs: {
+          return (a$1(ViewContainer, { viewSpec: context.viewSpec, attrs: {
                   role: 'table',
                   'aria-rowcount': props.headerTiers.length + props.cellRows.length,
                   'aria-colcount': props.cellRows[0].length,
@@ -13285,18 +15160,31 @@ var FullCalendar = (function (exports) {
                   borderlessTop,
                   borderlessBottom,
                   multiMonthColumns: 0,
-              })), children: options.dayMinWidth ? (u$1(DayGridLayoutPannable, { ...commonLayoutProps, dayMinWidth: options.dayMinWidth })) : (u$1(DayGridLayoutNormal, { ...commonLayoutProps })) }));
+              })), children: options.dayMinWidth ? (a$1(DayGridLayoutPannable, { ...commonLayoutProps, dayMinWidth: options.dayMinWidth })) : (a$1(DayGridLayoutNormal, { ...commonLayoutProps })) }));
       }
       // Lifecycle
       // -----------------------------------------------------------------------------------------------
       componentDidMount() {
           this._isUnmounting = false;
           if (!this.props.forPrint) {
-              this.resetScroll();
+              // A React <Activity> shown again mounts the same instance again (#8112). Keep its scroll,
+              // unless the dates changed while hidden, which would have reset it
+              if (!this.scrollDateProfile ||
+                  (this.props.dateProfile !== this.scrollDateProfile && this.context.options.scrollTimeReset)) {
+                  this.resetScroll();
+              }
+              else if (this.scrollDate) {
+                  this.updateScrollY();
+              }
+              else if (this.scrollY != null) {
+                  this.scrollerRef.current?.scrollTo({ y: this.scrollY });
+              }
+              this.scrollDateProfile = this.props.dateProfile;
               this.scrollerRef.current?.addScrollEndListener(this.handleScrollEnd);
           }
       }
       componentDidUpdate(prevProps) {
+          this.scrollDateProfile = this.props.dateProfile;
           if (prevProps.forPrint && !this.props.forPrint) {
               this.scrollerRef.current?.addScrollEndListener(this.handleScrollEnd);
               this.resetScroll();
@@ -13350,7 +15238,6 @@ var FullCalendar = (function (exports) {
           this.getKeysForEventDefs = memoize(this._getKeysForEventDefs);
           this.splitDateSelection = memoize(this._splitDateSpan);
           this.splitEventStore = memoize(this._splitEventStore);
-          this.splitIndividualUi = memoize(this._splitIndividualUi);
           this.splitEventDrag = memoize(this._splitInteraction);
           this.splitEventResize = memoize(this._splitInteraction);
           this.eventUiBuilders = {}; // TODO: typescript protection
@@ -13359,12 +15246,11 @@ var FullCalendar = (function (exports) {
           let keyInfos = this.getKeyInfo(props);
           let defKeys = this.getKeysForEventDefs(props.eventStore);
           let dateSelections = this.splitDateSelection(props.dateSelection);
-          let individualUi = this.splitIndividualUi(props.eventUiBases, defKeys); // the individual *bases*
           let eventStores = this.splitEventStore(props.eventStore, defKeys);
           let eventDrags = this.splitEventDrag(props.eventDrag);
           let eventResizes = this.splitEventResize(props.eventResize);
           let splitProps = {};
-          this.eventUiBuilders = mapHash(keyInfos, (info, key) => this.eventUiBuilders[key] || memoize(buildEventUiForKey));
+          this.eventUiBuilders = mapHash(keyInfos, (info, key) => this.eventUiBuilders[key] || memoize(buildSectionEventUiBases));
           for (let key in keyInfos) {
               let keyInfo = keyInfos[key];
               let eventStore = eventStores[key] || EMPTY_EVENT_STORE;
@@ -13373,7 +15259,7 @@ var FullCalendar = (function (exports) {
                   businessHours: keyInfo.businessHours || props.businessHours,
                   dateSelection: dateSelections[key] || null,
                   eventStore,
-                  eventUiBases: buildEventUi(props.eventUiBases[''], keyInfo.ui, individualUi[key]),
+                  eventUiBases: buildEventUi(props.eventUiBases, keyInfo.ui),
                   eventDrag: eventDrags[key] || null,
                   eventResize: eventResizes[key] || null,
                   eventSelection: eventStore.instances[props.eventSelection] ? props.eventSelection : '',
@@ -13415,20 +15301,6 @@ var FullCalendar = (function (exports) {
           }
           return splitStores;
       }
-      _splitIndividualUi(eventUiBases, defKeys) {
-          let splitHashes = {};
-          for (let defId in eventUiBases) {
-              if (defId) { // not the '' key
-                  for (let key of defKeys[defId]) {
-                      if (!splitHashes[key]) {
-                          splitHashes[key] = {};
-                      }
-                      splitHashes[key][defId] = eventUiBases[defId];
-                  }
-              }
-          }
-          return splitHashes;
-      }
       _splitInteraction(interaction) {
           let splitStates = {};
           if (interaction) {
@@ -13455,21 +15327,20 @@ var FullCalendar = (function (exports) {
           return splitStates;
       }
   }
-  function buildEventUiForKey(allUi, eventUiForKey, individualUi) {
-      let baseParts = [];
-      if (allUi) {
-          baseParts.push(allUi);
+  /*
+  A section's bases are its parent's, plus the section's own UI, such as a resource's. Splitters can nest,
+  like a resource time grid's resources and its all-day and timed areas, so the section UIs combine.
+  */
+  function buildSectionEventUiBases(eventUiBases, sectionUi) {
+      if (!sectionUi) {
+          return eventUiBases;
       }
-      if (eventUiForKey) {
-          baseParts.push(eventUiForKey);
-      }
-      let stuff = {
-          '': combineEventUis(baseParts),
+      return {
+          ...eventUiBases,
+          sectionUi: eventUiBases.sectionUi
+              ? combineEventUis([eventUiBases.sectionUi, sectionUi])
+              : sectionUi,
       };
-      if (individualUi) {
-          Object.assign(stuff, individualUi);
-      }
-      return stuff;
   }
 
   class AllDaySplitter extends Splitter {
@@ -13611,7 +15482,7 @@ var FullCalendar = (function (exports) {
       constructor() {
           super(...arguments);
           // ref
-          this.innerElRef = M$1();
+          this.innerElRef = M();
       }
       render() {
           let { props } = this;
@@ -13621,11 +15492,11 @@ var FullCalendar = (function (exports) {
               view: viewApi,
               isNarrow: props.isNarrow,
           };
-          return (u$1(ContentContainer, { tag: "div", attrs: {
+          return (a$1(ContentContainer, { tag: "div", attrs: {
                   role: 'rowheader',
               }, className: joinClassNames(classNames.flexRow, classNames.noMargin, classNames.noPadding, classNames.contentBox), style: {
                   width: props.width,
-              }, renderProps: renderProps, generatorName: "allDayHeaderContent", customGenerator: options.allDayHeaderContent, defaultGenerator: renderAllDayInner, classNameGenerator: options.allDayHeaderClass, didMount: options.allDayHeaderDidMount, willUnmount: options.allDayHeaderWillUnmount, children: (InnerContent) => (u$1("div", { className: joinClassNames(classNames.flexRow, classNames.noShrink, classNames.whiteSpacePre), ref: this.innerElRef, children: u$1(InnerContent, { tag: 'div', className: generateClassName(options.allDayHeaderInnerClass, renderProps) }) })) }));
+              }, renderProps: renderProps, generatorName: "allDayHeaderContent", customGenerator: options.allDayHeaderContent, defaultGenerator: renderAllDayInner, classNameGenerator: options.allDayHeaderClass, didMount: options.allDayHeaderDidMount, willUnmount: options.allDayHeaderWillUnmount, children: (InnerContent) => (a$1("div", { className: joinClassNames(classNames.flexRow, classNames.noShrink, classNames.whiteSpacePre), ref: this.innerElRef, children: a$1(InnerContent, { tag: 'div', className: generateClassName(options.allDayHeaderInnerClass, renderProps) }) })) }));
       }
       componentDidMount() {
           this._isUnmounting = false;
@@ -13652,7 +15523,7 @@ var FullCalendar = (function (exports) {
       constructor() {
           super(...arguments);
           this.state = {};
-          this.heightRef = M$1();
+          this.heightRef = M();
           this.handleMoreLinkEl = (el) => {
               this.disconnectMoreLinkHeight?.();
               this.disconnectMoreLinkHeight = undefined;
@@ -13679,9 +15550,9 @@ var FullCalendar = (function (exports) {
       render() {
           const { props, state } = this;
           const needsMoreLinkProbe = !props.forPrint && resolveDayGridPlacementMode(props.dayMaxEvents, props.dayMaxEventRows) === 'auto';
-          return (u$1(S, { children: [u$1(DayGridRow, { ...props, moreLinkHeight: state.moreLinkHeight, 
+          return (a$1($$1, { children: [a$1(DayGridRow, { ...props, moreLinkHeight: state.moreLinkHeight, 
                       /* BAD: these overwrite the props! caller might want to pass them */
-                      rootElRef: this.handleRootEl, heightRef: this.heightRef }), needsMoreLinkProbe && (u$1(MoreLinkTrigger, { num: 1, display: 'row', isNarrow: props.cellIsNarrow, isMicro: props.cellIsMicro, elRef: this.handleMoreLinkEl, className: classNames.offscreen, attrs: {
+                      rootElRef: this.handleRootEl, heightRef: this.heightRef }), needsMoreLinkProbe && (a$1(MoreLinkTrigger, { num: 1, display: 'row', isNarrow: props.cellIsNarrow, isMicro: props.cellIsMicro, elRef: this.handleMoreLinkEl, className: classNames.offscreen, attrs: {
                           'aria-hidden': true, // redundant with .offscreen's visibility, but marks it as a probe
                       } }))] }));
       }
@@ -14038,7 +15909,7 @@ var FullCalendar = (function (exports) {
   class TimeGridEvent extends BaseComponent {
       render() {
           const { props } = this;
-          return (u$1(StandardEvent, { ...props, display: 'column', level: props.level, isNarrow: props.isNarrow, isShort: props.isShort, className: 
+          return (a$1(StandardEvent, { ...props, display: 'column', level: props.level, isNarrow: props.isNarrow, isShort: props.isShort, className: 
               // see note in TimeGridCol on why we use flexbox
               props.isLiquid ? classNames.liquid : '', disableLiquid: !props.isLiquid, defaultTimeFormat: DEFAULT_TIME_FORMAT$1 }));
       }
@@ -14047,25 +15918,25 @@ var FullCalendar = (function (exports) {
   class TimeGridMoreLink extends BaseComponent {
       render() {
           let { props } = this;
-          return (u$1("div", { role: 'listitem', className: joinClassNames(classNames.abs, classNames.flexCol, classNames.end0, classNames.z9999), style: {
+          return (a$1("div", { role: 'listitem', className: joinClassNames(classNames.abs, classNames.flexCol, classNames.end0, classNames.z9999), style: {
                   top: props.top,
                   height: props.height,
-              }, children: u$1(MoreLinkContainer, { className: classNames.liquid, display: 'column', allDayDate: null, segs: props.hiddenSegs, hiddenSegs: props.hiddenSegs, dateSpanProps: props.dateSpanProps, renderProps: props.renderProps, dateProfile: props.dateProfile, todayRange: props.todayRange, popoverContent: () => renderPlainFgSegs(props.hiddenSegs, props, /* isMirror = */ false), forceTimed: true, isNarrow: props.isNarrow, isMicro: props.isMicro }) }));
+              }, children: a$1(MoreLinkContainer, { className: classNames.liquid, display: 'column', allDayDate: null, segs: props.hiddenSegs, hiddenSegs: props.hiddenSegs, dateSpanProps: props.dateSpanProps, renderProps: props.renderProps, dateProfile: props.dateProfile, todayRange: props.todayRange, popoverContent: () => renderPlainFgSegs(props.hiddenSegs, props, /* isMirror = */ false), forceTimed: true, isNarrow: props.isNarrow, isMicro: props.isMicro }) }));
       }
   }
 
-  const NowIndicatorDot = (props) => (u$1(ViewContextType.Consumer, { children: (context) => {
+  const NowIndicatorDot = (props) => (a$1(ViewContextType.Consumer, { children: (context) => {
           let { options } = context;
-          return (u$1("div", { className: joinClassNames(props.className, options.nowIndicatorDotClass), style: props.style }));
+          return (a$1("div", { className: joinClassNames(props.className, options.nowIndicatorDotClass), style: props.style }));
       } }));
 
-  const NowIndicatorLineContainer = (props) => (u$1(ViewContextType.Consumer, { children: (context) => {
+  const NowIndicatorLineContainer = (props) => (a$1(ViewContextType.Consumer, { children: (context) => {
           let { options } = context;
           let renderProps = {
               date: context.dateEnv.toDate(props.date),
               view: context.viewApi,
           };
-          return (u$1(ContentContainer, { elRef: props.elRef, tag: props.tag || 'div', attrs: props.attrs, className: props.className, style: props.style, renderProps: renderProps, generatorName: "nowIndicatorLineContent", customGenerator: options.nowIndicatorLineContent, classNameGenerator: options.nowIndicatorLineClass, didMount: options.nowIndicatorLineDidMount, willUnmount: options.nowIndicatorLineWillUnmount, children: props.children }));
+          return (a$1(ContentContainer, { elRef: props.elRef, tag: props.tag || 'div', attrs: props.attrs, className: props.className, style: props.style, renderProps: renderProps, generatorName: "nowIndicatorLineContent", customGenerator: options.nowIndicatorLineContent, classNameGenerator: options.nowIndicatorLineClass, didMount: options.nowIndicatorLineDidMount, willUnmount: options.nowIndicatorLineWillUnmount, children: props.children }));
       } }));
 
   /*
@@ -14076,7 +15947,7 @@ var FullCalendar = (function (exports) {
       const top = props.totalHeight != null
           ? props.totalHeight * computeDateTopFrac(props.nowDate, props.dateProfile, props.dayDate)
           : undefined;
-      return (u$1("div", { className: joinClassNames(classNames.fill, classNames.pointerEventsNone, classNames.z2), children: [u$1(NowIndicatorLineContainer, { className: joinClassNames(classNames.fillX, classNames.noMarginX, classNames.borderlessX), style: { top }, date: props.nowDate }), (props.showDot ?? true) && (u$1(NowIndicatorDot, { className: joinClassNames(classNames.abs, classNames.start0), style: { top } }))] }));
+      return (a$1("div", { className: joinClassNames(classNames.fill, classNames.pointerEventsNone, classNames.z2), children: [a$1(NowIndicatorLineContainer, { className: joinClassNames(classNames.fillX, classNames.noMarginX, classNames.borderlessX), style: { top }, date: props.nowDate }), (props.showDot ?? true) && (a$1(NowIndicatorDot, { className: joinClassNames(classNames.abs, classNames.start0), style: { top } }))] }));
   }
 
   class TimeGridCol extends BaseComponent {
@@ -14110,21 +15981,21 @@ var FullCalendar = (function (exports) {
               view: context.viewApi,
           };
           if (dateMeta.isDisabled) {
-              return (u$1("div", { role: 'cell', "aria-disabled": true, className: joinClassNames(generateClassName(options.dayLaneClass, renderProps), baseClassName), style: baseStyle }));
+              return (a$1("div", { role: 'cell', "aria-disabled": true, className: joinClassNames(generateClassName(options.dayLaneClass, renderProps), baseClassName), style: baseStyle }));
           }
           const innerClassName = joinClassNames(generateClassName(options.dayLaneInnerClass, renderProps), !isStack && classNames.fill, classNames.z1);
           const sortedFgSegs = this.sortEventSegs(props.fgEventSegs, options.eventOrder);
-          return (u$1(ContentContainer, { tag: "div", attrs: {
+          return (a$1(ContentContainer, { tag: "div", attrs: {
                   ...props.attrs,
                   role: 'cell',
                   ...(dateMeta.isToday ? { 'aria-current': 'date' } : {}),
                   'data-date': formatDayString(props.date),
-              }, className: baseClassName, style: baseStyle, renderProps: renderProps, generatorName: undefined, classNameGenerator: options.dayLaneClass, didMount: options.dayLaneDidMount, willUnmount: options.dayLaneWillUnmount, children: () => (u$1(S, { children: [this.renderFillSegs(props.businessHourSegs, 'non-business'), this.renderFillSegs(props.bgEventSegs, 'bg-event'), this.renderFillSegs(props.dateSelectionSegs, 'highlight'), u$1("div", { 
+              }, className: baseClassName, style: baseStyle, renderProps: renderProps, generatorName: undefined, classNameGenerator: options.dayLaneClass, didMount: options.dayLaneDidMount, willUnmount: options.dayLaneWillUnmount, children: () => (a$1($$1, { children: [this.renderFillSegs(props.businessHourSegs, 'non-business'), this.renderFillSegs(props.bgEventSegs, 'bg-event'), this.renderFillSegs(props.dateSelectionSegs, 'highlight'), a$1("div", { 
                           // events and more-links are list items
                           role: sortedFgSegs.length ? 'list' : undefined, className: innerClassName, children: this.renderFgSegs(sortedFgSegs, 
                           /* isMirror = */ false) }), Boolean(mirrorSegs.length) && (
                       // but only show it when there are actual mirror events, to avoid blocking clicks
-                      u$1("div", { className: innerClassName, children: this.renderFgSegs(mirrorSegs, 
+                      a$1("div", { className: innerClassName, children: this.renderFgSegs(mirrorSegs, 
                           /* isMirror = */ true) })), this.renderNowIndicator(props.nowIndicatorSegs)] })) }));
       }
       renderFgSegs(sortedFgSegs, isMirror) {
@@ -14141,7 +16012,7 @@ var FullCalendar = (function (exports) {
           let { eventMaxStack, eventOrderStrict } = this.context.options;
           let segVerticals = this.computeSegVerticals(segs);
           let { placements, hiddenGroups } = buildTimeGridSegPlacements(segs, segVerticals, eventOrderStrict, eventMaxStack);
-          return (u$1(S, { children: [placements.map((placement) => this.renderPositionedSeg(placement.seg, placement.segVertical, this.computeSegHStyle(placement), placement.stackDepth, 
+          return (a$1($$1, { children: [placements.map((placement) => this.renderPositionedSeg(placement.seg, placement.segVertical, this.computeSegHStyle(placement), placement.stackDepth, 
                   /* isMirror = */ false)), this.renderHiddenGroups(hiddenGroups)] }));
       }
       // Mirrors bypass normal-event admission so limits cannot hide them or create more links.
@@ -14162,7 +16033,7 @@ var FullCalendar = (function (exports) {
           let isDragging = Boolean(props.eventDrag && props.eventDrag.affectedInstances[instanceId]);
           let isResizing = Boolean(props.eventResize && props.eventResize.affectedInstances[instanceId]);
           let isInvisible = !isMirror && (isDragging || isResizing);
-          return (u$1("div", { role: isMirror ? undefined : 'listitem', 
+          return (a$1("div", { role: isMirror ? undefined : 'listitem', 
               // we would have used classNames.fill, but multi-page spanning breaks in Firefox
               // we would have used height:100%, but multi-page spanning breaks in Safari
               className: joinClassNames(classNames.abs, classNames.flexCol), style: {
@@ -14170,7 +16041,7 @@ var FullCalendar = (function (exports) {
                   top: segVertical.start,
                   height: segVertical.size,
                   ...hStyle,
-              }, children: u$1(TimeGridEvent, { eventRange: eventRange, slicedStart: seg.startDate, slicedEnd: seg.endDate, isStart: seg.isStart, isEnd: seg.isEnd, isDragging: isDragging, isResizing: isResizing, isMirror: isMirror, isSelected: isSelected, level: level, isNarrow: props.isNarrow, isShort: segVertical.isShort || false, isLiquid: true, renderProps: props.renderProps, ...getEventRangeMeta(eventRange, props.todayRange, props.nowDate, props.nowMs) }) }, instanceId));
+              }, children: a$1(TimeGridEvent, { eventRange: eventRange, slicedStart: seg.startDate, slicedEnd: seg.endDate, isStart: seg.isStart, isEnd: seg.isEnd, isDragging: isDragging, isResizing: isResizing, isMirror: isMirror, isSelected: isSelected, level: level, isNarrow: props.isNarrow, isShort: segVertical.isShort || false, isLiquid: true, renderProps: props.renderProps, ...getEventRangeMeta(eventRange, props.todayRange, props.nowDate, props.nowMs) }) }, instanceId));
       }
       /*
       A pixel floor is only meaningful against a real slat height, so it stays off
@@ -14189,17 +16060,17 @@ var FullCalendar = (function (exports) {
       */
       renderHiddenGroups(hiddenGroups) {
           let { dateSpanProps, renderProps, dateProfile, todayRange, nowDate, nowMs, eventSelection, eventDrag, eventResize, isNarrow, isMicro } = this.props;
-          return (u$1(S, { children: hiddenGroups.map((hiddenGroup) => {
-                  return (u$1(TimeGridMoreLink, { hiddenSegs: hiddenGroup.segs, top: hiddenGroup.start, height: hiddenGroup.end - hiddenGroup.start, isNarrow: isNarrow, isMicro: isMicro, dateSpanProps: dateSpanProps, renderProps: renderProps, dateProfile: dateProfile, todayRange: todayRange, nowDate: nowDate, nowMs: nowMs, eventSelection: eventSelection, eventDrag: eventDrag, eventResize: eventResize }, hiddenGroup.key));
+          return (a$1($$1, { children: hiddenGroups.map((hiddenGroup) => {
+                  return (a$1(TimeGridMoreLink, { hiddenSegs: hiddenGroup.segs, top: hiddenGroup.start, height: hiddenGroup.end - hiddenGroup.start, isNarrow: isNarrow, isMicro: isMicro, dateSpanProps: dateSpanProps, renderProps: renderProps, dateProfile: dateProfile, todayRange: todayRange, nowDate: nowDate, nowMs: nowMs, eventSelection: eventSelection, eventDrag: eventDrag, eventResize: eventResize }, hiddenGroup.key));
               }) }));
       }
       renderFillSegs(segs, fillType) {
           let { props, context } = this;
           let segVerticals = this.computeSegVerticals(segs);
-          return (u$1(S, { children: segs.map((seg, index) => {
+          return (a$1($$1, { children: segs.map((seg, index) => {
                   const { eventRange } = seg;
                   const segVertical = segVerticals[index] || {};
-                  return (u$1("div", { "aria-hidden": true, className: classNames.fillX, style: {
+                  return (a$1("div", { "aria-hidden": true, className: classNames.fillX, style: {
                           top: segVertical.start,
                           height: segVertical.size,
                           // HACK to get bg fills to overlap cell-start border
@@ -14208,7 +16079,7 @@ var FullCalendar = (function (exports) {
                           // will render on both at the same time
                           marginInlineStart: -1,
                       }, children: fillType === 'bg-event' ?
-                          u$1(BgEvent, { eventRange: eventRange, isStart: seg.isStart, isEnd: seg.isEnd, isNarrow: props.isNarrow, isShort: segVertical.isShort || false, isVertical: true, renderProps: props.renderProps, ...getEventRangeMeta(eventRange, props.todayRange, props.nowDate, props.nowMs) }) :
+                          a$1(BgEvent, { eventRange: eventRange, isStart: seg.isStart, isEnd: seg.isEnd, isNarrow: props.isNarrow, isShort: segVertical.isShort || false, isVertical: true, renderProps: props.renderProps, ...getEventRangeMeta(eventRange, props.todayRange, props.nowDate, props.nowMs) }) :
                           renderFill(fillType, context.options) }, buildEventRangeKey(eventRange)));
               }) }));
       }
@@ -14217,7 +16088,7 @@ var FullCalendar = (function (exports) {
           if (props.forPrint || this.getIsStack()) {
               return;
           }
-          return segs.map((seg, i) => (u$1(TimeGridNowIndicatorLine, { nowDate: seg.startDate, dayDate: props.date, dateProfile: props.dateProfile, totalHeight: props.slatHeight != null ? props.slatHeight * props.slatCnt : undefined, showDot: seg.showDot ?? true }, i)));
+          return segs.map((seg, i) => (a$1(TimeGridNowIndicatorLine, { nowDate: seg.startDate, dayDate: props.date, dateProfile: props.dateProfile, totalHeight: props.slatHeight != null ? props.slatHeight * props.slatCnt : undefined, showDot: seg.showDot ?? true }, i)));
       }
       /*
       TODO: eventually move to width, not left+right
@@ -14249,13 +16120,13 @@ var FullCalendar = (function (exports) {
       }
   }
   function renderPlainFgSegs(sortedFgSegs, { todayRange, nowDate, nowMs, eventSelection, eventDrag, eventResize, renderProps }, isMirror) {
-      return (u$1(S, { children: sortedFgSegs.map((seg) => {
+      return (a$1($$1, { children: sortedFgSegs.map((seg) => {
               let { eventRange } = seg;
               let { instanceId } = eventRange.instance;
               let isDragging = Boolean(eventDrag && eventDrag.affectedInstances[instanceId]);
               let isResizing = Boolean(eventResize && eventResize.affectedInstances[instanceId]);
               let isInvisible = isDragging || isResizing;
-              return (u$1("div", { role: isMirror ? undefined : 'listitem', className: classNames.breakInsideAvoid, style: { visibility: isInvisible ? 'hidden' : undefined }, children: u$1(TimeGridEvent, { eventRange: eventRange, slicedStart: seg.startDate, slicedEnd: seg.endDate, isStart: seg.isStart, isEnd: seg.isEnd, isDragging: isDragging, isResizing: isResizing, isMirror: isMirror, isSelected: instanceId === eventSelection, level: 0, isShort: false, isNarrow: false, disableResizing: true, renderProps: renderProps, ...getEventRangeMeta(eventRange, todayRange, nowDate, nowMs) }) }, instanceId));
+              return (a$1("div", { role: isMirror ? undefined : 'listitem', className: classNames.breakInsideAvoid, style: { visibility: isInvisible ? 'hidden' : undefined }, children: a$1(TimeGridEvent, { eventRange: eventRange, slicedStart: seg.startDate, slicedEnd: seg.endDate, isStart: seg.isStart, isEnd: seg.isEnd, isDragging: isDragging, isResizing: isResizing, isMirror: isMirror, isSelected: instanceId === eventSelection, level: 0, isShort: false, isNarrow: false, disableResizing: true, renderProps: renderProps, ...getEventRangeMeta(eventRange, todayRange, nowDate, nowMs) }) }, instanceId));
           }) }));
   }
 
@@ -14279,7 +16150,7 @@ var FullCalendar = (function (exports) {
       }
       render() {
           const { props } = this;
-          return (u$1("div", { role: props.role /* !!! */, className: joinClassNames(props.className, classNames.flexRow), ref: this.handleRootEl, children: props.cells.map((cell, col) => (u$1(TimeGridCol, { dateProfile: props.dateProfile, nowDate: props.nowDate, nowMs: props.nowMs, todayRange: props.todayRange, date: cell.date, isMajor: cell.isMajor, slatCnt: props.slatCnt, renderProps: cell.renderProps, attrs: cell.attrs, dateSpanProps: cell.dateSpanProps, forPrint: props.forPrint, borderStart: Boolean(col), isNarrow: props.cellIsNarrow, isMicro: props.cellIsMicro, 
+          return (a$1("div", { role: props.role /* !!! */, className: joinClassNames(props.className, classNames.flexRow), ref: this.handleRootEl, children: props.cells.map((cell, col) => (a$1(TimeGridCol, { dateProfile: props.dateProfile, nowDate: props.nowDate, nowMs: props.nowMs, todayRange: props.todayRange, date: cell.date, isMajor: cell.isMajor, slatCnt: props.slatCnt, renderProps: cell.renderProps, attrs: cell.attrs, dateSpanProps: cell.dateSpanProps, forPrint: props.forPrint, borderStart: Boolean(col), isNarrow: props.cellIsNarrow, isMicro: props.cellIsMicro, 
                   // content
                   fgEventSegs: props.fgEventSegsByCol[col], bgEventSegs: props.bgEventSegsByCol[col], businessHourSegs: props.businessHourSegsByCol[col], nowIndicatorSegs: props.nowIndicatorSegsByCol[col], dateSelectionSegs: props.dateSelectionSegsByCol[col], eventDrag: props.eventDragByCol[col], eventResize: props.eventResizeByCol[col], eventSelection: props.eventSelection, 
                   // dimensions
@@ -14300,6 +16171,8 @@ var FullCalendar = (function (exports) {
           const partial = (positionTop - slatTop) / slatHeight; // floating point number between 0 and 1
           const localSnapIndex = Math.floor(partial * snapsPerSlot); // the snap # relative to start of slat
           const snapIndex = slatIndex * snapsPerSlot + localSnapIndex;
+          const snapHeight = slatHeight / snapsPerSlot;
+          const snapTop = slatTop + localSnapIndex * snapHeight;
           const time = addDurations(dateProfile.slotMinTime, multiplyDuration(snapDuration, snapIndex));
           const start = dateEnv.add(cell.date, time);
           const end = dateEnv.add(start, snapDuration);
@@ -14311,11 +16184,13 @@ var FullCalendar = (function (exports) {
                   ...cell.dateSpanProps,
               },
               getDayEl: () => getCellEl(this.rootEl, col),
+              // the snap cell, not the whole slot, so a drag that starts from the event's center starts in
+              // the snap cell under the pointer (see HitDragging's processFirstCoord)
               rect: {
                   left,
                   right,
-                  top: slatTop,
-                  bottom: slatTop + slatHeight,
+                  top: snapTop,
+                  bottom: snapTop + snapHeight,
               },
               layer: 0,
           };
@@ -14337,23 +16212,23 @@ var FullCalendar = (function (exports) {
       return { snapDuration, snapsPerSlot };
   }
 
-  const NowIndicatorHeaderContainer = (props) => (u$1(ViewContextType.Consumer, { children: (context) => {
+  const NowIndicatorHeaderContainer = (props) => (a$1(ViewContextType.Consumer, { children: (context) => {
           let { options } = context;
           let renderProps = {
               date: context.dateEnv.toDate(props.date),
               view: context.viewApi,
           };
-          return (u$1(ContentContainer, { elRef: props.elRef, tag: props.tag || 'div', attrs: props.attrs, className: props.className, style: props.style, renderProps: renderProps, generatorName: "nowIndicatorHeaderContent", customGenerator: options.nowIndicatorHeaderContent, classNameGenerator: options.nowIndicatorHeaderClass, didMount: options.nowIndicatorHeaderDidMount, willUnmount: options.nowIndicatorHeaderWillUnmount, children: props.children }));
+          return (a$1(ContentContainer, { elRef: props.elRef, tag: props.tag || 'div', attrs: props.attrs, className: props.className, style: props.style, renderProps: renderProps, generatorName: "nowIndicatorHeaderContent", customGenerator: options.nowIndicatorHeaderContent, classNameGenerator: options.nowIndicatorHeaderClass, didMount: options.nowIndicatorHeaderDidMount, willUnmount: options.nowIndicatorHeaderWillUnmount, children: props.children }));
       } }));
 
   /*
   TODO: DRY with other NowIndicator components
   */
   function TimeGridNowIndicatorArrow(props) {
-      return (u$1("div", { 
+      return (a$1("div", { 
           // crop any overflow that the arrow/line might cause
           // TODO: just do this on the entire canvas within the scroller
-          className: joinClassNames(classNames.fill, classNames.crop, classNames.pointerEventsNone, classNames.z2), children: u$1(NowIndicatorHeaderContainer, { className: classNames.abs, style: {
+          className: joinClassNames(classNames.fill, classNames.crop, classNames.pointerEventsNone, classNames.z2), children: a$1(NowIndicatorHeaderContainer, { className: classNames.abs, style: {
                   top: props.totalHeight != null
                       ? props.totalHeight * computeDateTopFrac(props.nowDate, props.dateProfile, props.dayDate)
                       : undefined
@@ -14375,7 +16250,7 @@ var FullCalendar = (function (exports) {
           // memo
           this.createRenderProps = memoize(createRenderProps);
           // ref
-          this.innerElRef = M$1();
+          this.innerElRef = M();
       }
       render() {
           let { props, context } = this;
@@ -14387,15 +16262,15 @@ var FullCalendar = (function (exports) {
           let renderProps = this.createRenderProps(props.date, props.time, !props.isLabeled, props.isNarrow, props.isFirst, headerFormat, context);
           let className = joinClassNames(props.liquidHeight && classNames.liquid, classNames.flexRow, classNames.alignStart, classNames.noMargin, classNames.noPadding, classNames.borderlessX, classNames.borderlessBottom, !props.borderTop && classNames.borderlessTop);
           if (!props.isLabeled) {
-              return (u$1("div", { className: joinClassNames(generateClassName(options.slotHeaderClass, renderProps), className), style: {
+              return (a$1("div", { className: joinClassNames(generateClassName(options.slotHeaderClass, renderProps), className), "data-time": props.isoTimeStr, style: {
                       height: props.height,
                   } }));
           }
-          return (u$1(ContentContainer, { tag: "div", attrs: {
+          return (a$1(ContentContainer, { tag: "div", attrs: {
                   'data-time': props.isoTimeStr,
               }, style: {
                   height: props.height,
-              }, className: className, renderProps: renderProps, generatorName: "slotHeaderContent", customGenerator: options.slotHeaderContent, defaultGenerator: renderInnerContent, classNameGenerator: options.slotHeaderClass, didMount: options.slotHeaderDidMount, willUnmount: options.slotHeaderWillUnmount, children: (InnerContent) => (u$1("div", { ref: this.innerElRef, className: joinClassNames(classNames.noShrink, classNames.whiteSpaceNoWrap, classNames.flexRow), children: u$1(InnerContent, { tag: "div", className: generateClassName(options.slotHeaderInnerClass, renderProps) }) })) }));
+              }, className: className, renderProps: renderProps, generatorName: "slotHeaderContent", customGenerator: options.slotHeaderContent, defaultGenerator: renderInnerContent, classNameGenerator: options.slotHeaderClass, didMount: options.slotHeaderDidMount, willUnmount: options.slotHeaderWillUnmount, children: (InnerContent) => (a$1("div", { ref: this.innerElRef, className: joinClassNames(classNames.noShrink, classNames.whiteSpaceNoWrap, classNames.flexRow), children: a$1(InnerContent, { tag: "div", className: generateClassName(options.slotHeaderInnerClass, renderProps) }) })) }));
       }
       componentDidMount() {
           this._isUnmounting = false;
@@ -14423,11 +16298,17 @@ var FullCalendar = (function (exports) {
       }
   }
   function createRenderProps(date, time, isMinor, isNarrow, isFirst, headerFormat, context) {
+      const textParts = context.dateEnv.formatToParts(date, headerFormat);
       return {
           // this is a time-specific slot. not day-specific, so don't do today/nowRange
           ...getDateMeta(date, context.dateEnv),
           level: 0, // axis level (for when multiple axes)
-          text: joinDateTimeFormatParts(context.dateEnv.formatToParts(date, headerFormat)),
+          text: joinDateTimeFormatParts(textParts),
+          textParts,
+          // the axis's date is a stand-in for its times, so it has no day-level text
+          weekdayText: '',
+          dayNumberText: '',
+          monthText: '',
           time: time,
           isMajor: false,
           isMinor,
@@ -14459,7 +16340,7 @@ var FullCalendar = (function (exports) {
               isMinor: !props.isLabeled,
               view: context.viewApi,
           };
-          return (u$1(ContentContainer, { tag: "div", attrs: {
+          return (a$1(ContentContainer, { tag: "div", attrs: {
                   'data-time': props.isoTimeStr,
               }, className: joinClassNames(classNames.noMargin, classNames.noPadding, classNames.liquid, classNames.borderlessX, classNames.borderlessBottom, !props.borderTop && classNames.borderlessTop), renderProps: renderProps, generatorName: undefined, classNameGenerator: options.slotLaneClass, didMount: options.slotLaneDidMount, willUnmount: options.slotLaneWillUnmount }));
       }
@@ -14470,7 +16351,7 @@ var FullCalendar = (function (exports) {
       constructor() {
           super(...arguments);
           // ref
-          this.innerElRef = M$1();
+          this.innerElRef = M();
       }
       render() {
           let { props, context } = this;
@@ -14494,12 +16375,12 @@ var FullCalendar = (function (exports) {
               hasNavLink,
               options: { dayMinWidth: options.dayMinWidth },
           };
-          return (u$1(ContentContainer, { tag: 'div', attrs: {
+          return (a$1(ContentContainer, { tag: 'div', attrs: {
                   role: 'columnheader',
               }, className: joinClassNames(classNames.flexRow, classNames.noMargin, classNames.noPadding, props.isLiquid ? classNames.liquid : classNames.contentBox), style: {
                   width: props.width,
-              }, renderProps: weekNumberRenderProps, generatorName: "weekNumberHeaderContent", customGenerator: options.weekNumberHeaderContent, defaultGenerator: renderText$1, classNameGenerator: options.weekNumberHeaderClass, didMount: options.weekNumberHeaderDidMount, willUnmount: options.weekNumberHeaderWillUnmount, children: (InnerContent) => (u$1(S, { children: [!hasNavLink && ( // navlink is already labeled
-                      u$1("div", { className: classNames.srOnly, children: fullDateStr })), u$1("div", { "aria-hidden": hasNavLink ? undefined : true, ref: this.innerElRef, className: joinClassNames(classNames.flexRow, classNames.noShrink, classNames.whiteSpaceNoWrap), children: u$1(InnerContent, { tag: 'div', attrs: hasNavLink
+              }, renderProps: weekNumberRenderProps, generatorName: "weekNumberHeaderContent", customGenerator: options.weekNumberHeaderContent, defaultGenerator: renderText$1, classNameGenerator: options.weekNumberHeaderClass, didMount: options.weekNumberHeaderDidMount, willUnmount: options.weekNumberHeaderWillUnmount, children: (InnerContent) => (a$1($$1, { children: [!hasNavLink && ( // navlink is already labeled
+                      a$1("div", { className: classNames.srOnly, children: fullDateStr })), a$1("div", { "aria-hidden": hasNavLink ? undefined : true, ref: this.innerElRef, className: joinClassNames(classNames.flexRow, classNames.noShrink, classNames.whiteSpaceNoWrap), children: a$1(InnerContent, { tag: 'div', attrs: hasNavLink
                                   ? buildNavLinkAttrs(context, range.start, 'week', fullDateStr, 
                                   /* isTabbable = */ true, 
                                   /* omitHint = */ true)
@@ -14528,7 +16409,7 @@ var FullCalendar = (function (exports) {
   }
 
   function TimeGridAxisEmpty(props) {
-      return (u$1("div", { role: 'cell' // is empty so can't be rowheader/columnheader
+      return (a$1("div", { role: 'cell' // is empty so can't be rowheader/columnheader
           , className: props.isLiquid ? classNames.liquid : classNames.contentBox, style: { width: props.width } }));
   }
 
@@ -14558,11 +16439,11 @@ var FullCalendar = (function (exports) {
           this.slatLabelInnerHeightRefMap = new RefMap(() => {
               afterSize(this.handleSlatInnerHeights);
           });
-          this.headerScrollerRef = M$1();
-          this.allDayScrollerRef = M$1();
-          this.mainScrollerRef = M$1();
-          this.footScrollerRef = M$1();
-          this.axisScrollerRef = M$1();
+          this.headerScrollerRef = M();
+          this.allDayScrollerRef = M();
+          this.mainScrollerRef = M();
+          this.footScrollerRef = M();
+          this.axisScrollerRef = M();
           // Sizing
           // -----------------------------------------------------------------------------------------------
           this.handleTotalWidth = (totalWidth) => {
@@ -14669,7 +16550,7 @@ var FullCalendar = (function (exports) {
               : (bodyHeight != null && clientHeight != null)
                   ? (bodyHeight - clientHeight)
                   : undefined;
-          return (u$1(S, { children: [options.dayHeaders && (u$1("div", { className: joinClassNames(generateClassName(options.tableHeaderClass, {
+          return (a$1($$1, { children: [options.dayHeaders && (a$1("div", { className: joinClassNames(generateClassName(options.tableHeaderClass, {
                           isSticky: tableHeaderSticky,
                           borderlessX,
                           borderlessTop,
@@ -14677,54 +16558,54 @@ var FullCalendar = (function (exports) {
                           multiMonthColumns: 0,
                       }), 
                       // See the note in TimeGridLayout about why print doesn't use repeating headers.
-                      classNames.flexCol, tableHeaderSticky && classNames.tableHeaderSticky, classNames.z1), children: [u$1("div", { className: classNames.flexRow, children: [u$1("div", { role: 'rowgroup', className: classNames.contentBox, style: { width: axisWidth }, children: headerTiers.map((rowConfig, tierNum) => (u$1("div", { role: 'row', "aria-rowindex": tierNum + 1, className: joinClassNames(options.dayHeaderRowClass, classNames.flexRow, classNames.contentBox, classNames.borderlessX, classNames.borderlessTop, tierNum === props.headerTiers.length - 1 && classNames.borderlessBottom), style: {
+                      classNames.flexCol, tableHeaderSticky && classNames.tableHeaderSticky, classNames.z1), children: [a$1("div", { className: classNames.flexRow, children: [a$1("div", { role: 'rowgroup', className: classNames.contentBox, style: { width: axisWidth }, children: headerTiers.map((rowConfig, tierNum) => (a$1("div", { role: 'row', "aria-rowindex": tierNum + 1, className: joinClassNames(options.dayHeaderRowClass, classNames.flexRow, classNames.contentBox, classNames.borderlessX, classNames.borderlessTop, tierNum === props.headerTiers.length - 1 && classNames.borderlessBottom), style: {
                                               height: state.headerTierHeights[tierNum]
-                                          }, children: (options.weekNumbers && rowConfig.isDateRow) ? (u$1(TimeGridWeekNumber, { dateProfile: props.dateProfile, innerWidthRef: headerLabelInnerWidthRefMap.createRef(tierNum), innerHeightRef: headerLabelInnerHeightRefMap.createRef(tierNum), width: undefined, isLiquid: true, isNarrow: cellIsNarrow })) : (u$1(TimeGridAxisEmpty, { width: undefined, isLiquid: true })) }, tierNum))) }), u$1("div", { className: generateClassName(options.slotHeaderDividerClass, {
+                                          }, children: (options.weekNumbers && rowConfig.isDateRow) ? (a$1(TimeGridWeekNumber, { dateProfile: props.dateProfile, innerWidthRef: headerLabelInnerWidthRefMap.createRef(tierNum), innerHeightRef: headerLabelInnerHeightRefMap.createRef(tierNum), width: undefined, isLiquid: true, isNarrow: cellIsNarrow })) : (a$1(TimeGridAxisEmpty, { width: undefined, isLiquid: true })) }, tierNum))) }), a$1("div", { className: generateClassName(options.slotHeaderDividerClass, {
                                           inTableHeader: true,
                                           options: { dayMinWidth: options.dayMinWidth },
-                                      }) }), u$1(Scroller, { horizontal: true, hideScrollbars: true, className: joinClassNames(classNames.flexRow, classNames.liquid), ref: this.headerScrollerRef, children: [u$1("div", { role: 'rowgroup', className: canvasWidth == null ? classNames.liquid : '', style: { width: canvasWidth }, children: props.headerTiers.map((rowConfig, tierNum) => (k$1(DayGridHeaderRow, { ...rowConfig, key: tierNum, role: 'row', rowIndex: tierNum, borderBottom: tierNum < props.headerTiers.length - 1, height: state.headerTierHeights[tierNum], colWidth: appliedColWidth, viewportWidth: clientWidth, innerHeightRef: headerMainInnerHeightRefMap.createRef(tierNum), cellIsNarrow: cellIsNarrow, cellIsMicro: cellIsMicro, rowLevel: props.headerTiers.length - tierNum - 1 }))) }), Boolean(endScrollbarWidth) && (u$1("div", { className: joinClassNames(generateClassName(options.fillerClass, { inTableHeader: true }), classNames.borderlessY, classNames.borderlessEnd), style: { minWidth: endScrollbarWidth } }))] })] }), u$1("div", { className: generateClassName(options.dayHeaderDividerClass, {
+                                      }) }), a$1(Scroller, { horizontal: true, hideScrollbars: true, className: joinClassNames(classNames.flexRow, classNames.liquid), ref: this.headerScrollerRef, children: [a$1("div", { role: 'rowgroup', className: canvasWidth == null ? classNames.liquid : '', style: { width: canvasWidth }, children: props.headerTiers.map((rowConfig, tierNum) => (k$1(DayGridHeaderRow, { ...rowConfig, key: tierNum, role: 'row', rowIndex: tierNum, borderBottom: tierNum < props.headerTiers.length - 1, height: state.headerTierHeights[tierNum], colWidth: appliedColWidth, viewportWidth: clientWidth, innerHeightRef: headerMainInnerHeightRefMap.createRef(tierNum), cellIsNarrow: cellIsNarrow, cellIsMicro: cellIsMicro, rowLevel: props.headerTiers.length - tierNum - 1 }))) }), Boolean(endScrollbarWidth) && (a$1("div", { className: joinClassNames(generateClassName(options.fillerClass, { inTableHeader: true }), classNames.borderlessY, classNames.borderlessEnd), style: { minWidth: endScrollbarWidth } }))] })] }), a$1("div", { className: generateClassName(options.dayHeaderDividerClass, {
                                   isSticky: tableHeaderSticky,
                                   multiMonthColumns: 0,
                                   options: { allDaySlot: Boolean(options.allDaySlot) },
-                              }) })] })), u$1("div", { role: 'rowgroup', className: joinClassNames(generateClassName(options.tableBodyClass, {
+                              }) })] })), a$1("div", { role: 'rowgroup', className: joinClassNames(generateClassName(options.tableBodyClass, {
                           borderlessX,
                           borderlessTop,
                           borderlessBottom,
                           multiMonthColumns: 0,
-                      }), classNames.flexCol, verticalScrolling && classNames.liquid, classNames.isolate, classNames.z0), children: [options.allDaySlot && (u$1(S, { children: [u$1("div", { role: 'row', "aria-rowindex": firstBodyRowIndex, className: joinClassNames(classNames.flexRow, classNames.z1), children: [u$1(TimeGridAllDayHeader, { width: axisWidth, innerWidthRef: this.handleAllDayLabelInnerWidth, isNarrow: cellIsNarrow }), u$1("div", { className: generateClassName(options.slotHeaderDividerClass, {
+                      }), classNames.flexCol, verticalScrolling && classNames.liquid, classNames.isolate, classNames.z0), children: [options.allDaySlot && (a$1($$1, { children: [a$1("div", { role: 'row', "aria-rowindex": firstBodyRowIndex, className: joinClassNames(classNames.flexRow, classNames.z1), children: [a$1(TimeGridAllDayHeader, { width: axisWidth, innerWidthRef: this.handleAllDayLabelInnerWidth, isNarrow: cellIsNarrow }), a$1("div", { className: generateClassName(options.slotHeaderDividerClass, {
                                                   inTableHeader: false,
                                                   options: { dayMinWidth: options.dayMinWidth },
-                                              }) }), u$1(Scroller, { horizontal: true, hideScrollbars: true, 
+                                              }) }), a$1(Scroller, { horizontal: true, hideScrollbars: true, 
                                               // fill remaining width
-                                              className: joinClassNames(classNames.flexRow, classNames.liquidX), ref: this.allDayScrollerRef, children: [u$1("div", { className: classNames.flexRow, style: { width: canvasWidth }, children: u$1(TimeGridAllDayLane, { dateProfile: props.dateProfile, todayRange: props.todayRange, cells: props.cells, showDayNumbers: false, forPrint: forPrint, isHitComboAllowed: props.isHitComboAllowed, className: joinClassNames(classNames.borderless, classNames.liquidX), cellIsNarrow: cellIsNarrow, cellIsMicro: cellIsMicro, 
+                                              className: joinClassNames(classNames.flexRow, classNames.liquidX), ref: this.allDayScrollerRef, children: [a$1("div", { className: classNames.flexRow, style: { width: canvasWidth }, children: a$1(TimeGridAllDayLane, { dateProfile: props.dateProfile, todayRange: props.todayRange, cells: props.cells, showDayNumbers: false, forPrint: forPrint, isHitComboAllowed: props.isHitComboAllowed, className: joinClassNames(classNames.borderless, classNames.liquidX), cellIsNarrow: cellIsNarrow, cellIsMicro: cellIsMicro, 
                                                           // content
                                                           fgEventSegs: props.fgEventSegs, bgEventSegs: props.bgEventSegs, businessHourSegs: props.businessHourSegs, dateSelectionSegs: props.dateSelectionSegs, eventSelection: props.eventSelection, eventDrag: props.eventDrag, eventResize: props.eventResize, dayMaxEvents: props.dayMaxEvents, dayMaxEventRows: props.dayMaxEventRows, 
                                                           // dimensions
-                                                          colWidth: appliedColWidth }) }), Boolean(endScrollbarWidth) && (u$1("div", { className: joinClassNames(generateClassName(options.fillerClass, { inTableHeader: false }), classNames.borderlessY, classNames.borderlessEnd), style: { minWidth: endScrollbarWidth } }))] })] }), u$1("div", { className: joinClassNames(options.allDayDividerClass, classNames.z2) })] })), u$1("div", { role: 'row', "aria-rowindex": firstBodyRowIndex + (options.allDaySlot ? 1 : 0), className: joinClassNames(classNames.flexRow, classNames.rel, // for Ruler.fillStart
-                              verticalScrolling && classNames.liquid, classNames.z0), children: [u$1(Scroller, { vertical: verticalScrolling, hideScrollbars: true, className: joinClassNames(classNames.flexCol, classNames.contentBox), style: {
+                                                          colWidth: appliedColWidth }) }), Boolean(endScrollbarWidth) && (a$1("div", { className: joinClassNames(generateClassName(options.fillerClass, { inTableHeader: false }), classNames.borderlessY, classNames.borderlessEnd), style: { minWidth: endScrollbarWidth } }))] })] }), a$1("div", { className: joinClassNames(options.allDayDividerClass, classNames.z2) })] })), a$1("div", { role: 'row', "aria-rowindex": firstBodyRowIndex + (options.allDaySlot ? 1 : 0), className: joinClassNames(classNames.flexRow, classNames.rel, // for Ruler.fillStart
+                              verticalScrolling && classNames.liquid, classNames.z0), children: [a$1(Scroller, { vertical: verticalScrolling, hideScrollbars: true, className: joinClassNames(classNames.flexCol, classNames.contentBox), style: {
                                           width: axisWidth,
-                                      }, ref: this.axisScrollerRef, clientHeightRef: this.handleBodyHeight, children: !simplePrint && (u$1(S, { children: u$1("div", { role: 'rowheader', className: joinClassNames(classNames.flexCol, classNames.grow, classNames.rel), style: {
+                                      }, ref: this.axisScrollerRef, clientHeightRef: this.handleBodyHeight, children: !simplePrint && (a$1($$1, { children: a$1("div", { role: 'rowheader', className: joinClassNames(classNames.flexCol, classNames.grow, classNames.rel), style: {
                                                   height: forcedBodyHeight,
-                                              }, children: [u$1("div", { className: classNames.srOnly, children: options.timedText }), u$1("div", { "aria-hidden": true, className: joinClassNames(classNames.flexCol, (verticalScrolling && options.expandRows) && classNames.grow, absPrint && classNames.fillX), children: props.slatMetas.map((slatMeta, slatI) => (k$1(TimeGridSlatHeader, { ...slatMeta /* FYI doesn't need isoTimeStr */, key: slatMeta.key, innerWidthRef: slatLabelInnerWidthRefMap.createRef(slatMeta.key), innerHeightRef: slatLabelInnerHeightRefMap.createRef(slatMeta.key), borderTop: Boolean(slatI), isNarrow: cellIsNarrow, height: slatLiquidHeight ? undefined : slatHeight, liquidHeight: slatLiquidHeight }))) }), nowIndicatorDayDate && (u$1(TimeGridNowIndicatorArrow, { nowDate: nowDate, dayDate: nowIndicatorDayDate, dateProfile: props.dateProfile, totalHeight: slatHeight != null ? slatHeight * slatCnt : undefined })), Boolean(rowsNotExpanding || bottomScrollbarWidth) && (u$1("div", { className: joinClassNames(generateClassName(options.fillerClass, { inTableHeader: false }), classNames.borderlessX, classNames.borderlessBottom, rowsNotExpanding && classNames.liquid), style: {
+                                              }, children: [a$1("div", { className: classNames.srOnly, children: options.timedText }), a$1("div", { "aria-hidden": true, className: joinClassNames(classNames.flexCol, (verticalScrolling && options.expandRows) && classNames.grow, absPrint && classNames.fillX), children: props.slatMetas.map((slatMeta, slatI) => (k$1(TimeGridSlatHeader, { ...slatMeta /* FYI doesn't need isoTimeStr */, key: slatMeta.key, innerWidthRef: slatLabelInnerWidthRefMap.createRef(slatMeta.key), innerHeightRef: slatLabelInnerHeightRefMap.createRef(slatMeta.key), borderTop: Boolean(slatI), isNarrow: cellIsNarrow, height: slatLiquidHeight ? undefined : slatHeight, liquidHeight: slatLiquidHeight }))) }), nowIndicatorDayDate && (a$1(TimeGridNowIndicatorArrow, { nowDate: nowDate, dayDate: nowIndicatorDayDate, dateProfile: props.dateProfile, totalHeight: slatHeight != null ? slatHeight * slatCnt : undefined })), Boolean(rowsNotExpanding || bottomScrollbarWidth) && (a$1("div", { className: joinClassNames(generateClassName(options.fillerClass, { inTableHeader: false }), classNames.borderlessX, classNames.borderlessBottom, rowsNotExpanding && classNames.liquid), style: {
                                                           minHeight: bottomScrollbarWidth
-                                                      } }))] }) })) }), u$1("div", { className: generateClassName(options.slotHeaderDividerClass, {
+                                                      } }))] }) })) }), a$1("div", { className: generateClassName(options.slotHeaderDividerClass, {
                                           inTableHeader: false,
                                           options: { dayMinWidth: options.dayMinWidth },
-                                      }) }), u$1("div", { 
+                                      }) }), a$1("div", { 
                                       // we need this div because it's bad for Scroller to have left/right borders,
                                       // AND because we need to containt the FooterScrollbar
-                                      className: joinClassNames(classNames.flexCol, classNames.liquid), children: [u$1(Scroller, { vertical: verticalScrolling, horizontal: true, hideScrollbars: footerScrollbarSticky || // also means height:auto, so won't need vertical scrollbars anyway
+                                      className: joinClassNames(classNames.flexCol, classNames.liquid), children: [a$1(Scroller, { vertical: verticalScrolling, horizontal: true, hideScrollbars: footerScrollbarSticky || // also means height:auto, so won't need vertical scrollbars anyway
                                                   forPrint, className: joinClassNames(classNames.flexCol, classNames.rel, // for Ruler.fillStart
-                                              verticalScrolling && classNames.liquid), ref: this.mainScrollerRef, clientWidthRef: this.handleClientWidth, clientHeightRef: this.handleClientHeight, children: u$1("div", { className: joinClassNames(classNames.flexCol, classNames.grow, classNames.rel), style: {
+                                              verticalScrolling && classNames.liquid), ref: this.mainScrollerRef, clientWidthRef: this.handleClientWidth, clientHeightRef: this.handleClientHeight, children: a$1("div", { className: joinClassNames(classNames.flexCol, classNames.grow, classNames.rel), style: {
                                                       width: canvasWidth,
                                                       height: forcedBodyHeight,
-                                                  }, children: [u$1(TimeGridCols, { dateProfile: props.dateProfile, nowDate: props.nowDate, nowMs: props.nowMs, todayRange: props.todayRange, cells: props.cells, slatCnt: slatCnt, forPrint: forPrint, isHitComboAllowed: props.isHitComboAllowed, className: simplePrint ? '' : classNames.fill, 
+                                                  }, children: [a$1(TimeGridCols, { dateProfile: props.dateProfile, nowDate: props.nowDate, nowMs: props.nowMs, todayRange: props.todayRange, cells: props.cells, slatCnt: slatCnt, forPrint: forPrint, isHitComboAllowed: props.isHitComboAllowed, className: simplePrint ? '' : classNames.fill, 
                                                           // content
                                                           fgEventSegsByCol: props.fgEventSegsByCol, bgEventSegsByCol: props.bgEventSegsByCol, businessHourSegsByCol: props.businessHourSegsByCol, nowIndicatorSegsByCol: props.nowIndicatorSegsByCol, dateSelectionSegsByCol: props.dateSelectionSegsByCol, eventDragByCol: props.eventDragByCol, eventResizeByCol: props.eventResizeByCol, eventSelection: props.eventSelection, 
                                                           // dimensions
-                                                          colWidth: appliedColWidth, slatHeight: slatHeight, cellIsNarrow: cellIsNarrow, cellIsMicro: cellIsMicro }), !simplePrint && (u$1(S, { children: [u$1("div", { "aria-hidden": true, className: joinClassNames(classNames.flexCol, (verticalScrolling && options.expandRows) && classNames.grow, absPrint ? classNames.fillX : classNames.rel), children: props.slatMetas.map((slatMeta, slatI) => (u$1("div", { className: joinClassNames(classNames.flexRow, slatLiquidHeight && classNames.liquid), style: {
+                                                          colWidth: appliedColWidth, slatHeight: slatHeight, cellIsNarrow: cellIsNarrow, cellIsMicro: cellIsMicro }), !simplePrint && (a$1($$1, { children: [a$1("div", { "aria-hidden": true, className: joinClassNames(classNames.flexCol, (verticalScrolling && options.expandRows) && classNames.grow, absPrint ? classNames.fillX : classNames.rel), children: props.slatMetas.map((slatMeta, slatI) => (a$1("div", { className: joinClassNames(classNames.flexRow, slatLiquidHeight && classNames.liquid), style: {
                                                                           height: slatLiquidHeight ? '' : slatHeight
-                                                                      }, children: k$1(TimeGridSlatLane, { ...slatMeta /* FYI doesn't need isoTimeStr */, key: slatMeta.key, borderTop: Boolean(slatI) }) }, slatMeta.key))) }), rowsNotExpanding && (u$1("div", { className: joinClassNames(generateClassName(options.fillerClass, { inTableHeader: false }), classNames.borderlessX, classNames.borderlessBottom, classNames.liquid) }))] }))] }) }), Boolean(footerScrollbarSticky) && (u$1(FooterScrollbar, { isSticky: true, canvasWidth: canvasWidth, scrollerRef: this.footScrollerRef, scrollbarWidthRef: this.handleStickyBottomScrollbarWidth }))] })] })] }), u$1(Ruler, { widthRef: this.handleTotalWidth })] }));
+                                                                      }, children: k$1(TimeGridSlatLane, { ...slatMeta /* FYI doesn't need isoTimeStr */, key: slatMeta.key, borderTop: Boolean(slatI) }) }, slatMeta.key))) }), rowsNotExpanding && (a$1("div", { className: joinClassNames(generateClassName(options.fillerClass, { inTableHeader: false }), classNames.borderlessX, classNames.borderlessBottom, classNames.liquid) }))] }))] }) }), Boolean(footerScrollbarSticky) && (a$1(FooterScrollbar, { isSticky: true, canvasWidth: canvasWidth, scrollerRef: this.footScrollerRef, scrollbarWidthRef: this.handleStickyBottomScrollbarWidth }))] })] })] }), a$1(Ruler, { widthRef: this.handleTotalWidth })] }));
       }
       // Lifecycle
       // -----------------------------------------------------------------------------------------------
@@ -14808,7 +16689,7 @@ var FullCalendar = (function (exports) {
                   return;
               // Must delay the rerender because might change the width of the all-day DayGridRow events,
               // which shows a ResizeObserver loop warning
-              requestAnimationFrame(() => {
+              settleRequestAnimationFrame(() => {
                   if (this._isUnmounting)
                       return;
                   this.setState({ totalWidth });
@@ -14889,7 +16770,7 @@ var FullCalendar = (function (exports) {
           const measuredColWidth = clientWidth != null ? clientWidth / colCount : undefined;
           const cellIsMicro = measuredColWidth != null && measuredColWidth <= dayMicroWidth;
           const cellIsNarrow = cellIsMicro || (measuredColWidth != null && measuredColWidth <= options.dayNarrowWidth);
-          return (u$1(S, { children: [options.dayHeaders && (u$1("div", { role: 'rowgroup', className: joinClassNames(generateClassName(options.tableHeaderClass, {
+          return (a$1($$1, { children: [options.dayHeaders && (a$1("div", { role: 'rowgroup', className: joinClassNames(generateClassName(options.tableHeaderClass, {
                           isSticky: tableHeaderSticky,
                           borderlessX,
                           borderlessTop,
@@ -14897,47 +16778,47 @@ var FullCalendar = (function (exports) {
                           multiMonthColumns: 0,
                       }), 
                       // See the note in TimeGridLayout about why print doesn't use repeating headers.
-                      classNames.flexCol, tableHeaderSticky && classNames.tableHeaderSticky, classNames.z1), children: [props.headerTiers.map((rowConfig, tierNum) => (u$1("div", { role: 'row', className: classNames.flexRow, children: [u$1("div", { className: joinClassNames(options.dayHeaderRowClass, classNames.flexRow, classNames.borderlessX, classNames.borderlessTop, tierNum === props.headerTiers.length - 1 && classNames.borderlessBottom), children: (options.weekNumbers && rowConfig.isDateRow) ? (u$1(TimeGridWeekNumber, { dateProfile: props.dateProfile, innerWidthRef: this.handleWeekNumberInnerWidth, innerHeightRef: headerLabelInnerWidthRefMap.createRef(tierNum), width: axisWidth, isLiquid: false, isNarrow: cellIsNarrow })) : (u$1(TimeGridAxisEmpty, { width: axisWidth, isLiquid: false })) }), u$1("div", { className: generateClassName(options.slotHeaderDividerClass, {
+                      classNames.flexCol, tableHeaderSticky && classNames.tableHeaderSticky, classNames.z1), children: [props.headerTiers.map((rowConfig, tierNum) => (a$1("div", { role: 'row', className: classNames.flexRow, children: [a$1("div", { className: joinClassNames(options.dayHeaderRowClass, classNames.flexRow, classNames.borderlessX, classNames.borderlessTop, tierNum === props.headerTiers.length - 1 && classNames.borderlessBottom), children: (options.weekNumbers && rowConfig.isDateRow) ? (a$1(TimeGridWeekNumber, { dateProfile: props.dateProfile, innerWidthRef: this.handleWeekNumberInnerWidth, innerHeightRef: headerLabelInnerWidthRefMap.createRef(tierNum), width: axisWidth, isLiquid: false, isNarrow: cellIsNarrow })) : (a$1(TimeGridAxisEmpty, { width: axisWidth, isLiquid: false })) }), a$1("div", { className: generateClassName(options.slotHeaderDividerClass, {
                                           inTableHeader: true,
                                           options: { dayMinWidth: options.dayMinWidth },
-                                      }) }), u$1(DayGridHeaderRow, { ...rowConfig, className: classNames.liquid, borderBottom: tierNum < props.headerTiers.length - 1, viewportWidth: clientWidth, cellIsNarrow: cellIsNarrow, cellIsMicro: cellIsMicro, rowLevel: props.headerTiers.length - tierNum - 1 }), Boolean(endScrollbarWidth) && (u$1("div", { className: joinClassNames(generateClassName(options.fillerClass, { inTableHeader: true }), classNames.borderlessY, classNames.borderlessEnd), style: { minWidth: endScrollbarWidth } }))] }, tierNum))), u$1("div", { className: generateClassName(options.dayHeaderDividerClass, {
+                                      }) }), a$1(DayGridHeaderRow, { ...rowConfig, className: classNames.liquid, borderBottom: tierNum < props.headerTiers.length - 1, viewportWidth: clientWidth, cellIsNarrow: cellIsNarrow, cellIsMicro: cellIsMicro, rowLevel: props.headerTiers.length - tierNum - 1 }), Boolean(endScrollbarWidth) && (a$1("div", { className: joinClassNames(generateClassName(options.fillerClass, { inTableHeader: true }), classNames.borderlessY, classNames.borderlessEnd), style: { minWidth: endScrollbarWidth } }))] }, tierNum))), a$1("div", { className: generateClassName(options.dayHeaderDividerClass, {
                                   isSticky: tableHeaderSticky,
                                   multiMonthColumns: 0,
                                   options: { allDaySlot: Boolean(options.allDaySlot) },
-                              }) })] })), u$1("div", { role: 'rowgroup', className: joinClassNames(generateClassName(options.tableBodyClass, {
+                              }) })] })), a$1("div", { role: 'rowgroup', className: joinClassNames(generateClassName(options.tableBodyClass, {
                           borderlessX,
                           borderlessTop,
                           borderlessBottom,
                           multiMonthColumns: 0,
-                      }), classNames.flexCol, verticalScrolling && classNames.liquid, classNames.isolate, classNames.z0), children: [options.allDaySlot && (u$1(S, { children: [u$1("div", { role: 'row', className: joinClassNames(classNames.flexRow, classNames.z1), children: [u$1(TimeGridAllDayHeader, { width: axisWidth, innerWidthRef: this.handleAllDayLabelInnerWidth, isNarrow: cellIsNarrow }), u$1("div", { className: generateClassName(options.slotHeaderDividerClass, {
+                      }), classNames.flexCol, verticalScrolling && classNames.liquid, classNames.isolate, classNames.z0), children: [options.allDaySlot && (a$1($$1, { children: [a$1("div", { role: 'row', className: joinClassNames(classNames.flexRow, classNames.z1), children: [a$1(TimeGridAllDayHeader, { width: axisWidth, innerWidthRef: this.handleAllDayLabelInnerWidth, isNarrow: cellIsNarrow }), a$1("div", { className: generateClassName(options.slotHeaderDividerClass, {
                                                   inTableHeader: false,
                                                   options: { dayMinWidth: options.dayMinWidth },
-                                              }) }), u$1(TimeGridAllDayLane, { dateProfile: props.dateProfile, todayRange: props.todayRange, cells: props.cells, showDayNumbers: false, forPrint: forPrint, isHitComboAllowed: props.isHitComboAllowed, className: joinClassNames(classNames.liquidX, classNames.borderless), cellIsNarrow: cellIsNarrow, cellIsMicro: cellIsMicro, 
+                                              }) }), a$1(TimeGridAllDayLane, { dateProfile: props.dateProfile, todayRange: props.todayRange, cells: props.cells, showDayNumbers: false, forPrint: forPrint, isHitComboAllowed: props.isHitComboAllowed, className: joinClassNames(classNames.liquidX, classNames.borderless), cellIsNarrow: cellIsNarrow, cellIsMicro: cellIsMicro, 
                                               // content
-                                              fgEventSegs: props.fgEventSegs, bgEventSegs: props.bgEventSegs, businessHourSegs: props.businessHourSegs, dateSelectionSegs: props.dateSelectionSegs, eventDrag: props.eventDrag, eventResize: props.eventResize, eventSelection: props.eventSelection, dayMaxEvents: props.dayMaxEvents, dayMaxEventRows: props.dayMaxEventRows }), Boolean(endScrollbarWidth) && (u$1("div", { className: joinClassNames(generateClassName(options.fillerClass, { inTableHeader: false }), classNames.borderlessY, classNames.borderlessEnd), style: { minWidth: endScrollbarWidth } }))] }), u$1("div", { className: joinClassNames(options.allDayDividerClass, classNames.z2) })] })), u$1(Scroller, { vertical: verticalScrolling, className: joinClassNames(classNames.flexCol, classNames.rel, // for Ruler.fillStart
-                              verticalScrolling && classNames.liquid, classNames.z0), ref: props.timeScrollerRef, clientWidthRef: this.handleClientWidth, clientHeightRef: this.handleClientHeight, children: u$1("div", { className: joinClassNames(classNames.flexCol, classNames.grow, classNames.rel), style: {
+                                              fgEventSegs: props.fgEventSegs, bgEventSegs: props.bgEventSegs, businessHourSegs: props.businessHourSegs, dateSelectionSegs: props.dateSelectionSegs, eventDrag: props.eventDrag, eventResize: props.eventResize, eventSelection: props.eventSelection, dayMaxEvents: props.dayMaxEvents, dayMaxEventRows: props.dayMaxEventRows }), Boolean(endScrollbarWidth) && (a$1("div", { className: joinClassNames(generateClassName(options.fillerClass, { inTableHeader: false }), classNames.borderlessY, classNames.borderlessEnd), style: { minWidth: endScrollbarWidth } }))] }), a$1("div", { className: joinClassNames(options.allDayDividerClass, classNames.z2) })] })), a$1(Scroller, { vertical: verticalScrolling, className: joinClassNames(classNames.flexCol, classNames.rel, // for Ruler.fillStart
+                              verticalScrolling && classNames.liquid, classNames.z0), ref: props.timeScrollerRef, clientWidthRef: this.handleClientWidth, clientHeightRef: this.handleClientHeight, children: a$1("div", { className: joinClassNames(classNames.flexCol, classNames.grow, classNames.rel), style: {
                                       // in print mode, this div creates the height and everything is absolutely positioned within
                                       // we need to do this so that slats positioning synces with events's positioning
                                       // otherwise, get out of sync on second page
                                       height: forcedBodyHeight,
-                                  }, children: [u$1("div", { role: 'row', className: joinClassNames(classNames.flexRow, !simplePrint && classNames.fill), children: [u$1("div", { role: 'rowheader', className: classNames.contentBox, style: { width: axisWidth }, children: u$1("div", { className: classNames.srOnly, children: options.timedText }) }), u$1("div", { className: generateClassName(options.slotHeaderDividerClass, {
+                                  }, children: [a$1("div", { role: 'row', className: joinClassNames(classNames.flexRow, !simplePrint && classNames.fill), children: [a$1("div", { role: 'rowheader', className: classNames.contentBox, style: { width: axisWidth }, children: a$1("div", { className: classNames.srOnly, children: options.timedText }) }), a$1("div", { className: generateClassName(options.slotHeaderDividerClass, {
                                                       inTableHeader: false,
                                                       options: { dayMinWidth: options.dayMinWidth },
-                                                  }) }), u$1(TimeGridCols, { dateProfile: props.dateProfile, nowDate: props.nowDate, nowMs: props.nowMs, todayRange: props.todayRange, cells: props.cells, slatCnt: slatCnt, forPrint: forPrint, isHitComboAllowed: props.isHitComboAllowed, className: classNames.liquid, 
+                                                  }) }), a$1(TimeGridCols, { dateProfile: props.dateProfile, nowDate: props.nowDate, nowMs: props.nowMs, todayRange: props.todayRange, cells: props.cells, slatCnt: slatCnt, forPrint: forPrint, isHitComboAllowed: props.isHitComboAllowed, className: classNames.liquid, 
                                                   // content
                                                   fgEventSegsByCol: props.fgEventSegsByCol, bgEventSegsByCol: props.bgEventSegsByCol, businessHourSegsByCol: props.businessHourSegsByCol, nowIndicatorSegsByCol: props.nowIndicatorSegsByCol, dateSelectionSegsByCol: props.dateSelectionSegsByCol, eventDragByCol: props.eventDragByCol, eventResizeByCol: props.eventResizeByCol, eventSelection: props.eventSelection, 
                                                   // dimensions
-                                                  slatHeight: slatHeight, cellIsNarrow: cellIsNarrow, cellIsMicro: cellIsMicro })] }), !simplePrint && (u$1(S, { children: [u$1("div", { "aria-hidden": true, className: joinClassNames(classNames.flexCol, (verticalScrolling && options.expandRows) && classNames.grow, absPrint
+                                                  slatHeight: slatHeight, cellIsNarrow: cellIsNarrow, cellIsMicro: cellIsMicro })] }), !simplePrint && (a$1($$1, { children: [a$1("div", { "aria-hidden": true, className: joinClassNames(classNames.flexCol, (verticalScrolling && options.expandRows) && classNames.grow, absPrint
                                                       ? classNames.fillX // will assume top:0, height will be decided naturally
-                                                      : classNames.rel), children: props.slatMetas.map((slatMeta, slatI) => (u$1("div", { className: joinClassNames(slatLiquidHeight && classNames.liquid, classNames.flexRow), style: {
+                                                      : classNames.rel), children: props.slatMetas.map((slatMeta, slatI) => (a$1("div", { className: joinClassNames(slatLiquidHeight && classNames.liquid, classNames.flexRow), style: {
                                                           height: slatLiquidHeight ? undefined : slatHeight
-                                                      }, children: [u$1("div", { 
+                                                      }, children: [a$1("div", { 
                                                               // the pannable version of TimeGrid has axis labels all consecutive in one column
                                                               // simulate this for the non-pannable version
-                                                              className: classNames.flexCol, style: { width: axisWidth }, children: k$1(TimeGridSlatHeader, { ...slatMeta /* FYI doesn't need isoTimeStr */, key: slatMeta.key, innerWidthRef: slatLabelInnerWidthRefMap.createRef(slatMeta.key), innerHeightRef: slatLabelInnerHeightRefMap.createRef(slatMeta.key), borderTop: Boolean(slatI), isNarrow: cellIsNarrow }) }), u$1("div", { className: generateClassName(options.slotHeaderDividerClass, {
+                                                              className: classNames.flexCol, style: { width: axisWidth }, children: k$1(TimeGridSlatHeader, { ...slatMeta /* FYI doesn't need isoTimeStr */, key: slatMeta.key, innerWidthRef: slatLabelInnerWidthRefMap.createRef(slatMeta.key), innerHeightRef: slatLabelInnerHeightRefMap.createRef(slatMeta.key), borderTop: Boolean(slatI), isNarrow: cellIsNarrow, height: slatLiquidHeight ? undefined : slatHeight, liquidHeight: slatLiquidHeight }) }), a$1("div", { className: generateClassName(options.slotHeaderDividerClass, {
                                                                   inTableHeader: false,
                                                                   options: { dayMinWidth: options.dayMinWidth },
-                                                              }), style: { visibility: 'hidden' } }), k$1(TimeGridSlatLane, { ...slatMeta /* FYI doesn't need isoTimeStr */, key: slatMeta.key, borderTop: Boolean(slatI) })] }, slatMeta.key))) }), rowsNotExpanding && (u$1("div", { className: joinClassNames(generateClassName(options.fillerClass, { inTableHeader: false }), classNames.borderlessX, classNames.borderlessBottom, classNames.liquid) })), nowIndicatorDayDate && (u$1(TimeGridNowIndicatorArrow, { nowDate: nowDate, dayDate: nowIndicatorDayDate, dateProfile: props.dateProfile, totalHeight: slatHeight != null ? slatHeight * slatCnt : undefined }))] }))] }) })] }), u$1(Ruler, { widthRef: this.handleTotalWidth })] }));
+                                                              }), style: { visibility: 'hidden' } }), k$1(TimeGridSlatLane, { ...slatMeta /* FYI doesn't need isoTimeStr */, key: slatMeta.key, borderTop: Boolean(slatI) })] }, slatMeta.key))) }), rowsNotExpanding && (a$1("div", { className: joinClassNames(generateClassName(options.fillerClass, { inTableHeader: false }), classNames.borderlessX, classNames.borderlessBottom, classNames.liquid) })), nowIndicatorDayDate && (a$1(TimeGridNowIndicatorArrow, { nowDate: nowDate, dayDate: nowIndicatorDayDate, dateProfile: props.dateProfile, totalHeight: slatHeight != null ? slatHeight * slatCnt : undefined }))] }))] }) })] }), a$1(Ruler, { widthRef: this.handleTotalWidth })] }));
       }
       // Lifecycle
       // -----------------------------------------------------------------------------------------------
@@ -14972,8 +16853,8 @@ var FullCalendar = (function (exports) {
           // memo
           this.buildSlatMetas = memoize(buildSlatMetas);
           // refs
-          this.dayScrollerRef = M$1();
-          this.timeScrollerRef = M$1();
+          this.dayScrollerRef = M();
+          this.timeScrollerRef = M();
           this.scrollState = {}; // updated in-place
           // Sizing
           // -----------------------------------------------------------------------------------------------
@@ -15077,9 +16958,9 @@ var FullCalendar = (function (exports) {
               borderlessX,
               borderlessBottom,
           };
-          return (u$1(ViewContainer, { attrs: {
+          return (a$1(ViewContainer, { attrs: {
                   role: 'table',
-                  'aria-colcount': props.cells.length,
+                  'aria-colcount': props.cells.length + 1,
                   'aria-labelledby': props.labelId,
                   'aria-label': props.labelStr,
               }, className: joinClassNames(props.className, generateClassName(options.tableClass, {
@@ -15094,13 +16975,22 @@ var FullCalendar = (function (exports) {
               //   Also, there's weird padding on the last page at bottom of container, which matches
               //   the height of the repeated header
               // - Safari was never able to do repeated headers in the first place
-              !props.forPrint && classNames.flexCol, classNames.isolate), viewSpec: context.viewSpec, children: dayMinWidth ? (u$1(TimeGridLayoutPannable, { ...commonLayoutProps, dayMinWidth: dayMinWidth, dayScrollerRef: this.dayScrollerRef })) : (u$1(TimeGridLayoutNormal, { ...commonLayoutProps })) }));
+              !props.forPrint && classNames.flexCol, classNames.isolate), viewSpec: context.viewSpec, children: dayMinWidth ? (a$1(TimeGridLayoutPannable, { ...commonLayoutProps, dayMinWidth: dayMinWidth, dayScrollerRef: this.dayScrollerRef })) : (a$1(TimeGridLayoutNormal, { ...commonLayoutProps })) }));
       }
       // Lifecycle
       // -----------------------------------------------------------------------------------------------
       componentDidMount() {
           this._isUnmounting = false;
-          this.resetScroll();
+          // A React <Activity> shown again mounts the same instance again (#8112). Keep its scroll, unless
+          // the dates changed while hidden, which would have reset it
+          if (!this.scrollDateProfile ||
+              (this.props.dateProfile !== this.scrollDateProfile && this.context.options.scrollTimeReset)) {
+              this.resetScroll();
+          }
+          else {
+              this.applyTimeScroll();
+          }
+          this.scrollDateProfile = this.props.dateProfile;
           this.context.emitter.on('_timeScrollRequest', this.handleTimeScrollRequest);
           const timeScroller = this.timeScrollerRef.current;
           if (timeScroller) {
@@ -15108,6 +16998,7 @@ var FullCalendar = (function (exports) {
           }
       }
       componentDidUpdate(prevProps) {
+          this.scrollDateProfile = this.props.dateProfile;
           if (prevProps.dateProfile !== this.props.dateProfile && this.context.options.scrollTimeReset) {
               this.resetScroll();
           }
@@ -15178,10 +17069,6 @@ var FullCalendar = (function (exports) {
       }
   }
 
-  // TODO: get rid of this in favor of options system,
-  // tho it's really easy to access this globally rather than pass thru options.
-  const config = {};
-
   // high-level segmenting-aware tester functions
   // ------------------------------------------------------------------------------------------------------------------------
   function isInteractionValid(interaction, dateProfile, context) {
@@ -15232,7 +17119,7 @@ var FullCalendar = (function (exports) {
       let subjectInstances = subjectEventStore.instances;
       let subjectConfigs = compileEventUis(subjectDefs, interaction.isEvent ?
           state.eventUiBases :
-          { '': currentState.selectionConfig });
+          { base: currentState.selectionConfig, bySource: {} });
       if (filterConfig) {
           subjectConfigs = mapHash(subjectConfigs, filterConfig);
       }
@@ -15388,7 +17275,7 @@ var FullCalendar = (function (exports) {
       function runWithTimeout(timeout) {
           timeoutStarted = Date.now();
           timeoutAdded = 0;
-          timeoutId = setTimeout(() => {
+          timeoutId = settleSetTimeout(() => {
               if (timeoutAdded) {
                   runWithTimeout(timeoutAdded);
               }
@@ -15408,7 +17295,7 @@ var FullCalendar = (function (exports) {
       }
       function cancel() {
           if (timeoutId) {
-              clearTimeout(timeoutId);
+              settleClearTimeout(timeoutId);
               timeoutId = undefined;
           }
       }
@@ -15476,6 +17363,7 @@ var FullCalendar = (function (exports) {
       flexibleCompare: flexibleCompare,
       getDateSpanInstantEndMs: getDateSpanInstantEndMs,
       getDateSpanInstantStartMs: getDateSpanInstantStartMs,
+      getElEventRange: getElEventRange,
       getEventRangeMeta: getEventRangeMeta,
       getRangeInstantEndMs: getRangeInstantEndMs,
       getRangeInstantStartMs: getRangeInstantStartMs,
@@ -15498,6 +17386,23 @@ var FullCalendar = (function (exports) {
       CalendarMediaRoot: CalendarMediaRoot,
       computeRootClassName: computeRootClassName,
       parseBusinessHours: parseBusinessHours,
+      DateComponent: DateComponent,
+      DelayedRunner: DelayedRunner,
+      NowTimer: NowTimer,
+      Scroller: Scroller,
+      StandardEvent: StandardEvent,
+      ViewContainer: ViewContainer,
+      buildNavLinkAttrs: buildNavLinkAttrs,
+      findDayNumberText: findDayNumberText,
+      findMonthText: findMonthText,
+      findWeekdayText: findWeekdayText,
+      getDateMeta: getDateMeta,
+      Emitter: Emitter,
+      holdSettle: holdSettle,
+      settleClearTimeout: settleClearTimeout,
+      settleRequestAnimationFrame: settleRequestAnimationFrame,
+      settleSetTimeout: settleSetTimeout,
+      whenSettled: whenSettled,
       BaseComponent: BaseComponent,
       ContentContainer: ContentContainer,
       RenderId: RenderId,
@@ -15506,6 +17411,7 @@ var FullCalendar = (function (exports) {
       getFooterScrollbarSticky: getFooterScrollbarSticky,
       getIsHeightAuto: getIsHeightAuto,
       getTableHeaderSticky: getTableHeaderSticky,
+      hasCustomRenderingHandler: hasCustomRenderingHandler,
       memoize: memoize,
       memoizeObjArg: memoizeObjArg,
       setRef: setRef,
@@ -15522,6 +17428,7 @@ var FullCalendar = (function (exports) {
       mergeViewOptionsMap: mergeViewOptionsMap,
       applyStyleProp: applyStyleProp,
       computeElIsRtl: computeElIsRtl,
+      config: config,
       AllDaySplitter: AllDaySplitter,
       DayTimeColsSlicer: DayTimeColsSlicer,
       NowIndicatorDot: NowIndicatorDot,
@@ -15534,17 +17441,8 @@ var FullCalendar = (function (exports) {
       computeTimeGridPrintMode: computeTimeGridPrintMode,
       organizeSegsByCol: organizeSegsByCol,
       splitInteractionByCol: splitInteractionByCol,
-      DateComponent: DateComponent,
-      DelayedRunner: DelayedRunner,
-      NowTimer: NowTimer,
-      Scroller: Scroller,
-      StandardEvent: StandardEvent,
-      ViewContainer: ViewContainer,
-      buildNavLinkAttrs: buildNavLinkAttrs,
-      getDateMeta: getDateMeta,
       requestJson: requestJson,
       unpromisify: unpromisify,
-      Emitter: Emitter,
       DateProfileGenerator: DateProfileGenerator,
       computeMajorUnit: computeMajorUnit,
       isMajorUnit: isMajorUnit,
@@ -15574,7 +17472,6 @@ var FullCalendar = (function (exports) {
       renderFill: renderFill,
       sortByAxisOrder: sortByAxisOrder,
       ElementDragging: ElementDragging,
-      config: config,
       isPropsValid: isPropsValid,
       DayGridLayout: DayGridLayout,
       FooterScrollbar: FooterScrollbar,
@@ -15887,6 +17784,8 @@ var FullCalendar = (function (exports) {
   The moving element is a clone of some other element.
   Must call start + handleMove + stop.
   */
+  // ms past the revert's duration to wait for its transition to end, before no longer holding settle
+  const REVERT_SETTLE_SLACK = 1000;
   class ElementMirror {
       constructor() {
           this.isVisible = false; // must be explicitly enabled
@@ -15897,7 +17796,9 @@ var FullCalendar = (function (exports) {
           this.parentNode = document.body; // HIGHLY SUGGESTED to set this to sidestep ShadowDOM issues
           this.zIndex = 9999;
           this.revertDuration = 0;
+          this.releaseRevertSettle = () => { };
           this.colorScheme = '';
+          this.scopeClass = '';
       }
       start(sourceEl, pageX, pageY) {
           this.sourceEl = sourceEl;
@@ -15950,7 +17851,7 @@ var FullCalendar = (function (exports) {
               this.doRevertAnimation(done, this.revertDuration);
           }
           else {
-              setTimeout(done, 0);
+              settleSetTimeout(done, 0);
           }
       }
       doRevertAnimation(callback, revertDuration) {
@@ -15963,12 +17864,26 @@ var FullCalendar = (function (exports) {
               left: finalSourceElRect.left,
               top: finalSourceElRect.top,
           });
+          // Tests wait for the revert. If the transition never ends (the mirror is removed first, or CSS
+          // suppresses it), stop holding settle after a while, so one drag can't block it for good
+          const releaseSettle = holdSettle(); // safe to call more than once
+          const fallbackId = setTimeout(releaseSettle, revertDuration + REVERT_SETTLE_SLACK);
+          this.releaseRevertSettle = () => {
+              clearTimeout(fallbackId);
+              releaseSettle();
+          };
           whenTransitionDone(mirrorEl, () => {
               mirrorEl.style.transition = '';
-              callback();
+              try {
+                  callback();
+              }
+              finally {
+                  this.releaseRevertSettle();
+              }
           });
       }
       cleanup() {
+          this.releaseRevertSettle();
           if (this.mirrorEl) {
               this.mirrorEl.remove();
               this.mirrorEl = null;
@@ -15998,6 +17913,9 @@ var FullCalendar = (function (exports) {
                   mirrorEl.setAttribute('data-color-scheme', this.colorScheme);
               }
               mirrorEl.classList.add(classNames.borderBoxRoot);
+              if (this.scopeClass) {
+                  mirrorEl.className += ' ' + this.scopeClass;
+              }
               applyStyle(mirrorEl, {
                   position: 'fixed',
                   zIndex: this.zIndex,
@@ -16301,6 +18219,7 @@ var FullCalendar = (function (exports) {
       }
       requestAnimation(now) {
           this.msSinceRequest = now;
+          // not tracked by util/settle: it runs for as long as the pointer stays near an edge
           requestAnimationFrame(this.animate);
       }
       handleSide(edge, seconds) {
@@ -16736,8 +18655,10 @@ var FullCalendar = (function (exports) {
                       positionTop >= 0 && positionTop < height) {
                       let hit = component.queryHit(offsetTracker.isRtl, positionLeft, positionTop, width, height);
                       if (hit && (
-                      // make sure the hit is within activeRange, meaning it's not a dead cell
-                      rangeContainsRange(hit.dateProfile.activeRange, hit.dateSpan.range)) &&
+                      // make sure the hit is within activeRange, meaning it's not a dead cell. A multiMonth month
+                      // entirely outside validRange has no activeRange (#8134)
+                      hit.dateProfile.activeRange &&
+                          rangeContainsRange(hit.dateProfile.activeRange, hit.dateSpan.range)) &&
                           // Ensure the component we are querying for the hit is accessibly my the pointer
                           // Prevents obscured calendars (ex: under a modal dialog) from accepting hit
                           // https://github.com/fullcalendar/fullcalendar/issues/5026
@@ -17028,6 +18949,7 @@ var FullCalendar = (function (exports) {
               mirror.parentNode = getAppendableRoot(origTarget);
               mirror.revertDuration = options.dragRevertDuration;
               mirror.colorScheme = options.colorScheme || '';
+              mirror.scopeClass = initialContext.scopeClass;
               let isValid = component.isValidSegDownEl(origTarget) &&
                   !origTarget.closest(`.${classNames.internalEventResizer}`); // NOT on a resizer
               if (!isValid) {
@@ -17675,6 +19597,10 @@ var FullCalendar = (function (exports) {
               }
               this.displayDrag(receivingContext, interaction);
               // show mirror if no already-rendered mirror element OR if we are shutting down the mirror (?)
+              // The "mirror" here is the dragged element itself (ElementMirror), or for ThirdPartyDraggable, the
+              // third-party library's moving element (mirrorSelector). It's hidden only while the calendar
+              // renders its own mirror of the event in its place (timeGrid, timeline). Views that just highlight
+              // the drop's dates (dayGrid) leave it visible, so the user still sees what they're dragging.
               // TODO: wish we could somehow wait for dispatch to guarantee render
               dragging.setMirrorIsVisible(isFinal ||
                   !droppableEvent ||
@@ -18028,9 +19954,9 @@ var FullCalendar = (function (exports) {
           const datesRepDistinctDays = dayTableModel.rowCount === 1;
           const dayHeaderFormat = this.createDayHeaderFormatter(context.options.dayHeaderFormat, datesRepDistinctDays, dayTableModel.colCount);
           const slicedProps = this.slicer.sliceProps(props, dateProfile, options.nextDayThreshold, context, dayTableModel);
-          return (u$1(NowTimer, { unit: "day", children: (nowDate, todayRange) => {
+          return (a$1(NowTimer, { unit: "day", children: (nowDate, todayRange) => {
                   const headerTiers = this.buildDateRowConfigs(dayTableModel.headerDates, datesRepDistinctDays, dateProfile, todayRange, dayHeaderFormat, context);
-                  return (u$1(DayGridLayout, { labelId: props.labelId, labelStr: props.labelStr, dateProfile: dateProfile, todayRange: todayRange, cellRows: dayTableModel.cellRows, forPrint: props.forPrint, className: props.className, 
+                  return (a$1(DayGridLayout, { labelId: props.labelId, labelStr: props.labelStr, dateProfile: dateProfile, todayRange: todayRange, cellRows: dayTableModel.cellRows, forPrint: props.forPrint, className: props.className, 
                       // header content
                       headerTiers: headerTiers, 
                       // body content
@@ -18110,7 +20036,7 @@ var FullCalendar = (function (exports) {
           const timedProps = this.dayTimeColsSlicer.sliceProps(splitProps.timed, dateProfile, null, context, dayRanges);
           const dayHeaderFormat = this.createDayHeaderFormatter(context.options.dayHeaderFormat, true, // datesRepDistinctDays
           cols.length);
-          return (u$1(NowTimer, { unit: options.nowIndicator ? 'minute' : 'day' /* hacky */, children: (nowDate, todayRange, nowMs) => {
+          return (a$1(NowTimer, { unit: options.nowIndicator ? 'minute' : 'day' /* hacky */, children: (nowDate, todayRange, nowMs) => {
                   const colCount = cols.length;
                   const nowIndicatorSeg = !props.forPrint && options.nowIndicator &&
                       this.dayTimeColsSlicer.sliceNowDate(nowDate, dateProfile, options.nextDayThreshold, context, dayRanges);
@@ -18123,7 +20049,7 @@ var FullCalendar = (function (exports) {
                   const eventResizeByCol = this.splitEventResize(timedProps.eventResize, colCount);
                   const headerTiers = this.buildDateRowConfigs(colDates, true, // datesRepDistinctDays
                   props.dateProfile, todayRange, dayHeaderFormat, context);
-                  return (u$1(TimeGridLayout, { labelId: props.labelId, labelStr: props.labelStr, dateProfile: dateProfile, nowDate: nowDate, nowMs: nowMs, todayRange: todayRange, cells: cols, forPrint: props.forPrint, className: props.className, 
+                  return (a$1(TimeGridLayout, { labelId: props.labelId, labelStr: props.labelStr, dateProfile: dateProfile, nowDate: nowDate, nowMs: nowMs, todayRange: todayRange, cells: cols, forPrint: props.forPrint, className: props.className, 
                       // header content
                       headerTiers: headerTiers, 
                       // all-day content
@@ -18178,6 +20104,7 @@ var FullCalendar = (function (exports) {
               textParts,
               get weekdayText() { return findWeekdayText(textParts); },
               get dayNumberText() { return findDayNumberText(textParts); },
+              get monthText() { return findMonthText(textParts); },
               hasNavLink,
               level: props.level,
           };
@@ -18185,7 +20112,7 @@ var FullCalendar = (function (exports) {
               ? buildNavLinkAttrs(this.context, props.dayDate, undefined, text, 
               /* isTabbable = */ this.props.isTabbable)
               : {};
-          return (u$1(ContentContainer, { tag: "div", attrs: navLinkAttrs, renderProps: renderProps, generatorName: "listDayHeaderContent", customGenerator: options.listDayHeaderContent, defaultGenerator: renderText$1, classNameGenerator: options.listDayHeaderInnerClass }));
+          return (a$1(ContentContainer, { tag: "div", attrs: navLinkAttrs, renderProps: renderProps, generatorName: "listDayHeaderContent", customGenerator: options.listDayHeaderContent, defaultGenerator: renderText$1, classNameGenerator: options.listDayHeaderInnerClass }));
       }
   }
 
@@ -18194,16 +20121,21 @@ var FullCalendar = (function (exports) {
           let { options, viewApi, viewSpec } = this.context;
           let { dayDate, dateMeta } = this.props;
           let stickyHeaderDates = !this.props.forPrint;
-          const listDayFormat = options.listDayFormat ?? createDefaultListDayFormat(viewSpec);
-          const listDayAltFormat = options.listDayAltFormat ?? createDefaultListDaySideFormat(viewSpec);
+          // `false` is refined to `null`, which turns the heading off, so only a missing option gets the default
+          const listDayFormat = options.listDayFormat === undefined
+              ? createDefaultListDayFormat(viewSpec)
+              : options.listDayFormat;
+          const listDayAltFormat = options.listDayAltFormat === undefined
+              ? createDefaultListDaySideFormat(viewSpec)
+              : options.listDayAltFormat;
           let renderProps = {
               ...dateMeta,
               view: viewApi,
           };
-          return (u$1(ContentContainer, { tag: "div", attrs: {
+          return (a$1(ContentContainer, { tag: "div", attrs: {
                   'data-date': formatDayString(dayDate),
                   ...(dateMeta.isToday ? { 'aria-current': 'date' } : {}),
-              }, className: stickyHeaderDates ? classNames.stickyT : '', renderProps: renderProps, generatorName: undefined, classNameGenerator: options.listDayHeaderClass, didMount: options.listDayHeaderDidMount, willUnmount: options.listDayHeaderWillUnmount, children: () => (u$1(S, { children: [Boolean(listDayFormat) && (u$1(ListDayHeaderInner, { dayDate: dayDate, dayFormat: listDayFormat, isTabbable: true, dateMeta: dateMeta, level: 0 })), Boolean(listDayAltFormat) && (u$1(ListDayHeaderInner, { dayDate: dayDate, dayFormat: listDayAltFormat, isTabbable: false, dateMeta: dateMeta, level: 1 }))] })) }));
+              }, className: stickyHeaderDates ? classNames.stickyT : '', renderProps: renderProps, generatorName: undefined, classNameGenerator: options.listDayHeaderClass, didMount: options.listDayHeaderDidMount, willUnmount: options.listDayHeaderWillUnmount, children: () => (a$1($$1, { children: [Boolean(listDayFormat) && (a$1(ListDayHeaderInner, { dayDate: dayDate, dayFormat: listDayFormat, isTabbable: true, dateMeta: dateMeta, level: 0 })), Boolean(listDayAltFormat) && (a$1(ListDayHeaderInner, { dayDate: dayDate, dayFormat: listDayAltFormat, isTabbable: false, dateMeta: dateMeta, level: 1 }))] })) }));
       }
   }
   function createDefaultListDayFormat({ durationUnit, singleUnit }) {
@@ -18240,7 +20172,7 @@ var FullCalendar = (function (exports) {
           let forcedTimeText = (displayEventTime !== false) && (eventRange.def.allDay || (!props.isStart && !props.isEnd))
               ? context.options.allDayText
               : undefined;
-          return (u$1(StandardEvent, { ...props, forcedTimeText: forcedTimeText, defaultTimeFormat: DEFAULT_TIME_FORMAT, disableDragging: true, disableResizing: true, disableZindexes // because conflicts with sticky list headers
+          return (a$1(StandardEvent, { ...props, forcedTimeText: forcedTimeText, defaultTimeFormat: DEFAULT_TIME_FORMAT, disableDragging: true, disableResizing: true, disableZindexes // because conflicts with sticky list headers
               : true, display: 'list-item' }));
       }
   }
@@ -18269,13 +20201,13 @@ var FullCalendar = (function (exports) {
               ...dateMeta,
               view: context.viewApi,
           };
-          return (u$1("div", { role: 'listitem', "aria-label": fullDateStr, className: generateClassName(options.listDayClass, listDayData), children: [u$1(ListDayHeader, { dayDate: props.dayDate, dateMeta: dateMeta, forPrint: props.forPrint }), u$1("div", { role: 'list', "aria-label": options.eventsHint, className: joinClassNames(generateClassName(options.listDayBodyClass, listDayEventsData), classNames.flexCol), children: segs.map((seg, index) => {
+          return (a$1("div", { role: 'listitem', "aria-label": fullDateStr, className: generateClassName(options.listDayClass, listDayData), children: [a$1(ListDayHeader, { dayDate: props.dayDate, dateMeta: dateMeta, forPrint: props.forPrint }), a$1("div", { role: 'list', "aria-label": options.eventsHint, className: joinClassNames(generateClassName(options.listDayBodyClass, listDayEventsData), classNames.flexCol), children: segs.map((seg, index) => {
                           const key = seg.eventRange.instance.instanceId;
                           const isFirst = index === 0;
                           const isLast = index === segs.length - 1;
                           return (
                           // unstyled list item wraps the event, so the event's own role (link, button) is preserved
-                          u$1("div", { role: 'listitem', className: classNames.flexCol, children: u$1(ListEvent, { eventRange: seg.eventRange, slicedStart: seg.slicedStart, slicedEnd: seg.slicedEnd, isStart: seg.isStart, isEnd: seg.isEnd, isFirst: isFirst, isLast: isLast, isDragging: false, isResizing: false, isMirror: false, isSelected: false, ...getEventRangeMeta(seg.eventRange, todayRange, nowDate, props.nowMs) }) }, key));
+                          a$1("div", { role: 'listitem', className: classNames.flexCol, children: a$1(ListEvent, { eventRange: seg.eventRange, slicedStart: seg.slicedStart, slicedEnd: seg.slicedEnd, isStart: seg.isStart, isEnd: seg.isEnd, isFirst: isFirst, isLast: isLast, isDragging: false, isResizing: false, isMirror: false, isSelected: false, ...getEventRangeMeta(seg.eventRange, todayRange, nowDate, props.nowMs) }) }, key));
                       }) })] }));
       }
   }
@@ -18307,7 +20239,7 @@ var FullCalendar = (function (exports) {
           let { dayDates, dayRanges } = this.computeDateVars(props.dateProfile);
           let eventSegs = this.eventStoreToSegs(props.eventStore, props.eventUiBases, dayRanges);
           let verticalScrolling = !props.forPrint && !getIsHeightAuto(options);
-          return (u$1(ViewContainer, { viewSpec: context.viewSpec, className: joinClassNames(props.className, classNames.flexCol), elRef: this.setRootEl, children: eventSegs.length ? (u$1(Scroller // TODO: don't need heavyweight component
+          return (a$1(ViewContainer, { viewSpec: context.viewSpec, className: joinClassNames(props.className, classNames.flexCol), elRef: this.setRootEl, children: eventSegs.length ? (a$1(Scroller // TODO: don't need heavyweight component
               , { vertical: verticalScrolling, className: joinClassNames(classNames.flexCol, verticalScrolling ? classNames.liquid : ''), children: this.renderSegList(eventSegs, dayDates) })) : this.renderEmptyMessage() }));
       }
       renderEmptyMessage() {
@@ -18316,14 +20248,14 @@ var FullCalendar = (function (exports) {
               text: options.noEventsText,
               view: viewApi,
           };
-          return (u$1(ContentContainer, { tag: "div", attrs: {
+          return (a$1(ContentContainer, { tag: "div", attrs: {
                   role: 'status', // does a polite announcement
-              }, renderProps: renderProps, generatorName: "noEventsContent", customGenerator: options.noEventsContent, defaultGenerator: renderNoEventsInner, classNameGenerator: options.noEventsClass, className: classNames.grow, didMount: options.noEventsDidMount, willUnmount: options.noEventsWillUnmount, children: (InnerContent) => (u$1(InnerContent, { tag: "div", className: generateClassName(options.noEventsInnerClass, renderProps) })) }));
+              }, renderProps: renderProps, generatorName: "noEventsContent", customGenerator: options.noEventsContent, defaultGenerator: renderNoEventsInner, classNameGenerator: options.noEventsClass, className: classNames.grow, didMount: options.noEventsDidMount, willUnmount: options.noEventsWillUnmount, children: (InnerContent) => (a$1(InnerContent, { tag: "div", className: generateClassName(options.noEventsInnerClass, renderProps) })) }));
       }
       renderSegList(allSegs, dayDates) {
           let { options } = this.context;
           let segsByDay = groupSegsByDay(allSegs); // sparse array
-          return (u$1("div", { role: "list", "aria-labelledby": this.props.labelId, "aria-label": this.props.labelStr, className: joinClassNames(classNames.flexCol, joinClassNames(options.listDaysClass)), children: u$1(NowTimer, { unit: "day", children: (nowDate, todayRange, nowMs) => {
+          return (a$1("div", { role: "list", "aria-labelledby": this.props.labelId, "aria-label": this.props.labelStr, className: joinClassNames(classNames.flexCol, joinClassNames(options.listDaysClass)), children: a$1(NowTimer, { unit: "day", children: (nowDate, todayRange, nowMs) => {
                       const dayNodes = [];
                       const populatedDayCount = segsByDay.reduce((count, daySegs) => count + (daySegs ? 1 : 0), 0);
                       let populatedDayIndex = 0;
@@ -18334,11 +20266,11 @@ var FullCalendar = (function (exports) {
                               const key = formatDayString(dayDate);
                               const isFirst = populatedDayIndex === 0;
                               const isLast = populatedDayIndex === populatedDayCount - 1;
-                              dayNodes.push(u$1(ListDay, { dayDate: dayDate, nowDate: nowDate, nowMs: nowMs, todayRange: todayRange, segs: daySegs, isFirst: isFirst, isLast: isLast, forPrint: this.props.forPrint }, key));
+                              dayNodes.push(a$1(ListDay, { dayDate: dayDate, nowDate: nowDate, nowMs: nowMs, todayRange: todayRange, segs: daySegs, isFirst: isFirst, isLast: isLast, forPrint: this.props.forPrint }, key));
                               populatedDayIndex += 1;
                           }
                       }
-                      return (u$1(S, { children: dayNodes }));
+                      return (a$1($$1, { children: dayNodes }));
                   } }) }));
       }
       _eventStoreToSegs(eventStore, eventUiBases, dayRanges) {
@@ -18445,7 +20377,7 @@ var FullCalendar = (function (exports) {
           this.createDayHeaderFormatter = memoize(createDayHeaderFormatter);
           this.buildDateRowConfig = memoize(buildDateRowConfig);
           // ref
-          this.titleElRef = M$1();
+          this.titleElRef = M();
           this.rowHeightRefMap = new RefMap(() => {
               afterSize(this.handleHeights);
           });
@@ -18532,26 +20464,26 @@ var FullCalendar = (function (exports) {
           const navLinkAttrs = hasNavLink
               ? buildNavLinkAttrs(context, monthStartDate, 'month', props.isoDateStr)
               : {};
-          return (u$1("div", { role: 'listitem', style: { width: props.width }, children: u$1("div", { role: 'table', "aria-labelledby": this.titleId, "data-date": props.isoDateStr, className: joinClassNames(generateClassName(options.singleMonthClass, {
+          return (a$1("div", { role: 'listitem', style: { width: props.width }, children: a$1("div", { role: 'table', "aria-labelledby": this.titleId, "data-date": props.isoDateStr, className: joinClassNames(generateClassName(options.singleMonthClass, {
                       isFirst: props.isFirst,
                       isLast: props.isLast,
                       multiMonthColumns: props.colCount || 0,
-                  }), classNames.flexCol, props.hasLateralSiblings && classNames.breakInsideAvoid), children: [u$1(Ruler, { widthRef: this.handleGridWidth }), u$1("div", { id: this.titleId, ref: this.titleElRef, className: joinClassNames(generateClassName(options.singleMonthHeaderClass, headerRenderProps), isTitleAndHeaderSticky && classNames.stickyT, isTitleAndHeaderSticky && classNames.z3, classNames.flexCol), style: {
+                  }), classNames.flexCol, props.hasLateralSiblings && classNames.breakInsideAvoid), children: [a$1(Ruler, { widthRef: this.handleGridWidth }), a$1("div", { id: this.titleId, ref: this.titleElRef, className: joinClassNames(generateClassName(options.singleMonthHeaderClass, headerRenderProps), isTitleAndHeaderSticky && classNames.stickyT, isTitleAndHeaderSticky && classNames.z3, classNames.flexCol), style: {
                               // HACK to keep zIndex above table-header,
                               // because in Chrome, something about position:sticky on this title div
                               // causes its bottom border to no be considered part of its mass,
                               // and would get overlapped and hidden by the table-header div
                               marginBottom: titleStickyBottom,
-                          }, children: u$1("div", { ...navLinkAttrs, className: joinClassNames(generateClassName(options.singleMonthHeaderInnerClass, headerRenderProps), navLinkAttrs.className), children: joinDateTimeFormatParts(dateEnv.formatToParts(monthStartDate, props.titleFormat)) }) }), tableMode ? (u$1(DayGridLayoutPrint, { dateProfile: props.dateProfile, todayRange: props.todayRange, cellRows: dayTableModel.cellRows, headerTiers: [rowConfig], showHeader: true, headerElRef: this.handleTableHeaderEl, fgEventSegs: slicedProps.fgEventSegs, bgEventSegs: slicedProps.bgEventSegs, businessHourSegs: businessHourSegs, eventSelection: slicedProps.eventSelection, dayMaxEventRows: true, borderlessX: borderlessX, borderlessTop: borderlessTop, borderlessBottom: borderlessBottom, multiMonthColumns: props.colCount || 0, visibleWidth: state.gridWidth, cellIsNarrow: cellIsNarrow, cellIsMicro: cellIsMicro, rowHeightRefMap: this.rowHeightRefMap, style: {
+                          }, children: a$1("div", { ...navLinkAttrs, className: joinClassNames(generateClassName(options.singleMonthHeaderInnerClass, headerRenderProps), navLinkAttrs.className), children: joinDateTimeFormatParts(dateEnv.formatToParts(monthStartDate, props.titleFormat)) }) }), tableMode ? (a$1(DayGridLayoutPrint, { dateProfile: props.dateProfile, todayRange: props.todayRange, cellRows: dayTableModel.cellRows, headerTiers: [rowConfig], showHeader: true, headerElRef: this.handleTableHeaderEl, fgEventSegs: slicedProps.fgEventSegs, bgEventSegs: slicedProps.bgEventSegs, businessHourSegs: businessHourSegs, eventSelection: slicedProps.eventSelection, dayMaxEventRows: true, borderlessX: borderlessX, borderlessTop: borderlessTop, borderlessBottom: borderlessBottom, multiMonthColumns: props.colCount || 0, visibleWidth: state.gridWidth, cellIsNarrow: cellIsNarrow, cellIsMicro: cellIsMicro, rowHeightRefMap: this.rowHeightRefMap, style: {
                               marginTop: titleStickyBottom != null ? -titleStickyBottom : undefined,
-                          } })) : (u$1("div", { className: joinClassNames(generateClassName(options.tableClass, {
+                          } })) : (a$1("div", { className: joinClassNames(generateClassName(options.tableClass, {
                               borderlessX,
                               borderlessTop,
                               borderlessBottom,
                               multiMonthColumns: props.colCount || 0,
                           }), classNames.flexCol), style: {
                               marginTop: titleStickyBottom != null ? -titleStickyBottom : undefined,
-                          }, children: [u$1("div", { ref: this.handleTableHeaderEl, className: joinClassNames(generateClassName(options.tableHeaderClass, {
+                          }, children: [a$1("div", { ref: this.handleTableHeaderEl, className: joinClassNames(generateClassName(options.tableHeaderClass, {
                                       isSticky: isTitleAndHeaderSticky,
                                       borderlessX,
                                       borderlessTop,
@@ -18560,11 +20492,11 @@ var FullCalendar = (function (exports) {
                                   }), classNames.flexCol, isTitleAndHeaderSticky && classNames.sticky, isTitleAndHeaderSticky && classNames.z2), style: {
                                       top: isTitleAndHeaderSticky ? state.titleHeight : 0,
                                       marginBottom: headerStickyBottom,
-                                  }, children: [u$1(DayGridHeaderRow, { ...rowConfig, role: 'row', borderBottom: false, cellIsNarrow: cellIsNarrow, cellIsMicro: cellIsMicro, rowLevel: 0 }), u$1("div", { className: generateClassName(options.dayHeaderDividerClass, {
+                                  }, children: [a$1(DayGridHeaderRow, { ...rowConfig, role: 'row', borderBottom: false, cellIsNarrow: cellIsNarrow, cellIsMicro: cellIsMicro, rowLevel: 0 }), a$1("div", { className: generateClassName(options.dayHeaderDividerClass, {
                                               isSticky: isTitleAndHeaderSticky,
                                               multiMonthColumns: props.colCount || 0,
                                               options: { allDaySlot: Boolean(options.allDaySlot) },
-                                          }) })] }), u$1("div", { className: joinClassNames(generateClassName(options.tableBodyClass, {
+                                          }) })] }), a$1("div", { className: joinClassNames(generateClassName(options.tableBodyClass, {
                                       borderlessX,
                                       borderlessTop,
                                       borderlessBottom,
@@ -18572,7 +20504,7 @@ var FullCalendar = (function (exports) {
                                   }), classNames.flexCol, isAspectRatio && classNames.rel, isTitleAndHeaderSticky && classNames.z1), style: {
                                       marginTop: headerStickyBottom != null ? -headerStickyBottom : undefined,
                                       aspectRatio: isAspectRatio ? String(options.aspectRatio) : undefined,
-                                  }, children: u$1(DayGridRows, { dateProfile: props.dateProfile, todayRange: props.todayRange, cellRows: dayTableModel.cellRows, className: isAspectRatio ? classNames.fill : '', forPrint: forPrint && !props.hasLateralSiblings, dayMaxEventRows: (forPrint && props.hasLateralSiblings)
+                                  }, children: a$1(DayGridRows, { dateProfile: props.dateProfile, todayRange: props.todayRange, cellRows: dayTableModel.cellRows, className: isAspectRatio ? classNames.fill : '', forPrint: forPrint && !props.hasLateralSiblings, dayMaxEventRows: (forPrint && props.hasLateralSiblings)
                                           ? 1 // for side-by-side multimonths, limit to one row
                                           : true // otherwise, always do +more link, never expand rows
                                       , 
@@ -18607,8 +20539,8 @@ var FullCalendar = (function (exports) {
           this.splitDateProfileByMonth = memoize(splitDateProfileByMonth);
           this.buildMonthFormat = memoize(buildMonthFormat);
           // ref
-          this.scrollerRef = M$1();
-          this.tilesElRef = M$1();
+          this.scrollerRef = M();
+          this.tilesElRef = M();
           this.scrollState = {};
           // Scrolling
           // -----------------------------------------------------------------------------------------------
@@ -18648,13 +20580,13 @@ var FullCalendar = (function (exports) {
               cssMonthWidth = fracToCssDim(1 / cols);
               hasLateralSiblings = cols > 1;
           }
-          return (u$1(NowTimer, { unit: "day", children: (nowDate, todayRange) => (u$1(ViewContainer, { viewSpec: context.viewSpec, className: joinClassNames(
+          return (a$1(NowTimer, { unit: "day", children: (nowDate, todayRange) => (a$1(ViewContainer, { viewSpec: context.viewSpec, className: joinClassNames(
                   // HACK for Safari. Can't do break-inside:avoid with flexbox items, likely b/c it's not standard:
                   // https://stackoverflow.com/a/60256345
-                  !props.forPrint && classNames.flexCol, props.className), children: [u$1(Scroller, { vertical: verticalScrolling, className: verticalScrolling ? classNames.liquid : '', ref: this.scrollerRef, children: u$1("div", { role: 'list', ref: this.tilesElRef, "aria-labelledby": props.labelId, "aria-label": props.labelStr, className: classNames.safeTiles, children: monthDateProfiles.map((monthDateProfile, i) => {
+                  !props.forPrint && classNames.flexCol, props.className), children: [a$1(Scroller, { vertical: verticalScrolling, className: verticalScrolling ? classNames.liquid : '', ref: this.scrollerRef, children: a$1("div", { role: 'list', ref: this.tilesElRef, "aria-labelledby": props.labelId, "aria-label": props.labelStr, className: classNames.safeTiles, children: monthDateProfiles.map((monthDateProfile, i) => {
                                   const monthStr = formatIsoMonthStr(monthDateProfile.currentRange.start);
                                   return (k$1(SingleMonth, { ...props, key: monthStr, todayRange: todayRange, isoDateStr: monthStr, titleFormat: monthTitleFormat, dateProfile: monthDateProfile, width: cssMonthWidth, colCount: cols, isFirst: !i, isLast: i === monthDateProfiles.length - 1, hasLateralSiblings: hasLateralSiblings }));
-                              }) }) }), u$1(Ruler, { widthRef: this.handleInnerWidth })] })) }));
+                              }) }) }), a$1(Ruler, { widthRef: this.handleInnerWidth })] })) }));
       }
       // Lifecycle
       // -----------------------------------------------------------------------------------------------
@@ -18665,7 +20597,7 @@ var FullCalendar = (function (exports) {
           this.scrollerRef.current.addScrollEndListener(this.handleScrollEnd);
           // this.applyScroll() // definitely not ready yet b/c doesn't have state.innerWidth
           // workaround for off-by-a-few-pixels on first time when multiMonthMaxColumns=1, not sure why
-          setTimeout(() => {
+          settleSetTimeout(() => {
               this.applyScroll();
           }, 0);
       }
@@ -18755,8 +20687,8 @@ var FullCalendar = (function (exports) {
               currentRangeUnit: 'month',
               isRangeAllDay: true,
               dateIncrement: dateProfile.dateIncrement,
-              slotMinTime: dateProfile.slotMaxTime,
-              slotMaxTime: dateProfile.slotMinTime,
+              slotMinTime: dateProfile.slotMinTime,
+              slotMaxTime: dateProfile.slotMaxTime,
           });
           monthStart = monthEnd;
       }
@@ -18903,7 +20835,7 @@ var FullCalendar = (function (exports) {
       return sliceEventStore(props.eventStore, props.eventUiBases, props.dateProfile.activeRange, allDay ? props.nextDayThreshold : null).fg;
   }
 
-  const version = '7.1.3';
+  const version = '7.2.0';
 
   var protectedStyles = /*#__PURE__*/Object.freeze({
   	__proto__: null,
@@ -18914,7 +20846,7 @@ var FullCalendar = (function (exports) {
   	return {
   		// eslint-disable-next-line
   		render: function (children) {
-  			nn(children, container);
+  			q(children, container);
   		},
   		// eslint-disable-next-line
   		unmount: function () {
@@ -18955,8 +20887,8 @@ var FullCalendar = (function (exports) {
               if (this.isRendering) {
                   let { currentData } = this;
                   this.isRendered = true;
-                  bn(() => {
-                      this.vdomRoot.render(u$1(S, { children: u$1(RenderId.Provider, { value: this.customContentRenderId, children: u$1(CalendarMediaRoot, { emitter: currentData.emitter, children: (forPrint) => {
+                  yn(() => {
+                      this.vdomRoot.render(a$1($$1, { children: a$1(RenderId.Provider, { value: this.customContentRenderId, children: a$1(CalendarMediaRoot, { emitter: currentData.emitter, children: (forPrint) => {
                                       const options = currentData.calendarOptions;
                                       const isRtl = options.direction === 'rtl';
                                       const className = computeRootClassName(options, forPrint);
@@ -18964,7 +20896,7 @@ var FullCalendar = (function (exports) {
                                       this.setClassName(className);
                                       this.setHeight(options.height);
                                       this.setColorScheme(options.colorScheme || '');
-                                      return (u$1(CalendarInner, { ...currentData, forPrint: forPrint, baseId: this.baseId }));
+                                      return (a$1(CalendarInner, { ...currentData, forPrint: forPrint, baseId: this.baseId }));
                                   } }) }) }));
                   });
               }
@@ -18985,9 +20917,11 @@ var FullCalendar = (function (exports) {
               onDataChange: this.handleDataChange,
           });
           this.currentData = this.dataManager.update(optionOverrides);
+          this.dataManager.mount(); // the timer that keeps today current always started here
       }
       render() {
           let wasRendering = this.isRendering;
+          this.dataManager.mount(); // again, when rendering after destroy(). idempotent
           if (!wasRendering) {
               this.isRendering = true;
           }
@@ -19076,7 +21010,7 @@ var FullCalendar = (function (exports) {
       }
   }
 
-  const Shared = { F: globalLocales, G: globalPlugins, H: joinClassNames, S, u: u$1 };
+  const Shared = { $: $$1, F: globalLocales, G: globalPlugins, H: joinClassNames, I: RAW_EN_LOCALE, a: a$1 };
 
   exports.Calendar = Calendar;
   exports.CalendarController = CalendarController;

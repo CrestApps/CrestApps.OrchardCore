@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Handlers;
 using CrestApps.OrchardCore.Checkout.Models;
+using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Transactions.Core.Services;
 using CrestApps.OrchardCore.Transactions.Models;
@@ -111,18 +112,48 @@ public sealed class TransactionSettlementCheckoutHandler : CheckoutHandlerBase
             return;
         }
 
+        // Paid through a checkout of its own, such as the order an invoice bills: paying it here would settle it without
+        // that checkout ever hearing of it.
+        if (await IsPaidElsewhereAsync(transaction))
+        {
+            context.Reject(S["{0} is paid through its own checkout, such as its order's. Pay it from its own pay link.", GetTitle(transaction)]);
+
+            return;
+        }
+
+        if (await IsPaymentInFlightAsync(transaction))
+        {
+            context.Reject(S["A payment for this balance is still being processed. You don't need to pay again. If it doesn't go through, you'll be asked to pay."]);
+
+            return;
+        }
+
         if (string.IsNullOrEmpty(session.Currency))
         {
             session.Currency = transaction.Currency;
         }
+
+        // The payer may have asked to pay part of the balance. The transaction decides whether it takes part payments
+        // and how small one may be.
+        var requested = session.TryGet<CheckoutRequestedAmount>(out var requestedAmount) ? requestedAmount.Amount : (decimal?)null;
+
+        if (!TransactionStateMachine.TryGetPaymentAmount(transaction, requested, out var amountToPay))
+        {
+            context.Reject(S["The smallest payment accepted is {0}.", CurrencyFormat.WithCode(amountToPay, transaction.Currency)]);
+
+            return;
+        }
+
+        var paysInPart = amountToPay < transaction.OutstandingAmount;
 
         // The balance already exists, so it must be paid now: a provider that only records a promise to pay later
         // can't settle it, and is neither offered nor accepted.
         session.SettlesExistingBalance = true;
 
         // A promotion code may be used: what it takes off the invoice is recorded on the transaction as a discount
-        // when the checkout completes, so the balance is settled rather than left owing the discount.
-        session.AcceptsDiscountsOnBalance = true;
+        // when the checkout completes, so the balance is settled rather than left owing the discount. A part payment
+        // takes no code: a code is used up only when the balance is settled, so it could be applied again and again.
+        session.AcceptsDiscountsOnBalance = !paysInPart;
 
         // What the payment is for, so a coupon limited to a source, a kind of charge or one customer can be checked.
         session.Put(new CheckoutDiscountScope
@@ -152,7 +183,7 @@ public sealed class TransactionSettlementCheckoutHandler : CheckoutHandlerBase
                     Description = string.IsNullOrEmpty(transaction.Title)
                         ? S["Outstanding payment"].Value
                         : transaction.Title,
-                    Amount = transaction.OutstandingAmount,
+                    Amount = amountToPay,
                     Plan = null,
 
                     // The transaction already carries its own tax, decided when it was raised. Settling it is
@@ -190,7 +221,7 @@ public sealed class TransactionSettlementCheckoutHandler : CheckoutHandlerBase
 
         var transaction = await _transactionManager.FindByIdAsync(session.ReferenceId);
 
-        if (transaction is null || transaction.Status == TransactionStatus.Paid)
+        if (transaction is null)
         {
             return;
         }
@@ -198,6 +229,17 @@ public sealed class TransactionSettlementCheckoutHandler : CheckoutHandlerBase
         // A promise to pay later collects nothing. Counting it would mark the balance paid with no money received,
         // so only attempts from providers that collect money settle the transaction.
         var attempts = await GetCollectingAttemptsAsync(session);
+
+        var owed = TransactionStateMachine.CanRecordPayment(transaction)
+            ? transaction.OutstandingAmount
+            : 0m;
+
+        await ReportNotNeededAsync(transaction, attempts, owed);
+
+        if (transaction.Status == TransactionStatus.Paid)
+        {
+            return;
+        }
 
         var paid = attempts.Any(attempt => attempt.State == PaymentAttemptState.Succeeded);
         var discounts = GetDiscounts(session);
@@ -232,6 +274,70 @@ public sealed class TransactionSettlementCheckoutHandler : CheckoutHandlerBase
 
     // A checkout that settles several transactions with one payment: each is a line of its own, at what is still owed on
     // it. They are paid together only when one customer owes them all in one currency and each still has a balance.
+    // Whether a module pays the transaction through a page of its own (ITransactionPayUrlProvider).
+    private async Task<bool> IsPaidElsewhereAsync(Transaction transaction)
+    {
+        foreach (var provider in _serviceProvider.GetServices<ITransactionPayUrlProvider>())
+        {
+            if (!string.IsNullOrEmpty(await provider.GetPayUrlAsync(transaction)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // Whether an earlier payment of the transaction may still take the money. The charge that is being made right now is the
+    // command's own, which looked already.
+    private async Task<bool> IsPaymentInFlightAsync(Transaction transaction)
+        => _serviceProvider.GetService<IPaymentsInFlight>() is { } paymentsInFlight &&
+            _serviceProvider.GetService<TransactionsBeingCharged>()?.Contains(transaction.ItemId) != true &&
+            await paymentsInFlight.FindAsync(transaction.ItemId) is not null;
+
+    // Money that came in for a balance that didn't owe it any more, because it was paid another way or canceled while the
+    // payment was being processed. Nobody would look for it, so a person is told.
+    private async Task ReportNotNeededAsync(Transaction transaction, PaymentAttempt[] attempts, decimal owed)
+    {
+        var applied = transaction.Events
+            .Where(evt => evt.Type == TransactionEventType.PaymentRecorded && !string.IsNullOrEmpty(evt.PaymentAttemptId))
+            .Select(evt => evt.PaymentAttemptId)
+            .ToHashSet(StringComparer.Ordinal);
+
+        var collected = attempts
+            .Where(attempt => attempt.State == PaymentAttemptState.Succeeded && !applied.Contains(attempt.ItemId))
+            .ToArray();
+
+        var surplus = Money.Round(collected.Sum(attempt => attempt.ConfirmedAmount + attempt.ConfirmedTaxAmount) - owed, transaction.Currency);
+
+        if (collected.Length == 0 || surplus <= 0m || _serviceProvider.GetService<IPaymentIssueRecorder>() is not { } recorder)
+        {
+            return;
+        }
+
+        var last = collected[^1];
+
+        if (last.ReportedIssues?.Contains(PaymentIssueKinds.PaymentNotApplied) == true ||
+            !await recorder.RecordAsync(new PaymentIssue
+            {
+                Kind = PaymentIssueKinds.PaymentNotApplied,
+                Message = S["A payment cleared for {0}, which didn't owe that much any more: it was paid another way or canceled meanwhile. Refund what is too much, or keep it as the customer's credit.", GetTitle(transaction)].Value,
+                ReferenceType = TransactionsConstants.ReferenceTypes.Transaction,
+                ReferenceId = transaction.ItemId,
+                ProviderKey = last.ProviderKey,
+                ProviderReference = last.TransactionId,
+                Amount = surplus,
+                Currency = transaction.Currency,
+            }))
+        {
+            return;
+        }
+
+        last.ReportedIssues = [.. last.ReportedIssues ?? [], PaymentIssueKinds.PaymentNotApplied];
+
+        await _paymentAttemptStore.UpdateAsync(last);
+    }
+
     private async Task ActivateSeveralAsync(CheckoutFlowActivatingContext context)
     {
         var session = context.Session;
@@ -258,6 +364,20 @@ public sealed class TransactionSettlementCheckoutHandler : CheckoutHandlerBase
             if (!TransactionStateMachine.CanRecordPayment(transaction))
             {
                 context.Reject(S["{0} can no longer be paid.", GetTitle(transaction)]);
+
+                continue;
+            }
+
+            if (await IsPaidElsewhereAsync(transaction))
+            {
+                context.Reject(S["{0} is paid through its own checkout, such as its order's, so it can't be paid with other balances. Pay it from its own pay link.", GetTitle(transaction)]);
+
+                continue;
+            }
+
+            if (await IsPaymentInFlightAsync(transaction))
+            {
+                context.Reject(S["A payment for {0} is still being processed, so it can't be paid now.", GetTitle(transaction)]);
 
                 continue;
             }
@@ -425,10 +545,20 @@ public sealed class TransactionSettlementCheckoutHandler : CheckoutHandlerBase
     }
 
     // Who owes the transaction: an account, or a guest known by their email when they have no id.
+    // Who owes the transaction: the payer it names (an account owes what its buyers placed on its terms), else its owner.
     private static string GetOwnerKey(Transaction transaction)
-        => string.IsNullOrEmpty(transaction.OwnerId)
+    {
+        var payer = transaction.GetPayer();
+
+        if (!payer.IsEmpty && !string.Equals(payer.Kind, CrestApps.OrchardCore.Parties.Models.PartyKinds.Guest, StringComparison.Ordinal))
+        {
+            return $"payer|{payer}";
+        }
+
+        return string.IsNullOrEmpty(transaction.OwnerId)
             ? $"{transaction.OwnerKind}|email|{transaction.GuestContactEmail?.Trim().ToUpperInvariant()}"
             : $"{transaction.OwnerKind}|{transaction.OwnerId}";
+    }
 
     private string GetTitle(Transaction transaction)
         => string.IsNullOrEmpty(transaction.Title)
@@ -502,8 +632,22 @@ public sealed class TransactionSettlementCheckoutHandler : CheckoutHandlerBase
             catch (Exception exception)
             {
                 // The balance is settled. A redemption counter that failed to move is a bookkeeping problem to
-                // reconcile, not a reason to undo the settlement.
+                // reconcile, not a reason to undo the settlement, so it is listed for an operator as well as logged.
                 _logger.LogError(exception, "The discount provider '{ProviderKey}' failed to record its redemptions.", provider.Key);
+
+                if (_serviceProvider.GetService<IPaymentIssueRecorder>() is { } issues)
+                {
+                    await issues.RecordAsync(new PaymentIssue
+                    {
+                        Kind = PaymentIssueKinds.DiscountRedemptionFailed,
+                        Message = "Record the use of these promotion codes by hand: the payment was settled but the codes' use was not counted.",
+                        Error = exception.Message,
+                        ReferenceType = "CheckoutSession",
+                        ReferenceId = flow.Session.SessionId,
+                        ProviderKey = provider.Key,
+                        ProviderReference = string.Join(", ", discounts.Select(discount => discount.Code).Where(code => !string.IsNullOrEmpty(code))),
+                    });
+                }
             }
         }
     }

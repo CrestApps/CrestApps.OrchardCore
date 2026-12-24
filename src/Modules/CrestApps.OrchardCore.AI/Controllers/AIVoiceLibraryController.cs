@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using CrestApps.Core.AI.Capabilities;
 using CrestApps.Core.AI.Deployments;
 using CrestApps.Core.AI.Models;
@@ -135,7 +136,7 @@ public sealed class AIVoiceLibraryController : Controller
                 Samples = [new VoiceCloneSample { FileName = Path.GetFileName(sample.FileName), ContentType = sample.ContentType, Content = memory.ToArray() }],
             }, HttpContext.RequestAborted);
 
-            await _notifier.SuccessAsync(H["The voice '{0}' was cloned. Its id is {1}; choose it as a profile's or persona's voice.", voice.Name, voice.Id]);
+            await _notifier.SuccessAsync(H["The voice '{0}' was cloned. Its ID is {1}; choose it as a profile's or persona's voice.", voice.Name, voice.Id]);
         }
         catch (HttpRequestException ex)
         {
@@ -187,6 +188,21 @@ public sealed class AIVoiceLibraryController : Controller
 
         var deployment = await _deploymentManager.FindByNameAsync(deploymentName, HttpContext.RequestAborted);
 
-        return deployment is null ? null : await _libraryResolver.GetLibraryAsync(deployment, HttpContext.RequestAborted);
+        if (deployment is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            return await _libraryResolver.GetLibraryAsync(deployment, HttpContext.RequestAborted);
+        }
+        catch (CryptographicException)
+        {
+            // The key was stored with other data protection keys, or its secret was deleted.
+            await _notifier.ErrorAsync(H["The API key of the deployment '{0}' can't be read. Enter it again, or choose its secret again, on the deployment.", deployment.Name]);
+
+            return null;
+        }
     }
 }

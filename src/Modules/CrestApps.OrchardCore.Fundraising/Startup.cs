@@ -1,5 +1,7 @@
 using CrestApps.OrchardCore.Carts.Core.Models;
 using CrestApps.OrchardCore.Carts.Core.Services;
+using CrestApps.OrchardCore.Commerce.Core;
+using CrestApps.OrchardCore.Customers.PersonalData;
 using CrestApps.OrchardCore.Fundraising.Drivers;
 using CrestApps.OrchardCore.Fundraising.Handlers;
 using CrestApps.OrchardCore.Fundraising.Indexes;
@@ -15,6 +17,7 @@ using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.Security.Permissions;
@@ -29,9 +32,12 @@ public sealed class Startup : StartupBase
         // Donations live in their own YesSql collection, which has to be declared to be stored.
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(FundraisingConstants.CollectionName));
         services.AddDataMigration<FundraisingMigrations>()
-            .AddIndexProvider<DonationIndexProvider>();
+            .AddIndexProvider<DonationIndexProvider>()
+            .AddIndexNumberReading();
         services.AddScoped<IDonationStore, DonationStore>();
-        services.AddCommerceEmailSender();
+        services.AddScoped<ICommercePersonalDataContributor, DonationPersonalDataContributor>();
+        services.AddCommerceEmailSender()
+            .AddCommerceEmailKind(DonationService.ReceiptEmailKind, LocalizationSource.Create<Startup>("Donation receipt"), LocalizationSource.Create<Startup>("{{ Donation }}: the donation, such as {{ Donation.ReceiptNumber }}."));
         services.AddScoped<DonationService>();
 
         // The amount a donor chose rides on its cart line, and the paid order records it.

@@ -1,7 +1,7 @@
 ---
 sidebar_label: Webhooks
 title: Webhooks
-description: Tell another system the moment an order is placed, paid, canceled, refunded or shipped, a customer is created, or stock changes, by posting signed JSON to its address, with the events you can send, how to check the signature, how retries work, and the log of every delivery.
+description: "Send signed JSON to another system when orders, payments, shipments, customers or stock change, with retries and a delivery log."
 technical_manual:
   - modules/commerce-webhooks
 ---
@@ -18,13 +18,13 @@ Use webhooks to:
 
 | | |
 | --- | --- |
-| **Menu** | Commerce > Webhooks |
-| **Permission** | **Manage commerce webhooks** |
-| **Feature** | Commerce Webhooks |
+| **Menu** | **Settings** → **Webhooks** |
+| **Permission** | **Manage webhooks** |
+| **Feature** | Commerce Webhooks (it turns on Webhooks) |
 
 <AskYourAdmin />
 
-This video shows how to add a webhook, the events, how messages are signed and retried, and the deliveries log:
+This video shows how to add a webhook, the events, how messages are signed and retried, the deliveries log, and where the permission and the deployment step are:
 
 <YouTube video="webhooks" title="Narrated video overview of webhooks" />
 
@@ -32,13 +32,13 @@ The system that receives the messages is called the **receiver**. Whoever builds
 
 ## Add a webhook
 
-<YouTube video="webhooks" title="Video of adding a webhook" start={81} end={132} />
+<YouTube video="webhooks" title="Video of adding a webhook" start={81} end={137} />
 
-1. Open **Commerce > Webhooks** and click **Add webhook**.
-2. Fill in the fields (below).
+1. Open **Settings** → **Webhooks** and click **Add webhook**.
+2. Fill in the fields of the **General** and **Events** cards (below).
 3. Click **Save**.
 
-*The webhook was added. Copy its signing secret into the system that receives it.* confirms it, and the webhook's page opens with its **Signing secret**. Copy it into the receiver.
+*The webhook was added. Copy its signing secret into the system that receives it.* confirms it, and the webhook's page opens again with a third card, **Signing secret**. Copy the secret into the receiver.
 
 | Field | What it does |
 | --- | --- |
@@ -47,13 +47,13 @@ The system that receives the messages is called the **receiver**. Whoever builds
 | **On** | Turn it off to stop sending without losing the webhook. Messages waiting to be tried again aren't sent either: they're marked **Failed**, with *The webhook was turned off.* |
 | **Events** | The events to send (below). Tick **Every event, those added later too** to send them all, including events added to the store later. Choose at least one. |
 
-**Commerce > Webhooks** lists your webhooks, each with whether it's **On** or **Off** and how many events it sends. Click a webhook's name, or **Edit**, to change it. **Delete**, on its page, removes it and its deliveries log: nothing more is sent to it.
+**Settings** → **Webhooks** lists your webhooks, each with whether it's **On** or **Off** and how many events it sends. Click a webhook's name, or **Edit**, to change it. **Delete**, at the bottom of its page, removes it and its deliveries log: nothing more is sent to it.
 
 ## The events
 
-<YouTube video="webhooks" title="Video of the events a webhook can send" start={132} end={167} />
+<YouTube video="webhooks" title="Video of the events a webhook can send" start={137} end={176} />
 
-Each event has a name, which the receiver reads, and a label you see when choosing events. The events you can choose depend on the commerce features your store has turned on.
+Each event has a name, which the receiver reads, and a label you see when choosing events. The events you can choose depend on the features your site has turned on: **Commerce Webhooks** adds the order, shipment, stock and customer events below, and other features add their own, such as invoices, tickets, surveys, payroll, learning, skills, transactions and AI conversations. They are grouped, and each shows the name the receiver reads.
 
 | Event | Label | Sent when | `data` holds |
 | --- | --- | --- | --- |
@@ -61,7 +61,7 @@ Each event has a name, which the receiver reads, and a label you see when choosi
 | `order.paid` | Order paid | The order's checkout is completed. An order placed to pay offline, such as by bank transfer, is sent when it's placed, before the money arrives. | `order` |
 | `order.canceled` | Order canceled | The order is canceled, by your store or because its checkout didn't finish. | `order`, and `reason` |
 | `order.refunded` | Order refunded | Money is given back on the order, once for each refund, in full or in part. | `order`, and `refund` |
-| `customer.created` | Customer created | A customer record is made: for a guest who buys, the first time a signed-in buyer needs one (their first checkout, or opening **My account**), when you add one under **Commerce > Customers**, or when a recipe adds one. | `customer` |
+| `customer.created` | Customer created | A customer record is made: for a guest who buys, the first time a signed-in buyer needs one (their first checkout, or opening their **Account**), when you add one under **Commerce** → **Customers**, or when a recipe adds one. | `customer` |
 | `shipment.shipped` | Shipment shipped | A shipment is marked shipped, with its carrier and tracking. | `shipment`, `orderNumber` and `customerEmail` |
 | `shipment.delivered` | Shipment delivered | A shipment is marked delivered. | `shipment`, `orderNumber` and `customerEmail` |
 | `stock.changed` | Stock changed | What's available of a product or variant changes: a sale, units held while a buyer pays and let go again, units received, an adjustment or a count. Several changes saved together send one event. A move between locations doesn't change what's available, so it sends nothing. | `stock`, and `previousAvailable` |
@@ -92,7 +92,7 @@ Every message has these headers:
 
 ## Check the signature
 
-<YouTube video="webhooks" title="Video of what the receiver checks" start={167} end={200} />
+<YouTube video="webhooks" title="Video of what the receiver checks" start={176} end={208} />
 
 Anybody can post to the receiver's address, so the receiver checks each message's signature before trusting it. The signature is an HMAC-SHA256, keyed with the webhook's signing secret, of the timestamp, a dot and the body, written in lowercase hexadecimal.
 
@@ -125,7 +125,7 @@ So the receiver should:
 
 ## The deliveries log
 
-<YouTube video="webhooks" title="Video of the deliveries log, Send a test event, Send again and the retry schedule" start={200} end={294} />
+<YouTube video="webhooks" title="Video of the deliveries log, Send a Test Event, Send Again and the retry schedule" start={208} end={309} />
 
 Click **Deliveries**, on the list or on a webhook's page, to see every message sent to the webhook, newest first. Each shows:
 
@@ -155,9 +155,19 @@ On the deliveries log, click **Send a test event** to check the receiver is set 
 
 ## Change the signing secret
 
-<YouTube video="webhooks" title="Video of a new signing secret and removing a webhook" start={294} end={320} />
+<YouTube video="webhooks" title="Video of a new signing secret, pausing a webhook and removing it" start={309} end={351} />
 
 On the webhook's page, click **New secret** next to **Signing secret**. *The webhook has a new signing secret. Deliveries are signed with it from now on, so put it in the receiver.* From that moment, every message, including retries of earlier ones, is signed with the new secret. Put it in the receiver straight away; messages it refuses in between are tried again later.
+
+## Who can use it, and moving webhooks
+
+<YouTube video="webhooks" title="Video of the Webhooks features, the Manage webhooks permission and the Webhook subscriptions deployment step" start={351} end={395} />
+
+Under **Tools** → **Features**, **Webhooks** adds the page, the signing and the log, and **Commerce Webhooks** turns it on and adds the order, shipment, stock and customer events.
+
+The permission **Manage webhooks** opens the page, in the role's list under **Access control** → **Roles**. Whoever has it can read every signing secret, so give it with care.
+
+To copy your webhooks to another site, add the **Webhook subscriptions** step to a deployment plan under **Tools** → **Deployments** → **Plans**. Signing secrets are left out: each webhook gets a secret of its own on the other site.
 
 ## Related pages
 

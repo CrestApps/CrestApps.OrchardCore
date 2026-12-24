@@ -1,6 +1,6 @@
 ---
 sidebar_label: Roles and Permissions
-title: Roles and Permissions
+title: Managing Roles and Permissions
 description: Understand how roles decide what each person sees, give someone access, and let editors pick roles on content items.
 technical_manual:
   - modules/roles
@@ -10,7 +10,7 @@ Roles decide what each person can see and do. Use this page when someone cannot 
 
 | | |
 | --- | --- |
-| **Menu** | Access Control > Roles; Access Control > Users |
+| **Menu** | **Access control** → **Roles**; **Access control** → **Users** |
 | **Permission** | Manage Roles; Manage users |
 | **Feature** | Roles (Orchard Core); Enhanced Roles adds the role picker for content items |
 
@@ -37,15 +37,15 @@ The User Manual pages list the permission each screen needs in the table at the 
 
 Most of the time you only need step 1.
 
-1. **Give the person a role.** Open **Access Control > Users**, edit the user, tick the role that already has the access they need, and save.
-2. **Or add the permission to a role.** Open **Access Control > Roles**, edit the role, tick the permission in the list (it is grouped by feature), and save. Everyone who holds that role gets it.
-3. **Or create a new role.** On **Access Control > Roles**, click **Add Role**, enter a **Name** and a **Description**, and click **Save & Configure** to go straight to its permissions. Tick **Allow** for each permission the role needs (the **Search permissions** box finds one by name), save, and give the role to the right users.
+1. **Give the person a role.** Open **Access control** → **Users**, edit the user, tick the role that already has the access they need, and save.
+2. **Or add the permission to a role.** Open **Access control** → **Roles**, edit the role, tick the permission in the list (it is grouped by feature), and save. Everyone who holds that role gets it.
+3. **Or create a new role.** On **Access control** → **Roles**, click **Add Role**, enter a **Name** and a **Description**, and click **Save & Configure** to go straight to its permissions. Tick **Allow** for each permission the role needs (the **Search permissions** box finds one by name), save, and give the role to the right users.
 
 :::tip
 Prefer roles that match job titles, such as *Agent*, *Supervisor* and *Manager*. Changing one role then updates everyone in that job at once.
 :::
 
-If the screen still does not appear after you give the permission, the feature may be off. Features are turned on under **Tools > Features**.
+If the screen still does not appear after you give the permission, the feature may be off. Features are turned on under **Tools** → **Features**.
 
 For the role editor itself, see the [Orchard Core Roles documentation](https://docs.orchardcore.net/en/latest/reference/modules/Roles/).
 
@@ -53,11 +53,11 @@ For the role editor itself, see the [Orchard Core Roles documentation](https://d
 
 The **Enhanced Roles** feature adds a **Role Picker** part. Add it to a content type when each item should carry a list of roles, for example to say which teams a page is for. The [Content Access Control](content-access-control.md) feature uses the same picker to limit who can view an item.
 
-<YouTube video="site-administration-walkthroughs" title="Video of enabling Enhanced Roles, adding the Role Picker part, and selecting roles on a content item" start={45} end={72} />
+<YouTube video="content-access-control" title="Video of adding the Role Picker part to a content type and going through its settings" start={89} end={144} />
 
 ### Add the role picker to a content type
 
-1. Open **Design > Content Definition > Content Types** and edit the content type.
+1. Open **Design** → **Content Definition** → **Content Types** and edit the content type.
 2. Click **Add Parts**, tick **Role Picker**, and save.
 3. Edit the **Role Picker** part on the content type to set the options below, and save.
 
@@ -72,4 +72,4 @@ You need the **Edit content types** permission.
 
 ### Pick roles on an item
 
-When you edit an item of that type, the picker lists the roles in alphabetical order. Type in its search box to find a role. When more than one role is allowed, use **Select All** or **Deselect All** to change every role at once, and the picked roles are shown with a tick. Save or publish the item.
+When you edit an item of that type, the picker lists the roles in alphabetical order. Type in its search box to find a role. When more than one role is allowed, use **Select all** or **Deselect All** to change every role at once, and the picked roles are shown with a tick. Save or publish the item.

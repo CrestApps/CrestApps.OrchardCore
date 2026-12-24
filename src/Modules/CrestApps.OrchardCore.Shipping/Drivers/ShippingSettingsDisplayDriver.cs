@@ -9,6 +9,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -19,6 +20,15 @@ namespace CrestApps.OrchardCore.Shipping.Drivers;
 /// </summary>
 public sealed class ShippingSettingsDisplayDriver : SiteDisplayDriver<ShippingSettings>
 {
+    private static readonly LocalizationSource _generalSource = LocalizationSource.Create<ShippingSettingsDisplayDriver>("General");
+    private static readonly LocalizationSource _unitsAndClassesSource = LocalizationSource.Create<ShippingSettingsDisplayDriver>("Units and classes");
+    private static readonly LocalizationSource _trackingSource = LocalizationSource.Create<ShippingSettingsDisplayDriver>("Tracking");
+    private static readonly LocalizationSource _storePickupSource = LocalizationSource.Create<ShippingSettingsDisplayDriver>("Store pickup");
+    private static readonly LocalizationSource _pickupLocationsSource = LocalizationSource.Create<ShippingSettingsDisplayDriver>("Pickup locations");
+    private static readonly LocalizationSource _sendingParcelsSource = LocalizationSource.Create<ShippingSettingsDisplayDriver>("Sending parcels");
+    private static readonly LocalizationSource _shipFromSource = LocalizationSource.Create<ShippingSettingsDisplayDriver>("Ship from");
+    private static readonly LocalizationSource _defaultBoxSource = LocalizationSource.Create<ShippingSettingsDisplayDriver>("Default box");
+
     private const int MaxClasses = 50;
     private const int MaxPickupLocations = 20;
 
@@ -43,16 +53,19 @@ public sealed class ShippingSettingsDisplayDriver : SiteDisplayDriver<ShippingSe
     protected override string SettingsGroupId
         => ShippingConstants.SettingsGroupId;
 
-    // The settings in three tabs, after the carrier providers': General, Store pickup and Sending parcels. One model
-    // binds them all, so each tab's shape is filled the same way.
+    // The settings in three tabs, after the carrier providers': General, Store Pickup and Sending Parcels, each with
+    // its cards. One model binds them all, so each shape is filled the same way.
     public override IDisplayResult Edit(ISite site, ShippingSettings settings, BuildEditorContext context)
         => Combine(
-            Tab("ShippingSettings_Edit", "Content:10#General", settings),
-            Tab("ShippingPickupSettings_Edit", "Content:20#Store pickup", settings),
-            Tab("ShippingSenderSettings_Edit", "Content:30#Sending parcels", settings));
+            Section("ShippingSettings_Edit", "10", _generalSource, "10", _unitsAndClassesSource, "10", settings),
+            Section("ShippingSettingsTracking_Edit", "11", _generalSource, "10", _trackingSource, "20", settings),
+            Section("ShippingPickupSettings_Edit", "20", _storePickupSource, "20", _pickupLocationsSource, "10", settings),
+            Section("ShippingSenderSettings_Edit", "30", _sendingParcelsSource, "30", _shipFromSource, "10", settings),
+            Section("ShippingSenderSettingsBox_Edit", "31", _sendingParcelsSource, "30", _defaultBoxSource, "20", settings));
 
-    private ShapeResult Tab(string shapeType, string location, ShippingSettings settings)
-        => Initialize<ShippingSettingsViewModel>(shapeType, model => PopulateAsync(model, settings)).Location(location)
+    private ShapeResult Section(string shapeType, string zonePosition, LocalizationSource tab, string tabPosition, LocalizationSource card, string cardPosition, ShippingSettings settings)
+        => Initialize<ShippingSettingsViewModel>(shapeType, model => PopulateAsync(model, settings))
+            .Location(l => l.Zone("Content", zonePosition).Tab(tab, tabPosition).Card(card, cardPosition))
             .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, ShippingPermissions.ManageShipping))
             .OnGroup(SettingsGroupId);
 
@@ -167,7 +180,7 @@ public sealed class ShippingSettingsDisplayDriver : SiteDisplayDriver<ShippingSe
 
             if (string.IsNullOrWhiteSpace(row.Name))
             {
-                context.Updater.ModelState.AddModelError(Prefix, prefix + nameof(row.Name), S["Give the pickup location a name buyers recognize, such as Downtown store."]);
+                context.Updater.ModelState.AddModelError(Prefix, prefix + nameof(row.Name), S["Give the pickup location a name buyers recognize, such as downtown store."]);
             }
 
             if (string.IsNullOrWhiteSpace(row.AddressLine1) || string.IsNullOrWhiteSpace(row.City) || string.IsNullOrWhiteSpace(row.Country))

@@ -2,11 +2,12 @@ using CrestApps.Core;
 using CrestApps.Core.AI.DataSources;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Core.Workflows;
 using CrestApps.OrchardCore.AI.DataSources.ViewModels;
-using CrestApps.OrchardCore.AI.Workflows.Models;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 using OrchardCore.Workflows.Activities;
@@ -19,6 +20,9 @@ namespace CrestApps.OrchardCore.AI.DataSources.Drivers;
 /// </summary>
 public sealed class AICompletionWithConfigDataSourceDisplayDriver : DisplayDriver<IActivity, AICompletionWithConfigTask>
 {
+    private static readonly LocalizationSource _knowledgeSource = LocalizationSource.Create<AICompletionWithConfigDataSourceDisplayDriver>("Knowledge");
+    private static readonly LocalizationSource _dataSourceSource = LocalizationSource.Create<AICompletionWithConfigDataSourceDisplayDriver>("Data source");
+
     private readonly ISiteService _siteService;
     private readonly IAIDataSourceStore _dataSourceStore;
     private readonly IODataValidator _oDataValidator;
@@ -49,12 +53,12 @@ public sealed class AICompletionWithConfigDataSourceDisplayDriver : DisplayDrive
         var selectorResult = Initialize<AICompletionWithConfigDataSourceViewModel>("AICompletionWithConfigDataSource_Edit", async model =>
         {
             await PopulateAsync(activity, model);
-        }).Location("Content:1#Knowledge;2");
+        }).Location(l => l.Zone("Content", "1").Tab(_knowledgeSource, "2").Card(_dataSourceSource, "10"));
 
         var retrievalResult = Initialize<AICompletionWithConfigDataSourceViewModel>("AICompletionWithConfigDataSourceRetrieval_Edit", async model =>
         {
             await PopulateAsync(activity, model);
-        }).Location("Content:2#Knowledge;2");
+        }).Location(l => l.Zone("Content", "2").Tab(_knowledgeSource, "2").Card(_dataSourceSource, "10"));
 
         return Combine(selectorResult, retrievalResult);
     }

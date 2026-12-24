@@ -138,7 +138,7 @@ public sealed class PaymentProviderCapabilityTruthfulnessTests
 
         var declarations = new Dictionary<string, (bool IsAbstract, HashSet<string> Bases)>(StringComparer.Ordinal);
 
-        foreach (var file in Directory.EnumerateFiles(sourceRoot, "*.cs", SearchOption.AllDirectories))
+        foreach (var file in SourceTreeFiles.Enumerate(sourceRoot, "*.cs", directory => Path.GetFileName(directory) == "obj"))
         {
             if (file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             {
@@ -265,6 +265,12 @@ public sealed class PaymentProviderCapabilityTruthfulnessTests
         if (type == typeof(global::Stripe.StripeClient))
         {
             return new global::Stripe.StripeClient("sk_test_capabilities");
+        }
+
+        // A sealed helper a provider takes (Pay Later's due-date resolver) can't be proxied; it is built from mocks too.
+        if (type.IsClass && type.IsSealed && !type.IsAbstract && type.GetConstructors().Length > 0)
+        {
+            return CreateWithMocks(type);
         }
 
         var mockType = typeof(Mock<>).MakeGenericType(type);

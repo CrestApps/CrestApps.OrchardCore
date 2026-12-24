@@ -26,31 +26,31 @@ public sealed class AITemplateAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder
-            .Add(S["Artificial Intelligence"], ai => ai
+            .Add(S["Artificial intelligence"], ai => ai
                 .Add(S["Templates"], S["Templates"].PrefixPosition(), templates => templates
                     .AddClass("ai-templates")
                     .Id("aiTemplates")
-                    .Action("Index", "AITemplates", AIConstants.Feature.Area)
+                    .Action("Index", "AITemplates", AIFeatureIds.Area)
                     .Permission(AIPermissions.ManageAIProfileTemplates)
                     .LocalNav()
                 )
-                .Add(S["Speaking Styles"], S["Speaking Styles"].PrefixPosition(), styles => styles
+                .Add(S["Speaking styles"], S["Speaking styles"].PrefixPosition(), styles => styles
                     .AddClass("ai-speaking-styles")
                     .Id("aiSpeakingStyles")
                     .Action("Index", "AITemplates", new RouteValueDictionary
                     {
-                        { "area", AIConstants.Feature.Area },
+                        { "area", AIFeatureIds.Area },
                         { "category", AISpeakingStyles.Category },
                     })
                     .Permission(AIPermissions.ManageAIProfileTemplates)
                     .LocalNav()
                 )
-                .Add(S["Guardrail Topics"], S["Guardrail Topics"].PrefixPosition(), topics => topics
+                .Add(S["Guardrail topics"], S["Guardrail topics"].PrefixPosition(), topics => topics
                     .AddClass("ai-guardrail-topics")
                     .Id("aiGuardrailTopics")
                     .Action("Index", "AITemplates", new RouteValueDictionary
                     {
-                        { "area", AIConstants.Feature.Area },
+                        { "area", AIFeatureIds.Area },
                         { "category", AIGuardrailTopics.Category },
                     })
                     .Permission(AIPermissions.ManageAIProfileTemplates)

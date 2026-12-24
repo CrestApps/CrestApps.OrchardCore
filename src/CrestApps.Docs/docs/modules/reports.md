@@ -14,7 +14,7 @@ user_manual:
 | **Feature ID** | `CrestApps.OrchardCore.Reports` |
 | **Dependency** | `CrestApps.OrchardCore.Resources` |
 
-The **Reports** module is a reusable reporting framework. It provides a single admin **Reports** area and a small contract that any module can implement to surface an industry-standard report — with a shared from/to date-range filter, extensible filters, a uniform renderer (metric cards, tables, bars, and interactive charts), and pluggable exports (CSV built in). The feature depends on **CrestApps Resources** and loads its named `chart.js` resource only when the current report contains a chart section. Modules such as [Omnichannel](../omnichannel/index.md) and [Phone Number Verifications](phone-number-verifications) contribute their reports through this framework so every report looks and behaves the same.
+The **Reports** module is a reusable reporting framework. It provides a single admin **Reports** area and a small contract that any module can implement to surface an industry-standard report — with a shared from/to date-range filter, extensible filters, a uniform renderer (metric cards, tables, bars, and interactive charts), and pluggable exports (CSV built in). The feature depends on **CrestApps Resources** and loads its named `chart.js` resource only when the current report contains a chart section. Modules such as [Omnichannel](../omnichannel/index.md) and [Phone Number Verifications](phone-number-verifications.md) contribute their reports through this framework so every report looks and behaves the same.
 
 <YouTube video="reports-run-and-export" title="Video overview of finding, running, filtering and exporting reports" />
 
@@ -39,7 +39,7 @@ The add-on embeds a TrueType font of the host, with only the characters the repo
 | **Add-on Feature Name** | Report Builder |
 | **Add-on Feature ID** | `CrestApps.OrchardCore.Reports.Builder` |
 
-The optional **Report Builder** add-on lets people design their own reports with drag and drop from pluggable data sources, and share them. See [Report Builder](report-builder/index.md).
+The optional **Report builder** add-on lets people design their own reports with drag and drop from pluggable data sources, and share them. See [Report Builder](report-builder/index.md).
 
 The modules publish their records as data sources for the builder and for Orchard Core's data pipelines: **Orders**, **Products**, **Customers**, **B2B accounts**, **Inventory**, **Checkout**, **Carts**, **Transactions**, **Subscriptions**, **Shipping**, **Reviews**, **Downloads**, **Bookings**, **Marketplace**, **Point of Sale**, **Contact Center**, **Omnichannel**, **Messaging**, **AI chat** (with AI usage), **Phone number verifications** and **DNC registry**, beside Orchard Core's **Content items**, **Users** and **Queries** and the builder's **Report views**. Each one is registered when Data Pipelines Core and the feature that stores its data are on, and each data set needs the permission of the module's own screens. [Data sources](report-builder/data-sources.md) lists them with their data sets, permissions and relationships, and each module's page lists the fields of its data sets. Where a built-in report can be built in the builder, the module ships a recipe that adds it as a report you can copy and change, such as **Reports: store reports to adapt** for the order reports.
 
@@ -51,25 +51,28 @@ The implementation is split into three layers:
 
 ## Concepts
 
-- **`IReport`** — a report. What describes it is static, like the data sources of Orchard Core's Data Pipelines: its technical `Name`, its `DisplayName` and `Description` (each a `LocalizationSource`), its `Category` (used to group reports in the menu) and its `Permission`. Its `RunAsync` method, from `IReportRunner`, returns a `ReportDocument` for a given `ReportContext`. `IReportManager` lists the reports from their descriptors, so listing, routing and authorizing a report never creates it; a report is created only to run.
-- **`ReportContext`** — what a report runs with: the `Filter`, and the `Mode` the document is for (`ReportRunMode.Display` when it is rendered in the browser, `ReportRunMode.Export` when an export format will serialize it). A report that pages its rows on screen reads the mode to give an export every matching row.
+- **`IReport`** — a report. What describes it is static, like the data sources of Orchard Core's Data Pipelines: its technical `Name`, its `DisplayName` and `Description` (each a `LocalizationSource`), its `Category` (used to group reports in the menu) and its `Permission`. Two static members are optional: `ExportPermission`, a permission needed beside `Permission` to export the report (the page hides its export buttons without it, `ReportsController.Export` refuses, and a subscription can't attach the file), and `DefaultDateRange`, the period the report starts on (see [Date range filter](#date-range-filter)). `ReportDescriptor.Create<TReport>()` copies both to the descriptor, and a family of reports sets them on each `ReportDescriptor` with `init`. Its `RunAsync` method, from `IReportRunner`, returns a `ReportDocument` for a given `ReportContext`. `IReportManager` lists the reports from their descriptors, so listing, routing and authorizing a report never creates it; a report is created only to run.
+- **`ReportContext`** — what a report runs with: the `Filter`, and the `Mode` the document is for (`ReportRunMode.Display` when it is rendered in the browser, `ReportRunMode.Export` when an export format will serialize it). A report that pages its rows on screen reads the mode to give an export every matching row. `User` is the person the report runs for: the viewer of the page, the export or the dashboard widget (widgets are cached per viewer), or, for a scheduled subscription, the person who saved it. A report whose rows depend on who reads it (such as one that shows only the records a person may see) reads `context.User`, never the request, which a scheduled run doesn't have.
 - **`ReportFilter`** — the filter applied when a report runs. A report declares no fixed dimensions of its own: every filter is contributed with a display driver and stored in the extensible `ReportFilter.Properties` bag. The built-in tenant-local from/to date range is contributed the same way — it is just a filter — so a report that does not need a date selector can omit it. Use the `TryGet<T>`, `GetOrDefault<T>`, and `Set<T>` helpers to read and write typed values, and `GetDateRange()` / `SetDateRange()` for the resolved period.
-- **`ReportDocument`** — the uniform result. It is an ordered list of **sections**, where each section is a set of metric cards, a table (with optional emphasized totals rows for aggregated reports), horizontal bars, or a responsive Chart.js line, bar, stacked-bar, or doughnut chart. The same document is rendered in the browser and serialized by every exporter; chart exports use a label-and-dataset table so the underlying values remain portable.
+- **`ReportDocument`** — the uniform result. It is an ordered list of **sections**, where each section is a set of metric cards, a table (with optional emphasized totals rows for aggregated reports), horizontal bars, or a responsive Chart.js line, bar, stacked-bar, or doughnut chart. The same document is rendered in the browser and serialized by every exporter; chart exports use a label-and-dataset table so the underlying values remain portable. A section's `Description` is shown under its title, and its `EmptyMessage` in place of its content when it has none, such as how to start collecting the data. A metric's `Description` (`ReportMetric.WithDescription`) is a tooltip on an information icon beside its label; exports leave both out.
+- **`ReportValue`** — typed cell values that the renderer resolves. `ReportValue.UserDisplayName(userName, fallback)` shows a user's display name. `ReportValue.Link(text, url)` shows a link in a table on screen, and its text everywhere else: in metrics, bars and charts, and in every export (`ReportDisplayValueResolver`), so an export never carries the address. The address must be a path on the site that starts with one `/`, or an absolute `http` or `https` address; any other value gives the text alone. Build the path with `LinkGenerator.GetPathByAction(httpContext, ...)` so it carries the tenant's prefix, as the AI QA Dashboard does for the conversation of each lowest-scored session.
 - **`IReportExportFormat`** — an export format, which serializes a `ReportDocument`. What describes a format is static, like the file formats of Orchard Core's Data Pipelines: its `Name`, its `DisplayName` (a `LocalizationSource`), its `Extension` (with its leading dot) and its `ContentType`, so formats are listed without being created. A module registers a format with `services.AddReportExportFormat<TFormat>()`, and `IReportExportManager` lists the descriptors of the formats and resolves one to export a report. CSV ships in the box, the optional **Reports (OpenXml)** add-on adds Excel (`.xlsx`), and the optional **Reports (PDF)** add-on adds PDF (`.pdf`).
 
 ## Reports area
 
 How people find a report, set its date range and filters, and export it is described in the User Manual: [Reports](../user-manual/reports.md). The Contact Center reports are listed in the [Report Catalog](../contact-center/report-catalog.md).
 
-Enabling the feature adds a top-level **Reports** item to the admin menu. Reports are alphabetized within consistently ordered role-based groups: **Executive**, **Operations**, **Queue & Routing**, **Agent Performance**, **Workforce & Payroll**, **Billing & Usage**, **CRM & Campaigns**, **Compliance & Audit**, **Technical & IT**, and **General**. Each entry is gated by the report's own permission, so a user only sees the reports they are allowed to run. Selecting a report opens a page with the filter form, the rendered document, and export actions for the current filter. A single enabled exporter renders as a normal button, while multiple enabled exporters render as an **Export** dropdown that can download CSV and, when the add-on is enabled, Excel (`.xlsx`).
+Enabling the feature adds a top-level **Reports** item to the admin menu. Reports are alphabetized within consistently ordered role-based groups: **Executive**, **Operations**, **Queue and routing**, **Agent performance**, **Workforce and payroll**, **Billing and usage**, **CRM and campaigns**, **Compliance and audit**, **Technical and IT**, and **General**. Each entry is gated by the report's own permission, so a user only sees the reports they are allowed to run. Selecting a report opens a page with the filter form, the rendered document, and export actions for the current filter. A single enabled exporter renders as a normal button, while multiple enabled exporters render as an **Export** dropdown that can download CSV and, when the add-on is enabled, Excel (`.xlsx`).
 
 ## Date range filter
 
-The built-in **Date range** filter is contributed by the `ReportDateRangeFilterDisplayDriver`, which is registered for `ReportFilter` and therefore renders for every report by default. It is an ordinary filter: it stores the resolved from/to bounds and the selected preset key in the report filter property bag (through `SetDateRange`), so a report that does not need a date selector can be built without one. The driver also applies the default period (today from `00:00:00` through `23:59:59`) and swaps the bounds when they are inverted.
+The built-in **Date range** filter is contributed by the `ReportDateRangeFilterDisplayDriver`, which is registered for `ReportFilter` and therefore renders for every report by default. It is an ordinary filter: it stores the resolved from/to bounds and the selected preset key in the report filter property bag (through `SetDateRange`), so a report that does not need a date selector can be built without one.
 
-Every report shares this single tenant-local **Date range** control. Instead of two separate date inputs, it is a dropdown that offers common presets grouped into **Relative days** (**Today**, **Yesterday**, **Last 7 Days**, **Last 30 Days**, **Last 90 Days**), **Calendar periods** (**This Week**, **Last Week**, **This Month**, **Last Month**, **This Quarter**, **Last Quarter**, **This Year**, **Last Year**), and **Rolling months** (**Last 3 Months**, **Last 6 Months**, **Last 12 Months**) — plus:
+A report starts on the period its `DefaultDateRange` declares: `ReportDefaultDateRange.AllTime` (neither bound), `ReportDefaultDateRange.LastDays(7)` (six days before today through the end of today), `ReportDefaultDateRange.ThisWeek(DayOfWeek.Monday)` or `ReportDefaultDateRange.Today`, worked out in the tenant's local time. A report that declares one also accepts open-ended ranges: **On or after** and **On or before** reach it with the other bound empty, the selector offers **All time** (the `all` key), and only a range with both bounds is swapped when it is inverted. Its readers and stores must accept a `null` bound. A report that declares none starts on today, from `00:00:00` through `23:59:59`; an empty bound is filled with today's, and the bounds are swapped when they are inverted, as before. Any page can open a report on a period by passing `From`, `To` (local, `yyyy-MM-ddTHH:mm`) and `Range` in the query string, as the QA cohorts' **Dashboard** button does with `AIQualityReport.GetDashboardRouteValues`.
 
-- **Custom Range** — two date-time inputs (from and to) editable with [Flatpickr](https://flatpickr.js.org/). When the inputs are empty, the from value defaults to today's local date at `00:00`, and the to value defaults to today's local date at `23:59`. Reports treat submitted `23:59` upper bounds as `23:59:59`.
+Every report shares this single tenant-local **Date range** control. Instead of two separate date inputs, it is a dropdown that offers common presets grouped into **Relative days** (**All time** for a report that declares a default range, **Today**, **Yesterday**, **Last 24 hours**, **Last 7 days**, **Last 30 days**, **Last 90 days**), **Calendar periods** (**This week**, **Last week**, **This month**, **Last month**, **This quarter**, **Last quarter**, **This year**, **Last year**), and **Rolling months** (**Last 3 months**, **Last 6 months**, **Last 12 months**) — plus:
+
+- **Custom range** — two date-time inputs (from and to) editable with [Flatpickr](https://flatpickr.js.org/). When the inputs are empty, the from value defaults to today's local date at `00:00`, and the to value defaults to today's local date at `23:59`. Reports treat submitted `23:59` upper bounds as `23:59:59`.
 - **On or before** — a single date-time picker that sets only the upper bound, leaving the start open. An empty picker defaults to today's local date at `23:59`; when that value is submitted, reports treat it as `23:59:59`.
 - **On or after** — a single date-time picker that sets only the lower bound, leaving the end open. An empty picker defaults to today's local date at `00:00`.
 
@@ -177,6 +180,27 @@ return new ReportDocument()
     .Add(ReportSection.ForTable(S["Queues"].Value, columns, rows));
 ```
 
+### Color rules shared with the Report Builder
+
+To color cells by rules rather than by hand, use the public `ReportColumnColorizer` of `CrestApps.OrchardCore.Reports.Core`, the engine the Report Builder colors its columns with. Describe the colors with `ReportColumnColors` (a color for every cell, a color scale, and rules such as "less than 60" or "between 7 and 8"), create a colorizer for the column's data type, and ask it for the style of each value:
+
+```csharp
+var colors = new ReportColumnColors
+{
+    Rules = [new ReportColorRule { Operator = DataFilterOperator.LessThan, Values = ["60"], Color = "#B02A37", Target = ReportColorTarget.Text }],
+};
+
+// The values feed the color scale; pass null when the colors have no scale.
+var colorizer = ReportColumnColorizer.Create(DataFieldType.Decimal, colors, values: null, today: localNow);
+
+if (colorizer?.StyleOf(percent) is { } style)
+{
+    row.WithCellStyle(percentIndex, style);
+}
+```
+
+`Create` returns `null` when the colors color nothing. A cell given only a background gets a readable text color. `HeaderStyleOf(colors)` gives the header style. The survey reports use it for scores below the pass mark, failed responses and Net Promoter Score bands.
+
 When the **Reports (OpenXml)** add-on is enabled, the Excel (`.xlsx`) export applies the font color, background fill, and bold weight to the matching cells. Header rows, subtotal rows, and grand-total rows are exported bold automatically. The **Reports (PDF)** add-on applies the same styles, and shades subtotal and grand-total rows as the report on screen does. CSV has no native styling, so it always exports values only.
 
 ### Contributing a family of reports
@@ -204,12 +228,13 @@ services.Configure<ReportOptions>(options => options.Add(new ReportDescriptor(
 The **Report Subscriptions** feature (`CrestApps.OrchardCore.Reports.Subscriptions`, needs Email) emails a registered report on a schedule. `ReportSubscription` (`ReportSubscriptionIndex`) has the report's `ReportName`, a `Frequency` (`Daily`, `Weekly` on `DayOfWeek`, `Monthly` on `DayOfMonth` 1 to 28), the `Hour` in the site's time zone, the `Recipients`, an optional `AttachmentFormat` (an export format such as `csv` or `xlsx`), `IsEnabled`, and `NextRunUtc`, `LastRunUtc` and `LastError`.
 
 - `ReportSubscriptionSchedule.GetNextRunUtc` and `GetPeriod` work in the site's time zone. A run covers the day, the seven days, or the calendar month before it, from midnight to midnight.
-- `ReportSubscriptionsBackgroundTask` (every five minutes) sends the subscriptions that are due. A late run covers the period it was due for. `ReportSubscriptionService.SendAsync` runs the report with that date range, resolves its display values, and emails its metrics and tables (`ReportWorkflowService.ToHtml`), with the export attached when asked. It records `LastError` when the email or the report fails.
-- **Reports > Subscriptions** (`ReportSubscriptionsController`, `Reports/subscriptions`, the `AdminList`) needs **Manage report subscriptions**, and lists only the reports the person can see. **Save and send now** sends one at once without moving its schedule.
+- `ReportSubscriptionsBackgroundTask` (every five minutes) sends the subscriptions that are due. A late run covers the period it was due for. `ReportSubscriptionService.SendAsync` runs the report with that date range, resolves its display values, and emails its metrics and tables (`ReportWorkflowService.ToHtml`) as they look on screen (`ReportRunMode.Display`), with the export attached when asked, from a second run in `ReportRunMode.Export`. It records `LastError` when the email or the report fails.
+- A report with an `ExportPermission` is attached only while the person who last saved the subscription (`ModifiedBy`, or `CreatedBy` when it was never changed) has that permission: saving refuses a file format without it, and a scheduled run that finds it gone sends nothing and records why in `LastError`.
+- **Reports** → **Subscriptions** (`ReportSubscriptionsController`, `Reports/subscriptions`, the `AdminList`) needs **Manage report subscriptions**, and lists only the reports the person can see. **Save and send now** sends one at once without moving its schedule.
 
 ## Dashboard widgets
 
-With Orchard Core's **Admin Dashboard** enabled next to **Reports**, any report can be shown on the admin dashboard. There is no feature of its own to turn on: the widgets appear when both are enabled. Add a widget from **Manage Dashboard > Add Widget** and set:
+With Orchard Core's **Admin Dashboard** enabled next to **Reports**, any report can be shown on the admin dashboard. There is no feature of its own to turn on: the widgets appear when both are enabled. Add a widget from **Manage Dashboard** → **Add Widget** and set:
 
 - **Report**: any report the person adding it may view. A ready-made widget fixes the report, so only the options below are set.
 - **Period**: today, yesterday, the last 7, 30 or 90 days, this month, last month, this year, the last 12 months, all time, or custom dates. Every period except custom dates moves with the clock, so "last 30 days" is always the 30 days up to now, in the site's time zone. This is the date range filter of the report.
@@ -247,7 +272,7 @@ The same part, `ReportWidgetPart`, is on every widget below. A module ships a re
 | New Subscriptions Trend | `new-subscriptions-trend` | Last 12 months, chart |
 | Subscription Products | `product-performance` | Last 30 days |
 
-The **Sales Summary** and **Subscription Summary** widgets are not report widgets. They count the store's orders or subscriptions directly and have their own options; see [Sales Summary widget](carts-and-orders#sales-summary-widget) and [Subscriptions](subscriptions).
+The **Sales Summary** and **Subscription Summary** widgets are not report widgets. They count the store's orders or subscriptions directly and have their own options; see [Sales Summary widget](carts-and-orders.md#sales-summary-widget) and [Subscriptions](subscriptions.md).
 
 ### Report Builder widget
 
@@ -279,4 +304,4 @@ The widget renders the report's document with the same `_ReportWidgetSections` p
 }
 ```
 
-Enable `CrestApps.OrchardCore.Reports.OpenXml` only when you want Excel workbook exports, and `CrestApps.OrchardCore.Reports.Pdf` only when you want PDF exports. Enabled modules such as **Omnichannel Management** and **Phone Number Verifications** contribute their reports automatically once `CrestApps.OrchardCore.Reports` is enabled.
+Enable `CrestApps.OrchardCore.Reports.OpenXml` only when you want Excel workbook exports, and `CrestApps.OrchardCore.Reports.Pdf` only when you want PDF exports. Enabled modules such as **Omnichannel Management** and **Phone Number Verifications** contribute their reports automatically once `CrestApps.OrchardCore.Reports` is enabled. The AI analytics are reports too: **AI Chat Session Analytics**, **AI Chat Extracted Data** and **AI Chat Conversion Goals** (AI Chat Session Analytics feature), **AI Usage Analytics** (AI Usage Analytics feature, both of which depend on Reports), the **AI QA Dashboard** (AI Quality), and Time Tracker's **Hours by Category**.

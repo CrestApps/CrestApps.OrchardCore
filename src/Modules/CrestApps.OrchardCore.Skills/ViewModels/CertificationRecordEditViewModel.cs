@@ -1,5 +1,7 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using OrchardCore.DisplayManagement;
 
 namespace CrestApps.OrchardCore.Skills.ViewModels;
 
@@ -8,6 +10,12 @@ namespace CrestApps.OrchardCore.Skills.ViewModels;
 /// </summary>
 public class CertificationRecordEditViewModel
 {
+    /// <summary>
+    /// Gets or sets the editor, built by the display drivers of the form.
+    /// </summary>
+    [BindNever]
+    public IShape Editor { get; set; }
+
     /// <summary>
     /// Gets or sets the record id, or empty for a new record.
     /// </summary>
@@ -39,9 +47,39 @@ public class CertificationRecordEditViewModel
     public DateOnly? ExpiresOn { get; set; }
 
     /// <summary>
-    /// Gets or sets the media library path of a copy of the certificate.
+    /// Gets or sets a new copy of the certificate, kept as a private attachment of the certificate.
     /// </summary>
-    public string DocumentPath { get; set; }
+    public IFormFile Document { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether to remove the copy of the certificate.
+    /// </summary>
+    public bool RemoveDocument { get; set; }
+
+    /// <summary>
+    /// Gets or sets the id of the attachment that holds the current copy.
+    /// </summary>
+    [BindNever]
+    public string DocumentId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the file name of the current copy.
+    /// </summary>
+    [BindNever]
+    public string DocumentFileName { get; set; }
+
+    /// <summary>
+    /// Gets or sets the address the current copy is downloaded from.
+    /// </summary>
+    [BindNever]
+    public string DocumentUrl { get; set; }
+
+    /// <summary>
+    /// Gets or sets the media library path of a copy recorded before copies were kept private, which could not be
+    /// moved, so the page can ask for the file again.
+    /// </summary>
+    [BindNever]
+    public string LegacyDocumentPath { get; set; }
 
     /// <summary>
     /// Gets or sets the state.

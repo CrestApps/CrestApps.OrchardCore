@@ -1,11 +1,13 @@
 using CrestApps.Core;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.AI.Tooling.Instances.Documentation;
+using CrestApps.OrchardCore.AI.Core.Handlers;
 using CrestApps.OrchardCore.AI.ViewModels;
-using Microsoft.AspNetCore.DataProtection;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.AI.Tools.Drivers;
@@ -16,20 +18,22 @@ namespace CrestApps.OrchardCore.AI.Tools.Drivers;
 /// </summary>
 internal sealed class AlgoliaDocumentationToolInstanceDisplayDriver : DisplayDriver<AIToolInstance>
 {
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private static readonly LocalizationSource _algoliaIndexSource = LocalizationSource.Create<AlgoliaDocumentationToolInstanceDisplayDriver>("Algolia index");
+
+    private readonly IServiceProvider _serviceProvider;
 
     internal readonly IStringLocalizer S;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AlgoliaDocumentationToolInstanceDisplayDriver"/> class.
     /// </summary>
-    /// <param name="dataProtectionProvider">The data protection provider used to protect the stored API key.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public AlgoliaDocumentationToolInstanceDisplayDriver(
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IStringLocalizer<AlgoliaDocumentationToolInstanceDisplayDriver> stringLocalizer)
     {
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         S = stringLocalizer;
     }
 
@@ -47,8 +51,11 @@ internal sealed class AlgoliaDocumentationToolInstanceDisplayDriver : DisplayDri
             model.ApplicationId = settings.ApplicationId;
             model.IndexName = settings.IndexName;
             model.MaxResults = settings.MaxResults;
-            model.HasApiKey = !string.IsNullOrEmpty(settings.ApiKey);
-        }).Location("Content:5");
+
+            var apiKey = instance.GetStoredSecret(nameof(settings.ApiKey), settings.ApiKey);
+            model.ApiKey = apiKey.ToInput();
+            model.HasApiKey = apiKey.IsSet;
+        }).Location(l => l.Zone("Content", "5").Card(_algoliaIndexSource, "20"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIToolInstance instance, UpdateEditorContext context)
@@ -66,12 +73,7 @@ internal sealed class AlgoliaDocumentationToolInstanceDisplayDriver : DisplayDri
 
         if (string.IsNullOrWhiteSpace(model.ApplicationId))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApplicationId), S["The application id is required."]);
-        }
-
-        if (string.IsNullOrWhiteSpace(model.ApiKey) && string.IsNullOrEmpty(existing.ApiKey))
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["The search-only API key is required."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApplicationId), S["The application ID is required."]);
         }
 
         if (string.IsNullOrWhiteSpace(model.IndexName))
@@ -84,19 +86,31 @@ internal sealed class AlgoliaDocumentationToolInstanceDisplayDriver : DisplayDri
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.MaxResults), S["The maximum results must be greater than zero."]);
         }
 
-        var apiKey = string.IsNullOrWhiteSpace(model.ApiKey)
-            ? existing.ApiKey
-            : _dataProtectionProvider
-                .CreateProtector(DocumentationToolConstants.AlgoliaDataProtectionPurpose)
-                .Protect(model.ApiKey.Trim());
+        // The editor never shows the stored key, so whoever changes the application, which names the server, may not know
+        // it. The key must not go to another server.
+        var moved = !string.IsNullOrWhiteSpace(model.ApplicationId) && ToolInstanceCredentialServers.HasAlgoliaMoved(existing.ApplicationId, model.ApplicationId);
+
+        var apiKey = await CredentialEditor.ApplySecretAsync(
+            context,
+            _serviceProvider,
+            DocumentationToolConstants.AlgoliaDataProtectionPurpose,
+            instance.GetStoredSecret(nameof(existing.ApiKey), existing.ApiKey),
+            model.ApiKey,
+            moved,
+            Prefix,
+            nameof(model.ApiKey),
+            S,
+            S["The search-only API key is required."]);
 
         instance.Put(new AlgoliaDocumentationToolSettings
         {
             ApplicationId = model.ApplicationId?.Trim(),
-            ApiKey = apiKey,
+            ApiKey = apiKey.ProtectedValue,
             IndexName = model.IndexName?.Trim(),
             MaxResults = model.MaxResults,
         });
+
+        instance.SetSecretName(nameof(existing.ApiKey), apiKey.SecretName);
 
         return Edit(instance, context);
     }

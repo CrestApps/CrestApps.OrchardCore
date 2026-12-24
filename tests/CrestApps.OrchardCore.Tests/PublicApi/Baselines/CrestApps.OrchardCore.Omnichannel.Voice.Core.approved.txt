@@ -407,7 +407,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Voice.Services
     }
     public sealed class RealtimeVoiceConversationRunner : CrestApps.OrchardCore.Omnichannel.Voice.Services.IRealtimeVoiceConversationRunner
     {
-        public RealtimeVoiceConversationRunner(CrestApps.Core.AI.Realtime.IRealtimeOrchestrator orchestrator, CrestApps.OrchardCore.ContactCenter.IContactCenterVoiceMediaProviderResolver mediaResolver, CrestApps.Core.AI.IAIChatSessionPromptStore promptStore, CrestApps.Core.AI.Chat.IAIChatSessionManager chatSessionManager, YesSql.ISession session, CrestApps.OrchardCore.Omnichannel.Core.Services.IOmnichannelConversationContextFactory conversationContextFactory, CrestApps.OrchardCore.Omnichannel.Voice.Services.IAIVoiceCallCommands voiceCallCommands, CrestApps.OrchardCore.AI.Core.Conversations.IAIConversationTurnNotifier turnNotifier, OrchardCore.Modules.IClock clock, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Omnichannel.Voice.Services.RealtimeVoiceConversationRunner> logger, OrchardCore.Environment.Shell.IShellHost shellHost = null, OrchardCore.Environment.Shell.ShellSettings shellSettings = null, CrestApps.Core.AI.Profiles.IAIProfileManager profileManager = null) { }
+        public RealtimeVoiceConversationRunner(CrestApps.Core.AI.Realtime.IRealtimeOrchestrator orchestrator, CrestApps.OrchardCore.ContactCenter.IContactCenterVoiceMediaProviderResolver mediaResolver, CrestApps.Core.AI.IAIChatSessionPromptStore promptStore, CrestApps.Core.AI.Chat.IAIChatSessionManager chatSessionManager, YesSql.ISession session, CrestApps.OrchardCore.Omnichannel.Core.Services.IOmnichannelConversationContextFactory conversationContextFactory, CrestApps.OrchardCore.Omnichannel.Voice.Services.IAIVoiceCallCommands voiceCallCommands, CrestApps.OrchardCore.AI.Core.Conversations.IAIConversationTurnNotifier turnNotifier, CrestApps.Core.Security.IUserAccessor userAccessor, OrchardCore.Modules.IClock clock, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Omnichannel.Voice.Services.RealtimeVoiceConversationRunner> logger, OrchardCore.Environment.Shell.IShellHost shellHost = null, OrchardCore.Environment.Shell.ShellSettings shellSettings = null, CrestApps.Core.AI.Profiles.IAIProfileManager profileManager = null, System.TimeProvider timeProvider = null) { }
         public System.Threading.Tasks.Task<bool> RunAsync(CrestApps.OrchardCore.Omnichannel.Voice.Services.RealtimeVoiceConversationContext context, System.Threading.CancellationToken cancellationToken = default) { }
     }
     public static class StrandedVoiceCallPolicy
@@ -457,16 +457,20 @@ namespace CrestApps.OrchardCore.Omnichannel.Voice.Services
                     CrestApps.OrchardCore.Omnichannel.Voice.Services.ITurnBasedCallerKeys callerKeys,
                     CrestApps.OrchardCore.Omnichannel.Voice.Services.IAIVoiceSessionTracker sessionTracker,
                     CrestApps.OrchardCore.Omnichannel.Voice.Services.IAIVoiceCallShutdown callShutdown,
-                    OrchardCore.Liquid.ILiquidTemplateManager liquidTemplateManager,
+                    CrestApps.OrchardCore.AI.Core.Services.IAIProfileTextRenderer textRenderer,
                     CrestApps.Core.AI.Tooling.IToolRegistry toolRegistry,
                     CrestApps.OrchardCore.Omnichannel.Core.Services.IOmnichannelConversationContextFactory conversationContextFactory,
                     CrestApps.OrchardCore.Omnichannel.Voice.Services.IAIVoiceCallCommands voiceCallCommands,
                     CrestApps.OrchardCore.AI.Core.Conversations.IAIConversationTurnNotifier turnNotifier,
+                    CrestApps.Core.Security.IUserAccessor userAccessor,
                     CrestApps.Core.AI.Guardrails.AIGuardrailService guardrails,
                     OrchardCore.ContentManagement.IContentManager contentManager,
                     OrchardCore.Modules.IClock clock,
+                    CrestApps.Core.AI.Tooling.IAIToolAccessGate accessGate,
+                    Microsoft.Extensions.Options.IOptions<CrestApps.Core.AI.Tooling.AIToolDefinitionOptions> toolDefinitions,
                     Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Omnichannel.Voice.Services.VoiceAgentConversationLoop> logger,
-                    Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Omnichannel.Voice.Services.VoiceAgentConversationLoop> stringLocalizer) { }
+                    Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Omnichannel.Voice.Services.VoiceAgentConversationLoop> stringLocalizer,
+                    System.TimeProvider timeProvider = null) { }
         public System.Threading.Tasks.Task<bool> ConcludeStrandedCallAsync(string activityId, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task HandleAsync(CrestApps.OrchardCore.Omnichannel.Voice.Models.VoiceAgentEvent voiceEvent, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task OnListeningTimedOutAsync(CrestApps.OrchardCore.Omnichannel.Voice.Models.TurnBasedSilence silence, System.Threading.CancellationToken cancellationToken) { }
@@ -518,6 +522,62 @@ namespace CrestApps.OrchardCore.Omnichannel.Voice.Services
         public static bool IsRecordedGreeting(string text) { }
         public static bool OpensWithRecordedGreeting(System.Collections.Generic.IEnumerable<CrestApps.Core.AI.Models.AIChatSessionPrompt> prompts) { }
         public static bool ReachedVoicemail(CrestApps.OrchardCore.Omnichannel.Voice.Models.VoicemailReached voicemail, System.Collections.Generic.IEnumerable<CrestApps.Core.AI.Models.AIChatSessionPrompt> prompts) { }
+    }
+}
+namespace CrestApps.OrchardCore.Omnichannel.Voice.Telemetry
+{
+    public static class VoiceTelemetry
+    {
+        public const string ActionTag = "action";
+        public const string ActivityIdSpanTag = "crestapps.omnichannel.activity.id";
+        public const string DeploymentTag = "deployment";
+        public const string DirectionTag = "direction";
+        public const string EngineRealtime = "realtime";
+        public const string EngineTag = "engine";
+        public const string EngineTurnBased = "turn_based";
+        public const string IdleActionAsk = "ask";
+        public const string IdleActionGoodbye = "goodbye";
+        public const string KindTag = "kind";
+        public const string OutcomeLost = "lost";
+        public const string OutcomeNotHeld = "not_held";
+        public const string SourceName = "CrestApps.OrchardCore.Voice";
+        public static System.Diagnostics.ActivitySource ActivitySource { get; }
+        public static System.Diagnostics.Metrics.Counter<long> BargeIns { get; }
+        public static System.Diagnostics.Metrics.Histogram<double> DetectorWait { get; }
+        public static System.Diagnostics.Metrics.Histogram<double> FirstAudioLatency { get; }
+        public static System.Diagnostics.Metrics.Counter<long> FramesDropped { get; }
+        public static System.Diagnostics.Metrics.Counter<long> GuardrailRefusals { get; }
+        public static System.Diagnostics.Metrics.Counter<long> IdlePrompts { get; }
+        public static System.Diagnostics.Metrics.Counter<long> MachineDetections { get; }
+        public static System.Diagnostics.Metrics.UpDownCounter<long> MediaStreams { get; }
+        public static System.Diagnostics.Metrics.Counter<long> MediaStreamsLost { get; }
+        public static System.Diagnostics.Metrics.Meter Meter { get; }
+        public static System.Diagnostics.Metrics.Histogram<double> ModelLatency { get; }
+        public static System.Diagnostics.Metrics.Histogram<double> ResponseLatency { get; }
+        public static System.Diagnostics.Metrics.Counter<long> SendStalls { get; }
+        public static System.Diagnostics.Metrics.Histogram<double> SessionDuration { get; }
+        public static System.Diagnostics.Metrics.Counter<long> SessionErrors { get; }
+        public static System.Diagnostics.Metrics.Counter<long> SessionReconnects { get; }
+        public static System.Diagnostics.Metrics.Counter<long> Sessions { get; }
+        public static System.Diagnostics.Metrics.Counter<long> SummariesLost { get; }
+        public static System.Diagnostics.Metrics.Histogram<double> TurnDuration { get; }
+        public static System.Diagnostics.Metrics.Counter<long> UnheardPrompts { get; }
+        public static string GetEngine(CrestApps.OrchardCore.AI.Core.Models.AIVoiceSessionEngine engine) { }
+        public static string GetOutcome(CrestApps.OrchardCore.AI.Core.Models.AIVoiceSessionOutcome outcome) { }
+        public static void RecordFramesDropped(string reason, long count = 1) { }
+        public static void RecordGuardrailRefusal(string engine, string direction) { }
+        public static void RecordIdlePrompt(string engine, string action) { }
+        public static void RecordMachineDetected(string source, bool phoneMenu) { }
+        public static void RecordMediaStream(string providerName, int delta) { }
+        public static void RecordMediaStreamLost(string providerName) { }
+        public static void RecordSendStall(string direction) { }
+        public static void RecordSession(CrestApps.OrchardCore.AI.Core.Models.AIVoiceSessionEngine engine, CrestApps.OrchardCore.AI.Core.Models.AIVoiceSessionOutcome outcome, string deploymentName, string providerName, CrestApps.OrchardCore.Omnichannel.Voice.Models.AIVoiceSessionMeasurements measured, bool countSession) { }
+        public static void RecordSessionError(string kind, bool continued) { }
+        public static void RecordSessionReconnect(string outcome) { }
+        public static void RecordSummaryLost(string reason) { }
+        public static void RecordUnheardPrompt() { }
+        public static CrestApps.OrchardCore.Diagnostics.TelemetryScope StartSpan(string spanName, string activityId) { }
+        public static System.IDisposable TrackMediaStream(string providerName) { }
     }
 }
 namespace CrestApps.OrchardCore.Omnichannel.Voice.Tools

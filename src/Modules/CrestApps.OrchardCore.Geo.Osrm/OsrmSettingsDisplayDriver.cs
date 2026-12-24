@@ -5,6 +5,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Geo.Osrm;
@@ -14,6 +15,8 @@ namespace CrestApps.OrchardCore.Geo.Osrm;
 /// </summary>
 public sealed class OsrmSettingsDisplayDriver : SiteDisplayDriver<OsrmSettings>
 {
+    private static readonly LocalizationSource _oSRMSource = LocalizationSource.Create<OsrmSettingsDisplayDriver>("OSRM");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
 
@@ -42,7 +45,7 @@ public sealed class OsrmSettingsDisplayDriver : SiteDisplayDriver<OsrmSettings>
                 model.BaseUrl = settings.BaseUrl;
                 model.Profile = settings.Profile;
             })
-            .Location("Content:5")
+            .Location(l => l.Zone("Content", "5").Card(_oSRMSource, "60"))
             .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, GeoPermissions.ManageGeoSettings))
             .OnGroup(SettingsGroupId);
 

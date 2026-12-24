@@ -1,7 +1,7 @@
 ---
 sidebar_label: Routing Work State
 title: Routing Work State and the CRM Activity
-description: Which document owns assignment, reservation, and attempt state for contact center work, why the CRM activity still carries the same fields, and which of the two a routing decision must read.
+description: "Which document owns assignment, reservation and attempt state for contact center work, and which one a routing decision must read."
 ---
 
 The CRM `OmnichannelActivity` is the universal work item. It is created by the CRM, edited by people in the admin UI, listed and filtered by CRM screens, and reported on by the enterprise report catalog. The contact center also needs to record, for the same piece of work, who currently holds it, which reservation offered it, when that offer expires, and how many dial attempts it has consumed.
@@ -39,6 +39,8 @@ They were retained rather than deleted because they are load-bearing outside rou
 Because the read model is reconciled after the fact, it can lag. That leads to one rule.
 
 Lag matters most for an agent who is handed a record: a preview offer opens the activity screen as soon as it reaches the agent, which can be before the activity shows them as its owner. So `ContactCenterActivityOwnershipAuthorizationHandler` grants **Complete activity** to a user with **Complete own activity** from the work state's `ReservedById` and `AssignedToId`, alongside the Omnichannel handler that grants it from the activity.
+
+Routing also lets go of the work when its call ends, and some of those paths clear the owner while the disposition for that call is still owed. So while the work state names nobody and the activity is still open, the same handler grants **Complete activity** to the agent who handled the activity's last call: the call ended after it was answered, it was not a machine or a dialer call still waiting for an agent, and it names that agent. The agent bar and workspace offer **Complete activity** for an ended call only when this check passes.
 
 ## Which one to read
 

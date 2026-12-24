@@ -62,6 +62,7 @@ public sealed class RecordingStartup : StartupBase
             .AddScoped<ICallRecordingCatalog, CallRecordingCatalog>()
             .AddScoped<IContactCenterEventHandler, CallRecordingErasureHandler>()
             .AddIndexProvider<CallRecordingIndexProvider>()
+            .AddIndexNumberReading()
             .AddDataMigration<CallRecordingIndexMigrations>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, SecurePauseAutoResumeBackgroundTask>());
 
@@ -77,6 +78,7 @@ public sealed class RecordingStartup : StartupBase
             .AddResourceConfiguration<ContactCenterCallRecordingsResourceConfiguration>()
             .AddScoped<ICallRecordingTranscriptProvider, AIConversationCallRecordingTranscriptProvider>()
             .AddScoped<CallRecordingAccessEvaluator>()
+            .AddScoped<CallRecordingReader>()
             .AddScoped<CallRecordingAgentNameResolver>()
             .AddDisplayDriver<CallRecordingEntry, CallRecordingEntryDisplayDriver>();
 
@@ -105,7 +107,7 @@ public sealed class RecordingStartup : StartupBase
 /// Recording feature are enabled so the required recording service is always resolvable.
 /// </summary>
 [Feature(ContactCenterConstants.Feature.Recording)]
-[RequireFeatures("OrchardCore.Workflows")]
+[RequireFeatures(OrchardCoreFeatureIds.Workflows)]
 public sealed class ContactCenterRecordingWorkflowsStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
@@ -119,7 +121,7 @@ public sealed class ContactCenterRecordingWorkflowsStartup : StartupBase
 /// Registers the Orchard Audit Trail receipt for confirmed recording-media deletion.
 /// </summary>
 [Feature(ContactCenterConstants.Feature.Recording)]
-[RequireFeatures("OrchardCore.AuditTrail")]
+[RequireFeatures(OrchardCoreFeatureIds.AuditTrail)]
 public sealed class RecordingAuditTrailStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)

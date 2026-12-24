@@ -1,4 +1,5 @@
 using System.Net;
+using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Workforce.Models;
 using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.Extensions.Localization;
@@ -28,7 +29,7 @@ internal sealed class EmailNotificationChannel : IWorkforceNotificationChannel
 
     public string DisplayName => S["Email"];
 
-    public async Task SendAsync(WorkerProfile worker, WorkforceNotification notification, CancellationToken cancellationToken = default)
+    public async Task SendAsync(StaffMember worker, WorkforceNotification notification, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(worker.Email))
         {
@@ -41,7 +42,7 @@ internal sealed class EmailNotificationChannel : IWorkforceNotificationChannel
 
         if (link is not null)
         {
-            body += $"<p><a href=\"{WebUtility.HtmlEncode(link)}\">{WebUtility.HtmlEncode(S["Open My Work"])}</a></p>";
+            body += $"<p><a href=\"{WebUtility.HtmlEncode(link)}\">{WebUtility.HtmlEncode(S["Open my work"])}</a></p>";
         }
 
         await _emailService.SendAsync(new MailMessage

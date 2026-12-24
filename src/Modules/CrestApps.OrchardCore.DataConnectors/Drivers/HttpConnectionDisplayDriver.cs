@@ -1,16 +1,18 @@
 using CrestApps.Core;
-using CrestApps.OrchardCore.DataConnectors.Connectors.Elasticsearch;
 using CrestApps.OrchardCore.DataConnectors.Connectors.Files;
 using CrestApps.OrchardCore.DataConnectors.Connectors.Http;
 using CrestApps.OrchardCore.DataConnectors.Http;
 using CrestApps.OrchardCore.DataConnectors.Models;
 using CrestApps.OrchardCore.DataConnectors.Services;
 using CrestApps.OrchardCore.DataConnectors.ViewModels;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.DataConnectors.Drivers;
 
@@ -20,15 +22,24 @@ namespace CrestApps.OrchardCore.DataConnectors.Drivers;
 /// </summary>
 internal sealed class HttpConnectionDisplayDriver : DisplayDriver<DataConnection>
 {
+    private static readonly LocalizationSource _connectionSource = LocalizationSource.Create<HttpConnectionDisplayDriver>("Connection");
+    private static readonly LocalizationSource _authenticationSource = LocalizationSource.Create<HttpConnectionDisplayDriver>("Authentication");
+
+    private readonly IDataConnectorManager _connectorManager;
     private readonly IDataConnectionSecretManager _secretManager;
+    private readonly DataConnectionEditor _editor;
 
     internal readonly IStringLocalizer S;
 
     public HttpConnectionDisplayDriver(
+        IDataConnectorManager connectorManager,
         IDataConnectionSecretManager secretManager,
+        DataConnectionEditor editor,
         IStringLocalizer<HttpConnectionDisplayDriver> stringLocalizer)
     {
+        _connectorManager = connectorManager;
         _secretManager = secretManager;
+        _editor = editor;
         S = stringLocalizer;
     }
 
@@ -39,11 +50,20 @@ internal sealed class HttpConnectionDisplayDriver : DisplayDriver<DataConnection
             return null;
         }
 
-        return Initialize<HttpConnectionViewModel>("HttpConnection_Edit", model =>
-        {
+        // The connection's own settings are two cards: where it connects, and how it signs in. Both are copies of the
+        // connection's values, so the fields keep posting under the same prefix.
+        return Combine(
+            Initialize<HttpConnectionViewModel>("HttpConnection_Edit", model => FillValues(model, connection, context))
+                .Location(l => l.Zone("Content", "5").Card(_connectionSource, "20")),
+            Initialize<HttpConnectionViewModel>("HttpConnectionAuthentication_Edit", model => FillValues(model, connection, context))
+                .Location(l => l.Zone("Content", "6").Card(_authenticationSource, "30")));
+    }
+
+    private void FillValues(HttpConnectionViewModel model, DataConnection connection, BuildEditorContext context)
+    {
             var settings = connection.GetOrCreate<HttpConnectionSettings>();
             var authentication = settings.Authentication ?? new HttpAuthenticationSettings();
-            var isElasticsearch = IsElasticsearch(connection);
+            var isElasticsearch = DataConnectionEditor.IsElasticsearch(connection);
 
             model.BaseUrl = settings.BaseUrl;
             model.TimeoutSeconds = settings.TimeoutSeconds;
@@ -60,13 +80,16 @@ internal sealed class HttpConnectionDisplayDriver : DisplayDriver<DataConnection
             model.Audience = authentication.Audience;
             model.GrantType = authentication.GrantType;
             model.ClientAuthentication = authentication.ClientAuthentication;
+            model.ApiKey = _secretManager.GetStored(connection, HttpAuthenticationSecrets.ApiKey).ToInput();
             model.HasApiKey = _secretManager.Has(connection, HttpAuthenticationSecrets.ApiKey);
+            model.Password = _secretManager.GetStored(connection, HttpAuthenticationSecrets.Password).ToInput();
             model.HasPassword = _secretManager.Has(connection, HttpAuthenticationSecrets.Password);
+            model.BearerToken = _secretManager.GetStored(connection, HttpAuthenticationSecrets.BearerToken).ToInput();
             model.HasBearerToken = _secretManager.Has(connection, HttpAuthenticationSecrets.BearerToken);
+            model.ClientSecret = _secretManager.GetStored(connection, HttpAuthenticationSecrets.ClientSecret).ToInput();
             model.HasClientSecret = _secretManager.Has(connection, HttpAuthenticationSecrets.ClientSecret);
             model.IsElasticsearch = isElasticsearch;
             model.AuthenticationTypes = GetAuthenticationTypes(isElasticsearch);
-        }).Location("Content:5");
     }
 
     public override async Task<IDisplayResult> UpdateAsync(DataConnection connection, UpdateEditorContext context)
@@ -80,132 +103,65 @@ internal sealed class HttpConnectionDisplayDriver : DisplayDriver<DataConnection
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        if (!Uri.TryCreate(model.BaseUrl?.Trim(), UriKind.Absolute, out var baseUri) || baseUri.Scheme is not ("http" or "https"))
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.BaseUrl), S["The URL must be an absolute http:// or https:// address."]);
-        }
-        else if (!string.IsNullOrEmpty(baseUri.UserInfo))
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.BaseUrl), S["Don't put credentials in the URL; use the authentication settings."]);
-        }
+        var before = DataConnectionSecretDestinations.Get(_connectorManager, connection);
 
-        if (model.TimeoutSeconds is < 1 or > 3_600)
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.TimeoutSeconds), S["The timeout must be between 1 and 3600 seconds."]);
-        }
+        _editor.ApplyHttp(connection, model, (key, message) => context.Updater.ModelState.AddModelError(Prefix, key, message));
 
-        var isElasticsearch = IsElasticsearch(connection);
+        // The editor never shows a stored secret, so whoever changes the server may not know it. It isn't sent to a new one,
+        // and neither is one kept in an Orchard Core secret, unless the user may choose it again.
+        var removed = DataConnectionSecretDestinations.RemoveMoved(_secretManager, connection, before, DataConnectionSecretDestinations.Get(_connectorManager, connection));
 
-        if (isElasticsearch && model.AuthenticationType is HttpAuthenticationType.OAuth2 or HttpAuthenticationType.OpenIdConnect)
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.AuthenticationType), S["Elasticsearch connections use no authentication, Basic, an API key or a bearer token."]);
-        }
-
+        // Only the credentials of the chosen way to sign in are on screen; the others stay as they are stored.
         switch (model.AuthenticationType)
         {
-            case HttpAuthenticationType.ApiKey when string.IsNullOrWhiteSpace(model.ApiKeyName):
-                context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKeyName), S["The name of the API key's header or parameter is required."]);
+            case HttpAuthenticationType.ApiKey:
+                await ApplySecretAsync(HttpAuthenticationSecrets.ApiKey, model.ApiKey, nameof(model.ApiKey), trim: true);
                 break;
 
-            case HttpAuthenticationType.Basic when string.IsNullOrWhiteSpace(model.UserName):
-                context.Updater.ModelState.AddModelError(Prefix, nameof(model.UserName), S["The user name is required."]);
+            case HttpAuthenticationType.Basic:
+                await ApplySecretAsync(HttpAuthenticationSecrets.Password, model.Password, nameof(model.Password), trim: false, model.RemovePassword);
                 break;
 
-            case HttpAuthenticationType.OAuth2 when !IsHttps(model.TokenUrl):
-                context.Updater.ModelState.AddModelError(Prefix, nameof(model.TokenUrl), S["The token endpoint must be an absolute https:// URL."]);
+            case HttpAuthenticationType.Bearer:
+                await ApplySecretAsync(HttpAuthenticationSecrets.BearerToken, model.BearerToken, nameof(model.BearerToken), trim: true);
                 break;
 
-            case HttpAuthenticationType.OpenIdConnect when !IsHttps(model.Authority):
-                context.Updater.ModelState.AddModelError(Prefix, nameof(model.Authority), S["The issuer must be an absolute https:// URL."]);
+            case HttpAuthenticationType.OAuth2:
+            case HttpAuthenticationType.OpenIdConnect:
+                await ApplySecretAsync(HttpAuthenticationSecrets.ClientSecret, model.ClientSecret, nameof(model.ClientSecret), trim: false, model.RemoveClientSecret);
+
+                if (model.GrantType == OAuthGrantType.Password)
+                {
+                    await ApplySecretAsync(HttpAuthenticationSecrets.Password, model.Password, nameof(model.Password), trim: false, model.RemovePassword);
+                }
+
                 break;
         }
 
-        if (model.AuthenticationType is HttpAuthenticationType.OAuth2 or HttpAuthenticationType.OpenIdConnect)
+        // The fields of the secrets are named after them.
+        foreach (var secret in removed.Where(name => !_secretManager.Has(connection, name) && context.Updater.ModelState.GetFieldValidationState($"{Prefix}.{name}") != ModelValidationState.Invalid))
         {
-            if (string.IsNullOrWhiteSpace(model.ClientId))
-            {
-                context.Updater.ModelState.AddModelError(Prefix, nameof(model.ClientId), S["The client identifier is required."]);
-            }
-
-            if (model.GrantType == OAuthGrantType.Password && string.IsNullOrWhiteSpace(model.UserName))
-            {
-                context.Updater.ModelState.AddModelError(Prefix, nameof(model.UserName), S["The password grant needs a user name."]);
-            }
+            context.Updater.ModelState.AddModelError(Prefix, secret, S["The server or the way of signing in changed, so enter this credential again. The saved one is only sent where it was entered for."]);
         }
 
-        var headers = new List<HttpHeaderSetting>();
-
-        foreach (var line in (model.Headers ?? string.Empty).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-        {
-            var separator = line.IndexOf(':');
-
-            if (separator <= 0)
-            {
-                context.Updater.ModelState.AddModelError(Prefix, nameof(model.Headers), S["Write each header as Name: value, one per line."]);
-
-                break;
-            }
-
-            var name = line[..separator].Trim();
-
-            if (string.Equals(name, "Host", StringComparison.OrdinalIgnoreCase) || string.Equals(name, "Content-Length", StringComparison.OrdinalIgnoreCase))
-            {
-                context.Updater.ModelState.AddModelError(Prefix, nameof(model.Headers), S["The {0} header can't be set.", name]);
-
-                break;
-            }
-
-            headers.Add(new HttpHeaderSetting { Name = name, Value = line[(separator + 1)..].Trim() });
-        }
-
-        connection.Put(new HttpConnectionSettings
-        {
-            BaseUrl = model.BaseUrl?.Trim(),
-            TimeoutSeconds = model.TimeoutSeconds,
-            Headers = headers,
-            Authentication = new HttpAuthenticationSettings
-            {
-                Type = model.AuthenticationType,
-                ApiKeyName = model.ApiKeyName?.Trim(),
-                ApiKeyLocation = model.ApiKeyLocation,
-                ApiKeyPrefix = model.ApiKeyPrefix,
-                UserName = model.UserName?.Trim(),
-                TokenUrl = model.TokenUrl?.Trim(),
-                Authority = model.Authority?.Trim(),
-                ClientId = model.ClientId?.Trim(),
-                Scope = model.Scope?.Trim(),
-                Audience = model.Audience?.Trim(),
-                GrantType = model.GrantType,
-                ClientAuthentication = model.ClientAuthentication,
-            },
-        });
-
-        _secretManager.Set(connection, HttpAuthenticationSecrets.ApiKey, model.ApiKey?.Trim());
-        _secretManager.Set(connection, HttpAuthenticationSecrets.Password, model.Password);
-        _secretManager.Set(connection, HttpAuthenticationSecrets.BearerToken, model.BearerToken?.Trim());
-        _secretManager.Set(connection, HttpAuthenticationSecrets.ClientSecret, model.ClientSecret);
-
-        if (model.AuthenticationType == HttpAuthenticationType.ApiKey && !_secretManager.Has(connection, HttpAuthenticationSecrets.ApiKey))
+        if (model.AuthenticationType == HttpAuthenticationType.ApiKey && !removed.Contains(HttpAuthenticationSecrets.ApiKey) && !_secretManager.Has(connection, HttpAuthenticationSecrets.ApiKey))
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["The API key is required."]);
         }
 
-        if (model.AuthenticationType == HttpAuthenticationType.Bearer && !_secretManager.Has(connection, HttpAuthenticationSecrets.BearerToken))
+        if (model.AuthenticationType == HttpAuthenticationType.Bearer && !removed.Contains(HttpAuthenticationSecrets.BearerToken) && !_secretManager.Has(connection, HttpAuthenticationSecrets.BearerToken))
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.BearerToken), S["The bearer token is required."]);
         }
 
         return Edit(connection, context);
+
+        Task ApplySecretAsync(string name, SecretInputViewModel posted, string fieldName, bool trim, bool remove = false)
+            => _secretManager.ApplyAsync(connection, name, posted, context.Updater.ModelState, $"{Prefix}.{fieldName}", trim, remove);
     }
 
     private static bool Applies(DataConnection connection)
-        => string.Equals(connection.Connector, HttpApiDataConnector.Name, StringComparison.OrdinalIgnoreCase) || IsElasticsearch(connection);
-
-    private static bool IsElasticsearch(DataConnection connection)
-        => string.Equals(connection.Connector, ElasticsearchDataConnector.Name, StringComparison.OrdinalIgnoreCase);
-
-    private static bool IsHttps(string value)
-        => Uri.TryCreate(value?.Trim(), UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps;
+        => string.Equals(connection.Connector, HttpApiDataConnector.Name, StringComparison.OrdinalIgnoreCase) || DataConnectionEditor.IsElasticsearch(connection);
 
     private SelectListItem[] GetAuthenticationTypes(bool isElasticsearch)
     {
@@ -232,10 +188,17 @@ internal sealed class HttpConnectionDisplayDriver : DisplayDriver<DataConnection
 /// </summary>
 internal sealed class MediaFilesConnectionDisplayDriver : DisplayDriver<DataConnection>
 {
+    private static readonly LocalizationSource _connectionSource = LocalizationSource.Create<MediaFilesConnectionDisplayDriver>("Connection");
+
+    private readonly DataConnectionEditor _editor;
+
     internal readonly IStringLocalizer S;
 
-    public MediaFilesConnectionDisplayDriver(IStringLocalizer<MediaFilesConnectionDisplayDriver> stringLocalizer)
+    public MediaFilesConnectionDisplayDriver(
+        DataConnectionEditor editor,
+        IStringLocalizer<MediaFilesConnectionDisplayDriver> stringLocalizer)
     {
+        _editor = editor;
         S = stringLocalizer;
     }
 
@@ -249,7 +212,7 @@ internal sealed class MediaFilesConnectionDisplayDriver : DisplayDriver<DataConn
         return Initialize<MediaFilesConnectionViewModel>("MediaFilesConnection_Edit", model =>
         {
             model.Folder = connection.GetOrCreate<MediaFilesConnectionSettings>().Folder;
-        }).Location("Content:5");
+        }).Location(l => l.Zone("Content", "5").Card(_connectionSource, "20"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(DataConnection connection, UpdateEditorContext context)
@@ -263,14 +226,7 @@ internal sealed class MediaFilesConnectionDisplayDriver : DisplayDriver<DataConn
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        var folder = model.Folder?.Trim().Replace('\\', '/').Trim('/');
-
-        if (!string.IsNullOrEmpty(folder) && folder.Split('/').Any(segment => segment is ".." or "."))
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Folder), S["The folder can't contain '.' or '..' segments."]);
-        }
-
-        connection.Put(new MediaFilesConnectionSettings { Folder = string.IsNullOrEmpty(folder) ? null : folder });
+        _editor.ApplyMediaFiles(connection, model, (key, message) => context.Updater.ModelState.AddModelError(Prefix, key, message));
 
         return Edit(connection, context);
     }

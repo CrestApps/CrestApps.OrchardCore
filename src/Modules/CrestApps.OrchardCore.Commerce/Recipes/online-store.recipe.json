@@ -1,7 +1,7 @@
 {
   "name": "OnlineStore",
   "displayName": "Online store",
-  "description": "A new online store: products, a cart and checkout, orders, shipping, taxes and payments, with the Storefront theme and an empty product catalog as the home page. After setup, open Commerce > Set up your store in the admin and follow its steps to your first sale.",
+  "description": "A new online store: products, a cart and checkout, orders, shipping, taxes and payments, with the CrestApps Theme and an empty product catalog as the home page. After setup, open Commerce > Set up your store in the admin and follow its steps to your first sale.",
   "author": "CrestApps",
   "website": "https://crestapps.com",
   "version": "1.0.0",
@@ -51,7 +51,7 @@
         "OrchardCore.Users",
         "TheAdmin",
         "TheTheme",
-        "CrestApps.OrchardCore.StorefrontTheme",
+        "CrestApps.OrchardCore.CrestAppsTheme",
         "CrestApps.OrchardCore.Products",
         "CrestApps.OrchardCore.Products.Listing",
         "CrestApps.OrchardCore.Carts",
@@ -60,6 +60,7 @@
         "CrestApps.OrchardCore.Customers",
         "CrestApps.OrchardCore.Transactions",
         "CrestApps.OrchardCore.Receipts",
+        "CrestApps.OrchardCore.Commerce.StoreProfile",
         "CrestApps.OrchardCore.Inventory",
         "CrestApps.OrchardCore.Shipping",
         "CrestApps.OrchardCore.Taxation",
@@ -70,7 +71,7 @@
     {
       "name": "themes",
       "admin": "TheAdmin",
-      "site": "CrestApps.OrchardCore.StorefrontTheme"
+      "site": "CrestApps.OrchardCore.CrestAppsTheme"
     },
     {
       "name": "ContentDefinition",

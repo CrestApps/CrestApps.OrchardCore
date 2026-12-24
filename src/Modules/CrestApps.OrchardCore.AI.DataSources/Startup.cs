@@ -6,8 +6,11 @@ using CrestApps.Core.AI.Services;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.AI.Tooling.Instances.DataSources;
 using CrestApps.Core.Data.YesSql;
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Handlers;
 using CrestApps.OrchardCore.AI.Core.Services;
+using CrestApps.OrchardCore.AI.Core.Workflows;
 using CrestApps.OrchardCore.AI.DataSources.BackgroundTasks;
 using CrestApps.OrchardCore.AI.DataSources.Deployments;
 using CrestApps.OrchardCore.AI.DataSources.Drivers;
@@ -17,7 +20,8 @@ using CrestApps.OrchardCore.AI.DataSources.Migrations;
 using CrestApps.OrchardCore.AI.DataSources.Recipes;
 using CrestApps.OrchardCore.AI.DataSources.Services;
 using CrestApps.OrchardCore.AI.Services;
-using CrestApps.OrchardCore.AI.Workflows.Models;
+using CrestApps.OrchardCore.Core.Handlers;
+using CrestApps.OrchardCore.Core.Migrations;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -46,13 +50,18 @@ public sealed class Startup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddMigrationSkipLog();
         services.AddCoreAIDataSourceRag()
             .AddCoreAIDataSourceStoresYesSql();
+
+        // After CrestApps.Core's handler, which copies the settings a recipe or the API gives.
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<AIDataSource>, AIDataSourceSecretsHandler>());
 
         services.AddTransient<IConfigureOptions<AIDataSourceOptions>, AIDataSourceOptionsConfiguration>();
         services.AddSignalOptionsChangeTokenSource<AIDataSourceOptions>();
         services.AddDataMigration<AIDataSourceIndexMigrations>();
         services.AddDataMigration<DataSourceMetadataMigrations>();
+        services.AddScoped<ICatalogEntryHandler<AIDataSource>, ImportedCredentialHandler<AIDataSource>>();
         services.AddDisplayDriver<AIDataSource, AIDataSourceDisplayDriver>();
         services.AddDisplayDriver<AIDataSource, AIDataSourceSearchIndexProfileDisplayDriver>();
         services.AddDisplayDriver<AIDataSource, AIDataSourceExternalFieldsDisplayDriver>();
@@ -92,7 +101,7 @@ public sealed class Startup : StartupBase
 /// <summary>
 /// Registers services and configuration for the DataSourcesContents feature.
 /// </summary>
-[RequireFeatures("OrchardCore.Contents")]
+[RequireFeatures(OrchardCoreFeatureIds.Contents)]
 public sealed class DataSourcesContentsStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
@@ -104,7 +113,7 @@ public sealed class DataSourcesContentsStartup : StartupBase
 /// <summary>
 /// Registers services and configuration for the DataSourcesRecipes feature.
 /// </summary>
-[RequireFeatures("OrchardCore.Recipes.Core")]
+[RequireFeatures(OrchardCoreFeatureIds.RecipesCore)]
 public sealed class DataSourcesRecipesStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
@@ -116,7 +125,7 @@ public sealed class DataSourcesRecipesStartup : StartupBase
 /// <summary>
 /// Registers services and configuration for the DataSourcesOCDeployment feature.
 /// </summary>
-[RequireFeatures("OrchardCore.Deployment")]
+[RequireFeatures(OrchardCoreFeatureIds.Deployment)]
 public sealed class DataSourcesOCDeploymentStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
@@ -128,7 +137,7 @@ public sealed class DataSourcesOCDeploymentStartup : StartupBase
 /// <summary>
 /// Contributes the data source configuration to the AI completion with config workflow activity.
 /// </summary>
-[RequireFeatures("CrestApps.OrchardCore.AI.Chat.Interactions", "OrchardCore.Workflows")]
+[RequireFeatures("CrestApps.OrchardCore.AI.Chat.Interactions", OrchardCoreFeatureIds.Workflows)]
 public sealed class ChatInteractionsWorkflowsStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)

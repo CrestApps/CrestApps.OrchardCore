@@ -2,7 +2,7 @@
 sidebar_label: AI Usage Analytics
 sidebar_position: 4
 title: AI Usage Analytics
-description: Report every metered AI request per model, category and purpose, chat completion tokens by user, model, deployment, profile and connection, and the talk time, silence and outcomes of automated AI voice calls.
+description: "Report metered AI requests by model and purpose, chat tokens by user, deployment and profile, and talk time and outcomes of AI voice calls."
 user_manual:
   - user-manual/ai/analytics
 ---
@@ -11,10 +11,10 @@ user_manual:
 | --- | --- |
 | **Feature Name** | AI Usage Analytics |
 | **Feature ID** | `CrestApps.OrchardCore.AI.UsageAnalytics` |
-| **Page** | **Reports → Billing & Usage → AI Usage Analytics** (`/Admin/AI/UsageAnalytics/Index`) |
+| **Report** | **Reports** → **Billing and usage** → **AI Usage Analytics** (`/Admin/Reports/view/ai-usage-analytics`, `AIUsageAnalyticsReport`) |
 | **Permission** | `ViewChatAnalytics` |
 
-The AI Usage Analytics page reports what AI cost a tenant, in three parts:
+The AI Usage Analytics report reports what AI cost a tenant, in three parts:
 
 - **Metered usage** — every request sent to an AI provider, of every kind and from every feature: chat
   completions, embeddings, images, speech-to-text, text-to-speech and realtime voice, with every unit the
@@ -24,8 +24,9 @@ The AI Usage Analytics page reports what AI cost a tenant, in three parts:
 - **Voice** — one summary per automated AI voice call: how long the caller heard the assistant, how long the caller
   spoke, how long neither did, how the call ended, and which model held it.
 
-All three are captured only while the **AI Usage Analytics** feature is enabled; the report and its menu entry
-come with it. Nothing used before the feature was enabled can be reported.
+All three are captured only while the **AI Usage Analytics** feature is enabled; the report comes with it. The
+feature depends on **Reports**, which lists the report, renders it with its date range filter, and exports it as CSV
+(and Excel with **Reports (OpenXml)**). Nothing used before the feature was enabled can be reported.
 
 Running the report and reading its figures is described in the User Manual under
 [AI Usage Analytics](../user-manual/ai/analytics.md#ai-usage-analytics). This page covers what is recorded
@@ -35,7 +36,7 @@ and how each figure is measured.
 
 | Filter | Applies to | What it does |
 | --- | --- | --- |
-| **Date range** | All | The dates to report on, picked from presets such as Today or Last 30 Days, or set as a custom range, in the site's time zone. Completions are matched on when they were recorded; voice calls on when their summary was written, which is when the assistant's part of the call ended. |
+| **Date range** | All Time | The dates to report on, picked from presets such as Today or Last 30 Days, or set as a custom range, in the site's time zone. The report starts on **All time**, as the old page did, and takes a single bound as "on or after" or "on or before". Completions are matched on when they were recorded; voice calls on when their summary was written, which is when the assistant's part of the call ended. |
 | **AI profile** | All | Limits the report to one chat profile. Metered requests that belong to no profile, such as indexing, are left out while a profile is chosen. |
 | **Group metered usage by** | Metered usage | **Model**, **Model and category** or **Model and purpose**. |
 | **Group audio usage by** | Audio usage | **Model**, **Model and voice** or **Model and language**. |
@@ -80,6 +81,7 @@ A unit a model is not billed in shows as a dash.
 | `Api` | The AI completion API endpoints. |
 | `Workflow` | AI workflow tasks. |
 | `A2A` | Tasks received from other agents. |
+| `Tickets` | The help desk's AI assistant: suggested replies and triage. |
 
 **Model and purpose** splits each model by why the request was made. The framework's purposes are listed in
 [CrestApps.Core: AI Usage Metering](https://core.crestapps.com/docs/core/ai-usage-metering#categories-and-purposes);
@@ -100,7 +102,9 @@ var completion = await completionService.CompleteAsync(deployment, messages, con
 
 ### Turning usage into cost
 
-Each AI deployment can carry its prices (**Artificial Intelligence > Deployments > Edit > Pricing**). The report then shows the **Est. cost** of every row of the metered, audio and chat completion tables, and the estimated total per currency above the metered table. Requests to a deployment without prices have no cost. See [Deployment pricing](#deployment-pricing).
+<YouTube video="ai-deployment-pricing-and-cost" title="Video of setting a deployment's prices and reading the estimated cost" />
+
+Each AI deployment can carry its prices (**Artificial intelligence** → **Deployments** → **Edit** → **Pricing**). The report then shows the **Est. cost** of every row of the metered, audio and chat completion tables, and the estimated total per currency above the metered table. Requests to a deployment without prices have no cost. See [Deployment pricing](#deployment-pricing).
 
 Multiplying a row by the provider's list prices gives an estimate. To match what was actually paid, take the cost
 of each billing meter from the provider's invoice for a period and divide it in proportion to the units each row
@@ -152,7 +156,7 @@ The **AIDeployment** deployment step exports the prices in a `Pricing` section o
 }
 ```
 
-The recipe schema of the **AIDeployment** step describes `Pricing` and its fields. Prices that were entered on the **Costs** card of **Settings > Artificial Intelligence** before this release are moved onto the matching deployments once, when the site starts after the upgrade.
+The recipe schema of the **AIDeployment** step describes `Pricing` and its fields.
 
 ## Audio usage
 
@@ -306,14 +310,14 @@ A measurement that the engine of the call cannot make is empty, as described in 
 
 ### Cost per call
 
-Each AI call's summary carries an estimated cost when prices are set under **Settings > Artificial Intelligence**, in **Costs**:
+Each AI call's summary carries an estimated cost when prices are set on the **Costs** tab of **Settings** → **Communication** → **Telephony**:
 
-- the **Currency** of the carrier's prices;
-- the carrier's price of a **Phone call, per minute** and of a **Text message**.
+- the **Currency** of the carrier's price;
+- the carrier's price of a **Phone call, per minute**.
 
 The AI part of the cost comes from the [prices of the deployment](#deployment-pricing) that answered the call: its text, audio and cached tokens at the token prices, and the call's length at an **Audio duration** price for a model billed by the minute.
 
-The cost is the call's minutes at the carrier's price, plus its tokens or minutes at its deployment's prices. When the carrier's prices and the deployment's prices are in different currencies, they cannot be added, and the summary keeps the AI part in the deployment's currency. It is written when the call ends, with the prices of that moment, so a price change applies to later calls only. It is an estimate: to match an invoice, see [Turning usage into cost](#turning-usage-into-cost).
+The cost is the call's minutes at the carrier's price, plus its tokens or minutes at its deployment's prices. When the carrier's price and the deployment's prices are in different currencies, they cannot be added, and the summary keeps the AI part in the deployment's currency. It is written when the call ends, with the prices of that moment, so a price change applies to later calls only. It is an estimate: to match an invoice, see [Turning usage into cost](#turning-usage-into-cost).
 
 ### Cost per model
 

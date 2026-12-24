@@ -1,6 +1,10 @@
+using System.Diagnostics;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Telemetry;
+using CrestApps.OrchardCore.Diagnostics;
+using CrestApps.OrchardCore.WorkQueues;
+using CrestApps.OrchardCore.YesSql.Core.WorkQueues;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using OrchardCore;
@@ -16,7 +20,8 @@ namespace CrestApps.OrchardCore.ContactCenter.Core.Services;
 /// Provides the default <see cref="IContactCenterOutbox"/> implementation. Every event is persisted as a
 /// pending <see cref="ContactCenterOutboxMessage"/> before dispatch. Registered
 /// <see cref="IContactCenterEventHandler"/> instances are tracked individually and incomplete handlers are
-/// redelivered with exponential back-off.
+/// redelivered with exponential back-off. Claiming, fencing, retrying and dead-lettering the messages is the shared
+/// leased work queue's job (<see cref="ILeasedWorkQueue{T}"/>); this class runs the handlers.
 /// </summary>
 public sealed class ContactCenterOutbox : IContactCenterOutbox
 {
@@ -30,16 +35,23 @@ public sealed class ContactCenterOutbox : IContactCenterOutbox
     /// </summary>
     public const int MaxBatchSize = 100;
 
-    private const int BaseBackoffSeconds = 30;
-    private const int MaxBackoffSeconds = 1800;
     private static readonly TimeSpan _claimLease = TimeSpan.FromMinutes(5);
+    private static readonly Func<int, TimeSpan> _backoff = LeasedWorkBackoff.Exponential(TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(30));
+
+    // Completed messages are removed: nothing reads the completed state as domain data.
+    private static readonly LeasedWorkQueueOptions _queueOptions = new()
+    {
+        CollectionName = ContactCenterStorage.CollectionName,
+        MaxAttempts = MaxAttempts,
+        RemoveCompletedItems = true,
+    };
 
     private readonly IReadOnlyList<IContactCenterEventHandler> _handlers;
     private readonly IContactCenterOutboxStore _outboxStore;
+    private readonly CatalogLeasedWorkQueue<ContactCenterOutboxMessage> _queue;
     private readonly IInteractionEventStore _eventStore;
     private readonly IContactCenterScopeExecutor _scopeExecutor;
     private readonly IContactCenterFeatureWorkManager _workManager;
-    private readonly ISession _session;
     private readonly IClock _clock;
     private readonly ILogger _logger;
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -69,10 +81,13 @@ public sealed class ContactCenterOutbox : IContactCenterOutbox
     {
         _handlers = ValidateHandlers(handlers);
         _outboxStore = outboxStore;
+
+        // Each message runs in an isolated scope with a session of its own (see the scope executor), so the queue
+        // commits claims and settlements in that session.
+        _queue = new CatalogLeasedWorkQueue<ContactCenterOutboxMessage>(outboxStore, session, clock, _queueOptions, outboxStore.GetDueAsync);
         _eventStore = eventStore;
         _scopeExecutor = scopeExecutor;
         _workManager = workManager;
-        _session = session;
         _clock = clock;
         _logger = logger;
         _httpContextAccessor = httpContextAccessor;
@@ -120,9 +135,82 @@ public sealed class ContactCenterOutbox : IContactCenterOutbox
     }
 
     /// <inheritdoc/>
-    public async Task DispatchAsync(InteractionEvent interactionEvent, CancellationToken cancellationToken = default)
+    public Task DispatchAsync(InteractionEvent interactionEvent, CancellationToken cancellationToken = default)
+        => DispatchAsync(interactionEvent, [], cancellationToken);
+
+    /// <inheritdoc/>
+    public async Task<IReadOnlyCollection<string>> DispatchRealTimeAsync(InteractionEvent interactionEvent, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(interactionEvent);
+
+        var handlers = _handlers.Where(IsRealTime).ToArray();
+
+        if (handlers.Length == 0)
+        {
+            return [];
+        }
+
+        using var workLease = _workManager.TryEnter(ContactCenterConstants.Feature.Area);
+
+        if (workLease is null)
+        {
+            return [];
+        }
+
+        return await RunInHandlerContextAsync(() => RunRealTimeHandlersAsync(interactionEvent, handlers, cancellationToken));
+    }
+
+    private async Task<IReadOnlyCollection<string>> RunRealTimeHandlersAsync(
+        InteractionEvent interactionEvent,
+        IContactCenterEventHandler[] handlers,
+        CancellationToken cancellationToken)
+    {
+        var completed = new List<string>(handlers.Length);
+
+        foreach (var handler in handlers)
+        {
+            var handlerId = handler.HandlerId;
+            var handlerStarted = Stopwatch.GetTimestamp();
+
+            try
+            {
+                await _scopeExecutor.ExecuteAsync<IContactCenterOutbox>(outbox =>
+                    outbox.DispatchHandlerAsync(interactionEvent, handlerId, cancellationToken));
+
+                ContactCenterDiagnostics.RecordOutboxHandler(handlerId, Stopwatch.GetElapsedTime(handlerStarted), exception: null);
+                completed.Add(handlerId);
+            }
+            catch (OperationCanceledException ex) when (cancellationToken.IsCancellationRequested)
+            {
+                ContactCenterDiagnostics.RecordOutboxHandler(handlerId, Stopwatch.GetElapsedTime(handlerStarted), ex);
+
+                throw;
+            }
+            catch (Exception ex)
+            {
+                // Not lost: the handler stays incomplete, so it runs again with the event's other handlers.
+                ContactCenterDiagnostics.RecordOutboxHandler(handlerId, Stopwatch.GetElapsedTime(handlerStarted), ex);
+
+                _logger.LogWarning(
+                    ex,
+                    "Real-time handler '{Handler}' failed for the Contact Center event '{EventType}' ({EventId}); it runs again with the event's other handlers.",
+                    handlerId,
+                    interactionEvent.EventType,
+                    interactionEvent.ItemId.SanitizeLogValue());
+            }
+        }
+
+        return completed;
+    }
+
+    /// <inheritdoc/>
+    public async Task DispatchAsync(
+        InteractionEvent interactionEvent,
+        IReadOnlyCollection<string> completedHandlerIds,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(interactionEvent);
+        ArgumentNullException.ThrowIfNull(completedHandlerIds);
 
         var message = await GetOrCreateMessageAsync(interactionEvent, cancellationToken);
         using var workLease = _workManager.TryEnter(ContactCenterConstants.Feature.Area);
@@ -132,9 +220,13 @@ public sealed class ContactCenterOutbox : IContactCenterOutbox
             return;
         }
 
+        ContactCenterOutboxMessage claimed;
+
         try
         {
-            if (!await TryClaimAsync(message, cancellationToken))
+            claimed = await TryClaimAsync(message, cancellationToken);
+
+            if (claimed is null)
             {
                 return;
             }
@@ -154,16 +246,26 @@ public sealed class ContactCenterOutbox : IContactCenterOutbox
             return;
         }
 
-        var ownerToken = message.OwnerToken;
-        var fenceToken = message.FenceToken;
-        (var firstError, var handlerUnavailable) = await RunHandlersAsync(interactionEvent, message, cancellationToken);
+        // The screens already heard of the event on the real-time pass; those handlers count as done for this delivery.
+        if (completedHandlerIds.Count > 0)
+        {
+            claimed.CompletedHandlerTypes = claimed.CompletedHandlerTypes
+                .Union(completedHandlerIds, StringComparer.Ordinal)
+                .ToArray();
+        }
+
+        using var activity = StartDispatch(interactionEvent, ContactCenterDiagnostics.DeliveryFirst);
+
+        (var firstError, var handlerUnavailable) = await RunHandlersAsync(interactionEvent, claimed, cancellationToken);
         await SettleInFreshScopeAsync(
-            message,
-            ownerToken,
-            fenceToken,
+            claimed,
+            claimed.OwnerToken,
+            claimed.FenceToken,
             firstError,
             handlerUnavailable,
             cancellationToken);
+
+        ContactCenterDiagnostics.RecordOutboxDispatch(activity, ContactCenterDiagnostics.DeliveryFirst, firstError is null);
 
         if (firstError is not null)
         {
@@ -188,6 +290,11 @@ public sealed class ContactCenterOutbox : IContactCenterOutbox
         var now = _clock.UtcNow;
         var due = await _outboxStore.GetDueAsync(now, MaxBatchSize, cancellationToken);
         var redelivered = 0;
+
+        // The batch is already in hand, so how far behind the outbox is costs no extra read.
+        ContactCenterDiagnostics.ObserveOutboxPendingAge(due.Count == 0
+            ? TimeSpan.Zero
+            : now - due.Min(message => message.CreatedUtc));
 
         foreach (var message in due)
         {
@@ -239,9 +346,10 @@ public sealed class ContactCenterOutbox : IContactCenterOutbox
     {
         ArgumentException.ThrowIfNullOrEmpty(messageId);
 
-        var message = await _outboxStore.FindByIdAsync(messageId, cancellationToken);
+        // A message that does not exist or is not due is left as it is.
+        var message = await _queue.TryClaimAsync(messageId, _claimLease, cancellationToken);
 
-        if (message is null || !await TryClaimAsync(message, cancellationToken))
+        if (message is null)
         {
             return false;
         }
@@ -265,15 +373,21 @@ public sealed class ContactCenterOutbox : IContactCenterOutbox
             return false;
         }
 
+        using var activity = StartDispatch(interactionEvent, ContactCenterDiagnostics.DeliveryRetry);
+
         (var firstError, var handlerUnavailable) = await RunHandlersAsync(interactionEvent, message, cancellationToken);
 
-        return await SettleInFreshScopeAsync(
+        var completed = await SettleInFreshScopeAsync(
             message,
             ownerToken,
             fenceToken,
             firstError,
             handlerUnavailable,
             cancellationToken);
+
+        ContactCenterDiagnostics.RecordOutboxDispatch(activity, ContactCenterDiagnostics.DeliveryRetry, firstError is null);
+
+        return completed;
     }
 
     /// <inheritdoc/>
@@ -311,27 +425,58 @@ public sealed class ContactCenterOutbox : IContactCenterOutbox
         ArgumentException.ThrowIfNullOrEmpty(ownerToken);
         ArgumentNullException.ThrowIfNull(completedHandlerIds);
 
-        var message = await _outboxStore.FindByIdAsync(messageId, cancellationToken);
-
-        if (message is null ||
-            message.Status != OutboxMessageStatus.Claimed ||
-            !string.Equals(message.OwnerToken, ownerToken, StringComparison.Ordinal) ||
-            message.FenceToken != fenceToken)
+        // The queue settles only while this worker still holds the claim; a lost claim surfaces as the concurrency
+        // failure the caller's isolated scope already expects.
+        var claim = new ContactCenterOutboxMessage
         {
-            throw new ConcurrencyException(new Document());
-        }
-
-        message.CompletedHandlerTypes = completedHandlerIds.ToArray();
+            ItemId = messageId,
+            OwnerToken = ownerToken,
+            FenceToken = fenceToken,
+        };
 
         if (error is null)
         {
-            await CompleteAsync(message, cancellationToken);
+            // Removal is a single unit of work. If this transaction fails the message stays claimed and claim expiry
+            // redelivers it. The per-handler checkpoint is not persisted on this path, so that redelivery replays every
+            // handler and is safe only because handlers are required to be idempotent; the checkpoint exists to avoid
+            // replay after a *failed* dispatch, which is persisted.
+            if (!await _queue.CompleteAsync(claim, cancellationToken: cancellationToken))
+            {
+                throw new ConcurrencyException(new Document());
+            }
 
             return true;
         }
 
-        await ScheduleRetryAsync(message, error, !handlerUnavailable, cancellationToken);
-        await _session.SaveChangesAsync(cancellationToken);
+        ContactCenterOutboxMessage settled = null;
+        var status = await _queue.RetryAsync(
+            claim,
+            error,
+            _backoff,
+            countAttempt: !handlerUnavailable,
+            update: message =>
+            {
+                message.CompletedHandlerTypes = completedHandlerIds.ToArray();
+                settled = message;
+            },
+            cancellationToken: cancellationToken);
+
+        if (status is null)
+        {
+            throw new ConcurrencyException(new Document());
+        }
+
+        if (status == LeasedWorkItemStatus.DeadLettered)
+        {
+            ContactCenterDiagnostics.RecordOutboxDeadLettered("retry_exhausted");
+
+            _logger.LogError(
+                "Dead-lettered Contact Center event '{EventType}' ({EventId}) after {Attempts} failed dispatch attempts: {Error}",
+                settled.EventType,
+                settled.EventId.SanitizeLogValue(),
+                settled.AttemptCount,
+                error.SanitizeLogValue());
+        }
 
         return false;
     }
@@ -360,39 +505,31 @@ public sealed class ContactCenterOutbox : IContactCenterOutbox
             ModifiedUtc = now,
         };
 
-        await _outboxStore.CreateAsync(message, cancellationToken);
+        await _queue.EnqueueAsync(message, cancellationToken);
 
         return message;
     }
 
-    private async Task<bool> TryClaimAsync(
+    private async Task<ContactCenterOutboxMessage> TryClaimAsync(
         ContactCenterOutboxMessage message,
         CancellationToken cancellationToken)
     {
-        var now = _clock.UtcNow;
-
-        if ((message.Status != OutboxMessageStatus.Pending &&
-                message.Status != OutboxMessageStatus.Claimed) ||
-            message.NextAttemptUtc > now)
+        // Check the copy in hand first, so a message that is not due costs no write.
+        if (!LeasedWorkQueueBase<ContactCenterOutboxMessage>.IsClaimable(message, _clock.UtcNow))
         {
-            return false;
+            return null;
         }
 
-        message.Status = OutboxMessageStatus.Claimed;
-        message.OwnerToken = Guid.NewGuid().ToString("N");
-        message.FenceToken++;
-        message.NextAttemptUtc = now.Add(_claimLease);
-        message.ModifiedUtc = now;
-        await _outboxStore.UpdateAsync(message, cancellationToken);
-        await _session.SaveChangesAsync(cancellationToken);
-
-        return true;
+        return await _queue.TryClaimAsync(message.ItemId, _claimLease, cancellationToken);
     }
 
-    private async Task<(string Error, bool HandlerUnavailable)> RunHandlersAsync(
+    private Task<(string Error, bool HandlerUnavailable)> RunHandlersAsync(
         InteractionEvent interactionEvent,
         ContactCenterOutboxMessage message,
         CancellationToken cancellationToken)
+        => RunInHandlerContextAsync(() => RunHandlersInContextAsync(interactionEvent, message, cancellationToken));
+
+    private async Task<T> RunInHandlerContextAsync<T>(Func<Task<T>> run)
     {
         // Handlers run after the commit that published the event, which can be after the request that made it has ended
         // (an answer command its timeout gave up waiting on keeps running), or on the background retry pass. Without an
@@ -402,20 +539,28 @@ public sealed class ContactCenterOutbox : IContactCenterOutbox
         if (_httpContextAccessor.HttpContext is not null ||
             ShellScope.Context is null)
         {
-            return await RunHandlersInContextAsync(interactionEvent, message, cancellationToken);
+            return await run();
         }
 
         _httpContextAccessor.HttpContext = ShellScope.Context.CreateHttpContext();
 
         try
         {
-            return await RunHandlersInContextAsync(interactionEvent, message, cancellationToken);
+            return await run();
         }
         finally
         {
             _httpContextAccessor.HttpContext = null;
         }
     }
+
+    private static bool IsRealTime(IContactCenterEventHandler handler)
+        => handler is IContactCenterRealTimeEventHandler;
+
+    // The handlers that push to someone's screen go first, so the push never waits for the slower handlers of the event.
+    private IEnumerable<string> OrderRealTimeFirst(IEnumerable<string> handlerIds)
+        => handlerIds.OrderBy(handlerId => _handlers.Any(handler =>
+            IsRealTime(handler) && string.Equals(handler.HandlerId, handlerId, StringComparison.Ordinal)) ? 0 : 1);
 
     private async Task<(string Error, bool HandlerUnavailable)> RunHandlersInContextAsync(
         InteractionEvent interactionEvent,
@@ -431,7 +576,7 @@ public sealed class ContactCenterOutbox : IContactCenterOutbox
             ? message.ExpectedHandlerIds
             : _handlers.Select(handler => handler.HandlerId).ToArray();
 
-        foreach (var handlerId in expectedHandlerIds)
+        foreach (var handlerId in OrderRealTimeFirst(expectedHandlerIds))
         {
             var handler = _handlers.FirstOrDefault(candidate =>
                 string.Equals(candidate.HandlerId, handlerId, StringComparison.Ordinal));
@@ -456,6 +601,8 @@ public sealed class ContactCenterOutbox : IContactCenterOutbox
                 continue;
             }
 
+            var handlerStarted = Stopwatch.GetTimestamp();
+
             try
             {
                 // Commit each handler effect and its replay marker in an isolated child scope. A handler
@@ -464,14 +611,33 @@ public sealed class ContactCenterOutbox : IContactCenterOutbox
                 await _scopeExecutor.ExecuteAsync<IContactCenterOutbox>(outbox =>
                     outbox.DispatchHandlerAsync(interactionEvent, handlerId, cancellationToken));
 
+                ContactCenterDiagnostics.RecordOutboxHandler(handlerId, Stopwatch.GetElapsedTime(handlerStarted), exception: null);
                 completedHandlerIds.Add(handlerId);
             }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            catch (OperationCanceledException ex) when (cancellationToken.IsCancellationRequested)
             {
+                ContactCenterDiagnostics.RecordOutboxHandler(handlerId, Stopwatch.GetElapsedTime(handlerStarted), ex);
+
                 throw;
+            }
+            catch (ConcurrencyException ex)
+            {
+                // Another process saved the same record first, most often the interaction a call event and a provider
+                // webhook update together. The handler's unit was rolled back whole and the event is retried, so this
+                // is expected contention rather than an error.
+                ContactCenterDiagnostics.RecordOutboxHandler(handlerId, Stopwatch.GetElapsedTime(handlerStarted), ex);
+                handlerFailed = true;
+                firstError ??= ex.Message;
+
+                _logger.LogWarning(
+                    "Handler '{Handler}' lost a concurrent update while handling the Contact Center event '{EventType}' for interaction '{InteractionId}'; the event will be retried.",
+                    handlerId,
+                    interactionEvent.EventType,
+                    interactionEvent.InteractionId.SanitizeLogValue());
             }
             catch (Exception ex)
             {
+                ContactCenterDiagnostics.RecordOutboxHandler(handlerId, Stopwatch.GetElapsedTime(handlerStarted), ex);
                 handlerFailed = true;
                 firstError ??= ex.Message;
 
@@ -489,6 +655,24 @@ public sealed class ContactCenterOutbox : IContactCenterOutbox
         message.CompletedHandlerTypes = completedHandlerIds.ToArray();
 
         return (firstError, handlerUnavailable && !handlerFailed);
+    }
+
+    // The span links to the trace that published the event, which the publisher stamped on it, rather than joining
+    // whatever request or background pass happens to be delivering it now.
+    private Activity StartDispatch(InteractionEvent interactionEvent, string delivery)
+    {
+        if (interactionEvent.RecordedUtc != default)
+        {
+            ContactCenterDiagnostics.RecordOutboxLag(delivery, _clock.UtcNow - interactionEvent.RecordedUtc);
+        }
+
+        var traceParent = interactionEvent.EntityProperties?[TraceContextPropagation.TraceParentKey]?.GetValue<string>();
+        var activity = ContactCenterDiagnostics.StartOutboxDispatch(interactionEvent.EventType, delivery, traceParent);
+
+        activity?.SetTag("crestapps.contactcenter.event.id", interactionEvent.ItemId);
+        activity?.SetTag("crestapps.contactcenter.interaction.id", interactionEvent.InteractionId);
+
+        return activity;
     }
 
     private async Task<bool> SettleInFreshScopeAsync(
@@ -552,76 +736,15 @@ public sealed class ContactCenterOutbox : IContactCenterOutbox
         return false;
     }
 
-    private async Task ScheduleRetryAsync(
-        ContactCenterOutboxMessage message,
-        string error,
-        bool countAttempt,
-        CancellationToken cancellationToken)
-    {
-        if (countAttempt)
-        {
-            message.AttemptCount++;
-        }
-
-        message.LastError = error;
-        message.ModifiedUtc = _clock.UtcNow;
-        message.OwnerToken = null;
-
-        if (message.AttemptCount >= MaxAttempts)
-        {
-            message.Status = OutboxMessageStatus.DeadLettered;
-            ContactCenterDiagnostics.RecordOutboxDeadLettered("retry_exhausted");
-
-            _logger.LogError(
-                "Dead-lettered Contact Center event '{EventType}' ({EventId}) after {Attempts} failed dispatch attempts: {Error}",
-                message.EventType,
-                message.EventId.SanitizeLogValue(),
-                message.AttemptCount,
-                error.SanitizeLogValue());
-        }
-        else
-        {
-            message.Status = OutboxMessageStatus.Pending;
-            message.NextAttemptUtc = _clock.UtcNow.Add(GetBackoff(Math.Max(1, message.AttemptCount)));
-        }
-
-        await _outboxStore.UpdateAsync(message, cancellationToken);
-    }
-
-    private async Task CompleteAsync(
-        ContactCenterOutboxMessage message,
-        CancellationToken cancellationToken)
-    {
-        // Removal is a single unit of work. Persisting the completed status first and deleting afterwards detaches
-        // the message from the session identity map when the intermediate save commits, so the delete then fails and
-        // the row survives as a completed message nothing ever reaps. Nothing consumes the completed status as
-        // domain state either: the only readers count it as a store-reachability probe. If this transaction fails
-        // the message stays claimed and claim expiry redelivers it. The per-handler checkpoint is not persisted on
-        // this path, so that redelivery replays every handler and is safe only because handlers are required to be
-        // idempotent; the checkpoint exists to avoid replay after a *failed* dispatch, which is persisted.
-        await _outboxStore.DeleteAsync(message, cancellationToken);
-        await _session.SaveChangesAsync(cancellationToken);
-    }
-
     private async Task DeadLetterAsync(ContactCenterOutboxMessage message, string reason, CancellationToken cancellationToken)
     {
-        message.Status = OutboxMessageStatus.DeadLettered;
-        message.LastError = reason;
-        message.ModifiedUtc = _clock.UtcNow;
-        message.OwnerToken = null;
+        if (!await _queue.AbandonAsync(message, reason, cancellationToken: cancellationToken))
+        {
+            return;
+        }
+
         ContactCenterDiagnostics.RecordOutboxDeadLettered("unrecoverable");
 
-        await _outboxStore.UpdateAsync(message, cancellationToken);
-        await _session.SaveChangesAsync(cancellationToken);
-
         _logger.LogError("Dead-lettered Contact Center outbox message '{MessageId}': {Reason}", message.ItemId.SanitizeLogValue(), reason);
-    }
-
-    private static TimeSpan GetBackoff(int attempt)
-    {
-        var exponent = Math.Min(attempt - 1, 30);
-        var seconds = Math.Min(BaseBackoffSeconds * Math.Pow(2, exponent), MaxBackoffSeconds);
-
-        return TimeSpan.FromSeconds(seconds);
     }
 }

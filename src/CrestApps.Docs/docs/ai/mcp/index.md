@@ -22,17 +22,17 @@ CrestApps provides both **client** and **server** MCP support:
 
 | Feature | Feature ID | Description |
 |---------|-----------|-------------|
-| [MCP Client Integration](client) | `CrestApps.OrchardCore.AI.Mcp` / `CrestApps.OrchardCore.AI.Mcp.Stdio` | Connect to remote (SSE) or local (Stdio) MCP servers |
-| [MCP Server](server) | `CrestApps.OrchardCore.AI.Mcp.Server` | Expose Orchard Core AI capabilities to external MCP clients |
-| [WebMCP](webmcp) | `CrestApps.OrchardCore.AI.WebMcp` | Register AI tools, per-content-item tools and page tools with the standard WebMCP API, and let the AI chat use every WebMCP tool the page the user has open exposes |
+| [MCP Client Integration](client.md) | `CrestApps.OrchardCore.AI.Mcp` / `CrestApps.OrchardCore.AI.Mcp.Stdio` | Connect to remote (SSE) or local (Stdio) MCP servers |
+| [MCP Server](server.md) | `CrestApps.OrchardCore.AI.Mcp.Server` | Expose Orchard Core AI capabilities to external MCP clients |
+| [WebMCP](webmcp.md) | `CrestApps.OrchardCore.AI.WebMcp` | Register AI tools, per-content-item tools and page tools with the standard WebMCP API, and let the AI chat use every WebMCP tool the page the user has open exposes |
 
 ## Orchard admin surfaces
 
 When the relevant features are enabled, Orchard adds these MCP screens under **Artificial Intelligence**:
 
-- **Model Context Protocol -> MCP Hosts** (MCP Client feature)
-- **Model Context Protocol -> Prompts** (MCP Server feature)
-- **Model Context Protocol -> Resources** (MCP Server feature)
+- **Model context protocol** → **MCP hosts** (MCP Client feature)
+- **Model context protocol** → **Prompts** (MCP Server feature)
+- **Model context protocol** → **Resources** (MCP Server feature)
 
 Using these screens is described in the User Manual under [Model Context Protocol (MCP)](../../user-manual/ai/mcp.md).
 
@@ -51,8 +51,8 @@ The MCP implementation supports the following capabilities:
 
 Additional resource type handlers are available as separate modules:
 
-- **[FTP/FTPS](ftp)** — Access files on FTP servers
-- **[SFTP](sftp)** — Access files via SSH/SFTP
+- **[FTP/FTPS](ftp.md)** — Access files on FTP servers
+- **[SFTP](sftp.md)** — Access files via SSH/SFTP
 
 ## Explore More MCP Servers
 

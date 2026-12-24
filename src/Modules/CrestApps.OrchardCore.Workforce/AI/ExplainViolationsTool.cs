@@ -1,6 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
-using CrestApps.OrchardCore.Calendars.Core;
+using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Calendars.Models;
 using CrestApps.OrchardCore.Calendars.Services;
 using CrestApps.OrchardCore.Teams.Services;
@@ -49,19 +49,13 @@ public sealed class ExplainViolationsTool : WorkforceAIToolBase
     /// <inheritdoc />
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var scope = await services.GetRequiredService<IWorkforceScopeService>().GetManagedScopeAsync(user, cancellationToken);
         var teamName = Read(arguments, "teamName");
         var date = ReadDate(arguments, "date");
         var team = (await services.GetRequiredService<ITeamManager>().GetAllAsync(cancellationToken)).FirstOrDefault(item => WorkforceNames.Normalize(item.Name) == WorkforceNames.Normalize(teamName));
 
         if (team is null || !date.HasValue)
         {
-            return "Give a team you manage and a day of its schedule.";
-        }
-
-        if (!scope.Covers(team.ItemId))
-        {
-            return $"You don't manage {team.Name}.";
+            return "Give a team and a day of its schedule.";
         }
 
         var planning = services.GetRequiredService<ISchedulePlanningService>();

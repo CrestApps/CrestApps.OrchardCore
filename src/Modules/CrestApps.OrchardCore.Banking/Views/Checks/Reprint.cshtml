@@ -1,0 +1,21 @@
+@model CheckReprintViewModel
+
+<zone Name="Title">
+    <breadcrumb name="ChecksReprint" title="@T["Reprint check {0}", Model.Check.Number]">
+        <breadcrumb-item id="Checks" action="Index" controller="Checks" area="CrestApps.OrchardCore.Banking" permission="@ChecksPermissions.ViewCheckRegister.Name">@T["Checks"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<div class="alert alert-warning">
+    @T["Check {0} to {1} for {2} {3} is already printed. Print it again only if the printed one is spoiled or never left the office: the 'Audit trail' records the reprint and why.", Model.Check.Number, Model.Check.PayeeName, Model.Check.Amount.ToString("N2"), Model.Check.Currency]
+</div>
+
+<form method="post" class="no-multisubmit">
+    @Html.ValidationSummary()
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit">@T["Reprint"]</button>
+        <a class="btn btn-secondary cancel" role="button" asp-route-action="Index">@T["Cancel"]</a>
+    </div>
+</form>

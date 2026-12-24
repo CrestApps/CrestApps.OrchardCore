@@ -1,0 +1,25 @@
+@using CrestApps.OrchardCore.WorkOrders.Agreements.ViewModels
+@model WorkOrderAgreementTermsViewModel
+
+<div class="ocat-wrapper">
+    <label asp-for="Pricing" class="ocat-label">@T["Visits are"]</label>
+    <div class="ocat-end">
+        <select asp-for="Pricing" class="form-select">
+            <option value="@AgreementPricing.Included">@T["Included: their work orders aren't invoiced"]</option>
+            <option value="@AgreementPricing.PerVisit">@T["Invoiced at a price per visit"]</option>
+        </select>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="PricePerVisit" class="ocat-label">@T["Price per visit"]</label>
+    <div class="ocat-limited">
+        <div class="input-group">
+            <input asp-for="PricePerVisit" type="number" min="0" step="0.01" class="form-control" />
+            @if (!string.IsNullOrEmpty(Model.Currency))
+            {
+                <span class="input-group-text">@Model.Currency</span>
+            }
+        </div>
+        <span class="hint">@T["In the agreement's currency, on the General card, which a price needs."]</span>
+    </div>
+</div>

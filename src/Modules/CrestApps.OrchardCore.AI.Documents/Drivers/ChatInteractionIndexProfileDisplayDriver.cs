@@ -8,6 +8,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Indexing.Models;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.AI.Documents.Drivers;
 
@@ -16,6 +17,8 @@ namespace CrestApps.OrchardCore.AI.Documents.Drivers;
 /// </summary>
 public sealed class ChatInteractionIndexProfileDisplayDriver : DisplayDriver<IndexProfile>
 {
+    private static readonly LocalizationSource _embeddingSource = LocalizationSource.Create<ChatInteractionIndexProfileDisplayDriver>("Embedding");
+
     private readonly IAIDeploymentManager _deploymentManager;
 
     internal readonly IStringLocalizer S;
@@ -51,7 +54,7 @@ public sealed class ChatInteractionIndexProfileDisplayDriver : DisplayDriver<Ind
 
             model.EmbeddingDeploymentName = selectedDeployment?.Name ?? embeddingDeploymentName;
             model.EmbeddingDeployments = BuildEmbeddingDeploymentItems(deployments, model.EmbeddingDeploymentName);
-        }).Location("Content:3");
+        }).Location(l => l.Zone("Content", "3").Card(_embeddingSource, "20"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(IndexProfile indexProfile, UpdateEditorContext context)

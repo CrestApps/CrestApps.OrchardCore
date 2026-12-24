@@ -1,9 +1,10 @@
 using CrestApps.Core.AI.Copilot.Models;
 using CrestApps.OrchardCore.AI.Chat.Copilot.Services;
+using CrestApps.OrchardCore.AI.Chat.Copilot.Settings;
 using CrestApps.OrchardCore.AI.Chat.Copilot.ViewModels;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -11,7 +12,9 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Entities;
 using OrchardCore.Environment.Options;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -22,11 +25,13 @@ namespace CrestApps.OrchardCore.AI.Chat.Copilot.Drivers;
 /// </summary>
 public sealed class CopilotSettingsDisplayDriver : SiteDisplayDriver<CopilotSettings>
 {
+    private static readonly LocalizationSource _authenticationSource = LocalizationSource.Create<CopilotSettingsDisplayDriver>("Authentication");
+
     private const string ProtectorPurpose = "CrestApps.OrchardCore.AI.Chat.Copilot.Settings";
 
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly CopilotCallbackUrlProvider _callbackUrlProvider;
     private readonly IOptionsUpdateNotifier _optionsUpdateNotifier;
 
@@ -38,14 +43,14 @@ public sealed class CopilotSettingsDisplayDriver : SiteDisplayDriver<CopilotSett
     /// </summary>
     /// <param name="httpContextAccessor">The http context accessor.</param>
     /// <param name="authorizationService">The authorization service.</param>
-    /// <param name="dataProtectionProvider">The data protection provider.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="callbackUrlProvider">The callback url provider.</param>
     /// <param name="htmlLocalizer">The html localizer.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public CopilotSettingsDisplayDriver(
         IHttpContextAccessor httpContextAccessor,
         IAuthorizationService authorizationService,
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         CopilotCallbackUrlProvider callbackUrlProvider,
         IOptionsUpdateNotifier optionsUpdateNotifier,
         IHtmlLocalizer<CopilotSettingsDisplayDriver> htmlLocalizer,
@@ -53,7 +58,7 @@ public sealed class CopilotSettingsDisplayDriver : SiteDisplayDriver<CopilotSett
     {
         _httpContextAccessor = httpContextAccessor;
         _authorizationService = authorizationService;
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _callbackUrlProvider = callbackUrlProvider;
         _optionsUpdateNotifier = optionsUpdateNotifier;
         H = htmlLocalizer;
@@ -66,15 +71,21 @@ public sealed class CopilotSettingsDisplayDriver : SiteDisplayDriver<CopilotSett
     {
         return Initialize<CopilotSettingsViewModel>("CopilotSettings_Edit", async model =>
         {
+            var secretSettings = site.GetOrCreate<CopilotSecretSettings>();
+            var clientSecret = new StoredSecret(settings.ProtectedClientSecret, secretSettings.ClientSecretSecretName);
+            var apiKey = new StoredSecret(settings.ProtectedApiKey, secretSettings.ApiKeySecretName);
+
             model.AuthenticationType = settings.AuthenticationType;
             model.ClientId = settings.ClientId;
-            model.HasSecret = !string.IsNullOrWhiteSpace(settings.ProtectedClientSecret);
+            model.ClientSecret = clientSecret.ToInput();
+            model.HasSecret = clientSecret.IsSet;
             model.ComputedCallbackUrl = await _callbackUrlProvider.GetCallbackUrlAsync();
 
             // BYOK fields
             model.ProviderType = settings.ProviderType;
             model.BaseUrl = settings.BaseUrl;
-            model.HasApiKey = !string.IsNullOrWhiteSpace(settings.ProtectedApiKey);
+            model.ApiKey = apiKey.ToInput();
+            model.HasApiKey = apiKey.IsSet;
             model.WireApi = settings.WireApi ?? "completions";
             model.DefaultModel = settings.DefaultModel;
             model.AzureApiVersion = settings.AzureApiVersion;
@@ -100,18 +111,27 @@ public sealed class CopilotSettingsDisplayDriver : SiteDisplayDriver<CopilotSett
                 new SelectListItem(S["Responses (GPT-5 series)"], "responses"),
             ];
         })
-        .Location("Content:8%Copilot;1")
+        .Location(l => l.Zone("Content", "8").Card(_authenticationSource, "1"))
         .OnGroup(SettingsGroupId)
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, CopilotPermissionProvider.ManageCopilotSettings));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ISite site, CopilotSettings settings, UpdateEditorContext context)
     {
+        // The page is shared with other AI settings. The fields weren't shown to someone who may not change them, so saving
+        // the page would clear them.
+        if (!await _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, CopilotPermissionProvider.ManageCopilotSettings))
+        {
+            return null;
+        }
+
         var model = new CopilotSettingsViewModel();
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
         settings.AuthenticationType = model.AuthenticationType;
+
+        var secretSettings = site.GetOrCreate<CopilotSecretSettings>();
 
         if (settings.AuthenticationType == CopilotAuthenticationType.GitHubOAuth)
         {
@@ -123,12 +143,13 @@ public sealed class CopilotSettingsDisplayDriver : SiteDisplayDriver<CopilotSett
                 context.Updater.ModelState.AddModelError(Prefix, nameof(model.ClientId), S["Client ID is required."]);
             }
 
-            if (!string.IsNullOrWhiteSpace(model.ClientSecret))
-            {
-                var protector = _dataProtectionProvider.CreateProtector(ProtectorPurpose);
-                settings.ProtectedClientSecret = protector.Protect(model.ClientSecret);
-            }
-            else if (string.IsNullOrWhiteSpace(settings.ProtectedClientSecret))
+            var clientSecret = await _serviceProvider.ApplySecretAsync(ProtectorPurpose, new StoredSecret(settings.ProtectedClientSecret, secretSettings.ClientSecretSecretName), model.ClientSecret, context.Updater.ModelState, $"{Prefix}.{nameof(model.ClientSecret)}");
+
+            settings.ProtectedClientSecret = clientSecret.ProtectedValue;
+            secretSettings.ClientSecretSecretName = clientSecret.SecretName;
+            site.Put(secretSettings);
+
+            if (!clientSecret.IsSet)
             {
                 context.Updater.ModelState.AddModelError(Prefix, nameof(model.ClientSecret), S["Client secret is required."]);
             }
@@ -136,6 +157,8 @@ public sealed class CopilotSettingsDisplayDriver : SiteDisplayDriver<CopilotSett
         else if (settings.AuthenticationType == CopilotAuthenticationType.ApiKey)
         {
             // BYOK (API Key) validation
+            var currentBaseUrl = settings.BaseUrl;
+
             settings.ProviderType = model.ProviderType;
             settings.BaseUrl = model.BaseUrl;
             settings.WireApi = model.WireApi;
@@ -157,23 +180,32 @@ public sealed class CopilotSettingsDisplayDriver : SiteDisplayDriver<CopilotSett
                 context.Updater.ModelState.AddModelError(Prefix, nameof(model.DefaultModel), S["Default model is required."]);
             }
 
-            if (!string.IsNullOrWhiteSpace(model.ApiKey))
-            {
-                var protector = _dataProtectionProvider.CreateProtector(ProtectorPurpose);
-                settings.ProtectedApiKey = protector.Protect(model.ApiKey);
-            }
+            var isAzure = string.Equals(settings.ProviderType, "azure", StringComparison.OrdinalIgnoreCase);
 
-            if (string.Equals(settings.ProviderType, "azure", StringComparison.OrdinalIgnoreCase)
-                && string.IsNullOrWhiteSpace(settings.AzureApiVersion))
+            // The editor never shows the stored key, so whoever changes the address may not know it. Moving to another
+            // server must not hand the key to that server.
+            var moved = !string.IsNullOrWhiteSpace(settings.BaseUrl) && !CredentialDestination.IsSameServer(currentBaseUrl, settings.BaseUrl);
+
+            var apiKey = await CredentialEditor.ApplySecretAsync(
+                context,
+                _serviceProvider,
+                ProtectorPurpose,
+                new StoredSecret(settings.ProtectedApiKey, secretSettings.ApiKeySecretName),
+                model.ApiKey,
+                moved,
+                Prefix,
+                nameof(model.ApiKey),
+                S,
+                isAzure ? S["API key is required for Azure provider."] : null,
+                model.RemoveApiKey);
+
+            settings.ProtectedApiKey = apiKey.ProtectedValue;
+            secretSettings.ApiKeySecretName = apiKey.SecretName;
+            site.Put(secretSettings);
+
+            if (isAzure && string.IsNullOrWhiteSpace(settings.AzureApiVersion))
             {
                 context.Updater.ModelState.AddModelError(Prefix, nameof(model.AzureApiVersion), S["Azure API version is required for Azure provider."]);
-            }
-
-            if (string.Equals(settings.ProviderType, "azure", StringComparison.OrdinalIgnoreCase)
-                && string.IsNullOrWhiteSpace(model.ApiKey)
-                    && string.IsNullOrWhiteSpace(settings.ProtectedApiKey))
-            {
-                context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["API key is required for Azure provider."]);
             }
         }
 

@@ -1,4 +1,4 @@
-using CrestApps.OrchardCore.PayLater.Models;
+using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,7 +25,7 @@ namespace CrestApps.OrchardCore.PayLater.Services;
 /// same period twice.
 /// </remarks>
 [BackgroundTask(
-    Title = "Pay Later Renewals",
+    Title = "Pay Later renewals",
     Schedule = "*/30 * * * *",
     Description = "Creates the next outstanding balance for recurring Pay Later commitments whose billing period has ended.",
     LockTimeout = 10_000,
@@ -46,23 +46,30 @@ public sealed class PayLaterRenewalBackgroundTask : IBackgroundTask
         => _logger = logger;
 
     /// <inheritdoc/>
-    public async Task DoWorkAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken)
+    public Task DoWorkAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken)
+        => this.RunAsync(run => RenewDueAsync(serviceProvider, run, cancellationToken));
+
+    private async Task RenewDueAsync(IServiceProvider serviceProvider, MeasuredTaskRun run, CancellationToken cancellationToken)
     {
         var transactionManager = serviceProvider.GetRequiredService<ITransactionManager>();
         var siteService = serviceProvider.GetRequiredService<ISiteService>();
         var distributedLock = serviceProvider.GetRequiredService<IDistributedLock>();
         var localizer = serviceProvider.GetRequiredService<IStringLocalizer<PayLaterRenewalBackgroundTask>>();
         var clock = serviceProvider.GetRequiredService<IClock>();
+        var localClock = serviceProvider.GetRequiredService<ILocalClock>();
 
         var now = clock.UtcNow;
         var due = await transactionManager.GetDueForRenewalAsync(now - _grace, cancellationToken);
 
         if (due.Count == 0)
         {
+            run.Skip();
+
             return;
         }
 
-        var settings = await siteService.GetSettingsAsync<PayLaterSettings>();
+        // Each cycle falls due under the payer's terms, as the first one did.
+        var dueDates = new PayLaterDueDateResolver(siteService, serviceProvider);
 
         foreach (var transaction in due)
         {
@@ -79,22 +86,27 @@ public sealed class PayLaterRenewalBackgroundTask : IBackgroundTask
 
             try
             {
-                await RenewAsync(transactionManager, distributedLock, localizer, settings, transaction, now, cancellationToken);
+                run.AddItems(1, await RenewAsync(transactionManager, distributedLock, localizer, localClock, dueDates, transaction, now, cancellationToken)
+                    ? "renewed"
+                    : "skipped");
             }
             catch (Exception exception)
             {
                 // One bad agreement must not stop the rest of the sweep. The cycle stays unspawned, so the
                 // next run tries it again.
+                run.AddItems(1, CrestAppsOrchardCoreTelemetry.OutcomeError);
                 _logger.LogError(exception, "Failed to create the next Pay Later billing cycle for transaction '{TransactionId}'.", transaction.ItemId);
             }
         }
     }
 
-    private static async Task RenewAsync(
+    // Returns whether the next cycle was created.
+    private static async Task<bool> RenewAsync(
         ITransactionManager transactionManager,
         IDistributedLock distributedLock,
         IStringLocalizer localizer,
-        PayLaterSettings settings,
+        ILocalClock localClock,
+        PayLaterDueDateResolver dueDates,
         Transaction transaction,
         DateTime now,
         CancellationToken cancellationToken)
@@ -103,7 +115,7 @@ public sealed class PayLaterRenewalBackgroundTask : IBackgroundTask
 
         if (recurrence?.GetNextCycleUtc() is null)
         {
-            return;
+            return false;
         }
 
         // Two nodes running the sweep at the same moment would otherwise both see an unspawned cycle and
@@ -115,7 +127,7 @@ public sealed class PayLaterRenewalBackgroundTask : IBackgroundTask
 
         if (!locked)
         {
-            return;
+            return false;
         }
 
         await using var _ = locker;
@@ -125,10 +137,10 @@ public sealed class PayLaterRenewalBackgroundTask : IBackgroundTask
 
         if (current?.Recurrence?.GetNextCycleUtc() is null)
         {
-            return;
+            return false;
         }
 
-        var next = await BuildNextCycleAsync(transactionManager, localizer, settings, current, now);
+        var next = await BuildNextCycleAsync(transactionManager, localizer, localClock, dueDates, current, now, cancellationToken);
 
         // The source is marked before the new cycle is created so a crash between the two leaves the
         // schedule stopped rather than invoicing the same period on every later sweep.
@@ -143,19 +155,23 @@ public sealed class PayLaterRenewalBackgroundTask : IBackgroundTask
 
         await transactionManager.UpdateAsync(current, cancellationToken: cancellationToken);
         await transactionManager.CreateAsync(next, cancellationToken: cancellationToken);
+
+        return true;
     }
 
     private static async Task<Transaction> BuildNextCycleAsync(
         ITransactionManager transactionManager,
         IStringLocalizer localizer,
-        PayLaterSettings settings,
+        ILocalClock localClock,
+        PayLaterDueDateResolver dueDates,
         Transaction source,
-        DateTime now)
+        DateTime now,
+        CancellationToken cancellationToken)
     {
         var recurrence = source.Recurrence;
         var periodStart = recurrence.PeriodEndUtc;
 
-        var next = await transactionManager.NewAsync();
+        var next = await transactionManager.NewAsync(cancellationToken: cancellationToken);
 
         next.Title = source.Title;
         next.Source = source.Source;
@@ -167,6 +183,13 @@ public sealed class PayLaterRenewalBackgroundTask : IBackgroundTask
         next.ReferenceId = source.ReferenceId;
         next.ReferenceVersionId = source.ReferenceVersionId;
         next.CheckoutSessionId = source.CheckoutSessionId;
+
+        // The same party owes every cycle, so its invoice and reminders go to whoever owed the first.
+        next.PayerKind = source.PayerKind;
+        next.PayerId = source.PayerId;
+        next.PayerContact = source.PayerContact;
+        next.ParentReferenceType = source.ParentReferenceType;
+        next.ParentReferenceId = source.ParentReferenceId;
 
         // Each cycle needs its own obligation id: the checkout's per-obligation uniqueness check would
         // otherwise treat the new period as a duplicate of the first one and skip it.
@@ -185,7 +208,7 @@ public sealed class PayLaterRenewalBackgroundTask : IBackgroundTask
         next.Status = TransactionStatus.Outstanding;
         next.CreatedUtc = now;
         next.UpdatedUtc = now;
-        next.DueUtc = settings.NetTermDays > 0 ? periodStart.AddDays(settings.NetTermDays) : null;
+        next.DueUtc = await dueDates.GetDueUtcAsync(periodStart, source.GetPayer(), cancellationToken);
 
         next.Recurrence = new TransactionRecurrence
         {
@@ -199,11 +222,14 @@ public sealed class PayLaterRenewalBackgroundTask : IBackgroundTask
             CycleTaxAmount = recurrence.CycleTaxAmount,
         };
 
+        // The period's first day as the site reads it, in its own time zone.
+        var localPeriodStart = (await localClock.ConvertToLocalAsync(DateTime.SpecifyKind(periodStart, DateTimeKind.Utc))).DateTime;
+
         next.Events.Add(new TransactionEvent
         {
             CreatedUtc = now,
             Type = TransactionEventType.Created,
-            Message = localizer["An outstanding Pay Later balance was recorded for the billing period starting {0:d}.", periodStart].Value,
+            Message = localizer["An outstanding Pay later balance was recorded for the billing period starting {0:d}.", localPeriodStart].Value,
         });
 
         return next;

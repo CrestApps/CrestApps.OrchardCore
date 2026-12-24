@@ -3,7 +3,6 @@ using CrestApps.OrchardCore.Subscriptions.Core;
 using CrestApps.OrchardCore.Subscriptions.Core.Models;
 using CrestApps.OrchardCore.Subscriptions.ViewModels;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
@@ -11,6 +10,7 @@ using OrchardCore.Data;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -21,9 +21,12 @@ namespace CrestApps.OrchardCore.Subscriptions.Drivers;
 /// </summary>
 public sealed class SubscriptionOnboardingSettingsDisplayDriver : SiteDisplayDriver<SubscriptionOnboardingSettings>
 {
+    private static readonly LocalizationSource _tenantOnboardingSource = LocalizationSource.Create<SubscriptionOnboardingSettingsDisplayDriver>("Tenant onboarding");
+    private static readonly LocalizationSource _databaseSource = LocalizationSource.Create<SubscriptionOnboardingSettingsDisplayDriver>("Database");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly IEnumerable<DatabaseProvider> _databaseProviders;
 
     internal readonly IStringLocalizer S;
@@ -33,19 +36,19 @@ public sealed class SubscriptionOnboardingSettingsDisplayDriver : SiteDisplayDri
     /// </summary>
     /// <param name="httpContextAccessor">The HTTP context accessor used to read the current user.</param>
     /// <param name="authorizationService">The authorization service used to check access to the settings.</param>
-    /// <param name="dataProtectionProvider">The provider used to protect the connection string before it is stored.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="databaseProviders">The database providers Orchard Core can create a site on.</param>
     /// <param name="stringLocalizer">The localizer used for validation messages.</param>
     public SubscriptionOnboardingSettingsDisplayDriver(
         IHttpContextAccessor httpContextAccessor,
         IAuthorizationService authorizationService,
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IEnumerable<DatabaseProvider> databaseProviders,
         IStringLocalizer<SubscriptionOnboardingSettingsDisplayDriver> stringLocalizer)
     {
         _httpContextAccessor = httpContextAccessor;
         _authorizationService = authorizationService;
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _databaseProviders = databaseProviders;
         S = stringLocalizer;
     }
@@ -74,12 +77,13 @@ public sealed class SubscriptionOnboardingSettingsDisplayDriver : SiteDisplayDri
         return Initialize<SubscriptionOnboardingSettingsViewModel>("SubscriptionOnboardingSettings_Edit", model =>
         {
             model.DatabaseProvider = settings.DatabaseProvider;
-            model.HasConnectionString = !string.IsNullOrEmpty(settings.ProtectedConnectionString);
+            model.ConnectionString = new StoredSecret(settings.ProtectedConnectionString, settings.ConnectionStringSecretName).ToInput();
+            model.HasConnectionString = new StoredSecret(settings.ProtectedConnectionString, settings.ConnectionStringSecretName).IsSet;
             model.Schema = settings.Schema;
             model.DatabaseProviders = _databaseProviders
                 .Where(provider => !string.Equals(provider.Value, SubscriptionOnboardingSettings.DefaultDatabaseProvider, StringComparison.OrdinalIgnoreCase))
                 .Select(provider => new SelectListItem(provider.Name, provider.Value));
-        }).Location("Content:5#Tenant Onboarding:5")
+        }).Location(l => l.Zone("Content", "5").Tab(_tenantOnboardingSource, "5").Card(_databaseSource, "10"))
         .OnGroup(SettingsGroupId);
     }
 
@@ -109,37 +113,38 @@ public sealed class SubscriptionOnboardingSettingsDisplayDriver : SiteDisplayDri
         var provider = providerValue is null
             ? null
             : _databaseProviders.FirstOrDefault(candidate => string.Equals(candidate.Value, providerValue, StringComparison.OrdinalIgnoreCase));
-        var connectionString = model.ConnectionString?.Trim();
-
-        // A stored connection string belongs to the provider it was entered for.
-        var keepsConnectionString = string.IsNullOrEmpty(connectionString) &&
-            !string.IsNullOrEmpty(settings.ProtectedConnectionString) &&
-            string.Equals(settings.DatabaseProvider, provider?.Value, StringComparison.OrdinalIgnoreCase);
 
         if (providerValue is not null && provider is null)
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.DatabaseProvider), S["The database provider '{0}' isn't available.", providerValue]);
-        }
-        else if (provider is { HasConnectionString: true } && string.IsNullOrEmpty(connectionString) && !keepsConnectionString)
-        {
-            // A site cannot be created without a database, and the buyer never sees this screen, so a provider
-            // that needs a connection string has to have one before anything is sold.
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ConnectionString), S["A connection string is required for the '{0}' provider.", provider.Name]);
-        }
-        else
-        {
-            settings.DatabaseProvider = provider?.Value;
-            settings.Schema = string.IsNullOrWhiteSpace(model.Schema) ? null : model.Schema.Trim();
 
-            if (provider is not { HasConnectionString: true })
+            return await EditAsync(site, settings, context);
+        }
+
+        var connectionString = default(StoredSecret);
+
+        if (provider is { HasConnectionString: true })
+        {
+            // A stored connection string belongs to the provider it was entered for.
+            var stored = string.Equals(settings.DatabaseProvider, provider.Value, StringComparison.OrdinalIgnoreCase)
+                ? new StoredSecret(settings.ProtectedConnectionString, settings.ConnectionStringSecretName)
+                : default;
+
+            connectionString = await _serviceProvider.ApplySecretAsync(SubscriptionConstants.ProtectorPurposes.OnboardingConnectionString, stored, model.ConnectionString, context.Updater.ModelState, $"{Prefix}.{nameof(model.ConnectionString)}");
+
+            if (!connectionString.IsSet)
             {
-                settings.ProtectedConnectionString = null;
-            }
-            else if (!string.IsNullOrEmpty(connectionString))
-            {
-                settings.ProtectedConnectionString = _dataProtectionProvider.ProtectSetting(SubscriptionConstants.ProtectorPurposes.OnboardingConnectionString, connectionString);
+                // A site cannot be created without a database, and the buyer never sees this screen, so a provider
+                // that needs a connection string has to have one before anything is sold.
+                context.Updater.ModelState.AddModelError(Prefix, nameof(model.ConnectionString), S["A connection string is required for the '{0}' provider.", provider.Name]);
+
+                return await EditAsync(site, settings, context);
             }
         }
+
+        settings.DatabaseProvider = provider?.Value;
+        settings.Schema = string.IsNullOrWhiteSpace(model.Schema) ? null : model.Schema.Trim();
+        (settings.ProtectedConnectionString, settings.ConnectionStringSecretName) = connectionString;
 
         return await EditAsync(site, settings, context);
     }

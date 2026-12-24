@@ -55,7 +55,7 @@ public sealed class UpdateContactMemoryTask : TaskActivity<UpdateContactMemoryTa
     public override LocalizedString DisplayText => S["Update Contact Memory"];
 
     /// <inheritdoc/>
-    public override LocalizedString Category => S["AI Conversations"];
+    public override LocalizedString Category => S["AI conversations"];
 
     /// <summary>
     /// Gets or sets a Liquid expression for the AI session to remember.

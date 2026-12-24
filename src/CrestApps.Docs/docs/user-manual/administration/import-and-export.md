@@ -10,15 +10,13 @@ Bulk import creates or updates many content items from one spreadsheet, and bulk
 
 | | |
 | --- | --- |
-| **Menu** | Content > Import; Content > Export |
+| **Menu** | **Content** → **Import**; **Content** → **Export** |
 | **Permission** | List content transfer entries (to open the Import page); Import content items from file, or Import *type* content items from file for one type; Export content items from file; Delete content transfer entries |
 | **Feature** | Content Transfer (CSV files); Content Transfer (OpenXml) adds Excel files |
 
 <AskYourAdmin />
 
 <YouTube video="content-transfer" title="Video overview of bulk import and export" />
-
-<YouTube video="site-administration-walkthroughs" title="Video of enabling Content Transfer, exporting a content type, and starting a bulk import" start={221} end={257} />
 
 <YouTube video="contact-center-configuration-deployment" title="Video overview of exporting the Contact Center configuration as a deployment plan and replaying it" />
 
@@ -43,14 +41,16 @@ Every import file follows the same rules:
 
 Every content type appears on the import and export screens unless an administrator turns it off. On the content type's settings, **Allow bulk import** and **Allow bulk export** are ticked by default. Untick one to keep a type off that screen.
 
+Some features add records that are not content items to the **Import** menu, such as **Skills and competency frameworks**, which also has an **Import** button on **Content** → **Skills**. You need that feature's own permission to import them, for skills **Manage skills and certifications**. There's no **Publish imported content** option for them.
+
 ## Import a file
 
 <YouTube video="content-transfer" title="Video of preparing a file and uploading it" start={112} end={197} />
 <YouTube video="content-transfer-columns" title="Video of the Columns Requirements table of an import and of importing a file" start={43} end={155} />
 
-1. Open **Content > Import**. The **Bulk Import** page lists earlier imports.
+1. Open **Content** → **Import**. The **Bulk import** page lists earlier imports.
 2. Click **Import** and pick the content type. When only one type can be imported, the button reads **Import** followed by the type's name.
-3. Read the **File Requirements** card, and download a template if you need one.
+3. Read the **File requirements** card, and download a template if you need one.
 4. Choose your file.
 5. Tick **Publish imported content** to publish each item as it is imported. Leave it unticked to save every item as a draft that you publish later.
 6. For contacts and leads, set the extra import options. See [Contacts](../contacts.md) and [Leads, Accounts and Opportunities](../leads-accounts-opportunities.md).
@@ -74,10 +74,10 @@ Rows a contact import leaves out on purpose, such as duplicate phone numbers or 
 
 <YouTube video="content-transfer" title="Video of following an import and downloading the rejected rows" start={197} end={276} />
 
-Each import is a row on the **Bulk Import** page showing the file name, content type, its status, when it was created, who uploaded it, how many records imported (the green number) and how many had errors (the red number), with the reason a row was rejected under the file name. While it runs, a progress bar shows *N of M records processed*. The list does not refresh by itself: reload the page to see an import's latest status.
+Each import is a row on the **Bulk import** page showing the file name, content type, its status, when it was created, who uploaded it, how many records imported (the green number) and how many had errors (the red number), with the reason a row was rejected under the file name. While it runs, a progress bar shows *N of M records processed*. The list does not refresh by itself: reload the page to see an import's latest status.
 <YouTube video="content-transfer-recovery" title="Video of an import that finishes with errors, the Download errors action, and deleting an entry" start={40} end={112} />
 
-Each import is a row on the **Bulk Import** page showing the file name, content type, who uploaded it, its status, how many records imported and how many had errors. When rows fail, the entry also groups the errors by reason, for example *Did not pass validation*, with how many rows each reason covers. While it runs, a progress bar shows *N of M records processed*.
+Each import is a row on the **Bulk import** page showing the file name, content type, who uploaded it, its status, how many records imported and how many had errors. When rows fail, the entry also groups the errors by reason, for example *Did not pass validation*, with how many rows each reason covers. While it runs, a progress bar shows *N of M records processed*.
 
 | Status | Meaning |
 | --- | --- |
@@ -105,12 +105,12 @@ Use the status and sort menus above the list to find an import, and tick several
 
 For a contact type, the export page also shows a **CRM last activity** section. Tick **Include last completed activity information** and choose a **Subject**, and the file appends each contact's most recent completed activity of that subject: the agent's note, the completion date, the disposition, the subject and the subject's fields. Tick **Include only contacts with a last activity record** to leave out the contacts that have none.
 
-1. Open **Content > Export**. The **Bulk Export** page lists earlier exports.
+1. Open **Content** → **Export**. The **Bulk export** page lists earlier exports.
 2. Click **Export** to open the **Export contents** form.
 3. Choose the **File type** and the **Content type**.
-4. Under **Export scope**, choose **Export all published**, or **Filtered Export** to narrow it down with the filters below.
+4. Under **Export scope**, choose **Export all published**, or **Filtered export** to narrow it down with the filters below.
 5. Fill in any extra options shown for that content type. For example, contacts can add each contact's last activity; see [Contacts](../contacts.md).
-6. Click **Export Data**.
+6. Click **Export data**.
 
 | Filter | What it does |
 | --- | --- |
@@ -121,6 +121,6 @@ For a contact type, the export page also shows a **CRM last activity** section. 
 | **Latest only** | Only the newest version, published or draft. |
 | **All versions** | Every saved version of each item. It cannot be combined with the two above. |
 
-A small export downloads right away. A large one (more than 500 items unless your administrator changed it) is prepared in the background. You see *The export has been queued for background processing. You can download it from Bulk Export when it is ready.* When it is done, its row on **Bulk Export** shows **Completed** and a **Download** button. If notifications are turned on for your site, you also get a notification.
+A small export downloads right away. A large one (more than 500 items unless your administrator changed it) is prepared in the background. You see *The export has been queued for background processing. You can download it from Bulk Export when it is ready.* When it is done, its row on **Bulk export** shows **Completed** and a **Download** button. If notifications are turned on for your site, you also get a notification.
 
 Exported files use the same column names as import templates, so you can export, edit the file, and import it back to update the same items.

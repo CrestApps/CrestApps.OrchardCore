@@ -5,11 +5,15 @@ using CrestApps.Core.AI.Handlers;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Orchestration;
 using CrestApps.Core.AI.Realtime;
+using CrestApps.Core.AI.Tooling;
+using CrestApps.Core.Security;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.AI.Core.Conversations;
 using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.ContactCenter.Models;
+using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
+using CrestApps.OrchardCore.Omnichannel.Voice.Telemetry;
 using CrestApps.OrchardCore.Omnichannel.Voice.Tools;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -34,8 +38,10 @@ public sealed partial class RealtimeVoiceConversationRunner : IRealtimeVoiceConv
     private readonly IOmnichannelConversationContextFactory _conversationContextFactory;
     private readonly IAIVoiceCallCommands _voiceCallCommands;
     private readonly IAIConversationTurnNotifier _turnNotifier;
+    private readonly IUserAccessor _userAccessor;
     private readonly CrestApps.Core.AI.Profiles.IAIProfileManager _profileManager;
     private readonly IClock _clock;
+    private readonly TimeProvider _timeProvider;
     private readonly ILogger _logger;
     private readonly IShellHost _shellHost;
     private readonly ShellSettings _shellSettings;
@@ -202,36 +208,6 @@ public sealed partial class RealtimeVoiceConversationRunner : IRealtimeVoiceConv
     internal static readonly TimeSpan IdleResponseInFlightLimit = TimeSpan.FromSeconds(20);
 
     /// <summary>
-    /// How long the caller must be quiet before the session treats their turn as finished. Longer than the
-    /// provider default, because a person on the phone pauses mid-sentence and a call carries noise through those
-    /// pauses; cutting in on them is what makes an assistant feel like it is not listening.
-    /// </summary>
-    /// <remarks>
-    /// Only in effect when the session runs <c>server_vad</c>, which is a tenant setting. Under the default
-    /// semantic detector Core drops it: see <see cref="ApplyTelephonyTurnDetectionAsync"/>.
-    /// </remarks>
-    private const int TelephonySilenceDurationMilliseconds = 900;
-
-    /// <summary>
-    /// How confident the detector must be that it is hearing speech.
-    /// </summary>
-    /// <remarks>
-    /// Left at roughly the provider default on purpose. Raising it to 0.62 to suppress phantom turns seemed to
-    /// suppress them, and a caller's short quiet "yeah" on the same build reached the model as a fragment that came
-    /// back transcribed as "That's causing a fever somewhere." The assistant read that as a brush-off and politely
-    /// ended the call on somebody who had just agreed to talk.
-    /// <para>
-    /// Neither observation can be pinned on this number. Like the silence above, it only applies under
-    /// <c>server_vad</c>, and the tenant these calls run on configures no detector, so it gets the default semantic
-    /// one, which ignores it. It stays at the default all the same: a short affirmative is the most common thing a caller
-    /// says, and a detector made harder to trigger is exactly what clips one. Phantom turns are dealt with before
-    /// the detector instead, by <see cref="CallerEchoGuard"/>, which leaves the caller's audio untouched whenever
-    /// the assistant is not speaking.
-    /// </para>
-    /// </remarks>
-    private const float TelephonyVadThreshold = 0.5f;
-
-    /// <summary>
     /// Initializes a new instance of the <see cref="RealtimeVoiceConversationRunner"/> class.
     /// </summary>
     /// <param name="orchestrator">The realtime orchestrator, which owns tools, the system prompt and data sources.</param>
@@ -242,11 +218,13 @@ public sealed partial class RealtimeVoiceConversationRunner : IRealtimeVoiceConv
     /// <param name="conversationContextFactory">Describes the call as a conversation for the system message, tools and workflows.</param>
     /// <param name="voiceCallCommands">Delivers a supervisor's notes to the session holding the call.</param>
     /// <param name="turnNotifier">Tells the conversation turn handlers about each saved turn.</param>
+    /// <param name="userAccessor">Holds who the tools are called for.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="logger">The logger.</param>
     /// <param name="shellHost">The shell host, which gives the guardrail check a scope of its own.</param>
     /// <param name="shellSettings">The tenant the call belongs to.</param>
     /// <param name="profileManager">Finds the profile a supervisor switches the call to.</param>
+    /// <param name="timeProvider">The clock the call's audio timings and usage are measured on; the system clock when omitted.</param>
     public RealtimeVoiceConversationRunner(
         IRealtimeOrchestrator orchestrator,
         IContactCenterVoiceMediaProviderResolver mediaResolver,
@@ -256,11 +234,13 @@ public sealed partial class RealtimeVoiceConversationRunner : IRealtimeVoiceConv
         IOmnichannelConversationContextFactory conversationContextFactory,
         IAIVoiceCallCommands voiceCallCommands,
         IAIConversationTurnNotifier turnNotifier,
+        IUserAccessor userAccessor,
         IClock clock,
         ILogger<RealtimeVoiceConversationRunner> logger,
         IShellHost shellHost = null,
         ShellSettings shellSettings = null,
-        CrestApps.Core.AI.Profiles.IAIProfileManager profileManager = null)
+        CrestApps.Core.AI.Profiles.IAIProfileManager profileManager = null,
+        TimeProvider timeProvider = null)
     {
         _shellHost = shellHost;
         _shellSettings = shellSettings;
@@ -272,16 +252,57 @@ public sealed partial class RealtimeVoiceConversationRunner : IRealtimeVoiceConv
         _conversationContextFactory = conversationContextFactory;
         _voiceCallCommands = voiceCallCommands;
         _turnNotifier = turnNotifier;
+        _userAccessor = userAccessor;
         _profileManager = profileManager;
         _clock = clock;
+        _timeProvider = timeProvider ?? TimeProvider.System;
         _logger = logger;
     }
+
+    /// <summary>
+    /// Now, in UTC ticks, on the clock the call's audio timings and usage meter are measured on.
+    /// </summary>
+    private long UtcNowTicks => _timeProvider.GetUtcNow().UtcTicks;
 
     /// <inheritdoc/>
     public async Task<bool> RunAsync(RealtimeVoiceConversationContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
 
+        // One span for the whole live session: its setup, a replacement for a session that was lost, a handover to
+        // another profile and a message left on a machine are its children. And one log scope, so every line the
+        // call writes names it.
+        using var telemetry = VoiceTelemetry.StartSpan("crestapps.voice.ai.session", context.Activity?.ItemId);
+        using var logScope = _logger.BeginScope(new Dictionary<string, object>
+        {
+            ["ActivityId"] = context.Activity?.ItemId,
+            ["ProviderCallId"] = context.ProviderCallId,
+        });
+
+        telemetry.SetSpanTag(VoiceTelemetry.EngineTag, VoiceTelemetry.EngineRealtime);
+        telemetry.SetSpanTag(CrestAppsOrchardCoreTelemetry.ProviderTag, context.ProviderName);
+        telemetry.SetSpanTag(VoiceTelemetry.DeploymentTag, context.RealtimeDeploymentName);
+
+        try
+        {
+            var held = await RunCoreAsync(context, cancellationToken);
+
+            telemetry.SetOutcome(!held
+                ? VoiceTelemetry.OutcomeNotHeld
+                : context.SessionLost ? VoiceTelemetry.OutcomeLost : CrestAppsOrchardCoreTelemetry.OutcomeOk);
+
+            return held;
+        }
+        catch (Exception ex)
+        {
+            telemetry.Fail(ex);
+
+            throw;
+        }
+    }
+
+    private async Task<bool> RunCoreAsync(RealtimeVoiceConversationContext context, CancellationToken cancellationToken)
+    {
         if (context.Profile is null || context.Session is null || string.IsNullOrEmpty(context.ProviderCallId))
         {
             return false;
@@ -299,12 +320,16 @@ public sealed partial class RealtimeVoiceConversationRunner : IRealtimeVoiceConv
             ? new AIConversationContext { Channel = AIConversationChannels.Phone, Session = context.Session, Profile = context.Profile }
             : await _conversationContextFactory.CreateAsync(context.Activity, context.Session, context.Profile, cancellationToken));
 
+        // The tools run for the person on the line, whatever started the call, and are audited as a voice call's.
+        using var visitorScope = _userAccessor.BeginVisitorScope();
+        using var callPath = AIToolCallPath.Begin(AIToolCallPath.Voice);
+
         // Which call this is, from the call itself, for the tools the profile gives the session.
         PutCallIdentity(AIInvocationScope.Current?.Items, context.Activity);
         CaptureCallScopes(context);
 
         // The call was answered moments ago; the caller's wait for the assistant's first word starts here.
-        var answeredTicks = DateTime.UtcNow.Ticks;
+        var answeredTicks = UtcNowTicks;
         _meter = context.Meter;
 
         var mediaProvider = _mediaResolver.Get(context.ProviderName);
@@ -328,9 +353,10 @@ public sealed partial class RealtimeVoiceConversationRunner : IRealtimeVoiceConv
         // answered with "hello?" waited for the provider to connect its stream, and only then for the model's
         // session to open -- the greeting came four and a half seconds after the pickup. Neither needs the other
         // until the greeting is asked for.
-        var (media, first) = await OpenMediaAndSessionAsync(mediaProvider, context, answeredTicks, cancellationToken);
+        var (media, first) = await OpenSessionMeasuredAsync(mediaProvider, context, answeredTicks, cancellationToken);
 
         await using var mediaLease = media;
+        using var openStream = VoiceTelemetry.TrackMediaStream(context.ProviderName);
 
         if (first is null)
         {
@@ -359,7 +385,7 @@ public sealed partial class RealtimeVoiceConversationRunner : IRealtimeVoiceConv
         // Both silence clocks start now rather than at zero. Left unset, "quiet since the beginning of time" is a
         // very long silence indeed, and the watchdog below would speak up a second into the call -- over the top
         // of the opening line it was asked to wait for.
-        var startedTicks = DateTime.UtcNow.Ticks;
+        var startedTicks = UtcNowTicks;
         Interlocked.Exchange(ref _lastAssistantAudioTicks, startedTicks);
         Interlocked.Exchange(ref _lastCallerSpeechTicks, startedTicks);
         Interlocked.Exchange(ref _assistantSpeechEndsTicks, 0);
@@ -445,7 +471,7 @@ public sealed partial class RealtimeVoiceConversationRunner : IRealtimeVoiceConv
         }
         finally
         {
-            _meter?.Stop(DateTime.UtcNow.Ticks);
+            _meter?.Stop(UtcNowTicks);
             await callScope.CancelAsync();
             LogVoiceLevel(context);
 
@@ -461,6 +487,40 @@ public sealed partial class RealtimeVoiceConversationRunner : IRealtimeVoiceConv
         await _session.SaveChangesAsync(CancellationToken.None);
 
         return true;
+    }
+
+    /// <summary>
+    /// Opens the call's audio and the model's session in a <c>crestapps.voice.ai.session.setup</c> span.
+    /// </summary>
+    private async Task<(IContactCenterVoiceMediaSession Media, IRealtimeConversation Conversation)> OpenSessionMeasuredAsync(
+        IContactCenterVoiceMediaProvider mediaProvider,
+        RealtimeVoiceConversationContext context,
+        long answeredTicks,
+        CancellationToken cancellationToken)
+    {
+        using var setup = VoiceTelemetry.StartSpan("crestapps.voice.ai.session.setup", context.Activity?.ItemId);
+
+        try
+        {
+            var opened = await OpenMediaAndSessionAsync(mediaProvider, context, answeredTicks, cancellationToken);
+
+            if (opened.Conversation is null)
+            {
+                setup.Fail("session_not_started");
+            }
+            else
+            {
+                setup.Succeed();
+            }
+
+            return opened;
+        }
+        catch (Exception ex)
+        {
+            setup.Fail(ex);
+
+            throw;
+        }
     }
 
     /// <summary>
@@ -493,19 +553,6 @@ public sealed partial class RealtimeVoiceConversationRunner : IRealtimeVoiceConv
     }
 
     /// <summary>
-    /// Ends the call once the model has said the conversation is over and the goodbye has actually been said.
-    /// </summary>
-    /// <remarks>
-    /// Three things have to be true before a call is cut, and each was learned by picturing the person holding
-    /// the phone. The model has to have decided the conversation is finished. Its closing line has to have
-    /// finished playing, or the caller hears "thanks for your ti-" and a dead line. And the caller has to have
-    /// been given a breath to say the thing people say after goodbye — if they take it, the hangup is abandoned
-    /// altogether and the assistant answers them, because a caller who is still talking has not finished the
-    /// call no matter what the model concluded.
-    /// </remarks>
-    /// <param name="callScope">The scope whose cancellation ends the call.</param>
-    /// <param name="endCallRequested">Cancelled when the model reports the conversation finished.</param>
-    /// <summary>
     /// Speaks again when the line has gone quiet on both sides for too long.
     /// </summary>
     /// <remarks>
@@ -535,7 +582,7 @@ public sealed partial class RealtimeVoiceConversationRunner : IRealtimeVoiceConv
                     return;
                 }
 
-                var now = DateTime.UtcNow.Ticks;
+                var now = UtcNowTicks;
 
                 // A caller turn the provider opened and has not committed is the caller talking now. Live, a caller
                 // ten seconds into a long question was asked whether they were still there.
@@ -566,6 +613,8 @@ public sealed partial class RealtimeVoiceConversationRunner : IRealtimeVoiceConv
 
                 if (step == IdleStep.SayGoodbye)
                 {
+                    VoiceTelemetry.RecordIdlePrompt(VoiceTelemetry.EngineRealtime, VoiceTelemetry.IdleActionGoodbye);
+
                     if (_logger.IsEnabled(LogLevel.Information))
                     {
                         _logger.LogInformation(
@@ -587,6 +636,7 @@ public sealed partial class RealtimeVoiceConversationRunner : IRealtimeVoiceConv
                 attempts++;
                 lastPromptTicks = now;
                 _meter?.IdlePrompt();
+                VoiceTelemetry.RecordIdlePrompt(VoiceTelemetry.EngineRealtime, VoiceTelemetry.IdleActionAsk);
 
                 if (_logger.IsEnabled(LogLevel.Information))
                 {
@@ -630,7 +680,7 @@ public sealed partial class RealtimeVoiceConversationRunner : IRealtimeVoiceConv
     private long ExtendAssistantPlayback(int pcmByteCount)
     {
         var duration = AssistantBargeIn.DurationTicks(pcmByteCount);
-        var now = DateTime.UtcNow.Ticks;
+        var now = UtcNowTicks;
         long queuedUntil;
         long playsUntil;
 
@@ -648,153 +698,5 @@ public sealed partial class RealtimeVoiceConversationRunner : IRealtimeVoiceConv
         }
 
         return playsUntil - duration;
-    }
-
-    private async Task CloseWhenConversationEndsAsync(
-        CancellationTokenSource callScope,
-        Func<bool> reachedVoicemail,
-        Func<int> endCallRequests,
-        CancellationToken endCallRequested)
-    {
-        // Watched together, because a call ends for all sorts of reasons that are nothing to do with this: the
-        // caller hangs up, the model asks to transfer, the session fails. Waiting on the end-call signal alone
-        // meant that on every one of those calls this task simply never finished -- and the teardown waits for
-        // it, so the session never returned and everything after it never ran. That is what left a caller who
-        // had just been promised a person listening to nothing: the transfer was recorded and the code that
-        // would have seated them in the queue was never reached.
-        using var closing = CancellationTokenSource.CreateLinkedTokenSource(endCallRequested, callScope.Token);
-
-        try
-        {
-            // Wait for the model to say the conversation is over. Nothing below runs on an ordinary call.
-            await Task.Delay(Timeout.InfiniteTimeSpan, closing.Token);
-        }
-        catch (OperationCanceledException) when (endCallRequested.IsCancellationRequested)
-        {
-            // This is the signal, not a failure.
-        }
-        catch (OperationCanceledException)
-        {
-            // The call ended on its own. There is nothing left to close.
-            return;
-        }
-
-        while (true)
-        {
-            if (await CloseAfterTheGoodbyeAsync(callScope, reachedVoicemail))
-            {
-                return;
-            }
-
-            // The customer answered the goodbye and has the call back. The model will end it again once they are
-            // done, and that request has to be heard: live, the watch stopped here for good, the second goodbye
-            // was said, and the line stayed open until the customer hung up on it. Requests made before the
-            // customer spoke are spent, so only a newer one closes the call.
-            if (endCallRequests is null)
-            {
-                return;
-            }
-
-            var spent = endCallRequests();
-
-            while (endCallRequests() <= spent)
-            {
-                try
-                {
-                    await Task.Delay(ClosingPollInterval, callScope.Token);
-                }
-                catch (OperationCanceledException)
-                {
-                    return;
-                }
-            }
-        }
-    }
-
-    // Returns whether the call was closed, or ended on its own; false when the customer spoke and took it back.
-    private async Task<bool> CloseAfterTheGoodbyeAsync(CancellationTokenSource callScope, Func<bool> reachedVoicemail)
-    {
-        var requestedAtTicks = DateTime.UtcNow.Ticks;
-        var closingLineStarted = false;
-
-        while (!callScope.IsCancellationRequested)
-        {
-            try
-            {
-                await Task.Delay(ClosingPollInterval, callScope.Token);
-            }
-            catch (OperationCanceledException)
-            {
-                return true;
-            }
-
-            var now = DateTime.UtcNow.Ticks;
-            var lastAssistantTicks = Interlocked.Read(ref _lastAssistantAudioTicks);
-
-            // Whether the call is being ended on a recording: the model said so as it ended it, or the provider said
-            // a machine answered.
-            var onVoicemail = reachedVoicemail?.Invoke() == true || OnAMachine();
-
-            // The caller spoke after the model decided it was done. They get the call back: the assistant is
-            // already answering them, and hanging up mid-answer would be worse than never having closed at all. A
-            // recording cannot take the call back: its tone, and whatever plays after the message, is not somebody
-            // speaking.
-            if (!onVoicemail && Interlocked.Read(ref _lastCallerSpeechTicks) > requestedAtTicks)
-            {
-                return false;
-            }
-
-            // The message owed to a machine is still to be left: the model ended the call on one that was kept off
-            // the line with its other replies to the greeting. Bounded, so a message that never comes does not hold
-            // the recording open.
-            if (VoicemailMessageOwed() && now - requestedAtTicks < VoicemailMessageLimit.Ticks)
-            {
-                continue;
-            }
-
-            // A goodbye the assistant pump has already marked as said counts as started: anything the model says
-            // from here is suppressed, so waiting for it to begin only holds the line open on silence.
-            closingLineStarted |= lastAssistantTicks > requestedAtTicks || Volatile.Read(ref _goodbyeAlreadySaid);
-
-            // The model usually calls the tool and says its goodbye immediately after, so the silence at this
-            // moment is the gap before it starts — not the end of anything. Waiting for it to speak is what keeps
-            // the closing line from being cut off at the first word. A model that says nothing at all still has
-            // to end the call, so the wait is bounded.
-            if (!closingLineStarted && now - requestedAtTicks < ClosingSpeechStartGrace.Ticks)
-            {
-                continue;
-            }
-
-            // The model is still producing something -- usually the goodbye itself -- so it has not finished speaking.
-            if (Volatile.Read(ref _responseInFlight) == 1 && now - requestedAtTicks < ClosingResponseLimit.Ticks)
-            {
-                continue;
-            }
-
-            // Quiet since the goodbye ended — and long enough that the caller has had their moment to answer it.
-            // Measured from the end of the assistant's playback rather than from the tool call, so a long closing
-            // line does not eat the window the caller was supposed to get. A voicemail has no caller to give it
-            // to, so there the call ends as soon as the message has reached the far end.
-            var afterGoodbye = onVoicemail ? VoicemailTailGrace : ClosingListeningGrace;
-
-            // From the goodbye's last word rather than the silence it is padded with, when that word was still to be
-            // heard after the request: the padding is about a second, and counted as speech it was heard as the call
-            // taking too long to end.
-            var lastWordTicks = Interlocked.Read(ref _assistantVoiceEndsTicks);
-            var goodbyeEndsTicks = lastWordTicks > requestedAtTicks && lastWordTicks < lastAssistantTicks
-                ? lastWordTicks
-                : lastAssistantTicks;
-
-            if (now - goodbyeEndsTicks < afterGoodbye.Ticks)
-            {
-                continue;
-            }
-
-            await callScope.CancelAsync();
-
-            return true;
-        }
-
-        return true;
     }
 }

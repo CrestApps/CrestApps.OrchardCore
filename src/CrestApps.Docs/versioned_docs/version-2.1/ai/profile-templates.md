@@ -21,7 +21,7 @@ Use profile templates when you want to:
 
 After enabling the base AI module, Orchard adds:
 
-- **Artificial Intelligence -> Templates**
+- **Artificial Intelligence** → **Templates**
 
 This screen is backed by the Orchard profile-template manager and related display drivers contributed by enabled AI features.
 
@@ -53,7 +53,7 @@ The underlying profile model and shared profile concepts are documented in **Cre
 
 ## Related Orchard docs
 
-- [AI Services](overview)
-- [AI Prompt Templates](prompt-templates)
-- [AI Chat](chat)
-- [AI Chat Interactions](chat-interactions)
+- [AI Services](overview.md)
+- [AI Prompt Templates](prompt-templates.md)
+- [AI Chat](chat.md)
+- [AI Chat Interactions](chat-interactions.md)

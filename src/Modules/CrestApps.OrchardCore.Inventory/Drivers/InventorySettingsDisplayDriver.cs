@@ -1,4 +1,5 @@
 using CrestApps.Core;
+using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Inventory.Core;
 using CrestApps.OrchardCore.Inventory.Core.Models;
 using CrestApps.OrchardCore.Inventory.Core.Services;
@@ -11,7 +12,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
-using OrchardCore.Environment.Shell.Scope;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.Modules;
 using OrchardCore.Mvc.ModelBinding;
@@ -25,9 +26,11 @@ namespace CrestApps.OrchardCore.Inventory.Drivers;
 /// </summary>
 public sealed class InventorySettingsDisplayDriver : SiteDisplayDriver<InventorySettings>
 {
+    private static readonly LocalizationSource _stockSource = LocalizationSource.Create<InventorySettingsDisplayDriver>("Stock");
+    private static readonly LocalizationSource _locationsSource = LocalizationSource.Create<InventorySettingsDisplayDriver>("Locations");
+
     private const int MaxThreshold = 100_000;
     private const int MaxHoldMinutes = 7 * 24 * 60;
-    private const int MaxLocations = 50;
 
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
@@ -60,35 +63,44 @@ public sealed class InventorySettingsDisplayDriver : SiteDisplayDriver<Inventory
         => InventoryConstants.SettingsGroupId;
 
     public override IDisplayResult Edit(ISite site, InventorySettings settings, BuildEditorContext context)
-        => Initialize<InventorySettingsViewModel>("InventorySettings_Edit", async model =>
-        {
-            model.DefaultLowStockThreshold = settings.DefaultLowStockThreshold;
-            model.HoldMinutes = settings.HoldMinutes;
-            model.LowStockNotificationRoles = settings.LowStockNotificationRoles ?? [];
-            model.Roles = (await _roleService.GetRoleNamesAsync())
-                .Where(role => !IsEveryone(role))
-                .Order(StringComparer.OrdinalIgnoreCase)
-                .ToArray();
-            // Locations owned by other records, such as vans, are managed with their owner.
-            model.Locations = (await _locationService.GetLocationsAsync())
-                .Where(location => location.OwnerKind is null)
-                .Select(location => new InventoryLocationViewModel
-                {
-                    LocationId = location.LocationId,
-                    Name = location.Name,
-                    Address = location.Address,
-                    IsDefault = location.LocationId == InventoryConstants.DefaultLocationId,
-                })
-                .ToList();
+    {
+        return Combine(
+            Initialize<InventorySettingsViewModel>("InventorySettings_Edit", model => FillAsync(model, settings))
+                .Location(l => l.Zone("Content", "1").Card(_stockSource, "10"))
+                .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, InventoryPermissions.ManageInventory))
+                .OnGroup(SettingsGroupId),
+            Initialize<InventorySettingsViewModel>("InventorySettingsLocations_Edit", model => FillAsync(model, settings))
+                .Location(l => l.Zone("Content", "2").Card(_locationsSource, "20"))
+                .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, InventoryPermissions.ManageInventory))
+                .OnGroup(SettingsGroupId));
+    }
 
-            // A blank row to add a location with, while there is room for one.
-            if (model.Locations.Count < MaxLocations)
+    private async ValueTask FillAsync(InventorySettingsViewModel model, InventorySettings settings)
+    {
+        model.DefaultLowStockThreshold = settings.DefaultLowStockThreshold;
+        model.HoldMinutes = settings.HoldMinutes;
+        model.LowStockNotificationRoles = settings.LowStockNotificationRoles ?? [];
+        model.Roles = (await _roleService.GetRoleNamesAsync())
+            .Where(role => !IsEveryone(role))
+            .Order(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        // Locations owned by other records, such as vans, are managed with their owner.
+        model.Locations = StockLocationEditor.GetSiteLocations(await _locationService.GetLocationsAsync())
+            .Select(location => new InventoryLocationViewModel
             {
-                model.Locations.Add(new InventoryLocationViewModel());
-            }
-        }).Location("Content:1")
-        .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, InventoryPermissions.ManageInventory))
-        .OnGroup(SettingsGroupId);
+                LocationId = location.LocationId,
+                Name = location.Name,
+                Address = location.Address,
+                IsDefault = location.LocationId == InventoryConstants.DefaultLocationId,
+            })
+            .ToList();
+
+        // A blank row to add a location with, while there is room for one.
+        if (model.Locations.Count < StockLocationEditor.MaxLocations)
+        {
+            model.Locations.Add(new InventoryLocationViewModel());
+        }
+    }
 
     public override async Task<IDisplayResult> UpdateAsync(ISite site, InventorySettings settings, UpdateEditorContext context)
     {
@@ -119,7 +131,7 @@ public sealed class InventorySettingsDisplayDriver : SiteDisplayDriver<Inventory
             settings.DefaultLowStockThreshold = model.DefaultLowStockThreshold;
 
             // Products without their own threshold take the new one once the settings are saved.
-            ShellScope.AddDeferredTask(scope => scope.ServiceProvider.GetRequiredService<InventorySyncService>().SyncAllAsync());
+            DeferredWork.Add("inventory_sync_all", scope => scope.ServiceProvider.GetRequiredService<InventorySyncService>().SyncAllAsync());
         }
 
         // Only roles that exist are kept. Anonymous and Authenticated would mean every visitor or every user.
@@ -130,87 +142,22 @@ public sealed class InventorySettingsDisplayDriver : SiteDisplayDriver<Inventory
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
-        var locations = ParseLocations(model.Locations, context);
+        var (locations, rowsWithoutName) = StockLocationEditor.Parse(model.Locations);
+
+        foreach (var row in rowsWithoutName)
+        {
+            context.Updater.ModelState.AddModelError(Prefix, $"{nameof(InventorySettingsViewModel.Locations)}[{row}].{nameof(InventoryLocationViewModel.Name)}", S["Give the location a name, such as Main warehouse."]);
+        }
 
         if (context.Updater.ModelState.IsValid)
         {
-            await SaveLocationsAsync(locations);
+            await StockLocationEditor.SaveAsync(_locationStore, _clock, locations);
 
             // The locations live in the store now; the settings keep none.
             settings.Locations = [];
         }
 
         return Edit(site, settings, context);
-    }
-
-    // A blank row, such as the one to add a location with, is dropped, and so is one marked for removal, except the
-    // default location: stock counted before there were locations is there. A removed location's units stay on its
-    // items, where they can still be sold and moved to another location.
-    private List<InventoryLocation> ParseLocations(List<InventoryLocationViewModel> rows, UpdateEditorContext context)
-    {
-        var locations = new List<InventoryLocation>();
-
-        for (var i = 0; i < (rows?.Count ?? 0); i++)
-        {
-            var row = rows[i];
-            var isDefault = row?.LocationId == InventoryConstants.DefaultLocationId;
-
-            if (row is null || (row.Remove && !isDefault) || (!isDefault && string.IsNullOrWhiteSpace(row.Name) && string.IsNullOrWhiteSpace(row.Address)))
-            {
-                continue;
-            }
-
-            if (string.IsNullOrWhiteSpace(row.Name))
-            {
-                context.Updater.ModelState.AddModelError(Prefix, $"{nameof(InventorySettingsViewModel.Locations)}[{i}].{nameof(row.Name)}", S["Give the location a name, such as Main warehouse."]);
-            }
-
-            locations.Add(new InventoryLocation
-            {
-                LocationId = string.IsNullOrWhiteSpace(row.LocationId) ? UniqueId.GenerateId() : row.LocationId.Trim(),
-                Name = row.Name?.Trim(),
-                Address = string.IsNullOrWhiteSpace(row.Address) ? null : row.Address.Trim(),
-            });
-        }
-
-        return locations.DistinctBy(location => location.LocationId, StringComparer.Ordinal).Take(MaxLocations).ToList();
-    }
-
-    // Adds, renames and removes the site's own locations in the store, keeping their ids, so stock levels and
-    // movements still point at them.
-    private async Task SaveLocationsAsync(List<InventoryLocation> locations)
-    {
-        var stored = (await _locationStore.GetAllAsync()).Where(location => location.OwnerKind is null).ToDictionary(location => location.ItemId, StringComparer.Ordinal);
-
-        // Their order on the page is the order orders take units from them.
-        for (var i = 0; i < locations.Count; i++)
-        {
-            var location = locations[i];
-
-            if (stored.Remove(location.LocationId, out var existing))
-            {
-                existing.Name = location.Name;
-                existing.Address = location.Address;
-                existing.Position = i + 1;
-                await _locationStore.UpdateAsync(existing);
-            }
-            else
-            {
-                await _locationStore.CreateAsync(new StockLocation
-                {
-                    ItemId = location.LocationId,
-                    Name = location.Name,
-                    Address = location.Address,
-                    Position = i + 1,
-                    CreatedUtc = _clock.UtcNow,
-                });
-            }
-        }
-
-        foreach (var removed in stored.Values.Where(location => location.ItemId != InventoryConstants.DefaultLocationId))
-        {
-            await _locationStore.DeleteAsync(removed);
-        }
     }
 
     private static bool IsEveryone(string role)

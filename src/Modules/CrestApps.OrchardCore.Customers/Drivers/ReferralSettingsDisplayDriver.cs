@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -18,6 +19,9 @@ namespace CrestApps.OrchardCore.Customers.Drivers;
 /// </summary>
 public sealed class ReferralSettingsDisplayDriver : CustomerSettingsDisplayDriverBase<ReferralSettings>
 {
+    private static readonly LocalizationSource _referredFriendSource = LocalizationSource.Create<ReferralSettingsDisplayDriver>("Referred friend");
+    private static readonly LocalizationSource _customerRewardSource = LocalizationSource.Create<ReferralSettingsDisplayDriver>("Customer reward");
+
     private readonly ICouponStore _couponStore;
 
     internal readonly IStringLocalizer S;
@@ -37,20 +41,37 @@ public sealed class ReferralSettingsDisplayDriver : CustomerSettingsDisplayDrive
         => CustomersConstants.ReferralSettingsGroupId;
 
     public override IDisplayResult Edit(ISite site, ReferralSettings settings, BuildEditorContext context)
-        => Initialize<ReferralSettingsViewModel>("ReferralSettings_Edit", async model =>
+    {
+        return Combine(
+            Initialize<ReferralSettingsViewModel>("ReferralSettings_Edit", model => FillAsync(model, settings, includeCoupons: true))
+                .Location(l => l.Zone("Content", "1").Card(_referredFriendSource, "10"))
+                .RenderWhen(CanManageCustomersAsync)
+                .OnGroup(SettingsGroupId),
+            Initialize<ReferralSettingsViewModel>("ReferralSettingsReward_Edit", model => FillAsync(model, settings, includeCoupons: false))
+                .Location(l => l.Zone("Content", "2").Card(_customerRewardSource, "20"))
+                .RenderWhen(CanManageCustomersAsync)
+                .OnGroup(SettingsGroupId));
+    }
+
+    // Only the card that lists the coupons needs them.
+    private async ValueTask FillAsync(ReferralSettingsViewModel model, ReferralSettings settings, bool includeCoupons)
+    {
+        model.FriendCouponId = settings.FriendCouponId;
+        model.RewardKind = settings.RewardKind;
+        model.RewardAmount = settings.RewardAmount;
+        model.RewardPoints = settings.RewardPoints;
+        model.MinimumOrderAmount = settings.MinimumOrderAmount;
+
+        if (!includeCoupons)
         {
-            model.FriendCouponId = settings.FriendCouponId;
-            model.RewardKind = settings.RewardKind;
-            model.RewardAmount = settings.RewardAmount;
-            model.RewardPoints = settings.RewardPoints;
-            model.MinimumOrderAmount = settings.MinimumOrderAmount;
-            model.Coupons = [.. (await _couponStore.GetAllAsync())
-                .Where(coupon => !coupon.IsAutomatic)
-                .OrderBy(coupon => coupon.Code, StringComparer.OrdinalIgnoreCase)
-                .Select(coupon => new SelectListItem(string.IsNullOrEmpty(coupon.Description) ? coupon.Code : $"{coupon.Code} ({coupon.Description})", coupon.ItemId, coupon.ItemId == settings.FriendCouponId))];
-        }).Location("Content:1")
-        .RenderWhen(CanManageCustomersAsync)
-        .OnGroup(SettingsGroupId);
+            return;
+        }
+
+        model.Coupons = [.. (await _couponStore.GetAllAsync())
+            .Where(coupon => !coupon.IsAutomatic)
+            .OrderBy(coupon => coupon.Code, StringComparer.OrdinalIgnoreCase)
+            .Select(coupon => new SelectListItem(string.IsNullOrEmpty(coupon.Description) ? coupon.Code : $"{coupon.Code} ({coupon.Description})", coupon.ItemId, coupon.ItemId == settings.FriendCouponId))];
+    }
 
     public override async Task<IDisplayResult> UpdateAsync(ISite site, ReferralSettings settings, UpdateEditorContext context)
     {

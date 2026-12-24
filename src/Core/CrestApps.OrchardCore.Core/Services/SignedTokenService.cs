@@ -1,5 +1,8 @@
+using System.Buffers.Binary;
 using System.Security.Cryptography;
+using System.Text;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.WebUtilities;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Core.Services;
@@ -11,9 +14,17 @@ namespace CrestApps.OrchardCore.Core.Services;
 /// <remarks>
 /// A token is the value protected with the tenant's data protection keys, for one purpose, with an expiry. It cannot be
 /// forged, altered to name another value, used for another purpose, or used after it expires.
+/// <para>
+/// Tokens use the format of ASP.NET Core's time-limited data protector, so tokens created before stay valid, but the
+/// expiry is checked against the injected <see cref="IClock"/> rather than the machine's clock.
+/// </para>
 /// </remarks>
 public sealed class SignedTokenService
 {
+    // The purpose ASP.NET Core's time-limited data protector adds, and the size of the expiry it puts before the value.
+    private const string TimeLimitedPurpose = "Microsoft.AspNetCore.DataProtection.TimeLimitedDataProtector.v1";
+    private const int ExpiryLength = sizeof(ulong);
+
     private readonly IDataProtectionProvider _dataProtectionProvider;
     private readonly IClock _clock;
 
@@ -41,7 +52,14 @@ public sealed class SignedTokenService
         ArgumentException.ThrowIfNullOrEmpty(purpose);
         ArgumentNullException.ThrowIfNull(value);
 
-        return CreateProtector(purpose).Protect(value, _clock.UtcNow + lifetime);
+        var expires = new DateTimeOffset(DateTime.SpecifyKind(_clock.UtcNow, DateTimeKind.Utc)) + lifetime;
+        var valueBytes = Encoding.UTF8.GetBytes(value);
+        var payload = new byte[ExpiryLength + valueBytes.Length];
+
+        BinaryPrimitives.WriteUInt64BigEndian(payload, (ulong)expires.UtcTicks);
+        valueBytes.CopyTo(payload, ExpiryLength);
+
+        return WebEncoders.Base64UrlEncode(CreateProtector(purpose).Protect(payload));
     }
 
     /// <summary>
@@ -61,16 +79,29 @@ public sealed class SignedTokenService
 
         try
         {
-            return CreateProtector(purpose).Unprotect(token, out var expires) is { Length: > 0 } value && expires > _clock.UtcNow
-                ? value
-                : null;
+            var payload = CreateProtector(purpose).Unprotect(WebEncoders.Base64UrlDecode(token));
+
+            if (payload.Length <= ExpiryLength)
+            {
+                return null;
+            }
+
+            var expiresTicks = BinaryPrimitives.ReadUInt64BigEndian(payload);
+
+            if (expiresTicks > (ulong)DateTime.MaxValue.Ticks ||
+                new DateTime((long)expiresTicks, DateTimeKind.Utc) <= DateTime.SpecifyKind(_clock.UtcNow, DateTimeKind.Utc))
+            {
+                return null;
+            }
+
+            return Encoding.UTF8.GetString(payload, ExpiryLength, payload.Length - ExpiryLength);
         }
-        catch (CryptographicException)
+        catch (Exception exception) when (exception is CryptographicException or FormatException)
         {
             return null;
         }
     }
 
-    private ITimeLimitedDataProtector CreateProtector(string purpose)
-        => _dataProtectionProvider.CreateProtector(purpose).ToTimeLimitedDataProtector();
+    private IDataProtector CreateProtector(string purpose)
+        => _dataProtectionProvider.CreateProtector(purpose).CreateProtector(TimeLimitedPurpose);
 }

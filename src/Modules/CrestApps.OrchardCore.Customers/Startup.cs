@@ -1,22 +1,33 @@
+using CrestApps.OrchardCore.Addresses.Services;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Commerce;
 using CrestApps.OrchardCore.Customers.BackgroundTasks;
 using CrestApps.OrchardCore.Checkout.Handlers;
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Customers.Core;
 using CrestApps.OrchardCore.Customers.Core.Indexes;
+using CrestApps.OrchardCore.Customers.Deployments;
+using CrestApps.OrchardCore.Recipes.Core;
+using CrestApps.OrchardCore.Recipes.Core.Schemas.Deployment;
 using CrestApps.OrchardCore.Customers.Core.Models;
 using CrestApps.OrchardCore.Customers.Core.Services;
 using CrestApps.OrchardCore.Customers.Drivers;
 using CrestApps.OrchardCore.Customers.Handlers;
 using CrestApps.OrchardCore.Customers.Migrations;
 using CrestApps.OrchardCore.Customers.Navigation;
+using CrestApps.OrchardCore.Customers.PersonalData;
 using CrestApps.OrchardCore.Customers.Recipes;
 using CrestApps.OrchardCore.Customers.Services;
+using CrestApps.OrchardCore.Customers.ViewModels;
 using CrestApps.OrchardCore.Orders.Core;
+using CrestApps.OrchardCore.Parties;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Commerce.Webhooks;
+using CrestApps.OrchardCore.Webhooks;
 using CrestApps.OrchardCore.Customers.Api;
+using CrestApps.OrchardCore.PersonalData.Core;
+using CrestApps.OrchardCore.Taxation.Services;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,6 +35,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
+using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
@@ -31,6 +43,8 @@ using OrchardCore.Recipes;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Users.Events;
 using OrchardCore.Users.Handlers;
+using CrestApps.OrchardCore.Parties.Models;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Customers;
 
@@ -44,7 +58,22 @@ public sealed class Startup : StartupBase
             .AddIndexProvider<CustomerIndexProvider>();
 
         services.AddScoped<ICustomerStore, CustomerStore>();
+
+        // A customer's consent to marketing, which every campaign asks and a campaign's unsubscribe link withdraws.
+        services.AddConsentSource<CustomerMarketingConsentSource>();
         services.AddScoped<ICustomerService, DefaultCustomerService>();
+
+        // Customers are parties: pickers and lists in any module find and name them by their customer record id.
+        services.AddPartySource<CustomerPartySource>(PartyKinds.Customer, LocalizationSource.Create<Startup>("Customer"), CustomerPermissions.ViewCustomers);
+
+        // A customer is billed from their record: contact, default addresses, tax id and exemption. The user the record
+        // belongs to acts for it.
+        services.AddPartyBillingProfileSource<CustomerBillingProfileSource>();
+        services.AddPartyMemberSource<CustomerPartyMemberSource>();
+
+        // A customer party's tax profile gets the customer record's type, exemption and certificates, by the rules
+        // checkout tax uses. The profile service itself comes with Taxation, or with the feature that taxes a document.
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IPartyTaxProfileProvider, CustomerPartyTaxProfileProvider>());
 
         // A guest's history joins their account once the account's email is verified.
         services.AddScoped<ICustomerMergeService, DefaultCustomerMergeService>();
@@ -53,17 +82,24 @@ public sealed class Startup : StartupBase
         services.AddScoped<IUserEventHandler, CustomerMergeUserEventHandler>();
 
         services.AddScoped<CustomerAddressBook>();
+
+        // Checkout steps such as Shipping list and save the buyer's addresses through the Addresses contract.
+        services.AddScoped<IShippingAddressBook, CustomerShippingAddressBook>();
         services.AddScoped<CustomerAccountPages>();
 
-        // Sample stores add their customers through a recipe. Customers are personal data, so there is no export step.
+        // Sample stores add their customers through a recipe. Customers are personal data: the deployment step exports
+        // them only when an administrator adds it to a plan, and leaves out the customers who have a user account.
         services.AddRecipeExecutionStep<CustomersStep>();
+        services.AddDeployment<CustomersDeploymentSource, CustomersDeploymentStep, SummaryDeploymentStepDisplayDriver<CustomersDeploymentStep>>();
+        services.AddDeploymentStepSchema<CustomersDeploymentStepSchema>();
 
         // Access and erasure requests, and the retention windows for guests' personal data.
         services.AddScoped<ICustomerPrivacyService, DefaultCustomerPrivacyService>();
 
-        // Erasing or exporting a customer covers what the other commerce modules keep about them: checkouts,
-        // transactions, subscriptions, installment plans, coupon redemptions and payment-provider customers.
-        services.AddScoped<ICustomerPrivacyHandler, CommercePersonalDataCustomerPrivacyHandler>();
+        // Erasing or exporting a customer covers what every other module keeps about them, through each module's
+        // personal-data contributor: commerce records, the CRM, Workforce, Scheduling, Bookings and the rest.
+        services.AddPersonalData();
+        services.AddScoped<ICustomerPrivacyHandler, PersonalDataCustomerPrivacyHandler>();
         services.AddSingleton<IBackgroundTask, CustomerRetentionBackgroundTask>();
         services.AddSiteDisplayDriver<CustomerPrivacySettingsDisplayDriver>();
         services.AddNavigationProvider<CustomerSettingsAdminMenu>();
@@ -80,6 +116,9 @@ public sealed class Startup : StartupBase
         services.AddNavigationProvider<CustomersAdminMenu>();
         services.AddNavigationProvider<CustomersAccountMenu>();
         services.AddDisplayDriver<Customer, CustomerDisplayDriver>();
+        services.AddDisplayDriver<CustomerEditViewModel, CustomerEditDisplayDriver>();
+        services.AddDisplayDriver<CustomerAddressViewModel, CustomerAddressEditDisplayDriver>();
+        services.AddDisplayDriver<MyAccountViewModel, MyAccountEditDisplayDriver>();
     }
 }
 
@@ -95,10 +134,8 @@ public sealed class OrdersStartup : StartupBase
 
         // Who is buying, a business or a person, and whether they are exempt, reaches checkout tax.
         services.AddScoped<ICheckoutTaxProfileHandler, CustomerCheckoutTaxProfileHandler>();
-        services.AddScoped<ICustomerMergeHandler, OrderCustomerMergeHandler>();
-        services.AddScoped<OrderAnonymizer>();
-        services.AddScoped<ICustomerPrivacyHandler, OrderCustomerPrivacyHandler>();
         services.AddScoped<CustomerContactStepService>();
+        services.AddScoped<ICheckoutContactStep, CustomerCheckoutContactStep>();
         services.AddDisplayDriver<CheckoutFlow, CustomerContactCheckoutFlowDisplayDriver>();
         services.AddSiteDisplayDriver<CustomerCheckoutSettingsDisplayDriver>();
     }
@@ -130,15 +167,22 @@ public sealed class StoreCreditStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddDataMigration<StoreCreditMigrations>()
-            .AddIndexProvider<Indexes.StoreCreditAccountIndexProvider>();
+            .AddIndexProvider<Indexes.StoreCreditAccountIndexProvider>()
+            .AddIndexNumberReading();
         services.AddScoped<IStoreCreditStore, StoreCreditStore>();
         services.AddScoped<StoreCreditService>();
+        services.AddScoped<ICustomerCreditService, StoreCreditCustomerCreditService>();
+        services.AddScoped<ICommercePersonalDataContributor, StoreCreditPersonalDataContributor>();
         services.AddScoped<StoreCreditTenderProvider>();
         services.AddScoped<ICheckoutTenderProvider>(serviceProvider => serviceProvider.GetRequiredService<StoreCreditTenderProvider>());
         services.AddScoped<Orders.Core.Services.IOrderStoreCreditRefunder>(serviceProvider => serviceProvider.GetRequiredService<StoreCreditTenderProvider>());
         services.AddDisplayDriver<CheckoutFlow, StoreCreditCheckoutFlowDisplayDriver>();
         services.AddDisplayDriver<Customer, CustomerStoreCreditDisplayDriver>();
         services.AddNavigationProvider<StoreCreditAccountMenu>();
+        services.AddRecipeExecutionStep<StoreCreditAccountsStep>();
+        services.AddScoped<IRecipeStep, StoreCreditAccountsRecipeStepSchema>();
+        services.AddDeployment<StoreCreditAccountsDeploymentSource, StoreCreditAccountsDeploymentStep, SummaryDeploymentStepDisplayDriver<StoreCreditAccountsDeploymentStep>>();
+        services.AddDeploymentStepSchema<StoreCreditAccountsDeploymentStepSchema>();
     }
 }
 
@@ -164,6 +208,10 @@ public sealed class LoyaltyStartup : StartupBase
         services.AddSiteSettingsPermission(CustomersConstants.LoyaltySettingsGroupId, CustomerPermissions.ManageCustomers);
         services.AddNavigationProvider<LoyaltyAccountMenu>();
         services.AddNavigationProvider<LoyaltySettingsAdminMenu>();
+        services.AddRecipeExecutionStep<LoyaltyAccountsStep>();
+        services.AddScoped<IRecipeStep, LoyaltyAccountsRecipeStepSchema>();
+        services.AddDeployment<LoyaltyAccountsDeploymentSource, LoyaltyAccountsDeploymentStep, SummaryDeploymentStepDisplayDriver<LoyaltyAccountsDeploymentStep>>();
+        services.AddDeploymentStepSchema<LoyaltyAccountsDeploymentStepSchema>();
     }
 }
 
@@ -186,6 +234,10 @@ public sealed class ReferralsStartup : StartupBase
         services.AddSiteSettingsPermission(CustomersConstants.ReferralSettingsGroupId, CustomerPermissions.ManageCustomers);
         services.AddNavigationProvider<ReferralAccountMenu>();
         services.AddNavigationProvider<ReferralSettingsAdminMenu>();
+        services.AddRecipeExecutionStep<ReferralProfilesStep>();
+        services.AddScoped<IRecipeStep, ReferralProfilesRecipeStepSchema>();
+        services.AddDeployment<ReferralProfilesDeploymentSource, ReferralProfilesDeploymentStep, SummaryDeploymentStepDisplayDriver<ReferralProfilesDeploymentStep>>();
+        services.AddDeploymentStepSchema<ReferralProfilesDeploymentStepSchema>();
     }
 }
 
@@ -232,6 +284,6 @@ public sealed class WebhooksStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<ICustomerHandler, CustomerWebhookHandler>();
-        services.AddCommerceWebhookEvent(CommerceWebhookEvents.CustomerCreated, "Customer created", "Customers");
+        services.AddWebhookEvent(CommerceWebhookEvents.CustomerCreated, "Customer created", "Customers");
     }
 }

@@ -141,6 +141,12 @@ html[data-manual='technical'] {
     backdrop-filter: none;
 }
 
+/* On a narrow screen the navbar's search box is positioned over the navbar, after the mobile sidebar, so it was drawn
+   on top of the open sidebar, under its close button. It is hidden while the sidebar is open. */
+.navbar.navbar-sidebar--show [class*='navbarSearchContainer'] {
+    visibility: hidden;
+}
+
 [data-theme='dark'] .navbar {
     border-bottom-color: rgba(208, 219, 227, 0.1);
 }
@@ -381,13 +387,22 @@ html[data-manual='technical'] .navbar__link--active {
     margin-left: auto;
 }
 
+.sidebar-icon--activity { --sidebar-icon: url('/img/icons/activity.svg'); }
 .sidebar-icon--book-a { --sidebar-icon: url('/img/icons/book-a.svg'); }
 .sidebar-icon--calendar-days { --sidebar-icon: url('/img/icons/calendar-days.svg'); }
+.sidebar-icon--clipboard-list { --sidebar-icon: url('/img/icons/clipboard-list.svg'); }
+.sidebar-icon--banknote { --sidebar-icon: url('/img/icons/banknote.svg'); }
+.sidebar-icon--chart-column { --sidebar-icon: url('/img/icons/chart-column.svg'); }
+.sidebar-icon--circle-help { --sidebar-icon: url('/img/icons/circle-help.svg'); }
+.sidebar-icon--graduation-cap { --sidebar-icon: url('/img/icons/graduation-cap.svg'); }
+.sidebar-icon--mail { --sidebar-icon: url('/img/icons/mail.svg'); }
+.sidebar-icon--package { --sidebar-icon: url('/img/icons/package.svg'); }
 .sidebar-icon--boxes { --sidebar-icon: url('/img/icons/boxes.svg'); }
 .sidebar-icon--code-xml { --sidebar-icon: url('/img/icons/code-xml.svg'); }
 .sidebar-icon--compass { --sidebar-icon: url('/img/icons/compass.svg'); }
 .sidebar-icon--contact { --sidebar-icon: url('/img/icons/contact.svg'); }
 .sidebar-icon--door-open { --sidebar-icon: url('/img/icons/door-open.svg'); }
+.sidebar-icon--file-invoice-dollar { --sidebar-icon: url('/img/icons/file-invoice-dollar.svg'); }
 .sidebar-icon--file-cog { --sidebar-icon: url('/img/icons/file-cog.svg'); }
 .sidebar-icon--headset { --sidebar-icon: url('/img/icons/headset.svg'); }
 .sidebar-icon--history { --sidebar-icon: url('/img/icons/history.svg'); }
@@ -396,6 +411,7 @@ html[data-manual='technical'] .navbar__link--active {
 .sidebar-icon--list-checks { --sidebar-icon: url('/img/icons/list-checks.svg'); }
 .sidebar-icon--messages-square { --sidebar-icon: url('/img/icons/messages-square.svg'); }
 .sidebar-icon--phone { --sidebar-icon: url('/img/icons/phone.svg'); }
+.sidebar-icon--search-check { --sidebar-icon: url('/img/icons/search-check.svg'); }
 .sidebar-icon--rocket { --sidebar-icon: url('/img/icons/rocket.svg'); }
 .sidebar-icon--shield-check { --sidebar-icon: url('/img/icons/shield-check.svg'); }
 .sidebar-icon--sliders-horizontal { --sidebar-icon: url('/img/icons/sliders-horizontal.svg'); }
@@ -425,4 +441,32 @@ html[data-manual='technical'] .navbar__link--active {
 .alert a {
     font-weight: 600;
     text-decoration: none;
+}
+
+/* Group titles in the menu (see heading() in sidebars.js). */
+.theme-doc-sidebar-menu .sidebar-heading {
+    margin-top: 1rem;
+    padding: 0.25rem 0.75rem;
+    color: var(--ifm-color-emphasis-600);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+/* The two manual tabs stay on one line. */
+.navbar__link {
+    white-space: nowrap;
+}
+
+/* A narrow desktop window has no room for the site title beside the tabs and the search; the logo stays. */
+@media (min-width: 997px) and (max-width: 1199px) {
+    .navbar__title {
+        display: none;
+    }
+}
+
+/* Category pages show whole titles and descriptions; one truncated line says too little to choose by. */
+[class*='generatedIndexPage'] .text--truncate {
+    white-space: normal;
 }

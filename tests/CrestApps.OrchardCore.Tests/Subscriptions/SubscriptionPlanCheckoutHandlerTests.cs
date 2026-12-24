@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Products.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.Core;
 using CrestApps.OrchardCore.Subscriptions.Core.Handlers;
 using CrestApps.OrchardCore.Subscriptions.Core.Models;
+using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -100,6 +101,27 @@ public sealed class SubscriptionPlanCheckoutHandlerTests
 
         Assert.Equal(50m, fee.Amount);
         Assert.Equal("Onboarding", fee.Description);
+    }
+
+    /// <summary>
+    /// A plan whose Taxation part isn't taxable is sold with no tax, its setup fee too; a taxable one is taxed.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ActivatingAsync_LeavesAPlanThatIsNotTaxable_OutOfTax(bool taxable)
+    {
+        var price = Price("monthly", 10m, BillingInterval.Month);
+        price.SetupFee = 50m;
+
+        var session = CreateSession(new CheckoutPriceSelection { PriceId = "monthly" });
+
+        await Activate(session, price, taxable: taxable);
+
+        var lines = Assert.Single(session.Steps).BillingItems.ToArray();
+
+        Assert.Equal(2, lines.Length);
+        Assert.All(lines, line => Assert.Equal(!taxable, line.ExcludeFromTax));
     }
 
     /// <summary>
@@ -304,7 +326,8 @@ public sealed class SubscriptionPlanCheckoutHandlerTests
         ProductPrice price,
         decimal? unitPrice = null,
         int quantity = 1,
-        bool refuse = false)
+        bool refuse = false,
+        bool taxable = true)
     {
         var contentItem = new ContentItem
         {
@@ -319,6 +342,8 @@ public sealed class SubscriptionPlanCheckoutHandlerTests
             BillingDuration = 3,
             DurationType = DurationType.Month,
         });
+
+        contentItem.Apply(nameof(TaxationPart), new TaxationPart { Taxable = taxable, TaxCategoryCode = "general" });
 
         var contentManager = new Mock<IContentManager>();
         contentManager.Setup(m => m.GetAsync("plan-1", It.IsAny<VersionOptions>())).ReturnsAsync(contentItem);

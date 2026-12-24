@@ -1,10 +1,10 @@
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.PhoneNumbers.Core;
 using CrestApps.OrchardCore.PhoneNumbers.Core.Models;
 using CrestApps.OrchardCore.PhoneNumbers.Core.Permissions;
 using CrestApps.OrchardCore.PhoneNumbers.Verifications.Models;
 using CrestApps.OrchardCore.PhoneNumbers.Verifications.ViewModels;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.Extensions.Localization;
@@ -13,6 +13,7 @@ using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Entities;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -24,11 +25,14 @@ namespace CrestApps.OrchardCore.PhoneNumbers.Verifications.Drivers;
 /// </summary>
 public sealed class TwilioPhoneNumberVerificationSettingsDisplayDriver : SiteDisplayDriver<TwilioPhoneNumberVerificationSettings>
 {
+    private static readonly LocalizationSource _twilioSource = LocalizationSource.Create<TwilioPhoneNumberVerificationSettingsDisplayDriver>("Twilio");
+    private static readonly LocalizationSource _connectionSource = LocalizationSource.Create<TwilioPhoneNumberVerificationSettingsDisplayDriver>("Connection");
+
     private const string ProtectorPurpose = "PhoneNumberVerifications.Twilio";
 
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly INotifier _notifier;
 
     internal readonly IStringLocalizer S;
@@ -39,21 +43,21 @@ public sealed class TwilioPhoneNumberVerificationSettingsDisplayDriver : SiteDis
     /// </summary>
     /// <param name="httpContextAccessor">The HTTP context accessor.</param>
     /// <param name="authorizationService">The authorization service.</param>
-    /// <param name="dataProtectionProvider">The data protection provider used to encrypt secrets.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="notifier">The notifier used to surface admin messages.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     /// <param name="htmlLocalizer">The HTML localizer.</param>
     public TwilioPhoneNumberVerificationSettingsDisplayDriver(
         IHttpContextAccessor httpContextAccessor,
         IAuthorizationService authorizationService,
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         INotifier notifier,
         IStringLocalizer<TwilioPhoneNumberVerificationSettingsDisplayDriver> stringLocalizer,
         IHtmlLocalizer<TwilioPhoneNumberVerificationSettingsDisplayDriver> htmlLocalizer)
     {
         _httpContextAccessor = httpContextAccessor;
         _authorizationService = authorizationService;
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _notifier = notifier;
         S = stringLocalizer;
         H = htmlLocalizer;
@@ -73,9 +77,11 @@ public sealed class TwilioPhoneNumberVerificationSettingsDisplayDriver : SiteDis
             viewModel.AccountSid = settings.AccountSid;
             viewModel.CountryCode = settings.CountryCode;
             viewModel.Fields = settings.Fields;
-            viewModel.HasApiKeySecret = !string.IsNullOrWhiteSpace(settings.ProtectedApiKeySecret);
-            viewModel.HasAuthToken = !string.IsNullOrWhiteSpace(settings.ProtectedAuthToken);
-        }).Location("Content:7#Twilio")
+            viewModel.ApiKeySecret = settings.StoredApiKeySecret.ToInput();
+            viewModel.HasApiKeySecret = settings.StoredApiKeySecret.IsSet;
+            viewModel.AuthToken = settings.StoredAuthToken.ToInput();
+            viewModel.HasAuthToken = settings.StoredAuthToken.IsSet;
+        }).Location(l => l.Zone("Content", "7").Tab(_twilioSource, "7").Card(_connectionSource, "10"))
         .OnGroup(SettingsGroupId)
         .RenderWhen(() => _authorizationService.AuthorizeAsync(
             _httpContextAccessor.HttpContext?.User,
@@ -102,21 +108,19 @@ public sealed class TwilioPhoneNumberVerificationSettingsDisplayDriver : SiteDis
         settings.CountryCode = viewModel.CountryCode?.Trim();
         settings.Fields = viewModel.Fields?.Trim();
 
-        var protector = _dataProtectionProvider.CreateProtector(ProtectorPurpose);
-
-        if (!string.IsNullOrWhiteSpace(viewModel.ApiKeySecret))
-        {
-            settings.ProtectedApiKeySecret = protector.Protect(viewModel.ApiKeySecret);
-        }
-
-        if (!string.IsNullOrWhiteSpace(viewModel.AuthToken))
-        {
-            settings.ProtectedAuthToken = protector.Protect(viewModel.AuthToken);
-        }
-
         if (viewModel.IsEnabled)
         {
             settings.IsEnabled = true;
+
+            // Only the credential of the chosen authentication type is on screen.
+            if (settings.AuthenticationType == TwilioPhoneNumberVerificationAuthenticationType.ApiKey)
+            {
+                (settings.ProtectedApiKeySecret, settings.ApiKeySecretSecretName) = await _serviceProvider.ApplySecretAsync(ProtectorPurpose, settings.StoredApiKeySecret, viewModel.ApiKeySecret, context.Updater.ModelState, $"{Prefix}.{nameof(viewModel.ApiKeySecret)}");
+            }
+            else
+            {
+                (settings.ProtectedAuthToken, settings.AuthTokenSecretName) = await _serviceProvider.ApplySecretAsync(ProtectorPurpose, settings.StoredAuthToken, viewModel.AuthToken, context.Updater.ModelState, $"{Prefix}.{nameof(viewModel.AuthToken)}");
+            }
 
             ValidateSettings(settings, viewModel, context);
         }
@@ -158,7 +162,7 @@ public sealed class TwilioPhoneNumberVerificationSettingsDisplayDriver : SiteDis
                 context.Updater.ModelState.AddModelError(Prefix, nameof(viewModel.ApiKeySid), S["An API key SID is required when using API key authentication."]);
             }
 
-            if (string.IsNullOrWhiteSpace(settings.ProtectedApiKeySecret))
+            if (!settings.StoredApiKeySecret.IsSet)
             {
                 context.Updater.ModelState.AddModelError(Prefix, nameof(viewModel.ApiKeySecret), S["An API key secret is required when using API key authentication."]);
             }
@@ -168,12 +172,12 @@ public sealed class TwilioPhoneNumberVerificationSettingsDisplayDriver : SiteDis
         {
             if (string.IsNullOrWhiteSpace(settings.AccountSid))
             {
-                context.Updater.ModelState.AddModelError(Prefix, nameof(viewModel.AccountSid), S["An Account SID is required when using account credential authentication."]);
+                context.Updater.ModelState.AddModelError(Prefix, nameof(viewModel.AccountSid), S["An account SID is required when using account credential authentication."]);
             }
 
-            if (string.IsNullOrWhiteSpace(settings.ProtectedAuthToken))
+            if (!settings.StoredAuthToken.IsSet)
             {
-                context.Updater.ModelState.AddModelError(Prefix, nameof(viewModel.AuthToken), S["An Auth Token is required when using account credential authentication."]);
+                context.Updater.ModelState.AddModelError(Prefix, nameof(viewModel.AuthToken), S["An auth token is required when using account credential authentication."]);
             }
         }
     }

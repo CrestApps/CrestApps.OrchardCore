@@ -8,6 +8,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Liquid;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Workflows.Display;
 
@@ -18,6 +19,8 @@ namespace CrestApps.OrchardCore.AI.Workflows.Drivers;
 /// </summary>
 public sealed class SetConversationVariablesTaskDisplayDriver : ActivityDisplayDriver<SetConversationVariablesTask, SetConversationVariablesTaskViewModel>
 {
+    private static readonly LocalizationSource _variablesSource = LocalizationSource.Create<SetConversationVariablesTaskDisplayDriver>("Variables");
+
     private readonly ILiquidTemplateManager _liquidTemplateManager;
 
     internal readonly IStringLocalizer S;
@@ -36,6 +39,13 @@ public sealed class SetConversationVariablesTaskDisplayDriver : ActivityDisplayD
     /// <inheritdoc/>
     protected override void EditActivity(SetConversationVariablesTask activity, SetConversationVariablesTaskViewModel model)
         => model.Variables = activity.Variables;
+
+    /// <inheritdoc/>
+    public override IDisplayResult Edit(SetConversationVariablesTask activity, BuildEditorContext context)
+    {
+        return Initialize<SetConversationVariablesTaskViewModel>(ActivityName + "_Fields_Edit", model => EditActivityAsync(activity, model))
+            .Location(l => l.Zone("Content", "1").Card(_variablesSource, "10"));
+    }
 
     /// <inheritdoc/>
     public override async Task<IDisplayResult> UpdateAsync(SetConversationVariablesTask activity, UpdateEditorContext context)

@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.AI.Core.Models;
 using CrestApps.OrchardCore.AI.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -20,6 +21,9 @@ namespace CrestApps.OrchardCore.AI.Drivers;
 /// </summary>
 public sealed class AIQACohortDisplayDriver : DisplayDriver<AIQACohort>
 {
+    private static readonly LocalizationSource _samplingSource = LocalizationSource.Create<AIQACohortDisplayDriver>("Sampling");
+    private static readonly LocalizationSource _scoringSource = LocalizationSource.Create<AIQACohortDisplayDriver>("Scoring");
+
     private readonly IAIProfileStore _profileStore;
     private readonly IAIDeploymentManager _deploymentManager;
 
@@ -68,27 +72,34 @@ public sealed class AIQACohortDisplayDriver : DisplayDriver<AIQACohort>
     /// <inheritdoc/>
     public override IDisplayResult Edit(AIQACohort cohort, BuildEditorContext context)
     {
-        return Initialize<AIQACohortViewModel>("AIQACohortFields_Edit", async model =>
-        {
-            model.Name = cohort.Name;
-            model.Enabled = cohort.Enabled;
-            model.ProfileIds = cohort.ProfileIds?.ToArray() ?? [];
-            model.SamplePercent = cohort.SamplePercent;
-            model.Criteria = cohort.Criteria;
-            model.PassingScore = cohort.PassingScore;
-            model.CheckKnowledge = cohort.CheckKnowledge;
-            model.JudgeDeploymentName = cohort.JudgeDeploymentName;
-            model.Profiles = (await _profileStore.GetByTypeAsync(AIProfileType.Chat))
-                .Where(profile => !profile.Has<AIProfileVersionCopy>())
-                .OrderBy(profile => profile.DisplayText, StringComparer.CurrentCultureIgnoreCase)
-                .Select(profile => new SelectListItem(profile.DisplayText ?? profile.Name, profile.ItemId, model.ProfileIds.Contains(profile.ItemId)))
-                .ToList();
-            model.Deployments = (await _deploymentManager.GetAllBySlotAsync(AIDeploymentSlotNames.Chat))
-                .Where(deployment => !string.IsNullOrWhiteSpace(deployment.Name))
-                .OrderBy(deployment => deployment.Name, StringComparer.CurrentCultureIgnoreCase)
-                .Select(deployment => new SelectListItem(deployment.Name, deployment.Name))
-                .ToList();
-        }).Location("Content:1");
+        return Combine(
+            Initialize<AIQACohortViewModel>("AIQACohortFields_Edit", model =>
+            {
+                model.Name = cohort.Name;
+                model.Enabled = cohort.Enabled;
+            }).Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10")),
+            Initialize<AIQACohortViewModel>("AIQACohortSampling_Edit", async model =>
+            {
+                model.ProfileIds = cohort.ProfileIds?.ToArray() ?? [];
+                model.SamplePercent = cohort.SamplePercent;
+                model.Profiles = (await _profileStore.GetByTypeAsync(AIProfileType.Chat))
+                    .Where(profile => !profile.Has<AIProfileVersionCopy>())
+                    .OrderBy(profile => profile.DisplayText, StringComparer.CurrentCultureIgnoreCase)
+                    .Select(profile => new SelectListItem(profile.DisplayText ?? profile.Name, profile.ItemId, model.ProfileIds.Contains(profile.ItemId)))
+                    .ToList();
+            }).Location(l => l.Zone("Content", "1").Card(_samplingSource, "20")),
+            Initialize<AIQACohortViewModel>("AIQACohortScoring_Edit", async model =>
+            {
+                model.Criteria = cohort.Criteria;
+                model.PassingScore = cohort.PassingScore;
+                model.CheckKnowledge = cohort.CheckKnowledge;
+                model.JudgeDeploymentName = cohort.JudgeDeploymentName;
+                model.Deployments = (await _deploymentManager.GetAllBySlotAsync(AIDeploymentSlotNames.Chat))
+                    .Where(deployment => !string.IsNullOrWhiteSpace(deployment.Name))
+                    .OrderBy(deployment => deployment.Name, StringComparer.CurrentCultureIgnoreCase)
+                    .Select(deployment => new SelectListItem(deployment.Name, deployment.Name))
+                    .ToList();
+            }).Location(l => l.Zone("Content", "1").Card(_scoringSource, "30")));
     }
 
     /// <inheritdoc/>
@@ -96,26 +107,6 @@ public sealed class AIQACohortDisplayDriver : DisplayDriver<AIQACohort>
     {
         var model = new AIQACohortViewModel();
         await context.Updater.TryUpdateModelAsync(model, Prefix);
-
-        if (string.IsNullOrWhiteSpace(model.Name))
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Name), S["The name is required."]);
-        }
-
-        if (model.ProfileIds is not { Length: > 0 })
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ProfileIds), S["Choose at least one AI profile."]);
-        }
-
-        if (model.SamplePercent is < 1 or > 100)
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.SamplePercent), S["The sample must be between 1 and 100 percent."]);
-        }
-
-        if (model.PassingScore is < 0 or > 100)
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.PassingScore), S["The passing score must be between 0 and 100."]);
-        }
 
         cohort.Name = model.Name?.Trim();
         cohort.Enabled = model.Enabled;
@@ -125,6 +116,11 @@ public sealed class AIQACohortDisplayDriver : DisplayDriver<AIQACohort>
         cohort.PassingScore = model.PassingScore;
         cohort.CheckKnowledge = model.CheckKnowledge;
         cohort.JudgeDeploymentName = string.IsNullOrWhiteSpace(model.JudgeDeploymentName) ? null : model.JudgeDeploymentName;
+
+        foreach (var error in AIQACohortValidator.Validate(cohort, S))
+        {
+            context.Updater.ModelState.AddModelError(Prefix, error.MemberNames.First(), error.ErrorMessage);
+        }
 
         return Edit(cohort, context);
     }

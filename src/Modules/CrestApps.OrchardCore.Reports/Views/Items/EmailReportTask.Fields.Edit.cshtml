@@ -2,8 +2,6 @@
 
 @model EmailReportTaskViewModel
 
-<partial name="_ReportWorkflowTaskFields" model="Model" />
-
 <div class="ocat-wrapper" asp-validation-class-for="To">
     <label class="ocat-label ocat-label-required" asp-for="To">@T["To"]</label>
     <div class="ocat-end">
@@ -68,4 +66,4 @@
     </div>
 </div>
 
-<p class="text-muted small">@T["The report runs with its owner's access, so the recipients see what its owner can see. Needs the Email feature with a configured provider."]</p>
+<p class="text-muted small">@T["The report runs with its owner's access, so the recipients see what its owner can see. Needs the 'Email' feature with a configured provider."]</p>

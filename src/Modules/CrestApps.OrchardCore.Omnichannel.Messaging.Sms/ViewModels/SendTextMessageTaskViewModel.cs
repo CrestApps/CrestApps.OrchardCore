@@ -24,4 +24,9 @@ public class SendTextMessageTaskViewModel
     /// Gets or sets the optional Liquid expression of the agent's user name.
     /// </summary>
     public string UserName { get; set; }
+
+    /// <summary>
+    /// Gets or sets the optional Liquid expression of the campaign the text is sent for.
+    /// </summary>
+    public string Campaign { get; set; }
 }

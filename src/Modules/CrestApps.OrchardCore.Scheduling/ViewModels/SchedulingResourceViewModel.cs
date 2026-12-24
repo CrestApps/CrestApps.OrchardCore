@@ -8,9 +8,6 @@ namespace CrestApps.OrchardCore.Scheduling.ViewModels;
 /// </summary>
 public class SchedulingResourceViewModel
 {
-    /// <summary>Gets or sets the id.</summary>
-    public string Id { get; set; }
-
     /// <summary>Gets or sets the name.</summary>
     public string Name { get; set; }
 
@@ -44,6 +41,10 @@ public class SchedulingResourceViewModel
     /// <summary>Gets or sets the selected user, as the user picker reads it.</summary>
     [BindNever]
     public string InitialUserJson { get; set; } = "[]";
+
+    /// <summary>Gets or sets whether the user is picked among staff, when Staff is on.</summary>
+    [BindNever]
+    public bool UseStaffPicker { get; set; }
 
     /// <summary>Gets or sets the calendars to choose from.</summary>
     [BindNever]

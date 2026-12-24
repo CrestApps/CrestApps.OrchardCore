@@ -1,7 +1,7 @@
 ---
 sidebar_label: Dispatch
 title: Dispatch
-description: "Visits for work orders, technicians found by skills, certifications, territory, shifts, time off and travel, assignment under a lock per technician with a job on their calendar, and a live dispatch board."
+description: "Schedule work order visits, match technicians by skill, territory, shifts and travel, and follow them on a live dispatch board."
 user_manual:
   - user-manual/field-service/dispatch
 ---
@@ -10,7 +10,11 @@ The **Dispatch** module (`CrestApps.OrchardCore.Dispatch`, with `Dispatch.Abstra
 
 The admin screens are described in the User Manual: [Dispatch](../user-manual/field-service/dispatch.md).
 
+<YouTube video="field-service-dispatch-board" title="Video overview of scheduling visits and running the dispatch board" />
+
 ## Features
+
+<YouTube video="field-service-administration" title="Video of the field service features" start={79} end={140} />
 
 | Feature | Id | Depends on |
 | --- | --- | --- |
@@ -23,20 +27,26 @@ It works with other features when they are on:
 | Feature on | What it adds |
 | --- | --- |
 | SignalR (`OrchardCore.SignalR`) | Open boards reload when any visit changes (`DispatchHub`); without it, they reload each minute. |
-| Workflows | The **Visit Assigned** and **Visit Status Changed** events. |
+| Workflows | The **Visit Assigned**, **Visit Status Changed** and **Visit At Risk** events. |
 | Skills | Work order types can need skills (with a lowest level) and certifications; the candidate finder checks them on the day. |
 | Fleet (`CrestApps.OrchardCore.Assets.Fleet`) | Work order types can need equipment (asset types); assigning books a free one on its Equipment calendar. |
 | SMS (`OrchardCore.Sms`), Email (`OrchardCore.Email`) | Customer notices, by text when the contact has a phone, else by email. |
-| CrestApps AI (`CrestApps.OrchardCore.AI`) | The field service [AI tools](#ai-tools). |
+| Orchard Core AI Agent (`CrestApps.OrchardCore.AI.Agent`) | The field service [AI tools](#ai-tools) and the **Dispatch agent**. |
 | Data Pipelines (`OrchardCore.DataPipelines.Core`) | The **Field Service** report data source, with work orders and visits, and with Assets on, assets, meter readings and service history ([Reports and KPIs](#reports-and-kpis)). |
 | Scheduling (`CrestApps.OrchardCore.Scheduling`) | Appointment types that make work orders offer only the times a technician can take the job ([Booking capacity](#booking-capacity)). |
 | Inventory, with Technician Mobile | The technician app lists stock locations for parts used, the van the technician drives first (`IFieldStockSource`). |
+
+## Who is dispatched
+
+Dispatch sends technicians: [staff members](./staff.md) with any of the capabilities **Settings** → **Dispatch** → **Dispatch staff with** names (`DispatchSettings.TechnicianCapabilities`, **Technician** by default, which Dispatch seeds). Tick a capability on the **Capabilities** card of a staff member's editor; capabilities are kept under **Staff** → **Capabilities**, where admins can add their own, such as Inspector. Suggestions, the day optimizer, the visit list, territories, the API, the AI tools and the work order **Technicians** card (preferred and never-send technicians, which Dispatch adds to the work order editor) all use that setting, through `DispatchResources.ListWorkersAsync`, so agents, cashiers and office staff never appear.
+
+The dispatch board starts from the setting and has a capability filter next to the team filter, so a dispatcher can show another pool for the day (`?capability=Inspector`, kept in the address); the optimizer works with the people the board shows. On upgrade, the staff members who were Workforce workers (they carry Workforce settings) are given the Technician capability, so everyone who was dispatched before still is; untick it for anyone who isn't a technician.
 
 ## Records
 
 Visits live in the `Dispatch` YesSql collection.
 
-- **`ServiceVisit`**: `Number` (`V-000001` and on), `WorkOrderId`, copies of the work order's number, summary, type, priority, territory and resolution target for lists, `Status` (`Unscheduled`, `Scheduled`, `Dispatched`, `EnRoute`, `OnSite`, `Paused`, `Completed`, `Incomplete`, `Canceled`), `DurationMinutes`, `StartUtc` and `EndUtc`, the arrival window (`ArrivalStartUtc`, `ArrivalEndUtc`), `LeadWorkerId` and `WorkerIds`, `Pinned`, the trip from the stop before (`TravelMinutes`, `TravelKm`), `IncompleteReason` and `ReturnVisitId`, `CalendarEvents` (the job event kept for each worker) and `History`.
+- **`ServiceVisit`**: `Number` (`V-000001` and on, from the `Dispatch.Visit` series of the shared locked `INumberSequence`, which a site with earlier visits starts after its highest number), `WorkOrderId`, copies of the work order's number, summary, type, priority, territory and resolution target for lists, `Status` (`Unscheduled`, `Scheduled`, `Dispatched`, `EnRoute`, `OnSite`, `Paused`, `Completed`, `Incomplete`, `Canceled`), `DurationMinutes`, `StartUtc` and `EndUtc`, the arrival window (`ArrivalStartUtc`, `ArrivalEndUtc`), `LeadWorkerId` and `WorkerIds`, `Pinned`, the trip from the stop before (`TravelMinutes`, `TravelKm`), `IncompleteReason` and `ReturnVisitId`, `CalendarEvents` (the job event kept for each worker) and `History`.
 - **`DispatchSettings`** (site settings): whether a new work order gets a visit, the arrival window, the look-ahead, the buffer between visits, whether the territory is strict, the board's time zone, the `Objective` weights (travel, urgency, proficiency, preferred technician, workload balance), the minutes late that put a visit at risk, the optimizer's time limit, and the customer notices (on or off, the tracking link, the reminder hour and the five texts).
 
 `ServiceVisitIndex` keeps the number, work order, status, whether it is open, priority, territory, lead, times and resolution target; `VisitWorkerIndex` has a row per worker of a scheduled visit with its times and whether it keeps them busy.
@@ -73,13 +83,15 @@ Every five minutes `VisitRiskMonitor` flags today's open visits that are running
 
 ## The board
 
-**Field Service > Dispatch Board** shows a day: a row per technician (filtered by team) with their shift bands, time off and visits colored by status, the trip before each, and the time now; the unscheduled visits, most urgent first; and every visit on a Leaflet map. A visit is dragged onto a row at its start (to the quarter hour), which assigns it through `AssignAsync`, or **Find technician** lists the best candidates to assign with a click. **Optimize the day** shows a proposal for the day and team shown, with a box for each move, and applies the ones kept. The board reads `dispatch/board/data` and moves with `dispatch/board/move`.
+**Field service** → **Dispatch board** shows a day: a row per technician (filtered by team) with their shift bands, time off and visits colored by status, the trip before each, and the time now; the unscheduled visits, most urgent first; and every visit on a Leaflet map. A visit is dragged onto a row at its start (to the quarter hour), which assigns it through `AssignAsync`, or **Find technician** lists the best candidates to assign with a click. **Optimize the day** shows a proposal for the day and team shown, with a box for each move, and applies the ones kept. The board reads `dispatch/board/data` and moves with `dispatch/board/move`.
 
 ## Territories
 
 Geo's territory page lists who serves a territory through `ITerritoryMemberSource`; Dispatch adds **Technicians** (kind `Worker`) and **Teams** (kind `Team`, whose members serve it).
 
 ## Workflow events
+
+<YouTube video="field-service-workflows-and-ai" title="Video of the visit events of a workflow" start={157} end={207} />
 
 | Event | Starts when | Input |
 | --- | --- | --- |
@@ -89,11 +101,15 @@ Geo's territory page lists who serves a territory through `ITerritoryMemberSourc
 
 Each has `VisitId`, `Number`, `WorkOrderId`, `WorkOrderNumber`, `Status`, `LeadWorkerId`, `WorkerIds`, `StartUtc`, `EndUtc`, `ArrivalStartUtc` and `ArrivalEndUtc`.
 
+In the workflow editor the three events are cards of the **Dispatch** group of the **Activities** list. Only **Visit Status Changed** has settings, the **Statuses** it reacts to; **Visit Assigned** and **Visit At Risk** have none.
+
 ## Technician Mobile
 
 The **Technician Mobile** feature adds a **Field** page to My Work (`~/Admin/my-work/field`) that works offline.
 
-- **The pack.** The page keeps the technician's visits from today through `OfflineDays` on the device (IndexedDB), with each work order's address, contact, access notes, checklists and answers, lines, notes, signatures and photo count, the statuses a technician can move to, and the stock locations with the units each has free of the parts on the pack's lines (`IFieldStockSource.AvailableAsync`, from Inventory). With Assets on, each work order also has its equipment (`IFieldAssetSource`: number, name, make and model, serial number) and its history: the latest five other work orders on the same assets. Visits under way from the day before come too.
+<YouTube video="field-service-technician-field-page" title="Video of the technician's Field page" />
+
+- **The pack.** The page keeps the technician's visits from today through `OfflineDays` on the device (IndexedDB), with each work order's address, contact, access notes, checklists and answers, lines, notes, signatures and photo count, the statuses a technician can move to (the admin's **Incomplete** reads **Couldn't finish** on the page, and its button **Can't finish**), and the stock locations with the units each has free of the parts on the pack's lines (`IFieldStockSource.AvailableAsync`, from Inventory). With Assets on, each work order also has its equipment (`IFieldAssetSource`: number, name, make and model, serial number) and its history: the latest five other work orders on the same assets. Visits under way from the day before come too.
 - **The outbox.** Every change is applied to the pack at once and kept as a command with a key the device makes: a status, an answer, a note, parts used, a signature (a drawn image as a data URL, or a typed name), a photo (made at most 1600 pixels on its long side, as JPEG, on the device) or a follow-up (`FollowUp`, with what it is for: `WorkOrderService.FollowUpAsync` makes a work order of the same type for the same customer, place and assets, and a note on this one names it). Commands are sent in order whenever the device is online: at once, then every 30 seconds, and when it reconnects. After each sync, the server's pack gets the commands still waiting applied on top, so the page never goes back.
 - **Once and in order.** `IFieldSyncService.ApplyAsync` applies each command once: a key it has seen comes back as `Duplicate` with the first result (from a `FieldCommandReceipt`), so sending the outbox again changes nothing.
 - **The server wins.** A command for a visit the technician is no longer on comes back `Rejected` with the code `moved`, and one for a canceled visit with `canceled`; the page shows the reason and the visit leaves the device with the next pack. Answers merge per question: an answer keeps the time it was given on the device, and one given later, on the site or the device, is kept (`stale`). Notes are added, and parts are added movements.
@@ -102,6 +118,8 @@ The **Technician Mobile** feature adds a **Field** page to My Work (`~/Admin/my-
 - **The page offline.** The My Work service worker keeps the last copy of each page listed in `MyWorkOfflineOptions.Pages` (Technician Mobile adds the Field page) with the scripts, styles, fonts and images it loaded, and shows it when there is no connection.
 
 ### Location
+
+<YouTube video="field-service-technician-field-page" title="Video of sharing a location" start={266} end={298} />
 
 A technician shares their position only after agreeing to the notice the page shows (`WorkerLocationConsent`, with the notice's version and a history). The page sends it every `PingIntervalSeconds` while a visit is under way, or one is still to come today; the server keeps it only then, and never off shift. A position on the way to a visit refreshes its ETA. Today's dispatch board shows each technician's position from the last 30 minutes on its map. Withdrawing removes the technician's positions, and an hourly task removes positions after `LocationRetentionDays` and command records after `ReceiptRetentionDays`. Changing `ConsentNoticeVersion` asks everyone again.
 
@@ -146,7 +164,9 @@ With Scheduling on, `DispatchCapacitySlotFilter` (an `IAppointmentSlotFilter`) n
 
 ## Reports and KPIs
 
-**Reports > Field Service > KPIs** (`FieldServiceKpisController`, View visits and the dispatch board) shows, for a range of days (the last 30 by default, at most a year) in the dispatch time zone, from the visits that started and the work orders made in it:
+<YouTube video="field-service-administration" title="Video of the Field Service data sets of the Report Builder" start={256} end={298} />
+
+**Reports** → **Field service** → **KPIs** (`FieldServiceKpisController`, View visits and the dispatch board) shows, for a range of days (the last 30 by default, at most a year) in the dispatch time zone, from the visits that started and the work orders made in it:
 
 | KPI | Counted as |
 | --- | --- |
@@ -165,7 +185,7 @@ Below the tiles, **Parts used by stock location** lists the parts the completed 
 
 `FieldServiceKpiService` reads at most 5,000 visits and 5,000 work orders a range; the page says so when there are more.
 
-With **Data Pipelines** on, the **Field Service** report data source (`FieldServiceReportDataSource`) has these data sets for the Report Builder:
+With **Data pipelines** on, the **Field service** report data source (`FieldServiceReportDataSource`) has these data sets for the Report Builder:
 
 - **Work orders** (`FieldServiceWorkOrders`, View work orders): number, type, status, priority, summary, territory, customer, source, when made, answered and completed, the response and resolution times and whether they were met, hours to complete, parts used, and the work order followed up.
 - **Visits** (`FieldServiceVisits`, View visits and the dispatch board): number, work order, status, lead technician, crew size, territory, start and end, travel minutes and kilometers, when they arrived and whether in the window, minutes on site, whether the job was done the first time, and why not finished.
@@ -179,7 +199,11 @@ They filter by the day they were made (or read), and by their id, type, worker, 
 
 ## AI tools
 
-With CrestApps AI on, these tools can be chosen for an AI profile, under **Field Service**. Every tool but the last runs as the signed-in user, with the same permission as the admin page.
+<YouTube video="field-service-ai-work-orders-and-dispatch-agents" title="Video of asking the Work Orders and Dispatch agents in the admin chat" />
+
+<YouTube video="field-service-workflows-and-ai" title="Video of the field service tools in an AI profile" start={207} end={294} />
+
+With the **Orchard Core AI Agent** feature (`CrestApps.OrchardCore.AI.Agent`) on, these tools can be chosen for an AI profile, under **Field Service**. The person using the AI needs the permission in the **Permission** column, the one of the matching admin page. A change is recorded under their name. Anyone may call `dispatchWhereIsMyTechnician`, customers on the phone included.
 
 | Tool | Name | Permission | Does |
 | --- | --- | --- | --- |
@@ -189,10 +213,13 @@ With CrestApps AI on, these tools can be chosen for an AI profile, under **Field
 | Find a technician | `dispatchFindTechnician` | View visits and the dispatch board | Who can do a visit on a day, best first, and who is ruled out and why. |
 | Optimize and explain a day | `dispatchOptimizeAndExplain` | Dispatch visits | The proposal for a day (each move, the travel before and after, the visits that fit nobody); called again with `apply` and the approved visit numbers, it applies only those. |
 | Reschedule a visit | `dispatchRescheduleVisit` | Dispatch visits | Moves a visit to another time or technician, with the board's checks. |
-| Where is my technician | `dispatchWhereIsMyTechnician` | None | For an AI agent or voice line that talks to customers: the caller's visits from today, found by their own phone number (the last ten digits of the work order's contact phone) or their tracking link's token, with only the status, the arrival window, the ETA when on the way and the technician's first name. |
+| Where is my technician | `dispatchWhereIsMyTechnician` | None, anyone may call it | For an AI agent or voice line that talks to customers: the caller's visits from today, with only the status, the arrival window, the ETA when on the way and the technician's first name. On a phone call or a text conversation the visits are found by the number of the customer on the line, taken from the conversation and never from what the caller says, and it must be the same number as the work order's contact phone (in E.164 form; with the **Phone Numbers Services** feature on, a contact phone saved without its country code is read in the caller's country, and without it the contact phone must be saved with its country code). In a chat it needs the token of the customer's tracking link. Staff with **View visits and the dispatch board** may name a phone number. |
 
 Times are given and read in the dispatch time zone.
 
+The **Dispatch agent** carries these tools together with the eight visit and board tools listed under [Dispatch administration tools](../ai/tools.md#dispatch-administration-tools): List visits, Get visit, Create visits, Update visit, Set visit status, Close visit, Get dispatch board and Get field service KPIs. Ticked on a profile, it lets the people of a role with **Access AI agent - Dispatch Agent** ask about the board, find a technician, give a visit to one, and propose a better day. Setting a visit's status asks the person to allow the action first.
+
+<YouTube video="field-service-ai-work-orders-and-dispatch-agents" title="Video of the Dispatch Agent planning a day" start={213} end={282} />
 ## Field Service API
 
 The **Field Service API** feature maps HTTP endpoints for other systems and apps, with the API authentication scheme (`OrchardCoreConstants.AuthenticationSchemes.Api`, such as an OpenID token). Each endpoint checks the same permission as the admin page, and answers JSON with enum names as strings. Errors come back as RFC 9457 problem details with the reason. When OpenAPI is on, the endpoints are listed under the **Work Orders**, **Dispatch**, **Geo** and **Assets** tags.
@@ -255,27 +282,34 @@ When Assets is on:
 ## Extending
 
 - `IVisitObserver`: hear about visit events after they happen.
-- `IDispatchOptimizer`: a better solver; the last one registered is used (the [OR-Tools](or-tools) add-on is one).
+- `IDispatchOptimizer`: a better solver; the last one registered is used (the [OR-Tools](or-tools.md) add-on is one).
 - `IDispatchEquipmentService`: equipment from somewhere other than Fleet.
 - `IVisitNoticeSender`: another channel for customer notices.
 - `IDispatchSettingsProvider`: give the settings from somewhere else.
 - `IFieldFileStore`: keep the technician app's photos and signatures somewhere other than the media library.
 - `IFieldStockSource`: stock locations for parts used from somewhere other than Inventory.
 - `WorkOrderPanels` (Work Orders): a display driver for it adds a panel to the work order's page; Dispatch adds the visits.
+- `DisplayDriver<ServiceVisit>`: adds a panel to a visit's page (`dispatch/visits/{id}`), which builds `IDisplayManager<ServiceVisit>` with the `Detail` display type and shows the Content zone after the scheduling cards. Return a shape from `Display`, placed in `Content`, and register the driver with `services.AddDisplayDriver<ServiceVisit, TDriver>()`. The visit's own cards and its actions (assign, unschedule, pin, status) stay as they are; a visit has no editor form.
 
 ## Getting started and the sample
 
+<YouTube video="field-service-administration" title="Video of the sample recipe and the Get Started checklist" start={140} end={197} />
+
 **Get started** on the dispatch board (for **Manage dispatch settings**) opens a checklist (`FieldServiceSetupController`, `dispatch/get-started`): maps and geocoding, territories, technicians, their shifts, work order types, checklists and service levels, assets, customer notices, the Field page and the first visits, each with what is there now and a link to it. It isn't in the menu.
 
-The **Field service sample** recipe (`FieldServiceSample`, in the module's `Recipes` folder) turns on Geo, Assets with Fleet, Work Orders, Workforce with Shift Planning and My Work, Dispatch and Technician Mobile, then adds a Field Operations team with a dispatcher and three technicians, a day shift template, two territories (Cambridge inside Boston), boiler and van asset types with a training boiler and a van that carries stock, a boiler safety checklist, a standard service level, a waiting-on-parts sub-status, and boiler service and no-heat work order types. Its records have fixed ids, so running it again changes nothing. Publish a schedule for the team before dispatching.
+The **Field service sample** recipe (`FieldServiceSample`, in the module's `Recipes` folder) turns on Geo, Assets with Fleet, Work Orders, Workforce with Shift Planning and My Work, Dispatch and Technician Mobile, then adds a Field Operations team with a dispatcher and three technicians, a day shift template, two territories (Cambridge inside Boston), boiler and van asset types with a training boiler and a van that carries stock, a boiler safety checklist, a standard service level, a waiting-on-parts sub-status, and boiler service and no-heat work order types. Its records have fixed ids, so running it again changes nothing. The sample's workers don't have the **Technician** capability, so the checklist reads "Technicians: 0" right after it: tick **Technician** on the **Capabilities** card of each, then publish a schedule for the team, before dispatching.
 
 ## Recipes and deployment
+
+<YouTube video="field-service-administration" title="Video of copying the field service setup with a deployment plan" start={298} end={359} />
 
 The **Dispatch settings** deployment step exports `DispatchSettings` through Orchard Core's Settings step. Visits aren't exported: they belong to the work orders of the site they were made on. Neither are the technician app's command records, consent and positions, which are about one site's people and work.
 
 In a hand-written recipe, give records an `ItemId` of 26 lowercase letters and digits, as Orchard Core makes them (such as `4fs7kjkcahkr0q5vh31ktg943y`); any other value is replaced with a new id, so records pointing at it lose the link and running the recipe again adds them twice.
 
 ## Permissions
+
+<YouTube video="field-service-administration" title="Video of the field service permissions" start={197} end={256} />
 
 | Permission | Allows |
 | --- | --- |

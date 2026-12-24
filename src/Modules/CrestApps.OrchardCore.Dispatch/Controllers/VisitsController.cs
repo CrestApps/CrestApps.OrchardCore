@@ -1,7 +1,6 @@
 using System.Globalization;
-using CrestApps.OrchardCore.Calendars.Core;
+using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Dispatch.Core;
-using CrestApps.OrchardCore.Dispatch.Core.Indexes;
 using CrestApps.OrchardCore.Dispatch.Core.Services;
 using CrestApps.OrchardCore.Dispatch.Models;
 using CrestApps.OrchardCore.Dispatch.Services;
@@ -17,17 +16,18 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
 using OrchardCore.DisplayManagement;
+using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Navigation;
 using OrchardCore.Settings;
 using YesSql;
-using YesSql.Services;
 using IClock = OrchardCore.Modules.IClock;
 
 namespace CrestApps.OrchardCore.Dispatch.Controllers;
 
 /// <summary>
-/// The visits list and each visit's page, where a visit is assigned, moved and moved along.
+/// The visits list and each visit's page, where a visit is assigned, moved and moved along. Other modules add panels to a
+/// visit's page with display drivers of <see cref="ServiceVisit"/>.
 /// </summary>
 public sealed class VisitsController : Controller
 {
@@ -52,6 +52,8 @@ public sealed class VisitsController : Controller
     private readonly ISession _session;
     private readonly IClock _clock;
     private readonly INotifier _notifier;
+    private readonly IDisplayManager<ServiceVisit> _displayManager;
+    private readonly IUpdateModelAccessor _updateModelAccessor;
 
     internal readonly IHtmlLocalizer H;
 
@@ -70,6 +72,8 @@ public sealed class VisitsController : Controller
         ISession session,
         IClock clock,
         INotifier notifier,
+        IDisplayManager<ServiceVisit> displayManager,
+        IUpdateModelAccessor updateModelAccessor,
         IHtmlLocalizer<VisitsController> htmlLocalizer)
     {
         _authorizationService = authorizationService;
@@ -83,6 +87,8 @@ public sealed class VisitsController : Controller
         _session = session;
         _clock = clock;
         _notifier = notifier;
+        _displayManager = displayManager;
+        _updateModelAccessor = updateModelAccessor;
         H = htmlLocalizer;
     }
 
@@ -102,47 +108,16 @@ public sealed class VisitsController : Controller
         var zone = await _timeZone.GetAsync();
         var workers = await _resources.ListWorkersAsync(HttpContext.RequestAborted);
         var names = workers.ToDictionary(worker => worker.ItemId, worker => worker.DisplayName, StringComparer.Ordinal);
-        var query = _session.Query<ServiceVisit, ServiceVisitIndex>(collection: DispatchConstants.CollectionName);
-
-        if (form.Status == OpenFilter)
+        var filter = new VisitListFilter
         {
-            query = query.Where(index => index.IsOpen);
-        }
-        else if (Enum.TryParse<VisitStatus>(form.Status, out var status))
-        {
-            var value = status.ToString();
-
-            query = query.Where(index => index.Status == value);
-        }
-
-        if (!string.IsNullOrWhiteSpace(form.Q))
-        {
-            var q = form.Q.Trim();
-
-            query = query.Where(index => index.Number.Contains(q) || index.WorkOrderNumber.Contains(q) || index.Summary.Contains(q));
-        }
-
-        if (DateOnly.TryParseExact(form.Day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day))
-        {
-            var from = CalendarTime.ToUtc(day.ToDateTime(TimeOnly.MinValue), zone);
-            var to = CalendarTime.ToUtc(day.AddDays(1).ToDateTime(TimeOnly.MinValue), zone);
-
-            query = query.Where(index => index.StartUtc < to && index.EndUtc > from);
-        }
-
-        if (!string.IsNullOrEmpty(form.WorkerId))
-        {
-            var ids = (await _session.QueryIndex<VisitWorkerIndex>(index => index.WorkerId == form.WorkerId, collection: DispatchConstants.CollectionName).ListAsync(HttpContext.RequestAborted))
-                .Select(index => index.VisitId)
-                .Distinct(StringComparer.Ordinal)
-                .ToArray();
-
-            query = query.Where(index => index.ItemId.IsIn(ids));
-        }
-
+            Status = form.Status,
+            Search = form.Q,
+            Day = DateOnly.TryParseExact(form.Day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day : null,
+            TimeZoneId = zone,
+            WorkerId = form.WorkerId,
+        };
         var pager = new Pager(pagerParameters, pagerOptions.Value);
-        var count = await query.CountAsync(HttpContext.RequestAborted);
-        var page = await query.OrderByDescending(index => index.Priority).ThenBy(index => index.StartUtc).ThenByDescending(index => index.CreatedUtc).Skip(pager.GetStartIndex()).Take(pager.PageSize).ListAsync(HttpContext.RequestAborted);
+        var (count, page) = await VisitListQuery.PageAsync(_session, filter, pager.GetStartIndex(), pager.PageSize, HttpContext.RequestAborted);
         var types = (await _types.GetAllAsync()).ToDictionary(type => type.ItemId, type => type.Name, StringComparer.Ordinal);
         var now = _clock.UtcNow;
 
@@ -234,6 +209,8 @@ public sealed class VisitsController : Controller
 
         var zone = await _timeZone.GetAsync();
         var model = await BuildDetailsAsync(visit, zone, day);
+
+        model.Panels = await _displayManager.BuildDisplayAsync(visit, _updateModelAccessor.ModelUpdater, "Detail");
 
         if (find && model.CanManage && DateOnly.TryParseExact(model.Day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
         {

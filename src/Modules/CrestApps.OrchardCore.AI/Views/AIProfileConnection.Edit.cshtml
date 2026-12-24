@@ -5,7 +5,7 @@
 @if (Model.Orchestrators?.Count > 1)
 {
     <div class="ocat-wrapper">
-        <label asp-for="OrchestratorName" class="ocat-label">@T["Orchestrator"]</label>
+        <label for="orchestrator-selector" class="ocat-label">@T["Orchestrator"]</label>
         <div class="ocat-end">
             <select asp-for="OrchestratorName" asp-items="Model.Orchestrators" class="form-select" id="orchestrator-selector">
             </select>

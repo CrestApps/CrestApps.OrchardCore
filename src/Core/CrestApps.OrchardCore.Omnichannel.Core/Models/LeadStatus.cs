@@ -2,6 +2,7 @@ using System.Text.Json;
 using CrestApps.Core;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Models;
 
 namespace CrestApps.OrchardCore.Omnichannel.Core.Models;
 
@@ -9,7 +10,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Core.Models;
 /// A status a lead can be in, such as <c>Open - Not Contacted</c> or <c>Working - Contacted</c>. Exactly one status
 /// is the converted status, which a lead takes when it is converted and which cannot be chosen by hand.
 /// </summary>
-public sealed class LeadStatus : CatalogItem, INameAwareModel, IModifiedUtcAwareModel, ICloneable<LeadStatus>
+public sealed class LeadStatus : CatalogItem, INameAwareModel, IAuditedModel, ICloneable<LeadStatus>
 {
     /// <summary>
     /// Gets or sets the unique status name. It is fixed once the status is created.
@@ -30,6 +31,13 @@ public sealed class LeadStatus : CatalogItem, INameAwareModel, IModifiedUtcAware
     /// Gets or sets whether a new lead starts in this status.
     /// </summary>
     public bool IsDefault { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether a lead moves to this status once an activity for it is completed while it is still in the
+    /// default status, so a lead that was called is no longer loaded as one nobody has contacted. A disposition or a
+    /// subject action that names its own status takes precedence. Only one open status can carry this flag.
+    /// </summary>
+    public bool IsContacted { get; set; }
 
     /// <summary>
     /// Gets or sets whether a lead in this status is closed. Closed leads are loaded into activities only by an
@@ -74,6 +82,7 @@ public sealed class LeadStatus : CatalogItem, INameAwareModel, IModifiedUtcAware
             Description = Description,
             Order = Order,
             IsDefault = IsDefault,
+            IsContacted = IsContacted,
             IsClosed = IsClosed,
             IsConverted = IsConverted,
             CreatedUtc = CreatedUtc,

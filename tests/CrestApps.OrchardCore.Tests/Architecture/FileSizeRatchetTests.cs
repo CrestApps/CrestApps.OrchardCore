@@ -31,6 +31,10 @@ public sealed class FileSizeRatchetTests
         Path.Combine("Modules", "CrestApps.OrchardCore.Omnichannel.Messaging"),
         Path.Combine("Core", "CrestApps.OrchardCore.Omnichannel.Messaging.Sms.Core"),
         Path.Combine("Modules", "CrestApps.OrchardCore.Omnichannel.Messaging.Sms"),
+        Path.Combine("Core", "CrestApps.OrchardCore.Omnichannel.Messaging.Email.Core"),
+        Path.Combine("Modules", "CrestApps.OrchardCore.Omnichannel.Messaging.Email"),
+        Path.Combine("Core", "CrestApps.OrchardCore.Omnichannel.Automation.Core"),
+        Path.Combine("Modules", "CrestApps.OrchardCore.Omnichannel.Email"),
         Path.Combine("Core", "CrestApps.OrchardCore.Omnichannel.Voice.Core"),
         Path.Combine("Modules", "CrestApps.OrchardCore.Omnichannel.Voice"),
     ];
@@ -42,7 +46,7 @@ public sealed class FileSizeRatchetTests
     private static readonly Dictionary<string, int> _existing = new(StringComparer.OrdinalIgnoreCase)
     {
         ["src/Modules/CrestApps.OrchardCore.Telephony/Hubs/TelephonyHub.cs"] = 1237,
-        ["src/Modules/CrestApps.OrchardCore.ContactCenter/Reports/Providers/EnterpriseInteractionReportProvider.cs"] = 1219,
+        ["src/Modules/CrestApps.OrchardCore.ContactCenter/Reports/Providers/EnterpriseInteractionReportProvider.cs"] = 1148,
     };
 
     [Fact]

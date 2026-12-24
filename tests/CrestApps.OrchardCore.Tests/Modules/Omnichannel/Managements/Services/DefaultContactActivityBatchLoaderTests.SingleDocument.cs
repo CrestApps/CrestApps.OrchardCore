@@ -97,7 +97,8 @@ public sealed partial class DefaultContactActivityBatchLoaderTests
                     catalog,
                     [new FailingLoader(session)],
                     CreateDialerLoader(session, store, connectionString, catalog),
-                    NullLogger<DefaultActivityBatchLoadCoordinator>.Instance);
+                    NullLogger<DefaultActivityBatchLoadCoordinator>.Instance,
+                    new StubClock());
 
                 await coordinator.LoadAsync(batch.ItemId, LoaderId, LoaderUserName, TestContext.Current.CancellationToken);
                 await session.SaveChangesAsync(TestContext.Current.CancellationToken);
@@ -204,6 +205,9 @@ public sealed partial class DefaultContactActivityBatchLoaderTests
     {
         public Task<ActivityDialerCampaignMoveResult> MoveToCampaignAsync(string activityId, string campaignId, CancellationToken cancellationToken = default)
             => Task.FromResult(ActivityDialerCampaignMoveResult.NotQueued);
+
+        public Task<ActivityDialerWithdrawResult> WithdrawAsync(string activityId, CancellationToken cancellationToken = default)
+            => Task.FromResult(ActivityDialerWithdrawResult.NotQueued);
 
         public Task<IReadOnlySet<string>> GetActivitiesInFlightAsync(IEnumerable<string> activityIds, CancellationToken cancellationToken = default)
             => Task.FromResult<IReadOnlySet<string>>(new HashSet<string>(StringComparer.Ordinal));

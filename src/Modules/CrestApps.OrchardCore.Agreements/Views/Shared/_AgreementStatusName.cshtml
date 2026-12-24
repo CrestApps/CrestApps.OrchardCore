@@ -1,0 +1,13 @@
+@model AgreementStatus
+
+@* The name of an agreement's status, as people read it on the admin pages and in the customer portal. *@
+@(Model switch
+{
+    AgreementStatus.Active => T["Active"],
+    AgreementStatus.Paused => T["Suspended"],
+    AgreementStatus.PendingSignature => T["Pending signature"],
+    AgreementStatus.Renewed => T["Renewed"],
+    AgreementStatus.Expired => T["Expired"],
+    AgreementStatus.Canceled => T["Canceled"],
+    _ => T["Draft"],
+})

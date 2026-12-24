@@ -20,10 +20,13 @@ public sealed class SkillAssignmentIndexProvider : IndexProvider<SkillAssignment
     public override void Describe(DescribeContext<SkillAssignment> context)
     {
         context.For<SkillAssignmentIndex>()
+            .ExclusiveToDocumentType()
+            .SingleRecordPerDocument()
             .Map(assignment => new SkillAssignmentIndex
             {
                 ItemId = assignment.ItemId,
-                SubjectKind = assignment.SubjectKind,
+                SubjectKind = SkillSubjectKind.ToLegacyValue(assignment.SubjectKind),
+                SubjectKindName = assignment.SubjectKind,
                 SubjectId = assignment.SubjectId,
                 SkillId = assignment.SkillId,
                 Proficiency = assignment.Proficiency,

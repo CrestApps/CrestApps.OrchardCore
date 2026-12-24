@@ -42,7 +42,7 @@ internal sealed class SchedulingResourcesReportDataSet : IndexedReportDataSet<Sc
 
         AddField(SchedulingReportDataSets.ItemIdField, S["Resource ID"], DataFieldType.Text, record => record.ItemId, resource).Identifier();
         AddField(nameof(SchedulingResource.Name), S["Name"], DataFieldType.Text, record => record.Name, resource);
-        AddField(nameof(SchedulingResource.Kind), S["Kind"], DataFieldType.Text, record => record.Kind, resource).Description = S["Staff, Room, Equipment or Other."].Value;
+        AddField(nameof(SchedulingResource.Kind), S["Kind"], DataFieldType.Text, record => record.Kind, resource).Description = S["'Staff', 'Room', 'Equipment' or 'Other'."].Value;
         AddField(nameof(SchedulingResource.UserId), S["User ID"], DataFieldType.Text, record => record.UserId, resource)
             .Identifier(ReportDataReferences.User())
             .Description = S["The user a staff member is; empty for other resources."].Value;

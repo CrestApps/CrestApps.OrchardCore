@@ -4,9 +4,9 @@
 @model EditCatalogEntryViewModel
 
 <zone Name="Title">
-    <breadcrumb name="OmnichannelCampaignActionsCreate" title="@T["New Campaign Action - {0}", Model.DisplayName]">
+    <breadcrumb name="OmnichannelCampaignActionsCreate" title="@T["New campaign action - {0}", Model.DisplayName]">
         <breadcrumb-item id="OmnichannelCampaigns" action="Index" controller="Campaigns" area="CrestApps.OrchardCore.Omnichannel.Managements" permission="@OmnichannelConstants.Permissions.ManageCampaigns.Name">@T["Campaigns"]</breadcrumb-item>
-        <breadcrumb-item id="OmnichannelCampaignsEdit" action="Edit" controller="Campaigns" area="CrestApps.OrchardCore.Omnichannel.Managements" route-id="@(Context.Request.RouteValues["campaignId"]?.ToString())" permission="@OmnichannelConstants.Permissions.ManageCampaigns.Name">@T["Edit Campaign"]</breadcrumb-item>
+        <breadcrumb-item id="OmnichannelCampaignsEdit" action="Edit" controller="Campaigns" area="CrestApps.OrchardCore.Omnichannel.Managements" route-id="@(Context.Request.RouteValues["campaignId"]?.ToString())" permission="@OmnichannelConstants.Permissions.ManageCampaigns.Name">@T["Edit campaign"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 

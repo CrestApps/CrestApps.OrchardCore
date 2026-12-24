@@ -2,6 +2,10 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI;
 using CrestApps.Core.AI.Models;
+using CrestApps.OrchardCore.AI.A2A.Recipes.Schemas;
+using CrestApps.OrchardCore.AI.DataSources.Recipes.Schemas;
+using CrestApps.OrchardCore.AI.Mcp.Recipes.Schemas;
+using CrestApps.OrchardCore.AI.Recipes.Schemas;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Steps;
 using Microsoft.Extensions.Options;
@@ -98,7 +102,7 @@ public sealed class AIProfileRecipeStepTests
         Assert.Contains("\"ChatModeProfileSettings\"", json);
         Assert.Contains("\"InitialResponseHandlerName\"", json);
         Assert.Contains("\"AgentAvailability\"", json);
-        Assert.Equal(["Name", "Source", "DisplayText"], requiredValues);
+        Assert.Equal(["Name", "Source"], requiredValues);
     }
 
     [Fact]
@@ -173,7 +177,7 @@ public sealed class AIProfileRecipeStepTests
     private static IOptions<AIDataSourceSourceOptions> CreateAIDataSourceSourceOptions()
     {
         var options = new AIDataSourceSourceOptions();
-        options.AddOrUpdate("SearchIndexProfile", new("Search Index Profile", "Search Index Profile"), new("Read source documents from an Orchard-managed search index profile.", "Read source documents from an Orchard-managed search index profile."));
+        options.AddOrUpdate("SearchIndexProfile", new("Search index profile", "Search index profile"), new("Read source documents from an Orchard-managed search index profile.", "Read source documents from an Orchard-managed search index profile."));
         options.AddOrUpdate("AzureAISearch", new("Azure AI Search", "Azure AI Search"), new("Read source documents from an external Azure AI Search index.", "Read source documents from an external Azure AI Search index."));
         options.AddOrUpdate("Elasticsearch", new("Elasticsearch", "Elasticsearch"), new("Read source documents from an external Elasticsearch index.", "Read source documents from an external Elasticsearch index."));
         options.AddOrUpdate("PostgreSQL", new("PostgreSQL", "PostgreSQL"), new("Read source documents from a PostgreSQL table.", "Read source documents from a PostgreSQL table."));

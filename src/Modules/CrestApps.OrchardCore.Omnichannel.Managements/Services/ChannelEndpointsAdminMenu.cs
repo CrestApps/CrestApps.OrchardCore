@@ -23,13 +23,13 @@ internal sealed class ChannelEndpointsAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder
-            .Add(S["Interaction Center"], "80", interactionCenter => interactionCenter
+            .Add(S["Interaction center"], "80", interactionCenter => interactionCenter
                 .AddClass("interaction-center")
                 .Id("interactionCenter")
                 .Add(S["Management"], S["Management"].PrefixPosition(), management => management
                     .AddClass("interaction-center-management")
                     .Id("interactionCenterManagement")
-                    .Add(S["Omnichannel Addresses"], S["Omnichannel Addresses"].PrefixPosition(), endpoints => endpoints
+                    .Add(S["Omnichannel addresses"], S["Omnichannel addresses"].PrefixPosition(), endpoints => endpoints
                         .AddClass("channel-endpoints")
                         .Id("channelEndpoints")
                         .Action("Index", "ChannelEndpoints", "CrestApps.OrchardCore.Omnichannel.Managements")

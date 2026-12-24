@@ -69,6 +69,17 @@ public class CalendarEventGeneralViewModel
     public string Transparency { get; set; }
 
     /// <summary>
+    /// Gets or sets how many places the event takes of its calendar and of each room or piece of equipment it books.
+    /// </summary>
+    public int CapacityUnits { get; set; } = 1;
+
+    /// <summary>
+    /// Gets or sets whether the editor asks how many places the event takes.
+    /// </summary>
+    [BindNever]
+    public bool ShowCapacityUnits { get; set; }
+
+    /// <summary>
     /// Gets or sets how many minutes before the start the event reminds its people, or empty for no reminder.
     /// </summary>
     public string ReminderMinutes { get; set; }

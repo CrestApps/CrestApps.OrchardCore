@@ -1,0 +1,19 @@
+@using CrestApps.OrchardCore.Learning.Workflows
+
+@model LearningTaskViewModel
+
+<div class="ocat-wrapper">
+    <label asp-for="EnrollmentId" class="ocat-label">@T["Enrollment ID"]</label>
+    <div class="ocat-end">
+        <input asp-for="EnrollmentId" class="form-control code" />
+        <span class="hint">@T["The ID of the enrollment, a Liquid expression such as Workflow.Input.EnrollmentId between double braces."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="OutputName" class="ocat-label">@T["Output name"]</label>
+    <div class="ocat-end">
+        <input asp-for="OutputName" class="form-control" />
+        <span class="hint">@T["The name the result is saved under in the workflow output. Leave empty for Enrollment."]</span>
+    </div>
+</div>

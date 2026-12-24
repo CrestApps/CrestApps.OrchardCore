@@ -2,7 +2,7 @@
 sidebar_label: Addresses
 sidebar_position: 16
 title: Addresses
-description: Address formats for every country, with checks and printing built on them, optional managed countries, and address suggestions from Google Places through IAddressAutocompleteProvider.
+description: "Address formats, checks and printing for every country, optional managed countries, and address suggestions from Google Places."
 user_manual: user-manual/commerce/customers
 ---
 
@@ -38,6 +38,14 @@ The Addresses module gives the platform one address structure that works for any
 | `Country` | The ISO 3166-1 alpha-2 code. |
 | `County`, `District` | For tax: a county, and a special or tax district. |
 | `Phone` | A number for the courier. |
+
+## Contact info
+
+`ContactInfo` (also in Addresses.Abstractions) is how to reach a person or an organization: `Name`, `Email`, `Phone` (a `PhoneNumber` in E.164 form) and `Address`. New records that keep a contact snapshot keep a `ContactInfo` instead of declaring their own name, e-mail and phone fields. `ContactInfo.From(name, email, phone, address)` builds one from text, keeping the phone only when it's in E.164 form, and `CheckoutContactInfo.ToContactInfo()` gives the checkout's contact as one.
+
+The records that kept their own contact fields before `ContactInfo` existed (orders, returns, transactions, subscriptions, installment plans, appointments, bookings, donations, work order contacts, receipts and the checkout contact) keep them: their stored JSON names the fields, and their phones are text that isn't always in E.164 form, so moving them would need a data migration.
+
+A phone typed into a commerce form is kept in E.164 form when it parses, through `PhoneNumberNormalization.ToE164OrTrimmed(text, phoneNumberService, country)` (PhoneNumbers.Abstractions), so it matches CRM contacts, the do-not-call lists and caller ID. A number that doesn't parse is kept as it was typed, trimmed, and so is a number whose E.164 form would lose something: an extension (`x12`, `ext. 12`, `#12`), a second number, a note, or digits the E.164 form would drop. Without the Phone Numbers feature every number is only trimmed. The customer record (read in the country of the customer's address), the order (read in the country of its billing or shipping address) and the checkout's contact step (read in the country of the billing address) normalize this way when they're saved.
 
 ## Address formats
 
@@ -124,7 +132,7 @@ The Addresses feature maps two anonymous endpoints, at the tenant's root:
 
 Both answer `404` when no provider is available, and `429` when the visitor is over a rate limit. A `session` value is passed on only when it's up to 64 letters, digits and hyphens.
 
-Each call can cost the store money, so both endpoints are in the `address-autocomplete` rate-limit group (`AddressConstants.AutocompleteRateLimitGroup`). With Orchard Core's **Rate Limits** feature (`OrchardCore.RateLimits`) on, the Addresses feature registers a built-in limit for the group: each visitor (`HttpContext.Connection.RemoteIpAddress`) may make 60 calls a minute across both endpoints (`AddressAutocompleteEndpoints.RequestsPerMinute`, a fixed window). It shows read-only under **Tools > Rate Limits**, where a `Group` policy on `address-autocomplete` can add stricter limits. Without the Rate Limits feature the endpoints aren't limited, so turn it on wherever a paid provider is set up. Behind a reverse proxy, turn on Orchard Core's **Reverse Proxy Configuration** feature, so the visitor's address is counted rather than the proxy's.
+Each call can cost the store money, so both endpoints are in the `address-autocomplete` rate-limit group (`AddressConstants.AutocompleteRateLimitGroup`). With Orchard Core's **Rate limits** feature (`OrchardCore.RateLimits`) on, the Addresses feature registers a built-in limit for the group: each visitor (`HttpContext.Connection.RemoteIpAddress`) may make 60 calls a minute across both endpoints (`AddressAutocompleteEndpoints.RequestsPerMinute`, a fixed window). It shows read-only under **Tools** → **Rate limits**, where a `Group` policy on `address-autocomplete` can add stricter limits. Without the Rate Limits feature the endpoints aren't limited, so turn it on wherever a paid provider is set up. Behind a reverse proxy, turn on Orchard Core's **Reverse Proxy Configuration** feature, so the visitor's address is counted rather than the proxy's.
 
 ### The editor
 
@@ -142,7 +150,7 @@ Each call can cost the store money, so both endpoints are in the `address-autoco
 - `ResolveAsync` gets `https://places.googleapis.com/v1/places/{id}` with the session token and the field mask `addressComponents`, and maps the components to an `Address`: the street number before the route in countries that write it first (such as the US, Canada, the UK, Ireland, Australia and France) and after it elsewhere, `subpremise` as the second line, `sublocality`, `locality` (else `postal_town`, else `administrative_area_level_2`) as the city, the short `administrative_area_level_1` as the region, the postal code and the country.
 - An error, a timeout or an unexpected answer is logged and gives no suggestions (or `404` from `resolve`); it never breaks the form.
 
-The key is set under **Settings > Address suggestions** (settings group `address-suggestions`, permission `ManageAddressSuggestions`, **Manage address suggestions**, given to Administrator) and kept in `GooglePlacesSettings.ApiKey`, protected with data protection (purpose `CrestApps.OrchardCore.Addresses.GooglePlaces.ApiKey`). The page never shows it again; a blank field keeps it, and **Remove the key** removes it. Restrict the key to the Places API (New) in the Google Cloud console.
+The key is set under **Settings** → **Address suggestions** (settings group `address-suggestions`, permission `ManageAddressSuggestions`, **Manage address suggestions**, given to Administrator) and kept in `GooglePlacesSettings.ApiKey`, protected with data protection (purpose `CrestApps.OrchardCore.Addresses.GooglePlaces.ApiKey`). The page never shows it again; a blank field keeps it, and **Remove the key** removes it. Restrict the key to the Places API (New) in the Google Cloud console.
 
 ## Country lists
 

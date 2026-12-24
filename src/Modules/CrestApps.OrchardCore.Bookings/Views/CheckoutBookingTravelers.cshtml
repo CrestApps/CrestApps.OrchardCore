@@ -13,8 +13,11 @@
 </style>
 
 <div class="checkout-travelers mt-4">
-    @foreach (var (title, editors) in Model.Bookings)
+    @for (var b = 0; b < Model.Bookings.Count; b++)
     {
+        var (title, editors) = Model.Bookings[b];
+        var fields = b < Model.AttendeeFields.Count ? Model.AttendeeFields[b] : [];
+
         <h5>@T["Travelers: {0}", title]</h5>
         @for (var i = 0; i < editors.Count; i++)
         {
@@ -23,6 +26,22 @@
             <div class="card mb-2">
                 <div class="card-body">
                     <div class="small text-body-secondary mb-2">@T["Traveler {0}", i + 1]</div>
+                    @if (i < fields.Count)
+                    {
+                        var (name, selected) = fields[i];
+                        var fieldId = name.Replace('.', '-');
+
+                        <div class="mb-3">
+                            <label class="form-label" for="@fieldId">@T["Who is this?"]</label>
+                            <select class="form-select" id="@fieldId" name="@name" data-booking-attendee>
+                                <option value="">@T["Someone else"]</option>
+                                @foreach (var (value, choiceName) in Model.AttendeeChoices)
+                                {
+                                    <option value="@value" selected="@(value == selected)">@choiceName</option>
+                                }
+                            </select>
+                        </div>
+                    }
                     @await DisplayAsync(zones["Content"])
                     @await DisplayAsync(zones["Parts"])
                 </div>

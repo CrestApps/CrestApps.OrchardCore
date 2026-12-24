@@ -2,7 +2,7 @@
 sidebar_label: Configuration
 sidebar_position: 3
 title: Configuration Reference
-description: Every configuration section the CrestApps modules read, how values reach a tenant through appsettings.json, environment variables and secret stores, and which source wins.
+description: "Every configuration section the CrestApps modules read, how appsettings.json, environment variables and secret stores reach a tenant, and which wins."
 user_manual:
   - user-manual/getting-started/features-and-settings
 ---
@@ -176,18 +176,18 @@ Many modules can be set up both in the browser and in configuration. Which one w
 | Module | Admin screen | Configuration | Which wins |
 | --- | --- | --- | --- |
 | AI connections and deployments | **Artificial Intelligence** connections and deployments | `CrestApps:AI:Connections`, `CrestApps:AI:Deployments` | Both are used. Entries from configuration appear beside the ones stored in the database; deployments from configuration are read-only in the admin. |
-| AI default parameters | **Settings > Artificial Intelligence** | `CrestApps:AI:DefaultParameters` | Configuration sets the defaults. The settings page can override maximum iterations, distributed caching and OpenTelemetry for the tenant, and cannot raise iterations above `AbsoluteMaximumIterationsPerRequest`. |
-| Claude | **Settings > Artificial Intelligence > Claude** | `CrestApps:AI:Claude` | The settings page wins for every value it holds. The stored API key is used only while API-key authentication is selected. |
-| Copilot | **Settings > Artificial Intelligence > Copilot** | `CrestApps:AI:Copilot` | The settings page wins for every value it holds. |
-| MCP server | **Settings > Artificial Intelligence**, **MCP Server** card | `CrestApps:AI:McpServer` | **Configuration wins.** Values in configuration override the stored settings. |
-| WebMCP | **Settings > Artificial Intelligence**, **WebMCP** card | `CrestApps:AI:WebMcp` | **Configuration wins.** Values in configuration override the stored settings. |
+| AI default parameters | **Settings** → **Artificial Intelligence** | `CrestApps:AI:DefaultParameters` | Configuration sets the defaults. The settings page can override maximum iterations, distributed caching and OpenTelemetry for the tenant, and cannot raise iterations above `AbsoluteMaximumIterationsPerRequest`. |
+| Claude | **Settings** → **Artificial Intelligence** → **Claude** | `CrestApps:AI:Claude` | The settings page wins for every value it holds. The stored API key is used only while API-key authentication is selected. |
+| Copilot | **Settings** → **Artificial Intelligence** → **Copilot** | `CrestApps:AI:Copilot` | The settings page wins for every value it holds. |
+| MCP server | **Settings** → **Artificial Intelligence**, **MCP server** card | `CrestApps:AI:McpServer` | **Configuration wins.** Values in configuration override the stored settings. |
+| WebMCP | **Settings** → **Artificial Intelligence**, **WebMCP** card | `CrestApps:AI:WebMcp` | **Configuration wins.** Values in configuration override the stored settings. |
 | AI data sources | The data source editor | `CrestApps:PostgreSQL`, `CrestApps:Elasticsearch` and the `CrestApps:AI:DataSources` overrides | A connection stored on a data source wins over configuration. |
-| Telnyx SMS | **Settings > Communication > SMS**, **Telnyx** | `OrchardCore_Sms_Telnyx` | The settings page wins while its provider is enabled. A field left blank there falls back to configuration. |
-| Telnyx voice | **Settings > Communication > Telephony**, **Telnyx** | None | Admin screen only. |
-| Asterisk | **Settings > Communication > Telephony**, **Asterisk** | `CrestApps:Asterisk:Default` | They are two separate providers. Configuration adds a **Default Asterisk** provider; the tenant picks which provider to use as its default telephony provider. |
-| Do Not Call registries | **Settings > DNC Registries** | `CrestApps:DncRegistry:AzureBlobStorage` | Registry credentials are admin-only. File storage in Azure is configuration-only. |
-| Phone number verification | **Settings > Phone Number Verifications** | None | Admin screen and recipes only. |
-| Stripe | **Settings > Payments > Stripe** | `CrestApps_Stripe` | **Configuration wins**, one value at a time. A value set in configuration is shown read-only on the settings page and is never overwritten by it; a value left out falls back to the settings page. |
+| Telnyx SMS | **Settings** → **Communication** → **SMS**, **Telnyx** | `OrchardCore_Sms_Telnyx` | The settings page wins while its provider is enabled. A field left blank there falls back to configuration. |
+| Telnyx voice | **Settings** → **Communication** → **Telephony**, **Telnyx** | None | Admin screen only. |
+| Asterisk | **Settings** → **Communication** → **Telephony**, **Asterisk** | `CrestApps:Asterisk:Default` | They are two separate providers. Configuration adds a **Default Asterisk** provider; the tenant picks which provider to use as its default telephony provider. |
+| Do Not Call registries | **Settings** → **DNC registries** | `CrestApps:DncRegistry:AzureBlobStorage` | Registry credentials are admin-only. File storage in Azure is configuration-only. |
+| Phone number verification | **Settings** → **Phone Number Verifications** | None | Admin screen and recipes only. |
+| Stripe | **Settings** → **Payments** → **Stripe** | `CrestApps_Stripe` | **Configuration wins**, one value at a time. A value set in configuration is shown read-only on the settings page and is never overwritten by it; a value left out falls back to the settings page. |
 
 Every other section on this page is configuration-only: it has no admin screen.
 
@@ -271,7 +271,7 @@ OrchardCore__CrestApps__AI__Connections__0__AuthenticationType=ManagedIdentity
 Keys: `Temperature`, `MaxOutputTokens`, `TopP` (default `1`), `FrequencyPenalty` (`0`), `PresencePenalty`
 (`0`), `PastMessagesCount` (`10`), `MaximumIterationsPerRequest` (`10`),
 `AbsoluteMaximumIterationsPerRequest` (`100`), `EnableOpenTelemetry` (`false`) and
-`EnableDistributedCaching` (`true`). The defaults come from CrestApps.Core.
+`EnableDistributedCaching` (`true`). The defaults come from CrestApps.Core. `EnableOpenTelemetry` adds the `gen_ai.*` spans and metrics of the AI clients, on the `AICompletionService` source; see [Observability](observability.md).
 
 ```json
 {
@@ -635,6 +635,75 @@ OrchardCore__CrestApps__DataConnectors__Network__AllowPrivateNetworks=true
 
 See [Data Connectors](modules/data-connectors.md#configuration).
 
+## Learning
+
+### Learning upkeep
+
+The daily Learning upkeep raises the access-ending, due-soon and inactive notices once per enrollment and expires enrollments whose access ended. It reads `OrchardCore:CrestApps:Learning:Upkeep`; zero turns a notice off.
+
+```json
+{
+  "OrchardCore": {
+    "CrestApps": {
+      "Learning": {
+        "Upkeep": {
+          "AccessEndingNoticeDays": 7,
+          "InactiveDays": 14,
+          "DueSoonDays": 3
+        }
+      }
+    }
+  }
+}
+```
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `AccessEndingNoticeDays` | 7 | How many days before access ends the access-ending notice is raised. |
+| `InactiveDays` | 14 | After how many days without activity a learner counts as inactive, for the workflow event and the Inactive learners report. |
+| `DueSoonDays` | 3 | How many days before the due date the due-soon notice is sent. |
+
+See [Learning](modules/learning.md#configuration).
+
+## Mailing lists
+
+| | |
+| --- | --- |
+| **Section** | `CrestApps:MailingLists` |
+| **Feature** | Mailing Lists (`CrestApps.OrchardCore.MailingLists`) |
+| **Controls** | The provider outbox, how long unconfirmed sign-ups are kept, and the cap of confirmation e-mails per address |
+
+```json
+{
+  "OrchardCore": {
+    "CrestApps": {
+      "MailingLists": {
+        "SyncBatchSize": 25,
+        "SyncMaxAttempts": 8,
+        "PendingRetentionDays": 30,
+        "ConfirmationCap": 3,
+        "ConfirmationCapMinutes": 15
+      }
+    }
+  }
+}
+```
+
+```text
+OrchardCore__CrestApps__MailingLists__PendingRetentionDays=14
+OrchardCore__Default__CrestApps__MailingLists__ConfirmationCap=5
+```
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `SyncBatchSize` | 25 | How many member changes the provider outbox sends in one batch. |
+| `SyncMaxAttempts` | 8 | How many times the provider outbox tries a change before it marks the member not synced. |
+| `PendingRetentionDays` | 30 | How many days an unconfirmed sign-up is kept before it is deleted (1 at least). |
+| `ConfirmationCap` | 3 | How many confirmation and claim e-mails one address may be sent for one list within `ConfirmationCapMinutes`. 0 turns the cap off. |
+| `ConfirmationCapMinutes` | 15 | The window of `ConfirmationCap`, in minutes. |
+
+The Mailchimp connection is not configuration: it is a site setting (**Settings** → **Mailing lists**) that names an Orchard Core secret. See [Mailing Lists](modules/mailing-lists.md#configuration) and [Mailchimp](modules/mailing-lists-mailchimp.md#set-it-up).
+
 ## MCP and A2A
 
 ### MCP server
@@ -645,7 +714,7 @@ See [Data Connectors](modules/data-connectors.md#configuration).
 | **Controls** | How MCP clients authenticate, and which tools the server exposes |
 
 Keys: `AuthenticationType` (`OpenId`, `ApiKey` or `None`), `ApiKey`, `RequireAccessPermission`,
-`ExposeAllTools`, `Tools`. Values here override the **MCP Server** settings stored in the admin.
+`ExposeAllTools`, `Tools`. Values here override the **MCP server** settings stored in the admin.
 
 ```json
 {
@@ -676,7 +745,7 @@ Use `None` only for local development. See [MCP Server](ai/mcp/server.md).
 | **Section** | `CrestApps:AI:WebMcp` |
 | **Controls** | Which AI tools browser agents may call, on which pages, and how long the AI chat waits for a page tool |
 
-Keys: `ExposeAllTools`, `Tools`, `EnableOnAdminPages`, `EnableOnFrontEndPages`, `EnablePageTools` (default `true`), `PageToolOrigins` (the cross-origin frames whose shared tools the AI chat may use, empty by default), and `Chat:ToolCallTimeout` (default `00:01:00`). Values here override the **WebMCP** settings stored in the admin.
+Keys: `ExposeAllTools`, `Tools`, `EnableOnAdminPages`, `EnableOnFrontEndPages`, `EnablePageTools` (default `true`), `EnableStorefrontTools` (default `false`), `PageToolOrigins` (the cross-origin frames whose shared tools the AI chat may use, empty by default), and `Chat:ToolCallTimeout` (default `00:01:00`). Values here override the **WebMCP** settings stored in the admin.
 
 ```json
 {
@@ -940,7 +1009,7 @@ The SMS settings screen wins while its Telnyx provider is enabled. See
 | --- | --- |
 | **Section** | `CrestApps_Stripe` |
 | **Feature** | Stripe (`CrestApps.OrchardCore.Stripe`) |
-| **Controls** | The Stripe mode and the keys of each mode, in place of or on top of **Settings > Payments > Stripe** |
+| **Controls** | The Stripe mode and the keys of each mode, in place of or on top of **Settings** → **Payments** → **Stripe** |
 
 Keys: `IsLive` (`true` or `false`; leave it out to let the settings page decide), and for each mode, `Test` and `Live`, the keys `PublishableKey`, `SecretKey` and `WebhookSecret`. Every key is optional. A key that has a value wins over the value stored on the settings page, and the page shows it as configured from the application settings and does not overwrite it; a key that is left out falls back to the settings page.
 
@@ -1580,7 +1649,7 @@ See [Predictive dialing](contact-center/agents-queues-dialer.md#predictive-diali
 | Key | Type | Default | What it does |
 | --- | --- | --- | --- |
 | `MaximumReportRange` | `TimeSpan` | `400.00:00:00` (400 days) | The widest range any Contact Center report accepts. |
-| `MaximumWorkforceReportRange` | `TimeSpan` | `31.00:00:00` (31 days) | The widest period an agent workforce report reads when it is shown in the browser: every *Workforce & Payroll* report, the agent presence audit, the agent activity timeline and the reconciled payroll timecard. A longer period is refused with a message, before any event is read. Measured in the tenant's time zone. Must be greater than zero. |
+| `MaximumWorkforceReportRange` | `TimeSpan` | `31.00:00:00` (31 days) | The widest period an agent workforce report reads when it is shown in the browser: every *Workforce and payroll* report, the agent presence audit, the agent activity timeline and the reconciled payroll timecard. A longer period is refused with a message, before any event is read. Measured in the tenant's time zone. Must be greater than zero. |
 | `MaximumWorkforceExportRange` | `TimeSpan` | `31.00:00:00` (31 days) | The same limit for an export of those reports, which lists every row. Must be greater than zero. |
 | `AgentTimeSummaryBackfill` | `TimeSpan` | `92.00:00:00` (92 days) | How far back the daily agent time summaries are computed and kept. The time-based workforce reports read whole UTC days inside their period from these summaries. `00:00:00` turns the summaries off, so every report reads the log, and the roller deletes the summaries it kept. Cannot be negative. |
 | `DecisionLogQuietThreshold` | `TimeSpan` | `00:15:00` (15 minutes) | How long a queue with work due now may go without a routing decision before the **Dialer decision log** report says *No routing decision in the last N minutes*. Must be greater than zero. |
@@ -1712,6 +1781,36 @@ or a shared container with a folder per tenant; see
 }
 ```
 
+### Protected files in Azure Blob Storage
+
+| | |
+| --- | --- |
+| **Section** | `CrestApps:ProtectedFiles:AzureBlobStorage` |
+| **Feature** | Protected Files - Azure Blob Storage (`CrestApps.OrchardCore.ProtectedFiles.Azure`) |
+| **Controls** | Where learning packages, coursework files, xAPI attachments, learning evidence, QTI feedback images and digital downloads are stored |
+
+Keys: `ConnectionString` and `ContainerName` (both required), `BasePath`, `CreateContainer`,
+`RemoveContainer`, `RemoveFilesFromBasePath`. Each area is kept in a folder of its own below `BasePath`. When
+either required key is missing, the files stay in `App_Data` and an error is logged. A site that runs on more
+than one instance needs this; see [Protected Files](modules/protected-files.md#running-on-more-than-one-instance).
+`ContainerName` and `BasePath` accept Liquid such as `{{ ShellSettings.Name }}`.
+
+```json
+{
+  "OrchardCore": {
+    "CrestApps": {
+      "ProtectedFiles": {
+        "AzureBlobStorage": {
+          "ConnectionString": "<storage-connection-string>",
+          "ContainerName": "protected-files",
+          "BasePath": "{{ ShellSettings.Name }}"
+        }
+      }
+    }
+  }
+}
+```
+
 ### Background work pacing
 
 | | |
@@ -1781,7 +1880,7 @@ The registry credentials (USA FTC, Canada DNCL) are set only in the admin. See
 ### Phone number verification
 
 The phone number verification providers have no configuration section. Set them up under
-**Settings > Phone Number Verifications**, or with the recipe `settings` step. See
+**Settings** → **Phone number verifications**, or with the recipe `settings` step. See
 [Phone Number Verifications](modules/phone-number-verifications.md).
 
 ## Commerce
@@ -1941,6 +2040,25 @@ TenantHierarchy__DatabasePools__firms__DatabaseProvider=Postgres
 A parent's policy is set on the platform's **Policy** screen and stored in the parent's shell settings. See
 [Tenant Hierarchy](modules/tenant-hierarchy.md#configuration).
 
+## Observability
+
+| | |
+| --- | --- |
+| **Section** | `OrchardCore:OpenTelemetry` (Orchard Core's own section, read once by the host) |
+| **Controls** | Whether telemetry is collected and exported, and what the metrics carry |
+
+The host collects and exports telemetry only when an OTLP endpoint is set, through the standard `OTEL_EXPORTER_OTLP_ENDPOINT` value or Orchard Core's `OrchardCore:OpenTelemetry:Otlp:Endpoint`. It collects Orchard Core's telemetry (with ASP.NET Core, HttpClient and the .NET runtime) and that of our own code: the `CrestApps.Core*` and `CrestApps.OrchardCore.*` sources and meters. Other libraries report their own telemetry; add their source or meter names to `Tracing:Sources` or `Metrics:Meters` to collect it.
+
+`Metrics:IncludeTenantName` (default `true`) tags Orchard Core's HTTP server metrics and the CrestApps metrics with the tenant (`orchardcore.tenant.name`). Turn it off to limit the number of series with many tenants; spans and logs carry the tenant either way.
+
+```text
+OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317
+OTEL_SERVICE_NAME=OrchardCoreCMS
+OrchardCore__OpenTelemetry__Metrics__IncludeTenantName=false
+```
+
+See [Observability](observability.md).
+
 ## Orchard Core sections the modules depend on
 
 Some features rely on Orchard Core's own configuration. These sections belong to Orchard Core; see its
@@ -1952,6 +2070,7 @@ documentation for their keys.
 | `OrchardCore_HealthChecks` | The route of Orchard Core's shared health endpoint. Contact Center warns when it still claims a liveness route. See [Health checks](contact-center/production-support.md#health-checks). |
 | `OrchardCore_Elasticsearch` | Orchard Core's Elasticsearch feature, which owns the Orchard-managed search indexes. |
 | `OrchardCore_Sms_Twilio` | Orchard Core's configuration-backed Twilio SMS provider. |
+| `OpenTelemetry` | Orchard Core's OpenTelemetry support: sampling, the service name, the OTLP endpoint and protocol, and extra sources and meters. See [Observability](observability.md). |
 
 ```text
 OrchardCore__OrchardCore_Redis__Configuration=<redis-connection-string>
@@ -1970,7 +2089,8 @@ the CMS needs no per-feature setup. It sets:
 - an Ollama connection at `OrchardCore__CrestApps__AI__Connections__90__*`, a high index so it is added
   beside your own connections rather than replacing the first one;
 - `AuthenticationType` `None` for the MCP server and the A2A host, for local clients only;
-- the `OrchardCore__CrestApps__Asterisk__Default__*` keys for the local Asterisk container.
+- the `OrchardCore__CrestApps__Asterisk__Default__*` keys for the local Asterisk container;
+- `OTEL_EXPORTER_OTLP_ENDPOINT` and `OTEL_SERVICE_NAME`, set by Aspire itself, so the CMS sends its traces, metrics and logs to the Aspire dashboard (see [Observability](observability.md)).
 
 The app host's own credentials are Aspire parameters (`Parameters:PostgresUser`,
 `Parameters:PostgresPassword`, `Parameters:ElasticsearchPassword`), which you can set with user secrets in

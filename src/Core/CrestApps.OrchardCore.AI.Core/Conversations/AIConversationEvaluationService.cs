@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using CrestApps.Core;
 using CrestApps.Core.AI;
 using CrestApps.Core.AI.Chat;
@@ -6,6 +7,8 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.OrchardCore.AI.Core.Models;
 using CrestApps.OrchardCore.AI.Core.Services;
+using CrestApps.OrchardCore.AI.Core.Telemetry;
+using CrestApps.OrchardCore.Diagnostics;
 using Microsoft.Extensions.Logging;
 
 namespace CrestApps.OrchardCore.AI.Core.Conversations;
@@ -103,6 +106,7 @@ public sealed class AIConversationEvaluationService
     /// deployment.</param>
     /// <param name="knowledge">What the profile's knowledge base holds on what the customer asked, for the hallucination
     /// check, or <see langword="null"/> to judge the transcript alone.</param>
+    /// <param name="cohortId">The QA cohort that asks for the evaluation, or <see langword="null"/>.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     public async Task<AIConversationEvaluation> EvaluateTurnsAsync(
         AIProfile profile,
@@ -114,7 +118,58 @@ public sealed class AIConversationEvaluationService
         string instructions,
         string judgeDeploymentName,
         string knowledge = null,
+        string cohortId = null,
         CancellationToken cancellationToken = default)
+    {
+        using var telemetry = TelemetryScope.Start(
+            AIModuleTelemetry.ActivitySource,
+            "crestapps.ai.eval.judge",
+            AIModuleTelemetry.EvaluationDuration,
+            new TagList
+            {
+                { AIModuleTelemetry.KindTag, AIModuleTelemetry.KindJudge },
+            });
+
+        telemetry.SetSpanTag(AITelemetry.ProfileIdAttribute, profile?.ItemId ?? session?.ProfileId);
+        telemetry.SetSpanTag(AITelemetry.SessionIdAttribute, session?.SessionId);
+
+        try
+        {
+            var evaluation = await EvaluateAndSaveAsync(profile, session, turns, criteria, passingScore, label, instructions, judgeDeploymentName, knowledge, cohortId, cancellationToken);
+
+            if (evaluation is null)
+            {
+                telemetry.SetOutcome(CrestAppsOrchardCoreTelemetry.OutcomeSkipped);
+
+                return null;
+            }
+
+            telemetry.AddMetricTag(CrestAppsOrchardCoreTelemetry.ResultTag, evaluation.Passed ? AIModuleTelemetry.ResultPassed : AIModuleTelemetry.ResultFailed);
+            telemetry.Succeed();
+            telemetry.SetSpanTag("crestapps.ai.eval.score", evaluation.Score);
+
+            return evaluation;
+        }
+        catch (Exception ex)
+        {
+            telemetry.Fail(ex);
+
+            throw;
+        }
+    }
+
+    private async Task<AIConversationEvaluation> EvaluateAndSaveAsync(
+        AIProfile profile,
+        AIChatSession session,
+        IReadOnlyList<AIConversationTurn> turns,
+        IReadOnlyList<string> criteria,
+        int passingScore,
+        string label,
+        string instructions,
+        string judgeDeploymentName,
+        string knowledge,
+        string cohortId,
+        CancellationToken cancellationToken)
     {
         instructions ??= await GetInstructionsAsync(profile, cancellationToken);
 
@@ -139,6 +194,7 @@ public sealed class AIConversationEvaluationService
         evaluation.ProfileVersion = session is not null
             ? (session.TryGet<AIProfileVersionMetadata>(out var sessionVersion) ? sessionVersion.Version : null)
             : (profile is not null && profile.TryGet<AIProfileVersionMetadata>(out var profileVersion) ? profileVersion.Version : null);
+        evaluation.CohortId = cohortId;
         evaluation.Label = string.IsNullOrWhiteSpace(label) ? null : label.Trim();
 
         await _store.SaveAsync(evaluation, cancellationToken);

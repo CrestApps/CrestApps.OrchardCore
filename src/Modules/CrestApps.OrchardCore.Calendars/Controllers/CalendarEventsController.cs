@@ -1,5 +1,5 @@
 using System.Globalization;
-using CrestApps.OrchardCore.Calendars.Core;
+using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Calendars.Endpoints;
 using CrestApps.OrchardCore.Calendars.Models;
 using CrestApps.OrchardCore.Calendars.Services;
@@ -142,7 +142,7 @@ public sealed class CalendarEventsController : Controller
             CalendarId = calendar.ItemId,
             CalendarName = calendar.Name,
             IsNew = true,
-            Title = S["New Event"],
+            Title = S["New event"],
             Editor = await _displayManager.BuildEditorAsync(calendarEvent, _updateModelAccessor.ModelUpdater, isNew: true),
         }, modal);
     }
@@ -189,7 +189,7 @@ public sealed class CalendarEventsController : Controller
             CalendarId = calendar.ItemId,
             CalendarName = calendar.Name,
             IsNew = true,
-            Title = S["New Event"],
+            Title = S["New event"],
             Editor = editor,
         }, modal);
     }

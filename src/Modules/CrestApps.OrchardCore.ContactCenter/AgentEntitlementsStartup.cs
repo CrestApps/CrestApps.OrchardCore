@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.ContactCenter.Deployments.Sources;
 using CrestApps.OrchardCore.ContactCenter.Deployments.Steps;
 using CrestApps.OrchardCore.ContactCenter.Recipes;
 using CrestApps.OrchardCore.ContactCenter.Services;
+using CrestApps.OrchardCore.ContactCenter.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.Deployment;
@@ -32,6 +33,7 @@ public sealed class AgentEntitlementsStartup : StartupBase
         services.Replace(ServiceDescriptor.Scoped<IAgentEntitlementPolicy, EnforcingAgentEntitlementPolicy>());
         services.AddNavigationProvider<ContactCenterAgentEntitlementsAdminMenu>();
         services.AddDisplayDriver<AgentProfile, AgentEntitlementDisplayDriver>();
+        services.AddDisplayDriver<AgentEntitlementViewModel, AgentEntitlementEditorDisplayDriver>();
     }
 }
 
@@ -39,7 +41,7 @@ public sealed class AgentEntitlementsStartup : StartupBase
 /// Registers the deployment source and step editor that export agent entitlements.
 /// </summary>
 [Feature(ContactCenterConstants.Feature.AgentEntitlements)]
-[RequireFeatures("OrchardCore.Deployment")]
+[RequireFeatures(OrchardCoreFeatureIds.Deployment)]
 public sealed class AgentEntitlementsDeploymentStartup : StartupBase
 {
     /// <inheritdoc/>
@@ -54,7 +56,7 @@ public sealed class AgentEntitlementsDeploymentStartup : StartupBase
 /// Registers the recipe step that imports agent entitlements.
 /// </summary>
 [Feature(ContactCenterConstants.Feature.AgentEntitlements)]
-[RequireFeatures("OrchardCore.Recipes.Core")]
+[RequireFeatures(OrchardCoreFeatureIds.RecipesCore)]
 public sealed class AgentEntitlementsRecipesStartup : StartupBase
 {
     /// <inheritdoc/>

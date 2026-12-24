@@ -1,13 +1,13 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
-using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Deployment;
 using CrestApps.OrchardCore.TimeTracker.Core.Services;
 using CrestApps.OrchardCore.TimeTracker.Models;
 using CrestApps.OrchardCore.TimeTracker.Services;
 using Json.Schema;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Localization;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
@@ -150,8 +150,8 @@ internal sealed class TimeTrackerRecipeStep : NamedRecipeStepHandler
                 UserId = await _userManager.GetUserIdAsync(user),
                 UserName = user.UserName,
                 StageId = stage.ItemId,
-                StartUtc = node["startUtc"].GetValue<DateTime>().ToUniversalTime(),
-                EndUtc = node["endUtc"].GetValue<DateTime>().ToUniversalTime(),
+                StartUtc = Utc(node, "startUtc"),
+                EndUtc = Utc(node, "endUtc"),
                 Source = Text(node, "source") ?? TimeTrackerConstants.Sources.Import,
                 Note = Text(node, "note"),
             };
@@ -192,6 +192,12 @@ internal sealed class TimeTrackerRecipeStep : NamedRecipeStepHandler
     private static string Text(JsonObject node, string name)
         => node[name] is JsonValue value && value.TryGetValue<string>(out var text) && !string.IsNullOrWhiteSpace(text) ? text : null;
 
+    // A recipe file holds a time as text, an export holds it as a date: read either as UTC.
+    private static DateTime Utc(JsonObject node, string name)
+        => node[name] is JsonValue value && value.TryGetValue<DateTime>(out var date)
+            ? date.ToUniversalTime()
+            : DateTime.Parse(node[name].ToString(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal);
+
     private static decimal? Number(JsonObject node, string name)
         => node[name] is JsonValue value && value.TryGetValue<decimal>(out var number) ? number : null;
 
@@ -224,50 +230,21 @@ internal sealed class TimeTrackerRecipeStep : NamedRecipeStepHandler
 }
 
 /// <summary>
-/// Describes the TimeTracker recipe step.
-/// </summary>
-internal sealed class TimeTrackerRecipeStepSchema : IRecipeStep
-{
-    private JsonSchema _cached;
-
-    public string Name => TimeTrackerConstants.RecipeStepName;
-
-    public ValueTask<JsonSchema> GetSchemaAsync(CancellationToken cancellationToken = default)
-    {
-        _cached ??= new JsonSchemaBuilder()
-            .Type(SchemaValueType.Object)
-            .Description("Creates or updates time categories and stages by name, and adds time entries.")
-            .Properties(
-                ("name", new JsonSchemaBuilder().Type(SchemaValueType.String).Const(TimeTrackerConstants.RecipeStepName).Description("Recipe step discriminator. Must be 'TimeTracker'.")),
-                ("Categories", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder().Type(SchemaValueType.Object).AdditionalProperties(true)).Description("Categories, matched by ItemId and then name: name, code, color, position, factor (how a minute counts, 1 by default) and enabled.")),
-                ("Stages", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder().Type(SchemaValueType.Object).AdditionalProperties(true)).Description("Stages, matched by ItemId and then name: name, code, color, position, selfService, enabled, and categories, the names of the categories its time counts toward.")),
-                ("Entries", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder().Type(SchemaValueType.Object).AdditionalProperties(true)).Description("Entries: userName, stage (a stage name), startUtc, endUtc, source and note. An entry is skipped when the person already has time then.")))
-            .Required("name")
-            .AdditionalProperties(true)
-            .Build();
-
-        return ValueTask.FromResult(_cached);
-    }
-}
-
-/// <summary>
 /// Exports the categories and stages, and the entries of the last days when asked.
 /// </summary>
-public sealed class TimeTrackerDeploymentStep : DeploymentStep
+public sealed class TimeTrackerDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
-    private static readonly LocalizationSource _category = LocalizationSource.Create<TimeTrackerDeploymentStep>("Time Tracker");
+    private static readonly LocalizationSource _category = LocalizationSource.Create<TimeTrackerDeploymentStep>("Time tracker");
     private static readonly LocalizationSource _title = LocalizationSource.Create<TimeTrackerDeploymentStep>("Time stages, categories and entries");
 
     /// <inheritdoc/>
-    public override string Name => TimeTrackerConstants.RecipeStepName;
+    public static string Name => TimeTrackerConstants.RecipeStepName;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 
     /// <summary>
     /// Gets or sets whether the entries are exported too.
@@ -303,7 +280,7 @@ internal sealed class TimeTrackerDeploymentSource : DeploymentSourceBase<TimeTra
         var stageNames = stages.ToDictionary(item => item.ItemId, item => item.Name, StringComparer.Ordinal);
         var node = new JsonObject
         {
-            ["name"] = step.Name,
+            ["name"] = TimeTrackerDeploymentStep.Name,
             ["Categories"] = new JsonArray([.. categories.Select(item => new JsonObject
             {
                 ["ItemId"] = item.ItemId,
@@ -365,6 +342,15 @@ public class TimeTrackerDeploymentStepViewModel
 
 internal sealed class TimeTrackerDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, TimeTrackerDeploymentStep>
 {
+    private static readonly LocalizationSource _timeTrackerSource = LocalizationSource.Create<TimeTrackerDeploymentStepDisplayDriver>("Time tracker");
+
+    internal readonly IStringLocalizer S;
+
+    public TimeTrackerDeploymentStepDisplayDriver(IStringLocalizer<TimeTrackerDeploymentStepDisplayDriver> stringLocalizer)
+    {
+        S = stringLocalizer;
+    }
+
     public override Task<IDisplayResult> DisplayAsync(TimeTrackerDeploymentStep step, BuildDisplayContext context)
         => CombineAsync(
             View("TimeTrackerDeploymentStep_Summary", step).Location("Summary", "Content"),
@@ -375,7 +361,7 @@ internal sealed class TimeTrackerDeploymentStepDisplayDriver : DisplayDriver<Dep
         {
             model.IncludeEntries = step.IncludeEntries;
             model.Days = step.Days;
-        }).Location("Content");
+        }).Location(l => l.Zone("Content").Card(_timeTrackerSource, "10"));
 
     public override async Task<IDisplayResult> UpdateAsync(TimeTrackerDeploymentStep step, UpdateEditorContext context)
     {

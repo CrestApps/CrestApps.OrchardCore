@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Reports.Designer.Indexes;
 using CrestApps.OrchardCore.Reports.Designer.Models;
 using CrestApps.OrchardCore.Reports.Designer.ViewModels;
@@ -310,6 +311,23 @@ public sealed class ReportDesignHistoryService
         ArgumentNullException.ThrowIfNull(incoming);
         ArgumentNullException.ThrowIfNull(user);
 
+        var result = await PublishCoreAsync(incoming, existing, revision, force, user, canSharePublicly);
+
+        ReportTelemetry.Count(ReportTelemetry.DesignPublishes, (CrestAppsOrchardCoreTelemetry.OutcomeTag, result.Status switch
+        {
+            ReportHistoryStatus.Saved => "saved",
+            ReportHistoryStatus.Invalid => "invalid",
+            ReportHistoryStatus.Conflict => "conflict",
+            ReportHistoryStatus.Busy => "busy",
+            ReportHistoryStatus.NotFound => "not_found",
+            _ => CrestAppsOrchardCoreTelemetry.Other,
+        }));
+
+        return result;
+    }
+
+    private async Task<ReportHistoryResult> PublishCoreAsync(ReportDesign incoming, ReportDesign existing, long revision, bool force, ClaimsPrincipal user, bool canSharePublicly)
+    {
         if (existing is null && string.IsNullOrEmpty(incoming.ItemId))
         {
             var created = await _designService.SaveAsync(incoming, null, user, canSharePublicly);
@@ -581,6 +599,7 @@ public sealed class ReportDesignHistoryService
         snapshot.Queries = ReportDesignNormalizer.Normalize(content.Queries);
         snapshot.ShowInAdminMenu = content.ShowInAdminMenu;
         snapshot.AllowExport = content.AllowExport;
+        snapshot.RunOnRequest = content.RunOnRequest;
         snapshot.SharedUserNames = (content.SharedUserNames ?? []).Where(name => !string.IsNullOrWhiteSpace(name)).Take(500).ToList();
         snapshot.SharedRoles = (content.SharedRoles ?? []).Where(role => !string.IsNullOrWhiteSpace(role)).Take(500).ToList();
 
@@ -600,6 +619,7 @@ public sealed class ReportDesignHistoryService
             design.Queries,
             design.ShowInAdminMenu,
             design.AllowExport,
+            design.RunOnRequest,
             design.SharedUserNames,
             design.SharedRoles,
         };

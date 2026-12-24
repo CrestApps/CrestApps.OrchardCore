@@ -1,6 +1,9 @@
 @using CrestApps.OrchardCore.Omnichannel.Messaging.Services
 @using CrestApps.OrchardCore.Omnichannel.Messaging.Models
+@using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels
 @model ThreadViewModel
+@inject OrchardCore.Modules.ILocalClock LocalClock
+@inject IMessagingChannelResolver ChannelResolver
 
 @{
     var conversation = Model.Conversation;
@@ -12,6 +15,10 @@
     var supportsMedia = attachments.IsSupported;
     var imagesOnly = attachments.ImagesOnly;
     var channelName = Model.Channel?.DisplayName ?? conversation.Channel;
+    // The workspace passes the list's filters, search and page, so going back returns to the same list.
+    var listRouteValues = ViewData["ListRouteValues"] as IDictionary<string, string> ?? new Dictionary<string, string>();
+    // A text message channel's addresses are phone numbers; any other channel's (an email address) are not.
+    var addressesArePhoneNumbers = ChannelResolver.Get(conversation.Channel)?.Capabilities.AddressesArePhoneNumbers == true;
     var formatNames = string.Join(", ", attachments.Formats.Select(format => format.Name));
     var acceptTypes = string.Join(",", attachments.Formats.SelectMany(format => format.Extensions.Prepend(format.ContentType)).Distinct());
     var formatsJson = System.Text.Json.JsonSerializer.Serialize(attachments.Formats.Select(format => new
@@ -29,7 +36,7 @@
         @* Customer header: who this is, and what can be done with the conversation. *@
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 px-3 py-2 border-bottom flex-shrink-0">
             <div class="d-flex align-items-center flex-wrap column-gap-2 row-gap-1" style="min-width: 0;">
-                <a class="btn btn-sm btn-link px-1 d-md-none" asp-route-action="Index" title="@T["Back to the list"]" aria-label="@T["Back to the list"]">
+                <a class="btn btn-sm btn-link px-1 d-md-none" asp-all-route-data="@listRouteValues" asp-route-action="Index" title="@T["Back to the list"]" aria-label="@T["Back to the list"]">
                     <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
                 </a>
                 <span class="messaging-avatar rounded-circle @AvatarPalette.For(Model.CustomerKey) d-inline-flex align-items-center justify-content-center flex-shrink-0 fw-semibold" aria-hidden="true">
@@ -60,10 +67,10 @@
                         <i class="fa-solid @(linkedRecord.IsLead ? "fa-user-tag" : "fa-user") me-1" aria-hidden="true"></i>@(linkedRecord.IsLead ? T["Lead"] : T["Contact"])
                     </span>
                 }
-                @* The customer's own number. Our number, the one the conversation runs on, is under the header. *@
+                @* The customer's own address. Ours, the one the conversation runs on, is under the header. *@
                 @if (!string.Equals(contactLabel, Model.ContactAddressDisplay, StringComparison.Ordinal))
                 {
-                    <span class="text-nowrap flex-shrink-0 user-select-all" title="@T["The customer's number"]" data-customer-address>
+                    <span class="text-nowrap flex-shrink-0 user-select-all" title="@(addressesArePhoneNumbers ? T["The customer's number"] : T["The customer's address"])" data-customer-address>
                         @if (Model.Channel is not null)
                         {
                             <i class="@Model.Channel.IconCssClass text-muted me-1" aria-hidden="true"></i>
@@ -161,7 +168,7 @@
                     }
                     else
                     {
-                        <a class="nav-link @(tab.IsActive ? "active" : string.Empty)" href="@tab.Url" title="@tab.Tooltip" role="tab" aria-selected="@(tab.IsActive ? "true" : "false")" data-channel-tab="@tab.Name">
+                        <a class="nav-link @(tab.IsActive ? "active" : string.Empty)" href="@tab.Url" title="@tab.Tooltip" role="tab" aria-selected="@(tab.IsActive ? "true" : "false")" data-channel-tab="@tab.Name" style="@(string.IsNullOrEmpty(tab.AccentColor) ? null : "--messaging-channel-color: " + tab.AccentColor)">
                             <i class="@tab.IconCssClass" aria-hidden="true"></i>
                             <span class="visually-hidden">@tab.DisplayName</span>
                             <span class="badge rounded-pill text-bg-danger messaging-tab-badge @(tab.UnreadCount > 0 ? string.Empty : "d-none")" data-channel-tab-badge>@tab.UnreadCount</span>
@@ -171,12 +178,12 @@
             }
             <li class="nav-item ms-auto d-flex align-items-center small text-muted pe-2">
                 <span title="@T["The address this conversation runs on"]">
-                    @T["Our number {0}", Model.ServiceAddressDisplay] &middot; @conversation.Status.ToString()
+                    @(addressesArePhoneNumbers ? T["Our number {0}", Model.ServiceAddressDisplay] : T["Our address {0}", Model.ServiceAddressDisplay]) &middot; @conversation.Status.ToString()
                 </span>
             </li>
         </ul>
 
-        <div class="messaging-thread-messages flex-grow-1 overflow-y-auto p-3" style="background: var(--bs-tertiary-bg);" data-thread>
+        <div class="messaging-thread-messages flex-grow-1 overflow-y-auto p-3 bg-body-tertiary" data-thread>
             @if (Model.HasEarlierMessages)
             {
                 <div class="text-center mb-3">
@@ -194,12 +201,14 @@
                 foreach (var item in ThreadTimeline.Merge(Model.Messages, Model.Events))
                 {
                     // A day separator whenever the calendar date changes.
-                    var localDay = item.OccurredUtc.ToLocalTime().Date;
+                    // Stored times are UTC; the day and its label are read in the site time zone.
+                    var localTime = (await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(item.OccurredUtc, DateTimeKind.Utc))).DateTime;
+                    var localDay = localTime.Date;
                     if (lastDay != localDay)
                     {
                         lastDay = localDay;
                         <div class="text-center my-3">
-                            <span class="badge rounded-pill text-bg-light border">@item.OccurredUtc.ToLocalTime().ToString("D")</span>
+                            <span class="badge rounded-pill text-bg-light border">@localTime.ToString("D")</span>
                         </div>
                     }
 
@@ -257,10 +266,10 @@
                         }
                         @if (Model.SupportsSubject)
                         {
-                            <input name="subject" class="form-control bg-transparent border-0 border-bottom rounded-0 px-3" placeholder="@T["Subject"]" />
+                            <input name="subject" class="form-control bg-transparent border-0 border-bottom rounded-0 px-3" placeholder="@T["Subject"]" value="@Model.ReplySubject" maxlength="255" aria-label="@T["Subject"]" />
                         }
-                        <textarea name="body" class="form-control bg-transparent border-0 px-3 pt-2" rows="2" placeholder="@T["Reply by {0}…", Model.Channel?.DisplayName]" autofocus required
-                                  data-composer-body maxlength="@Model.MaxBodyLength"></textarea>
+                        <textarea name="body" class="form-control bg-transparent border-0 px-3 pt-2" rows="@(Model.SupportsSubject ? 6 : 2)" placeholder="@(Model.SupportsSubject ? T["Reply by {0}… (Ctrl+enter to send)", Model.Channel?.DisplayName] : T["Reply by {0}…", Model.Channel?.DisplayName])" autofocus required autocomplete="off"
+                                  data-composer-body data-enter-sends="@(Model.SupportsSubject ? "false" : "true")" maxlength="@Model.MaxBodyLength" aria-label="@T["Reply"]"></textarea>
                         <div class="d-flex justify-content-between align-items-center px-3 pb-2 gap-2 pt-1">
                             <div class="d-flex align-items-center gap-2">
                                 @if (supportsMedia)
@@ -279,7 +288,7 @@
                                 }
                                 @if (Model.Templates.Count > 0)
                                 {
-                                    <select class="form-select form-select-sm" style="max-width: 16rem;" data-template-picker aria-label="@T["Insert a canned response"]">
+                                    <select class="form-select form-select-sm w-auto mw-100" data-template-picker aria-label="@T["Insert a canned response"]">
                                         <option value="">@T["Insert a canned response…"]</option>
                                         @foreach (var template in Model.Templates)
                                         {
@@ -320,7 +329,7 @@
                     </span>
                     @if (conversation.SummaryGeneratedUtc.HasValue)
                     {
-                        <span class="text-muted small text-nowrap" title="@T["When this summary was generated"]">@conversation.SummaryGeneratedUtc.Value.ToLocalTime().ToString("g")</span>
+                        <span class="text-muted small text-nowrap" title="@T["When this summary was generated"]">@await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(conversation.SummaryGeneratedUtc.Value, DateTimeKind.Utc), Format: "g"))</span>
                     }
                 </div>
                 <div class="card-body">
@@ -429,7 +438,7 @@
                     }
 
                     <div class="mb-3" data-transfer-target="@nameof(ConversationRouteTargetType.Agent)">
-                        <label class="form-label d-block ocat-label-required">@T["Person"]</label>
+                        <label for="messaging-transfer-agent-selector" class="form-label d-block ocat-label-required">@T["Person"]</label>
                         @await Component.InvokeAsync("ItemSelector", new
                         {
                             id = "messaging-transfer-agent-selector",
@@ -449,7 +458,7 @@
                     @if (Model.CanTransferToQueue)
                     {
                         <div class="mb-3 d-none" data-transfer-target="@nameof(ConversationRouteTargetType.Queue)">
-                            <label class="form-label d-block ocat-label-required">@T["Queue"]</label>
+                            <label for="messaging-transfer-queue-selector" class="form-label d-block ocat-label-required">@T["Queue"]</label>
                             @await Component.InvokeAsync("ItemSelector", new
                             {
                                 id = "messaging-transfer-queue-selector",

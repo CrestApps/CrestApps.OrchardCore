@@ -4,6 +4,7 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -17,6 +18,9 @@ namespace CrestApps.OrchardCore.AI.Drivers;
 /// </summary>
 internal sealed class AIPersonaDisplayDriver : DisplayDriver<AIPersona>
 {
+    private static readonly LocalizationSource _instructionsSource = LocalizationSource.Create<AIPersonaDisplayDriver>("Instructions");
+    private static readonly LocalizationSource _voiceAndLanguageSource = LocalizationSource.Create<AIPersonaDisplayDriver>("Voice and language");
+
     private readonly INamedCatalog<AIPersona> _personasCatalog;
     private readonly IAIDeploymentManager _deploymentManager;
 
@@ -73,42 +77,42 @@ internal sealed class AIPersonaDisplayDriver : DisplayDriver<AIPersona>
     /// <inheritdoc />
     public override IDisplayResult Edit(AIPersona persona, BuildEditorContext context)
     {
-        return Initialize<AIPersonaViewModel>("AIPersonaFields_Edit", async model =>
-        {
-            model.Name = persona.Name;
-            model.DisplayText = persona.DisplayText;
-            model.Description = persona.Description;
-            model.Instructions = persona.Instructions;
-            model.AssistantName = persona.AssistantName;
-            model.Language = persona.Language;
-            model.VoiceDeploymentName = persona.VoiceDeploymentName;
-            model.VoiceName = persona.VoiceName;
-            model.AvatarUrl = persona.AvatarUrl;
-            model.IsNew = context.IsNew;
-            model.IsFromFile = !context.IsNew && await IsFromFileAsync(persona);
+        return Combine(
+            Initialize<AIPersonaViewModel>("AIPersonaFields_Edit", async model =>
+            {
+                PopulateGeneral(persona, context, model);
+                model.IsFromFile = !context.IsNew && await IsFromFileAsync(persona);
+            }).Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10")),
+            Initialize<AIPersonaViewModel>("AIPersonaInstructions_Edit", model => model.Instructions = persona.Instructions)
+                .Location(l => l.Zone("Content", "1").Card(_instructionsSource, "20")),
+            Initialize<AIPersonaViewModel>("AIPersonaVoice_Edit", async model =>
+            {
+                model.Language = persona.Language;
+                model.VoiceDeploymentName = persona.VoiceDeploymentName;
+                model.VoiceName = persona.VoiceName;
 
-            // A voice name only means something to the provider it came from, so the voice is picked from a
-            // deployment and that deployment is remembered with it.
-            var realtimeDeployments = (await _deploymentManager.GetAllBySlotAsync(AIDeploymentSlotNames.Realtime))
-                .Where(deployment => !string.IsNullOrWhiteSpace(deployment.Name))
-                .OrderBy(deployment => deployment.Name, StringComparer.OrdinalIgnoreCase)
-                .ToList();
-            var speechDeployments = (await _deploymentManager.GetAllBySlotAsync(AIDeploymentSlotNames.TextToSpeech))
-                .Where(deployment => !string.IsNullOrWhiteSpace(deployment.Name))
-                .OrderBy(deployment => deployment.Name, StringComparer.OrdinalIgnoreCase);
+                // A voice name only means something to the provider it came from, so the voice is picked from a
+                // deployment and that deployment is remembered with it.
+                var realtimeDeployments = (await _deploymentManager.GetAllBySlotAsync(AIDeploymentSlotNames.Realtime))
+                    .Where(deployment => !string.IsNullOrWhiteSpace(deployment.Name))
+                    .OrderBy(deployment => deployment.Name, StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+                var speechDeployments = (await _deploymentManager.GetAllBySlotAsync(AIDeploymentSlotNames.TextToSpeech))
+                    .Where(deployment => !string.IsNullOrWhiteSpace(deployment.Name))
+                    .OrderBy(deployment => deployment.Name, StringComparer.OrdinalIgnoreCase);
 
-            var realtimeGroup = new SelectListGroup { Name = S["Realtime (speech-to-speech)"] };
-            var speechGroup = new SelectListGroup { Name = S["Text-to-speech"] };
+                var realtimeGroup = new SelectListGroup { Name = S["Realtime (speech-to-speech)"] };
+                var speechGroup = new SelectListGroup { Name = S["Text-to-speech"] };
 
-            model.VoiceDeployments = realtimeDeployments
-                .Select(deployment => new SelectListItem(deployment.Name, deployment.Name) { Group = realtimeGroup })
-                .Concat(speechDeployments.Select(deployment => new SelectListItem(deployment.Name, deployment.Name) { Group = speechGroup }))
-                .ToList();
+                model.VoiceDeployments = realtimeDeployments
+                    .Select(deployment => new SelectListItem(deployment.Name, deployment.Name) { Group = realtimeGroup })
+                    .Concat(speechDeployments.Select(deployment => new SelectListItem(deployment.Name, deployment.Name) { Group = speechGroup }))
+                    .ToList();
 
-            model.RealtimeDeploymentNames = realtimeDeployments
-                .Select(deployment => deployment.Name)
-                .ToArray();
-        }).Location("Content:1");
+                model.RealtimeDeploymentNames = realtimeDeployments
+                    .Select(deployment => deployment.Name)
+                    .ToArray();
+            }).Location(l => l.Zone("Content", "1").Card(_voiceAndLanguageSource, "30")));
     }
 
     /// <inheritdoc />
@@ -165,5 +169,15 @@ internal sealed class AIPersonaDisplayDriver : DisplayDriver<AIPersona>
         return string.IsNullOrWhiteSpace(value)
             ? null
             : value.Trim();
+    }
+
+    private static void PopulateGeneral(AIPersona persona, BuildEditorContext context, AIPersonaViewModel model)
+    {
+        model.Name = persona.Name;
+        model.DisplayText = persona.DisplayText;
+        model.Description = persona.Description;
+        model.AssistantName = persona.AssistantName;
+        model.AvatarUrl = persona.AvatarUrl;
+        model.IsNew = context.IsNew;
     }
 }

@@ -30,8 +30,15 @@ public sealed class WebMcpSettings
 
     /// <summary>
     /// Gets or sets a value indicating whether the pages that get the WebMCP scripts also get the page tools, which
-    /// read the page, list its links, open another page of the site, and read and fill its forms. The default is
-    /// <see langword="true"/>.
+    /// read the page, point at what it shows, list its links, open another page of the site, and read, fill and submit
+    /// its forms. The default is <see langword="true"/>.
     /// </summary>
     public bool EnablePageTools { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether front-end pages offer storefront tools to visitors who are not signed
+    /// in, and to signed-in users without the WebMCP permission: the selected tools that are marked safe for anonymous
+    /// callers, such as searching products and using the visitor's own cart. The default is <see langword="false"/>.
+    /// </summary>
+    public bool EnableStorefrontTools { get; set; }
 }

@@ -1,11 +1,18 @@
 @model ScheduleBoardViewModel
+@inject OrchardCore.Modules.ILocalClock LocalClock
+
+@functions {
+    // Stored times are UTC; people read them in the site time zone.
+    private async Task<DateTime> LocalAsync(DateTime utc)
+        => (await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(utc, DateTimeKind.Utc))).DateTime;
+}
 @{
     var period = Model.Period;
 }
 
 <zone Name="Title">
     <breadcrumb name="WorkforceSchedulesPlan" title="@(new Microsoft.AspNetCore.Html.HtmlContentBuilder().Append(period.Name))">
-        <breadcrumb-item id="WorkforceSchedules" action="Index" controller="Schedules" area="CrestApps.OrchardCore.Workforce">@T["Shift Schedules"]</breadcrumb-item>
+        <breadcrumb-item id="WorkforceSchedules" action="Index" controller="Schedules" area="CrestApps.OrchardCore.Workforce">@T["Shift schedules"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 
@@ -39,7 +46,7 @@
                 }
                 @if (Model.LastRun is not null)
                 {
-                    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Last auto-schedule: {0} shifts added by {1} on {2}", Model.LastRun.ShiftsAdded, Model.LastRun.RunBy, Model.LastRun.RunUtc.ToString("g")]"><i class="fa-solid fa-wand-magic-sparkles text-secondary me-1" aria-hidden="true"></i>@T["{0:P0} of target", Model.LastRun.CoverageScore]</span>
+                    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Last auto-schedule: {0} shifts added by {1} on {2}", Model.LastRun.ShiftsAdded, Model.LastRun.RunBy, (await LocalAsync(Model.LastRun.RunUtc)).ToString("g")]"><i class="fa-solid fa-wand-magic-sparkles text-secondary me-1" aria-hidden="true"></i>@T["{0:P0} of target", Model.LastRun.CoverageScore]</span>
                 }
             </div>
             <div class="col-auto d-flex flex-wrap gap-2">
@@ -97,10 +104,10 @@
                 @if (Model.CanOverride)
                 {
                     <form method="post" asp-action="Publish" asp-route-id="@Model.Period.ItemId" class="no-multisubmit d-flex flex-wrap gap-2 align-items-center mt-2">
-                        <input type="text" name="overrideReason" class="form-control" style="max-width: 28rem" placeholder="@T["Why it should go ahead"]" aria-label="@T["Why it should go ahead"]" required />
+                        <input type="text" name="overrideReason" class="form-control w-auto" placeholder="@T["Why it should go ahead"]" aria-label="@T["Why it should go ahead"]" required />
                         <button type="submit" class="btn btn-warning">@T["Publish with an override"]</button>
                     </form>
-                    <span class="hint">@T["The reason is recorded with each rule gone ahead with, under Rule Overrides."]</span>
+                    <span class="hint">@T["The reason is recorded with each rule gone ahead with, under 'Rule overrides'."]</span>
                 }
                 else
                 {

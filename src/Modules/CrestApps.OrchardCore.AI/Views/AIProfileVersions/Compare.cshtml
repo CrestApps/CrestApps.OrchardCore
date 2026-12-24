@@ -14,15 +14,15 @@
         ["Instructions"] = T["Instructions"].Value,
         ["Parameters"] = T["Parameters"].Value,
         ["Capabilities"] = T["Capabilities"].Value,
-        ["Prompt Security"] = T["Prompt Security"].Value,
-        ["Data Processing & Metrics"] = T["Data Processing & Metrics"].Value,
+        ["Prompt Security"] = T["Prompt security"].Value,
+        ["Data Processing & Metrics"] = T["Data processing and metrics"].Value,
         ["Other"] = T["Other"].Value,
     };
 }
 
 <zone Name="Title">
     <breadcrumb name="AIProfileVersionsCompare" title="@T["Version {0}", Model.Version.Version]">
-        <breadcrumb-item id="AIProfiles" action="Index" controller="Profiles" area="CrestApps.OrchardCore.AI" permission="@AIPermissions.ManageAIProfiles.Name">@T["AI Profiles"]</breadcrumb-item>
+        <breadcrumb-item id="AIProfiles" action="Index" controller="Profiles" area="CrestApps.OrchardCore.AI" permission="@AIPermissions.ManageAIProfiles.Name">@T["AI profiles"]</breadcrumb-item>
         <breadcrumb-item id="AIProfile" action="Edit" controller="Profiles" area="CrestApps.OrchardCore.AI" route-id="@Model.Profile.ItemId">@profileName</breadcrumb-item>
         <breadcrumb-item id="AIProfileVersions" action="Index" controller="AIProfileVersions" area="CrestApps.OrchardCore.AI" route-profileId="@Model.Profile.ItemId">@T["Versions"]</breadcrumb-item>
     </breadcrumb>

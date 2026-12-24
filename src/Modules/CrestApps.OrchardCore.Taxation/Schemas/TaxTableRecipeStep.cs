@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Taxation.Deployments;
 using Json.Schema;
+using static CrestApps.OrchardCore.Recipes.Core.Schemas.RecordSchemaBuilders;
 
 namespace CrestApps.OrchardCore.Taxation.Schemas;
 
@@ -24,19 +25,11 @@ public sealed class TaxTableRecipeStep : IRecipeStep
 
     private static JsonSchema CreateSchema()
     {
-        var dateSchema = new JsonSchemaBuilder().AnyOf(
-            new JsonSchemaBuilder().Type(SchemaValueType.String),
-            new JsonSchemaBuilder().Type(SchemaValueType.Null));
-
-        var nullableNumber = new JsonSchemaBuilder().AnyOf(
-            new JsonSchemaBuilder().Type(SchemaValueType.Number),
-            new JsonSchemaBuilder().Type(SchemaValueType.Null));
-
         var rowSchema = new JsonSchemaBuilder()
             .Type(SchemaValueType.Object)
             .Properties(
                 ("Minimum", new JsonSchemaBuilder().Type(SchemaValueType.Number).Description("The inclusive lower bound the row applies to.")),
-                ("Maximum", nullableNumber.Description("The exclusive upper bound the row applies to. Omit for no upper bound.")),
+                ("Maximum", DecimalNumber("The exclusive upper bound the row applies to. Omit for no upper bound.", optional: true)),
                 ("Rate", new JsonSchemaBuilder().Type(SchemaValueType.Number).Description("The rate applied within the row, expressed as a fraction (for example 0.2 for 20%).")),
                 ("FixedAmount", new JsonSchemaBuilder().Type(SchemaValueType.Number).Description("A fixed amount applied within the row.")),
                 ("BaseAmount", new JsonSchemaBuilder().Type(SchemaValueType.Number).Description("A base amount added before the rate is applied, used by tiered schedules.")))
@@ -48,9 +41,9 @@ public sealed class TaxTableRecipeStep : IRecipeStep
             .Properties(
                 ("ItemId", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The stable identifier of the tax table. Preserved across environments.")),
                 ("Name", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The name of the tax table, referenced by table-based tax rules.")),
-                ("Version", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Description("The version of the tax table.")),
-                ("EffectiveFromUtc", dateSchema.Description("The UTC date the tax table becomes effective.")),
-                ("EffectiveToUtc", dateSchema.Description("The UTC date the tax table stops being effective.")),
+                ("Version", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Description("Ignored on import: each site stamps its own version, incremented on every change.")),
+                ("EffectiveFromUtc", UtcDateTime("The UTC date the tax table becomes effective.", optional: true)),
+                ("EffectiveToUtc", UtcDateTime("The UTC date the tax table stops being effective.", optional: true)),
                 ("Rows", new JsonSchemaBuilder()
                     .Type(SchemaValueType.Array)
                     .Items(rowSchema)
@@ -65,7 +58,6 @@ public sealed class TaxTableRecipeStep : IRecipeStep
                 ("TaxTables", new JsonSchemaBuilder()
                     .Type(SchemaValueType.Array)
                     .Items(itemSchema)
-                    .MinItems(1)
                     .Description("The tax tables to create or update.")))
             .Required("name", "TaxTables")
             .AdditionalProperties(true)

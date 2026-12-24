@@ -3,7 +3,10 @@ using Json.Schema;
 
 namespace CrestApps.OrchardCore.Recipes.Core.Schemas.Steps;
 
-internal static class RecipeStepSchemaBuilders
+/// <summary>
+/// Builds the common parts of a recipe step schema. Modules use it to describe their own recipe steps.
+/// </summary>
+public static class RecipeStepSchemaBuilders
 {
     /// <summary>
     /// Builds a JSON schema for a named recipe step with the specified properties and constraints.
@@ -38,6 +41,17 @@ internal static class RecipeStepSchemaBuilders
             .AdditionalProperties(additionalProperties)
             .Build();
     }
+
+    /// <summary>
+    /// Creates the schema of the <c>name</c> of a recipe step that recipes write with different casings. Orchard Core ignores
+    /// the case of the name of a step, but JSON schemas don't.
+    /// </summary>
+    /// <param name="stepName">The name of the recipe step, as its handler declares it and deployment plans export it.</param>
+    /// <param name="otherCasings">The other casings that recipes use.</param>
+    public static JsonSchemaBuilder StepName(string stepName, params string[] otherCasings)
+        => String()
+            .Enum([stepName, .. otherCasings])
+            .Description($"Recipe step discriminator. Use '{stepName}'; Orchard Core ignores its case.");
 
     /// <summary>
     /// Creates a JSON schema builder for an array type with the specified item schema.

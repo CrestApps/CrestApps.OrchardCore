@@ -3,7 +3,7 @@
 ** Edit its sources under Assets/ and rebuild; see Assets.json for the files it is built from.
 */
 (function() {
-	//#region src/Modules/CrestApps.OrchardCore.Resources/Assets/js/date-range-picker.js
+	// src/Modules/CrestApps.OrchardCore.Resources/Assets/js/date-range-picker.js
 	(function() {
 		var selector = "[data-date-range-picker]";
 		function pad(value) {
@@ -60,6 +60,10 @@
 						from: yesterday,
 						to: endOfDay(yesterday)
 					};
+				case "last24Hours": return {
+					from: /* @__PURE__ */ new Date(now.getTime() - 864e5),
+					to: endOfDay(now)
+				};
 				case "thisWeek":
 					var weekStartDate = startOfWeek(now, weekStart);
 					return {
@@ -309,6 +313,13 @@
 					return;
 				}
 				showPanel(null);
+				if (key === "all") {
+					clearInput(fromInput, fromPicker);
+					clearInput(toInput, toPicker);
+					label.textContent = labelForRadio(radio);
+					closeMenu();
+					return;
+				}
 				var range = computePreset(key, weekStart);
 				applyRange(range);
 				var presetName = labelForRadio(radio);
@@ -385,5 +396,4 @@
 		}
 		initialize();
 	})();
-	//#endregion
 })();

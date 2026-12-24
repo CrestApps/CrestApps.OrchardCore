@@ -1,8 +1,10 @@
+using System.Diagnostics;
 using CrestApps.Core.AI.Guardrails;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Realtime;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.ContactCenter;
+using CrestApps.OrchardCore.Omnichannel.Voice.Telemetry;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -141,6 +143,8 @@ public sealed partial class RealtimeVoiceConversationRunner
                 return;
             }
 
+            VoiceTelemetry.RecordGuardrailRefusal(VoiceTelemetry.EngineRealtime, "customer");
+
             // The model has already answered and nothing of it is still playing: what it said stands, and it is only
             // told not to act on the request from here on.
             if (Volatile.Read(ref _responseInFlight) == 0 && Volatile.Read(ref _assistantLinesHeard) > heardBefore)
@@ -167,7 +171,7 @@ public sealed partial class RealtimeVoiceConversationRunner
             // Whatever the model has started saying to the refused request stops reaching the caller now.
             Volatile.Write(ref _guardrailMuted, 1);
 
-            var now = DateTime.UtcNow.Ticks;
+            var now = UtcNowTicks;
             Interlocked.Exchange(ref _assistantSpeechEndsTicks, now);
             Interlocked.Exchange(ref _assistantVoiceEndsTicks, Math.Min(Interlocked.Read(ref _assistantVoiceEndsTicks), now));
 
@@ -175,9 +179,9 @@ public sealed partial class RealtimeVoiceConversationRunner
 
             // The refused reply finishes, unheard, before the placeholder is asked for: two responses at once would
             // talk over each other.
-            var waitedUntil = DateTime.UtcNow + SupervisorNoteWait;
+            var waitStarted = Stopwatch.GetTimestamp();
 
-            while (Volatile.Read(ref _responseInFlight) == 1 && DateTime.UtcNow < waitedUntil)
+            while (Volatile.Read(ref _responseInFlight) == 1 && Stopwatch.GetElapsedTime(waitStarted) < SupervisorNoteWait)
             {
                 await Task.Delay(TimeSpan.FromMilliseconds(100), callToken);
             }

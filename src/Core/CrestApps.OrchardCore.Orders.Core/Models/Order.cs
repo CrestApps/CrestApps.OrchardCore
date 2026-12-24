@@ -196,6 +196,12 @@ public sealed class Order : CatalogItem
     public DateTime? PaidUtc { get; set; }
 
     /// <summary>
+    /// Gets or sets when the order was last reported sold over capacity, saved with the sale, so staff are told only
+    /// about a sale that was saved, and once for it.
+    /// </summary>
+    public DateTime? OversoldUtc { get; set; }
+
+    /// <summary>
     /// Gets or sets when the order confirmation was emailed to the customer, so it is sent once.
     /// </summary>
     public DateTime? ConfirmationSentUtc { get; set; }
@@ -228,8 +234,10 @@ public sealed class Order : CatalogItem
     public string CancelNote { get; set; }
 
     /// <summary>
-    /// Gets or sets the notes on the order, oldest first: what the store wrote, and what happened, such as a refund.
+    /// Gets or sets the notes stored on the order before they moved to its timeline. Only the upgrade reads them; read
+    /// and write notes through <see cref="Services.IOrderService.AddNoteAsync"/> and the order's timeline.
     /// </summary>
+    [Obsolete("Notes and history are on the order's timeline. Only the upgrade that moves the stored ones reads this.")]
     public List<OrderNote> Notes { get; set; } = [];
 
     /// <summary>
@@ -241,6 +249,11 @@ public sealed class Order : CatalogItem
     /// Gets or sets the disputes, or chargebacks, the payer opened against the order's payment, oldest first.
     /// </summary>
     public List<OrderDispute> Disputes { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the payment attempts of this order that the payer's bank returned after they were paid, by identifier.
+    /// </summary>
+    public List<string> ReturnedPaymentAttemptIds { get; set; } = [];
 
     /// <summary>
     /// Gets or sets how risky the gateway's fraud checks rated the order's payment, or <see langword="null"/> when it
@@ -348,6 +361,11 @@ public sealed class OrderLine
 
     public ProductType ProductType { get; set; }
 
+    /// <summary>
+    /// Gets or sets whether the line is sold with no tax, because its product wasn't taxable when it was ordered.
+    /// </summary>
+    public bool ExcludeFromTax { get; set; }
+
     public string TaxCategoryCode { get; set; }
 
     public string TaxClassificationCode { get; set; }
@@ -396,7 +414,7 @@ public sealed class OrderLine
 /// Where an order is in its life.
 /// </summary>
 /// <summary>
-/// A note on an order.
+/// A note as orders stored them before notes moved to the order's timeline.
 /// </summary>
 public sealed class OrderNote
 {
@@ -452,9 +470,21 @@ public sealed class OrderInvoice
     public DateTime? DueUtc { get; set; }
 
     /// <summary>
-    /// Gets or sets when it was last emailed to the buyer, or <see langword="null"/> while it's being put together.
+    /// Gets or sets when it was last sent to the buyer, or <see langword="null"/> while it's being put together.
     /// </summary>
     public DateTime? SentUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the last send made the document without e-mailing it (e-mail isn't set up), so the buyer
+    /// has it only when staff share its link.
+    /// </summary>
+    public bool NotEmailed { get; set; }
+
+    /// <summary>
+    /// Gets or sets the number of the document it was last sent as, such as another module's invoice or estimate, or
+    /// <see langword="null"/> for the order's own e-mail.
+    /// </summary>
+    public string SentAs { get; set; }
 
     /// <summary>
     /// Gets or sets the order this one adds to, such as items added after that one was paid.

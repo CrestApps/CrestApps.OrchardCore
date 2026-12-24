@@ -19,6 +19,7 @@ using CrestApps.OrchardCore.ContactCenter.Workflows.Services;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Telephony.Core.Services;
+using CrestApps.OrchardCore.Webhooks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
@@ -36,6 +37,7 @@ using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Workflows.Helpers;
+using OrchardCore.Workflows.Services;
 
 namespace CrestApps.OrchardCore.ContactCenter;
 
@@ -137,7 +139,6 @@ public sealed class Startup : StartupBase
         services.TryAddScoped<IAgentWorkStateHealingService, NoAgentWorkStateHealingService>();
         services.TryAddScoped<IQueuedVoiceWorkOfferService, NoQueuedVoiceWorkOfferService>();
         services.TryAddScoped<IDialerProfileReader, NullDialerProfileReader>();
-        services.TryAddScoped<IContactOptOutResolver, ContactOptOutResolver>();
 
         // The entry-point chain asks every registered resolver in turn. It lives here rather than in the
         // inbound feature because the inbound processor is constructed on tenants that have no resolvers at
@@ -170,6 +171,7 @@ public sealed class Startup : StartupBase
             .AddScoped<ContactCenterFeatureLifecycleCoordinator>()
             .AddScoped<IFeatureEventHandler, ContactCenterFeatureLifecycleHandler>()
             .AddSingleton<IContactCenterFeatureWorkManager, ContactCenterFeatureWorkManager>()
+            .AddScoped<IProviderWebhookInboxDispatchGate, VoiceProviderWebhookInboxDispatchGate>()
             .AddScoped<IContactCenterFeatureLifecycleParticipant>(serviceProvider =>
                 new ContactCenterFeatureWorkLifecycleParticipant(
                     ContactCenterConstants.Feature.Area,
@@ -288,7 +290,7 @@ public sealed class Startup : StartupBase
 
         // The call-session index and its migration canonicalize provider identity, and this feature does not
         // depend on Telephony, so the resolver must also be available without the Telephony module.
-        services.TryAddSingleton<IProviderIdentityResolver, ProviderIdentityResolver>();
+        services.AddProviderIdentityResolver();
 
         services
             .AddIndexProvider<CallSessionIndexProvider>()
@@ -317,7 +319,7 @@ public sealed class Startup : StartupBase
 /// <summary>
 /// Registers the editors for the Contact Center configuration deployment steps when Orchard Deployment is enabled.
 /// </summary>
-[RequireFeatures("OrchardCore.Deployment")]
+[RequireFeatures(OrchardCoreFeatureIds.Deployment)]
 public sealed class ContactCenterDeploymentAdminStartup : StartupBase
 {
     /// <inheritdoc/>
@@ -326,7 +328,6 @@ public sealed class ContactCenterDeploymentAdminStartup : StartupBase
         services.AddDisplayDriver<DeploymentStep, AgentStateReasonCodeDeploymentStepDisplayDriver>();
         services.AddDisplayDriver<DeploymentStep, ContactCenterSkillDeploymentStepDisplayDriver>();
         services.AddDisplayDriver<DeploymentStep, ContactCenterQueueGroupDeploymentStepDisplayDriver>();
-        services.AddDisplayDriver<DeploymentStep, ContactCenterBusinessHoursCalendarDeploymentStepDisplayDriver>();
         services.AddDisplayDriver<DeploymentStep, ContactCenterQueueDeploymentStepDisplayDriver>();
         services.AddDisplayDriver<DeploymentStep, ContactCenterEntryPointDeploymentStepDisplayDriver>();
         services.AddDisplayDriver<DeploymentStep, ContactCenterDialerProfileDeploymentStepDisplayDriver>();
@@ -339,7 +340,7 @@ public sealed class ContactCenterDeploymentAdminStartup : StartupBase
 /// handler that triggers it for every published domain event. Available whenever the base Contact
 /// Center feature and Orchard Core Workflows are both enabled, so no separate feature is required.
 /// </summary>
-[RequireFeatures("OrchardCore.Workflows")]
+[RequireFeatures(OrchardCoreFeatureIds.Workflows)]
 public sealed class ContactCenterWorkflowsStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
@@ -347,6 +348,10 @@ public sealed class ContactCenterWorkflowsStartup : StartupBase
         services.AddScoped<IContactCenterWorkflowEventTypeProvider, ContactCenterWorkflowEventTypeProvider>();
         services.AddActivity<ContactCenterEvent, ContactCenterEventDisplayDriver>();
         services.AddScoped<IContactCenterEventHandler, ContactCenterWorkflowEventHandler>();
+        services.TryAddScoped<IContactCenterEventAgentResolver, ContactCenterEventAgentResolver>();
+        services.AddSingleton<ContactCenterWorkflowSubscriptionCache>();
+        services.AddScoped<IContactCenterWorkflowSubscriptions, ContactCenterWorkflowSubscriptions>();
+        services.AddScoped<IWorkflowTypeEventHandler, ContactCenterWorkflowSubscriptionInvalidator>();
 
         // Reaching a customer needs only the activity and its channel's processor, both of which come with the
         // Omnichannel Activities feature this one already depends on. Registering it here rather than under the
@@ -377,7 +382,7 @@ public sealed class ContactCenterAgentNumbersStartup : StartupBase
 /// <summary>
 /// Registers the workflow task that finds the numbers an agent calls and texts from.
 /// </summary>
-[RequireFeatures("OrchardCore.Workflows", OmnichannelConstants.Features.ChannelEndpoints)]
+[RequireFeatures(OrchardCoreFeatureIds.Workflows, OmnichannelConstants.Features.ChannelEndpoints)]
 public sealed class ContactCenterAgentNumbersWorkflowsStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
@@ -395,7 +400,7 @@ public sealed class ContactCenterAgentNumbersWorkflowsStartup : StartupBase
 /// mirrors how the Voice feature owns the provider-ingress check: a check must never be registered by a feature
 /// whose dependency closure cannot construct it.
 /// </remarks>
-[RequireFeatures("OrchardCore.Redis", "OrchardCore.HealthChecks")]
+[RequireFeatures(OrchardCoreFeatureIds.Redis, OrchardCoreFeatureIds.HealthChecks)]
 public sealed class ContactCenterRedisHealthCheckStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
@@ -414,7 +419,7 @@ public sealed class ContactCenterRedisHealthCheckStartup : StartupBase
 /// that only exists once <c>OrchardCore.HealthChecks</c> has registered it; mapping them unconditionally threw
 /// at pipeline build time when health checks were not enabled.
 /// </summary>
-[RequireFeatures("OrchardCore.HealthChecks")]
+[RequireFeatures(OrchardCoreFeatureIds.HealthChecks)]
 public sealed class ContactCenterHealthChecksStartup : StartupBase
 {
     private readonly IShellConfiguration _shellConfiguration;
@@ -463,5 +468,21 @@ public sealed class ContactCenterHealthChecksStartup : StartupBase
     public override void Configure(IApplicationBuilder app, IEndpointRouteBuilder routes, IServiceProvider serviceProvider)
     {
         routes.AddContactCenterHealthEndpoints();
+    }
+}
+
+/// <summary>
+/// Lets the Contact Center Event name the user of an agent profile the event or its call records, when the agent
+/// profiles are available.
+/// </summary>
+[Feature(ContactCenterConstants.Feature.AgentServices)]
+[RequireFeatures(OrchardCoreFeatureIds.Workflows)]
+public sealed class ContactCenterWorkflowAgentsStartup : StartupBase
+{
+    public override int Order => 10;
+
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.Replace(ServiceDescriptor.Scoped<IContactCenterEventAgentResolver, AgentProfileEventAgentResolver>());
     }
 }

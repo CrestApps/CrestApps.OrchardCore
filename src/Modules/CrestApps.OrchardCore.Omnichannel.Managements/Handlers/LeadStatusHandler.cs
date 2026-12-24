@@ -1,21 +1,17 @@
 using System.ComponentModel.DataAnnotations;
-using System.Security.Claims;
 using System.Text.Json.Nodes;
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Models;
+using CrestApps.OrchardCore.Core.Handlers;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
-using CrestApps.OrchardCore.Omnichannel.Managements.Deployments;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Omnichannel.Managements.Handlers;
 
-internal sealed class LeadStatusHandler : CatalogEntryHandlerBase<LeadStatus>
+internal sealed class LeadStatusHandler : AuditedCatalogEntryHandlerBase<LeadStatus>
 {
-    private readonly IHttpContextAccessor _httpContextAccessor;
-    private readonly IClock _clock;
-
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -28,20 +24,9 @@ internal sealed class LeadStatusHandler : CatalogEntryHandlerBase<LeadStatus>
         IHttpContextAccessor httpContextAccessor,
         IClock clock,
         IStringLocalizer<LeadStatusHandler> stringLocalizer)
+        : base(httpContextAccessor, clock)
     {
-        _httpContextAccessor = httpContextAccessor;
-        _clock = clock;
         S = stringLocalizer;
-    }
-
-    public override Task InitializingAsync(InitializingContext<LeadStatus> context, CancellationToken cancellationToken = default)
-        => PopulateAsync(context.Model, context.Data);
-
-    public override Task UpdatingAsync(UpdatingContext<LeadStatus> context, CancellationToken cancellationToken = default)
-    {
-        context.Model.ModifiedUtc = _clock.UtcNow;
-
-        return PopulateAsync(context.Model, context.Data);
     }
 
     public override Task ValidatingAsync(ValidatingContext<LeadStatus> context, CancellationToken cancellationToken = default)
@@ -57,27 +42,24 @@ internal sealed class LeadStatusHandler : CatalogEntryHandlerBase<LeadStatus>
             context.Result.Fail(new ValidationResult(S["Only an open status can be the one a new lead starts in."], [nameof(LeadStatus.IsDefault)]));
         }
 
-        return Task.CompletedTask;
-    }
-
-    public override Task InitializedAsync(InitializedContext<LeadStatus> context, CancellationToken cancellationToken = default)
-    {
-        context.Model.CreatedUtc = _clock.UtcNow;
-
-        var user = _httpContextAccessor.HttpContext?.User;
-
-        if (user != null)
+        // A contacted lead leaves the default status and is still worked, so only an open status other than the default fits.
+        if (context.Model.IsContacted && (context.Model.IsClosed || context.Model.IsConverted || context.Model.IsDefault))
         {
-            context.Model.OwnerId = user.FindFirstValue(ClaimTypes.NameIdentifier);
-            context.Model.Author = user.Identity.Name;
+            context.Result.Fail(new ValidationResult(S["Only an open status that is not the default can be the one a contacted lead moves to."], [nameof(LeadStatus.IsContacted)]));
         }
 
         return Task.CompletedTask;
     }
 
-    private static Task PopulateAsync(LeadStatus model, JsonNode data)
+    /// <inheritdoc/>
+    protected override void Populate(LeadStatus model, JsonNode data)
     {
-        OmnichannelDeploymentSerializer.Populate(model, data);
+        base.Populate(model, data);
+
+        if (data is null)
+        {
+            return;
+        }
 
         var name = data[nameof(LeadStatus.Name)]?.GetValue<string>()?.Trim();
 
@@ -103,7 +85,5 @@ internal sealed class LeadStatusHandler : CatalogEntryHandlerBase<LeadStatus>
                 model.Properties[key] = value;
             }
         }
-
-        return Task.CompletedTask;
     }
 }

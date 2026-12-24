@@ -1,3 +1,4 @@
+using CrestApps.Core.Data.YesSql;
 using CrestApps.Core.Data.YesSql.Indexes;
 using CrestApps.OrchardCore.Workforce.ContactCenter.Models;
 using YesSql.Indexes;
@@ -8,7 +9,7 @@ namespace CrestApps.OrchardCore.Workforce.ContactCenter.Indexes;
 /// <summary>
 /// Indexes planning groups by name and team.
 /// </summary>
-public sealed class PlanningGroupIndex : CatalogItemIndex
+public sealed class PlanningGroupIndex : CatalogItemIndex, INameAwareIndex
 {
     /// <summary>
     /// Gets or sets the name.
@@ -71,7 +72,7 @@ public sealed class ForecastIndex : CatalogItemIndex
 /// <summary>
 /// Indexes capacity plans by name and planning group.
 /// </summary>
-public sealed class CapacityPlanIndex : CatalogItemIndex
+public sealed class CapacityPlanIndex : CatalogItemIndex, INameAwareIndex
 {
     /// <summary>
     /// Gets or sets the name.
@@ -101,6 +102,8 @@ public sealed class CapacityPlanIndexProvider : IndexProvider<CapacityPlan>
     public override void Describe(DescribeContext<CapacityPlan> context)
     {
         context.For<CapacityPlanIndex>()
+            .ExclusiveToDocumentType()
+            .SingleRecordPerDocument()
             .Map(item => new CapacityPlanIndex { ItemId = item.ItemId, Name = item.Name, PlanningGroupId = item.PlanningGroupId });
     }
 }
@@ -122,6 +125,8 @@ public sealed class PlanningGroupIndexProvider : IndexProvider<PlanningGroup>
     public override void Describe(DescribeContext<PlanningGroup> context)
     {
         context.For<PlanningGroupIndex>()
+            .ExclusiveToDocumentType()
+            .SingleRecordPerDocument()
             .Map(item => new PlanningGroupIndex { ItemId = item.ItemId, Name = item.Name, TeamId = item.TeamId });
     }
 }
@@ -143,6 +148,8 @@ public sealed class ForecastEventIndexProvider : IndexProvider<ForecastEvent>
     public override void Describe(DescribeContext<ForecastEvent> context)
     {
         context.For<ForecastEventIndex>()
+            .ExclusiveToDocumentType()
+            .SingleRecordPerDocument()
             .Map(item => new ForecastEventIndex { ItemId = item.ItemId, Name = item.Name, StartDate = item.StartDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc) });
     }
 }
@@ -164,6 +171,8 @@ public sealed class ForecastIndexProvider : IndexProvider<Forecast>
     public override void Describe(DescribeContext<Forecast> context)
     {
         context.For<ForecastIndex>()
+            .ExclusiveToDocumentType()
+            .SingleRecordPerDocument()
             .Map(item => new ForecastIndex
             {
                 ItemId = item.ItemId,

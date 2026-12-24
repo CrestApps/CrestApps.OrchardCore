@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
+using CrestApps.OrchardCore.ContactCenter.Core.Telemetry;
 using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
@@ -220,6 +221,21 @@ public sealed class DialerAttemptService : IDialerAttemptService
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(reservation);
 
+        // The provider command this attempt registers links back to this span.
+        using var attemptActivity = ContactCenterDiagnostics.StartDialerAttempt(profile.Mode);
+        var result = await DialCoreAsync(profile, reservation, cancellationToken);
+
+        ContactCenterDiagnostics.RecordDialerAttempt(
+            attemptActivity,
+            profile.Mode,
+            result.Started ? "dialed" : result.Suppression is not null ? "suppressed" : "not_started",
+            result.Suppression?.Reason.ToString());
+
+        return result;
+    }
+
+    private async Task<DialerAttemptResult> DialCoreAsync(DialerProfile profile, ActivityReservation reservation, CancellationToken cancellationToken)
+    {
         var activity = await _activityManager.FindByIdAsync(reservation.ActivityItemId, cancellationToken);
 
         if (activity is null)
@@ -424,6 +440,11 @@ public sealed class DialerAttemptService : IDialerAttemptService
         {
             request.Metadata[TelephonyConstants.RequestMetadata.AnsweringMachineDetection] =
                 profile.AnsweringMachineDetection == DialerAnsweringMachineDetection.Premium ? "premium" : "standard";
+
+            // The person who answers hears silence until the provider decides, and left to itself the provider may
+            // listen for up to thirty seconds; the profile bounds it, and an unsure verdict still connects the agent.
+            request.Metadata[TelephonyConstants.RequestMetadata.AnsweringMachineDetectionTimeoutSeconds] =
+                DialerAbandonment.ResolveAnsweringMachineDetectionSeconds(profile).ToString(CultureInfo.InvariantCulture);
         }
 
         // A paced call rings for the profile's ring time, never less than the fifteen seconds the abandoned-call rules

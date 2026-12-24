@@ -1,11 +1,17 @@
+using CrestApps.OrchardCore.Core.Deployments;
+using CrestApps.OrchardCore.Recipes.Core;
+using CrestApps.OrchardCore.Recipes.Core.Schemas.Deployment;
 using CrestApps.OrchardCore.TenantHierarchy.BackgroundTasks;
 using CrestApps.OrchardCore.TenantHierarchy.Core.Indexes;
 using CrestApps.OrchardCore.TenantHierarchy.Core.Services;
+using CrestApps.OrchardCore.TenantHierarchy.Deployments;
 using CrestApps.OrchardCore.TenantHierarchy.Drivers;
 using CrestApps.OrchardCore.TenantHierarchy.Handlers;
 using CrestApps.OrchardCore.TenantHierarchy.Migrations;
 using CrestApps.OrchardCore.TenantHierarchy.Models;
+using CrestApps.OrchardCore.TenantHierarchy.Recipes;
 using CrestApps.OrchardCore.TenantHierarchy.Services;
+using CrestApps.OrchardCore.TenantHierarchy.ViewModels;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,9 +23,11 @@ using OrchardCore.AuditTrail.Services.Models;
 using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
+using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
+using OrchardCore.Recipes;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Setup;
 using OrchardCore.Users.Events;
@@ -38,6 +46,7 @@ public sealed class PlatformStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<TenantHierarchyPlatformService>();
+        services.AddDisplayDriver<ParentPolicyEditViewModel, ParentPolicyEditDisplayDriver>();
         services.AddPermissionProvider<PlatformPermissionProvider>();
         services.AddNavigationProvider<PlatformAdminMenu>();
     }
@@ -61,10 +70,12 @@ public sealed class ParentStartup : StartupBase
             .AddScoped<ChildTenantEntryStore>()
             .AddScoped<AccessGrantStore>()
             .AddScoped<DelegatedAccessCodeStore>()
+            .AddRetentionPolicy<DelegatedAccessCodeRetentionPolicy>()
             .AddScoped<DelegatedAccessSessionStore>()
             .AddScoped<HierarchyAuditLog>()
             .AddScoped<TenantSwitcherPreferenceStore>()
             .AddScoped<HierarchyLabelsProvider>()
+            .AddScoped<ChildTenantOwnerService>()
             .AddScoped<ChildTenantManager>()
             .AddScoped<AccessGrantManager>()
             .AddScoped<DelegatedAccessIssuer>();
@@ -86,7 +97,18 @@ public sealed class ParentStartup : StartupBase
         services.AddDisplayDriver<Navbar, ParentSwitcherNavbarDisplayDriver>();
         services.AddDisplayDriver<AuditTrailEvent, HierarchyAuditTrailEventDisplayDriver>();
         services.AddDisplayDriver<ChildTenantListItem, ChildTenantListItemDisplayDriver>();
+        services.AddDisplayDriver<ChildTenantEditViewModel, ChildTenantEditDisplayDriver>();
         services.AddTransient<IConfigureOptions<AuditTrailOptions>, TenantHierarchyAuditTrailEventConfiguration>();
+
+        services.AddRecipeExecutionStep<AccessGrantsStep>();
+        services.AddScoped<IRecipeStep, AccessGrantsRecipeStepSchema>();
+        services.AddDeployment<AccessGrantsDeploymentSource, AccessGrantsDeploymentStep, SummaryDeploymentStepDisplayDriver<AccessGrantsDeploymentStep>>();
+        services.AddDeploymentStepSchema<AccessGrantsDeploymentStepSchema>();
+
+        services.AddRecipeExecutionStep<ChildOwnersStep>();
+        services.AddScoped<IRecipeStep, ChildOwnersRecipeStepSchema>();
+        services.AddDeployment<ChildOwnersDeploymentSource, ChildOwnersDeploymentStep, SummaryDeploymentStepDisplayDriver<ChildOwnersDeploymentStep>>();
+        services.AddDeploymentStepSchema<ChildOwnersDeploymentStepSchema>();
     }
 
     internal static void AddCommonServices(IServiceCollection services)

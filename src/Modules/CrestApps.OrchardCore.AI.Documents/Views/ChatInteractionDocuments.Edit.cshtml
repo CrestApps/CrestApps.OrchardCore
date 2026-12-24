@@ -8,6 +8,7 @@
 @model ChatInteractionDocumentsViewModel
 
 @inject IOptions<ChatDocumentsOptions> ChatInteractionOptions
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
 @{
     var allowImageUploads = Model.AllowImageUploads && Model.VisionEnabled;
     var allowUploads = Model.AllowDocumentUploads || allowImageUploads;
@@ -21,7 +22,7 @@
         <i class="fa-solid fa-triangle-exclamation me-2"></i>
         <strong>@T["Index not configured"]</strong>
         <p class="mb-0">
-            @T["No document index is configured. Please navigate to Settings > Artificial Intelligence and select an index profile to enable document embedding."]
+            @T["No document index is configured. Please navigate to 'Settings' > 'Artificial intelligence' and select an index profile to enable document embedding."]
         </p>
     </div>
 }
@@ -29,7 +30,7 @@ else if (Model.AllowDocumentUploads && !Model.HasVectorSearchService)
 {
     <div class="alert alert-warning" role="alert">
         <i class="fa-solid fa-triangle-exclamation me-2"></i>
-        <strong>@T["Vector Search Service Not Available"]</strong>
+        <strong>@T["Vector search service not available"]</strong>
         <p class="mb-0">
             @T["The configured index profile \"{0}\" does not have a registered embedding search service.", Model.IndexProfileName]
         </p>
@@ -175,6 +176,8 @@ else if (Model.AllowDocumentUploads && !Model.HasVectorSearchService)
         const dropZoneContent = document.getElementById('dropZoneContent-' + itemId);
         const dropZoneActive = document.getElementById('dropZoneActive-' + itemId);
         const browseBtn = document.getElementById('browseBtn-' + itemId);
+        // The upload and the removal are POSTs: the server rejects them without the antiforgery token.
+        const antiforgeryToken = '@Antiforgery.GetAndStoreTokens(Context).RequestToken';
         const uploadUrl = '@Url.RouteUrl(AIConstants.RouteNames.ChatInteractionUploadDocument)';
         const removeUrl = '@Url.RouteUrl(AIConstants.RouteNames.ChatInteractionRemoveDocument)';
         const downloadBaseUrl = '@Url.Content("~/ai/documents/")';
@@ -290,12 +293,13 @@ else if (Model.AllowDocumentUploads && !Model.HasVectorSearchService)
             const progressBar = uploadProgress.querySelector('.progress-bar');
             const statusText = uploadProgress.querySelector('.upload-status');
 
-            statusText.textContent = '@T["Uploading"]' + ' ' + files.length + ' @T["files"]...';
+            statusText.textContent = @Json.Serialize(T["Uploading"].Value) + ' ' + files.length + ' ' + @Json.Serialize(T["files"].Value) + '...';
             progressBar.style.width = '50%';
 
             try {
                 const formData = new FormData();
                 formData.append('chatInteractionId', itemId);
+                formData.append('__RequestVerificationToken', antiforgeryToken);
 
                 for (let i = 0; i < files.length; i++) {
                     formData.append('files', files[i]);
@@ -303,12 +307,15 @@ else if (Model.AllowDocumentUploads && !Model.HasVectorSearchService)
 
                 const response = await fetch(uploadUrl, {
                     method: 'POST',
+                    headers: {
+                        'RequestVerificationToken': antiforgeryToken
+                    },
                     body: formData
                 });
 
                 if (!response.ok) {
                     const error = await response.text();
-                    throw new Error(stripHtml(error) || '@T["Upload failed"]');
+                    throw new Error(stripHtml(error) || @Json.Serialize(T["Upload failed"].Value));
                 }
 
                 // An expired auth cookie answers a POST with the login page, and reading that as JSON
@@ -333,7 +340,7 @@ else if (Model.AllowDocumentUploads && !Model.HasVectorSearchService)
                 if (failCount > 0) {
                     const lines = [];
                     for (const f of result.failed) {
-                        const name = escapeHtml(f.fileName || '@T["Unknown file"]');
+                        const name = escapeHtml(f.fileName || @Json.Serialize(T["Unknown file"].Value));
                         const reason = f.error ? escapeHtml(f.error) : '';
                         lines.push(reason
                             ? `<strong>${name}</strong>: ${reason}`
@@ -344,23 +351,23 @@ else if (Model.AllowDocumentUploads && !Model.HasVectorSearchService)
                 }
 
                 if (failCount === 0 && successCount > 0) {
-                    statusText.textContent = '@T["Upload complete"]' + ': ' + successCount + ' @T["file(s)"]';
+                    statusText.textContent = @Json.Serialize(T["Upload complete"].Value) + ': ' + successCount + ' ' + @Json.Serialize(T["file(s)"].Value);
                     statusText.classList.remove('text-danger', 'text-warning');
                     statusText.classList.add('text-success');
                 } else if (successCount > 0 && failCount > 0) {
-                    statusText.textContent = '@T["Partial success"]' + ': ' + successCount + ' @T["succeeded"]' + ', ' + failCount + ' @T["failed"]';
+                    statusText.textContent = @Json.Serialize(T["Partial success"].Value) + ': ' + successCount + ' ' + @Json.Serialize(T["succeeded"].Value) + ', ' + failCount + ' ' + @Json.Serialize(T["failed"].Value);
                     statusText.classList.remove('text-success', 'text-danger');
                     statusText.classList.add('text-warning');
                 } else if (failCount > 0) {
                     // Keep status short; user-facing details are in the alert above
-                    statusText.textContent = '@T["Upload failed"]';
+                    statusText.textContent = @Json.Serialize(T["Upload failed"].Value);
                     statusText.classList.remove('text-success', 'text-warning');
                     statusText.classList.add('text-danger');
                 }
             } catch (error) {
                 console.error('Upload failed:', error);
                 progressBar.style.width = '100%';
-                statusText.textContent = '@T["Upload failed"]';
+                statusText.textContent = @Json.Serialize(T["Upload failed"].Value);
                 statusText.classList.remove('text-success', 'text-warning');
                 statusText.classList.add('text-danger');
 
@@ -418,7 +425,7 @@ else if (Model.AllowDocumentUploads && !Model.HasVectorSearchService)
         function escapeHtml(text) {
             const div = document.createElement('div');
             div.textContent = text;
-            return div.innerHTML;
+            return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         }
 
         async function readJson(response) {
@@ -428,10 +435,10 @@ else if (Model.AllowDocumentUploads && !Model.HasVectorSearchService)
                 // A redirect to the sign-in page is the common cause, and it is worth saying so rather
                 // than reporting a parse error against a page the reader never asked for.
                 if (response.redirected && /(\/login|\/signin)/i.test(response.url || '')) {
-                    throw new Error('@T["Your session expired. Sign in again and retry the upload."]');
+                    throw new Error(@Json.Serialize(T["Your session expired. Sign in again and retry the upload."].Value));
                 }
 
-                throw new Error('@T["The server did not return an upload result. Your session may have expired."]');
+                throw new Error(@Json.Serialize(T["The server did not return an upload result. Your session may have expired."].Value));
             }
 
             return await response.json();
@@ -451,15 +458,14 @@ else if (Model.AllowDocumentUploads && !Model.HasVectorSearchService)
                 return trimmed;
             }
 
-            const div = document.createElement('div');
-            div.innerHTML = trimmed;
-
-            const preferredMessage = div.querySelector('.alert, .validation-summary-errors, main, title');
-            const text = (preferredMessage ? preferredMessage.textContent : div.textContent) || div.innerText || '';
+            // A document of its own: nothing in it loads or runs, unlike in an element of this page.
+            const page = new DOMParser().parseFromString(trimmed, 'text/html');
+            const preferredMessage = page.querySelector('.alert, .validation-summary-errors, main, title');
+            const text = (preferredMessage || page.body).textContent;
             const normalized = text.replace(/\s+/g, ' ').trim();
 
             if (!normalized || normalized.length > 280) {
-                return '@T["An error occurred while processing the upload. Please try again."]';
+                return @Json.Serialize(T["An error occurred while processing the upload. Please try again."].Value);
             }
 
             return normalized;
@@ -471,13 +477,14 @@ else if (Model.AllowDocumentUploads && !Model.HasVectorSearchService)
             if (!removeBtn) return;
 
             const documentId = removeBtn.getAttribute('data-document-id');
-            if (!confirm('@T["Are you sure you want to remove this file?"]')) return;
+            if (!confirm(@Json.Serialize(T["Are you sure you want to remove this file?"].Value))) return;
 
             try {
                 const response = await fetch(removeUrl, {
                     method: 'POST',
                     headers: {
-                        'Content-Type': 'application/json'
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': antiforgeryToken
                     },
                     body: JSON.stringify({ itemId: itemId, documentId: documentId })
                 });
@@ -496,11 +503,11 @@ else if (Model.AllowDocumentUploads && !Model.HasVectorSearchService)
                         `;
                     }
                 } else {
-                    alert('@T["Failed to remove file"]');
+                    alert(@Json.Serialize(T["Failed to remove file"].Value));
                 }
             } catch (error) {
                 console.error('Remove failed:', error);
-                alert('@T["Failed to remove file"]');
+                alert(@Json.Serialize(T["Failed to remove file"].Value));
             }
         });
     })();

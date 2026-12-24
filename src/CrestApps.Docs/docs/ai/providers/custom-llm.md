@@ -15,9 +15,12 @@ Use this provider when the model or agent that should answer runs on your own se
 ## Set it up
 
 1. Enable **Custom LLM (WebSocket)**.
-2. Under **Artificial Intelligence → Provider Connections**, add a **Custom LLM (WebSocket)** connection. Its **Endpoint** is your server's address (`wss://`, or `https://`, which is used as `wss://`), and its **API key**, when set, is sent as `Authorization: Bearer` when the socket opens.
+2. Add a **Custom LLM (WebSocket)** connection with **ClientName** `CustomLlm` in the site's configuration (the same `CrestApps:AI:Connections` section the [Ollama](ollama.md#configuration) page shows). Its **Endpoint** is your server's address (`wss://`, or `https://`, which is used as `wss://`), and its **API key**, when set, is sent as `Authorization: Bearer` when the socket opens. Under **Artificial intelligence** → **Provider connections**, **Add connection** also offers **Custom LLM (WebSocket)**, but that form only has a **Title** and a **Technical name**: it does not take an address or a key.
 3. Add a deployment on that connection. Its model name is sent with each request, so one server can host several agents.
 4. Choose the deployment as the chat deployment of an AI profile.
+
+
+<YouTube video="ai-providers-other" title="Video of adding a Custom LLM (WebSocket) connection" start={196} end={228} />
 
 ## The protocol
 

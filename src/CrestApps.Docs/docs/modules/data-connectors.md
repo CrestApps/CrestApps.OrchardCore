@@ -1,12 +1,14 @@
 ---
 sidebar_label: Data Connectors
 title: Data Connectors
-description: Connect to SQL Server, Elasticsearch, any HTTP API and media library files, and expose their data sets to reports and data pipelines, read live or imported on a schedule.
+description: "Connect SQL Server, Elasticsearch, HTTP APIs and media files, and use their data in reports and pipelines, live or imported on a schedule."
 user_manual:
   - user-manual/data-connectors
 ---
 
-The **Data Connectors** modules bring data from external systems into Orchard Core's data sources (`OrchardCore.DataSources`). A data set read through a connection is listed by `IDataSourceManager` like any other data set, so the **Read a data source** step of data pipelines, the [Report Builder](report-builder/index.md) and every other consumer read it with no code of their own.
+The **Data connectors** modules bring data from external systems into Orchard Core's data sources (`OrchardCore.DataSources`). A data set read through a connection is listed by `IDataSourceManager` like any other data set, so the **Read a data source** step of data pipelines, the [Report Builder](report-builder/index.md) and every other consumer read it with no code of their own.
+
+<YouTube video="data-connectors-connections" title="Video of adding data connections to SQL Server, web APIs, Elasticsearch and files" />
 
 Each data set is read in one of two ways:
 
@@ -15,7 +17,7 @@ Each data set is read in one of two ways:
 
 | Feature | ID | Adds |
 | --- | --- | --- |
-| Data Connectors | `CrestApps.OrchardCore.DataConnectors` | Connections, data sets, the live and imported data sources, the refresh task, and **Tools > Data Connectors**. Depends on `OrchardCore.DataPipelines.Core`. |
+| Data Connectors | `CrestApps.OrchardCore.DataConnectors` | Connections, data sets, the live and imported data sources, the refresh task, and **Tools** → **Data Connectors**. Depends on `OrchardCore.DataPipelines.Core`. |
 | HTTP API Data Connector | `CrestApps.OrchardCore.DataConnectors.Http` | Any HTTP or REST API answering JSON, CSV or JSON Lines. |
 | Elasticsearch Data Connector | `CrestApps.OrchardCore.DataConnectors.Elasticsearch` | Elasticsearch and OpenSearch indices, aliases and patterns. |
 | Media Files Data Connector | `CrestApps.OrchardCore.DataConnectors.Files` | CSV, JSON, JSON Lines and Excel files of the media library. Depends on `OrchardCore.Media`. |
@@ -33,7 +35,7 @@ The admin screens are described in the [User Manual](../user-manual/data-connect
 | `ConnectedData` data source | Lists and reads the live data sets, through their connectors. |
 | `ImportedData` data source | Lists and reads the imported data sets, from the row store. |
 | `IDataSetRowStore` | Keeps the rows of imported data sets in the table `{prefix}DataConnectors_Rows` of the tenant's database, by version. |
-| `IDataSetRefreshService` | Refreshes imported data sets; the **Connected Data Set Refresh** background task calls it every minute. |
+| `IDataSetRefreshService` | Refreshes imported data sets; the **Connected data set refresh** background task calls it every minute. |
 
 Connections, data sets and refreshes are YesSql documents in the `DataConnectors` collection of the tenant's database, so each tenant has its own.
 
@@ -170,14 +172,14 @@ Connections and data sets move between sites with two recipe steps, and a deploy
 
 | Recipe step | Deployment step | Registered when | Exports and imports |
 | --- | --- | --- | --- |
-| `DataConnection` | **Data Connections** (category **Data**) | `OrchardCore.Recipes.Core` / `OrchardCore.Deployment` is enabled | Connections, matched by `ItemId`, then by `Name`. |
-| `ConnectedDataSet` | **Connected Data Sets** (category **Data**) | `OrchardCore.Recipes.Core` / `OrchardCore.Deployment` is enabled | Data sets, matched by `ItemId`, then by `Name`. |
+| `DataConnection` | **Data connections** (category **Data**) | `OrchardCore.Recipes.Core` / `OrchardCore.Deployment` is enabled | Connections, matched by `ItemId`, then by `Name`. |
+| `ConnectedDataSet` | **Connected data sets** (category **Data**) | `OrchardCore.Recipes.Core` / `OrchardCore.Deployment` is enabled | Data sets, matched by `ItemId`, then by `Name`. |
 
 Both deployment steps export every record, or only the ones ticked in the step. When the **CrestApps Recipes** feature (`CrestApps.OrchardCore.Recipes`) is enabled with Data Connectors, the JSON schemas of both steps are registered too (`DataConnectionRecipeStep` and `ConnectedDataSetRecipeStep`), so recipe editors and the AI recipe tools validate them and suggest their members.
 
 What is left out of an export:
 
-- **Secrets.** They are encrypted with the exporting tenant's data protection keys, which no other site can read. Give them to the importing recipe in clear text under `Secrets`, keyed by name (`Password`, `ApiKey`, `BearerToken`, `ClientSecret`); they are encrypted as they are stored. An empty or missing secret keeps the one the connection already stores, as an empty box does in the editor. Keep a recipe that holds secrets out of source control, or read them from the site's configuration with `[js: configuration('Warehouse:Password')]`, as the example does.
+- **Secrets.** They are encrypted with the exporting tenant's data protection keys, which no other site can read. Give them to the importing recipe in clear text under `Secrets`, keyed by name (`Password`, `ApiKey`, `BearerToken`, `ClientSecret`); they are encrypted as they are stored. An empty or missing secret keeps the one the connection already stores, as an empty box does in the editor, unless the recipe would send it somewhere else, to another server or token endpoint or with another way of signing in: then the stored secret is removed and a warning is logged, and the editor asks for it again. Keep a recipe that holds secrets out of source control, or read them from the site's configuration with `[js: configuration('Warehouse:Password')]`, as the example does.
 - **Rows and refresh history.** The importing site imports an imported data set itself: a data set that holds no rows yet is queued (`Import.RefreshRequestedUtc`), and the refresh task imports it within a minute.
 
 ```json
@@ -232,12 +234,18 @@ What is left out of an export:
 | `ItemId` | Kept when it is at most 26 letters, digits, `-` or `_`, so other steps that name it keep resolving; otherwise a new identifier is made. |
 | `Name` | The technical name: a letter, then letters, digits and underscores. Made from `DisplayText` when left out. A data set's name can't change once it exists, because reports, pipelines and its read permission store it; a connection's can. |
 | `Connector` | Its feature must be enabled. An existing connection's connector can't change. |
-| `Properties` | The connector's settings, keyed by the name of their type (`HttpConnectionSettings`, `SqlServerConnectionSettings`, `MediaFilesConnectionSettings` on a connection; `RelationalDataSetSettings`, `HttpApiDataSetSettings`, `ElasticsearchDataSetSettings`, `MediaFileDataSetSettings` on a data set). Members a recipe leaves out are kept. Choices are written by name, such as `"SqlLogin"` or `"OpenIdConnect"`; export a configured site for the exact shape. |
+| `Properties` | The connector's settings, keyed by the name of their type (`HttpConnectionSettings`, `SqlServerConnectionSettings`, `MediaFilesConnectionSettings` on a connection; `RelationalDataSetSettings`, `HttpApiDataSetSettings`, `ElasticsearchDataSetSettings`, `MediaFileDataSetSettings` on a data set). A settings object a recipe leaves out is kept; one it gives replaces the stored one whole, so a member missing from it goes back to its default. Choices are written by name, such as `"SqlLogin"` or `"OpenIdConnect"`; export a configured site for the exact shape. |
 | `ConnectionId`, `ConnectionName` | The data set's connection, by identifier, then by technical name, so a data set finds a connection that was created by hand on the importing site. Export the connections first, or create them before the data sets. |
 | `Fields` | Checked as the editor checks them. When a new data set has none, the step reads them from the source; when the source can't be reached, an imported data set reads them at its first refresh, and a live one when **Discover fields** is clicked in its editor. |
 | `AccessMode`, `Refresh` | Checked against the connector's capabilities, with the editor's rules: the interval is 1 minute to one year, and an incremental refresh needs an identifier field and a growing date or number field. |
 
 A recipe entry that breaks a rule is reported as a recipe error, and the others are still imported.
+
+## Use a connection from another module
+
+A connection is the one record of an external endpoint and its credentials, so other modules reference it instead of storing their own copy. `IDataConnectionResolver` (in `CrestApps.OrchardCore.DataConnectors.Abstractions`) lists the connections of given connectors for a picker and resolves a connection identifier to a `DataConnectorContext` (the connection and the reader of its protected secrets). It is registered while the Data Connectors feature is on, so a consumer takes it as an optional constructor parameter (`IDataConnectionResolver resolver = null`). `ResolveForAsync(connectionId, connectorNames)` also checks that the connection belongs to a connector the consumer can read and says why it can't be used otherwise.
+
+The consumer stores `DataConnectionReference` (`ConnectionId`) in its record's properties; a record without it keeps its own settings. The HTTP connection settings (`HttpConnectionSettings`, `HttpAuthenticationSettings`, `HttpAuthenticationSecrets`) and the connector names (`DataConnectorConstants.Connectors`) are in the abstractions too. Today the Elasticsearch AI data source uses Elasticsearch connections and the Azure AI Search AI data source uses HTTP API connections.
 
 ## Write a connector
 
@@ -277,6 +285,7 @@ public sealed class Startup : StartupBase
 ```
 
 - Read the connection's settings with `context.Connection.GetOrCreate<TSettings>()` and the data set's with `context.DataSet.GetOrCreate<TSettings>()`; a driver for `DataConnection` or `ConnectedDataSet` that checks `connection.Connector` edits them. Store secrets with `IDataConnectionSecretManager.Set` and read them with `context.Secrets.Get`.
+- Implement `GetSecretDestinations(DataConnection)` to say where each secret is sent with the current settings, such as the server or the token endpoint, keyed by the secret's name. A stored secret is kept while its place stays the same. A connector that doesn't implement it loses its stored secrets when a recipe changes any of the connection's settings without giving them again.
 - Return rows keyed by your own field names, the `Name`s `DescribeAsync` returns. The infrastructure maps them to the data set's fields, coerces the values, keeps the fields asked for and enforces the row limit.
 - Stream batches of `context.BatchSize` rows, honor the cancellation token, and stop at `context.MaxRows` when it is set.
 - Treat `context.Conditions` as hints and apply one only when it can't drop a matching row. Declare `ConditionPushdown` only if you apply some.

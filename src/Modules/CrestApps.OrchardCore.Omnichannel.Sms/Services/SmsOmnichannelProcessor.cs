@@ -4,16 +4,16 @@ using CrestApps.Core.AI.Chat;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Core.Services;
+using CrestApps.OrchardCore.Consent;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
-using Fluid;
-using Fluid.Values;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Telemetry;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Localization;
 using OrchardCore.ContentManagement;
-using OrchardCore.Liquid;
 using OrchardCore.Modules;
 using OrchardCore.Sms;
 
@@ -31,9 +31,9 @@ public sealed class SmsOmnichannelProcessor : IOmnichannelProcessor
     private readonly ISubjectFlowSettingsService _subjectFlowSettingsService;
     private readonly ICatalog<OmnichannelChannelEndpoint> _channelEndpointCatalog;
     private readonly ISmsProviderRouter _smsProviderRouter;
-    private readonly ILiquidTemplateManager _liquidTemplateManager;
+    private readonly IAIProfileTextRenderer _textRenderer;
     private readonly IContentManager _contentManager;
-    private readonly IContactOptOutResolver _optOutResolver;
+    private readonly IConsentService _consentService;
     private readonly IClock _clock;
 
     internal readonly IStringLocalizer S;
@@ -48,7 +48,7 @@ public sealed class SmsOmnichannelProcessor : IOmnichannelProcessor
     /// <param name="subjectFlowSettingsService">The subject flow settings service.</param>
     /// <param name="channelEndpointCatalog">The channel endpoint catalog.</param>
     /// <param name="smsProviderRouter">The router that sends through the provider owning the sending number.</param>
-    /// <param name="liquidTemplateManager">The liquid template manager.</param>
+    /// <param name="textRenderer">Renders the opening message the profile's author wrote.</param>
     /// <param name="contentManager">The content manager.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
@@ -60,9 +60,9 @@ public sealed class SmsOmnichannelProcessor : IOmnichannelProcessor
         ISubjectFlowSettingsService subjectFlowSettingsService,
         ICatalog<OmnichannelChannelEndpoint> channelEndpointCatalog,
         ISmsProviderRouter smsProviderRouter,
-        ILiquidTemplateManager liquidTemplateManager,
+        IAIProfileTextRenderer textRenderer,
         IContentManager contentManager,
-        IContactOptOutResolver optOutResolver,
+        IConsentService consentService,
         IClock clock,
         IStringLocalizer<SmsOmnichannelProcessor> stringLocalizer)
     {
@@ -73,9 +73,9 @@ public sealed class SmsOmnichannelProcessor : IOmnichannelProcessor
         _subjectFlowSettingsService = subjectFlowSettingsService;
         _channelEndpointCatalog = channelEndpointCatalog;
         _smsProviderRouter = smsProviderRouter;
-        _liquidTemplateManager = liquidTemplateManager;
+        _textRenderer = textRenderer;
         _contentManager = contentManager;
-        _optOutResolver = optOutResolver;
+        _consentService = consentService;
         _clock = clock;
         S = stringLocalizer;
     }
@@ -91,6 +91,25 @@ public sealed class SmsOmnichannelProcessor : IOmnichannelProcessor
     /// <param name="activity">The activity.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     public async Task StartAsync(OmnichannelActivity activity, CancellationToken cancellationToken)
+    {
+        var result = MessagingTelemetry.ResultError;
+
+        try
+        {
+            result = await StartCoreAsync(activity, cancellationToken);
+        }
+        finally
+        {
+            MessagingTelemetry.RecordActivityStart(OmnichannelConstants.Channels.Sms, MessagingTelemetry.ActivityStartResults.TriggerAutomated, result);
+        }
+
+        if (result == MessagingTelemetry.ActivityStartResults.SendFailed)
+        {
+            throw new InvalidOperationException("Failed to send SMS for an automated activity.");
+        }
+    }
+
+    private async Task<string> StartCoreAsync(OmnichannelActivity activity, CancellationToken cancellationToken)
     {
         AIChatSession chatSession = null;
 
@@ -134,30 +153,27 @@ public sealed class SmsOmnichannelProcessor : IOmnichannelProcessor
                 ProfileId = profile.ItemId,
                 CreatedUtc = _clock.UtcNow,
                 LastActivityUtc = _clock.UtcNow,
-                Title = S["Automated SMS Activity"],
+                Title = S["Automated SMS activity"],
             };
         }
 
         var contact = await _contentManager.GetAsync(activity.ContactContentItemId, VersionOptions.Latest);
 
-        var templateContext = new Dictionary<string, FluidValue>
+        var templateContext = new Dictionary<string, object>
         {
-            ["Activity"] = ObjectValue.Create(activity),
-            ["Contact"] = ObjectValue.Create(contact),
-            ["FlowSettings"] = ObjectValue.Create(flowSettings),
-            ["Profile"] = ObjectValue.Create(profile),
-            ["Session"] = ObjectValue.Create(chatSession),
+            ["Activity"] = activity,
+            ["Contact"] = contact,
+            ["FlowSettings"] = flowSettings,
+            ["Profile"] = profile,
+            ["Session"] = chatSession,
         };
 
         if (campaign is not null)
         {
-            templateContext["Campaign"] = ObjectValue.Create(campaign);
+            templateContext["Campaign"] = campaign;
         }
 
-        var initialPrompt = await _liquidTemplateManager.RenderStringAsync(
-            initialPromptPattern,
-            NullEncoder.Default,
-            templateContext);
+        var initialPrompt = await _textRenderer.RenderAsync(initialPromptPattern, templateContext);
 
         initialPrompt = initialPrompt?.Trim();
 
@@ -190,14 +206,21 @@ public sealed class SmsOmnichannelProcessor : IOmnichannelProcessor
         //
         // Asked of everybody reachable at the number, not only this record: a person who said stop on one record
         // is the same person on another that holds their number, and texting them there is the same violation.
-        if (await _optOutResolver.HasOptedOutAsync(contact, activity.Channel, cancellationToken))
+        if ((await _consentService.GetAsync(new ConsentQuery
         {
-            return;
+            Channel = activity.Channel,
+            Address = activity.PreferredDestination,
+            ContactKind = ConsentContactKinds.Contact,
+            ContactId = contact?.ContentItemId,
+            Contact = contact,
+        }, cancellationToken)).HasOptedOut)
+        {
+            return MessagingTelemetry.ActivityStartResults.OptedOut;
         }
 
         // Sent through the provider that owns the activity's number, not the tenant default, so a number on a second
         // carrier opens the conversation from the number the customer will reply to.
-        var smsResult = await _smsProviderRouter.SendAsync(message, cancellationToken);
+        var smsResult = await SmsAutomatedSend.SendAsync(_smsProviderRouter, message, cancellationToken);
 
         if (smsResult.Succeeded)
         {
@@ -227,11 +250,12 @@ public sealed class SmsOmnichannelProcessor : IOmnichannelProcessor
                     flowSettings,
                     _clock.UtcNow);
             }
+
+            return MessagingTelemetry.ActivityStartResults.Started;
         }
-        else
-        {
-            throw new InvalidOperationException("Failed to send SMS for an automated activity.");
-        }
+
+        // The caller throws, after the failed start is counted.
+        return MessagingTelemetry.ActivityStartResults.SendFailed;
     }
 
     private async Task<SubjectFlowSettings> FindFlowSettingsAsync(

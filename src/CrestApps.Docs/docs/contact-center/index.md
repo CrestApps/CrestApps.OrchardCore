@@ -2,7 +2,7 @@
 sidebar_label: Contact Center
 sidebar_position: 0
 title: Contact Center
-description: Provider-agnostic contact center orchestration for Orchard Core - interactions, queues, routing, presence, and outbound dialing on top of the Telephony and Omnichannel modules.
+description: "Provider-agnostic contact center for Orchard Core: interactions, queues, routing, presence and outbound dialing on Telephony and Omnichannel."
 user_manual:
   - user-manual/agent-workspace
   - user-manual/calls
@@ -16,7 +16,7 @@ user_manual:
 | **Feature Name** | Contact Center |
 | **Feature ID** | `CrestApps.OrchardCore.ContactCenter` |
 
-The **Contact Center** module set turns the CRM into a full contact center that agents and supervisors operate without leaving Orchard Core. It extends the [Omnichannel](../omnichannel/index.md) CRM instead of introducing a second work model, and it sits between the CRM and the [Telephony](../telephony/index.md) soft phone: the CRM owns business work data, the Contact Center owns orchestration, and Telephony owns media execution.
+The **Contact center** module set turns the CRM into a full contact center that agents and supervisors operate without leaving Orchard Core. It extends the [Omnichannel](../omnichannel/index.md) CRM instead of introducing a second work model, and it sits between the CRM and the [Telephony](../telephony/index.md) soft phone: the CRM owns business work data, the Contact Center owns orchestration, and Telephony owns media execution.
 
 Enable `CrestApps.OrchardCore.ContactCenter` for the interaction lifecycle, durable event log, baseline permissions, settings, and administration menu.
 
@@ -30,10 +30,10 @@ Each Contact Center capability owns both its runtime services and the administra
 
 | Capability feature | Included administration screens |
 | --- | --- |
-| `CrestApps.OrchardCore.ContactCenter` | The **Voice Media** library and the administration menu. **Settings > Contact Center** appears with its first tab, from the features below |
+| `CrestApps.OrchardCore.ContactCenter` | The **Voice media** library and the administration menu. **Settings** → **Contact Center** appears with its first tab, from the features below |
 | `CrestApps.OrchardCore.ContactCenter.Agents` | The **Agent states** reason-code screens |
 | `CrestApps.OrchardCore.ContactCenter.AgentEntitlements` | The **Agent entitlements** screen |
-| `CrestApps.OrchardCore.ContactCenter.BusinessHours` | The **Business hours** calendar screens |
+| `CrestApps.OrchardCore.ContactCenter.BusinessHours` | None of its own: business hours are edited under **Content** → **Business Hours** (the Business Hours module it depends on) |
 | `CrestApps.OrchardCore.ContactCenter.Queues` | Queue, queue group, and skill screens |
 | `CrestApps.OrchardCore.ContactCenter.Dialer` | Outbound dialer profile screens |
 | `CrestApps.OrchardCore.ContactCenter.AITools` | No screen of its own: read-only tools in the AI tool picker and the **Contact center manager** profile template. See [AI Tools](ai-tools.md) |
@@ -69,7 +69,7 @@ Telephony providers    Dial, answer, transfer, hold, resume, conference, hangup,
 ```
 
 - **CRM (Omnichannel)** answers *who the customer is, which Activity is the work item, which Subject defines workflow, and which Disposition was selected*.
-- **Contact Center** answers *which activity happens next, which queue owns it, which agent should reserve it, when a dial occurs, what communication history exists for the activity, and what real-time event the UI should see*.
+- **Contact center** answers *which activity happens next, which queue owns it, which agent should reserve it, when a dial occurs, what communication history exists for the activity, and what real-time event the UI should see*.
 - **Telephony** answers *how the configured provider executes a call action and what the provider's current call state is*.
 
 The Contact Center never handles telephony media and never directly bypasses the CRM disposition path. It orchestrates behavior, records communication history, and projects operational state.
@@ -103,13 +103,13 @@ Inbound entry points, call recording orchestration, outbound compliance gates, t
 
 ## Interaction Center admin menu concepts
 
-Contact Center administration is intentionally split into focused menu entries under **Interaction Center**. Each entry owns one concept so a new tenant can configure routing in a predictable order instead of mixing CRM, routing, and telephony settings on one screen.
+Contact Center administration is intentionally split into focused menu entries under **Interaction center**. Each entry owns one concept so a new tenant can configure routing in a predictable order instead of mixing CRM, routing, and telephony settings on one screen.
 
 | Menu entry | What it controls | Example |
 | --- | --- | --- |
 | **Agent states** | The not-ready reason codes agents can choose when they are unavailable. The selected reason changes presence and leaves an audit trail. | `Lunch` sets the agent to `Break`; `Coaching` sets the agent to `Meeting`. |
 | **Agent entitlements** | Provided by the optional Agent Entitlements feature: which queues and campaigns each agent may sign in to, and their administrator-assigned skills. An agent's capacity (`MaxConcurrentInteractions`, a single number) is set only through the `ContactCenterAgentEntitlement` recipe step. | Maria may sign in to the Billing queue and has the `Spanish` skill. |
-| **Business hours** | Reusable open/closed calendars with time zone, weekly schedule, and holiday dates. While a calendar is closed, a queue either holds its waiting work or overflows it, and an entry point applies its closed-hours handling. | The Support calendar is open Monday-Friday 08:00-17:00 America/New_York and closed on holidays. |
+| **Business hours** | Business Hours schedules (**Content** → **Business Hours**) with a time zone, weekly hours and holidays. While the schedule is closed, a queue either holds its waiting work or overflows it, and an entry point applies its closed-hours handling. | The Support calendar is open Monday-Friday 08:00-17:00 America/New_York and closed on holidays. |
 | **Campaigns** | Omnichannel CRM grouping and reporting records. Campaigns describe the business initiative; they do not decide routing or media execution. | `July renewal outreach` groups all outbound renewal activities and reports outcomes. |
 | **Channel endpoints** | Omnichannel sender/receiver addresses such as SMS numbers, phone numbers, or email addresses. Contact Center references them but Telephony/provider modules still execute media. | `+1 800 555 0100` is the public support number used by an inbound entry point. |
 | **Inbound entry points** | Inbound front doors for voice work. They map dialed numbers to queues, apply business-hours behavior, set priority, and define closed-hours handling. | Calls to the support DID route to Tier 1 during business hours and overflow to voicemail after hours. |
@@ -118,7 +118,7 @@ Contact Center administration is intentionally split into focused menu entries u
 | **Dialer profiles** | Reusable outbound dialing settings: dialing mode, pacing, voice provider, retry, and compliance rules. A profile does not select a queue or campaign; the campaign is chosen when activities are loaded, and for outbound work the campaign itself is the routing queue. | A power dialer profile dials renewal activities for the agents signed in to the campaign, within the allowed calling window. |
 | **My workspace** | The agent desktop where agents receive offers, accept or decline work, see active customer context, and complete the activity with a disposition. | An agent accepts an inbound support offer, handles the call, selects `Resolved`, and completes the activity. |
 | **Live dashboard** | Supervisor wallboard for queue depth, SLA health, and live agent presence. | A supervisor sees Billing Voice breaching SLA and asks another skilled agent to sign in. |
-| **Voice Media** | The library of uploaded audio used for hold music and phone-menu prompts. | The `Main menu` prompt plays when callers reach the support line. |
+| **Voice media** | The library of uploaded audio used for hold music and phone-menu prompts. | The `Main menu` prompt plays when callers reach the support line. |
 | **Shared voicemail** | Voicemail left on queue lines. Users see the messages for the queues on their own agent entitlement (users with `ManageContactCenter` see all), play them, call the caller back, or return a message to the queue. | A billing agent calls back a caller who left a message after hours. |
 | **My voicemail greeting** | Each agent records or uploads the greeting callers hear before leaving them a voicemail; without one, the default greeting plays. | An agent records a greeting that names them. |
 
@@ -134,7 +134,7 @@ The **Contact Center Real-Time** feature (`CrestApps.OrchardCore.ContactCenter.R
 - **Live agent sessions** - a volatile `AgentSession` aggregate, separate from the administrator-owned `AgentProfile`, that tracks an agent's open SignalR connections and last heartbeat. Splitting live state from configuration means a closed browser no longer leaves an agent `Available`.
 - **Heartbeat and stale-session cleanup** - the client sends a `Heartbeat` every 30 seconds. A per-minute background task signs out any agent whose heartbeat is older than 90 seconds and deletes the session, so routing stops targeting a dead client. A brief disconnect (for example a page refresh) is tolerated by the grace window.
 - **Reconnect snapshots** - the hub's `GetSnapshot` method returns an `AgentDesktopSnapshot` combining the durable profile (presence, reason, queue/campaign membership, active reservation) with live session state, so a reconnecting desktop restores itself without replaying the event history.
-- **Event projection** - `ContactCenterRealTimeEventHandler` listens to the durable domain event log and broadcasts presence changes (`PresenceChanged`), work offers (`OfferReceived`/`OfferRevoked`), and queue depth (`QueueStatsChanged`) to the affected agent, queue watchers, and supervisors. The projection is read-only with respect to domain state.
+- **Event projection** - `ContactCenterRealTimeEventHandler` listens to the durable domain event log and broadcasts presence changes (`PresenceChanged`), work offers (`OfferReceived`/`OfferRevoked`), and queue depth (`QueueStatsChanged`) to the affected agent, queue watchers, and supervisors. Only the affected agent's copy of an offer event tells a screen to open the record: `OfferReceived` carries `autoOpenActivity`, and `OfferRevoked` carries `activityItemId`, for that agent alone. Queue watchers and supervisors receive the same events without them, and a client opens a record only for an event whose `userId` is its own user. The projection is read-only with respect to domain state.
 
 A small client helper (`contact-center-realtime` script resource, depending on the `signalr` resource) wraps the SignalR client to connect, send heartbeats, fetch the reconnect snapshot, and dispatch the strongly-typed callbacks:
 
@@ -162,13 +162,15 @@ Everything the Contact Center does is recorded as an immutable `InteractionEvent
 
 Dispatch is **at-least-once**. The publisher records the event and schedules `IContactCenterOutbox` dispatch after the current Orchard shell transaction commits; callers outside a shell transaction dispatch immediately. A single `IContactCenterScopeExecutor` owns after-commit scheduling and child-scope creation, while typed operation contexts expose only the dependencies required by event dispatch, real-time projection, queued-work recovery, hub operations, and inbound routing lock release. This prevents handlers and hubs from locating services through `IServiceProvider` or directly coupling themselves to Orchard's ambient `ShellScope`.
 
+Handlers whose work is a push to someone's screen (the agent bar and workspace, the soft phone) implement `IContactCenterRealTimeEventHandler`. As soon as a change commits, they run for every event that change published, in order, before any other handler runs for any of them; each event's full dispatch then skips the ones that already completed. An agent connected to a call therefore sees its record straight away, rather than after the dialer pacing, workflow, metrics and other handlers of every event raised with it. A real-time handler that fails there runs again with the event's other handlers, so it must be cheap and naturally idempotent.
+
 The outbox runs every handler for low latency. If a handler throws, it persists a durable `ContactCenterOutboxMessage` instead of silently dropping the event, and the per-minute `OutboxDispatchBackgroundTask` retries it with exponential back-off (30s, 60s, 120s, … capped at 30 minutes). After ten failed attempts the message is **dead-lettered** for inspection rather than retried forever. A retry re-runs the handlers that have not yet completed for the event, so every handler must declare and honor a machine-readable replay-safety contract.
 
 Each handler is checkpointed by an explicit stable **`HandlerId`** (for example `ContactCenter/RealTimeProjection/v1`) rather than its CLR type name and registration index, so a rolling deployment, a handler rename, an assembly version bump, or a change in registration order never re-runs a handler that already completed for a pending message. The outbox refuses to construct if any handler exposes a null, blank, or duplicate `HandlerId`, so a duplicate id can never let one handler's checkpoint skip a different, still-failed handler. Checkpoints written by earlier builds (which stored `{AssemblyQualifiedName}:{index}`) are transparently recognized and repaired to the stable id on the next dispatch. Idempotency-key uniqueness for the interaction event log is database-enforced through a portable, non-null claim column, so even a racing concurrent publish of the same provider event cannot persist a duplicate.
 
 Each due message runs in its own fresh Orchard child scope, and each event handler runs in a nested isolated child scope. A handler exception therefore rolls back its effect and replay marker together without canceling the message session, while a poison message or concurrency loss leaves that message pending and does not block later due work.
 
-Every `IContactCenterEventHandler` and `IProviderWebhookInboxHandler` declares `ContactCenterHandlerReplaySafety`. `NaturallyIdempotent` handlers converge when repeated, `DeduplicatedByEventId` handlers reserve a durable `(HandlerId, EventId)` marker in the same transaction as their effect, and `GuardedByDurableStore` handlers rely on a downstream unique constraint or compare-and-set invariant. Registration rejects `Unspecified`. The metrics projection and Workflows bridge use durable event-id deduplication so replay cannot double-count a metric or start a duplicate workflow; daily metric rows also use optimistic concurrency and portable date/event uniqueness so concurrent distinct events cannot lose increments.
+Every `IContactCenterEventHandler` declares `ContactCenterHandlerReplaySafety`, and every `IProviderWebhookInboxHandler` declares the same contract as `WebhookHandlerReplaySafety` (the inbox is the [Webhooks](../modules/webhooks.md#provider-webhook-inbox) building block). `NaturallyIdempotent` handlers converge when repeated, `DeduplicatedByEventId` handlers reserve a durable `(HandlerId, EventId)` marker in the same transaction as their effect, and `GuardedByDurableStore` handlers rely on a downstream unique constraint or compare-and-set invariant. Registration rejects `Unspecified`. The metrics projection and Workflows bridge use durable event-id deduplication so replay cannot double-count a metric or start a duplicate workflow; daily metric rows also use optimistic concurrency and portable date/event uniqueness so concurrent distinct events cannot lose increments.
 
 Because the event log is the source of truth and dispatch is durable, transient failures in a downstream projection (a momentary SignalR, index, or external-service hiccup) no longer lose work — the event is redelivered until it succeeds or is dead-lettered.
 
@@ -184,7 +186,7 @@ The [Agent Workspace](agent-desktop.md) is the full-screen desktop where agents 
 
 Managers configure queue membership, campaign assignment, dialer mode, priority, capacity, and compliance rules. Inbound queues, callback queues, preview dial queues, power/progressive campaigns, and future channels all offer Activities through the same real-time agent-offer model.
 
-The current soft-phone **Work** tab lets agents choose queues and campaigns. Campaigns come from the Omnichannel Management **Interaction Center → Management** campaign catalog. Routing skills come from **Interaction Center → Management → Skills**, but they are assigned by administrators/supervisors rather than self-selected by agents. Skill, queue, and dialer profile admin screens use display drivers and extensible summary/editor shapes so providers and future desktop panels can extend the model without replacing the base UI.
+The current soft-phone **Work** tab lets agents choose queues and campaigns. Campaigns come from the Omnichannel Management **Interaction center** → **Management** campaign catalog. Routing skills come from **Interaction center** → **Management** → **Skills**, but they are assigned by administrators/supervisors rather than self-selected by agents. Skill, queue, and dialer profile admin screens use display drivers and extensible summary/editor shapes so providers and future desktop panels can extend the model without replacing the base UI.
 
 ## Voice provider integration
 
@@ -282,7 +284,7 @@ A dialed number is routed by the call entry point that picks its omnichannel add
 
 ### Matched customers in the modal
 
-The feature contributes an `IIncomingCallContextProvider` to the Telephony modal. For a ringing inbound call offered to an agent, it lists the customers matched by the caller's number - each card links to the contact content item and offers an **Answer & open** shortcut - and wires the accept and decline offer-lifecycle actions back to the reservation. The agent's signed-in inbound queue scopes the context shown. See [Incoming calls](../telephony/index.md#incoming-calls) for the modal contract.
+The feature contributes an `IIncomingCallContextProvider` to the Telephony modal. For a ringing inbound call offered to an agent, it lists the customers matched by the caller's number - each card links to the contact content item and offers an **Answer and open** shortcut - and wires the accept and decline offer-lifecycle actions back to the reservation. The agent's signed-in inbound queue scopes the context shown. See [Incoming calls](../telephony/index.md#incoming-calls) for the modal contract.
 
 ### Ingress
 
@@ -305,7 +307,7 @@ Both inbound and outbound work is an `OmnichannelActivity` with a Subject, and b
 The decision of "what happens when this work completes" is owned by the **Subject Flow**, and it is the same for CRM, inbound, and outbound work — there is no separate wrap-up concept:
 
 - The **Subject** (any content type that attaches `OmnichannelSubjectPart`) and its **Subject Flow settings** define what the work is (channel, endpoint, interaction type, campaign, AI configuration).
-- The **Manage Flow** screen defines disposition-driven **Subject Actions** (`(Subject, Disposition) → Finish / Try again / New activity` plus communication-preference updates). This is the decision logic.
+- The **Manage flow** screen defines disposition-driven **Subject Actions** (`(Subject, Disposition) → Finish / Try again / New activity` plus communication-preference updates). This is the decision logic.
 - A **Disposition** is the outcome that selects which Subject Action branch runs.
 - **`IActivityDispositionService.ApplyAsync`** is the one completion path. It applies the disposition, marks the activity `Completed`, and runs the Subject Flow. The disposition can be applied by an agent, AI, or the system — the path is identical, so inbound and outbound complete the same way.
 
@@ -315,7 +317,7 @@ A Subject Flow can mark a subject as **requiring a disposition**. When set, an a
 
 ## Reports and analytics
 
-Contact center **reports and analytics** contribute to the reusable [Reports](../modules/reports.md) framework, so they appear under the top-level admin **Reports** menu, grouped by category (such as Operations, Queue & Routing, Agent Performance, Workforce & Payroll, and Compliance & Audit), alongside CRM and other reports. They are not a separate feature: the reports activate automatically whenever both Contact Center Work Distribution (`CrestApps.OrchardCore.ContactCenter.Queues`) and the Reports framework (`CrestApps.OrchardCore.Reports`) are enabled. Every report shares the standard from/to date-range filter and exports to CSV, and to Excel (.xlsx) when the **Reports (OpenXml)** feature is enabled.
+Contact center **reports and analytics** contribute to the reusable [Reports](../modules/reports.md) framework, so they appear under the top-level admin **Reports** menu, grouped by category (such as Operations, Queue and routing, Agent performance, Workforce and payroll, and Compliance and audit), alongside CRM and other reports. They are not a separate feature: the reports activate automatically whenever both Contact Center Work Distribution (`CrestApps.OrchardCore.ContactCenter.Queues`) and the Reports framework (`CrestApps.OrchardCore.Reports`) are enabled. Every report shares the standard from/to date-range filter and exports to CSV, and to Excel (.xlsx) when the **Reports (OpenXml)** feature is enabled.
 
 The combined Contact Center and Omnichannel Management catalog contributes runnable executive, interaction, queue, agent, transfer, recording, campaign, subject, and CRM activity reports. See the [Enterprise report catalog](report-catalog.md) for the full list of reports plus the exact formulas, columns, filters, grouping, sorting, drill paths, permissions, export behavior, validation rules, and known data limitations.
 

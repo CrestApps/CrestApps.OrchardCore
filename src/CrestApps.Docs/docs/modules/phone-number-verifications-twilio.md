@@ -15,20 +15,20 @@ user_manual:
 
 ## Purpose
 
-The **Twilio Phone Number Verification** feature verifies phone numbers using the [Twilio Lookup v2 API](https://www.twilio.com/docs/lookup/v2-api). It is a provider for the [Phone Number Verifications](phone-number-verifications) framework: it calls Twilio Lookup and maps the response into the framework's provider-agnostic result model.
+The **Twilio Phone Number Verification** feature verifies phone numbers using the [Twilio Lookup v2 API](https://www.twilio.com/docs/lookup/v2-api). It is a provider for the [Phone Number Verifications](phone-number-verifications.md) framework: it calls Twilio Lookup and maps the response into the framework's provider-agnostic result model.
 
 Enabling this feature automatically enables the core **Phone Number Verifications** feature and registers the Twilio provider under the key `Twilio`, making it selectable as the default provider.
 
 ## Configuration
 
-Configure the provider under **Settings** -> **Phone Number Verifications** on the **Twilio** tab. The tab only appears when this feature is enabled.
+Configure the provider under **Settings** → **Phone Number Verifications** on the **Twilio** tab. The tab only appears when this feature is enabled.
 
 | Setting | Default | Purpose |
 | --- | --- | --- |
 | **Enable this provider** | Off | Makes the provider available. Its other settings appear, and it can be picked as the **Default provider**, only after this is switched on and saved. |
 | **Authentication type** | API key SID and secret | The Twilio authentication strategy. |
 | **API key SID** / **API key secret** | _(empty)_ | Recommended production credentials. The secret is stored as a protected value. |
-| **Account SID** / **Auth Token** | _(empty)_ | Local testing credentials. The token is stored as a protected value. |
+| **Account SID** / **Auth token** | _(empty)_ | Local testing credentials. The token is stored as a protected value. |
 | **Country code** | _(empty)_ | Optional ISO 3166-1 alpha-2 country code sent as `CountryCode` when national-format phone numbers are submitted. |
 | **Data packages** | _(empty)_ | Optional comma-separated Twilio Lookup data packages sent as `Fields`. Basic validation is included by default; additional packages may incur Twilio charges. |
 
@@ -36,7 +36,7 @@ Configure the provider under **Settings** -> **Phone Number Verifications** on t
 
 Twilio Lookup uses HTTP Basic authentication. Twilio recommends [API keys](https://www.twilio.com/docs/iam/api-keys) for production applications because they can be scoped, rotated, and revoked independently. With API key authentication, the **API key SID** is the Basic authentication username and the **API key secret** is the password.
 
-For local testing, Twilio also supports using the **Account SID** as the Basic authentication username and the **Auth Token** as the password. You can find the Account SID and Auth Token in the [Twilio Console](https://www.twilio.com/console). Create API keys in the [Twilio Console API keys page](https://www.twilio.com/console/project/api-keys) or through Twilio's API key resources.
+For local testing, Twilio also supports using the **Account SID** as the Basic authentication username and the **Auth token** as the password. You can find the Account SID and Auth Token in the [Twilio Console](https://www.twilio.com/console). Create API keys in the [Twilio Console API keys page](https://www.twilio.com/console/project/api-keys) or through Twilio's API key resources.
 
 Secret values are never displayed again after they are saved. Enter a new secret or token to rotate it, or leave the field empty to keep the existing protected value.
 
@@ -100,8 +100,8 @@ The User Manual walks administrators through these screens on [Phone Number Veri
 
 1. Create or select a Twilio account and enable access to [Twilio Lookup](https://www.twilio.com/docs/lookup).
 2. Create an API key in the [Twilio Console API keys page](https://www.twilio.com/console/project/api-keys), or copy the Account SID and Auth Token from the [Twilio Console](https://www.twilio.com/console) for local testing.
-3. Enable the **Twilio Phone Number Verification** feature under **Tools** -> **Features**.
-4. Open **Settings** -> **Phone Number Verifications**, select the **Twilio** tab, switch on **Enable this provider**, choose the authentication type, enter the matching credentials, and save.
+3. Enable the **Twilio Phone Number Verification** feature under **Tools** → **Features**.
+4. Open **Settings** → **Phone number verifications**, select the **Twilio** tab, switch on **Enable this provider**, choose the authentication type, enter the matching credentials, and save.
 5. On the **General** tab, select **Twilio** as the default provider.
 
 ## Troubleshooting

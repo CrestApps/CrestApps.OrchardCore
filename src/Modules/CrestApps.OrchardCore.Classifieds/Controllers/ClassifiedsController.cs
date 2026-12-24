@@ -113,7 +113,7 @@ public sealed class ClassifiedsController : Controller
 
         await _classifieds.PostAsync(item);
         await _notifier.SuccessAsync(settings.RequireApproval
-            ? H["Thanks: your listing was sent for approval. You'll see it under My listings."]
+            ? H["Thanks: your listing was sent for approval. You'll see it under 'My listings'."]
             : H["Your listing is up."]);
 
         return RedirectToRoute("ClassifiedsOwn");
@@ -163,7 +163,7 @@ public sealed class ClassifiedsController : Controller
         var listings = await _classifieds.ListOwnAsync(User.FindFirstValue(ClaimTypes.NameIdentifier), HttpContext.RequestAborted);
         var types = await _classifieds.ListTypesAsync();
         var upgradeTypes = (await contentDefinitionManager.ListTypeDefinitionsAsync())
-            .Where(type => type.Parts.Any(part => part.PartDefinition.Name == nameof(ClassifiedUpgradePart)))
+            .Where(type => type.HasPart(nameof(ClassifiedUpgradePart)))
             .Select(type => type.Name)
             .ToArray();
         var upgrades = upgradeTypes.Length == 0

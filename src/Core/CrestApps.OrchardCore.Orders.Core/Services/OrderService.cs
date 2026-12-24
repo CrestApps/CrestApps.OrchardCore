@@ -1,8 +1,14 @@
-using System.Security.Cryptography;
+using System.Globalization;
 using CrestApps.Core;
 using CrestApps.OrchardCore.Carts.Core.Models;
+using CrestApps.OrchardCore.Numbering;
 using CrestApps.OrchardCore.Orders.Core.Models;
+using CrestApps.OrchardCore.Orders.Core.Telemetry;
 using CrestApps.OrchardCore.Products.Core.Models;
+using CrestApps.OrchardCore.Records;
+using CrestApps.OrchardCore.Timeline;
+using CrestApps.OrchardCore.Timeline.Models;
+using CrestApps.OrchardCore.Timeline.Services;
 using Microsoft.Extensions.Logging;
 using OrchardCore.ContentManagement;
 using OrchardCore.Modules;
@@ -49,9 +55,10 @@ public interface IOrderService
     Task<bool> RecordRefundAsync(Order order, OrderRefund refund, bool restock, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Adds a note to the order.
+    /// Adds a note to the order's timeline and saves the order.
     /// </summary>
-    Task AddNoteAsync(Order order, string text, OrderNoteKind kind, string authorName, CancellationToken cancellationToken = default);
+    /// <returns>Why the note wasn't stored, or nothing when it was.</returns>
+    Task<IReadOnlyList<string>> AddNoteAsync(Order order, string text, OrderNoteKind kind, string authorName, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Replaces the lines of an order not paid or checked out yet with the cart's, such as a store's draft being
@@ -64,16 +71,31 @@ public interface IOrderService
 public sealed class OrderService : IOrderService
 {
     // Crockford's base 32, without the letters that read as digits.
-    private const string NumberAlphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+    /// <summary>
+    /// The number sequence series that order numbers come from.
+    /// </summary>
+    public const string OrderNumberSeries = "Orders.Order";
 
+    private const int OrderCodeLength = 6;
+
+    private readonly ITimelineService _timeline;
     private readonly IOrderStore _store;
     private readonly IEnumerable<IOrderEventHandler> _handlers;
     private readonly IClock _clock;
     private readonly ILogger _logger;
+    private readonly INumberSequence _numberSequence;
 
-    public OrderService(IOrderStore store, IEnumerable<IOrderEventHandler> handlers, IClock clock, ILogger<OrderService> logger)
+    public OrderService(
+        IOrderStore store,
+        IEnumerable<IOrderEventHandler> handlers,
+        INumberSequence numberSequence,
+        ITimelineService timeline,
+        IClock clock,
+        ILogger<OrderService> logger)
     {
         _store = store;
+        _timeline = timeline;
+        _numberSequence = numberSequence;
         _handlers = handlers;
         _clock = clock;
         _logger = logger;
@@ -125,6 +147,8 @@ public sealed class OrderService : IOrderService
         {
             await handler.CreatedAsync(created, cancellationToken);
         }
+
+        OrdersTelemetry.RecordCreated(order.Channel, unavailable: created.Problems.Count > 0);
 
         if (created.Problems.Count > 0)
         {
@@ -199,6 +223,8 @@ public sealed class OrderService : IOrderService
 
         await _store.UpdateAsync(order, cancellationToken);
 
+        OrdersTelemetry.RecordCancelled(reason);
+
         if (_logger.IsEnabled(LogLevel.Information))
         {
             _logger.LogInformation("Order '{OrderNumber}' was canceled: {Reason}.", order.OrderNumber, reason);
@@ -246,55 +272,51 @@ public sealed class OrderService : IOrderService
         return true;
     }
 
-    public async Task AddNoteAsync(Order order, string text, OrderNoteKind kind, string authorName, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<string>> AddNoteAsync(Order order, string text, OrderNoteKind kind, string authorName, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(order);
 
         if (string.IsNullOrWhiteSpace(text))
         {
-            return;
+            return [];
         }
 
-        var now = _clock.UtcNow;
-
-        order.Notes ??= [];
-        order.Notes.Add(new OrderNote
+        // The notes and history of an order are entries on its timeline, seen only by the store.
+        var result = await _timeline.AddAsync(new TimelineEntry
         {
-            Id = UniqueId.GenerateId(),
-            Text = text.Trim(),
-            Kind = kind,
+            Subject = new RecordRef(OrderConstants.RecordKind, order.ItemId),
+            Kind = kind == OrderNoteKind.Event ? TimelineConstants.Kinds.Event : TimelineConstants.Kinds.Note,
+            Visibility = TimelineVisibility.Internal,
             AuthorName = string.IsNullOrWhiteSpace(authorName) ? null : authorName.Trim(),
-            CreatedUtc = now,
-        });
-        order.ModifiedUtc = now;
+            Body = text.Trim(),
+            CreatedUtc = _clock.UtcNow,
+        }, cancellationToken);
+
+        // Callers rely on the note saving the order they changed with it.
+        order.ModifiedUtc = _clock.UtcNow;
 
         await _store.UpdateAsync(order, cancellationToken);
+
+        return result.Errors;
     }
 
     /// <summary>
-    /// A number a customer can read out on the phone: the date, then six random characters, such as
-    /// <c>261013-7F3K2Q</c>.
+    /// A number a customer can read out on the phone: the date, then six characters made from the order's place in a
+    /// locked sequence, such as <c>261013-7F3K2Q</c>. Two orders never get the same characters, and the characters do
+    /// not show how many orders the store takes.
     /// </summary>
-    internal static string FormatOrderNumber(DateTime utc, ReadOnlySpan<byte> random)
-    {
-        Span<char> suffix = stackalloc char[6];
-
-        for (var i = 0; i < suffix.Length; i++)
-        {
-            suffix[i] = NumberAlphabet[random[i] % NumberAlphabet.Length];
-        }
-
-        return $"{utc:yyMMdd}-{suffix}";
-    }
+    internal static string FormatOrderNumber(DateTime utc, long sequence)
+        => $"{utc.ToString("yyMMdd", CultureInfo.InvariantCulture)}-{ReadableCodes.FromNumber(sequence, OrderCodeLength)}";
 
     private async Task<string> NewOrderNumberAsync(DateTime now, CancellationToken cancellationToken)
     {
-        // A billion numbers a day makes a clash unlikely; checking makes it impossible in practice.
-        for (var attempt = 0; ; attempt++)
+        // Orders numbered before the sequence used random characters, so a new number is checked against them; on the
+        // rare clash the next number of the sequence is taken.
+        while (true)
         {
-            var number = FormatOrderNumber(now, RandomNumberGenerator.GetBytes(6));
+            var number = FormatOrderNumber(now, await _numberSequence.NextAsync(OrderNumberSeries, cancellationToken: cancellationToken));
 
-            if (attempt >= 4 || await _store.FindByNumberAsync(number, cancellationToken) is null)
+            if (await _store.FindByNumberAsync(number, cancellationToken) is null)
             {
                 return number;
             }

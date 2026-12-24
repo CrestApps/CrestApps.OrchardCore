@@ -642,6 +642,7 @@
       });
 
       var best = property ? suggestMapping(property, data.sources) : null;
+      var listed = false;
 
       order.forEach(function (group) {
         var optgroup = el('optgroup', { label: group });
@@ -649,7 +650,10 @@
         groups[group].forEach(function (source) {
           var fits = !property || isCompatible(property.kind, source.kind);
           var text = source.text + (best && best.source === 'Content' && best.value === source.key ? ' ★' : '');
-          var item = option('Content|' + source.key, text, mapping.source === 'Content' && mapping.value === source.key);
+          var selected = mapping.source === 'Content' && mapping.value === source.key;
+          var item = option('Content|' + source.key, text, selected);
+
+          listed = listed || selected;
 
           if (!fits) {
             item.className = 'text-muted';
@@ -668,7 +672,7 @@
       other.appendChild(option('Liquid', labels.liquid, mapping.source === 'Liquid'));
       select.appendChild(other);
 
-      if (mapping.source === 'Content' && !select.value) {
+      if (mapping.source === 'Content' && !listed) {
         // A field that was removed from the content type is still listed, so the row does not change by itself.
         select.insertBefore(option('Content|' + mapping.value, mapping.value + ' (' + labels.missing + ')', true), select.firstChild);
       }

@@ -31,7 +31,7 @@ public sealed class OrderDisputeRecorderTests
         _orderService
             .Setup(service => service.AddNoteAsync(It.IsAny<Order>(), It.IsAny<string>(), It.IsAny<OrderNoteKind>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .Callback<Order, string, OrderNoteKind, string, CancellationToken>((_, text, _, _, _) => _notes.Add(text))
-            .Returns(Task.CompletedTask);
+            .ReturnsAsync([]);
     }
 
     [Fact]
@@ -89,6 +89,32 @@ public sealed class OrderDisputeRecorderTests
 
         Assert.Empty(order.Disputes);
         Assert.Empty(_notes);
+    }
+
+    [Fact]
+    public async Task APaymentTheBankReturned_IsNotedOnItsOrderOnce_AndIsNotADispute()
+    {
+        // Arrange
+        var order = PaidOrder();
+        var returned = new PaymentReturnedContext
+        {
+            GatewayId = "Stripe",
+            PaymentAttemptId = "attempt-1",
+            CheckoutSessionId = "session-1",
+            Amount = 54m,
+            Currency = "USD",
+            ReasonCode = "R01",
+            Reason = "Insufficient funds",
+        };
+        var recorder = CreateRecorder();
+
+        // Act: the provider reports it twice.
+        await recorder.PaymentReturnedAsync(returned, TestContext.Current.CancellationToken);
+        await recorder.PaymentReturnedAsync(returned, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Contains("Insufficient funds", Assert.Single(_notes), StringComparison.Ordinal);
+        Assert.Empty(order.Disputes);
     }
 
     private Order PaidOrder()

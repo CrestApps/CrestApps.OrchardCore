@@ -525,6 +525,26 @@ public sealed class MigrationAdditiveOnlyGuardTests
             null,
             "SQL Server refuses to drop a column while a default constraint still references it, so on SQL Server alone the auto-named default constraint DoNotChat shipped with in stable 2.0.0 is dropped immediately before the column, and only when the catalog shows one is present. The constraint belongs to the column being retired in the same step and has no meaning without it; PostgreSQL, MySQL, and SQLite drop the default with the column, so the statement never runs there."),
         new MigrationContractEntry(
+            "src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging.Email/Migrations/EmailDeliverabilityMigrations.cs",
+            "EmailDeliverabilityMigrations",
+            "DeleteIndexRowAsync",
+            "raw SQL",
+            "delete",
+            MigrationContractJustification.ReviewedAdditive,
+            "3.0.0",
+            null,
+            "A row-level repair, not a schema change: before the unique indexes on the suppressed address and on the sending address are created, it removes the index row of a later copy of a record created twice by a race (or of a record without an address). The oldest record of each address stays, so every suppression and every sending state is kept. No table, column or index is removed."),
+        new MigrationContractEntry(
+            "src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging.Email/Migrations/EmailDeliverabilityMigrations.cs",
+            "EmailDeliverabilityMigrations",
+            "DeleteDocumentAsync",
+            "raw SQL",
+            "delete",
+            MigrationContractJustification.ReviewedAdditive,
+            "3.0.0",
+            null,
+            "A row-level repair, not a schema change: the document of a later copy of a suppression or sending state created twice by a race, removed right after its index row in the same step. The oldest record of each address stays, and it is the one every node reads. No table, column or index is removed."),
+        new MigrationContractEntry(
             "src/Modules/CrestApps.OrchardCore.ContactCenter/Migrations/InteractionDuplicateRepair.cs",
             "InteractionDuplicateRepair",
             "DeleteIndexRowAsync",
@@ -694,6 +714,56 @@ public sealed class MigrationAdditiveOnlyGuardTests
             "SQLite refuses to drop a column an index refers to, so this index over the queue column comes down before the column is widened to hold a campaign's virtual queue id and is recreated over the same columns in the same step.",
             "CreateIndex"),
         new MigrationContractEntry(
+            "src/Modules/CrestApps.OrchardCore.Tickets/Migrations/TicketsMigrations.cs",
+            "TicketsMigrations",
+            "UpdateFrom16Async",
+            "DropTableAsync",
+            "TicketProtectedItemIndex",
+            MigrationContractJustification.NeverReleased,
+            "3.0.0",
+            "TicketProtectedItemIndex",
+            "The default collection's index of a Tickets document that now lives in the service desk's collection. Tickets is new in 3.0.0, so no stable release created the table. It is dropped in the same step that creates the collection's own index table and saves every one of those documents again there."),
+        new MigrationContractEntry(
+            "src/Modules/CrestApps.OrchardCore.Tickets/Migrations/TicketsMigrations.cs",
+            "TicketsMigrations",
+            "UpdateFrom16Async",
+            "DropTableAsync",
+            "TicketEmailOutboxIndex",
+            MigrationContractJustification.NeverReleased,
+            "3.0.0",
+            "TicketEmailOutboxIndex",
+            "The default collection's index of a Tickets document that now lives in the service desk's collection. Tickets is new in 3.0.0, so no stable release created the table. It is dropped in the same step that creates the collection's own index table and saves every one of those documents again there."),
+        new MigrationContractEntry(
+            "src/Modules/CrestApps.OrchardCore.Tickets/Migrations/TicketsMigrations.cs",
+            "TicketsMigrations",
+            "UpdateFrom16Async",
+            "DropTableAsync",
+            "TicketBacklogIndex",
+            MigrationContractJustification.NeverReleased,
+            "3.0.0",
+            "TicketBacklogIndex",
+            "The default collection's index of a Tickets document that now lives in the service desk's collection. Tickets is new in 3.0.0, so no stable release created the table. It is dropped in the same step that creates the collection's own index table and saves every one of those documents again there."),
+        new MigrationContractEntry(
+            "src/Modules/CrestApps.OrchardCore.Tickets/Migrations/TicketsMigrations.cs",
+            "TicketsMigrations",
+            "UpdateFrom16Async",
+            "DropTableAsync",
+            "TicketTimeElapsedMarkIndex",
+            MigrationContractJustification.NeverReleased,
+            "3.0.0",
+            "TicketTimeElapsedMarkIndex",
+            "The default collection's index of a Tickets document that now lives in the service desk's collection. Tickets is new in 3.0.0, so no stable release created the table. It is dropped in the same step that creates the collection's own index table and saves every one of those documents again there."),
+        new MigrationContractEntry(
+            "src/Modules/CrestApps.OrchardCore.Tickets/Migrations/TicketServiceDeskMove.cs",
+            "Mover",
+            "DeleteAsync",
+            "raw SQL",
+            "delete",
+            MigrationContractJustification.ReviewedAdditive,
+            "3.0.0",
+            null,
+            "A row-level move, not a schema change: it removes, by document id, only the default collection's Tickets documents (and the settings records' dictionary documents) that this same step read and saved again in the service desk's collection. No table, column or index is removed by this statement, and every record keeps exactly one document."),
+        new MigrationContractEntry(
             "src/Modules/CrestApps.OrchardCore.Workforce/Migrations/WorkforceTeamsMove.cs",
             "WorkforceTeamsMove",
             "DropLegacyIndexTableAsync",
@@ -704,6 +774,27 @@ public sealed class MigrationAdditiveOnlyGuardTests
             "Workforce_TeamIndex",
             "The index of the team documents Workforce kept in its own collection before teams had their own module. Workforce is new in 3.0.0, so no stable release created the table. It is dropped in the same step that saves every one of those teams again in the Teams collection with the same id, where the Teams module's own index serves them."),
         new MigrationContractEntry(
+            "src/Modules/CrestApps.OrchardCore.Learning.Surveys/Migrations/LearningSurveysMigrations.cs",
+            "LearningSurveysMigrations",
+            "CreateAsync",
+            "DropTableAsync",
+            "LearningSurveyResponses_SurveyResponseIndex",
+            MigrationContractJustification.NeverReleased,
+            "3.0.0",
+            "LearningSurveyResponses_SurveyResponseIndex",
+            "The index table of the first Learning release's course survey responses, which now live in the Surveys module as survey responses. Learning is new in 3.0.0, so no stable release created the table. It is dropped in the step that moves every quiz onto a survey, and no version of this release reads it."),
+        new MigrationContractEntry(
+            "src/Modules/CrestApps.OrchardCore.KnowledgeBase/Migrations/KnowledgeBaseMigrations.cs",
+            "KnowledgeBaseMigrations",
+            "UpdateFrom4Async",
+            "DropIndex",
+            "IDX_KnowledgeArticleIndex_CategoryId",
+            MigrationContractJustification.InPlaceRebuild,
+            "3.0.0",
+            null,
+            "The category index, which led with the article's own audience, comes down and is recreated over the category in the same step, while the unused audience column stays.",
+            "CreateIndex"),
+        new MigrationContractEntry(
             "src/Modules/CrestApps.OrchardCore.Workforce/Migrations/WorkforceTeamsMove.cs",
             "WorkforceTeamsMove",
             "DeleteLegacyDocumentsAsync",
@@ -713,6 +804,156 @@ public sealed class MigrationAdditiveOnlyGuardTests
             "3.0.0",
             null,
             "A row-level move, not a schema change: it removes the old team documents from the Workforce collection only after each has been saved again in the Teams collection with the same id in this same step, and touches only rows of the old team type. No table, column or index is removed by this statement, and every team keeps exactly one document."),
+        new MigrationContractEntry(
+            "src/Modules/CrestApps.OrchardCore.Workforce/Migrations/TimeClockPaySetupMove.cs",
+            "TimeClockPaySetupMove",
+            "DropLegacyIndexTablesAsync",
+            "DropTableAsync",
+            "Workforce_PayPeriodCalendarIndex",
+            MigrationContractJustification.NeverReleased,
+            "3.0.0",
+            "Workforce_PayPeriodCalendarIndex",
+            "The index of the pay period documents the time clock kept in the Workforce collection before Pay Setup owned pay schedules. Workforce is new in 3.0.0, so no stable release created the table. It is dropped in the same step that saves every one of those records again in the Payroll collection with the same id, where Pay Setup's own index serves them."),
+        new MigrationContractEntry(
+            "src/Modules/CrestApps.OrchardCore.Workforce/Migrations/TimeClockPaySetupMove.cs",
+            "TimeClockPaySetupMove",
+            "DropLegacyIndexTablesAsync",
+            "DropTableAsync",
+            "Workforce_PayCodeIndex",
+            MigrationContractJustification.NeverReleased,
+            "3.0.0",
+            "Workforce_PayCodeIndex",
+            "The index of the pay code documents the time clock kept in the Workforce collection before Pay Setup owned pay codes. Workforce is new in 3.0.0, so no stable release created the table. It is dropped in the same step that saves every one of those codes again in the Payroll collection with the same id, where Pay Setup's own index serves them."),
+        new MigrationContractEntry(
+            "src/Modules/CrestApps.OrchardCore.Payroll/Migrations/PaySetupMigrations.cs",
+            "PaySetupMigrations",
+            "UpdateFrom1Async",
+            "DropTableAsync",
+            "Payroll_PayScheduleIndex",
+            MigrationContractJustification.NeverReleased,
+            "3.0.0",
+            "Payroll_PayScheduleIndex",
+            "Payroll's index table under its old, generic name, which an application module's own index of the same name in a collection named Payroll collided with. Payroll is new in 3.0.0, so no stable release created the table. It is dropped in the same step that makes the index's module-specific table (Payroll_PayrollPayScheduleIndex) and copies every one of its rows there."),
+        new MigrationContractEntry(
+            "src/Modules/CrestApps.OrchardCore.Payroll/Migrations/PaySetupMigrations.cs",
+            "PaySetupMigrations",
+            "UpdateFrom1Async",
+            "DropTableAsync",
+            "Payroll_PayCodeIndex",
+            MigrationContractJustification.NeverReleased,
+            "3.0.0",
+            "Payroll_PayCodeIndex",
+            "Payroll's index table under its old, generic name, which an application module's own index of the same name in a collection named Payroll collided with. Payroll is new in 3.0.0, so no stable release created the table. It is dropped in the same step that makes the index's module-specific table (Payroll_PayrollPayCodeIndex) and copies every one of its rows there."),
+        new MigrationContractEntry(
+            "src/Modules/CrestApps.OrchardCore.Payroll/Migrations/PayrollMigrations.cs",
+            "PayrollMigrations",
+            "UpdateFrom10Async",
+            "DropTableAsync",
+            "Payroll_EmployerIndex",
+            MigrationContractJustification.NeverReleased,
+            "3.0.0",
+            "Payroll_EmployerIndex",
+            "Payroll's index table under its old, generic name, which an application module's own index of the same name in a collection named Payroll collided with. Payroll is new in 3.0.0, so no stable release created the table. It is dropped in the same step that makes the index's module-specific table (Payroll_PayrollEmployerIndex) and copies every one of its rows there."),
+        new MigrationContractEntry(
+            "src/Modules/CrestApps.OrchardCore.Payroll/Migrations/PayrollMigrations.cs",
+            "PayrollMigrations",
+            "UpdateFrom10Async",
+            "DropTableAsync",
+            "Payroll_PayProfileIndex",
+            MigrationContractJustification.NeverReleased,
+            "3.0.0",
+            "Payroll_PayProfileIndex",
+            "Payroll's index table under its old, generic name, which an application module's own index of the same name in a collection named Payroll collided with. Payroll is new in 3.0.0, so no stable release created the table. It is dropped in the same step that makes the index's module-specific table (Payroll_PayrollPayProfileIndex) and copies every one of its rows there."),
+        new MigrationContractEntry(
+            "src/Modules/CrestApps.OrchardCore.Payroll/Migrations/PayrollMigrations.cs",
+            "PayrollMigrations",
+            "UpdateFrom10Async",
+            "DropTableAsync",
+            "Payroll_PayItemIndex",
+            MigrationContractJustification.NeverReleased,
+            "3.0.0",
+            "Payroll_PayItemIndex",
+            "Payroll's index table under its old, generic name, which an application module's own index of the same name in a collection named Payroll collided with. Payroll is new in 3.0.0, so no stable release created the table. It is dropped in the same step that makes the index's module-specific table (Payroll_PayrollPayItemIndex) and copies every one of its rows there."),
+        new MigrationContractEntry(
+            "src/Modules/CrestApps.OrchardCore.Payroll/Migrations/PayrollMigrations.cs",
+            "PayrollMigrations",
+            "UpdateFrom10Async",
+            "DropTableAsync",
+            "Payroll_PayStatementIndex",
+            MigrationContractJustification.NeverReleased,
+            "3.0.0",
+            "Payroll_PayStatementIndex",
+            "Payroll's index table under its old, generic name, which an application module's own index of the same name in a collection named Payroll collided with. Payroll is new in 3.0.0, so no stable release created the table. It is dropped in the same step that makes the index's module-specific table (Payroll_PayrollPayStatementIndex) and copies every one of its rows there."),
+        new MigrationContractEntry(
+            "src/Modules/CrestApps.OrchardCore.Payroll/Migrations/PayrollMigrations.cs",
+            "PayrollMigrations",
+            "UpdateFrom10Async",
+            "DropTableAsync",
+            "Payroll_PayStatementLineIndex",
+            MigrationContractJustification.NeverReleased,
+            "3.0.0",
+            "Payroll_PayStatementLineIndex",
+            "Payroll's index table under its old, generic name, which an application module's own index of the same name in a collection named Payroll collided with. Payroll is new in 3.0.0, so no stable release created the table. It is dropped in the same step that makes the index's module-specific table (Payroll_PayrollPayStatementLineIndex) and copies every one of its rows there."),
+        new MigrationContractEntry(
+            "src/Modules/CrestApps.OrchardCore.Payroll/Migrations/PayrollMigrations.cs",
+            "PayrollMigrations",
+            "UpdateFrom10Async",
+            "DropTableAsync",
+            "Payroll_PayRunIndex",
+            MigrationContractJustification.NeverReleased,
+            "3.0.0",
+            "Payroll_PayRunIndex",
+            "Payroll's index table under its old, generic name, which an application module's own index of the same name in a collection named Payroll collided with. Payroll is new in 3.0.0, so no stable release created the table. It is dropped in the same step that makes the index's module-specific table (Payroll_PayrollPayRunIndex) and copies every one of its rows there."),
+        new MigrationContractEntry(
+            "src/Modules/CrestApps.OrchardCore.Payroll/Migrations/PayrollMigrations.cs",
+            "PayrollMigrations",
+            "UpdateFrom10Async",
+            "DropTableAsync",
+            "Payroll_PayRunInputIndex",
+            MigrationContractJustification.NeverReleased,
+            "3.0.0",
+            "Payroll_PayRunInputIndex",
+            "Payroll's index table under its old, generic name, which an application module's own index of the same name in a collection named Payroll collided with. Payroll is new in 3.0.0, so no stable release created the table. It is dropped in the same step that makes the index's module-specific table (Payroll_PayrollPayRunInputIndex) and copies every one of its rows there."),
+        new MigrationContractEntry(
+            "src/Modules/CrestApps.OrchardCore.Payroll/Migrations/PayrollMigrations.cs",
+            "PayrollMigrations",
+            "UpdateFrom10Async",
+            "DropTableAsync",
+            "Payroll_TaxDepositIndex",
+            MigrationContractJustification.NeverReleased,
+            "3.0.0",
+            "Payroll_TaxDepositIndex",
+            "Payroll's index table under its old, generic name, which an application module's own index of the same name in a collection named Payroll collided with. Payroll is new in 3.0.0, so no stable release created the table. It is dropped in the same step that makes the index's module-specific table (Payroll_PayrollTaxDepositIndex) and copies every one of its rows there."),
+        new MigrationContractEntry(
+            "src/Modules/CrestApps.OrchardCore.Payroll/Migrations/GarnishmentsMigrations.cs",
+            "GarnishmentsMigrations",
+            "UpdateFrom1Async",
+            "DropTableAsync",
+            "Payroll_GarnishmentOrderIndex",
+            MigrationContractJustification.NeverReleased,
+            "3.0.0",
+            "Payroll_GarnishmentOrderIndex",
+            "Payroll's index table under its old, generic name, which an application module's own index of the same name in a collection named Payroll collided with. Payroll is new in 3.0.0, so no stable release created the table. It is dropped in the same step that makes the index's module-specific table (Payroll_PayrollGarnishmentOrderIndex) and copies every one of its rows there."),
+        new MigrationContractEntry(
+            "src/Modules/CrestApps.OrchardCore.Workforce/Migrations/TimeClockPaySetupMove.cs",
+            "TimeClockPaySetupMove",
+            "DeleteLegacyDocumentsAsync",
+            "raw SQL",
+            "delete",
+            MigrationContractJustification.ReviewedAdditive,
+            "3.0.0",
+            null,
+            "A row-level move, not a schema change: it removes the old pay period and pay code documents from the Workforce collection only after each has been saved again in the Payroll collection with the same id in this same step, and touches only rows of those two old types. No table, column or index is removed by this statement, and every record keeps exactly one document."),
+        new MigrationContractEntry(
+            "src/Modules/CrestApps.OrchardCore.Workforce/Migrations/WorkforceWorkersMove.cs",
+            "WorkforceWorkersMove",
+            "DeleteLegacyDocumentsAsync",
+            "raw SQL",
+            "delete",
+            MigrationContractJustification.ReviewedAdditive,
+            "3.0.0",
+            null,
+            "A row-level move, not a schema change: it removes the old worker documents from the Workforce collection only after each has been saved again in the Staff collection as a staff member with the same id in this same step, and touches only rows of the old worker type. No table, column or index is removed by this statement (the old worker index tables stay), and every person keeps exactly one document."),
         new MigrationContractEntry(
             "src/Core/CrestApps.OrchardCore.YesSql.Core/Migrations/DocumentTypeColumnWidening.cs",
             "DocumentTypeColumnWidening",
@@ -758,29 +999,53 @@ public sealed class MigrationAdditiveOnlyGuardTests
     private static readonly ReviewedDynamicSqlEntry[] _reviewedDynamicSqlSites =
     [
         new ReviewedDynamicSqlEntry(
+            "src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging/Migrations/MessagingOutboxBackfill.cs",
+            "MessagingOutboxBackfill",
+            "RunAsync",
+            "6ab05da26ab293b0",
+            "Deferred backfill that runs after the outbox index migration commits. It reads the outbound messages of the last two days through YesSql's typed query (a SELECT on the omnichannel message index) and saves the queued ones again so the outbox index maps them. It reads and rewrites documents only; it creates, alters and drops no schema object."),
+        new ReviewedDynamicSqlEntry(
             "src/Core/CrestApps.OrchardCore.YesSql.Core/Migrations/IndexTableIndexCreation.cs",
             "IndexTableIndexCreation",
             "ExistsAsync",
             "0fd9dcb84ea12ee4",
             "Read-only index existence probe. The statement is picked per dialect from four literal, parameterized 'SELECT COUNT(1)' queries over the engine's catalog (sys.indexes, pg_indexes, information_schema.statistics, sqlite_master), so it cannot create, alter, or drop any object."),
         new ReviewedDynamicSqlEntry(
-            "src/Modules/CrestApps.OrchardCore.ContactCenter/Migrations/ContactCenterMigrationSql.cs",
-            "ContactCenterMigrationSql",
+            "src/Core/CrestApps.OrchardCore.YesSql.Core/Migrations/TableExistence.cs",
+            "TableExistence",
             "ExistsAsync",
-            "4179923c87cc7344",
+            "692c198980198df7",
+            "Read-only table existence probe. The statement is picked per dialect from four literal, parameterized 'SELECT COUNT(1)' queries over the engine's catalog (sys.tables, pg_tables, information_schema.tables, sqlite_master), so it cannot create, alter, or drop any object."),
+        new ReviewedDynamicSqlEntry(
+            "src/Core/CrestApps.OrchardCore.YesSql.Core/Migrations/IndexTableColumnCreation.cs",
+            "IndexTableColumnCreation",
+            "ExistsAsync",
+            "d4589968ef150a6d",
+            "Read-only column existence probe. The statement is picked per dialect from four literal, parameterized 'SELECT COUNT(1)' queries over the engine's catalog (sys.columns, information_schema.columns, pragma_table_info), so it cannot create, alter, or drop any object."),
+        new ReviewedDynamicSqlEntry(
+            "src/Core/CrestApps.OrchardCore.YesSql.Core/Migrations/IndexMigrationSql.cs",
+            "IndexMigrationSql",
+            "ExistsAsync",
+            "26bc3e65bc4138e7",
             "Shared existence probe whose statement arrives as a parameter. Every caller in the scanned surface passes a literal SELECT, and the helper only reads a scalar, so it cannot alter schema regardless of the caller."),
+        new ReviewedDynamicSqlEntry(
+            "src/Core/CrestApps.OrchardCore.YesSql.Core/Migrations/IndexMigrationSql.cs",
+            "IndexMigrationSql",
+            "ExecuteAsync",
+            "26bc3e65bc4138e7",
+            "Shared set-based statement runner whose statement arrives as a parameter. The helper adds nothing to the text it is given, so what it executes is decided at its call sites, and each of those is scanned in its own right."),
+        new ReviewedDynamicSqlEntry(
+            "src/Core/CrestApps.OrchardCore.YesSql.Core/Migrations/IndexMigrationSql.cs",
+            "IndexMigrationSql",
+            "CreateUniqueIndexAsync",
+            "26bc3e65bc4138e7",
+            "Builds a CREATE UNIQUE INDEX statement from the dialect, table prefix, index name, and column names. The statement is additive by construction: it only ever creates an index and never drops or alters an existing object."),
         new ReviewedDynamicSqlEntry(
             "src/Modules/CrestApps.OrchardCore.ContactCenter/Migrations/ContactCenterMigrationSql.cs",
             "ContactCenterMigrationSql",
             "ExecuteAsync",
-            "4179923c87cc7344",
-            "Shared set-based statement runner whose statement arrives as a parameter. The helper adds nothing to the text it is given, so what it executes is decided at its call sites, and each of those is scanned in its own right."),
-        new ReviewedDynamicSqlEntry(
-            "src/Modules/CrestApps.OrchardCore.ContactCenter/Migrations/ContactCenterMigrationSql.cs",
-            "ContactCenterMigrationSql",
-            "CreateUniqueIndexAsync",
-            "4179923c87cc7344",
-            "Builds a CREATE UNIQUE INDEX statement from the dialect, table prefix, index name, and column names. The statement is additive by construction: it only ever creates an index and never drops or alters an existing object."),
+            "f78b7e6872cf8039",
+            "Passes its statement unchanged to the shared IndexMigrationSql.ExecuteAsync runner, bound to the Contact Center collection. It adds nothing to the text it is given, so what it executes is decided at its call sites, and each of those is scanned in its own right."),
         new ReviewedDynamicSqlEntry(
             "src/Modules/CrestApps.OrchardCore.ContactCenter/Migrations/InteractionDuplicateRepair.cs",
             "InteractionDuplicateRepair",
@@ -788,16 +1053,28 @@ public sealed class MigrationAdditiveOnlyGuardTests
             "ac3e01a635593982",
             "Command factory for the duplicate-interaction repair whose statement arrives as a parameter. It adds nothing to the text it is given, and every caller in the same type passes a literal SELECT, UPDATE or DELETE of rows; the two deletes are authorized in the contract register, and none of the statements creates, alters or drops a schema object."),
         new ReviewedDynamicSqlEntry(
+            "src/Modules/CrestApps.OrchardCore.Tickets/Migrations/TicketPriorityKeys.cs",
+            "TicketPriorityKeys",
+            "MoveToIdsAsync",
+            "8bd90306883eb7da",
+            "Not SQL text at all: a YesSql LINQ query that pages through the active service-level timers of tickets and saves each whose priority is still a name with the priority's id instead. It only reads documents and rewrites a value in them; it never creates, alters or drops a schema object."),
+        new ReviewedDynamicSqlEntry(
+            "src/Core/CrestApps.OrchardCore.YesSql.Core/Migrations/CatalogIndexBackfill.cs",
+            "CatalogIndexBackfill",
+            "ReindexAsync",
+            "90c96eb10c72e6a4",
+            "Not SQL text at all: a YesSql LINQ query that pages through a catalog's documents and saves each one again through the session, so YesSql maps its index rows again. It only reads documents and rewrites index rows for them; it never creates, alters or drops a schema object."),
+        new ReviewedDynamicSqlEntry(
             "src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/Migrations/OmnichannelIndexMigration.cs",
             "OmnichannelIndexMigration",
             "ColumnExistsAsync",
-            "ebed85504e2049b6",
+            "64cd2bd40c01ec80",
             "Read-only column existence probe. Both branches only read metadata to test whether a column is present: SQLite runs 'PRAGMA table_info' and every other dialect runs a parameterized 'SELECT COUNT(1) FROM INFORMATION_SCHEMA.COLUMNS'. Neither statement can create, alter, or drop any object."),
         new ReviewedDynamicSqlEntry(
             "src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/Migrations/OmnichannelIndexMigration.cs",
             "OmnichannelIndexMigration",
             "TableExistsAsync",
-            "ebed85504e2049b6",
+            "64cd2bd40c01ec80",
             "Read-only table existence probe. Both branches only read metadata to test whether a table is present: SQLite runs a parameterized 'SELECT COUNT(1) FROM sqlite_master' and every other dialect runs a parameterized 'SELECT COUNT(1) FROM INFORMATION_SCHEMA.TABLES'. Neither statement can create, alter, or drop any object."),
     ];
 
@@ -1048,7 +1325,7 @@ public sealed class MigrationAdditiveOnlyGuardTests
         var repositoryRoot = FindRepositoryRoot();
         var impersonations = new List<string>();
 
-        foreach (var file in Directory.EnumerateFiles(Path.Combine(repositoryRoot, "src"), "*.cs", SearchOption.AllDirectories))
+        foreach (var file in SourceTreeFiles.Enumerate(Path.Combine(repositoryRoot, "src"), "*.cs", SourceTreeFiles.IsBuildOutputDirectory))
         {
             if (IsGeneratedPath(file))
             {
@@ -1192,7 +1469,7 @@ public sealed class MigrationAdditiveOnlyGuardTests
 
         var registeredTypeNames = new HashSet<string>(StringComparer.Ordinal);
 
-        foreach (var file in Directory.EnumerateFiles(Path.Combine(repositoryRoot, "src"), "*.cs", SearchOption.AllDirectories))
+        foreach (var file in SourceTreeFiles.Enumerate(Path.Combine(repositoryRoot, "src"), "*.cs", SourceTreeFiles.IsBuildOutputDirectory))
         {
             if (IsGeneratedPath(file))
             {
@@ -1841,8 +2118,7 @@ public sealed class MigrationAdditiveOnlyGuardTests
 
     private static IEnumerable<string> EnumerateMigrationFiles(string repositoryRoot)
     {
-        return Directory
-            .EnumerateFiles(Path.Combine(repositoryRoot, "src"), "*.cs", SearchOption.AllDirectories)
+        return SourceTreeFiles.Enumerate(Path.Combine(repositoryRoot, "src"), "*.cs", SourceTreeFiles.IsBuildOutputDirectory)
             .Where(file => !IsGeneratedPath(file))
             .Where(file => file.Replace('\\', '/').Contains("/Migrations/", StringComparison.Ordinal))
             .OrderBy(file => file, StringComparer.Ordinal);

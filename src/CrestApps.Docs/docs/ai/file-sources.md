@@ -18,7 +18,7 @@ A **file source** reads a folder on a schedule and ingests every file it finds i
 source. Each file's text, figures, charts, and tables are stored as separately retrievable knowledge, so an
 AI profile attached to that data source can answer from the folder's contents and cite the figure it used.
 
-Where [AI Documents](./documents/) covers files a user uploads through a chat surface, a file source covers
+Where [AI Documents](documents/index.md) covers files a user uploads through a chat surface, a file source covers
 files that already live somewhere — a folder on the server, an FTP drop, an SFTP export — and keeps the
 knowledge base in step with them without anyone uploading anything.
 
@@ -28,22 +28,22 @@ The video shows an administrator creating the index, a data source and a file so
 
 ## Enable the features
 
-1. Enable **AI File Sources** (`CrestApps.OrchardCore.AI.FileSources`). It brings **AI Data Sources** and
+1. Enable **AI File Sources** (`CrestApps.OrchardCore.AI.FileSources`). It brings **AI data sources** and
    **AI Documents for Chat Interactions** with it, and ships the local file-system connector.
 2. Optionally enable a remote connector:
    - **AI File Sources - FTP** (`CrestApps.OrchardCore.AI.FileSources.Ftp`) for FTP and FTPS.
    - **AI File Sources - SFTP** (`CrestApps.OrchardCore.AI.FileSources.Sftp`) for SFTP.
 
 Enabling a connector adds its own section to the file source editor; it does not start an MCP server. The
-separate [MCP FTP](./mcp/ftp) and [MCP SFTP](./mcp/sftp) resource features are unrelated to ingestion.
+separate [MCP FTP](mcp/ftp.md) and [MCP SFTP](mcp/sftp.md) resource features are unrelated to ingestion.
 
 Managing file sources requires the **Manage file sources** (`ManageFileSources`) permission. The screens live
-under **Artificial Intelligence → File Sources**.
+under **Artificial intelligence** → **File sources**.
 
 ## Create a file source
 
-A file source targets a **File** data source, created under **Artificial Intelligence → Data Sources**; the
-editor says so when none exists. **Add File Source** under **Artificial Intelligence → File Sources** opens the
+A file source targets a **File** data source, created under **Artificial intelligence** → **Data sources**; the
+editor says so when none exists. **Add file source** under **Artificial intelligence** → **File sources** opens the
 list of connectors registered by the enabled features (**File system**, **FTP / FTPS**, **SFTP**). The admin
 steps are in the User Manual under [File sources](../user-manual/ai/knowledge.md#file-sources).
 
@@ -52,7 +52,7 @@ Every connector shares these fields:
 | Field | Purpose |
 | --- | --- |
 | **Name** | The display name of the source. |
-| **Target File data source** | The File AI data source that receives the ingested knowledge. |
+| **Target file data source** | The File AI data source that receives the ingested knowledge. |
 | **Enabled** | Whether the scheduled run picks this source up. |
 | **Re-read interval (minutes)** | How often the source is re-read. Empty uses the host default (`DefaultRunIntervalMinutes`). |
 | **Figures** | `Auto` describes a figure when it looks worth describing, `All` describes every figure that is kept, and `Off` ignores figures entirely. |
@@ -104,26 +104,34 @@ Both connectors share the remote folder fields:
 | **Files per listing** | host default | The most files one listing will take on. |
 
 **FTP** adds the host, port (21 when empty), username, password, encryption mode, data connection type, an
-*accept any certificate* switch, connect and read timeouts in milliseconds, and a retry count.
+*accept any certificate* switch, connect and read timeouts in seconds, and a retry count.
 
-**SFTP** adds the host, port, username, and either a password or a private key with an optional passphrase,
+**SFTP** adds the host, port, the [fingerprint of the server's host key](./mcp/sftp.md#host-key-fingerprint), username, and either a password or a private key with an optional passphrase,
 plus optional proxy settings, a connection timeout, and a keep-alive interval.
 
 A stored password, private key, or passphrase is never sent back to the editor. Leaving the field blank on
-save keeps the stored value; type a new one to replace it.
+save keeps the stored value; type a new one to replace it. A stored secret is used only for the server it was
+entered for, so changing the host or port asks for it again.
+
+A stored credential is only sent to the server it was entered for. When you change the host or the port, enter
+the password of the new server, or tick **Remove the saved password** if it needs none. For FTP, enter it again
+when you weaken the encryption or accept any certificate too. For SFTP, enter the password or the private key
+again when you change the host, the port, the host key fingerprint or the proxy, and the proxy password when you
+change the proxy. A credential kept in a [secret](../modules/credentials-and-secrets.md) stays selected,
+but you need the **View secrets** permission to save it for another server.
 
 Both feed the same ingestion pipeline as the local connector, so the shared fields above behave identically.
 
 ## Scheduling
 
-An hourly Orchard background task, **File Source Ingestion**, evaluates every enabled source and runs the
+An hourly Orchard background task, **File source ingestion**, evaluates every enabled source and runs the
 ones whose interval has elapsed. It runs per tenant, so a source only ever reads and writes within the
 tenant that owns it.
 
 Because the task fires hourly, a re-index interval shorter than 60 minutes does not make a source run more
 often than once an hour.
 
-You can also run a source immediately with **Read now** in its **Actions** menu on the **File Sources** list,
+You can also run a source immediately with **Read now** in its **Actions** menu on the **File sources** list,
 which ignores the interval. The list shows each source's last run status and counts.
 
 ## Configuration
@@ -168,8 +176,42 @@ keys **without** the `OrchardCore` wrapper, starting at `CrestApps`, because tha
 the tenant.
 :::
 
+## Recipes and deployment
+
+The `FileSources` recipe step creates or updates file sources. A file source is matched by its `ItemId`, then by its `DisplayText` within the same connector, so running a recipe twice adds nothing. Its connector (`Source`) must be enabled on the site, and its `AIDataSourceId` names an AI data source, so import the data sources first.
+
+```json
+{
+  "steps": [
+    {
+      "name": "FileSources",
+      "Sources": [
+        {
+          "ItemId": "4fs00000000000000000000001",
+          "Source": "Sftp",
+          "DisplayText": "Policies",
+          "AIDataSourceId": "4ds00000000000000000000001",
+          "Enabled": true,
+          "ReindexIntervalMinutes": 60,
+          "Properties": {
+            "SftpConnectionMetadata": { "Host": "sftp.example.com", "Username": "reader", "HostKeyFingerprint": "SHA256:..." },
+            "RemoteFileSourceMetadata": { "RootPath": "/policies", "Recursive": true }
+          }
+        }
+      ]
+    }
+  ]
+}
+```
+
+The **File sources** deployment step (Artificial Intelligence category) exports every file source. Passwords, private keys, passphrases, tokens and other secrets are never exported: they are protected with the keys of the site that stored them. When a recipe updates a file source and leaves a secret out or blank, the stored secret is kept, unless the recipe also moves the source: to another host or port, to another connector, or, for SFTP, to a new host key or proxy, or for FTP, to weaker encryption. The stored secret and the name of its [secret](../modules/credentials-and-secrets.md) are then removed, because they are never sent to a new server, and a warning in the site's log names the source. The recipe can name the secret of the new server in `SecretReferences`. The [API](conversations-api.md) refuses such a change instead, until it brings the credential. When none of a connector's settings is an address, any change to them removes the credentials stored with them. A secret written in a recipe in clear text is protected when it is stored. After importing a new FTP or SFTP file source, open it and enter its password or key.
+
+An SFTP connection needs `HostKeyFingerprint` in its `SftpConnectionMetadata`; without it every run fails. The optional `MaxFileBytes` (the most bytes read from one file, 100 MB when it is left out) of `SftpConnectionMetadata` and `FtpConnectionMetadata` is set by a recipe only, and saving the source in the admin keeps it.
+
+A recipe or a file sources API call may also carry a password or a key in clear text. It is encrypted before it is stored, for FTP and SFTP connections. A secret of a connection whose feature is not enabled is not stored, and the log says so.
+
 ## Related
 
-- [AI Data Sources](./data-sources/) — the data source the ingested knowledge lands in.
-- [AI Documents](./documents/) — user-uploaded files on a chat surface.
+- [AI Data Sources](data-sources/index.md) — the data source the ingested knowledge lands in.
+- [AI Documents](documents/index.md) — user-uploaded files on a chat surface.
 - [Model Capabilities](model-capabilities.md) — the `vision` and `utility` slots ingestion draws on.

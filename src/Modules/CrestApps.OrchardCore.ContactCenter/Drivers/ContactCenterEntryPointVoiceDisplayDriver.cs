@@ -1,13 +1,15 @@
 using System.Text.Json;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
-using CrestApps.OrchardCore.ContactCenter.Deployments;
 using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.ContactCenter.Services;
 using CrestApps.OrchardCore.ContactCenter.ViewModels;
+using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.ContactCenter.Drivers;
@@ -18,7 +20,12 @@ namespace CrestApps.OrchardCore.ContactCenter.Drivers;
 /// </summary>
 internal sealed class ContactCenterEntryPointVoiceDisplayDriver : DisplayDriver<ContactCenterEntryPoint>
 {
-    private static readonly JsonSerializerOptions _ivrDisplayOptions = new(ContactCenterDeploymentSerializer.Options)
+    private static readonly LocalizationSource _routingSource = LocalizationSource.Create<ContactCenterEntryPointVoiceDisplayDriver>("Routing");
+    private static readonly LocalizationSource _hoursSource = LocalizationSource.Create<ContactCenterEntryPointVoiceDisplayDriver>("Hours");
+    private static readonly LocalizationSource _welcomeAndIVRMenuSource = LocalizationSource.Create<ContactCenterEntryPointVoiceDisplayDriver>("Welcome and IVR menu");
+    private static readonly LocalizationSource _voicemailSource = LocalizationSource.Create<ContactCenterEntryPointVoiceDisplayDriver>("Voicemail");
+
+    private static readonly JsonSerializerOptions _ivrDisplayOptions = new(CatalogDeploymentSerializer.Options)
     {
         WriteIndented = true,
     };
@@ -26,17 +33,22 @@ internal sealed class ContactCenterEntryPointVoiceDisplayDriver : DisplayDriver<
     private readonly ContactCenterAdminFormOptionsProvider _optionsProvider;
     private readonly ISiteService _siteService;
 
+    internal readonly IStringLocalizer S;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="ContactCenterEntryPointVoiceDisplayDriver"/> class.
     /// </summary>
     /// <param name="optionsProvider">The admin form options provider.</param>
     /// <param name="siteService">The site service, which holds the approved external destinations.</param>
+    /// <param name="stringLocalizer">The string localizer.</param>
     public ContactCenterEntryPointVoiceDisplayDriver(
         ContactCenterAdminFormOptionsProvider optionsProvider,
-        ISiteService siteService)
+        ISiteService siteService,
+        IStringLocalizer<ContactCenterEntryPointVoiceDisplayDriver> stringLocalizer)
     {
         _optionsProvider = optionsProvider;
         _siteService = siteService;
+        S = stringLocalizer;
     }
 
     /// <inheritdoc/>
@@ -100,11 +112,11 @@ internal sealed class ContactCenterEntryPointVoiceDisplayDriver : DisplayDriver<
         }
 
         return Combine(
-            Initialize<EntryPointViewModel>("ContactCenterEntryPointAgentRing_Edit", Populate).Location("Content:2%Routing;2"),
-            Initialize<EntryPointViewModel>("ContactCenterEntryPointPriority_Edit", Populate).Location("Content:3%Routing;2"),
-            Initialize<EntryPointViewModel>("ContactCenterEntryPointClosedCalls_Edit", Populate).Location("Content:2%Hours;3"),
-            Initialize<EntryPointViewModel>("ContactCenterEntryPointMenu_Edit", Populate).Location("Content:1%Welcome and IVR menu;4"),
-            Initialize<EntryPointViewModel>("ContactCenterEntryPointVoicemail_Edit", Populate).Location("Content:1%Voicemail;5"));
+            Initialize<EntryPointViewModel>("ContactCenterEntryPointAgentRing_Edit", Populate).Location(l => l.Zone("Content", "2").Card(_routingSource, "2")),
+            Initialize<EntryPointViewModel>("ContactCenterEntryPointPriority_Edit", Populate).Location(l => l.Zone("Content", "3").Card(_routingSource, "2")),
+            Initialize<EntryPointViewModel>("ContactCenterEntryPointClosedCalls_Edit", Populate).Location(l => l.Zone("Content", "2").Card(_hoursSource, "3")),
+            Initialize<EntryPointViewModel>("ContactCenterEntryPointMenu_Edit", Populate).Location(l => l.Zone("Content", "1").Card(_welcomeAndIVRMenuSource, "4")),
+            Initialize<EntryPointViewModel>("ContactCenterEntryPointVoicemail_Edit", Populate).Location(l => l.Zone("Content", "1").Card(_voicemailSource, "5")));
     }
 
     /// <inheritdoc/>
@@ -119,17 +131,10 @@ internal sealed class ContactCenterEntryPointVoiceDisplayDriver : DisplayDriver<
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        var isAgentTarget = model.TargetType == EntryPointTargetType.Agent;
-
         // Whether an unanswered specific-agent call goes to voicemail, and the ring window that governs it. The
         // window is always stored as a valid positive value; the checkbox controls whether it is used.
         entryPoint.VoicemailEnabled = model.VoicemailEnabled;
-        entryPoint.RingTimeoutSeconds = model.RingTimeoutSeconds <= 0
-            ? ContactCenterConstants.DirectRouting.DefaultRingTimeoutSeconds
-            : Math.Clamp(
-                model.RingTimeoutSeconds,
-                ContactCenterConstants.DirectRouting.MinimumRingTimeoutSeconds,
-                ContactCenterConstants.DirectRouting.MaximumRingTimeoutSeconds);
+        entryPoint.RingTimeoutSeconds = model.RingTimeoutSeconds;
 
         entryPoint.Priority = model.Priority;
         entryPoint.ClosedAction = model.ClosedAction;
@@ -138,17 +143,11 @@ internal sealed class ContactCenterEntryPointVoiceDisplayDriver : DisplayDriver<
         entryPoint.WelcomeMessage = model.WelcomeMessage?.Trim();
         entryPoint.VoicemailGreetingText = string.IsNullOrWhiteSpace(model.VoicemailGreetingText) ? null : model.VoicemailGreetingText.Trim();
 
-        // Only a queue line needs a mailbox of its own; a personal line's messages always go to its agent. A line that
-        // delivers to the queue's shared box has no agent inbox, so the agent selection is cleared rather than kept
-        // looking as if it still received the line's messages.
-        var deliversToSharedBox = !isAgentTarget && model.VoicemailDestination == EntryPointVoicemailDestination.QueueSharedBox;
+        entryPoint.VoicemailDestination = model.VoicemailDestination;
+        entryPoint.VoicemailRecipientAgentId = model.VoicemailRecipientAgentId;
 
-        entryPoint.VoicemailDestination = deliversToSharedBox
-            ? EntryPointVoicemailDestination.QueueSharedBox
-            : EntryPointVoicemailDestination.AgentInbox;
-        entryPoint.VoicemailRecipientAgentId = !isAgentTarget && !deliversToSharedBox && !string.IsNullOrWhiteSpace(model.VoicemailRecipientAgentId)
-            ? model.VoicemailRecipientAgentId.Trim()
-            : null;
+        // The ring window is stored within its limits, and only a queue line keeps a mailbox of its own.
+        ContactCenterEntryPointEditorRules.ApplyVoice(entryPoint, model.TargetType);
 
         // The menu tree is edited as JSON. The binder parses it and reports malformed JSON against the field;
         // whether the parsed flow is runnable is checked by the entry point handler, so a recipe import and

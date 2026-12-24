@@ -2,7 +2,7 @@
 sidebar_label: Overview
 sidebar_position: 1
 title: Technical Manual
-description: For developers and IT. Install the CrestApps Orchard Core modules, configure them with appsettings.json and environment variables, deploy and operate them, and build on top of them.
+description: "For developers and IT: install, configure, deploy, operate and build on the CrestApps Orchard Core modules."
 user_manual:
   - user-manual/index
 ---
@@ -21,7 +21,7 @@ The shared platform underneath these modules is documented at **[core.crestapps.
 
 1. **[Getting Started](getting-started.md)**: add the packages to your Orchard Core solution, or build and run this repository.
 2. **[Configuration](configuration.md)**: every setting the modules read from `appsettings.json` and environment variables, per tenant.
-3. **[Feature ID Reference](feature-reference.md)**: the feature IDs to enable in **Tools > Features**, in recipes, or in a `[Feature]` attribute.
+3. **[Feature ID Reference](feature-reference.md)**: the feature IDs to enable in **Tools** → **Features**, in recipes, or in a `[Feature]` attribute.
 4. **[Release notes](changelog/index.md)**: breaking changes and what is new in each version.
 
 ## What this manual covers
@@ -35,52 +35,31 @@ The shared platform underneath these modules is documented at **[core.crestapps.
 
 ## Module groups
 
-### Artificial Intelligence Suite
+The menu on the left is grouped the same way.
 
-The AI modules add Orchard admin experiences and feature wiring on top of CrestApps.Core AI services.
+### AI and Contact Center
 
-- **[Artificial Intelligence Suite](ai/index.md)**: module map and Orchard-specific scope
-- **[AI Services](ai/overview.md)**: foundational Orchard AI features and admin surfaces
-- **[AI Chat](ai/chat.md)**: chat UI and profile-driven conversations
-- **[AI Chat Interactions](ai/chat-interactions.md)**: ad-hoc chat experiences without requiring a profile
-- **[AI Providers](ai/providers/index.md)**: provider modules such as OpenAI, Azure OpenAI, Azure AI Inference, and Ollama
-- **[AI Documents](ai/documents/index.md)**: document upload, parsing, storage, and indexing modules
-- **[AI Data Sources](ai/data-sources/index.md)**: external knowledge source integrations
-- **[AI File Sources](ai/file-sources.md)**: scheduled ingestion of a local, FTP, or SFTP folder
-- **[Model Capabilities](ai/model-capabilities.md)**: what each deployment's model can do, and the slot it fills
-- **[Realtime Voice](ai/realtime-voice.md)**: live spoken conversations over a provider realtime session
-- **[MCP](ai/mcp/index.md)**: Orchard Core MCP client, server, and resource modules
-- **[A2A](ai/a2a/index.md)**: Orchard Core client and host support for the Agent-to-Agent protocol
+- **[AI Assistant](ai/index.md)**: AI services, chat, [providers](ai/providers/index.md), [documents](ai/documents/index.md), [data sources](ai/data-sources/index.md), [realtime voice](ai/realtime-voice.md), [MCP](ai/mcp/index.md) and [A2A](ai/a2a/index.md).
+- **[Contact Center](contact-center/index.md)**: [agents, queues and dialer](contact-center/agents-queues-dialer.md), [voice routing](contact-center/voice-routing.md) and [runbooks](contact-center/runbooks.md).
+- **[Phone](telephony/index.md)**: the soft phone, the [Telnyx](telephony/telnyx.md) and [Asterisk](telephony/asterisk.md) providers and [custom providers](telephony/custom-providers.md).
 
-### Omnichannel Communications
+### Customers and Marketing
 
-- **[Omnichannel overview](omnichannel/index.md)**
-- **[Management (CRM)](omnichannel/management.md)** and **[Leads, Accounts and Opportunities](omnichannel/crm.md)**
-- **[SMS automation](omnichannel/sms.md)** and **[Cadences](omnichannel/cadences.md)**
-- **[Messaging workspace](omnichannel/messaging-workspace.md)**
-- **[Azure Communication Services](omnichannel/azure-communication-services.md)** and **[Event Grid integration](omnichannel/event-grid.md)**
+- **[CRM and Messaging](omnichannel/index.md)**: [leads, accounts and opportunities](omnichannel/crm.md), [SMS automation](omnichannel/sms.md), [cadences](omnichannel/cadences.md) and the [messaging workspace](omnichannel/messaging-workspace.md).
+- **[Service Desk](modules/tickets.md)**, **[Knowledge Base](modules/knowledge-base.md)** and **[Surveys](modules/surveys/index.md)**.
+- **[Mailing Lists](modules/mailing-lists.md)** and **[Advanced SEO](modules/advanced-seo.md)**.
 
-### Telephony
+### Teams and Field Work
 
-- **[Telephony and the soft phone](telephony/index.md)**
-- **[Telnyx provider](telephony/telnyx.md)** and **[Asterisk provider](telephony/asterisk.md)**
-- **[Extension dialing](telephony/extension-dialing.md)**, **[Recording storage](telephony/recording-azure-blob-storage.md)** and **[Custom providers](telephony/custom-providers.md)**
+- **[Calendars and Scheduling](/docs/modules/calendars-and-scheduling)**, **[Workforce](modules/workforce.md)** and **[Learning (LMS)](modules/learning.md)**.
+- **[Field Service](/docs/modules/field-service)** and **[Geo](modules/geo.md)**.
 
-### Contact Center
+### Sales and Money
 
-- **[Contact Center overview](contact-center/index.md)**: features, layers, events and voice provider integration
-- **[Agents, Queues & Dialer](contact-center/agents-queues-dialer.md)**, **[Voice routing](contact-center/voice-routing.md)** and **[Routing and work state](contact-center/routing-work-state.md)**
-- **[Configuration and deployment](contact-center/configuration-deployment.md)**, **[Runbooks](contact-center/runbooks.md)** and **[Production support](contact-center/production-support.md)**
+- **[Commerce](modules/commerce.md)**, **[Invoicing & Billing](invoicing-and-billing.md)** and **[Finance and Payroll](/docs/modules/finance-and-payroll)**.
 
-### Standard modules
+### Platform
 
-- **[Standard modules overview](modules/index.md)**
-- **[Content Access Control](modules/content-access-control.md)**, **[Content Fields](modules/content-fields.md)** and **[Content Transfer](modules/content-transfer.md)**
-- **[DNC Registry](modules/dnc-registry.md)** and **[Phone Number Verifications](modules/phone-number-verifications.md)**
-- **[Recipes](modules/recipes.md)**, **[Reports](modules/reports.md)** and **[Resources](modules/resources.md)**
-- **[Roles](modules/roles.md)**, **[Users](modules/users.md)** and **[Time Zones](modules/time-zones.md)**
-- **[SignalR](modules/signalr.md)** and **[WebSockets](modules/websockets.md)**
-
-### Samples
-
-- **[Samples overview](samples/index.md)**: the **[MCP client](samples/mcp-client.md)** and **[A2A client](samples/a2a-client.md)** samples
+- **[Reports](modules/reports.md)** and the **[Report Builder](modules/report-builder/index.md)**.
+- **[Standard modules](modules/index.md)**: content, users and roles, recipes, time zones, SignalR, WebSockets and other shared pieces.
+- **[Samples](samples/index.md)**: the [MCP client](samples/mcp-client.md) and [A2A client](samples/a2a-client.md) samples.

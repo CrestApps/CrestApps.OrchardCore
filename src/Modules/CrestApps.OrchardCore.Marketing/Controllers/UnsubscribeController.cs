@@ -1,28 +1,38 @@
+using CrestApps.OrchardCore.Consent;
 using CrestApps.OrchardCore.Customers.Core.Services;
 using CrestApps.OrchardCore.Marketing.Services;
 using CrestApps.OrchardCore.Marketing.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using OrchardCore.DisplayManagement;
-using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Marketing.Controllers;
 
 /// <summary>
-/// The unsubscribe link of a campaign email: the customer stops getting marketing, with one click to confirm.
+/// The unsubscribe link campaign e-mails carried before the site's e-mail preferences page: the customer stops getting
+/// marketing, with one click to confirm. New campaigns link to the preferences page; this page stays for the e-mails
+/// already sent, until their links expire.
 /// </summary>
+/// <remarks>
+/// The endpoints take no permission: the signed token in the link is the authorization.
+/// </remarks>
 public sealed class UnsubscribeController : Controller
 {
+    /// <summary>
+    /// Where an unsubscribe is said to come from, kept with the change.
+    /// </summary>
+    public const string ConsentSource = "MarketingUnsubscribe";
+
     private readonly CampaignService _campaigns;
     private readonly ICustomerStore _customers;
     private readonly IShapeFactory _shapeFactory;
-    private readonly IClock _clock;
+    private readonly IConsentService _consentService;
 
-    public UnsubscribeController(CampaignService campaigns, ICustomerStore customers, IShapeFactory shapeFactory, IClock clock)
+    public UnsubscribeController(CampaignService campaigns, ICustomerStore customers, IShapeFactory shapeFactory, IConsentService consentService)
     {
         _campaigns = campaigns;
         _customers = customers;
         _shapeFactory = shapeFactory;
-        _clock = clock;
+        _consentService = consentService;
     }
 
     [HttpGet("marketing/unsubscribe", Name = MarketingConstants.UnsubscribeRouteName)]
@@ -49,9 +59,16 @@ public sealed class UnsubscribeController : Controller
 
         if (customer is { AcceptsMarketing: true })
         {
-            customer.AcceptsMarketing = false;
-            customer.ModifiedUtc = _clock.UtcNow;
-            await _customers.UpdateAsync(customer, HttpContext.RequestAborted);
+            // Recorded through the consent service, which every campaign and send asks, for marketing only: the
+            // customer's order e-mails and conversations still come.
+            await _consentService.RecordAsync(ConsentChannels.Email, customer.Email, new ConsentChange
+            {
+                OptedOut = true,
+                Purpose = ConsentPurposes.Marketing,
+                Source = ConsentSource,
+                ContactKind = ConsentContactKinds.Customer,
+                ContactId = customer.ItemId,
+            }, HttpContext.RequestAborted);
         }
 
         return View(await _shapeFactory.CreateAsync<UnsubscribeViewModel>("MarketingUnsubscribe", model =>

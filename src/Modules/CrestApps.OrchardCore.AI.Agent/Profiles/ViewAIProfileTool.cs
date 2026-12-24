@@ -4,6 +4,7 @@ using CrestApps.Core;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
+using CrestApps.OrchardCore.AI.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -71,7 +72,7 @@ public sealed class ViewAIProfileTool : AIFunction
         }
         else if (arguments.TryGetFirstString("profileName", out var profileName) && !string.IsNullOrWhiteSpace(profileName))
         {
-            profile = await profileManager.FindByNameAsync(profileName, cancellationToken);
+            profile = await profileManager.FindProfileOrAgentByNameAsync(profileName, cancellationToken);
         }
 
         if (profile == null)

@@ -9,6 +9,8 @@ using CrestApps.OrchardCore.Reports.Designer.Services;
 using CrestApps.OrchardCore.Reports.Designer.ViewModels;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
@@ -22,21 +24,19 @@ namespace CrestApps.OrchardCore.Reports.Designer.Deployments;
 /// A deployment step that exports designed reports and views: every one of them, or the ones picked, with the report
 /// groups they are listed under. Share links are never exported, because a link's token cannot be recovered from what is stored and must not leave the site.
 /// </summary>
-public sealed class ReportDesignsDeploymentStep : DeploymentStep
+public sealed class ReportDesignsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<ReportDesignsDeploymentStep>("Reporting");
-    private static readonly LocalizationSource _title = LocalizationSource.Create<ReportDesignsDeploymentStep>("Designed Reports and Views");
+    private static readonly LocalizationSource _title = LocalizationSource.Create<ReportDesignsDeploymentStep>("Designed reports and views");
 
     /// <inheritdoc />
-    public override string Name => ReportDesignsRecipeStep.Name;
+    public static string Name => ReportDesignsRecipeStep.Name;
 
     /// <inheritdoc />
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 
     /// <summary>
     /// Gets or sets a value indicating whether every report and view is exported. It is on by default, so a plan saved
@@ -67,17 +67,20 @@ internal sealed class ReportDesignsDeploymentSource : DeploymentSourceBase<Repor
     private readonly ICatalog<ReportView> _views;
     private readonly ICatalog<ReportGroup> _groups;
     private readonly UserManager<IUser> _userManager;
+    private readonly ILogger _logger;
 
     public ReportDesignsDeploymentSource(
         ICatalog<ReportDesign> designs,
         ICatalog<ReportView> views,
         ICatalog<ReportGroup> groups,
-        UserManager<IUser> userManager)
+        UserManager<IUser> userManager,
+        ILogger<ReportDesignsDeploymentSource> logger = null)
     {
         _designs = designs;
         _views = views;
         _groups = groups;
         _userManager = userManager;
+        _logger = logger ?? NullLogger<ReportDesignsDeploymentSource>.Instance;
     }
 
     protected override async Task ProcessAsync(ReportDesignsDeploymentStep step, DeploymentPlanResult result)
@@ -112,11 +115,13 @@ internal sealed class ReportDesignsDeploymentSource : DeploymentSourceBase<Repor
 
         result.Steps.Add(new JsonObject
         {
-            ["name"] = step.Name,
+            ["name"] = ReportDesignsDeploymentStep.Name,
             ["Groups"] = groupNodes,
             ["Views"] = viewNodes,
             ["Reports"] = reportNodes,
         });
+
+        ReportsModuleLog.DeploymentStepExported(_logger, reportNodes.Count, viewNodes.Count, groupNodes.Count);
     }
 
     private static List<T> Pick<T>(IEnumerable<T> items, string[] ids)
@@ -212,6 +217,8 @@ internal sealed class ReportDesignsDeploymentSource : DeploymentSourceBase<Repor
 /// </summary>
 internal sealed class ReportDesignsDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, ReportDesignsDeploymentStep>
 {
+    private static readonly LocalizationSource _designedReportsAndViewsSource = LocalizationSource.Create<ReportDesignsDeploymentStepDisplayDriver>("Designed reports and views");
+
     private readonly ICatalog<ReportDesign> _designs;
     private readonly ICatalog<ReportView> _views;
 
@@ -241,7 +248,7 @@ internal sealed class ReportDesignsDeploymentStepDisplayDriver : DisplayDriver<D
             model.IncludeAll = step.IncludeAll;
             model.Reports = Entries(await _designs.GetAllAsync(), step.ReportIds);
             model.Views = Entries(await _views.GetAllAsync(), step.ViewIds);
-        }).Location("Content");
+        }).Location(l => l.Zone("Content", "1").Card(_designedReportsAndViewsSource, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ReportDesignsDeploymentStep step, UpdateEditorContext context)

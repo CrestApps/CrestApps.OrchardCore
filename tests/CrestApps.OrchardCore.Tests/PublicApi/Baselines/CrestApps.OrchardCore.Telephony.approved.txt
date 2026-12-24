@@ -14,23 +14,24 @@
     "the phone is closed.", Id="CrestApps.OrchardCore.Telephony.SoftPhone.Extension", Name="Telephony Soft Phone Extension")]
 [assembly: OrchardCore.Modules.Manifest.Feature(Category="Telephony", Dependencies=new string[] {
         "OrchardCore.Users",
-        "OrchardCore.SignalR"}, Description="Provides the provider-agnostic telephony services, SignalR hub, and site settings" +
+        "OrchardCore.SignalR",
+        "CrestApps.OrchardCore.Users",
+        "CrestApps.OrchardCore.Resources"}, Description="Provides the provider-agnostic telephony services, SignalR hub, and site settings" +
     ".", Id="CrestApps.OrchardCore.Telephony", Name="Telephony")]
 [assembly: OrchardCore.Modules.Manifest.Module(Author="The CrestApps Team", Category="Telephony", Description="Provides a provider-agnostic soft phone and SignalR hub for integrating telephony" +
     " providers.", Name="Telephony", Version="3.0.0", Website="https://crestapps.com")]
 [assembly: OrchardCore.Modules.Manifest.ModuleMarker("CrestApps.OrchardCore.Telephony", "Module")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("CrestApps.OrchardCore.Tests")]
-namespace CrestApps.OrchardCore.Telephony.BackgroundTasks
-{
-    [OrchardCore.BackgroundTasks.BackgroundTask(Description="Reconciles in-progress soft-phone calls against the current provider state.", LockExpiration=120000, LockTimeout=5000, Schedule="* * * * *", Title="Telephony Interaction Reconciliation")]
-    public sealed class TelephonyInteractionReconciliationBackgroundTask : OrchardCore.BackgroundTasks.IBackgroundTask
-    {
-        public TelephonyInteractionReconciliationBackgroundTask() { }
-        public System.Threading.Tasks.Task DoWorkAsync(System.IServiceProvider serviceProvider, System.Threading.CancellationToken cancellationToken) { }
-    }
-}
 namespace CrestApps.OrchardCore.Telephony
 {
+    [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Telephony")]
+    [OrchardCore.Modules.RequireFeatures(new string[] {
+            "CrestApps.OrchardCore.AI.Agent"})]
+    public sealed class AIToolsStartup : OrchardCore.Modules.StartupBase
+    {
+        public AIToolsStartup(Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Telephony.AIToolsStartup> stringLocalizer) { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
     [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Telephony")]
     [OrchardCore.Modules.RequireFeatures(new string[] {
             "OrchardCore.Deployment"})]
@@ -52,6 +53,14 @@ namespace CrestApps.OrchardCore.Telephony
     public sealed class ContentsStartup : OrchardCore.Modules.StartupBase
     {
         public ContentsStartup() { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
+    [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Telephony.SoftPhone.Core")]
+    [OrchardCore.Modules.RequireFeatures(new string[] {
+            "CrestApps.OrchardCore.AI.Agent"})]
+    public sealed class SoftPhoneAIToolsStartup : OrchardCore.Modules.StartupBase
+    {
+        public SoftPhoneAIToolsStartup(Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Telephony.SoftPhoneAIToolsStartup> stringLocalizer) { }
         public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
     }
     [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Telephony.SoftPhone.Core")]
@@ -82,11 +91,27 @@ namespace CrestApps.OrchardCore.Telephony
         public SoftPhoneWidgetStartup() { }
         public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
     }
+    [OrchardCore.Modules.RequireFeatures(new string[] {
+            "CrestApps.OrchardCore.Staff"})]
+    public sealed class StaffStartup : OrchardCore.Modules.StartupBase
+    {
+        public StaffStartup() { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
     public sealed class Startup : OrchardCore.Modules.StartupBase
     {
         public Startup(OrchardCore.Environment.Shell.Configuration.IShellConfiguration shellConfiguration) { }
         public override void Configure(Microsoft.AspNetCore.Builder.IApplicationBuilder app, Microsoft.AspNetCore.Routing.IEndpointRouteBuilder routes, System.IServiceProvider serviceProvider) { }
         public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
+}
+namespace CrestApps.OrchardCore.Telephony.BackgroundTasks
+{
+    [OrchardCore.BackgroundTasks.BackgroundTask(Description="Reconciles in-progress soft-phone calls against the current provider state.", LockExpiration=120000, LockTimeout=5000, Schedule="* * * * *", Title="Telephony interaction reconciliation")]
+    public sealed class TelephonyInteractionReconciliationBackgroundTask : OrchardCore.BackgroundTasks.IBackgroundTask
+    {
+        public TelephonyInteractionReconciliationBackgroundTask() { }
+        public System.Threading.Tasks.Task DoWorkAsync(System.IServiceProvider serviceProvider, System.Threading.CancellationToken cancellationToken) { }
     }
 }
 namespace CrestApps.OrchardCore.Telephony.Controllers
@@ -148,14 +173,12 @@ namespace CrestApps.OrchardCore.Telephony.Controllers
 }
 namespace CrestApps.OrchardCore.Telephony.Deployments.Steps
 {
-    public sealed class TelephonyExtensionDeploymentStep : OrchardCore.Deployment.DeploymentStep
+    public sealed class TelephonyExtensionDeploymentStep : OrchardCore.Deployment.DeploymentStep, OrchardCore.Deployment.IDeploymentStepDescriptor
     {
         public TelephonyExtensionDeploymentStep() { }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Category { get; }
-        public override string Name { get; }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Title { get; }
+        public static OrchardCore.Localization.LocalizationSource Category { get; }
+        public static string Name { get; }
+        public static OrchardCore.Localization.LocalizationSource Title { get; }
     }
 }
 namespace CrestApps.OrchardCore.Telephony.Deployments
@@ -178,6 +201,13 @@ namespace CrestApps.OrchardCore.Telephony.Drivers
         protected override string SettingsGroupId { get; }
         public override OrchardCore.DisplayManagement.Views.IDisplayResult Edit(OrchardCore.Settings.ISite site, CrestApps.OrchardCore.Telephony.Models.SoftPhoneWidgetSettings settings, OrchardCore.DisplayManagement.Handlers.BuildEditorContext context) { }
         public override System.Threading.Tasks.Task<OrchardCore.DisplayManagement.Views.IDisplayResult> UpdateAsync(OrchardCore.Settings.ISite site, CrestApps.OrchardCore.Telephony.Models.SoftPhoneWidgetSettings settings, OrchardCore.DisplayManagement.Handlers.UpdateEditorContext context) { }
+    }
+    public sealed class TelephonyCostSettingsDisplayDriver : OrchardCore.DisplayManagement.Entities.SiteDisplayDriver<CrestApps.OrchardCore.Telephony.TelephonyCostSettings>
+    {
+        public TelephonyCostSettingsDisplayDriver(Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor, Microsoft.AspNetCore.Authorization.IAuthorizationService authorizationService, Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Telephony.Drivers.TelephonyCostSettingsDisplayDriver> stringLocalizer) { }
+        protected override string SettingsGroupId { get; }
+        public override OrchardCore.DisplayManagement.Views.IDisplayResult Edit(OrchardCore.Settings.ISite site, CrestApps.OrchardCore.Telephony.TelephonyCostSettings settings, OrchardCore.DisplayManagement.Handlers.BuildEditorContext context) { }
+        public override System.Threading.Tasks.Task<OrchardCore.DisplayManagement.Views.IDisplayResult> UpdateAsync(OrchardCore.Settings.ISite site, CrestApps.OrchardCore.Telephony.TelephonyCostSettings settings, OrchardCore.DisplayManagement.Handlers.UpdateEditorContext context) { }
     }
     public sealed class TelephonySettingsDisplayDriver : OrchardCore.DisplayManagement.Entities.SiteDisplayDriver<CrestApps.OrchardCore.Telephony.TelephonySettings>
     {
@@ -311,18 +341,6 @@ namespace CrestApps.OrchardCore.Telephony.Models
     {
         public SoftPhonePart() { }
     }
-    public sealed class SoftPhoneWidgetSettings
-    {
-        public const string DefaultAccentColor = "#2f6fed";
-        public const int DefaultRecentCallsCount = 30;
-        public SoftPhoneWidgetSettings() { }
-        public string AccentColor { get; set; }
-        public string DefaultCountryCode { get; set; }
-        public bool DisplayOnAdmin { get; set; }
-        public bool EnableDiagnostics { get; set; }
-        public bool Enabled { get; set; }
-        public int RecentCallsCount { get; set; }
-    }
     public sealed class TelephonyCoordinationOptions
     {
         public TelephonyCoordinationOptions() { }
@@ -380,6 +398,7 @@ namespace CrestApps.OrchardCore.Telephony.Services
     {
         public DefaultTelephonyCommandExecutor(Microsoft.Extensions.Options.IOptions<CrestApps.OrchardCore.Telephony.TelephonyCommandOptions> options, Microsoft.Extensions.Hosting.IHostApplicationLifetime hostApplicationLifetime) { }
         public System.Threading.Tasks.Task<TResult> ExecuteAsync<TResult>(System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<TResult>> operation) { }
+        public System.Threading.Tasks.Task<TResult> ExecuteAsync<TResult>(string providerName, string command, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<TResult>> operation) { }
     }
     public sealed class DefaultTelephonyInteractionStore : CrestApps.OrchardCore.Telephony.ITelephonyInteractionStore
     {
@@ -457,13 +476,12 @@ namespace CrestApps.OrchardCore.Telephony.Services
         System.Threading.Tasks.Task PersistCurrentUserAsync(System.Func<OrchardCore.Users.IUser, bool> mutate);
         System.Threading.Tasks.Task<OrchardCore.Users.IUser> ReloadCurrentUserAsync();
     }
-    public sealed class LocalEncryptedRecordingMediaStore : CrestApps.OrchardCore.Telephony.IRecordingMediaStore, CrestApps.OrchardCore.Telephony.ISupportsTenantMediaPurge
+    public sealed class SoftPhoneClientNotifier : CrestApps.OrchardCore.Telephony.ISoftPhoneClientNotifier
     {
-        public LocalEncryptedRecordingMediaStore(OrchardCore.FileStorage.IFileStore fileStore, Microsoft.AspNetCore.DataProtection.IDataProtectionProvider dataProtectionProvider) { }
-        public System.Threading.Tasks.Task<bool> DeleteAsync(string storageReference, System.Threading.CancellationToken cancellationToken = default) { }
-        public System.Threading.Tasks.Task<System.IO.Stream> OpenReadAsync(string storageReference, System.Threading.CancellationToken cancellationToken = default) { }
-        public System.Threading.Tasks.Task<string> StoreAsync(CrestApps.OrchardCore.Telephony.Models.RecordingMediaWriteRequest request, System.Threading.CancellationToken cancellationToken = default) { }
-        public System.Threading.Tasks.Task<bool> TryPurgeAllAsync(System.Threading.CancellationToken cancellationToken = default) { }
+        public SoftPhoneClientNotifier(Microsoft.AspNetCore.SignalR.IHubContext<CrestApps.OrchardCore.Telephony.Hubs.TelephonyHub, CrestApps.OrchardCore.Telephony.ITelephonyClient> hubContext, OrchardCore.Environment.Shell.ShellSettings shellSettings) { }
+        public System.Threading.Tasks.Task CallStateChangedAsync(string userId, CrestApps.OrchardCore.Telephony.Models.TelephonyCall call) { }
+        public System.Threading.Tasks.Task DialRequestedAsync(string userId, CrestApps.OrchardCore.Telephony.Models.TelephonyDialRequest request) { }
+        public System.Threading.Tasks.Task IncomingCallAnsweredAsync(string userId, CrestApps.OrchardCore.Telephony.Models.IncomingCallAnsweredNotification notification) { }
     }
     public sealed class SoftPhoneWidgetPresenter : CrestApps.OrchardCore.Telephony.Services.ISoftPhoneWidgetPresenter
     {
@@ -484,7 +502,7 @@ namespace CrestApps.OrchardCore.Telephony.Services
     }
     public sealed class TelephonyExtensionsAdminMenu : OrchardCore.Navigation.AdminNavigationProvider
     {
-        public TelephonyExtensionsAdminMenu(Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Telephony.Services.TelephonyExtensionsAdminMenu> stringLocalizer) { }
+        public TelephonyExtensionsAdminMenu(OrchardCore.Environment.Shell.IShellFeaturesManager shellFeaturesManager, Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Telephony.Services.TelephonyExtensionsAdminMenu> stringLocalizer) { }
         protected override System.Threading.Tasks.ValueTask BuildAsync(OrchardCore.Navigation.NavigationBuilder builder) { }
     }
     public sealed class TelephonyInteractionSynchronizationService : CrestApps.OrchardCore.Telephony.ITelephonyInteractionSynchronizationService
@@ -521,6 +539,13 @@ namespace CrestApps.OrchardCore.Telephony.Services
 }
 namespace CrestApps.OrchardCore.Telephony.ViewModels
 {
+    public class PhoneStaffViewModel
+    {
+        public PhoneStaffViewModel() { }
+        public string ExtensionId { get; set; }
+        public string Name { get; set; }
+        public string Number { get; set; }
+    }
     public sealed class SoftPhoneStandaloneViewModel
     {
         public SoftPhoneStandaloneViewModel() { }
@@ -539,6 +564,12 @@ namespace CrestApps.OrchardCore.Telephony.ViewModels
         public bool Enabled { get; set; }
         public int RecentCallsCount { get; set; }
     }
+    public class TelephonyCostSettingsViewModel
+    {
+        public TelephonyCostSettingsViewModel() { }
+        public string Currency { get; set; }
+        public decimal PerMinute { get; set; }
+    }
     public class TelephonyExtensionFieldsViewModel
     {
         public TelephonyExtensionFieldsViewModel() { }
@@ -547,8 +578,6 @@ namespace CrestApps.OrchardCore.Telephony.ViewModels
         public string Name { get; set; }
         public string Number { get; set; }
         public string UserId { get; set; }
-        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
-        public System.Collections.Generic.IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> Users { get; set; }
     }
     public class TelephonySettingsViewModel
     {

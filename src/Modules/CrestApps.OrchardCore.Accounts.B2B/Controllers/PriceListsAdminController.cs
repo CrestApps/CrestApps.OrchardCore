@@ -13,6 +13,8 @@ using Microsoft.Extensions.Options;
 using OrchardCore;
 using OrchardCore.Admin;
 using OrchardCore.DisplayManagement;
+using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
@@ -21,12 +23,12 @@ using OrchardCore.Settings;
 namespace CrestApps.OrchardCore.Accounts.B2B.Controllers;
 
 /// <summary>
-/// Commerce › Price lists: the prices accounts buy at, chosen on each account.
+/// Commerce › Price Lists: the prices accounts buy at, chosen on each account.
 /// </summary>
 [Admin("b2b/price-lists/{action}/{itemId?}", "PriceLists{action}")]
 public sealed class PriceListsAdminController : Controller
 {
-    public const int MaxEntries = 5000;
+    public const int MaxEntries = PriceListRules.MaxEntries;
 
     private readonly IPriceListStore _priceLists;
     private readonly IB2BAccountStore _accounts;
@@ -34,6 +36,8 @@ public sealed class PriceListsAdminController : Controller
     private readonly IAuthorizationService _authorizationService;
     private readonly INotifier _notifier;
     private readonly IClock _clock;
+    private readonly IDisplayManager<PriceListEditViewModel> _displayManager;
+    private readonly IUpdateModelAccessor _updateModelAccessor;
 
     internal readonly IHtmlLocalizer H;
     internal readonly IStringLocalizer S;
@@ -45,6 +49,8 @@ public sealed class PriceListsAdminController : Controller
         IAuthorizationService authorizationService,
         INotifier notifier,
         IClock clock,
+        IDisplayManager<PriceListEditViewModel> displayManager,
+        IUpdateModelAccessor updateModelAccessor,
         IHtmlLocalizer<PriceListsAdminController> htmlLocalizer,
         IStringLocalizer<PriceListsAdminController> stringLocalizer)
     {
@@ -54,6 +60,8 @@ public sealed class PriceListsAdminController : Controller
         _authorizationService = authorizationService;
         _notifier = notifier;
         _clock = clock;
+        _displayManager = displayManager;
+        _updateModelAccessor = updateModelAccessor;
         H = htmlLocalizer;
         S = stringLocalizer;
     }
@@ -95,7 +103,7 @@ public sealed class PriceListsAdminController : Controller
             return Forbid();
         }
 
-        return View("Edit", await PopulateAsync(new PriceListEditViewModel()));
+        return View("Edit", await PopulateAsync(new PriceListEditViewModel(), isNew: true));
     }
 
     [HttpPost]
@@ -109,9 +117,12 @@ public sealed class PriceListsAdminController : Controller
 
         var list = new PriceList { ItemId = IdGenerator.GenerateId(), CreatedUtc = _clock.UtcNow };
 
+        await PrepareAsync(model);
+        model.Editor = await _displayManager.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: true);
+
         if (!await ApplyAsync(model, list))
         {
-            return View("Edit", await PopulateAsync(model));
+            return View("Edit", model);
         }
 
         await _priceLists.CreateAsync(list);
@@ -154,9 +165,12 @@ public sealed class PriceListsAdminController : Controller
             return NotFound();
         }
 
+        await PrepareAsync(model, list.ItemId);
+        model.Editor = await _displayManager.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: false);
+
         if (!await ApplyAsync(model, list))
         {
-            return View(await PopulateAsync(model, list.ItemId));
+            return View(model);
         }
 
         list.ModifiedUtc = _clock.UtcNow;
@@ -180,13 +194,7 @@ public sealed class PriceListsAdminController : Controller
         }
 
         // The accounts on it go back to the store's prices.
-        foreach (var account in await _accounts.ListByPriceListAsync(list.ItemId, HttpContext.RequestAborted))
-        {
-            account.Part.PriceListId = null;
-            await _accounts.SaveAsync(account);
-        }
-
-        await _priceLists.DeleteAsync(list);
+        await PriceListRules.DeleteAsync(_priceLists, _accounts, list, HttpContext.RequestAborted);
         await _notifier.SuccessAsync(H["The price list was deleted. The accounts on it pay the store's prices."]);
 
         return RedirectToAction(nameof(Index));
@@ -227,17 +235,12 @@ public sealed class PriceListsAdminController : Controller
                 amount = amount.Replace(',', '.');
             }
 
-            if (string.IsNullOrEmpty(sku) || sku.Length > 100 ||
-                !decimal.TryParse(amount, NumberStyles.Number & ~NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out var price) || price < 0m)
+            // A later line for the same SKU replaces the earlier one.
+            if (!decimal.TryParse(amount, NumberStyles.Number & ~NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out var price) ||
+                !PriceListRules.TryAddEntry(entries, sku, price))
             {
                 unread.Add(line);
-
-                continue;
             }
-
-            // A later line for the same SKU replaces the earlier one.
-            entries.RemoveAll(entry => string.Equals(entry.Sku, sku, StringComparison.OrdinalIgnoreCase));
-            entries.Add(new PriceListEntry { Sku = sku, UnitPrice = price });
         }
 
         return (entries, unread);
@@ -257,33 +260,25 @@ public sealed class PriceListsAdminController : Controller
 
     private async Task<bool> ApplyAsync(PriceListEditViewModel model, PriceList list)
     {
-        if (string.IsNullOrWhiteSpace(model.Name))
+        var (entries, unread) = ParseEntries(model.Prices);
+        var problems = PriceListRules.Check(model.Name, model.PercentOff, entries.Count, out var percentOff);
+
+        if (problems.Contains(PriceListProblem.NameRequired))
         {
             ModelState.AddModelError(nameof(model.Name), S["Name the price list."]);
         }
 
-        decimal? percentOff = null;
-
-        if (!string.IsNullOrWhiteSpace(model.PercentOff))
+        if (problems.Contains(PriceListProblem.PercentOffOutOfRange))
         {
-            if (!decimal.TryParse(model.PercentOff, NumberStyles.Number, CultureInfo.InvariantCulture, out var percent) || percent is < 0m or > 100m)
-            {
-                ModelState.AddModelError(nameof(model.PercentOff), S["Enter a percentage from 0 to 100, or leave it blank."]);
-            }
-            else if (percent > 0m)
-            {
-                percentOff = percent;
-            }
+            ModelState.AddModelError(nameof(model.PercentOff), S["Enter a percentage from 0 to 100, or leave it blank."]);
         }
-
-        var (entries, unread) = ParseEntries(model.Prices);
 
         if (unread.Count > 0)
         {
             ModelState.AddModelError(nameof(model.Prices), S["These lines aren't a SKU and a price: {0}", string.Join(" | ", unread.Take(5))]);
         }
 
-        if (entries.Count > MaxEntries)
+        if (problems.Contains(PriceListProblem.TooManyEntries))
         {
             ModelState.AddModelError(nameof(model.Prices), S["A price list has at most {0} prices.", MaxEntries]);
         }
@@ -293,19 +288,22 @@ public sealed class PriceListsAdminController : Controller
             return false;
         }
 
-        list.Name = model.Name.Trim();
-        list.PercentOff = percentOff;
-        list.Entries = entries;
-        list.Currency = (await _siteService.GetSettingsAsync<CheckoutSettings>()).Currency;
+        PriceListRules.Apply(list, model.Name, percentOff, entries, (await _siteService.GetSettingsAsync<CheckoutSettings>()).Currency);
 
         return true;
     }
 
-    private async Task<PriceListEditViewModel> PopulateAsync(PriceListEditViewModel model, string itemId = null)
+    private async Task<PriceListEditViewModel> PopulateAsync(PriceListEditViewModel model, string itemId = null, bool isNew = false)
+    {
+        await PrepareAsync(model, itemId);
+        model.Editor = await _displayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew);
+
+        return model;
+    }
+
+    private async Task PrepareAsync(PriceListEditViewModel model, string itemId = null)
     {
         model.ItemId = itemId;
         model.StoreCurrency = (await _siteService.GetSettingsAsync<CheckoutSettings>()).Currency;
-
-        return model;
     }
 }

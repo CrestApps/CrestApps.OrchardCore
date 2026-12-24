@@ -14,6 +14,7 @@ public sealed class DefaultCalendarAvailabilityService : ICalendarAvailabilitySe
     private readonly ICalendarQueryService _queryService;
     private readonly ICalendarStore _calendarStore;
     private readonly ICalendarTypeManager _typeManager;
+    private readonly CalendarHierarchy _hierarchy;
     private readonly IEnumerable<ICalendarBusyTimeSource> _busyTimeSources;
     private readonly ILogger _logger;
 
@@ -23,18 +24,21 @@ public sealed class DefaultCalendarAvailabilityService : ICalendarAvailabilitySe
     /// <param name="queryService">The occurrence query service.</param>
     /// <param name="calendarStore">The calendar store.</param>
     /// <param name="typeManager">The calendar type manager.</param>
+    /// <param name="hierarchy">The links between resource calendars and their parts.</param>
     /// <param name="busyTimeSources">The busy time sources other modules register.</param>
     /// <param name="logger">The logger.</param>
     public DefaultCalendarAvailabilityService(
         ICalendarQueryService queryService,
         ICalendarStore calendarStore,
         ICalendarTypeManager typeManager,
+        CalendarHierarchy hierarchy,
         IEnumerable<ICalendarBusyTimeSource> busyTimeSources,
         ILogger<DefaultCalendarAvailabilityService> logger)
     {
         _queryService = queryService;
         _calendarStore = calendarStore;
         _typeManager = typeManager;
+        _hierarchy = hierarchy;
         _busyTimeSources = busyTimeSources;
         _logger = logger;
     }
@@ -53,10 +57,14 @@ public sealed class DefaultCalendarAvailabilityService : ICalendarAvailabilitySe
 
         if (query.CalendarIds.Count > 0)
         {
+            // A resource calendar is also busy while a calendar above or below it is booked, such as a field while its ground is.
+            var linkedTo = await GetLinkedCalendarsAsync(query.CalendarIds, cancellationToken);
+            var calendarIds = query.CalendarIds.Concat(linkedTo.Keys).Distinct(StringComparer.Ordinal).ToList();
+
             var occurrences = await _queryService.GetOccurrencesAsync(new CalendarOccurrenceQuery
             {
-                CalendarIds = query.CalendarIds,
-                ResourceCalendarIds = query.CalendarIds,
+                CalendarIds = calendarIds,
+                ResourceCalendarIds = calendarIds,
                 FromUtc = query.FromUtc,
                 ToUtc = query.ToUtc,
                 IncludeFree = true,
@@ -67,6 +75,18 @@ public sealed class DefaultCalendarAvailabilityService : ICalendarAvailabilitySe
                 var calendarId = query.CalendarIds.Contains(occurrence.Event.CalendarId)
                     ? occurrence.Event.CalendarId
                     : occurrence.Event.Attendees.FirstOrDefault(attendee => attendee.ResourceCalendarId is not null && query.CalendarIds.Contains(attendee.ResourceCalendarId))?.ResourceCalendarId;
+
+                if (calendarId is null)
+                {
+                    var linkedId = GetLinkedBooking(occurrence.Event, linkedTo);
+
+                    if (linkedId is not null)
+                    {
+                        Add(result, occurrence, query, linkedTo[linkedId], null);
+                    }
+
+                    continue;
+                }
 
                 var isResourceBooking = calendarId != occurrence.Event.CalendarId;
 
@@ -140,7 +160,7 @@ public sealed class DefaultCalendarAvailabilityService : ICalendarAvailabilitySe
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<CalendarTimeWindow>> FindFreeWindowsAsync(CalendarBusyQuery query, TimeSpan duration, IEnumerable<CalendarTimeWindow> within = null, int maxResults = 20, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<TimeWindow>> FindFreeWindowsAsync(CalendarBusyQuery query, TimeSpan duration, IEnumerable<TimeWindow> within = null, int maxResults = 20, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(query);
 
@@ -150,12 +170,12 @@ public sealed class DefaultCalendarAvailabilityService : ICalendarAvailabilitySe
         }
 
         var busy = Merge(await GetBusyAsync(query, cancellationToken));
-        var windows = (within ?? [new CalendarTimeWindow(query.FromUtc, query.ToUtc)])
-            .Select(window => new CalendarTimeWindow(Max(window.StartUtc, query.FromUtc), Min(window.EndUtc, query.ToUtc)))
+        var windows = (within ?? [new TimeWindow(query.FromUtc, query.ToUtc)])
+            .Select(window => new TimeWindow(Max(window.StartUtc, query.FromUtc), Min(window.EndUtc, query.ToUtc)))
             .Where(window => window.EndUtc > window.StartUtc)
             .OrderBy(window => window.StartUtc);
 
-        var result = new List<CalendarTimeWindow>();
+        var result = new List<TimeWindow>();
 
         foreach (var window in windows)
         {
@@ -181,27 +201,11 @@ public sealed class DefaultCalendarAvailabilityService : ICalendarAvailabilitySe
     /// </summary>
     /// <param name="intervals">The intervals.</param>
     /// <returns>The merged windows, ordered by start.</returns>
-    public static IReadOnlyList<CalendarTimeWindow> Merge(IEnumerable<CalendarBusyInterval> intervals)
+    public static IReadOnlyList<TimeWindow> Merge(IEnumerable<CalendarBusyInterval> intervals)
     {
         ArgumentNullException.ThrowIfNull(intervals);
 
-        var result = new List<CalendarTimeWindow>();
-
-        foreach (var interval in intervals.Where(interval => interval.EndUtc > interval.StartUtc).OrderBy(interval => interval.StartUtc))
-        {
-            if (result.Count > 0 && interval.StartUtc <= result[result.Count - 1].EndUtc)
-            {
-                var last = result[result.Count - 1];
-
-                result[result.Count - 1] = last with { EndUtc = Max(last.EndUtc, interval.EndUtc) };
-            }
-            else
-            {
-                result.Add(new CalendarTimeWindow(interval.StartUtc, interval.EndUtc));
-            }
-        }
-
-        return result;
+        return TimeWindow.Merge(intervals.Select(interval => new TimeWindow(interval.StartUtc, interval.EndUtc)));
     }
 
     /// <summary>
@@ -210,37 +214,11 @@ public sealed class DefaultCalendarAvailabilityService : ICalendarAvailabilitySe
     /// <param name="window">The window.</param>
     /// <param name="busy">The merged busy windows, ordered by start.</param>
     /// <returns>The free parts of the window.</returns>
-    public static IEnumerable<CalendarTimeWindow> Subtract(CalendarTimeWindow window, IReadOnlyList<CalendarTimeWindow> busy)
+    public static IEnumerable<TimeWindow> Subtract(TimeWindow window, IReadOnlyList<TimeWindow> busy)
     {
-        ArgumentNullException.ThrowIfNull(window);
         ArgumentNullException.ThrowIfNull(busy);
 
-        var cursor = window.StartUtc;
-
-        foreach (var block in busy)
-        {
-            if (block.EndUtc <= cursor)
-            {
-                continue;
-            }
-
-            if (block.StartUtc >= window.EndUtc)
-            {
-                break;
-            }
-
-            if (block.StartUtc > cursor)
-            {
-                yield return new CalendarTimeWindow(cursor, block.StartUtc);
-            }
-
-            cursor = Max(cursor, block.EndUtc);
-        }
-
-        if (cursor < window.EndUtc)
-        {
-            yield return new CalendarTimeWindow(cursor, window.EndUtc);
-        }
+        return TimeWindow.Subtract([window], busy);
     }
 
     private static void Add(List<CalendarBusyInterval> result, CalendarOccurrence occurrence, CalendarBusyQuery query, string calendarId, string userId)
@@ -267,6 +245,39 @@ public sealed class DefaultCalendarAvailabilityService : ICalendarAvailabilitySe
             Source = CalendarSource,
             Tentative = tentative,
         });
+    }
+
+    // Maps each calendar above or below a queried calendar to the queried calendar it makes busy.
+    private async Task<Dictionary<string, string>> GetLinkedCalendarsAsync(IList<string> calendarIds, CancellationToken cancellationToken)
+    {
+        var linkedTo = new Dictionary<string, string>(StringComparer.Ordinal);
+        var calendars = await _calendarStore.GetAsync(calendarIds.Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal), cancellationToken);
+
+        foreach (var (calendarId, relatives) in await _hierarchy.GetRelativesAsync(calendars, cancellationToken))
+        {
+            foreach (var relative in relatives.All)
+            {
+                if (!calendarIds.Contains(relative.ItemId))
+                {
+                    linkedTo.TryAdd(relative.ItemId, calendarId);
+                }
+            }
+        }
+
+        return linkedTo;
+    }
+
+    // The linked calendar an event books: its own calendar when it takes time there, or a resource it books.
+    private static string GetLinkedBooking(CalendarEvent calendarEvent, Dictionary<string, string> linkedTo)
+    {
+        if (calendarEvent.CalendarId is not null && linkedTo.ContainsKey(calendarEvent.CalendarId))
+        {
+            return calendarEvent.Transparency == CalendarTransparency.Busy ? calendarEvent.CalendarId : null;
+        }
+
+        return calendarEvent.Attendees
+            .FirstOrDefault(attendee => attendee.ResourceCalendarId is not null && attendee.Response != CalendarAttendeeResponse.Declined && linkedTo.ContainsKey(attendee.ResourceCalendarId))
+            ?.ResourceCalendarId;
     }
 
     private static DateTime Max(DateTime first, DateTime second)

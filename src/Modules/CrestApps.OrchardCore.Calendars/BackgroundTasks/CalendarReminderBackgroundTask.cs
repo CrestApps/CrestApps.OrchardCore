@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Calendars.Core.Services;
+using CrestApps.OrchardCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.BackgroundTasks;
 using OrchardCore.Modules;
@@ -17,12 +18,12 @@ namespace CrestApps.OrchardCore.Calendars.BackgroundTasks;
 public sealed class CalendarReminderBackgroundTask : IBackgroundTask
 {
     /// <inheritdoc />
-    public async Task DoWorkAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken)
+    public Task DoWorkAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken)
     {
-        var reminders = serviceProvider.GetRequiredService<CalendarReminderService>();
-        var clock = serviceProvider.GetRequiredService<IClock>();
-
-        await reminders.RunAsync(cancellationToken);
-        await reminders.PurgeAsync(clock.UtcNow.AddDays(-7));
+        return this.RunAsync(async run =>
+        {
+            // Old reminder records are removed by the platform retention task (CalendarReminderLogRetentionPolicy).
+            run.AddItems(await serviceProvider.GetRequiredService<CalendarReminderService>().RunAsync(cancellationToken), "raised");
+        });
     }
 }

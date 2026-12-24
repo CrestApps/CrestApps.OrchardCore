@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.NLWeb.AI;
 using CrestApps.OrchardCore.NLWeb.Drivers;
@@ -28,7 +29,8 @@ public sealed class Startup : StartupBase
         services
             .AddScoped<INLWebAskService, NLWebAskService>()
             .AddScoped<INLWebResultResolver, ContentItemNLWebResultResolver>()
-            .AddScoped<INLWebQueryProcessor, NLWebSettingsQueryProcessor>();
+            .AddScoped<INLWebQueryProcessor, NLWebSettingsQueryProcessor>()
+            .AddScoped<INLWebAskHandler, NLWebTelemetryAskHandler>();
 
         services
             .AddPermissionProvider<NLWebPermissionsProvider>()
@@ -47,7 +49,7 @@ public sealed class Startup : StartupBase
 /// Answers questions with the keyword search of Orchard Core's search providers, which register their search service
 /// only when Orchard Core's Search feature is enabled.
 /// </summary>
-[RequireFeatures("OrchardCore.Search")]
+[RequireFeatures(OrchardCoreFeatureIds.Search)]
 public sealed class SearchStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
@@ -57,23 +59,11 @@ public sealed class SearchStartup : StartupBase
 }
 
 /// <summary>
-/// Uses AI when it is enabled: rewrites follow-up questions, ranks the results, writes summaries and answers, and
-/// offers the <c>ask</c> tool to the MCP server, WebMCP and AI profiles.
+/// Uses AI when it is enabled: rewrites follow-up questions, ranks the results, and writes summaries and answers.
 /// </summary>
-[RequireFeatures(AIConstants.Feature.Area)]
+[RequireFeatures(AIFeatureIds.Area)]
 public sealed class AIStartup : StartupBase
 {
-    internal readonly IStringLocalizer S;
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="AIStartup"/> class.
-    /// </summary>
-    /// <param name="stringLocalizer">The string localizer.</param>
-    public AIStartup(IStringLocalizer<AIStartup> stringLocalizer)
-    {
-        S = stringLocalizer;
-    }
-
     public override void ConfigureServices(IServiceCollection services)
     {
         services
@@ -83,11 +73,34 @@ public sealed class AIStartup : StartupBase
             .AddScoped<INLWebResponseGenerator, AIResponseGenerator>();
 
         services.AddSiteDisplayDriver<NLWebAISettingsDisplayDriver>();
+    }
+}
 
+/// <summary>
+/// Offers the <c>ask</c> tool to the MCP server, WebMCP and AI profiles while the Orchard Core AI Agent feature is on.
+/// </summary>
+[RequireFeatures(AIFeatureIds.Agent)]
+public sealed class AIToolsStartup : StartupBase
+{
+    internal readonly IStringLocalizer S;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="AIToolsStartup"/> class.
+    /// </summary>
+    /// <param name="stringLocalizer">The string localizer.</param>
+    public AIToolsStartup(IStringLocalizer<AIToolsStartup> stringLocalizer)
+    {
+        S = stringLocalizer;
+    }
+
+    public override void ConfigureServices(IServiceCollection services)
+    {
         services.AddCoreAITool<NLWebAskTool>(NLWebConstants.AskToolName)
-            .WithTitle(S["Ask the Site (NLWeb)"])
+            .WithTitle(S["Ask the site (NLWeb)"])
             .WithDescription(S["Asks the site a question in natural language and returns the matching content items as schema.org objects."])
-            .WithCategory(S["Content Management"])
+            .WithCategory(S["Content management"])
+            .AsRead()
+            .RequirePermission(NLWebPermissionsProvider.QueryNLWeb)
             .Selectable();
     }
 }
@@ -109,7 +122,7 @@ public sealed class DataSourcesStartup : StartupBase
 /// Holds each visitor to a number of questions a minute when Orchard Core's Rate Limits feature is enabled: every
 /// question runs a search, and, with AI, calls a model the site pays for.
 /// </summary>
-[RequireFeatures("OrchardCore.RateLimits")]
+[RequireFeatures(OrchardCoreFeatureIds.RateLimits)]
 public sealed class RateLimitsStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)

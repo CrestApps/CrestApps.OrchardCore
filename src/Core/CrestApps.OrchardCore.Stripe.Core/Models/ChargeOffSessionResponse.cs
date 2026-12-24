@@ -36,4 +36,19 @@ public sealed class ChargeOffSessionResponse
     /// happen without them present. The customer has to pay this one themselves.
     /// </summary>
     public bool RequiresAuthentication { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether Stripe gave its final answer and took no money: a card error, a request
+    /// it refused, or a PaymentIntent that ended without the money. Any other failure (a server error, a rate limit,
+    /// an idempotency conflict) leaves the outcome unknown, and a retry must reuse the idempotency key so it never
+    /// charges twice.
+    /// </summary>
+    public bool Declined { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether <see cref="Declined"/> is about the request rather than the money, such as a
+    /// bad parameter. Stripe answers such a request without looking at an earlier one with the same idempotency key, so it
+    /// doesn't say what became of that one.
+    /// </summary>
+    public bool RefusedBeforeCharging { get; set; }
 }

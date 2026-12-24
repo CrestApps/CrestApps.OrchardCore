@@ -23,12 +23,28 @@ public class ValidationOwnershipArchitectureTests
         @"class\s+(?<step>\w+)\s*:\s*NamedRecipeStepHandler",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
+    // A step built on the Core catalog recipe step names its entity as the base class's type argument.
+    private static readonly Regex _catalogRecipeStepDeclarationRegex = new(
+        @"class\s+(?<step>\w+)\s*:\s*(?:Named)?CatalogRecipeStep<\s*(?<entity>\w+)\s*>",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// Steps that became visible to these gates when they moved onto the Core catalog recipe step, whose editors still
+    /// hold rules that belong in the entry's handlers. Never add an entry; remove one as soon as its rules have moved.
+    /// </summary>
+    private static readonly HashSet<string> _notYetGovernedSteps = new(StringComparer.Ordinal)
+    {
+        "CurrencyStep",
+        "ShippingZonesStep",
+        "TimeZoneMapStep",
+    };
+
     private static readonly Regex _recipeStepEntityRegex = new(
         @"^\s*(?<entity>\w+)\s+entry\s*=\s*null;",
         RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.Multiline);
 
     private static readonly Regex _handlerRegistrationRegex = new(
-        @"ICatalogEntryHandler<\s*(?<entity>\w+)\s*>\s*,\s*(?<implementation>\w+)\s*>",
+        @"ICatalogEntryHandler<\s*(?<entity>\w+)\s*>\s*,\s*(?<implementation>\w+(?:<\s*\w+\s*>)?)\s*>",
         RegexOptions.Compiled);
 
     private static readonly Regex _featureAttributeRegex = new(
@@ -79,9 +95,61 @@ public class ValidationOwnershipArchitectureTests
     private static readonly (string DriverPath, string InputMarker, string Justification)[] _editorOnlyInputs =
     [
         (
+            "src/Modules/CrestApps.OrchardCore.BusinessHours/Drivers/BusinessHoursScheduleDisplayDriver.cs",
+            "nameof(BusinessHoursScheduleViewModel.Days)",
+            "The weekly rows are typed as hh:mm text in the editor; a recipe carries the schedule's windows as minutes, which the handler checks."),
+        (
+            "src/Modules/CrestApps.OrchardCore.BusinessHours/Drivers/BusinessHoursScheduleDisplayDriver.cs",
+            "nameof(BusinessHoursScheduleViewModel.SpecialDays)",
+            "The special days are typed as lines of text in the editor; a recipe carries them as structured date exceptions, which the handler checks."),
+        (
             "src/Modules/CrestApps.OrchardCore.ContactCenter/Drivers/VoiceMediaItemDisplayDriver.cs",
             "nameof(VoiceMediaItemViewModel.Audio)",
             "The uploaded audio file is streamed to the telephony provider by the editor; a recipe carries the resulting media reference, never a file."),
+        (
+            "src/Modules/CrestApps.OrchardCore.Approvals/Drivers/ApprovalPolicyDisplayDriver.cs",
+            "Enter a whole number, or leave it empty.",
+            "The hours and the order are typed as text so a culture never changes them; a recipe carries the numbers, whose ranges the handler checks."),
+        (
+            "src/Modules/CrestApps.OrchardCore.Approvals/Drivers/ApprovalPolicyConditionsDisplayDriver.cs",
+            "Enter an amount with a dot for decimals, or leave it empty.",
+            "The amount conditions are typed as text with a dot so a decimal comma never changes them; a recipe carries the numbers, whose order the handler checks."),
+        (
+            "src/Modules/CrestApps.OrchardCore.Banking/Checks/Drivers/CheckLayoutDisplayDriver.cs",
+            "nameof(model.SecondSignatureAbove)",
+            "The amount is typed as text with a dot so a decimal comma never changes it; a recipe carries the number."),
+        (
+            "src/Modules/CrestApps.OrchardCore.Banking/Checks/Drivers/CheckLayoutDisplayDriver.cs",
+            "The font file is larger than 2 MB.",
+            "The uploaded signature picture or MICR font exists only in the editor; a recipe carries the stored file, never an upload."),
+        (
+            "src/Modules/CrestApps.OrchardCore.Banking/Checks/Drivers/CheckLayoutDisplayDriver.cs",
+            "Upload a TrueType (.ttf) font file.",
+            "The uploaded signature picture or MICR font exists only in the editor; a recipe carries the stored file, never an upload."),
+        (
+            "src/Modules/CrestApps.OrchardCore.Banking/Checks/Drivers/CheckLayoutDisplayDriver.cs",
+            "Enter the measure in points",
+            "Measures are typed as text with a dot so a decimal comma never changes them; a recipe carries the numbers."),
+        (
+            "src/Modules/CrestApps.OrchardCore.Payroll/Drivers/EmployerDisplayDriver.cs",
+            "nameof(EmployerViewModel.TaxValueRows)",
+            "An assigned rate is typed as text with a dot so a decimal comma never changes it; a recipe carries the number, whose range and first day the handler checks."),
+        (
+            "src/Modules/CrestApps.OrchardCore.Payroll/Drivers/GarnishmentOrderDisplayDriver.cs",
+            "Type a number of zero or more, with a dot for decimals.",
+            "Amounts and percents are typed as text with a dot so a decimal comma never changes them; a recipe carries the numbers, whose ranges the handler checks."),
+        (
+            "src/Core/CrestApps.OrchardCore.Taxation.Core/Drivers/IncomeTaxRuleSourceDisplayDriver.cs",
+            "Type a number of zero or more, with a dot for decimals.",
+            "Rates, amounts and wage bases are typed as text with a dot so a decimal comma never changes them; a recipe carries the numbers, whose ranges the handler checks."),
+        (
+            "src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging.Email/Drivers/EmailAddressSettingsDisplayDriver.cs",
+            "nameof(model.SmtpPassword)",
+            "Only the editor has a password box left blank to keep the stored SMTP password, so only the editor can drop it when the server changes and ask for it again; a recipe carries the password itself."),
+        (
+            "src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging.Email/Drivers/EmailAddressSettingsDisplayDriver.cs",
+            "nameof(model.ImapPassword)",
+            "Only the editor has a password box left blank to keep the stored IMAP password, so only the editor can drop it when the server changes and ask for it again; a recipe carries the password itself."),
     ];
 
     private static readonly Regex _typeNameRegex = new(
@@ -395,6 +463,20 @@ public class ValidationOwnershipArchitectureTests
         foreach (var file in EnumerateApplicationFiles("*.cs"))
         {
             var text = File.ReadAllText(file.FullPath);
+            var catalogStep = _catalogRecipeStepDeclarationRegex.Match(text);
+
+            if (catalogStep.Success)
+            {
+                if (_notYetGovernedSteps.Contains(catalogStep.Groups["step"].Value))
+                {
+                    continue;
+                }
+
+                entitiesByStep[catalogStep.Groups["step"].Value] = catalogStep.Groups["entity"].Value;
+
+                continue;
+            }
+
             var declaration = _recipeStepDeclarationRegex.Match(text);
 
             if (!declaration.Success)

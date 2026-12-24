@@ -1,4 +1,5 @@
 @using CrestApps.OrchardCore.Checkout
+@using CrestApps.OrchardCore.Currencies
 @using CrestApps.OrchardCore.Payments
 @using CrestApps.OrchardCore.Subscriptions.Core
 @using CrestApps.OrchardCore.Subscriptions.Models
@@ -25,7 +26,7 @@
 
 <zone Name="Title">
     <breadcrumb name="SubscriptionsInstallmentPlansPay" title="@T["Take the down payment"]">
-        <breadcrumb-item id="SubscriptionsInstallmentPlans" action="Index" controller="InstallmentPlans" area="CrestApps.OrchardCore.Subscriptions" permission="@SubscriptionPermissions.ManageInstallmentPlans.Name">@T["Installment Plans"]</breadcrumb-item>
+        <breadcrumb-item id="SubscriptionsInstallmentPlans" action="Index" controller="InstallmentPlans" area="CrestApps.OrchardCore.Subscriptions" permission="@SubscriptionPermissions.ManageInstallmentPlans.Name">@T["Installment plans"]</breadcrumb-item>
         <breadcrumb-item id="SubscriptionsInstallmentPlansDetail" action="Detail" controller="InstallmentPlans" area="CrestApps.OrchardCore.Subscriptions" route-itemId="@plan.ItemId" permission="@SubscriptionPermissions.ManageInstallmentPlans.Name">@(new HtmlContentString(plan.Title ?? string.Empty))</breadcrumb-item>
     </breadcrumb>
 </zone>
@@ -137,9 +138,9 @@
             confirmationUrl: '@Url.Action("Detail", "InstallmentPlans", new { area = "CrestApps.OrchardCore.Subscriptions", itemId = plan.ItemId })',
             cancelUrl: '@Url.Action("Pay", "InstallmentPlans", new { area = "CrestApps.OrchardCore.Subscriptions", itemId = plan.ItemId })',
             requestHeaders: { 'RequestVerificationToken': '@antiforgery.RequestToken' },
-            genericErrorMessage: '@T["The card could not be charged. Please try again."]',
-            selectMethodMessage: '@T["Please choose a payment method."]',
-            stillProcessingMessage: '@T["The payment is still being confirmed. The plan starts as soon as it is; you can leave this page."]'
+            genericErrorMessage: @Json.Serialize(T["The card could not be charged. Please try again."].Value),
+            selectMethodMessage: @Json.Serialize(T["Please choose a payment method."].Value),
+            stillProcessingMessage: @Json.Serialize(T["The payment is still being confirmed. The plan starts as soon as it is; you can leave this page."].Value)
         });
     </script>
 }

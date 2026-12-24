@@ -1,7 +1,7 @@
 ---
 sidebar_label: Commerce
 title: Commerce at a Glance
-description: Learn what the commerce features do for your business (taking payments, selling plans and sites, payment plans, invoices, receipts and refunds), who sets them up, and which page explains each one.
+description: "What commerce features do: payments, plans, installments, invoices, receipts and refunds, who sets them up and where to read more."
 technical_manual:
   - modules/commerce
 ---
@@ -22,7 +22,7 @@ This video walks through the commerce features, from connecting Stripe to refund
 | **Products and currencies** | Put a price on what you sell, choose the currencies you sell in, and decide whether products are sold online or only listed. | [Products and currencies](products-and-currencies.md) |
 | **Product listings** | Publish pages that list your products with filters, sorting, search and a page for each product, for a shop, homes, cars or your plans. | [Product listings](product-listings.md) |
 | **Marketing** | Email the customers who said yes to news and offers: segments such as lapsed buyers, campaigns with their name in them, and ready-made automations. | [Marketing](marketing.md) |
-| **B2B Accounts** | Sell to businesses: several buyers for each account, payment on account with a deposit, purchase order numbers, their own price lists, approvals for big orders, and punchout from their procurement system. | [B2B Accounts](b2b-accounts.md) |
+| **B2B accounts** | Sell to businesses: several buyers for each account, payment on account with a deposit, purchase order numbers, their own price lists, approvals for big orders, and punchout from their procurement system. | [B2B Accounts](b2b-accounts.md) |
 | **Markets** | Sell to other countries in their own currency and language, with prices that include VAT where shoppers expect it, and leave products out of the countries you can't sell them in. | [Markets](markets.md) |
 | **Taxes** | Charge the right tax for what you sell and where your customers are, including EU VAT, import duty and US sales tax through TaxJar. | [Taxes](taxes.md) |
 | **Coupons** | Give customers a discount code to enter at checkout. | [Coupons](coupons.md) |
@@ -56,12 +56,12 @@ This video walks through the commerce features, from connecting Stripe to refund
 
 | Menu | What is there |
 | --- | --- |
-| **Commerce** | **Set up your store**, **Products**, **Product Listings**, **Orders**, **My Orders**, **My Account**, **Returns**, **Customers**, **Memberships**, **Inventory**, **Purchase orders**, **Shipping**, **Reviews**, **Transactions**, **My Transactions**, **Payments**, **Refunds**, **Coupons**, **Gift cards**, **Webhooks**, **Point of sale**, **Markets**, **Currencies** and **Taxation**. |
+| **Commerce** | **Set up your store**, **Products**, **Product listings**, **Orders**, **My orders**, **My Account**, **Returns**, **Customers**, **Memberships**, **Inventory**, **Purchase orders**, **Shipping**, **Reviews**, **Transactions**, **My transactions**, **Payments**, **Refunds**, **Coupons**, **Gift cards**, **Webhooks**, **Point of sale**, **Markets**, **Currencies** and **Taxation**. |
 | **Reports** | **Commerce**, with the store's sales, product, customer, tax, stock, shipping, download and review reports, and **Report Builder** to build your own. See [Store reports](carts-and-orders.md#store-reports). |
-| **Subscriptions** | **Agreements**, **My Plans**, **Installment Plans**, **Site provisioning** and **My Sites**. |
-| **Settings** | **Payments > Stripe**, **Subscriptions**, **Address suggestions**, and under **Commerce**: **Orders**, **Returns**, **Inventory**, **Shipping**, **Downloads**, **Reviews**, **Customers**, **Emails**, **Checkout**, **Rewards**, **Referrals**, **Transactions** (reminders), **Receipts** and **Offline payments** (bank transfer and cash on delivery, from the Pay Later feature). |
+| **Subscriptions** | **Agreements**, **My plans**, **Installment plans**, **Site provisioning** and **My sites**. |
+| **Settings** | **Payments** → **Stripe**, **Subscriptions**, **Address suggestions**, and under **Commerce**: **Orders**, **Returns**, **Inventory**, **Shipping**, **Downloads**, **Reviews**, **Customers**, **Emails**, **Checkout**, **Rewards**, **Referrals**, **Transactions** (reminders), **Receipts** and **Offline payments** (bank transfer and cash on delivery, from the Pay Later feature). |
 
-You only see the menus your role allows, and only for the features your site has turned on. Customers open **My Plans**, **My Sites** and **My Transactions** with their own account; they need no other admin access, and the rest of the admin stays closed to them.
+You only see the menus your role allows, and only for the features your site has turned on. Customers open **My plans**, **My sites** and **My transactions** with their own account; they need no other admin access, and the rest of the admin stays closed to them.
 
 <AskYourAdmin />
 
@@ -79,9 +79,9 @@ Every way of paying ends up in the same place, so there is one record of what ea
 
 1. **Something is sold.** A customer buys a subscription or a site online, or a store manager sets up an installment plan.
 2. **The customer pays through the checkout.** By card, Apple Pay or Google Pay through Stripe, or later with Pay Later (bank transfer or cash on delivery). A coupon and taxes are applied along the way.
-3. **What is owed becomes a transaction.** Anything not paid in full, such as a Pay Later order or a scheduled payment of a plan, is listed under **Commerce > Transactions**. The customer sees it under **My Transactions** and is reminded before and after it falls due.
+3. **What is owed becomes a transaction.** Anything not paid in full, such as a Pay Later order or a scheduled payment of a plan, is listed under **Commerce** → **Transactions**. The customer sees it under **My transactions** and is reminded before and after it falls due.
 4. **The customer gets paperwork.** An invoice with a link that pays it, and a receipt after each payment.
-5. **Every payment is recorded.** Each one is listed under **Commerce > Payments**, where it can be refunded.
+5. **Every payment is recorded.** Each one is listed under **Commerce** → **Payments**, where it can be refunded.
 
 ## Start here
 
@@ -91,7 +91,7 @@ Every way of paying ends up in the same place, so there is one record of what ea
 
 ## Try a store sample
 
-Each sample sets up a working store on a site, under **Configuration > Recipes**. Run one on a test site first, because it adds content types, products and settings.
+Each sample sets up a working store on a site, under **Configuration** → **Recipes**. Run one on a test site first, because it adds content types, products and settings.
 
 | Your store sells | Run | What you get |
 | --- | --- | --- |

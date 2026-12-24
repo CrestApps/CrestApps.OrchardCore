@@ -16,6 +16,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -625,25 +626,28 @@ public sealed class SmsPortalAdminControllerTests
             conversationStore.Object,
             channels,
             Mock.Of<IOmnichannelChannelEndpointManager>(),
-            Mock.Of<IMessageTemplateManager>(),
+            Mock.Of<IMessageTemplateManager>(manager => manager.ListByScopeAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()) == Task.FromResult<IReadOnlyList<MessageTemplate>>(Array.Empty<MessageTemplate>())),
+            new LiquidMessageTemplateRenderer(Doubles.LiquidTestClocks.In("UTC"), Doubles.RecipeRoundTrip.Localizer<LiquidMessageTemplateRenderer>(), NullLogger<LiquidMessageTemplateRenderer>.Instance),
             agentProfileManager.Object,
             new PermissiveAgentEntitlementPolicy(),
             availabilityService.Object,
             Mock.Of<IMessagingAgentNameProvider>(),
             new MessagingFavoritesService(Mock.Of<IAgentProfileManager>(), Mock.Of<IClock>()),
             queueManagers,
+            [],
             Mock.Of<IContentManager>(),
             authorizationService,
             new MessagingQuietHoursGuard(
                 Mock.Of<IBusinessHoursGate>(),
                 Mock.Of<IMessagingQueuePolicyReader>(),
                 Mock.Of<IMessagingContactTimeZoneResolver>(),
-                clock.Object),
+                clock.Object, new CrestApps.OrchardCore.Tests.Telephony.Doubles.PassThroughStringLocalizer<MessagingQuietHoursGuard>()),
             Mock.Of<IDisplayManager<MessagingConversation>>(),
             Mock.Of<IUpdateModelAccessor>(),
             session.Object,
             clock.Object,
             attentionCountCache ?? new MessagingAttentionCountCache(clock.Object),
+            new MessagingContactSearch(channels, Mock.Of<IOmnichannelContactTypeProvider>(), Mock.Of<IContentManager>(), Mock.Of<YesSqlSession>()),
             new OptionsWrapper<MessagingWorkspaceOptions>(new MessagingWorkspaceOptions()),
             new NullStringLocalizer<MessagingWorkspaceBuilder>());
 
@@ -662,8 +666,11 @@ public sealed class SmsPortalAdminControllerTests
                 Mock.Of<IMessagingAttachmentStore>(),
                 NullLogger<MessagingAttachmentUploads>.Instance,
                 new NullStringLocalizer<MessagingAttachmentUploads>()),
-            Mock.Of<CrestApps.OrchardCore.ContactCenter.Core.Services.IAgentAddressResolver>(resolver =>
-                resolver.ResolveAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()) == Task.FromResult(new CrestApps.OrchardCore.ContactCenter.Core.Models.AgentAddresses())),
+            new MessagingSenderLines(
+                Mock.Of<CrestApps.OrchardCore.ContactCenter.Core.Services.IAgentAddressResolver>(resolver =>
+                    resolver.ResolveAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()) == Task.FromResult(new CrestApps.OrchardCore.ContactCenter.Core.Models.AgentAddresses())),
+                Mock.Of<IOmnichannelChannelEndpointManager>()),
+            [],
             authorizationService,
             Mock.Of<INotifier>(),
             NullLogger<AdminController>.Instance,

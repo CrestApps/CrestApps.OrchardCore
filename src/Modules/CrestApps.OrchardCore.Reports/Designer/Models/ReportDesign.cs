@@ -79,6 +79,13 @@ public sealed class ReportDesign : CatalogItem, IDisplayTextAwareModel, IModifie
     public bool AllowExport { get; set; } = true;
 
     /// <summary>
+    /// Gets or sets a value indicating whether the report waits for its viewer to run it, like Tableau's paused auto
+    /// updates: it opens with its filters and their choices only, and shows data once the viewer clicks Run Report.
+    /// Exports, workflows, scheduled emails and dashboard widgets always run it.
+    /// </summary>
+    public bool RunOnRequest { get; set; }
+
+    /// <summary>
     /// Gets or sets the identifier of the user who owns the report. The report reads its data with the owner's access.
     /// </summary>
     public string OwnerId { get; set; }

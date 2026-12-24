@@ -3,7 +3,8 @@ using CrestApps.OrchardCore.AI.Core;
 namespace CrestApps.OrchardCore.AI.Agent.Recipes;
 
 /// <summary>
-/// Represents the import orchard tool.
+/// Represents the import orchard tool. It is the JSON import of the Deployment admin: a recipe can change anything on
+/// the site.
 /// </summary>
 public sealed class ImportOrchardTool : ImportRecipeBaseTool
 {

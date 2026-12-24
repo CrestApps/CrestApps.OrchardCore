@@ -1,0 +1,67 @@
+@using CrestApps.OrchardCore.Banking.Disbursements.Core.Services
+@model AchReturnReviewViewModel
+
+@{
+    var item = Model.Item;
+    var isHeld = Model.Payments.Count > 0;
+    var title = isHeld ? T["Settle the return"] : T["Record as reviewed"];
+}
+
+<zone Name="Title">
+    <breadcrumb name="AchReturnsReview" title="@title">
+        <breadcrumb-item id="AchReturns" action="Index" controller="AchReturns" area="CrestApps.OrchardCore.Banking" permission="@AchOriginationPermissions.ViewAchFiles.Name">@T["ACH returns"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<div class="alert alert-info">
+    @if (!string.IsNullOrEmpty(item.Name))
+    {
+        <p class="mb-1">@T["{0} for {1} to {2}, trace number {3}.", item.Code, AccountCheckAmounts.Display(item.SourceKind, item.Amount, "USD"), item.Name, item.TraceNumber]</p>
+    }
+    else if (isHeld)
+    {
+        <p class="mb-1">@T["The bank sent {0} for the trace number {1}.", item.Code, item.TraceNumber]</p>
+    }
+    else
+    {
+        <p class="mb-1">@T["{0} for the trace number {1}. No payment you may see has it.", item.Code, item.TraceNumber]</p>
+    }
+    @if (!string.IsNullOrEmpty(item.Note))
+    {
+        <p class="mb-1">@item.Note</p>
+    }
+    @if (isHeld && Model.CanApply)
+    {
+        <p class="mb-0">@T["Ask your bank whether the payment came back. If it did, choose 'Apply to this payment'. If it did not, say so below: until someone does, the payment is not recorded as paid."]</p>
+    }
+    else if (isHeld && item.CanRetry)
+    {
+        <p class="mb-0">@T["Ask your bank whether the payment came back. If it did, do what is said above, then choose 'Try again' in the list. If it did not, say so below: until someone does, the payment is not recorded as paid."]</p>
+    }
+    else if (isHeld)
+    {
+        <p class="mb-0">@T["Ask your bank where the money is. If the payment did not come back, say so below: until someone does, it is not recorded as paid. If it did, import the file in which the bank returns it."]</p>
+    }
+    else if (item.Kind == AchReturnItemKind.NoticeOfChange)
+    {
+        <p class="mb-0">@T["Recording it as reviewed changes no payment and no bank account."]</p>
+    }
+    else
+    {
+        <p class="mb-0">@T["Recording it as reviewed changes no payment. If a payment you may not see has this trace number, it is not recorded as paid until someone who may see it says whether it came back."]</p>
+    }
+</div>
+
+<form method="post" class="no-multisubmit">
+    @Html.ValidationSummary()
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit">@(isHeld ? T["Record as not returned"] : T["Record as reviewed"])</button>
+        @if (isHeld && Model.CanApply)
+        {
+            <a class="btn btn-secondary" role="button" asp-action="ApplyToPayment" asp-route-id="@item.ItemId">@T["Apply to this payment"]</a>
+        }
+        <a class="btn btn-secondary cancel" role="button" asp-route-action="Index">@T["Cancel"]</a>
+    </div>
+</form>

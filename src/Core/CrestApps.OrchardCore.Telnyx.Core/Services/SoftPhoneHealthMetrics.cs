@@ -1,4 +1,7 @@
 using System.Threading;
+using CrestApps.OrchardCore.Diagnostics;
+using CrestApps.OrchardCore.Telephony.Telemetry;
+using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Telnyx.Services;
 
@@ -86,19 +89,41 @@ public interface ISoftPhoneHealthMetrics
 /// </summary>
 public sealed class SoftPhoneHealthMetrics : ISoftPhoneHealthMetrics
 {
-    private readonly DateTimeOffset _since = DateTimeOffset.UtcNow;
+    private readonly DateTimeOffset _since;
     private long _credentialsIssued;
     private long _credentialFailures;
     private long _webhooksProcessed;
     private long _webhookFailures;
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="SoftPhoneHealthMetrics"/> class.
+    /// </summary>
+    /// <param name="clock">The clock the counters' start is read from.</param>
+    public SoftPhoneHealthMetrics(IClock clock)
+    {
+        ArgumentNullException.ThrowIfNull(clock);
+
+        _since = new DateTimeOffset(DateTime.SpecifyKind(clock.UtcNow, DateTimeKind.Utc));
+    }
+
     /// <inheritdoc/>
+    /// <remarks>
+    /// Also recorded on <see cref="TelephonyTelemetry.SoftPhoneCredentials"/>, so an OpenTelemetry collector sees what
+    /// the health canary reads. Webhook processing is not bridged: <c>crestapps.telnyx.webhooks</c> already counts
+    /// every delivery by result.
+    /// </remarks>
     public void RecordCredentialIssued()
-        => Interlocked.Increment(ref _credentialsIssued);
+    {
+        Interlocked.Increment(ref _credentialsIssued);
+        TelephonyTelemetry.RecordSoftPhoneCredential(TelnyxConstants.ProviderTechnicalName, TelephonyTelemetry.CredentialIssue, CrestAppsOrchardCoreTelemetry.OutcomeOk);
+    }
 
     /// <inheritdoc/>
     public void RecordCredentialFailure()
-        => Interlocked.Increment(ref _credentialFailures);
+    {
+        Interlocked.Increment(ref _credentialFailures);
+        TelephonyTelemetry.RecordSoftPhoneCredential(TelnyxConstants.ProviderTechnicalName, TelephonyTelemetry.CredentialIssue, CrestAppsOrchardCoreTelemetry.OutcomeError);
+    }
 
     /// <inheritdoc/>
     public void RecordWebhookProcessed(bool succeeded)

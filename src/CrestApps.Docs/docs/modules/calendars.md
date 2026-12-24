@@ -1,12 +1,14 @@
 ---
 sidebar_label: Calendars
 title: Calendars
-description: "A shared calendar foundation for Orchard Core: calendar types registered in code, events with time zones, repeats and attendees, conflict limits for rooms and desks, free/busy, sharing, reminders, iCalendar feeds and subscriptions, workflows, an HTTP API and AI tools."
+description: "Shared calendars with time zones, repeating events, attendees, booking limits, free/busy, reminders, iCalendar feeds, workflows and an API."
 user_manual:
   - user-manual/calendars/calendars
 ---
 
 The **Calendars** module is a calendar foundation that other modules build on. It stores calendars and their events, expands repeating events, works out free/busy time, enforces overlap limits for rooms, equipment and desks, and tells other features about changes once they are committed. What a calendar is for comes from its **calendar type**, which a feature registers in code: the module itself never switches on a type name. The admin screens are described in the [User Manual](../user-manual/calendars/calendars.md).
+
+<YouTube video="calendars-getting-started" title="Video of opening the calendar, adding events and seeing schedules" />
 
 | | |
 | --- | --- |
@@ -21,7 +23,7 @@ The **Calendars** module is a calendar foundation that other modules build on. I
 | Feature | ID | Depends on | Adds |
 | --- | --- | --- | --- |
 | Calendars | `CrestApps.OrchardCore.Calendars` | `OrchardCore.Users`, `OrchardCore.Roles`, `CrestApps.OrchardCore.Resources` | Calendars, events, the **General** and **Personal** types, the calendar view (day, week, month, agenda), the calendar list and editors, permissions, recipes and deployment |
-| Team Calendars | `CrestApps.OrchardCore.Calendars.Teams` | Calendars | The **Team** type and the **Team Availability** page |
+| Team Calendars | `CrestApps.OrchardCore.Calendars.Teams` | Calendars | The **Team** type and the **Team availability** page |
 | Resource Calendars | `CrestApps.OrchardCore.Calendars.Resources` | Calendars | The **Room** and **Equipment** types, with location, seats and equipment fields; rooms and equipment can be invited to events |
 | Office Calendars | `CrestApps.OrchardCore.Calendars.Office` | Calendars | The **Office** type: in office, desk bookings up to the desk count, visitors, office closed |
 | Calendar Reminders | `CrestApps.OrchardCore.Calendars.Reminders` | Calendars | The **Remind** setting on events and the reminders that stay on people's admin pages until dismissed; a background task that raises "starting soon" and "completed" once per occurrence for workflows |
@@ -53,7 +55,7 @@ External Calendars ships one read-only provider: a subscription to an iCalendar 
 
 ### Categories
 
-`CalendarCategory` (name, color, and an `OwnerId`, or none for a category everyone can use) lives in the Calendars collection behind `ICalendarCategoryService` (`ListAsync(userId)` gives the user's own and the shared ones). `CalendarEvent.CategoryId` puts an event in one. The calendar view colors an event with, in order, its own `Color`, its category's, its event type's, then its calendar's, and sends `categoryId` with each occurrence so the page can filter by category (busy blocks carry none). Users manage their own categories at **Calendars > Categories** (`AccessCalendars`); shared ones need `ManageAllCalendars`.
+`CalendarCategory` (name, color, and an `OwnerId`, or none for a category everyone can use) lives in the Calendars collection behind `ICalendarCategoryService` (`ListAsync(userId)` gives the user's own and the shared ones). `CalendarEvent.CategoryId` puts an event in one. The calendar view colors an event with, in order, its own `Color`, its category's, its event type's, then its calendar's, and sends `categoryId` with each occurrence so the page can filter by category (busy blocks carry none). Users manage their own categories at **Calendars** → **Categories** (`AccessCalendars`); shared ones need `ManageAllCalendars`.
 
 ### Reminders on screen
 
@@ -94,11 +96,15 @@ What a user can do with one calendar is a `CalendarAccessLevel`, worked out by `
 | `Write` | Add, change and cancel events. |
 | `Manage` | Change the calendar itself and who it is shared with. |
 
-The rules, in order: `ManageAllCalendars` gives **Manage**; `ViewAllCalendars` gives at least **Read**; without `AccessCalendars` nothing more applies. The owner of a user-owned calendar gets **Manage**, members of a team calendar's role get **Write**, each matching `CalendarShare` (a user or a role) adds its level, and the calendar's `Visibility` raises everyone signed in to **Read** (`Public`) or **FreeBusy** (`Shared`). `Private` adds nothing. A caller with **FreeBusy** only gets occurrences with `BusyOnly` set and no title or details.
+The rules, in order: `ManageAllCalendars` gives **Manage**; `ViewAllCalendars` gives at least **Read**; without `AccessCalendars` nothing more applies. The owner of a user-owned calendar gets **Manage**, members of a team calendar's role get **Write** (and, with the Teams module enabled, so do the members of the team whose linked role is that role and of its sub-teams, through `ITeamMembershipService`), each matching `CalendarShare` (a user or a role) adds its level, and the calendar's `Visibility` raises everyone signed in to **Read** (`Public`) or **FreeBusy** (`Shared`). `Private` adds nothing. A caller with **FreeBusy** only gets occurrences with `BusyOnly` set and no title or details.
 
 ## Dashboard widget
 
-With Orchard Core's **Admin Dashboard** enabled next to **Calendars**, a **Calendar** widget can be added to the admin dashboard. There is no feature of its own to turn on: the widget appears when both are enabled. Add it from **Manage Dashboard > Add Widget > Calendar** and choose:
+The video adds a Calendar widget to the dashboard, uses it, and then shows the follow-up calendar and the report data sets that build on it.
+
+<YouTube video="calendars-dashboard-follow-ups-and-reports" title="Video of the Calendar widget, follow-ups on the calendar and the report data sets" />
+
+With Orchard Core's **Admin Dashboard** enabled next to **Calendars**, a **Calendar** widget can be added to the admin dashboard. There is no feature of its own to turn on: the widget appears when both are enabled. Add it from **Manage Dashboard** → **Add Widget** → **Calendar** and choose:
 
 - **Calendars to show**:
   - **The viewer's own calendars** (the default): each person sees their personal calendar and the calendars they may add events to, the same ones the calendar page ticks first.
@@ -135,6 +141,7 @@ Event type builder (`CalendarEventTypeBuilder`):
 | `NeedsApproval()` | New events are created `Tentative` and someone with **Manage** confirms them. |
 | `RequiresAttendee()` | An event must name at least one attendee, such as the person on call. |
 | `IgnoresCapacity()` | Busy events of the type don't count toward the calendar's capacity. |
+| `MarksAbsence()` | An event of the type marks its people as away (out of office, time off): team assignment doesn't push work to them while it lasts. |
 
 The built-in types:
 
@@ -151,7 +158,7 @@ The built-in types:
 
 Calendars has no workforce type (shifts, time off, breaks). A workforce management module is expected to register one with `AddCalendarType` (see [#1225](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1225)), using `RequiresAttendee()` for the people on a shift and `NeedsApproval()` for time off.
 
-A personal calendar is created for a user the first time they open **Calendars > Calendar** (`ICalendarService.GetOrCreatePersonalCalendarAsync`).
+A personal calendar is created for a user the first time they open **Calendars** → **Calendar** (`ICalendarService.GetOrCreatePersonalCalendarAsync`).
 
 ### Register a calendar type from another module
 
@@ -187,7 +194,7 @@ Type-specific data goes in the `Properties` bag of `Calendar` or `CalendarEvent`
 
 ### Calendar
 
-`Calendar` (`CatalogItem`): `Name`, `Description`, `Type`, `Color`, `TimeZoneId` (IANA), `OwnerKind`, `OwnerId`, `Visibility`, `Shares` (`CalendarShare`: `PrincipalKind` `User` or `Role`, `PrincipalId`, `DisplayName`, `Access`), `ConflictPolicy`, `Capacity`, `BookingVersion`, `Enabled`, `Source`, `SourceId`, `FeedToken`, and created/modified stamps. A disabled calendar keeps its events and takes no new ones.
+`Calendar` (`CatalogItem`): `Name`, `Description`, `Type`, `Color`, `TimeZoneId` (IANA), `OwnerKind`, `OwnerId`, `Visibility`, `Shares` (`CalendarShare`: `PrincipalKind` `User` or `Role`, `PrincipalId`, `DisplayName`, `Access`), `ConflictPolicy`, `Capacity`, `ParentCalendarId`, `BookingVersion`, `Enabled`, `Source`, `SourceId`, `FeedToken`, and created/modified stamps. A disabled calendar keeps its events and takes no new ones. `ParentCalendarId` makes a resource calendar a part of another resource calendar (see [Resource hierarchy](#resource-hierarchy)).
 
 ### Event
 
@@ -200,8 +207,9 @@ Type-specific data goes in the `Properties` bag of `Calendar` or `CalendarEvent`
 | `StartUtc`, `EndUtc` | Derived from the wall-clock times on every save; never set them by hand. |
 | `Status` | `Confirmed`, `Tentative` or `Cancelled`. |
 | `Transparency` | `Busy` or `Free`. |
+| `CapacityUnits` | How many places the event takes of each calendar that limits overlaps: its own calendar and each resource it books. Defaults to 1; an event that uses 3 desks of an office takes 3. |
 | `Visibility` | `Default` (as the calendar), `Public` or `Private` (others see only busy time). |
-| `Attendees` | `CalendarAttendee`: `UserId` or `Email` + `Name`, or `ResourceCalendarId`; `Role` (`Required`, `Optional`, `Organizer`, `Resource`); `Response` (`NeedsAction`, `Accepted`, `Tentative`, `Declined`); `RespondedUtc`; `ResponseToken`. `GetKey()` returns `user:{id}`, `email:{address}` or `resource:{calendarId}`. |
+| `Attendees` | `CalendarAttendee`: `UserId` or `Email` + `Name`, or `ResourceCalendarId`; `Role` (`Required`, `Optional`, `Organizer`, `Resource`); `Response` (`NeedsAction`, `Accepted`, `Tentative`, `Declined`); `RespondedUtc`; `ResponseToken`; `CapacityUnits`, the places a resource attendee takes of its resource (null for the event's `CapacityUnits`; `GetCapacityUnits(event)` resolves it). `GetKey()` returns `user:{id}`, `email:{address}` or `resource:{calendarId}`. |
 | `Recurrence` | `CalendarRecurrence`: `Rule` (an RFC 5545 `RRULE`), `ExceptionDates` (wall-clock), `EndUtc` (null when it never ends). |
 | `SeriesId`, `OriginalStartUtc` | Set on an override of one occurrence of a repeating event. |
 | `Source`, `SourceId`, `Editable` | The module and record that own the event. Events with `Editable = false` are read-only in the calendar UI and changed only by their module through `ICalendarEventManager`. |
@@ -212,6 +220,7 @@ Type-specific data goes in the `Properties` bag of `Calendar` or `CalendarEvent`
 
 - Times are wall-clock + zone. A weekly 09:00 meeting stays at 09:00 across daylight-saving changes, because the UTC instants are recomputed from the wall-clock time on save and on expansion.
 - `RecurrenceRule` parses and formats the RRULE subset calendars need: `FREQ` (`DAILY`, `WEEKLY`, `MONTHLY`, `YEARLY`), `INTERVAL`, `COUNT`, `UNTIL`, `BYDAY` (with ordinals such as `2TU` or `-1FR` for monthly and yearly rules), `BYMONTHDAY`, `BYMONTH`, `BYSETPOS` and `WKST`. Occurrences start at the event's own time of day, so `BYHOUR`, `BYMINUTE` and `BYSECOND` are refused.
+- `CalendarTime`, `TimeWindow`, `RecurrenceRule` and `RecurrenceExpander` live in `CrestApps.OrchardCore.Calendars.Abstractions`, so a module that only converts wall-clock times, works with intervals or expands repeats references the Abstractions project, not `Calendars.Core`. `TimeWindow` is the one interval type (busy and free time, open hours, availability) with `Merge`, `Subtract`, `Clip`, `Intersect` and `Overlaps`.
 - `RecurrenceExpander` expands in local time with NodaTime (`DateTimeZoneProviders.Tzdb`). A wall-clock time that doesn't exist on a spring-forward day is skipped; one that repeats on a fall-back day takes the earlier instant, as RFC 5545 asks.
 - A change to one occurrence is an **override**: a separate `CalendarEvent` with `SeriesId` (the master) and `OriginalStartUtc`. Cancelling one occurrence is an override with status `Cancelled`. **This and following** splits the series: the master gets an `UNTIL`, and a new master starts at the occurrence. This is the model Google Calendar and Microsoft 365 use, so a future two-way sync maps one-to-one.
 - Wall-clock fields carry `WallClockDateTimeJsonConverter` (and `WallClockDateTimeListJsonConverter` for `ExceptionDates`), which write `yyyy-MM-ddTHH:mm:ss` without an offset and read back an unspecified kind. Without it, YesSql would treat an unspecified `DateTime` as server-local time and shift it.
@@ -239,18 +248,28 @@ Type-specific data goes in the `Properties` bag of `Calendar` or `CalendarEvent`
 | `ICalendarAvailabilityService` | `GetBusyAsync` (busy intervals for calendars, users and resources, unmerged so each says where it comes from, including every `ICalendarBusyTimeSource`) and `FindFreeWindowsAsync` (windows of a given length when everyone in the query is free). |
 | `ICalendarAccessService` | The access level of a user on a calendar, the calendars a user reaches at a level, and whether a user may create calendars of a type. |
 
-Every write takes a `CalendarChangeOptions`: `Actor` (a user id, `workflow`, or a module name), `Reason`, `SkipConflictCheck` (for a module that checked availability itself under its own lock), `Notify` (tell the after-commit observers, default true) and `SendInvitations` (default true). Writes return `CalendarResult<T>` with `Succeeded` and `Errors` (`CalendarError`, with `CalendarError.ConflictCode` for overlap refusals).
+Every write takes a `CalendarChangeOptions`: `Actor` (a user id, `workflow`, or a module name), `Reason`, `SkipConflictCheck` (for a module that checked availability itself under its own lock), `CalendarLocksHeld` (the caller already holds `CalendarLockKeys.Calendar(id)` for every limited calendar, so the overlap check runs under its locks), `Notify` (tell the after-commit observers, default true) and `SendInvitations` (default true). Writes return `CalendarResult<T>` with `Succeeded` and `Errors` (`CalendarError`, with `CalendarError.ConflictCode` for overlap refusals).
 
 ## Conflicts and concurrency
 
-A calendar with `ConflictPolicy = LimitConcurrent` refuses a busy event when its `Capacity` of busy events already overlap at any moment. What counts: busy, non-cancelled events on the calendar whose event type counts toward capacity, plus events on other calendars that invite the calendar as a resource attendee and haven't been declined. For a repeating event, every occurrence in the next 366 days (up to 500) is checked.
+A calendar with `ConflictPolicy = LimitConcurrent` refuses a busy event when the places it takes would push the calendar over its `Capacity` at any moment. What counts: busy, non-cancelled events on the calendar whose event type counts toward capacity, plus events on other calendars that invite the calendar as a resource attendee and haven't been declined. Each takes its `CapacityUnits` (1 unless set), and an event that alone takes more than the capacity is refused with an error on `CapacityUnits`. For a repeating event, every occurrence in the next 366 days (up to 500) is checked.
+
+### Resource hierarchy
+
+A resource calendar (`OwnerKind = Resource`) can be a part of another resource calendar through `ParentCalendarId`, such as a ground that splits into fields. When a resource calendar is checked:
+
+- A booking of any calendar above it (its parent, the parent's parent and so on) takes all of it, so booking the whole ground blocks every field.
+- A booking of any calendar below it counts toward it with its places, so booking a field blocks a ground that holds one booking at a time.
+- Calendars beside it (other fields of the same ground) don't limit it.
+
+The link is validated by `ICalendarService`: both calendars must be resource calendars, a calendar can't be its own ancestor, and a hierarchy has at most 10 levels. Deleting a calendar moves its parts up to its own parent. `ICalendarService.GetAncestorsAsync`, `GetDescendantsAsync` and `GetLinkedCalendarIdsAsync` walk the links, `ICalendarAvailabilityService.GetBusyAsync` reports a resource as busy while a calendar above or below it is booked, and the index column `CalendarIndex.ParentCalendarId` finds the parts of a calendar.
 
 On every create, change and move, `DefaultCalendarEventManager`:
 
 1. Finds the calendars the event counts toward: its own calendar when it limits overlaps, and each invited room or equipment calendar.
-2. Takes a distributed lock `CALENDAR_{calendarId}` on each, in id order so two requests never deadlock. A lock that can't be taken fails the write with a conflict error ("The calendar ... is busy. Try again in a moment.").
+2. Takes a distributed lock `CALENDAR_{calendarId}` (`CalendarLockKeys.Calendar`) on each and on every calendar above or below it in a [resource hierarchy](#resource-hierarchy), in id order so two requests never deadlock, unless the caller says it holds them (`CalendarLocksHeld`; such a caller locks the ids `ICalendarService.GetLinkedCalendarIdsAsync` returns, as Scheduling does). A lock that can't be taken fails the write with a conflict error ("The calendar ... is busy. Try again in a moment.").
 3. Checks the overlap with `CalendarConflictChecker`.
-4. Raises each target calendar's `BookingVersion` and saves it with YesSql's concurrency check, so if another node changed the same calendar meanwhile, this commit fails instead of double-booking.
+4. Raises the `BookingVersion` of each calendar it locked and saves it with YesSql's concurrency check, so if another node changed the same calendar meanwhile, this commit fails instead of double-booking.
 5. Stages the event.
 
 ## Extension points
@@ -275,7 +294,7 @@ See the `crestapps-calendar-types` agent skill (`.agents/skills/crestapps-calend
 
 ## Reminders
 
-Calendar Reminders runs `CalendarReminderBackgroundTask` every minute. It asks every `ICalendarReminderOffsetProvider` for offsets, finds occurrences that start within an offset or have just ended, and records each moment in a reminder log (`CalendarReminderLog`) under a key made of its kind, the event, the occurrence's start and the offset, so a moment fires once even after a restart or on two nodes. A run also looks back a little, so a minute missed while the site was down is still raised. Moving an occurrence changes its key, so its old reminders can never fire. The workflow integration registers an offset for each **Calendar Event Starting Soon** activity's **Minutes before the start**.
+Calendar Reminders runs `CalendarReminderBackgroundTask` every minute. It asks every `ICalendarReminderOffsetProvider` for offsets, finds occurrences that start within an offset or have just ended, and records each moment in a reminder log (`CalendarReminderLog`) under a key made of its kind, the event, the occurrence's start and the offset, so a moment fires once even after a restart or on two nodes. A run also looks back a little, so a minute missed while the site was down is still raised. Moving an occurrence changes its key, so its old reminders can never fire. The workflow integration registers an offset for each **Calendar event starting soon** activity's **Minutes before the start**.
 
 ## Invitations
 
@@ -383,9 +402,15 @@ An overlap refusal returns `409 Conflict` as Problem Details; other validation e
 
 The admin calendar view uses its own endpoints under `Admin/api/calendars` (`occurrences`, `occurrences/move` and `users/search`), which are not a public API.
 
+The user search behind the calendar user pickers (`users/search`, route name `CalendarsUserSearch`) answers only users who hold both **Use calendars** and **Access admin panel** (`AccessAdminPanel`); anyone else, such as a signed-in storefront customer, gets `403 Forbidden`. It returns up to 30 enabled users and matches the user name. It matches and shows emails only for a caller who holds Orchard Core's **View Users** permission (`UsersPermissions.ViewUsers`, which **Manage Users** implies); others see user names only.
+
 ## AI tools
 
-With `CrestApps.OrchardCore.AI` enabled, Calendars registers these tools in the **Calendar** category (an `AIToolsStartup` with `[RequireFeatures("CrestApps.OrchardCore.AI")]`). They act for the signed-in person using the AI, with that person's calendar access, and refuse anonymous callers and callers without **Use calendars** (`AccessCalendars`). Without that permission, `createCalendarEvent` doesn't create the person's personal calendar either.
+<YouTube video="ai-agents-calendars-and-appointments" title="Video of the Calendar Agent finding a free time and booking it" start={134} end={187} />
+
+The **Calendar agent** carries these tools, and the **Calendar setup agent** makes calendars and appointment types; the **Calendar agent** profile template still works, but tick these agents instead on a site that has both. Each needs its own **Access AI agent** permission.
+
+With `CrestApps.OrchardCore.AI` enabled, Calendars registers these tools in the **Calendar** category (an `AIToolsStartup` with `[RequireFeatures("CrestApps.OrchardCore.AI")]`). They need **Use calendars** (`AccessCalendars`) and work on the calendars of the person signed in to the chat. Which calendars and events the person reaches is still decided by `ICalendarAccessService`, the calendar access rules the calendar pages use.
 
 | Function | Title | Description |
 | --- | --- | --- |
@@ -400,7 +425,7 @@ See [AI Tools](../ai/tools.md#calendar-tools).
 
 ## Recipes and deployment
 
-The **Calendars** deployment step exports every calendar (without its feed token and booking version), with **Include events** their events, and with **Include categories** (on by default) everyone's categories. The `Calendars` recipe step reads the same shape back: it creates or updates categories first, then calendars, matched by `itemId`, each with its events. A calendar needs a `type` whose feature is on. Recipe changes skip the overlap check and send no invitations.
+The **Calendars** deployment step exports every calendar (without its feed token and booking version), with **Include events** their events, and with **Include categories** (on by default) everyone's categories. The `Calendars` recipe step reads the same shape back: it creates or updates categories first, then calendars, matched by `itemId`, each with its events. A calendar needs a `type` whose feature is on. A calendar whose `parentCalendarId` names another calendar of the same step is saved after it. Recipe changes skip the overlap check and send no invitations.
 
 Property names are camelCase and enums are written by name (a number is read too), except the three lists of the step, `Categories`, `Calendars` and each calendar's `Events`, which start with a capital letter. Event `start` and `end` are wall-clock times in the event's `timeZoneId`, without an offset. The easiest way to get the exact shape is to export first.
 
@@ -469,6 +494,7 @@ The **Calendars** data set (`Calendars`) has one row per calendar.
 | `TimeZoneId` | Time zone | |
 | `ConflictPolicy` | Conflicts | What happens when events overlap. |
 | `Capacity` | Capacity | How many events may overlap when the calendar limits them. |
+| `ParentCalendarId` | Part of | The calendar ID of the room or equipment it is a part of; empty when it stands alone. |
 | `Source` | Source | The module that owns it, such as `Scheduling`. |
 | `CreatedUtc`, `ModifiedUtc` | Created, Last changed | |
 | `CreatedBy` | Created by | References `Users`. |

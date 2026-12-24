@@ -38,7 +38,7 @@ internal sealed class ClassifiedUpgradeLineHandler : ICartLineHandler
 
         if (await GetOwnListingAsync(listingId) is null)
         {
-            context.Refuse(S["Choose which of your listings {0} is for, from My listings.", context.Title]);
+            context.Refuse(S["Choose which of your listings {0} is for, from 'My listings'.", context.Title]);
 
             return;
         }
@@ -99,7 +99,7 @@ internal sealed class ClassifiedUpgradeOrderHandler : OrderEventHandlerBase
         foreach (var line in context.Order.Lines ?? [])
         {
             if (line.Details?.GetValueOrDefault(ClassifiedsConstants.ListingDetail) is { Length: > 0 } listingId &&
-                (await _contentManager.GetAsync(line.ContentItemId, VersionOptions.Latest))?.TryGet<ClassifiedUpgradePart>(out var upgrade) == true)
+                (await _contentManager.GetPurchasedAsync(line))?.TryGet<ClassifiedUpgradePart>(out var upgrade) == true)
             {
                 await _classifieds.UpgradeAsync(listingId, upgrade, line.Quantity);
             }

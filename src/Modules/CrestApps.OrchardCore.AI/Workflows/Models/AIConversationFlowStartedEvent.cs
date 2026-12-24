@@ -30,7 +30,7 @@ public sealed class AIConversationFlowStartedEvent : EventActivity
     public override LocalizedString DisplayText => S["AI Conversation Flow Started"];
 
     /// <inheritdoc/>
-    public override LocalizedString Category => S["AI Conversations"];
+    public override LocalizedString Category => S["AI conversations"];
 
     /// <inheritdoc/>
     public override IEnumerable<Outcome> GetPossibleOutcomes(WorkflowExecutionContext workflowContext, ActivityContext activityContext)

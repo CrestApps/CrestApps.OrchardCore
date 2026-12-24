@@ -1,7 +1,7 @@
 ---
 sidebar_label: Carts and Orders
 title: Carts and Orders
-description: Shopping carts for products sold online, thin orders that check a cart out through the Checkout framework and record what was bought, orders the store creates for buyers to pay, printable invoices and packing slips, returns, and gift cards.
+description: "Shopping carts, orders checked out through the Checkout framework, store-created orders, invoices, packing slips, returns and gift cards."
 user_manual:
   - user-manual/commerce/carts-and-orders
   - user-manual/commerce/gift-cards
@@ -16,13 +16,13 @@ user_manual:
 
 <YouTube video="buyer-account-guest-orders" title="Narrated video overview of the buyer account and guest orders" />
 
-**Carts** lets visitors put products sold online in a cart from a listing card or a product page. **Orders** checks the cart out through the [Checkout](checkout) framework and records what was bought. Together they sell goods the way [Subscriptions](subscriptions) sells plans: through the same checkout, payment providers, coupons and taxes.
+**Carts** lets visitors put products sold online in a cart from a listing card or a product page. **Orders** checks the cart out through the [Checkout](checkout.md) framework and records what was bought. Together they sell goods the way [Subscriptions](subscriptions.md) sells plans: through the same checkout, payment providers, coupons and taxes.
 
 ## Carts
 
 ### What can go in a cart
 
-A product can be added when it can be bought online (see [sales mode](products#product-types)) at a one-time price. The cart refuses:
+A product can be added when it can be bought online (see [sales mode](products.md#product-types)) at a one-time price. The cart refuses:
 
 - a product that is only listed, or has no price;
 - a subscription plan, which is signed up for on its own, and any recurring price;
@@ -48,7 +48,7 @@ Signing in merges the guest cart into the user's cart: lines of the same product
 | --- | --- | --- |
 | `AddToCart` | The quantity, the price choice when a product has several one-time prices, and **Add to cart** | The **Actions** zone of the product's `ProductAction` display, so on listing cards and product pages |
 | `Cart` | The cart page at `/cart`, with each line, its price, a quantity box, a remove button and the subtotal | `CartController` |
-| `CartLink` | A cart link with the item count | The `Navbar` shape, beside the user menu, in themes that render it (TheTheme does; TheAgencyTheme and TheBlogTheme don't) |
+| `CartLink` | A cart link with the item count | The `Navbar` shape, beside the user menu, in themes that render it (the [CrestApps Theme](theming.md) and TheTheme do; TheAgencyTheme and TheBlogTheme don't) |
 
 Each shape can be overridden in Razor or Liquid. A theme hides the cart link with an empty `CartLink` template.
 
@@ -116,7 +116,7 @@ The cart page shows **Checkout** when the Orders feature is enabled. Checking ou
 3. cancels earlier unpaid orders made from the same cart, so the customer pays for what the cart holds now;
 4. starts a checkout session whose reference is the order (`CheckoutReferenceTypes.Order`) and sends the customer to it.
 
-`OrderCheckoutHandler` bills one line per order line, with its quantity, SKU, tax category, tax classification and product type, so each line is taxed as what it is, and with its product and the categories it was in when ordered (`OrderLine.CategoryIds`, every taxonomy term on the product), so a coupon limited to some products or categories finds it. A canceled order gives back the coupon uses of its checkout (`ICouponRedemptionService.ReturnAsync`). It refuses to complete a checkout that bills nothing. When the checkout completes, the order is marked **Paid** with the total and tax that were charged and the discounts it was given (`Order.Discounts`, each an `OrderDiscount` with its code, description, amount, provider and `Target`, the `DiscountTarget` it came off: the goods bought now, the first cycle or shipping; and `Order.DiscountTotal`), so its lines, discounts, shipping and tax add up to what was paid. What balances such as a gift card, store credit or points paid toward the total (`CheckoutInvoice.Tenders`, see [Balances that pay after tax](checkout#balances-that-pay-after-tax)) is copied to `Order.Tenders`, one `OrderTender` each (`ProviderKey`, `Reference`, `Description`, `Amount`); `Order.Total` stays the full total, and the rest was charged by the payment provider. The order's admin and customer pages, its invoice and its confirmation email show each as *Paid with* and its description. What was bought is taken out of the cart, matching each line's product, price and variant; anything added to the cart after checking out stays in it. An order replaced by a newer one is still marked paid if its own checkout completes, because that payment bought it.
+`OrderCheckoutHandler` bills one line per order line, with its quantity, SKU, tax category, tax classification and product type, so each line is taxed as what it is, and with its product and the categories it was in when ordered (`OrderLine.CategoryIds`, every taxonomy term on the product), so a coupon limited to some products or categories finds it. A canceled order gives back the coupon uses of its checkout (`ICouponRedemptionService.ReturnAsync`). It refuses to complete a checkout that bills nothing. When the checkout completes, the order is marked **Paid** with the total and tax that were charged and the discounts it was given (`Order.Discounts`, each an `OrderDiscount` with its code, description, amount, provider and `Target`, the `DiscountTarget` it came off: the goods bought now, the first cycle or shipping; and `Order.DiscountTotal`), so its lines, discounts, shipping and tax add up to what was paid. What balances such as a gift card, store credit or points paid toward the total (`CheckoutInvoice.Tenders`, see [Balances that pay after tax](checkout.md#balances-that-pay-after-tax)) is copied to `Order.Tenders`, one `OrderTender` each (`ProviderKey`, `Reference`, `Description`, `Amount`); `Order.Total` stays the full total, and the rest was charged by the payment provider. The order's admin and customer pages, its invoice and its confirmation email show each as *Paid with* and its description. What was bought is taken out of the cart, matching each line's product, price and variant; anything added to the cart after checking out stays in it. An order replaced by a newer one is still marked paid if its own checkout completes, because that payment bought it.
 
 The checkout's confirmation page shows the order number.
 
@@ -124,9 +124,9 @@ The checkout's confirmation page shows the order number.
 
 **Find my order.** `GET/POST orders/find` takes an email and emails a link to each paid or awaiting-payment order placed with it in the last year (up to 10), finding them through the indexed `OrderIndex.CustomerEmail` (`OrderQuery.CustomerEmail`). The answer is the same whether or not orders exist. Posts are limited per IP and per email through `IPaymentAttemptLimiter`, and carry the `find-order` rate-limit group for the Rate Limits feature.
 
-**Order confirmations.** Other modules add sections to the confirmation email through `IOrderEmailSectionProvider`, such as the download links of [Digital Downloads](downloads). Once a checkout completes and is committed, `OrderConfirmationCheckoutHandler` emails the paid order's confirmation to `Order.CustomerEmail` through `IEmailService`, built by `OrderConfirmationEmailBuilder` (order number, lines, discounts, shipping, tax, total, addresses; every value HTML-encoded). It sends once (`Order.ConfirmationSentUtc`), only when `OrderSettings.SendConfirmations` is on (the default, under **Settings > Commerce > Orders**, with **Manage orders**) and an email service is registered. A failed send is logged and leaves the order unconfirmed; it never undoes the paid order.
+**Order confirmations.** Other modules add sections to the confirmation email through `IOrderEmailSectionProvider`, such as the download links of [Digital Downloads](downloads.md). Once a checkout completes and is committed, `OrderConfirmationCheckoutHandler` emails the paid order's confirmation to `Order.CustomerEmail` through `IEmailService`, built by `OrderConfirmationEmailBuilder` (order number, lines, discounts, shipping, tax, total, addresses; every value HTML-encoded). It sends once (`Order.ConfirmationSentUtc`), only when `OrderSettings.SendConfirmations` is on (the default, under **Settings** → **Commerce** → **Orders**, with **Manage orders**) and an email service is registered. A failed send is logged and leaves the order unconfirmed; it never undoes the paid order.
 
-Who the order is for comes from the checkout's `CheckoutContactInfo`: its name, email and phone replace the signed-in account's when the buyer entered them, and its `BillingAddress` is copied onto `Order.BillingAddress` (an immutable `Address`) when the order is paid. With the [Customers](customers) feature on, the checkout's **Contact** step fills it in, for guests and signed-in buyers alike, and the order is linked to its customer (`Order.CustomerId`).
+Who the order is for comes from the checkout's `CheckoutContactInfo`: its name, email and phone replace the signed-in account's when the buyer entered them, and its `BillingAddress` is copied onto `Order.BillingAddress` (an immutable `Address`) when the order is paid. With the [Customers](customers.md) feature on, the checkout's **Contact** step fills it in, for guests and signed-in buyers alike, and the order is linked to its customer (`Order.CustomerId`).
 
 ### Taxes and culture on the order
 
@@ -165,11 +165,12 @@ Drafts aren't printed; canceled orders print for the store only. The page around
 - **Admin** (`DraftOrdersAdminController`, `ManageOrders`): `Admin/orders/drafts/create` (`OrdersCreate`; `?addsToOrderId=` from a paid order's **Add items**), `Admin/orders/{orderId}/edit` (`OrdersEdit`, while it's a draft) and `Admin/orders/{orderId}/send-invoice` (`OrdersSendInvoice`).
 - **Editing.** `IOrderService.ReplaceLinesAsync(order, pricing)` replaces a draft's lines with a priced cart's and calls each `IOrderEventHandler.LinesChangedAsync`; a handler that refuses (Inventory, short of stock) leaves the old lines and returns the problems. An order awaiting payment can't be changed.
 - **Invoice email.** `SendInvoiceAsync` emails *Your order … is ready to pay* with the lines, subtotal, note, due date and a **Review and pay** link to `orders/view/{token}/pay`, sets `SentUtc` and adds a note. It needs an `IEmailService` and the order's signed link.
+- **Another module's documents.** `DraftOrderService.SendAsync` first asks each `IOrderDocumentSender` (Orders.Core) to send the order; the first that handles it (returns an `OrderDocumentSendResult`) sends it instead of the order's own e-mail, and the order is marked sent with the note it gives. With **Invoicing** on, its sender issues an Invoicing invoice from the draft order (or, for a quote with **Invoicing Estimates** on, sends an Invoicing estimate); see [Invoicing: draft orders and quotes](invoicing.md#draft-orders-and-quotes). The order keeps its pay link and checkout either way. `IOrderDocumentSender.GetInvoiceUrlAsync` lets the order's **Invoice** links (`OrdersInvoice`, `AccountOrderInvoice`, `GuestOrderInvoice`) open that invoice instead of the order's printable one. The result says whether the document was e-mailed (`Emailed`) and its number (`DocumentNumber`); the order keeps them as `OrderInvoice.NotEmailed` and `SentAs`, and its page reads *made but not emailed* when e-mail isn't set up. Without such a sender nothing changes.
 - **Paying.** `OrderPayController` serves `orders/view/{token}/pay` (`GuestOrderPay`) and `account/orders/{orderId}/pay` (`AccountOrderPay`): it opens the order's pending checkout, or starts one (`CheckoutReferenceTypes.Order`). `OrderCheckoutHandler` fills in the checkout's `CheckoutContactInfo` from the order, and puts an invoiced order whose checkout failed, was canceled or expired back to `Draft`, so its link pays it again. `AbandonedOrderSweeper` leaves invoiced orders alone. The guest and account order pages show a sent draft with its note, due date and **Pay now**.
 
 ### Quotes
 
-A signed-in buyer asks for a quote from their cart when `OrderSettings.AllowQuoteRequests` is on (**Settings > Commerce > Orders**, **Take quote requests**).
+A signed-in buyer asks for a quote from their cart when `OrderSettings.AllowQuoteRequests` is on (**Settings** → **Commerce** → **Orders**, **Take quote requests**).
 
 - **The cart.** Carts.Core's `ICartActionProvider` (`GetActionsAsync(pricing)` returns `CartAction(Label, Url, Description)`) adds buttons under **Checkout**; `QuoteCartActionProvider` adds **Request a quote**, linking to `cart/quote` (`QuoteRequest`).
 - **The request.** `QuoteService.RequestAsync(user, message, purchaseOrderNumber)` creates a `Draft` order from the priced cart (with no `CartId`, so a later checkout of the cart doesn't replace it), an `OrderInvoice` created by the buyer, the purchase order number, the buyer's customer, and `Order.Quote` (`OrderQuote`: `RequestedUtc`, `Message` up to 2,000 characters, `Status`, `SentUtc`, `ExpiresUtc`, `RespondedUtc`), then deletes the cart. The page is the `QuoteRequest` shape.
@@ -182,26 +183,49 @@ A signed-in buyer asks for a quote from their cart when `OrderSettings.AllowQuot
 
 ### Commerce emails and their templates
 
-Every email the commerce modules send a customer goes through `ICommerceEmailSender` (Orders.Core, registered with `services.AddCommerceEmailSender()`): the order confirmation, the order to pay and the quote, the shipped email, the return emails, the gift card, the recovery email, Find my order, the booking emails, donation receipts, listing emails and the point of sale receipt. A sender passes a `CommerceEmail` (`Kind`, `To`, `Order`, `Culture`, `Reference`) and a callback that builds the `CommerceEmailContent` (`Subject`, `Text`, `Html` and the template's `Values`). `ICommerceEmailSender` then does the following:
+Every email the commerce modules send a customer goes through `ICommerceEmailSender` (Commerce.Abstractions, namespace `CrestApps.OrchardCore.Commerce.Emails`; registered with `services.AddCommerceEmailSender()` from Commerce.Core): the order confirmation, the order to pay and the quote, the shipped email, the return emails, the gift card, the recovery email, Find my order, the booking emails, business order approvals, back-in-stock alerts, review requests, donation receipts, listing emails and the point of sale receipt. A sender passes a `CommerceEmail` (`Kind`, `To`, `Cc`, `Bcc`, `Models`, `Culture`, `Reference`) and a callback that builds the `CommerceEmailContent` (`Subject`, `Text`, `Html`, the template's `Values` and the `Attachments`). `Models` holds the records the email is about by the name the template reads them under; an email about an order passes `OrderEmailModels.For(order)`, which the template reads as `{{ Order }}`. `ICommerceEmailSender` then does the following:
 
 - It sends nothing, and returns `false`, when the Email feature is off, the email has no recipient, or the callback returns `null`.
 - It builds the email in `Culture`, such as the language the buyer shopped in (`Order.Culture`).
-- It passes an email with a `Kind` through `IOrderEmailTemplates`, the store's template of that kind and its layout. An email without a kind goes as built.
+- It passes an email with a `Kind` through `ICommerceEmailTemplates`, the store's template of that kind and its layout. An email without a kind goes as built.
 - It sends the email, and logs a send that fails or throws and returns `false`. A failed send never undoes what the email is about.
+- It sends the copies in `Cc` and `Bcc` (blank and repeated addresses are left out) and the files in `Attachments`, whether or not the store wrote a template of the email's kind. Each `CommerceEmailAttachment` has a `FileName`, a `ContentType` and an `OpenAsync` callback that opens the file's stream when the email is sent, such as a document's PDF. The file name must be a name only: a name with a folder or a drive in it, or an attachment with no file, stops the send. The sender disposes every stream it opened after the send, whether the send succeeded, failed or threw.
+- `SendAsync` returns whether the email went. `SendWithResultAsync`, with the same parameters, returns a `CommerceEmailResult` (`Succeeded`, `Error`) that says why it didn't: the site can't send email, the email has no recipient, nothing was built, an attachment couldn't be opened or has a bad file name, or the email provider's error. Use it where the reason is recorded, such as a document's delivery log. Neither throws when the send fails.
 
-The kinds the store can write templates of are registered by the feature that sends them, with `services.AddCommerceEmailKind(name, title, values)`. The title and the description of the email's own values are `LocalizationSource`s, and **Settings > Commerce > Emails** lists the kinds in the order they were registered. Orders registers `order-confirmation`, `order-invoice`, `order-quote` and `checkout-recovery` (`OrderEmailKinds`), Returns `order-return`, Gift Cards `gift-card`, Shipping `order-shipped` and Bookings `booking`. Saving the page keeps the templates of kinds that no enabled feature registers.
+Messages that reach a buyer through `ICustomerOwnerNotifier` (notifications for a buyer with an account, email for a guest) take the same templates: a `CustomerOwnerMessage` with a `Kind`, `Models` and `Values` passes through `ICommerceEmailTemplates` before it's sent. Payment reminders, payment receipts, refund notices and installment plan notices go this way.
+
+The kinds the store can write templates of are registered by the feature that sends them, with `services.AddCommerceEmailKind(name, title, values)` (Commerce.Abstractions). The title and the description of the email's own values are `LocalizationSource`s, and **Settings** → **Commerce** → **Emails** lists the kinds in the order they were registered:
+
+| Kind | Feature | Records |
+| --- | --- | --- |
+| `order-confirmation`, `order-invoice`, `order-quote`, `checkout-recovery` (`OrderEmailKinds`) | Orders | `Order` |
+| `order-return` | Returns | `Order` |
+| `gift-card` | Gift Cards | `Order` |
+| `order-shipped` | Shipping | `Order` |
+| `booking` | Bookings | `Order` |
+| `b2b-approval-requested`, `b2b-approval-decided` | Accounts B2B | `Order` |
+| `stock-alert` | Inventory stock alerts | `StockItem` |
+| `review-request` | Reviews | `Order` |
+| `payment-reminder` | Transactions notifications | `Transaction` |
+| `payment-receipt`, `payment-refund` (`TransactionEmailKinds`) | Transactions receipts | `Transaction` |
+| `installment-plan-notice` | Installment plans | `InstallmentPlan` |
+| `donation-receipt` | Fundraising | `Donation` |
+| `classified-listing` | Classifieds | none |
+| `pos-receipt` | Point of Sale | `Order` |
+
+Saving the page keeps the templates of kinds that no enabled feature registers.
 
 ```csharp
 services.AddCommerceEmailSender()
     .AddCommerceEmailKind("giftwrap-sent", LocalizationSource.Create<Startup>("Gift wrapped"), LocalizationSource.Create<Startup>("{{ Message }}: the gift message."));
 ```
 
-`LiquidOrderEmailTemplates` reads `OrderEmailTemplateSettings` (**Settings > Commerce > Emails**, group `order-emails`):
+`LiquidCommerceEmailTemplates` (Commerce.Core) reads `OrderEmailTemplateSettings` (**Settings** → **Commerce** → **Emails**, group `order-emails`). The settings keep the name they had when they served orders only, so the templates a store wrote, its recipes and its deployment plans keep working:
 
-- A `Layout` around every email, with `{{ Content }}`.
+- A `Layout` around every email with a kind and an HTML body, with `{{ Content }}`. A text-only email stays text-only unless its template writes a body.
 - `Templates` by kind, each with `IsEnabled`, a `Subject` and a `Body` in Liquid.
 
-The Liquid has `Content` (the built HTML, unencoded), `Subject`, `StoreName`, `Order` (the order as plain values, statuses by name) and the email's own values (`OrderUrl`, `PayUrl`, `TrackingUrl`, `Carrier`, `ShipmentNumber`, `ReturnNumber`, `ReturnStatus`, `Code`, `Amount`, `RecipientName`, `Message`, `RecoveryUrl`). A template that's used rewrites the text part from its HTML. Liquid that doesn't parse is refused when saved. A template that throws when rendered sends the built email and logs why.
+The Liquid has `Content` (the built HTML, unencoded), `Subject`, `StoreName`, each of the email's records by name (as plain values, statuses by name) and the email's own values (`OrderUrl`, `PayUrl`, `TrackingUrl`, `Carrier`, `ShipmentNumber`, `ReturnNumber`, `ReturnStatus`, `Code`, `Amount`, `RecipientName`, `Message`, `RecoveryUrl`, `ProductUrl`, `Url`). A template that's used rewrites the text part from its HTML. Liquid that doesn't parse is refused when saved. A template that throws when rendered sends the built email and logs why. Without the Liquid feature, every email goes as built.
 
 ### Sales channels
 
@@ -210,28 +234,28 @@ Every order records where it was made, in `Order.Channel` (`OrderChannels`):
 | Channel | Set by |
 | --- | --- |
 | `online` | A buyer checking out a cart, on the storefront, a headless storefront or an app. Orders made before channels were recorded read as online (`OrderChannels.Of`). |
-| `pos` | A sale rung up at a register by [Point of Sale](point-of-sale). It also has `LocationId` (the register's inventory location), `RegisterId`, `RegisterName`, `ShiftId`, `StaffUserId` and `StaffName`. `OrderChannels.IsCounterSale` is true for it. |
+| `pos` | A sale rung up at a register by [Point of Sale](point-of-sale.md). It also has `LocationId` (the register's inventory location), `RegisterId`, `RegisterName`, `ShiftId`, `StaffUserId` and `StaffName`. `OrderChannels.IsCounterSale` is true for it. |
 | `draft` | `DraftOrderService`: an order staff make and send to the buyer to pay. |
 
-`OrderIndex` has `Channel`, `LocationId` and `ShiftId`, and `OrderQuery` filters by each. **Commerce > Orders** has a channel filter (*Every channel*, *Online*, *Point of sale*, *Drafts sent by staff*) in its list toolbar, which the CSV export follows, and a register sale shows its register as a badge. The staff orders API takes `channel` and `locationId`, and `ApiOrder` and `ApiOrderSummary` carry `channel` and `locationId`, with `register` on `ApiOrder`.
+`OrderIndex` has `Channel`, `LocationId` and `ShiftId`, and `OrderQuery` filters by each. **Commerce** → **Orders** has a channel filter (*Every channel*, *Online*, *Point of sale*, *Drafts sent by staff*, *AI agents*) in its list toolbar, which the CSV export follows, and a register sale shows its register as a badge. The staff orders API takes `channel` and `locationId`, and `ApiOrder` and `ApiOrderSummary` carry `channel` and `locationId`, with `register` on `ApiOrder`.
 
 `LocationId` is set only for register sales. A pickup order's location is its shipping's (`Order.Shipping.LocationId`).
 
 ### Returns
 
-The **Returns** feature (`CrestApps.OrchardCore.Orders.Returns`) adds buyer-requested returns. An `OrderReturn` (in the `Orders` collection, `OrderReturnIndex` on number, order, user, status and date) has a `Number` (such as `R-261019-K3QZ`), the order, the buyer, `Lines` (`OrderReturnLine`: order `LineId`, title, SKU, quantity, the unit price paid, `Reason`, `Restocked`), a `Resolution` (`Refund` or `Exchange`, with `ExchangeFor`), the buyer's `Comment`, the store's `StoreMessage`, `RefundedAmount`, `RestockLocationId`, and a `Status`: `Requested`, `Approved`, `Received`, `Completed`, `Rejected` or `Canceled` (withdrawn by the buyer).
+The **Returns** feature (`CrestApps.OrchardCore.Orders.Returns`) adds buyer-requested returns. An `OrderReturn` (in the `Orders` collection, `OrderReturnIndex` on number, order, user, status and date) has a `Number` (such as `RMA-261019-K3QZ7`: the date and five characters made from the return's place in the `Orders.Return` series of the shared `INumberSequence`, so two returns never share a number; returns made before used `R-261019-K3QZ`, which looked like a receipt number), the order, the buyer, `Lines` (`OrderReturnLine`: order `LineId`, title, SKU, quantity, the unit price paid, `Reason`, `Restocked`), a `Resolution` (`Refund` or `Exchange`, with `ExchangeFor`), the buyer's `Comment`, the store's `StoreMessage`, `RefundedAmount`, `RestockLocationId`, and a `Status`: `Requested`, `Approved`, `Received`, `Completed`, `Rejected` or `Canceled` (withdrawn by the buyer).
 
 - **Policy.** `OrderReturnPolicy.GetReturnable(order, returns)` gives the units of each good (`ProductType.Good` or undefined) not covered by an active return; `IsOpen(order, settings, utcNow)` is true for a paid order within `ReturnSettings.WindowDays` of `PaidUtc`. `UnitPriceOf(line)` is the line total over its quantity, add-ons and line discounts included.
 - **Buyer.** `account/orders/{orderId}/return` (`AccountOrderReturn`) and `orders/view/{token}/return` (`GuestOrderReturn`) show the `OrderReturnRequest` shape and post the request; `…/returns/{returnId}/withdraw` withdraws one still `Requested`. `OrderReturnsDisplayDriver` adds `OrderReturns_Detail` (the buyer's returns, with **Return items** and the return instructions once approved) to a paid order's `Detail` display, and `OrderReturns_DetailAdmin` to the store's.
 - **Store.** `ReturnsAdminController` (`Admin/returns`, `ManageOrders`) lists returns through an `AdminList` with a status filter and search by return or order number, and acts through `OrderReturnService`: `approve`, `reject` (with a message), `receive` (the lines to restock and an optional location), `refund` (an amount, through `OrderOperationsService.RefundAsync` without restocking, then `Completed`) and `exchanged`. Each step adds an order note, and `OrderReturnEmailSender` emails the buyer (requested, approved, declined, refunded, exchanged); a failed send is logged and never undoes the step.
 - **Restocking.** Receiving calls each `IOrderEventHandler.ReturnedAsync` with an `OrderReturnedContext` (the order, the return, `Lines` of `OrderReturnedLine(Line, Quantity, Restock)`, `LocationId`, actor) in the same unit of work. Inventory puts the restocked lines back with `IInventoryService.RestockAsync(orderId, lines, locationId, …)`.
-- **Settings.** `ReturnSettings` (**Settings > Commerce > Returns**, group `returns`, `ManageOrders`): `WindowDays` (30, 1 to 365), `Reasons` (up to 20), `AllowExchanges` (true) and `Instructions`.
+- **Settings.** `ReturnSettings` (**Settings** → **Commerce** → **Returns**, group `returns`, `ManageOrders`): `WindowDays` (30, 1 to 365), `Reasons` (up to 20), `AllowExchanges` (true) and `Instructions`.
 
 Exchanges are closed by the store once it has sent the replacement; no replacement order is created. Returns start with the buyer; the store's own refunds and restocking stay on the order's page.
 
 ### Gift cards
 
-The **Gift Cards** feature (`CrestApps.OrchardCore.Orders.GiftCards`, depends on Orders and `OrchardCore.Title`) sells gift cards as products, issues them by hand, and lets them pay toward checkouts through the checkout's [tender seam](checkout#balances-that-pay-after-tax), after tax.
+The **Gift Cards** feature (`CrestApps.OrchardCore.Orders.GiftCards`, depends on Orders and `OrchardCore.Title`) sells gift cards as products, issues them by hand, and lets them pay toward checkouts through the checkout's [tender seam](checkout.md#balances-that-pay-after-tax), after tax.
 
 **The card.** A `GiftCard` (`Orders.Core`, a `CatalogItem` in the `Orders` collection) has a `Code`, `InitialValue`, `Balance`, `Currency`, `IsEnabled`, `ExpiresUtc`, `RecipientName`, `RecipientEmail`, a staff-only `Note`, the `OrderId` and `OrderNumber` that bought it, and `Activity`: one `GiftCardActivity` per change (`CreatedUtc`, `Amount`, `Balance` after, `Reason`, `SessionId`, `Actor`). `ChangeBalance(amount, reason, utcNow, sessionId, actor)` is the only way the balance moves; it never goes below zero and always writes the activity. `CanPay(utcNow, currency)` is true for an enabled card with money on it, not expired, in that currency. `LastCharacters` is the last four characters of the code, which is all a buyer or the list sees.
 
@@ -249,7 +273,7 @@ The **Gift Cards** feature (`CrestApps.OrchardCore.Orders.GiftCards`, depends on
 
 **Email.** `GiftCardEmailSender.SendAsync(card, message)` sends the card to `RecipientEmail` through `IEmailService`, when one is registered: the value (the current balance), the code, the optional personal message, how to use it, the expiry and a link to the store, all HTML-encoded. It returns whether the email went.
 
-**Admin.** `GiftCardsAdminController` (`Admin/gift-cards`, permission `ManageGiftCards`, menu **Commerce > Gift cards**) lists cards through an `AdminList` (`GiftCardDisplayDriver` renders the row in both `SummaryAdmin` and `SummaryAdminGrid`) with a search in the action bar and the status filter in the toolbar (the shared `CommerceAdminListFilters` shape). `create` issues a card and can email it; `edit/{itemId}` shows the whole code, the balance, the order that bought it and the activity, and saves the recipient, expiry, note and `IsEnabled`; `adjust/{itemId}` posts an `amount` and a required `reason` to `AdjustAsync`; `email/{itemId}` sends the card again.
+**Admin.** `GiftCardsAdminController` (`Admin/gift-cards`, permission `ManageGiftCards`, menu **Commerce** → **Gift cards**) lists cards through an `AdminList` (`GiftCardDisplayDriver` renders the row in both `SummaryAdmin` and `SummaryAdminGrid`) with a search in the action bar and the status filter in the toolbar (the shared `CommerceAdminListFilters` shape). `create` issues a card and can email it; `edit/{itemId}` shows the whole code, the balance, the order that bought it and the activity, and saves the recipient, expiry, note and `IsEnabled`; `adjust/{itemId}` posts an `amount` and a required `reason` to `AdjustAsync`; `email/{itemId}` sends the card again.
 
 `GiftCardPermissionsProvider` declares **Manage gift cards** (`OrderPermissions.ManageGiftCards`), given to Administrator by default.
 
@@ -267,7 +291,8 @@ Money given back is tracked beside the status, so everything that checks for a p
 **Order events.** `IOrderEventHandler` (or `OrderEventHandlerBase`) hears about each order:
 
 - `CreatedAsync` runs right after `IOrderService.CreateFromCartAsync` makes the order; a handler that can't provide what it needs calls `context.Refuse(message)`. The order is then canceled as `Unavailable`, and `OrderCreationResult.Problems` carries the messages, which the cart shows.
-- `PaidAsync` runs in `OrderCheckoutHandler.CompletingAsync`, in the unit of work that marks the order paid, so a handler that throws rolls the completion back for the checkout to retry.
+- `PaidAsync` runs in `OrderCheckoutHandler.CompletingAsync`, in the unit of work that marks the order paid, so a handler that throws rolls the completion back for the checkout to retry. A handler that had to sell something over capacity, because the order was paid after its hold ran out and someone else took it, calls `context.ReportOversold(description)`: the sale stands, the order gets an event note naming what was oversold, and `OversoldAsync` runs.
+- `OversoldAsync` (a default interface method) runs after the handlers' `PaidAsync` when something was reported, with `OrderOversoldContext` (the order and the `Items` described). A handler that fails is logged and doesn't undo the sale. With **Notifications** on, `OrderOversoldNotificationHandler` notifies the users who can manage orders (type `OrderOversold`), linking to the order; with **Workflows** on, the **Order Oversold** event starts workflows with the order's input plus `Items`.
 - `CanceledAsync` runs when an order is canceled. `context.Restock` says whether what it sold goes back into stock.
 - `RefundedAsync` (a default interface method) runs after a refund is recorded on the order; `context.Restock` is true only when the store asked for it and everything is now refunded.
 - `LinesChangedAsync` (a default interface method) runs when a draft's lines are replaced (`IOrderService.ReplaceLinesAsync`), with `OrderLinesChangedContext.PreviousLines`; `context.Refuse(problem)` keeps the old lines.
@@ -283,17 +308,27 @@ Money given back is tracked beside the status, so everything that checks for a p
 
 An order holds lines, not money. The payment, its tax, the payment attempts and any refund belong to the checkout session the order names; the order keeps a record of each refund for its page.
 
+### Ask an assistant
+
+<YouTube video="ai-agents-orders-payments-and-fulfillment" title="Video of asking the Orders Agent about orders" start={112} end={158} />
+
+<YouTube video="ai-agents-orders-payments-and-fulfillment" title="Video of refunds and gift cards by chat" start={201} end={245} />
+
+The **Orders agent** lists orders, says in plain words what holds one back and makes draft orders, and the **Payments agent** previews refunds, makes gift cards and settles payments. Tick them on the profile; each needs its own **Access AI agent** permission. Ask which orders are paid but not shipped, or for a preview of a full refund; making a gift card asks you to click **Allow** first.
+
 ### Managing an order
 
 A user with `ManageOrders` manages an order from its page, through `OrderOperationsService`:
 
 - **Refund** gives back an amount, or everything still refundable. Money paid online at checkout is refunded through `ICheckoutRefundService`, newest payment first; money paid later is refunded through `ITransactionCommandService.RefundAsync` on the order's Pay Later transaction. What a gift card, store credit or points paid is refunded last (`RefundTendersAsync`), through `ICheckoutTenderLedger.ReturnAsync`, the balance used last first, and recorded as an `OrderRefund` whose `RefundId` starts with `tender:`, with a note naming the balances. `GetMoneyAsync` counts what the checkout's redeemed holds can still return (`Amount - ReturnedAmount`) as refundable. A refund waiting to be settled by hand blocks another one.
-- **Refund as store credit.** `RefundAsync(order, amount, reason, restock, actorName, asStoreCredit, cancellationToken)` with `asStoreCredit` gives the whole amount to the buyer through `IOrderStoreCreditRefunder` (in `Orders.Core`, implemented by the [Store Credit](customers#store-credit) feature) instead of to how they paid: nothing is refunded at a gateway, the amount is recorded as an `OrderRefund` whose `RefundId` starts with `store-credit:` (so `RefundedAmount` and `RefundStatus` follow, and `OrderRefundedContext` reaches the order event handlers), and a note says *Gave … back as store credit.* `GetMoneyAsync` takes those refunds off what is refundable, and sets `OrderMoney.CanRefundAsStoreCredit` when a refunder is registered and `CanRefundAsync` says the buyer has an account; the order page's refund form then shows **Give it as store credit** (`OrderRefundInputModel.AsStoreCredit`). When the credit can't be given, nothing is refunded and the form says why.
+- **Refund as store credit.** `RefundAsync(order, amount, reason, restock, actorName, asStoreCredit, cancellationToken)` with `asStoreCredit` gives the whole amount to the buyer through `IOrderStoreCreditRefunder` (in `Orders.Core`, implemented by the [Store Credit](customers.md#store-credit) feature) instead of to how they paid: nothing is refunded at a gateway, the amount is recorded as an `OrderRefund` whose `RefundId` starts with `store-credit:` (so `RefundedAmount` and `RefundStatus` follow, and `OrderRefundedContext` reaches the order event handlers), and a note says *Gave … back as store credit.* `GetMoneyAsync` takes those refunds off what is refundable, and sets `OrderMoney.CanRefundAsStoreCredit` when a refunder is registered and `CanRefundAsync` says the buyer has an account; the order page's refund form then shows **Give it as store credit** (`OrderRefundInputModel.AsStoreCredit`). When the credit can't be given, nothing is refunded and the form says why.
 - **Cancel** refunds everything when asked, cancels what Pay Later still has to collect (`ITransactionCommandService.CancelAsync`), cancels the order as `CanceledByStore`, lets go of an unpaid order's checkout (so its coupon use and stock go back), and with **Put the items back in stock** returns what a paid order sold (`IInventoryService.RestockAsync`).
 - **Send the confirmation again** re-sends the order confirmation (`OrderConfirmationSender`).
 - **Notes** (`Order.Notes`) are what the store writes and what happened: each refund, cancellation and resend adds an event note with who did it.
 
 Refunds are recorded on the order by `OrderRefundRecorder`, an `IPaymentRefundHandler`, wherever they were started: the order's page, the payments page or the Pay Later transaction. It finds the order from the refund's checkout (an order's, or a pay link's for the order's transaction) and records each refund once. `OrderOperationScope` carries who is acting and whether stock goes back to it.
+
+Other modules act on orders through `IOrderOperationsService` in `Orders.Core`, which the Orders feature provides through `OrderOperationsService`; Point of Sale refunds a till return that way. `OrderOperationResult`, `OrderMoney` and `OrderPermissions` are in `Orders.Core` too, so no module uses the Orders module's own classes.
 
 ### Disputes and fraud rating
 
@@ -311,7 +346,7 @@ Refunds are recorded on the order by `OrderRefundRecorder`, an `IPaymentRefundHa
 
 ### Reports
 
-With the [Reports](reports) feature on, the Orders feature adds these reports under **Reports > Commerce** (permission `ManageOrders`). They read the orders paid in the chosen period (`OrderReportReader`, by `PaidUtc`, page by page), including orders canceled since, and keep every amount in its own currency. The arithmetic is in `OrderReportAggregator`.
+With the [Reports](reports.md) feature on, the Orders feature adds these reports under **Reports** → **Commerce** (permission `ManageOrders`). They read the orders paid in the chosen period (`OrderReportReader`, by `PaidUtc`, page by page), including orders canceled since, and keep every amount in its own currency. The arithmetic is in `OrderReportAggregator`.
 
 | Report | Shows |
 | --- | --- |
@@ -331,7 +366,7 @@ With the [Reports](reports) feature on, the Orders feature adds these reports un
 
 Refunded in **Sales** is what was given back for the period's orders, whenever it was; **Refunds** lists refunds by the day they were given.
 
-Other commerce features add their own reports under **Reports > Commerce** when Reports is on:
+Other commerce features add their own reports under **Reports** → **Commerce** when Reports is on:
 
 | Report | Feature | Permission | Shows |
 | --- | --- | --- | --- |
@@ -399,21 +434,25 @@ With Workflows on, **Order Paid**, **Order Canceled** and **Order Refunded** eve
 
 | Screen | Permission | Default roles |
 | --- | --- | --- |
-| **Commerce > Orders**: every order, searchable by order number or customer email, with a status filter | `ManageOrders` | Administrator |
-| **Commerce > My Orders**: the signed-in customer's own orders | `ViewOwnOrders` | Authenticated |
+| **Commerce** → **Orders**: every order, searchable by order number or customer email, with a status filter | `ManageOrders` | Administrator |
+| **Commerce** → **My orders**: the signed-in customer's own orders | `ViewOwnOrders` | Authenticated |
 | **Create order**, an order's **Invoice**, **Packing slip** and **Add items** | `ManageOrders` | Administrator |
-| **Commerce > Returns** and **Settings > Commerce > Returns** (Returns feature) | `ManageOrders` | Administrator |
-| **Commerce > Gift cards** (Gift Cards feature) | `ManageGiftCards` | Administrator |
+| **Commerce** → **Returns** and **Settings** → **Commerce** → **Returns** (Returns feature) | `ManageOrders` | Administrator |
+| **Commerce** → **Gift Cards** (Gift Cards feature) | `ManageGiftCards` | Administrator |
 
 ### Sales Summary widget
 
 With Orchard Core's Admin Dashboard on, the **Sales Summary** dashboard widget (`SalesSummaryWidget`, `SalesSummaryPart`) shows the sales net of refunds in the store's currency today and over two windows of days, with the number of orders, and the orders to ship (`OrderReportReader.ReadUnfulfilledAsync`). Orders in other currencies count in the number of orders only.
 
-The widget has these options: the **first window** (7 days) and **second window** (30 days) in days, the **orders counted** (all channels, online orders, point of sale, or orders made by staff; an order with no channel counts as online), and **Keep for (minutes)**, how long it keeps its figures before it counts the orders again (30 by default, 0 for every visit). For more insight, the [report widgets](reports#dashboard-widgets) put the sales, top products, orders to ship, refunds, disputes and more on the dashboard, each with its own period.
+The widget has these options: the **first window** (7 days) and **second window** (30 days) in days, the **orders counted** (all channels, online orders, point of sale, or orders made by staff; an order with no channel counts as online), and **Keep for (minutes)**, how long it keeps its figures before it counts the orders again (30 by default, 0 for every visit). For more insight, the [report widgets](reports.md#dashboard-widgets) put the sales, top products, orders to ship, refunds, disputes and more on the dashboard, each with its own period.
 
 ### Automation recipes
 
 Orders adds the recipes **Automation: thank-you email** (on) and **Automation: canceled order alert** (added off), and Inventory adds **Automation: low stock alert** (added off). Each turns on Workflows and Email and adds a `WorkflowType` with stable ids: `OrderPaidEvent`, `OrderCanceledEvent` or `LowStockEvent` leading to an `EmailTask` in Liquid over `Workflow.Input`.
+
+## Commissions in payroll
+
+With Payroll's Pay Setup and Staff on, `OrderCommissionPayInputSource` (source kind `Order`) gives payroll each paid order's commission: the `CommissionRate` of the staff member who made it (`StaffUserId`) times the subtotal less discounts and refunds, on the day it was paid in the site's zone. A run that takes it stamps the order (`OrderCommissionPayroll`), so it is paid once; a void gives it back. A refund after the commission was paid doesn't take it back.
 
 ## The account page
 
@@ -435,7 +474,7 @@ The **Wishlists** feature (`CrestApps.OrchardCore.Carts.Wishlists`) keeps a `Wis
 Two features put carts and orders on the commerce JSON API at `api/commerce/v1`:
 
 - **Cart API** (`CrestApps.OrchardCore.Carts.Api`, it needs Carts) maps `cart` and `cart/lines` for guests and signed-in buyers through `ICartService`, and `cart/merge` for a buyer who signed in after shopping as a guest. A guest's cart travels in the `X-Cart-Token` header, issued by the answer that creates the cart.
-- **Orders API** (`CrestApps.OrchardCore.Orders.Api`, it needs Orders, the Cart API and the Checkout API) maps `POST checkout`, which checks the caller's cart out through `CartCheckoutService` (placing the order and holding its stock) and returns the guest's `X-Checkout-Token`; the buyer's `me/orders`; and the staff `orders` endpoints, which list, get, refund and cancel through `OrderOperationsService` with `ManageOrders`. With **Returns** on it adds the buyer's returns under `me/orders/{orderId}/returns`, and with **Gift Cards** on, `checkout/{id}/gift-cards`.
+- **Orders API** (`CrestApps.OrchardCore.Orders.Api`, it needs Orders, the Cart API and the Checkout API) maps `POST checkout`, which checks the caller's cart out through `CartCheckoutService` (placing the order and holding its stock) and returns the guest's `X-Checkout-Token`; the buyer's `me/orders`; and the staff `orders` endpoints, which list, get, refund and cancel through `OrderOperationsService` with `ManageOrders`. With **Returns** on it adds the buyer's returns under `me/orders/{orderId}/returns`, and with **Gift cards** on, `checkout/{id}/gift-cards`.
 
 An order (`ApiOrder`, under `me/orders/{orderId}` and `orders/{orderId}`) has its `culture` (`Order.Culture`) and its `taxes`: `Order.TaxLines` grouped by name (the tax name, else the type), type, jurisdiction, rate and whether it was included in the price, each an `ApiOrderTax` with `name`, `type`, `jurisdiction`, `rate` (a fraction, such as `0.19`), `taxable` and `amount` (`ApiMoney`, summed) and `includedInPrice`.
 
@@ -463,12 +502,12 @@ Handlers run by `Order`, lowest first. Product add-ons are the first handler (or
 
 ## Checkout line details
 
-Carts are the first checkout source with several products, so a `BillingItem` can carry a `Quantity` (its `Amount` is then the unit amount), a `Sku`, a `TaxCategoryCode`, a `TaxClassificationCode` and a `TaxableKind`. The invoice bills every unit, and the tax calculation uses a line's own codes and kind when it has them and the checkout's defaults otherwise. Handlers that set none of these bill and tax exactly as before.
+Carts are the first checkout source with several products, so a `BillingItem` can carry a `Quantity` (its `Amount` is then the unit amount), a `Sku`, a `TaxCategoryCode`, a `TaxClassificationCode` and a `TaxableKind`. The invoice bills every unit, and the tax calculation uses a line's own codes and kind when it has them and the checkout's defaults otherwise. Handlers that set none of these bill and tax exactly as before. A line whose product isn't taxable (its **Taxation** part's **Taxable** is unticked) is kept with `OrderLine.ExcludeFromTax` and billed with `BillingItem.ExcludeFromTax`, so checkout charges it no tax; an order bump does the same through `CheckoutOrderBump.ExcludeFromTax`.
 
 ## Not included
 
-Saved carts, carts with recurring prices, and changing a paid order's lines: items are added to a paid order as a new order for the buyer to pay (**Add items**), and taken off through a return or a refund. Customer records and address books come with the [Customers](customers) feature, stock with [Inventory](inventory), and shipping charges with [Shipping](shipping), which fills in `Order.ShippingAddress`, `Order.Shipping` and `Order.FulfillmentStatus`. Other modules add sections to the order pages through `IDisplayManager<Order>`, in the display types `OrderConstants.DisplayTypes.DetailAdmin` and `Detail`.
+Saved carts, carts with recurring prices, and changing a paid order's lines: items are added to a paid order as a new order for the buyer to pay (**Add items**), and taken off through a return or a refund. Customer records and address books come with the [Customers](customers.md) feature, stock with [Inventory](inventory.md), and shipping charges with [Shipping](shipping.md), which fills in `Order.ShippingAddress`, `Order.Shipping` and `Order.FulfillmentStatus`. Other modules add sections to the order pages through `IDisplayManager<Order>`, in the display types `OrderConstants.DisplayTypes.DetailAdmin` and `Detail`.
 
 ## Getting started
 
-Enable **Carts** to show **Add to cart** and the cart page. Enable **Orders** and a [payment provider](payments) to check carts out. The **Product listing: online store sample** recipe enables Carts, Orders and [Customers](customers); add a payment provider to take payments.
+Enable **Carts** to show **Add to cart** and the cart page. Enable **Orders** and a [payment provider](payments.md) to check carts out. The **Product listing: online store sample** recipe enables Carts, Orders and [Customers](customers.md); add a payment provider to take payments.

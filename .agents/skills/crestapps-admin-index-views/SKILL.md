@@ -108,6 +108,11 @@ It renders `Checkbox`, `Content`, `Tags`, `Meta`, `Description`, and the actions
 `@await DisplayAsync(await Factory.CreateAdminListActionsAsync((IShape)Model))`, so the Buttons/Menu setting
 applies. Never render `Model.Actions` or `Model.ActionsMenu` yourself, and never use `float-end`/`float-start`.
 
+**A row whose actions hold a text field** (a note, a reason) leaves no room for its text on a phone, so there the
+actions go below it. Copy `PaymentIssue.SummaryAdmin.cshtml` (Transactions) instead: its columns are `col-12 col-md`
+and `col-12 col-md-auto d-grid d-md-flex justify-content-md-end ps-md-2 mt-2 mt-md-0`, and the form of the action is
+`d-flex flex-grow-1 gap-1`. `tests/js/lint/admin-list-rows-with-fields-stack.test.js` guards it.
+
 ## 3. Controller
 
 The controller passes the **items**, not shapes. Every list view model deriving from
@@ -131,6 +136,12 @@ viewModel.List = new AdminListContext<AIProfile>
   driver), `ToolbarActions` (a shape at the end of the toolbar, e.g. filter selects), `Toolbar` (a toolbar of the
   page's own), `ShowToolbar = false`, `Data`, `Layout` (force one layout), `ShowLayoutSelector = false`.
 - A page with **two lists** gives each its own `AdminListContext` and a distinct list name.
+- A **catalog** section (`ICatalogManager<T>` records edited through `IDisplayManager<T>`) derives its controller
+  from `CatalogAdminController<T>` (`CrestApps.OrchardCore.Core.Controllers`) instead of writing the actions: each
+  public action carries its `[Admin(...)]` route and calls `IndexAsync` (paged, searched) or `IndexAllAsync` (one
+  page, ordered by `OrderAll`), `CreateAsync`, `CreatePostAsync`, `EditAsync`, `EditPostAsync`, `DeleteAsync`,
+  `BulkDeleteAsync` or `ClonePostAsync`. Editor-only rules go in `ValidateEntryAsync`, work after a save in
+  `OnSavedAsync`, and a refused delete in `CanDeleteAsync`.
 
 ## 4. Index view
 
@@ -173,7 +184,7 @@ The view keeps the form, its hidden inputs and the action bar, and renders the l
             <admin-list-column type="Select" />
             <admin-list-column name="Name" position="20" title="@T["Name"]" />
             <admin-list-column name="Type" position="30" title="@T["Type"]" width="auto" />
-            <admin-list-column name="Modified" position="40" title="@T["Last modified"]" width="auto" />
+            <admin-list-column name="Modified" position="40" title="@T["Last Modified"]" width="auto" />
             <admin-list-column type="Actions" title="@T["Actions"]" />
         </admin-list-grid>
     </admin-list>
@@ -218,7 +229,7 @@ The view keeps the form, its hidden inputs and the action bar, and renders the l
 | --- | --- |
 | `type` | `Select` (renders the `Select` zone at position 10) or `Actions` (renders `Actions` + `ActionsMenu` at `end`) |
 | `name` | Column and zone name, unique ignoring case. Required for a regular column |
-| `title` | Localized header, `@T["…"]` |
+| `title` | Localized header in sentence case, `@T["…"]` ("Last modified") |
 | `position` | Placement syntax: `20`, `30`, … |
 | `width` | Any CSS width, or `auto` to hug the content. No width shares the remaining space |
 | `alignment`, `no-wrap`, `css-class`, `zones` | Cell presentation; `zones="A B"` renders several zones in one cell |

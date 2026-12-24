@@ -1,8 +1,12 @@
 name: Validate Pull Request
 
+# GitHub blocks pull_request_target on public repositories by default (enforced since 2026-12-02), and this job
+# does not need it: it runs no pull request code and uses no secrets. pull_request gives same-repository branches a
+# writable token; fork pull requests get a read-only one, so the step skips labeling there and the push runs on main
+# label every open pull request instead.
 on:
   push:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize]
 
 permissions:
@@ -24,3 +28,5 @@ jobs:
             dirtyLabel: "merge conflict"
             # The default 120 is too long. The mergeable state is usually calculated by GitHub within seconds.
             retryAfter: 5
+            # Fork pull requests get a read-only token on pull_request; do not fail the check for that.
+            continueOnMissingPermissions: true

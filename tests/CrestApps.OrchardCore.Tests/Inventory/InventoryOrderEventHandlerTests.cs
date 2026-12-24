@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.Checkout;
+using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Inventory.Core.Models;
 using CrestApps.OrchardCore.Inventory.Core.Services;
 using CrestApps.OrchardCore.Inventory.Handlers;
@@ -86,6 +88,78 @@ public sealed class InventoryOrderEventHandlerTests
         await CreateHandler().PaidAsync(new OrderPaidContext(AnOrder()), TestContext.Current.CancellationToken);
 
         _inventory.Verify(service => service.CommitAsync("order-1", It.Is<IEnumerable<StockRequest>>(lines => lines.Single() == new StockRequest("mug", "blue", 2)), It.IsAny<CancellationToken>()));
+    }
+
+    [Fact]
+    public async Task APaidOrderSoldOverWhatWasLeft_IsReportedForStaff()
+    {
+        _inventory
+            .Setup(service => service.CommitAsync(It.IsAny<string>(), It.IsAny<IEnumerable<StockRequest>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new StockReservationResult { Shortages = [new StockShortage(new StockItem { Title = "Mug (Blue)" }, 2, 1)] });
+
+        var context = new OrderPaidContext(AnOrder());
+        await CreateHandler().PaidAsync(context, TestContext.Current.CancellationToken);
+
+        Assert.Equal(["Mug (Blue): sold 2 with 1 available"], context.Oversold);
+    }
+
+    [Theory]
+    [InlineData(true, null)]
+    [InlineData(false, "The time we held your items for ran out, and they're no longer all available. Only 1 of Mug (Blue) left. Lamp is out of stock. You weren't charged.")]
+    public async Task BeforeAPaymentStarts_TheOrdersHoldsAreRenewed_OrThePaymentIsRefused(bool stillThere, string refusal)
+    {
+        // Arrange
+        var order = AnOrder();
+        order.Status = OrderStatus.AwaitingPayment;
+        _inventory
+            .Setup(service => service.RenewHoldsAsync("order-1", It.IsAny<IEnumerable<StockRequest>>(), _now.AddMinutes(30), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(stillThere
+                ? new StockReservationResult()
+                : new StockReservationResult
+                {
+                    Shortages = [new StockShortage(new StockItem { Title = "Mug (Blue)" }, 2, 1), new StockShortage(new StockItem { Title = "Lamp" }, 1, 0)],
+                });
+        var context = PaymentBeginning(order);
+
+        // Act
+        await CreateGate(order).BeginningAsync(context, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(refusal, context.ErrorMessage);
+        _inventory.Verify(service => service.RenewHoldsAsync("order-1", It.IsAny<IEnumerable<StockRequest>>(), _now.AddMinutes(30), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task APaidOrder_RenewsNothingBeforeAnotherPayment()
+    {
+        var order = AnOrder();
+        order.Status = OrderStatus.Paid;
+        var context = PaymentBeginning(order);
+
+        await CreateGate(order).BeginningAsync(context, TestContext.Current.CancellationToken);
+
+        Assert.False(context.IsRefused);
+        _inventory.Verify(service => service.RenewHoldsAsync(It.IsAny<string>(), It.IsAny<IEnumerable<StockRequest>>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    private static CheckoutPaymentBeginningContext PaymentBeginning(Order order)
+        => new(new CheckoutFlow(new CheckoutSession { ReferenceType = CheckoutReferenceTypes.Order, ReferenceId = order.ItemId }), "test");
+
+    private InventoryHoldPaymentGate CreateGate(Order order)
+    {
+        var clock = new Mock<IClock>();
+        clock.Setup(value => value.UtcNow).Returns(_now);
+
+        var site = new Mock<ISite>();
+        site.Setup(value => value.GetOrCreate<InventorySettings>()).Returns(new InventorySettings { HoldMinutes = 30 });
+
+        var siteService = new Mock<ISiteService>();
+        siteService.Setup(service => service.GetSiteSettingsAsync()).ReturnsAsync(site.Object);
+
+        var orders = new Mock<IOrderStore>();
+        orders.Setup(store => store.FindByIdAsync(order.ItemId, It.IsAny<CancellationToken>())).ReturnsAsync(order);
+
+        return new InventoryHoldPaymentGate(_inventory.Object, orders.Object, siteService.Object, clock.Object, new PassThroughStringLocalizer<InventoryHoldPaymentGate>());
     }
 
     [Fact]

@@ -13,7 +13,9 @@ using CrestApps.OrchardCore.Omnichannel.Messaging.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Services;
 using CrestApps.OrchardCore.Tests.Utilities;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.ContentManagement;
@@ -494,6 +496,227 @@ public sealed class SmsInboxQueryTests
         Assert.Null(inbox.UnreadRouteValue);
     }
 
+    // The search box used to narrow only the rows already on screen, so a customer whose conversation had slid onto an
+    // older page could not be found at all.
+    [Fact]
+    public async Task BuildInboxAsync_Search_FindsACustomerBeyondTheFirstPage()
+    {
+        await using var harness = await Harness.CreateAsync();
+        await harness.SeedAsync(SearchSeed());
+
+        var (builder, _) = CreateBuilder(harness.Store, null, MessagingPermissions.ViewAllConversations);
+        var agent = new AgentProfile { ItemId = "agent-1", UserId = "user-1" };
+
+        var unsearched = await builder.BuildInboxAsync(User(), agent, null, null, unreadOnly: false, 1, null, TestContext.Current.CancellationToken);
+
+        Assert.DoesNotContain(unsearched.Rows, row => row.Conversation.ItemId == "old-customer");
+        Assert.True(unsearched.HasNextPage);
+
+        var inbox = await builder.BuildInboxAsync(
+            User(), agent, null, null, unreadOnly: false, 1, null,
+            new MessagingInboxNarrowing(null, null, null) { Search = " (702) 555-0199 " },
+            includeFilterOptions: false,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(["old-customer"], inbox.Rows.Select(row => row.Conversation.ItemId));
+        Assert.Equal(1, inbox.TotalCount);
+        Assert.False(inbox.HasNextPage);
+        Assert.True(inbox.SearchApplied);
+        Assert.Equal("(702) 555-0199", inbox.Search);
+        Assert.Equal("(702) 555-0199", inbox.NarrowingRouteValues()["q"]);
+    }
+
+    [Fact]
+    public async Task BuildInboxAsync_SearchTooShort_KeepsTheWholeList()
+    {
+        await using var harness = await Harness.CreateAsync();
+        await harness.SeedAsync(SearchSeed());
+
+        var (builder, _) = CreateBuilder(harness.Store, null, MessagingPermissions.ViewAllConversations);
+        var agent = new AgentProfile { ItemId = "agent-1", UserId = "user-1" };
+
+        var inbox = await builder.BuildInboxAsync(
+            User(), agent, null, null, unreadOnly: false, 1, null,
+            new MessagingInboxNarrowing(null, null, null) { Search = "7" },
+            includeFilterOptions: false,
+            TestContext.Current.CancellationToken);
+
+        Assert.False(inbox.SearchApplied);
+        Assert.Equal(SearchSeed().Length, inbox.TotalCount);
+    }
+
+    [Fact]
+    public async Task QueryAsync_Search_MatchesTheContactOrTheAddressOnAnyPage()
+    {
+        await using var harness = await Harness.CreateAsync();
+        await harness.SeedAsync(SearchSeed());
+
+        var byContact = new MessagingInboxQuery { IncludeAll = true, SearchContactIds = ["contact-old"], Take = 10 };
+        var byAddress = new MessagingInboxQuery { IncludeAll = true, SearchAddressTerms = ["5550199"], Take = 10 };
+        var noMatch = new MessagingInboxQuery { IncludeAll = true, SearchContactIds = ["nobody"], SearchAddressTerms = ["0000000"], Take = 10 };
+
+        Assert.Equal(["old-customer"], (await harness.Store.QueryAsync(byContact, TestContext.Current.CancellationToken)).Select(item => item.ItemId));
+        Assert.Equal(["old-customer"], (await harness.Store.QueryAsync(byAddress, TestContext.Current.CancellationToken)).Select(item => item.ItemId));
+        Assert.Equal(1, await harness.Store.CountAsync(byAddress, TestContext.Current.CancellationToken));
+        Assert.Empty(await harness.Store.QueryAsync(noMatch, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task QueryAsync_Search_StillHonorsWhatTheAgentMaySee()
+    {
+        await using var harness = await Harness.CreateAsync();
+
+        var colleagues = Personal("colleagues-customer", ownerId: "agent-2");
+        colleagues.ContactAddress = "+17025550199";
+        await harness.SeedAsync(colleagues);
+
+        var results = await harness.Store.QueryAsync(
+            new MessagingInboxQuery { AgentId = "agent-1", SearchAddressTerms = ["7025550199"], Take = 10 },
+            TestContext.Current.CancellationToken);
+
+        Assert.Empty(results);
+    }
+
+    [Theory]
+    [InlineData("john", new[] { "john" })]
+    [InlineData("7025550199", new[] { "7025550199" })]
+    [InlineData("(702) 555-0199", new[] { "(702) 555-0199", "7025550199" })]
+    [InlineData("+1 702.555.0199", new[] { "+1 702.555.0199", "17025550199" })]
+    [InlineData("jane@example.com", new[] { "jane@example.com" })]
+    [InlineData("Room 4", new[] { "Room 4" })]
+    public void AddressTerms_AddsTheDigitsOfAPhoneNumber(string term, string[] expected)
+    {
+        Assert.Equal(expected, MessagingInboxSearch.AddressTerms(term));
+    }
+
+    // Sixty customers, newest first; the one searched for wrote first, so their row sits on the last page.
+    private static MessagingConversation[] SearchSeed()
+    {
+        var conversations = Enumerable.Range(0, 60)
+            .Select(index =>
+            {
+                var conversation = Personal($"customer-{index:D2}", ownerId: "agent-1");
+                conversation.ContactAddress = $"+1310555{index:D4}";
+                conversation.LastMessageUtc = _now.AddMinutes(index);
+                conversation.LastActivityUtc = _now.AddMinutes(index);
+
+                return conversation;
+            })
+            .ToList();
+
+        var old = Personal("old-customer", ownerId: "agent-1");
+        old.ContactAddress = "+17025550199";
+        old.ContactContentItemId = "contact-old";
+        old.LastMessageUtc = _now.AddDays(-30);
+        old.LastActivityUtc = _now.AddDays(-30);
+        conversations.Add(old);
+
+        return conversations.ToArray();
+    }
+
+    [Fact]
+    public async Task QueryAsync_NarrowedToAPerson_ListsOnlyTheConversationsTheyHold()
+    {
+        await using var harness = await Harness.CreateAsync();
+
+        // A personal thread a colleague claimed is held by the colleague, not by its owner.
+        var claimedByColleague = Personal("personal-claimed", ownerId: "agent-1");
+        claimedByColleague.AssignedAgentId = "agent-2";
+        claimedByColleague.AssignmentStatus = ConversationAssignmentStatus.Assigned;
+
+        await harness.SeedAsync(
+            Personal("own-personal", ownerId: "agent-1"),
+            Assigned("assigned-to-me", "agent-1"),
+            Queue("queue-taken-by-me", "queue-1", assignedAgentId: "agent-1"),
+            Queue("queue-pooled", "queue-1", assignedAgentId: null),
+            claimedByColleague,
+            Assigned("someone-elses", "agent-2"));
+
+        var results = await harness.Store.QueryAsync(
+            new MessagingInboxQuery { IncludeAll = true, HolderAgentId = "agent-1", Take = 50 },
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(["assigned-to-me", "own-personal", "queue-taken-by-me"], results.Select(conversation => conversation.ItemId).Order());
+    }
+
+    [Fact]
+    public async Task QueryAsync_NarrowedToAQueue_ListsOnlyThatQueuesConversations_WithinWhatTheAgentMaySee()
+    {
+        await using var harness = await Harness.CreateAsync();
+
+        await harness.SeedAsync(
+            Personal("own-personal", ownerId: "agent-1"),
+            Queue("queue-1-pooled", "queue-1", assignedAgentId: null),
+            Queue("queue-1-mine", "queue-1", assignedAgentId: "agent-1"),
+            Queue("queue-1-colleague", "queue-1", assignedAgentId: "agent-2"),
+            Queue("queue-2-pooled", "queue-2", assignedAgentId: null));
+
+        var results = await harness.Store.QueryAsync(
+            new MessagingInboxQuery { AgentId = "agent-1", QueueIds = ["queue-1", "queue-2"], QueueId = "queue-1", Take = 50 },
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(["queue-1-mine", "queue-1-pooled"], results.Select(conversation => conversation.ItemId).Order());
+    }
+
+    [Fact]
+    public async Task QueryAsync_NarrowedToACampaign_ListsOnlyThatCampaignsConversations_AndCountsTheSame()
+    {
+        await using var harness = await Harness.CreateAsync();
+
+        var fromSpring = Assigned("from-spring", "agent-1");
+        fromSpring.CampaignId = "campaign-spring";
+
+        var fromFall = Assigned("from-fall", "agent-1");
+        fromFall.CampaignId = "campaign-fall";
+
+        await harness.SeedAsync(fromSpring, fromFall, Assigned("no-campaign", "agent-1"));
+
+        var query = new MessagingInboxQuery { AgentId = "agent-1", CampaignId = "campaign-spring", Take = 50 };
+
+        var results = await harness.Store.QueryAsync(query, TestContext.Current.CancellationToken);
+
+        Assert.Equal(["from-spring"], results.Select(conversation => conversation.ItemId));
+        Assert.Equal(1, await harness.Store.CountAsync(query, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task BuildInboxAsync_PersonFilter_IsIgnoredForAnAgentWhoCannotSeeEverybodysConversations()
+    {
+        await using var harness = await Harness.CreateAsync();
+        await harness.SeedAsync(AttentionSeed());
+
+        var (builder, _) = CreateBuilder(harness.Store, null, MessagingPermissions.ViewOwnConversations, MessagingPermissions.ViewQueueConversations);
+        var agent = new AgentProfile { ItemId = "agent-1", UserId = "user-1", QueueIds = ["q-1"] };
+
+        var inbox = await builder.BuildInboxAsync(
+            User(), agent, null, null, unreadOnly: false, 1, null,
+            new MessagingInboxNarrowing("agent-2", null, null), includeFilterOptions: false, TestContext.Current.CancellationToken);
+
+        Assert.False(inbox.CanFilterByAgent);
+        Assert.Null(inbox.AgentFilter);
+        Assert.Contains(inbox.Rows, row => row.Conversation.ItemId == "mine-unread");
+    }
+
+    [Fact]
+    public async Task BuildInboxAsync_PersonFilter_NarrowsTheListAndTheTabCountsForASupervisor()
+    {
+        await using var harness = await Harness.CreateAsync();
+        await harness.SeedAsync(AttentionSeed());
+
+        var (builder, _) = CreateBuilder(harness.Store, null, MessagingPermissions.ViewAllConversations);
+
+        var inbox = await builder.BuildInboxAsync(
+            User(), null, null, null, unreadOnly: false, 1, null,
+            new MessagingInboxNarrowing("agent-2", null, null), includeFilterOptions: false, TestContext.Current.CancellationToken);
+
+        Assert.True(inbox.CanFilterByAgent);
+        Assert.Equal("agent-2", inbox.AgentFilter);
+        Assert.Equal(["colleagues"], inbox.Rows.Select(row => row.Conversation.ItemId));
+        Assert.Equal(1, inbox.AllCount);
+        Assert.Equal(0, inbox.UnassignedCount);
+        Assert.Equal("agent-2", inbox.NarrowingRouteValues()["agent"]);
+    }
+
     // What agent-1, serving q-1, has around them.
     private static MessagingConversation[] AttentionSeed()
     {
@@ -558,12 +781,14 @@ public sealed class SmsInboxQueryTests
             store,
             MessagingTestChannels.Resolver(MessagingTestChannels.AcceptingDispatcher().Object),
             Mock.Of<IOmnichannelChannelEndpointManager>(),
-            Mock.Of<IMessageTemplateManager>(),
+            Mock.Of<IMessageTemplateManager>(manager => manager.ListByScopeAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()) == Task.FromResult<IReadOnlyList<MessageTemplate>>(Array.Empty<MessageTemplate>())),
+            new LiquidMessageTemplateRenderer(Doubles.LiquidTestClocks.In("UTC"), Doubles.RecipeRoundTrip.Localizer<LiquidMessageTemplateRenderer>(), NullLogger<LiquidMessageTemplateRenderer>.Instance),
             agentProfiles.Object,
             new PermissiveAgentEntitlementPolicy(),
             Mock.Of<IMessagingAvailabilityService>(service => service.Get(It.IsAny<AgentProfile>()) == new MessagingAgentAvailability()),
             Mock.Of<IMessagingAgentNameProvider>(),
             new MessagingFavoritesService(Mock.Of<IAgentProfileManager>(), Mock.Of<IClock>()),
+            [],
             [],
             Mock.Of<IContentManager>(),
             new PermissionGrants(granted.Select(permission => permission.Name).ToHashSet()),
@@ -571,12 +796,13 @@ public sealed class SmsInboxQueryTests
                 Mock.Of<IBusinessHoursGate>(),
                 Mock.Of<IMessagingQueuePolicyReader>(),
                 Mock.Of<IMessagingContactTimeZoneResolver>(),
-                clock.Object),
+                clock.Object, new CrestApps.OrchardCore.Tests.Telephony.Doubles.PassThroughStringLocalizer<MessagingQuietHoursGuard>()),
             Mock.Of<IDisplayManager<MessagingConversation>>(),
             Mock.Of<IUpdateModelAccessor>(),
             Mock.Of<ISession>(),
             clock.Object,
             new MessagingAttentionCountCache(clock.Object),
+            new MessagingContactSearch(MessagingTestChannels.Resolver(MessagingTestChannels.AcceptingDispatcher().Object), Mock.Of<IOmnichannelContactTypeProvider>(), Mock.Of<IContentManager>(), Mock.Of<ISession>()),
             new OptionsWrapper<MessagingWorkspaceOptions>(new MessagingWorkspaceOptions()),
             Mock.Of<IStringLocalizer<MessagingWorkspaceBuilder>>());
 
@@ -666,7 +892,8 @@ public sealed class SmsInboxQueryTests
                     .Column<DateTime>("LastActivityUtc", column => column.Nullable())
                     .Column<int>("UnreadCount", column => column.NotNull().WithDefault(0))
                     .Column<DateTime>("AssignedUtc", column => column.Nullable())
-                    .Column<DateTime>("FirstResponseDueUtc", column => column.Nullable()),
+                    .Column<DateTime>("FirstResponseDueUtc", column => column.Nullable())
+                    .Column<string>("CampaignId", column => column.Nullable().WithLength(26)),
                     collection: MessagingStorage.CollectionName);
 
                 await transaction.CommitAsync(cancellationToken);

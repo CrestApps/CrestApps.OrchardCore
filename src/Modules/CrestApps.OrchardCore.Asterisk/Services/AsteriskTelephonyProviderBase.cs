@@ -190,7 +190,7 @@ internal abstract class AsteriskTelephonyProviderBase :
             return new TelephonyCallLookupResult
             {
                 Succeeded = false,
-                Error = S["A call id is required to query the call state."].Value,
+                Error = S["A call ID is required to query the call state."].Value,
             };
         }
 
@@ -371,7 +371,7 @@ internal abstract class AsteriskTelephonyProviderBase :
     {
         if (string.IsNullOrWhiteSpace(call?.CallId))
         {
-            return TelephonyResult.Failed(S["A call id is required to end the call."].Value);
+            return TelephonyResult.Failed(S["A call ID is required to end the call."].Value);
         }
 
         var settings = await GetResolvedSettingsAsync(cancellationToken);
@@ -394,7 +394,7 @@ internal abstract class AsteriskTelephonyProviderBase :
             null,
             () => BuildCall(call?.CallId, CallState.Disconnected, metadata: call?.Metadata),
             S["The call could not be ended."].Value,
-            S["A call id is required to end the call."].Value,
+            S["A call ID is required to end the call."].Value,
             cancellationToken,
             succeedWhenChannelIsMissing: true);
 
@@ -415,7 +415,7 @@ internal abstract class AsteriskTelephonyProviderBase :
             new Dictionary<string, string> { [AsteriskConstants.HoldStateVariableName] = bool.TrueString },
             () => BuildCall(call?.CallId, CallState.OnHold, isOnHold: true, metadata: call?.Metadata),
             S["The call could not be placed on hold."].Value,
-            S["A call id is required to hold the call."].Value,
+            S["A call ID is required to hold the call."].Value,
             cancellationToken);
 
     public Task<TelephonyResult> ResumeAsync(CallReference call, CancellationToken cancellationToken = default)
@@ -427,7 +427,7 @@ internal abstract class AsteriskTelephonyProviderBase :
             new Dictionary<string, string> { [AsteriskConstants.HoldStateVariableName] = bool.FalseString },
             () => BuildCall(call?.CallId, CallState.Connected, metadata: call?.Metadata),
             S["The call could not be resumed."].Value,
-            S["A call id is required to resume the call."].Value,
+            S["A call ID is required to resume the call."].Value,
             cancellationToken);
 
     public Task<TelephonyResult> MuteAsync(CallReference call, CancellationToken cancellationToken = default)
@@ -439,7 +439,7 @@ internal abstract class AsteriskTelephonyProviderBase :
             new Dictionary<string, string> { [AsteriskConstants.MuteStateVariableName] = bool.TrueString },
             () => BuildCall(call?.CallId, CallState.Connected, isMuted: true, metadata: call?.Metadata),
             S["The call could not be muted."].Value,
-            S["A call id is required to mute the call."].Value,
+            S["A call ID is required to mute the call."].Value,
             cancellationToken);
 
     public Task<TelephonyResult> UnmuteAsync(CallReference call, CancellationToken cancellationToken = default)
@@ -451,14 +451,14 @@ internal abstract class AsteriskTelephonyProviderBase :
             new Dictionary<string, string> { [AsteriskConstants.MuteStateVariableName] = bool.FalseString },
             () => BuildCall(call?.CallId, CallState.Connected, metadata: call?.Metadata),
             S["The call could not be unmuted."].Value,
-            S["A call id is required to unmute the call."].Value,
+            S["A call ID is required to unmute the call."].Value,
             cancellationToken);
 
     public async Task<TelephonyResult> TransferAsync(TransferRequest request, CancellationToken cancellationToken = default)
     {
         if (request is null || string.IsNullOrWhiteSpace(request.CallId) || string.IsNullOrWhiteSpace(request.To))
         {
-            return TelephonyResult.Failed(S["A call id and destination are required to transfer the call."].Value);
+            return TelephonyResult.Failed(S["A call ID and destination are required to transfer the call."].Value);
         }
 
         var settings = await GetResolvedSettingsAsync(cancellationToken);
@@ -488,7 +488,7 @@ internal abstract class AsteriskTelephonyProviderBase :
             null,
             () => BuildCall(request.CallId, CallState.Disconnected),
             S["The call could not be transferred."].Value,
-            S["A call id is required to transfer the call."].Value,
+            S["A call ID is required to transfer the call."].Value,
             cancellationToken);
     }
 
@@ -629,7 +629,7 @@ internal abstract class AsteriskTelephonyProviderBase :
             null,
             () => null,
             S["The digits could not be sent."].Value,
-            S["A call id is required to send digits."].Value,
+            S["A call ID is required to send digits."].Value,
             cancellationToken);
     }
 
@@ -642,7 +642,7 @@ internal abstract class AsteriskTelephonyProviderBase :
             null,
             () => BuildCall(call?.CallId, CallState.Connected, direction: CallDirection.Inbound, metadata: call?.Metadata),
             S["The call could not be answered."].Value,
-            S["A call id is required to answer the call."].Value,
+            S["A call ID is required to answer the call."].Value,
             cancellationToken);
 
     public Task<TelephonyResult> RejectAsync(CallReference call, CancellationToken cancellationToken = default)
@@ -654,14 +654,14 @@ internal abstract class AsteriskTelephonyProviderBase :
             null,
             () => BuildCall(call?.CallId, CallState.Disconnected, direction: CallDirection.Inbound, metadata: call?.Metadata),
             S["The call could not be rejected."].Value,
-            S["A call id is required to reject the call."].Value,
+            S["A call ID is required to reject the call."].Value,
             cancellationToken);
 
     public async Task<TelephonyResult> SendToVoicemailAsync(CallReference call, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(call?.CallId))
         {
-            return TelephonyResult.Failed(S["A call id is required to send the call to voicemail."].Value);
+            return TelephonyResult.Failed(S["A call ID is required to send the call to voicemail."].Value);
         }
 
         var settings = await GetResolvedSettingsAsync(cancellationToken);
@@ -700,7 +700,7 @@ internal abstract class AsteriskTelephonyProviderBase :
                 null,
                 () => BuildCall(call.CallId, CallState.Disconnected, direction: CallDirection.Inbound, metadata: call.Metadata),
                 S["The call could not be sent to voicemail."].Value,
-                S["A call id is required to send the call to voicemail."].Value,
+                S["A call ID is required to send the call to voicemail."].Value,
                 cancellationToken);
         }
         catch (Exception ex)

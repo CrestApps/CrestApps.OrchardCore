@@ -1,19 +1,23 @@
 using CrestApps.Core;
 using CrestApps.Core.AI.Models;
+using CrestApps.OrchardCore.AI.Core.Extensions;
 using CrestApps.OrchardCore.AI.DataSources.PostgreSQL.Models;
 using CrestApps.OrchardCore.AI.DataSources.PostgreSQL.ViewModels;
-using Microsoft.AspNetCore.DataProtection;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.AI.DataSources.PostgreSQL.Drivers;
 
 internal sealed class PostgreSQLAIDataSourceDisplayDriver : DisplayDriver<AIDataSource>
 {
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private static readonly LocalizationSource _connectionSource = LocalizationSource.Create<PostgreSQLAIDataSourceDisplayDriver>("Connection");
+
+    private readonly IServiceProvider _serviceProvider;
     private readonly PostgreSQLDataSourceOptions _options;
 
     internal readonly IStringLocalizer S;
@@ -21,15 +25,15 @@ internal sealed class PostgreSQLAIDataSourceDisplayDriver : DisplayDriver<AIData
     /// <summary>
     /// Initializes a new instance of the <see cref="PostgreSQLAIDataSourceDisplayDriver"/> class.
     /// </summary>
-    /// <param name="dataProtectionProvider">The data protection provider.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="options">The global PostgreSQL data source options.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public PostgreSQLAIDataSourceDisplayDriver(
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IOptions<PostgreSQLDataSourceOptions> options,
         IStringLocalizer<PostgreSQLAIDataSourceDisplayDriver> stringLocalizer)
     {
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _options = options.Value;
         S = stringLocalizer;
     }
@@ -37,7 +41,7 @@ internal sealed class PostgreSQLAIDataSourceDisplayDriver : DisplayDriver<AIData
     public override IDisplayResult Edit(AIDataSource dataSource, BuildEditorContext context)
     {
         if (!string.Equals(
-            GetSourceType(dataSource),
+            AIDataSourceExtensions.GetSourceType(dataSource),
             AIDataSourceSourceTypes.PostgreSQL,
             StringComparison.OrdinalIgnoreCase))
         {
@@ -48,16 +52,19 @@ internal sealed class PostgreSQLAIDataSourceDisplayDriver : DisplayDriver<AIData
         {
             var metadata = dataSource.GetOrCreate<PostgreSQLSourceMetadata>();
             model.TableName = metadata.TableName;
-            model.HasConnectionString = !string.IsNullOrWhiteSpace(metadata.ConnectionString);
+
+            var connectionString = dataSource.GetStoredSecret(nameof(metadata.ConnectionString), metadata.ConnectionString);
+            model.ConnectionString = connectionString.ToInput();
+            model.HasConnectionString = connectionString.IsSet;
             model.HasDefaultConnectionString = HasDefaultConnectionString;
             model.UseDefaultConnectionString = HasDefaultConnectionString && !model.HasConnectionString;
-        }).Location("Content:11");
+        }).Location(l => l.Zone("Content", "11").Card(_connectionSource, "20"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIDataSource dataSource, UpdateEditorContext context)
     {
         if (!string.Equals(
-            GetSourceType(dataSource),
+            AIDataSourceExtensions.GetSourceType(dataSource),
             AIDataSourceSourceTypes.PostgreSQL,
             StringComparison.OrdinalIgnoreCase))
         {
@@ -79,22 +86,13 @@ internal sealed class PostgreSQLAIDataSourceDisplayDriver : DisplayDriver<AIData
         // connection string is stored on the data source.
         var useDefaultConnectionString = HasDefaultConnectionString && model.UseDefaultConnectionString;
 
-        string connectionString = null;
+        StoredSecret connectionString = default;
 
         if (!useDefaultConnectionString)
         {
-            if (string.IsNullOrWhiteSpace(model.ConnectionString))
-            {
-                connectionString = existingMetadata.ConnectionString;
-            }
-            else
-            {
-                var protector = _dataProtectionProvider.CreateProtector(AIDataSourceProtectionConstants.SourceSecretPurpose);
+            connectionString = await _serviceProvider.ApplySecretAsync(AIDataSourceProtectionConstants.SourceSecretPurpose, dataSource.GetStoredSecret(nameof(existingMetadata.ConnectionString), existingMetadata.ConnectionString), model.ConnectionString, context.Updater.ModelState, $"{Prefix}.{nameof(model.ConnectionString)}");
 
-                connectionString = protector.Protect(model.ConnectionString.Trim());
-            }
-
-            if (string.IsNullOrWhiteSpace(connectionString))
+            if (!connectionString.IsSet)
             {
                 context.Updater.ModelState.AddModelError(Prefix, nameof(model.ConnectionString), HasDefaultConnectionString
                     ? S["Provide a PostgreSQL connection string or use the globally configured one."]
@@ -105,21 +103,13 @@ internal sealed class PostgreSQLAIDataSourceDisplayDriver : DisplayDriver<AIData
         dataSource.Put(new PostgreSQLSourceMetadata
         {
             TableName = model.TableName?.Trim(),
-            ConnectionString = connectionString,
+            ConnectionString = connectionString.ProtectedValue,
         });
+        dataSource.SetSecretName(nameof(PostgreSQLSourceMetadata.ConnectionString), connectionString.SecretName);
 
         return Edit(dataSource, context);
     }
 
     private bool HasDefaultConnectionString
         => !string.IsNullOrWhiteSpace(_options.ConnectionString);
-
-    private static string GetSourceType(AIDataSource dataSource)
-    {
-        ArgumentNullException.ThrowIfNull(dataSource);
-
-        return string.IsNullOrWhiteSpace(dataSource.Source)
-            ? AIDataSourceSourceTypes.SearchIndexProfile
-            : dataSource.Source;
-    }
 }

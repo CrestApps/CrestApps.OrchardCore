@@ -3,16 +3,68 @@
 ** Edit its sources under Assets/ and rebuild; see Assets.json for the files it is built from.
 */
 (function() {
-	//#region src/Resources/CrestApps.AI.Resources/Assets/js/ai-chat.js
+	// src/Resources/CrestApps.AI.Resources/Assets/js/ai-chat.js
+	window.crestAppsAGUI = (function(registry) {
+		registry._contextProviders = Array.isArray(registry._contextProviders) ? registry._contextProviders : [];
+		registry._stateProvider = registry._stateProvider || null;
+		registry.registerContextProvider = function(provider) {
+			if (typeof provider === "function") registry._contextProviders.push(provider);
+		};
+		registry.registerStateProvider = function(provider) {
+			registry._stateProvider = provider && typeof provider === "object" ? provider : null;
+		};
+		return registry;
+	})(window.crestAppsAGUI || {});
 	window.coreAIChatManager = function() {
 		var defaultConfig = {
 			generatedImageAltText: "Generated Image",
 			generatedImageMaxWidth: 400,
+			allowedImageHosts: [],
 			downloadImageTitle: "Download image",
 			downloadChartTitle: "Download chart as image",
 			downloadChartButtonText: "Download",
 			userLabel: "You",
 			assistantLabel: "Assistant",
+			protocol: "agui",
+			sendPageContext: true,
+			messageCount: null,
+			earlierMessagesLabel: "Load earlier messages",
+			loadingMessagesLabel: "Loading messages…",
+			loadingEarlierMessagesLabel: "Loading earlier messages…",
+			messagesFailedLabel: "The messages could not be loaded. Try again",
+			aguiThinkingLabel: "Thinking",
+			aguiInputLabel: "Input",
+			aguiResultLabel: "Result",
+			aguiLoadingDetailsLabel: "Loading details…",
+			aguiDetailsFailedLabel: "The details could not be loaded. Close and open this to try again.",
+			aguiApprovalPrompt: "Allow this action?",
+			aguiAgentApprovalPrompt: "Allow {0} to do this?",
+			aguiAgentLabel: "by {0}",
+			aguiAllowLabel: "Allow",
+			aguiDenyLabel: "Deny",
+			aguiChangesLabel: "What changes",
+			aguiNoChangesLabel: "No field of this form was changed.",
+			aguiNotOnPageLabel: "This is not on the page you have open, so nothing would change.",
+			aguiNoMatchLabel: "The page has no field or button that clearly fits this, so nothing would change.",
+			aguiReadOnlyLabel: "This field is read-only, so nothing would change.",
+			aguiCannotFillLabel: "This field has an editor the chat cannot fill in, so nothing would change.",
+			aguiMaySubmitLabel: "The page may submit the whole form as soon as this field changes, with everything listed here.",
+			aguiSubmitsToLabel: "The form goes to {0}",
+			aguiChangedAgainLabel: "The page changed after this was shown. Please check it again.",
+			aguiOnLabel: "On",
+			aguiOffLabel: "Off",
+			aguiEmptyLabel: "empty",
+			aguiClearHighlightLabel: "Clear highlight",
+			aguiAllowedLabel: "Allowed",
+			aguiDeniedLabel: "Denied",
+			aguiWaitingLabel: "Waiting for your answer",
+			aguiRunningLabel: "Running",
+			aguiSkippedLabel: "Skipped",
+			aguiKeepGoingPrompt: "I opened {0} pages in a row. Should I keep going?",
+			aguiKeepGoingLabel: "Keep going",
+			aguiCurrentPageLabel: "Current page",
+			aguiSelectedTextLabel: "Text the user selected on the page",
+			aguiToolLabels: {},
 			assistantAvatarUrl: null,
 			thumbsUpTitle: "Thumbs up",
 			thumbsDownTitle: "Thumbs down",
@@ -36,11 +88,13 @@
 				defaultWidth: null,
 				defaultHeight: null,
 				minWidth: 320,
-				minHeight: 420
+				minHeight: 420,
+				displayMode: "floating",
+				offcanvasPlacement: "end"
 			},
 			messageTemplate: `
         <div class="ai-chat-messages">
-            <div v-for="(message, index) in messages" :key="'msg-' + index" class="ai-chat-message-item">
+            <div v-for="(message, index) in messages" :key="messageKey(message)" class="ai-chat-message-item">
                 <div>
                     <div v-if="message.role === 'user'" class="ai-chat-message-heading ai-chat-message-heading-user">
                         <span class="ai-chat-msg-role ai-chat-msg-role-user">{{ userLabel }}</span>
@@ -287,8 +341,238 @@
 			message.references = messageReferences;
 			message.citationReferences = citationDisplay.citations;
 			message.copyContent = buildCopyContent(splitCombinedCitations(displayContent), citationDisplay.citations);
-			message.htmlContent = parseMarkdownContent(citationDisplay.content, message);
+			message.htmlContent = buildActivityHtml(message) + parseMarkdownContent(citationDisplay.content, message) + buildKeepGoingHtml(message);
 			return message;
+		}
+		const aguiRegistry = window.crestAppsAGUI;
+		const aguiDefaultToolLabels = {
+			page_get_info: "Reading the page",
+			page_read_content: "Reading the page's content",
+			page_list_links: "Looking at the page's links",
+			page_navigate: "Opening a page",
+			page_list_form_fields: "Reading the form",
+			page_set_form_field: "Filling in a field",
+			page_set_live_field: "Changing a setting",
+			page_submit_form: "Submitting the form",
+			page_highlight_field: "Highlighting a field",
+			page_highlight_element: "Highlighting on the page",
+			page_clear_highlights: "Clearing the highlights",
+			update_shared_state: "Updating what you share"
+		};
+		const aguiOutliningTools = [
+			"page_highlight_field",
+			"page_highlight_element",
+			"page_set_form_field",
+			"page_set_live_field"
+		];
+		const aguiFieldTools = [
+			"page_highlight_field",
+			"page_set_form_field",
+			"page_set_live_field"
+		];
+		const aguiToolCallStatuses = [
+			"requested",
+			"completed",
+			"awaitingApproval",
+			"approved",
+			"rejected",
+			"awaitingClient"
+		];
+		function escapeHtmlText(text) {
+			return String(text ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+		}
+		function normalizeToolCallStatus(status) {
+			if (typeof status === "number") return aguiToolCallStatuses[status] || "requested";
+			if (typeof status === "string" && status) return status.charAt(0).toLowerCase() + status.slice(1);
+			return "requested";
+		}
+		function normalizeToolCalls(toolCalls, withoutDetails) {
+			if (!Array.isArray(toolCalls)) return [];
+			return toolCalls.filter((call) => call && (call.callId || call.id)).map((call) => ({
+				id: call.callId || call.id,
+				name: call.name || "",
+				displayText: call.displayText || "",
+				arguments: call.arguments || "",
+				result: call.result || "",
+				status: normalizeToolCallStatus(call.status),
+				interruptId: call.interruptId || call.approvalRequestId || null,
+				needsNoApproval: call.needsNoApproval === true,
+				agentName: call.agentName || "",
+				agentDisplayText: call.agentDisplayText || "",
+				agentCallId: call.agentCallId || "",
+				detailsOmitted: !!withoutDetails && withoutDetails.includes(call.callId || call.id),
+				isOpen: false
+			}));
+		}
+		function humanizeName(name) {
+			const words = String(name || "").replace(/[_.-]+/g, " ").replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2").trim().split(/\s+/).filter(Boolean).map((word, index) => index > 0 && /^[A-Z][a-z]/.test(word) ? word.toLowerCase() : word);
+			if (!words.length) return "";
+			return words[0].charAt(0).toUpperCase() + words[0].slice(1) + (words.length > 1 ? " " + words.slice(1).join(" ") : "");
+		}
+		function formatToolFields(text, maxLength) {
+			const parsed = parseToolArguments(text);
+			if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+			const rows = Object.keys(parsed).map((key) => {
+				const value = parsed[key];
+				const shown = value !== null && typeof value === "object" ? JSON.stringify(value) : String(value ?? "");
+				return "<tr><th scope=\"row\">" + escapeHtmlText(humanizeName(key)) + "</th><td><div class=\"ai-chat-agui-tool-value\">" + escapeHtmlText(shown.length > maxLength ? shown.slice(0, maxLength) + "…" : shown) + "</div></td></tr>";
+			});
+			return rows.length ? "<table class=\"ai-chat-agui-tool-fields\"><tbody>" + rows.join("") + "</tbody></table>" : null;
+		}
+		const aguiChangingTools = ["page_submit_form", "page_set_live_field"];
+		function formatChanges(call) {
+			const pageTools = window.CrestAppsWebMcpPageTools;
+			if (!aguiChangingTools.includes(call.name) || !pageTools || !pageTools.describeChanges) return "";
+			const { problem, changes, inForm, submitsTo } = pageTools.describeChanges(document, window.location, call.name, parseToolArguments(call.arguments) || {});
+			const line = (text) => "<div>" + escapeHtmlText(text) + "</div>";
+			const problemLabels = {
+				otherPage: defaultConfig.aguiNotOnPageLabel,
+				readOnly: defaultConfig.aguiReadOnlyLabel,
+				cannotFill: defaultConfig.aguiCannotFillLabel
+			};
+			const show = (value) => typeof value === "boolean" ? escapeHtmlText(value ? defaultConfig.aguiOnLabel : defaultConfig.aguiOffLabel) : value ? escapeHtmlText(value) : "<em>" + escapeHtmlText(defaultConfig.aguiEmptyLabel) + "</em>";
+			let content = problem ? line(problemLabels[problem] || defaultConfig.aguiNoMatchLabel) : !changes.length ? line(defaultConfig.aguiNoChangesLabel) : "<table class=\"ai-chat-agui-tool-fields ai-chat-agui-tool-changes\"><tbody>" + changes.map((change) => "<tr><th scope=\"row\">" + escapeHtmlText(change.label) + "</th><td><div class=\"ai-chat-agui-tool-value\">" + show(change.before) + " → <strong>" + show(change.after) + "</strong></div></td></tr>").join("") + "</tbody></table>";
+			if (inForm && call.name === "page_set_live_field") content += line(defaultConfig.aguiMaySubmitLabel);
+			if (submitsTo) content += line(String(defaultConfig.aguiSubmitsToLabel).replace("{0}", () => submitsTo));
+			return "<div class=\"ai-chat-agui-tool-section\"><div class=\"ai-chat-agui-tool-section-label\">" + escapeHtmlText(defaultConfig.aguiChangesLabel) + "</div>" + content + "</div>";
+		}
+		function parseToolArguments(text) {
+			if (!text) return null;
+			try {
+				return JSON.parse(text);
+			} catch {
+				return null;
+			}
+		}
+		function describeToolCall(call) {
+			let label = Object.assign({}, aguiDefaultToolLabels, defaultConfig.aguiToolLabels || {})[call.name] || call.displayText;
+			if (!label) label = humanizeName(call.name || "tool");
+			const args = parseToolArguments(call.arguments);
+			if (args && aguiFieldTools.includes(call.name) && args.field) label += ": " + args.field;
+			else if (args && call.name === "page_highlight_element" && args.text) label += ": " + args.text;
+			else if (args && call.name === "page_navigate" && args.url) label += ": " + args.url;
+			else if (args && call.name === "page_submit_form" && args.button) label += ": " + args.button;
+			return label;
+		}
+		function formatToolText(text, maxLength) {
+			const parsed = parseToolArguments(text);
+			let value = parsed !== null && typeof parsed === "object" ? JSON.stringify(parsed, null, 2) : String(text ?? "");
+			if (value.length > maxLength) value = value.slice(0, maxLength) + "…";
+			return value;
+		}
+		function clearPageHighlights() {
+			const pageTools = window.CrestAppsWebMcpPageTools;
+			const tool = pageTools && document.modelContext ? pageTools.getRegisteredTool(document.modelContext, "page_clear_highlights") : null;
+			if (tool) tool.execute({});
+		}
+		function buildActivityHtml(message) {
+			const toolCalls = Array.isArray(message.toolCalls) ? message.toolCalls : [];
+			const parts = [];
+			if (message.reasoning) parts.push("<details class=\"ai-chat-agui-reasoning\"><summary>" + escapeHtmlText(defaultConfig.aguiThinkingLabel) + "</summary><div class=\"ai-chat-agui-reasoning-text\">" + escapeHtmlText(message.reasoning) + "</div></details>");
+			const ownCalls = toolCalls.filter((call) => !call.answeredEarlier);
+			const agentCallIds = new Set(ownCalls.filter((call) => call.agentCallId).map((call) => call.agentCallId));
+			const hasOpenedPage = !message.isStreaming && toolCalls.some((call) => PAGE_OPENING_TOOLS.includes(call.name) && call.status === "completed");
+			for (const call of ownCalls) {
+				if (agentCallIds.has(call.id)) continue;
+				let status = call.isRunning ? "requested" : call.status || "requested";
+				if (status === "requested" && hasOpenedPage) status = "skipped";
+				let icon = "fa-solid fa-circle-notch fa-spin";
+				let state = defaultConfig.aguiRunningLabel;
+				if (status === "completed" || status === "approved") {
+					icon = "fa-solid fa-check";
+					state = status === "approved" && !call.needsNoApproval ? defaultConfig.aguiAllowedLabel : "";
+				} else if (status === "rejected") {
+					icon = "fa-solid fa-ban";
+					state = defaultConfig.aguiDeniedLabel;
+				} else if (status === "skipped") {
+					icon = "fa-solid fa-minus";
+					state = defaultConfig.aguiSkippedLabel;
+				} else if (status === "awaitingApproval") {
+					icon = "fa-solid fa-hand";
+					state = defaultConfig.aguiWaitingLabel;
+				}
+				let details = "";
+				if (call.detailsOmitted) details = "<div class=\"ai-chat-agui-tool-section\" role=\"status\">" + escapeHtmlText(call.detailsFailed ? defaultConfig.aguiDetailsFailedLabel : defaultConfig.aguiLoadingDetailsLabel) + "</div>";
+				else if (call.arguments && call.arguments !== "{}") {
+					const inputLimit = status === "awaitingApproval" ? 1e400 : 2e3;
+					const fields = formatToolFields(call.arguments, inputLimit);
+					details += fields ? "<div class=\"ai-chat-agui-tool-section\">" + fields + "</div>" : "<div class=\"ai-chat-agui-tool-section\"><div class=\"ai-chat-agui-tool-section-label\">" + escapeHtmlText(defaultConfig.aguiInputLabel) + "</div><pre>" + escapeHtmlText(formatToolText(call.arguments, inputLimit)) + "</pre></div>";
+				}
+				if (status === "awaitingApproval") {
+					call.shownChanges = formatChanges(call);
+					details += call.shownChanges + (call.hasChangedAgain ? "<div class=\"ai-chat-agui-tool-section\" role=\"alert\"><strong>" + escapeHtmlText(defaultConfig.aguiChangedAgainLabel) + "</strong></div>" : "");
+				}
+				if (call.result && !call.detailsOmitted) details += "<div class=\"ai-chat-agui-tool-section\"><div class=\"ai-chat-agui-tool-section-label\">" + escapeHtmlText(defaultConfig.aguiResultLabel) + "</div><pre>" + escapeHtmlText(formatToolText(call.result, 2e3)) + "</pre></div>";
+				const agentLabel = call.agentName ? call.agentDisplayText || describeToolCall({ name: call.agentName }) : "";
+				const summary = "<i class=\"" + icon + "\" aria-hidden=\"true\"></i> <span class=\"ai-chat-agui-tool-name\">" + escapeHtmlText(describeToolCall(call)) + "</span>" + (agentLabel ? " <span class=\"ai-chat-agui-tool-agent\">" + escapeHtmlText(String(defaultConfig.aguiAgentLabel).replace("{0}", () => agentLabel)) + "</span>" : "") + (state ? " <span class=\"ai-chat-agui-tool-state\">" + escapeHtmlText(state) + "</span>" : "");
+				let html = "<div class=\"ai-chat-agui-tool ai-chat-agui-tool-" + escapeHtmlText(status) + "\" data-agui-tool-call=\"" + escapeHtmlText(call.id) + "\">";
+				html += details ? "<details" + (status === "awaitingApproval" || call.isOpen ? " open" : "") + "><summary>" + summary + "</summary>" + details + "</details>" : "<div class=\"ai-chat-agui-tool-summary\">" + summary + "</div>";
+				if (status === "awaitingApproval" && call.interruptId) {
+					const approvalPrompt = call.agentName ? String(defaultConfig.aguiAgentApprovalPrompt).replace("{0}", () => agentLabel) : defaultConfig.aguiApprovalPrompt;
+					html += "<div class=\"ai-chat-agui-approval\"><span>" + escapeHtmlText(approvalPrompt) + "</span><button type=\"button\" class=\"btn btn-sm btn-primary\" data-agui-interrupt=\"" + escapeHtmlText(call.interruptId) + "\" data-agui-approved=\"true\">" + escapeHtmlText(defaultConfig.aguiAllowLabel) + "</button><button type=\"button\" class=\"btn btn-sm btn-outline-secondary\" data-agui-interrupt=\"" + escapeHtmlText(call.interruptId) + "\" data-agui-approved=\"false\">" + escapeHtmlText(defaultConfig.aguiDenyLabel) + "</button></div>";
+				}
+				html += "</div>";
+				parts.push(html);
+			}
+			if (toolCalls.some((call) => aguiOutliningTools.includes(call.name) && call.status === "completed")) parts.push("<div class=\"ai-chat-agui-actions\"><button type=\"button\" class=\"btn btn-sm btn-outline-secondary\" data-agui-clear-highlights=\"true\">" + escapeHtmlText(defaultConfig.aguiClearHighlightLabel) + "</button></div>");
+			if (!parts.length) return "";
+			return DOMPurify.sanitize("<div class=\"ai-chat-agui-activity\">" + parts.join("") + "</div>");
+		}
+		function buildKeepGoingHtml(message) {
+			if (!message.pagesOpenedInARow) return "";
+			return DOMPurify.sanitize("<div class=\"ai-chat-agui-approval\"><span>" + escapeHtmlText(String(defaultConfig.aguiKeepGoingPrompt).replace("{0}", () => message.pagesOpenedInARow)) + "</span><button type=\"button\" class=\"btn btn-sm btn-primary\" data-agui-keep-going=\"true\">" + escapeHtmlText(defaultConfig.aguiKeepGoingLabel) + "</button></div>");
+		}
+		function cloneJson(value) {
+			return value === void 0 ? void 0 : JSON.parse(JSON.stringify(value));
+		}
+		function applyJsonPatch(document, operations) {
+			let result = cloneJson(document) ?? {};
+			for (const operation of operations || []) {
+				if (!operation || typeof operation.path !== "string") continue;
+				if (operation.path === "") {
+					if (operation.op === "replace" && operation.value && typeof operation.value === "object") result = cloneJson(operation.value);
+					continue;
+				}
+				const segments = operation.path.slice(1).split("/").map((segment) => segment.replace(/~1/g, "/").replace(/~0/g, "~"));
+				const key = segments.pop();
+				let parent = result;
+				for (const segment of segments) parent = parent == null ? void 0 : parent[Array.isArray(parent) ? Number(segment) : segment];
+				if (parent == null || typeof parent !== "object") continue;
+				if (Array.isArray(parent)) {
+					const index = key === "-" ? parent.length : Number(key);
+					if (operation.op === "add") parent.splice(index, 0, cloneJson(operation.value));
+					else if (operation.op === "replace") parent[index] = cloneJson(operation.value);
+					else if (operation.op === "remove") parent.splice(index, 1);
+				} else if (operation.op === "remove") delete parent[key];
+				else if (operation.op === "add" || operation.op === "replace") parent[key] = cloneJson(operation.value);
+			}
+			return result;
+		}
+		function newAGUIId() {
+			if (window.crypto && typeof window.crypto.randomUUID === "function") return window.crypto.randomUUID().replace(/-/g, "");
+			return Date.now().toString(36) + Math.random().toString(36).slice(2);
+		}
+		const PAGE_OPENING_TOOLS = ["page_navigate", "page_submit_form"];
+		const PAGE_STAYS_AFTER_MS = 2e3;
+		const PAGE_LOADS_WITHIN_MS = 3e4;
+		const CONTINUE_RUN_STORAGE_KEY = "crestapps-agui-continue-run";
+		const CONTINUE_RUN_MAX_WAIT_MS = 12e4;
+		const DEFAULT_MESSAGE_COUNT = 10;
+		const EARLIER_MESSAGES_MARGIN = "300px 0px 0px 0px";
+		const MAX_CONTINUE_RUN_DEPTH = 5;
+		function readContinueRunMarker() {
+			try {
+				const value = JSON.parse(window.sessionStorage.getItem(CONTINUE_RUN_STORAGE_KEY) || "null");
+				return value && typeof value.sessionId === "string" ? value : null;
+			} catch (e) {
+				return null;
+			}
+		}
+		function writeContinueRunMarker(marker) {
+			try {
+				if (marker) window.sessionStorage.setItem(CONTINUE_RUN_STORAGE_KEY, JSON.stringify(marker));
+				else window.sessionStorage.removeItem(CONTINUE_RUN_STORAGE_KEY);
+			} catch (e) {}
 		}
 		const renderer = new marked.Renderer();
 		renderer.link = function(data) {
@@ -313,6 +597,7 @@
 		renderer.image = function(data) {
 			const src = sanitizeUrl(data.href);
 			if (!src) return "";
+			if (!window.CoreAIImages.isAllowedSource(src, { allowedHosts: defaultConfig.allowedImageHosts })) return window.CoreAIImages.linkHtml(src, data.text);
 			const alt = data.text || defaultConfig.generatedImageAltText;
 			return `<span class="generated-image-container">
         <img src="${src}" alt="${alt}" class="img-thumbnail" style="max-width: ${defaultConfig.generatedImageMaxWidth}px; height: auto;" />
@@ -325,7 +610,7 @@
 		let _pendingCharts = [];
 		window.__chartConfigs = window.__chartConfigs || {};
 		function createChartHtml(chartId) {
-			return `<div class="chart-container" style="position: relative; width: 100%; max-width: 560px; min-height: 420px;"><canvas id="${chartId}"></canvas></div><div class="mt-2"><button type="button" class="btn btn-sm btn-outline-secondary download-chart-btn" data-chart-id="${chartId}" title="${defaultConfig.downloadChartTitle}"><i class="fa-solid fa-download"></i> ${defaultConfig.downloadChartButtonText}</button></div>`;
+			return `<div class="chart-container" style="width: 100%; max-width: 560px; min-height: 420px;"><canvas id="${chartId}"></canvas></div><div class="mt-2"><button type="button" class="btn btn-sm btn-outline-secondary download-chart-btn" data-chart-id="${chartId}" title="${defaultConfig.downloadChartTitle}"><i class="fa-solid fa-download"></i> ${defaultConfig.downloadChartButtonText}</button></div>`;
 		}
 		const findChartMarker = window.CoreAIChatMarkers.findChartMarker;
 		marked.use({ extensions: [{
@@ -413,6 +698,7 @@
 				cfg.options.responsive = true;
 				cfg.options.maintainAspectRatio = true;
 				cfg.options.aspectRatio ??= 4 / 3;
+				if (canvas.parentElement) canvas.parentElement.style.position = "relative";
 				canvas._chartInstance = new Chart(canvas, cfg);
 				delete window.__chartConfigs[chartId];
 				return true;
@@ -436,10 +722,10 @@
 			_pendingCharts = [];
 			const html = styleMarkdownTables(marked.parse(content, { renderer }));
 			message._pendingCharts = _pendingCharts.length > 0 ? [..._pendingCharts] : [];
-			const sanitizedHtml = DOMPurify.sanitize(html, {
+			const sanitizedHtml = window.CoreAIImages.sanitize(DOMPurify, html, {
 				ADD_TAGS: ["canvas"],
 				ADD_ATTR: ["target"]
-			});
+			}, { allowedHosts: defaultConfig.allowedImageHosts });
 			return window.CoreAIChatImageCarousel ? window.CoreAIChatImageCarousel.stackAdjacentImages(sanitizedHtml) : sanitizedHtml;
 		}
 		function compactObject(source) {
@@ -485,6 +771,8 @@
 				console.error("The sendButtonElementSelector is required.");
 				return;
 			}
+			const messageKeys = /* @__PURE__ */ new WeakMap();
+			let lastMessageKey = 0;
 			const appDefinition = {
 				data() {
 					return {
@@ -499,7 +787,18 @@
 						autoScroll: true,
 						stream: null,
 						pageTools: null,
+						aguiRun: null,
+						aguiDisabled: false,
+						sharedStateCache: null,
+						lastPageSelection: null,
 						messages: [],
+						isHistoryLoaded: false,
+						hasEarlierMessages: false,
+						oldestMessageId: null,
+						historyStatus: "",
+						historyRequest: 0,
+						hasScrolledUp: false,
+						lastScrollTop: 0,
 						notifications: [],
 						prompt: "",
 						documents: config.existingDocuments || [],
@@ -646,6 +945,7 @@
 								for (var i = 0; i < filesToUpload.length; i++) formData.append("files", filesToUpload[i]);
 								var response = await fetch(config.uploadDocumentUrl, {
 									method: "POST",
+									headers: window.CoreAIAntiforgery.headers(config, void 0, config.uploadDocumentUrl),
 									body: formData
 								});
 								if (!response.ok) {
@@ -695,7 +995,7 @@
 								var sessionId = this.getSessionId();
 								var response = await fetch(config.removeDocumentUrl, {
 									method: "POST",
-									headers: { "Content-Type": "application/json" },
+									headers: window.CoreAIAntiforgery.headers(config, { "Content-Type": "application/json" }, config.removeDocumentUrl),
 									body: JSON.stringify({
 										itemId: sessionId,
 										documentId: doc.documentId
@@ -880,8 +1180,14 @@
 						this.connection.serverTimeoutInMilliseconds = 6e5;
 						this.connection.keepAliveIntervalInMilliseconds = 15e3;
 						this.connection.on("LoadSession", (data) => {
+							if (this.isAnswering() && data && data.sessionId === this.getSessionId()) return;
+							if (data && "hasEarlierMessages" in data) {
+								this.showRecentMessages(data);
+								return;
+							}
 							this.forceStopActiveVoice();
 							this.initializeSession(data.sessionId, true);
+							this.resetHistory(true);
 							this.messages = [];
 							this.documents = data.documents || [];
 							this.uploadErrors = [];
@@ -898,6 +1204,7 @@
 								role: "assistant",
 								content: config.initialPrompt
 							});
+							this.continueRunOnThisPage(data);
 						});
 						this.connection.on("ReceiveError", (error) => {
 							console.error("SignalR Error: ", error);
@@ -1114,27 +1421,357 @@
 							}, 100);
 						});
 					},
-					addMessageInternal(message) {
+					/**
+					* Keeps one card for a call the user allowed or denied. The message that asked ends there, and the answer
+					* goes on in the next message, which makes the call again: the card stays where the user answered, shows
+					* the call running and then its result, and the next message does not repeat it.
+					*/
+					joinAnsweredCalls(message, messages = this.messages) {
+						for (const call of message.toolCalls || []) {
+							const asking = messages.find((other) => other.id !== message.id && (other.toolCalls || []).some((c) => c.id === call.id && !c.answeredEarlier));
+							const asked = asking ? asking.toolCalls.find((c) => c.id === call.id) : null;
+							if (!asked || asked.status === "awaitingApproval" || asking.toolCalls.some((c) => c.agentCallId === asked.id)) continue;
+							call.answeredEarlier = true;
+							const isRunning = asked.status === "approved" && call.status === "requested" && message.isStreaming === true;
+							const result = asked.status === "rejected" ? asked.result : call.result;
+							const detailsOmitted = asked.status === "rejected" ? asked.detailsOmitted : call.detailsOmitted;
+							if (asked.isRunning !== isRunning || asked.result !== result || asked.detailsOmitted !== detailsOmitted) {
+								if (asked.detailsOmitted && !detailsOmitted) asked.arguments = call.arguments || asked.arguments;
+								asked.isRunning = isRunning;
+								asked.result = result;
+								asked.detailsOmitted = detailsOmitted;
+								asked.detailsMessageId = detailsOmitted && asked.status !== "rejected" ? message.id : null;
+								updateMessagePresentation(asking, asking.references);
+							}
+						}
+					},
+					hasNothingToShow(message) {
+						return message.role === "assistant" && !message.content && !message.reasoning && !!message.toolCalls && message.toolCalls.length > 0 && message.toolCalls.every((call) => call.answeredEarlier);
+					},
+					presentMessage(message) {
 						if (message.role === "assistant") message.appearance = this.normalizeAssistantAppearance(message.appearance);
 						if (message.content && !message.htmlContent) message.htmlContent = parseMarkdownContent(message.content, message);
 						this.fireEvent(new CustomEvent("addingCoreAIPromotMessage", { detail: { message } }));
+					},
+					addMessageInternal(message) {
+						this.presentMessage(message);
 						this.messages.push(message);
 						this.$nextTick(() => {
 							this.fireEvent(new CustomEvent("addedCoreAIPromotMessage", { detail: { message } }));
 						});
 					},
-					addMessage(message) {
+					prepareMessage(message, messages) {
 						if (message.userRating === void 0) message.userRating = null;
-						if (message.content) {
-							message.rawContent = message.rawContent ?? message.content;
+						if (message.role === "assistant" && message.toolCalls) {
+							message.toolCalls = normalizeToolCalls(message.toolCalls, message.toolCallsWithoutDetails);
+							this.joinAnsweredCalls(message, messages);
+						}
+						if (this.hasNothingToShow(message)) return false;
+						if (message.content || message.toolCalls && message.toolCalls.length) {
+							message.rawContent = message.rawContent ?? message.content ?? "";
 							updateMessagePresentation(message, message.references);
 						}
+						return true;
+					},
+					addMessage(message) {
+						if (!this.prepareMessage(message, this.messages)) return;
 						this.addMessageInternal(message);
 						this.hidePlaceholder();
 						this.$nextTick(() => {
 							renderMessageMedia(message);
 							this.scrollToBottom();
 						});
+					},
+					messageKey(message) {
+						let key = messageKeys.get(message);
+						if (!key) {
+							key = "msg-" + ++lastMessageKey;
+							messageKeys.set(message, key);
+						}
+						return key;
+					},
+					prepareMessages(messages, precedingMessages) {
+						const prepared = [];
+						for (const message of messages) if (this.prepareMessage(message, precedingMessages.concat(prepared))) {
+							this.presentMessage(message);
+							prepared.push(message);
+						}
+						return prepared;
+					},
+					finishMessages(messages) {
+						for (const message of messages) {
+							this.fireEvent(new CustomEvent("addedCoreAIPromotMessage", { detail: { message } }));
+							renderMessageMedia(message);
+						}
+						this.refreshAllFeedbackIcons();
+					},
+					addHistoryElement() {
+						this.historyElement = document.createElement("div");
+						this.historyElement.className = "ai-chat-history d-none";
+						this.historyElement.setAttribute("role", "status");
+						this.historyElement.addEventListener("click", (event) => {
+							if (!event.target.closest("button")) return;
+							if (this.isHistoryLoaded) this.loadEarlierMessages();
+							else this.reloadCurrentSession();
+						});
+						this.chatContainer.insertBefore(this.historyElement, this.chatContainer.firstChild);
+					},
+					setHistoryStatus(status) {
+						this.historyStatus = status;
+						if (!this.historyElement) return;
+						const isShown = !!status || this.hasEarlierMessages;
+						this.historyElement.classList.toggle("d-none", !isShown);
+						this.historyElement.classList.toggle("ai-chat-history-loading", status === "loading");
+						this.historyElement.replaceChildren();
+						if (status === "loading") {
+							const badge = document.createElement("span");
+							badge.className = "ai-chat-history-badge";
+							badge.textContent = this.isHistoryLoaded ? config.loadingEarlierMessagesLabel : config.loadingMessagesLabel;
+							this.historyElement.appendChild(badge);
+						} else if (isShown) {
+							const button = document.createElement("button");
+							button.type = "button";
+							button.className = "btn btn-sm btn-link";
+							button.textContent = status === "failed" ? config.messagesFailedLabel : config.earlierMessagesLabel;
+							this.historyElement.appendChild(button);
+						}
+					},
+					watchForEarlierMessages() {
+						if (this.historyObserver) {
+							this.historyObserver.disconnect();
+							this.historyObserver = null;
+						}
+						if (!this.hasEarlierMessages || !this.historyElement || typeof IntersectionObserver === "undefined") return;
+						this.historyObserver = new IntersectionObserver((entries) => {
+							const canScroll = this.chatContainer.scrollHeight > this.chatContainer.clientHeight;
+							if (entries.some((entry) => entry.isIntersecting) && (this.hasScrolledUp || !canScroll)) this.loadEarlierMessages();
+						}, {
+							root: this.chatContainer,
+							rootMargin: EARLIER_MESSAGES_MARGIN
+						});
+						this.historyObserver.observe(this.historyElement);
+					},
+					onHistoryScrolled() {
+						const scrollTop = this.chatContainer.scrollTop;
+						if (scrollTop < this.lastScrollTop && !this.hasScrolledUp) {
+							this.hasScrolledUp = true;
+							this.watchForEarlierMessages();
+						}
+						this.lastScrollTop = scrollTop;
+					},
+					resetHistory(isLoaded) {
+						this.historyRequest++;
+						this.isHistoryLoaded = isLoaded;
+						this.hasEarlierMessages = false;
+						this.oldestMessageId = null;
+						this.hasScrolledUp = false;
+						this.setHistoryStatus("");
+						this.watchForEarlierMessages();
+					},
+					canLoadWhenOpened(sessionId) {
+						if (!(config.messageCount > 0) || this.isHistoryLoaded || !hasWidgetConfig || !widgetBehavior || typeof widgetBehavior.isPanelClosed !== "function") return false;
+						const marker = readContinueRunMarker();
+						return !(!!marker && marker.sessionId === sessionId && Date.now() - marker.at <= CONTINUE_RUN_MAX_WAIT_MS) && widgetBehavior.isPanelClosed(this);
+					},
+					async joinSession(sessionId) {
+						try {
+							if (await this.connection.invoke("JoinSession", sessionId) && this.getSessionId() === sessionId) this.initializeSession(sessionId, true);
+						} catch (err) {
+							console.error(err);
+						}
+					},
+					showHistory() {
+						if (!(config.messageCount > 0) || !this.chatContainer) return;
+						if (this.isHistoryLoaded) {
+							if (this.chatContainer.scrollTop === 0) this.chatContainer.scrollTop = this.chatContainer.scrollHeight;
+							return;
+						}
+						if (this.connection && this.connection.state === signalR.HubConnectionState.Connected) this.reloadCurrentSession();
+					},
+					isAnswering() {
+						return !!this.stream || [this.aguiRun, this.streamedAnswer].some((answer) => !!answer && answer.isStarting === true);
+					},
+					hasSentMessages() {
+						return this.isAnswering() || this.messages.some((message) => message.role === "user");
+					},
+					async loadRecentMessages(sessionId) {
+						const request = ++this.historyRequest;
+						const isPlaceholderShown = this.isPlaceholderVisible;
+						let page = null;
+						let hasFailed = false;
+						if (!this.isHistoryLoaded) {
+							if (!this.hasSentMessages()) this.messages = [];
+							this.hidePlaceholder();
+							this.setHistoryStatus("loading");
+						} else this.setHistoryStatus("");
+						try {
+							page = await this.connection.invoke("LoadRecentMessages", sessionId, config.messageCount);
+						} catch (err) {
+							console.error(err);
+							hasFailed = true;
+						}
+						if (request !== this.historyRequest) return;
+						const isShownSession = sessionId === this.getSessionId();
+						const isAnswering = this.isAnswering() && isShownSession;
+						if (page && !this.isHistoryLoaded && (this.hasSentMessages() && isShownSession || this.isConversationMode)) {
+							this.isHistoryLoaded = true;
+							this.documents = page.documents || [];
+							this.addEarlierMessages(page, this.withoutShownMessages(page.messages ?? []));
+						} else if (page && isAnswering) {
+							this.setHistoryStatus("");
+							this.watchForEarlierMessages();
+						} else if (page) this.showRecentMessages(page);
+						else this.setHistoryStatus(hasFailed && !this.isHistoryLoaded ? "failed" : "");
+						if (isPlaceholderShown && this.messages.length === 0 && !hasFailed) this.showPlaceholder();
+					},
+					showRecentMessages(page) {
+						const container = this.chatContainer;
+						const isSameSession = this.isHistoryLoaded && page.sessionId === this.getSessionId();
+						const shownMessages = isSameSession ? this.messages : [];
+						const wasScrolledUp = isSameSession && container.scrollHeight - container.clientHeight - container.scrollTop > 30;
+						const scrollTop = container.scrollTop;
+						const pageMessages = page.messages ?? [];
+						const firstReplaced = pageMessages.length ? shownMessages.findIndex((message) => message.id === pageMessages[0].id) : -1;
+						const keptMessages = firstReplaced > 0 ? shownMessages.slice(0, firstReplaced) : [];
+						this.forceStopActiveVoice();
+						this.initializeSession(page.sessionId, true);
+						if (!keptMessages.length) {
+							this.resetHistory(true);
+							this.hasEarlierMessages = page.hasEarlierMessages;
+							this.oldestMessageId = pageMessages.length ? pageMessages[0].id : null;
+						}
+						this.documents = page.documents || [];
+						this.uploadErrors = [];
+						const messages = this.prepareMessages(pageMessages, keptMessages);
+						this.keepLoadedDetails(messages, shownMessages);
+						this.messages = keptMessages.concat(messages);
+						if (this.messages.length === 0 && config.initialPrompt) this.addMessage({
+							role: "assistant",
+							content: config.initialPrompt
+						});
+						else if (this.messages.length > 0) this.hidePlaceholder();
+						this.$nextTick(() => {
+							this.setHistoryStatus(this.historyStatus === "loading" && keptMessages.length ? "loading" : "");
+							this.finishMessages(messages);
+							if (wasScrolledUp) container.scrollTop = scrollTop;
+							else {
+								container.scrollTop = container.scrollHeight;
+								this.scrollToBottom();
+							}
+							requestAnimationFrame(() => this.watchForEarlierMessages());
+						});
+						this.continueRunOnThisPage(page);
+					},
+					async loadEarlierMessages() {
+						if (this.historyStatus === "loading" || !this.hasEarlierMessages || !this.oldestMessageId) return;
+						const request = this.historyRequest;
+						let page = null;
+						this.setHistoryStatus("loading");
+						try {
+							page = await this.connection.invoke("LoadEarlierMessages", this.getSessionId(), this.oldestMessageId, config.messageCount || DEFAULT_MESSAGE_COUNT);
+						} catch (err) {
+							console.error(err);
+						}
+						if (request !== this.historyRequest) return;
+						if (page) this.addEarlierMessages(page);
+						else this.setHistoryStatus("failed");
+					},
+					withoutShownMessages(pageMessages) {
+						const shownIds = this.messages.map((message) => message.id).filter(Boolean);
+						const sentTexts = this.messages.filter((message) => message.role === "user").map((message) => message.content);
+						const firstShown = pageMessages.findIndex((message) => shownIds.includes(message.id));
+						let end = firstShown < 0 ? pageMessages.length : firstShown;
+						while (end > 0 && pageMessages[end - 1].role === "user" && sentTexts.includes(pageMessages[end - 1].content)) end--;
+						return pageMessages.slice(0, end);
+					},
+					addEarlierMessages(page, pageMessages = page.messages ?? []) {
+						const container = this.chatContainer;
+						const scrollHeight = container.scrollHeight;
+						const scrollTop = container.scrollTop;
+						const messages = this.prepareMessages(pageMessages, []);
+						this.hasEarlierMessages = page.hasEarlierMessages;
+						this.oldestMessageId = page.messages?.length ? page.messages[0].id : this.oldestMessageId;
+						this.keepMessageIndexes(() => {
+							const shownMessages = this.messages.filter((message) => {
+								const answeredCalls = (message.toolCalls || []).filter((call) => call.answeredEarlier).length;
+								this.joinAnsweredCalls(message, messages);
+								if ((message.toolCalls || []).filter((call) => call.answeredEarlier).length !== answeredCalls) updateMessagePresentation(message, message.references);
+								return message.isStreaming || !this.hasNothingToShow(message);
+							});
+							this.messages = messages.concat(shownMessages);
+						});
+						this.$nextTick(() => {
+							this.setHistoryStatus("");
+							this.finishMessages(messages);
+							container.scrollTop = scrollTop + container.scrollHeight - scrollHeight;
+							requestAnimationFrame(() => this.watchForEarlierMessages());
+						});
+					},
+					keepMessageIndexes(changeMessages) {
+						const places = [
+							[this.streamedAnswer, "index"],
+							[this.aguiRun, "messageIndex"],
+							[this._conversationAssistantMessage, "index"],
+							[this, "ttsPlayingMessageIndex"],
+							[this, "copiedMessageIndex"]
+						].filter(([owner, name]) => owner && owner[name] >= 0).map(([owner, name]) => ({
+							owner,
+							name,
+							message: this.messages[owner[name]]
+						}));
+						const length = this.messages.length;
+						changeMessages();
+						for (const place of places) place.owner[place.name] = place.message ? this.messages.indexOf(place.message) : place.owner[place.name] + this.messages.length - length;
+					},
+					keepLoadedDetails(messages, shownMessages) {
+						for (const message of messages) {
+							const shownMessage = message.toolCalls ? shownMessages.find((other) => other.id === message.id) : null;
+							if (!shownMessage) continue;
+							let hasChanged = false;
+							for (const call of message.toolCalls) {
+								const shownCall = (shownMessage.toolCalls || []).find((other) => other.id === call.id && other.status === call.status);
+								if (!shownCall) continue;
+								if (call.detailsOmitted && !shownCall.detailsOmitted && !shownCall.isRunning) {
+									call.arguments = shownCall.arguments;
+									call.result = shownCall.result;
+									call.detailsOmitted = false;
+									hasChanged = true;
+								}
+								if (shownCall.isOpen) {
+									call.isOpen = true;
+									hasChanged = true;
+								}
+							}
+							if (hasChanged) updateMessagePresentation(message, message.references);
+						}
+					},
+					onToolCardToggled(element) {
+						const card = element && element.matches && element.matches(".ai-chat-agui-tool > details") ? element.parentElement : null;
+						const callId = card ? card.getAttribute("data-agui-tool-call") : null;
+						if (!callId) return;
+						const message = this.messages.find((other) => (other.toolCalls || []).some((call) => String(call.id) === callId && !call.answeredEarlier));
+						const call = message ? message.toolCalls.find((other) => String(other.id) === callId) : null;
+						if (!call || call.status === "awaitingApproval") return;
+						call.isOpen = element.open;
+						if (!element.open) call.detailsFailed = false;
+						else if (call.detailsOmitted && !call.detailsFailed && !call.isLoadingDetails) this.loadToolCallDetails(message, call);
+					},
+					async loadToolCallDetails(message, call) {
+						let details = null;
+						call.isLoadingDetails = true;
+						try {
+							details = await this.connection.invoke("GetToolCallDetails", this.getSessionId(), call.detailsMessageId || message.id, call.id);
+						} catch (err) {
+							console.error(err);
+						}
+						call.isLoadingDetails = false;
+						if (details) {
+							call.arguments = details.arguments || "";
+							call.result = details.result || "";
+							call.detailsOmitted = false;
+						} else call.detailsFailed = true;
+						updateMessagePresentation(message, message.references);
+						this.$nextTick(() => renderMessageMedia(message));
 					},
 					addMessages(messages) {
 						for (let i = 0; i < messages.length; i++) this.addMessageInternal(messages[i]);
@@ -1331,6 +1968,10 @@
 						}
 					},
 					streamMessage(profileId, trimmedPrompt, sessionProfileId) {
+						if ((config.protocol || "agui") === "agui" && !this.aguiDisabled) {
+							this.streamAGUIRun(profileId, trimmedPrompt, sessionProfileId, null);
+							return;
+						}
 						if (this.stream) {
 							this.stream.dispose();
 							this.stream = null;
@@ -1341,16 +1982,20 @@
 						var content = "";
 						var references = {};
 						var lastResponseId = null;
-						var messageIndex = this.messages.length;
+						const answer = this.streamedAnswer = {
+							index: this.messages.length,
+							isStarting: true
+						};
 						var currentSessionId = this.getSessionId();
 						var openStream = () => {
+							answer.isStarting = false;
 							this.stream = this.connection.stream("SendMessage", profileId, trimmedPrompt, currentSessionId, sessionProfileId).subscribe({
 								next: (chunk) => {
-									let message = this.messages[messageIndex];
+									let message = this.messages[answer.index];
 									if (!message) {
 										if (chunk.sessionId && !currentSessionId) this.initializeSession(chunk.sessionId);
 										this.hideTypingIndicator();
-										messageIndex = this.messages.length;
+										answer.index = this.messages.length;
 										let newMessage = {
 											id: chunk.messageId,
 											role: "assistant",
@@ -1372,16 +2017,16 @@
 									}
 									message.rawContent = content;
 									updateMessagePresentation(message, references);
-									this.messages[messageIndex] = message;
+									this.messages[answer.index] = message;
 									this.$nextTick(() => {
 										renderMessageMedia(message);
 										this.scrollToBottom();
 									});
 								},
 								complete: () => {
-									this.processReferences(references, messageIndex);
+									this.processReferences(references, answer.index);
 									this.streamingFinished();
-									let msg = this.messages[messageIndex];
+									let msg = this.messages[answer.index];
 									if (msg) msg.isStreaming = false;
 									if (!msg || !msg.content) this.hideTypingIndicator();
 									if (this.isConversationMode && this.textToSpeechEnabled && msg && msg.content) this.synthesizeSpeech(msg.content);
@@ -1389,9 +2034,9 @@
 									this.stream = null;
 								},
 								error: (err) => {
-									this.processReferences(references, messageIndex);
+									this.processReferences(references, answer.index);
 									this.streamingFinished();
-									let msg = this.messages[messageIndex];
+									let msg = this.messages[answer.index];
 									if (msg) msg.isStreaming = false;
 									this.hideTypingIndicator();
 									if (!this.isNavigatingAway) this.addMessage(this.getServiceDownMessage());
@@ -1402,6 +2047,450 @@
 							});
 						};
 						this.syncPageTools().then(openStream, openStream);
+					},
+					collectRunContext() {
+						const context = [];
+						if (config.sendPageContext === false) return context;
+						try {
+							context.push({
+								description: config.aguiCurrentPageLabel,
+								value: (document.title ? document.title + " " : "") + "(" + window.location.pathname + window.location.search + ")"
+							});
+							const selection = this.lastPageSelection;
+							if (selection && selection.text && Date.now() - selection.at < 3e5) context.push({
+								description: config.aguiSelectedTextLabel,
+								value: selection.text.slice(0, 1e3)
+							});
+						} catch (e) {
+							console.warn("The page context could not be read.", e);
+						}
+						for (const provider of aguiRegistry._contextProviders) try {
+							const entries = [].concat(provider() || []);
+							for (const entry of entries) if (entry && entry.value) context.push({
+								description: String(entry.description || "Detail"),
+								value: typeof entry.value === "string" ? entry.value : JSON.stringify(entry.value)
+							});
+						} catch (e) {
+							console.warn("An AG-UI context provider failed.", e);
+						}
+						return context.slice(0, 20);
+					},
+					trackPageSelection() {
+						try {
+							const selection = window.getSelection ? window.getSelection() : null;
+							const text = selection ? String(selection).trim() : "";
+							if (!text) return;
+							if (this.chatContainer && selection.anchorNode && this.chatContainer.contains(selection.anchorNode)) return;
+							this.lastPageSelection = {
+								text,
+								at: Date.now()
+							};
+						} catch {}
+					},
+					getSharedState() {
+						const provider = aguiRegistry._stateProvider;
+						if (!provider || typeof provider.get !== "function") return;
+						try {
+							const state = provider.get();
+							if (state && typeof state === "object" && !Array.isArray(state)) {
+								this.sharedStateCache = cloneJson(state);
+								return state;
+							}
+						} catch (e) {
+							console.warn("The AG-UI state provider failed.", e);
+						}
+					},
+					applySharedState(evt) {
+						const delta = evt.type === "STATE_DELTA" ? evt.delta || [] : null;
+						const state = delta ? applyJsonPatch(this.sharedStateCache ?? {}, delta) : cloneJson(evt.snapshot ?? {});
+						this.sharedStateCache = state;
+						const provider = aguiRegistry._stateProvider;
+						if (provider && typeof provider.apply === "function") try {
+							provider.apply(cloneJson(state), delta);
+						} catch (e) {
+							console.warn("The AG-UI state provider could not apply the state.", e);
+						}
+						document.dispatchEvent(new CustomEvent("crestapps:agui-state", { detail: {
+							type: evt.type,
+							state: cloneJson(state),
+							delta
+						} }));
+					},
+					ensureAGUIMessage(run, messageId) {
+						if (run.message) return run.message;
+						this.hideTypingIndicator();
+						this.messages.push({
+							id: messageId || run.assistantMessageId || newAGUIId(),
+							role: "assistant",
+							title: run.title,
+							content: "",
+							htmlContent: "",
+							isStreaming: true,
+							userRating: null,
+							toolCalls: [],
+							reasoning: "",
+							appearance: run.appearance
+						});
+						run.messageIndex = this.messages.length - 1;
+						run.message = this.messages[run.messageIndex];
+						return run.message;
+					},
+					refreshAGUIMessage(run) {
+						const message = run.message;
+						if (!message) return;
+						message.rawContent = run.content;
+						this.joinAnsweredCalls(message);
+						updateMessagePresentation(message, run.references);
+						this.messages[run.messageIndex] = message;
+						this.$nextTick(() => {
+							renderMessageMedia(message);
+							this.scrollToBottom();
+						});
+					},
+					handleAGUIEvent(run, evt) {
+						if (!evt || typeof evt.type !== "string") return;
+						switch (evt.type) {
+							case "RUN_STARTED":
+								if (evt.threadId && evt.threadId !== run.threadId && evt.threadId !== this.getSessionId()) this.initializeSession(evt.threadId, true);
+								break;
+							case "CUSTOM":
+								this.handleAGUICustomEvent(run, evt.name, evt.value || {});
+								break;
+							case "TEXT_MESSAGE_START":
+								this.ensureAGUIMessage(run, evt.messageId);
+								if (run.textMessageId && run.textMessageId !== evt.messageId && run.content) run.content += "\n\n";
+								run.textMessageId = evt.messageId;
+								break;
+							case "TEXT_MESSAGE_CONTENT":
+								this.ensureAGUIMessage(run, evt.messageId);
+								run.content += evt.delta || "";
+								this.refreshAGUIMessage(run);
+								break;
+							case "REASONING_MESSAGE_CONTENT": {
+								const message = this.ensureAGUIMessage(run, run.assistantMessageId);
+								message.reasoning = (message.reasoning || "") + (evt.delta || "");
+								this.refreshAGUIMessage(run);
+								break;
+							}
+							case "TOOL_CALL_START": {
+								const message = this.ensureAGUIMessage(run, evt.parentMessageId);
+								const call = {
+									id: evt.toolCallId,
+									name: evt.toolCallName,
+									displayText: "",
+									arguments: "",
+									result: "",
+									status: "requested",
+									interruptId: null,
+									agentName: "",
+									agentDisplayText: ""
+								};
+								message.toolCalls = message.toolCalls || [];
+								message.toolCalls.push(call);
+								run.toolCalls[evt.toolCallId] = message.toolCalls[message.toolCalls.length - 1];
+								this.refreshAGUIMessage(run);
+								if (PAGE_OPENING_TOOLS.includes(evt.toolCallName)) this.markRunContinuesOnNextPage(run);
+								break;
+							}
+							case "TOOL_CALL_ARGS": {
+								const call = run.toolCalls[evt.toolCallId];
+								if (call) call.arguments += evt.delta || "";
+								break;
+							}
+							case "TOOL_CALL_END":
+								this.refreshAGUIMessage(run);
+								break;
+							case "TOOL_CALL_RESULT": {
+								const call = run.toolCalls[evt.toolCallId];
+								if (call) {
+									call.result = typeof evt.content === "string" ? evt.content : JSON.stringify(evt.content ?? "");
+									call.status = run.rejectedCallIds.has(evt.toolCallId) ? "rejected" : "completed";
+									this.refreshAGUIMessage(run);
+								}
+								break;
+							}
+							case "STATE_SNAPSHOT":
+							case "STATE_DELTA":
+								this.applySharedState(evt);
+								break;
+							case "RUN_FINISHED": {
+								const outcome = evt.outcome || {};
+								if (outcome.type === "interrupt" && Array.isArray(outcome.interrupts)) {
+									for (const interrupt of outcome.interrupts) {
+										const call = interrupt && run.toolCalls[interrupt.toolCallId];
+										if (call) {
+											call.status = "awaitingApproval";
+											call.interruptId = interrupt.id;
+											const metadata = interrupt.metadata || {};
+											if (metadata.agentName) {
+												const agentCall = run.toolCalls[metadata.agentToolCallId];
+												call.agentName = metadata.agentName;
+												call.agentDisplayText = metadata.agentDisplayText || "";
+												call.agentCallId = metadata.agentToolCallId || "";
+												if (agentCall) {
+													agentCall.status = "awaitingApproval";
+													agentCall.displayText = agentCall.displayText || call.agentDisplayText;
+												}
+											}
+										}
+									}
+									this.refreshAGUIMessage(run);
+								}
+								break;
+							}
+							case "RUN_ERROR":
+								run.error = evt.message || "";
+								this.hideTypingIndicator();
+								if (evt.code === "session_start_rejected") this.rejectPendingSessionRequest(evt.message);
+								if (!this.isNavigatingAway) this.addMessage(this.getErrorMessage(evt.message));
+						}
+					},
+					handleAGUICustomEvent(run, name, value) {
+						switch (name) {
+							case "crestapps.assistant_message":
+								run.assistantMessageId = value.messageId;
+								run.title = value.title;
+								run.appearance = this.normalizeAssistantAppearance(value.appearance);
+								if (run.message) {
+									run.message.title = run.title;
+									run.message.appearance = run.appearance;
+								}
+								break;
+							case "crestapps.references":
+								for (const [key, reference] of Object.entries(value.references || {})) run.references[key] = normalizeReference(reference) ?? {};
+								this.refreshAGUIMessage(run);
+								break;
+							case "crestapps.tool_call_display": {
+								const call = run.toolCalls[value.toolCallId];
+								if (call) {
+									call.displayText = value.displayText || "";
+									this.refreshAGUIMessage(run);
+								}
+								break;
+							}
+							case "crestapps.continues_on_next_page":
+								this.ensureAGUIMessage(run, value.messageId).continuesOnNextPage = true;
+								break;
+							case "crestapps.message_replaced":
+								this.ensureAGUIMessage(run, value.messageId);
+								run.content = value.content || "";
+								this.refreshAGUIMessage(run);
+								break;
+							case "crestapps.tool_calls_resolved": {
+								const message = this.messages.find((m) => m.id === value.messageId);
+								for (const call of normalizeToolCalls(value.toolCalls)) if (call.status === "rejected") run.rejectedCallIds.add(call.id);
+								if (message) {
+									message.toolCalls = normalizeToolCalls(value.toolCalls);
+									message.rawContent = message.rawContent ?? message.content ?? "";
+									updateMessagePresentation(message, message.references);
+								}
+								break;
+							}
+						}
+					},
+					finishAGUIRun(run) {
+						if (run.finished) return;
+						run.finished = true;
+						if (run.message) {
+							this.processReferences(run.references, run.messageIndex);
+							run.message.isStreaming = false;
+							this.joinAnsweredCalls(run.message);
+						} else this.hideTypingIndicator();
+						this.streamingFinished();
+						if (this.isConversationMode && this.textToSpeechEnabled && run.message && run.message.content) this.synthesizeSpeech(run.message.content);
+						this.stream?.dispose();
+						this.stream = null;
+						if (this.aguiRun === run) this.aguiRun = null;
+						if (run.message && run.message.continuesOnNextPage) setTimeout(() => this.continueRunWhenPageStays(run.message.id, false), PAGE_STAYS_AFTER_MS);
+					},
+					continueRunWhenPageStays(messageId, hasWaited) {
+						const last = this.messages[this.messages.length - 1];
+						if (!last || last.id !== messageId) return;
+						if (this.isNavigatingAway && !hasWaited) {
+							setTimeout(() => this.continueRunWhenPageStays(messageId, true), PAGE_LOADS_WITHIN_MS);
+							return;
+						}
+						this.isNavigatingAway = false;
+						if (this.hasNothingToShow(last)) this.messages.pop();
+						this.continueRunOnThisPage({
+							sessionId: this.getSessionId(),
+							messages: [last]
+						});
+					},
+					streamAGUIRun(profileId, prompt, sessionProfileId, resume, options) {
+						const continueRun = !!(options && options.continueRun);
+						if (prompt || resume) writeContinueRunMarker(null);
+						this.askToKeepGoing(0);
+						if (this.stream) {
+							this.stream.dispose();
+							this.stream = null;
+						}
+						this.streamingStarted();
+						this.showTypingIndicator();
+						this.autoScroll = true;
+						const run = {
+							threadId: "",
+							message: null,
+							messageIndex: -1,
+							assistantMessageId: null,
+							title: null,
+							appearance: null,
+							content: "",
+							references: {},
+							textMessageId: null,
+							toolCalls: {},
+							rejectedCallIds: /* @__PURE__ */ new Set(),
+							pagesInARow: 0,
+							finished: false,
+							error: null,
+							isStarting: true
+						};
+						this.aguiRun = run;
+						const openStream = () => {
+							run.isStarting = false;
+							run.threadId = this.getSessionId() || "";
+							const input = {
+								threadId: run.threadId,
+								runId: newAGUIId(),
+								messages: prompt ? [{
+									id: newAGUIId(),
+									role: "user",
+									content: prompt
+								}] : [],
+								tools: [],
+								context: this.collectRunContext(),
+								forwardedProps: {
+									profileId,
+									sessionProfileId: sessionProfileId || null
+								}
+							};
+							if (continueRun) {
+								input.forwardedProps.continueRun = true;
+								input.forwardedProps.continuePage = (document.title ? document.title + " " : "") + "(" + window.location.pathname + window.location.search + ")";
+							}
+							const state = this.getSharedState();
+							if (state !== void 0) input.state = state;
+							if (resume && resume.length) input.resume = resume;
+							this.stream = this.connection.stream("RunAgent", input).subscribe({
+								next: (evt) => this.handleAGUIEvent(run, evt),
+								complete: () => this.finishAGUIRun(run),
+								error: (err) => {
+									const errorText = String(err && err.message || err || "");
+									if (!resume && !continueRun && !run.message && errorText.includes("Method does not exist")) {
+										this.aguiDisabled = true;
+										this.stream = null;
+										this.hideTypingIndicator();
+										this.streamingFinished();
+										this.streamMessage(profileId, prompt, sessionProfileId);
+										return;
+									}
+									this.finishAGUIRun(run);
+									if (!this.isNavigatingAway) this.addMessage(this.getServiceDownMessage());
+									console.error("Stream error:", err);
+								}
+							});
+						};
+						(this.pendingSessionPromise ? this.pendingSessionPromise.catch(() => null) : Promise.resolve()).then(() => this.syncPageTools()).then(openStream, openStream);
+					},
+					isRenderedApprovalButton(button, interruptId) {
+						if (!button || button.tagName !== "BUTTON" || !interruptId) return false;
+						const approval = button.parentElement;
+						const toolCall = approval ? approval.parentElement : null;
+						if (!approval || !approval.classList.contains("ai-chat-agui-approval") || !toolCall || !toolCall.classList.contains("ai-chat-agui-tool") || !toolCall.parentElement || !toolCall.parentElement.classList.contains("ai-chat-agui-activity")) return false;
+						for (const message of this.messages) {
+							const call = (message.toolCalls || []).find((c) => c.interruptId === interruptId);
+							if (call) return call.status === "awaitingApproval" && toolCall.getAttribute("data-agui-tool-call") === String(call.id ?? "");
+						}
+						return false;
+					},
+					answerApproval(interruptId, approved) {
+						let target = null;
+						let targetCall = null;
+						for (const message of this.messages) {
+							const call = (message.toolCalls || []).find((c) => c.interruptId === interruptId);
+							if (call) {
+								target = message;
+								targetCall = call;
+								break;
+							}
+						}
+						if (!targetCall || targetCall.status !== "awaitingApproval" || this.stream) return;
+						if (approved && (targetCall.shownChanges || "") !== formatChanges(targetCall)) {
+							targetCall.hasChangedAgain = true;
+							updateMessagePresentation(target, target.references);
+							return;
+						}
+						targetCall.status = approved ? "approved" : "rejected";
+						targetCall.decided = true;
+						target.rawContent = target.rawContent ?? target.content ?? "";
+						updateMessagePresentation(target, target.references);
+						const calls = target.toolCalls.filter((c) => c.interruptId);
+						if (calls.some((c) => c.status === "awaitingApproval")) return;
+						let agentCallsAnswered = false;
+						for (const call of target.toolCalls) if (!call.interruptId && call.status === "awaitingApproval") {
+							call.status = "approved";
+							agentCallsAnswered = true;
+						}
+						if (agentCallsAnswered) updateMessagePresentation(target, target.references);
+						const resume = calls.filter((c) => c.decided).map((c) => ({
+							interruptId: c.interruptId,
+							status: "resolved",
+							payload: { approved: c.status === "approved" }
+						}));
+						this.streamAGUIRun(this.getProfileId(), null, null, resume);
+					},
+					markRunContinuesOnNextPage(run) {
+						const sessionId = run.threadId || this.getSessionId();
+						if (!sessionId) return;
+						if (!run.pagesInARow) {
+							const marker = readContinueRunMarker();
+							run.pagesInARow = (marker && marker.sessionId === sessionId ? marker.depth : 0) + 1;
+						}
+						writeContinueRunMarker({
+							sessionId,
+							depth: run.pagesInARow,
+							at: Date.now()
+						});
+					},
+					askToKeepGoing(pagesInARow) {
+						const message = this.messages.find((m) => m.pagesOpenedInARow) || this.messages[this.messages.length - 1];
+						if (message && (message.pagesOpenedInARow || 0) !== pagesInARow) {
+							message.pagesOpenedInARow = pagesInARow;
+							updateMessagePresentation(message, message.references);
+						}
+					},
+					keepGoing() {
+						if (this.stream || !this.messages.some((m) => m.pagesOpenedInARow)) return;
+						writeContinueRunMarker(null);
+						this.streamAGUIRun(this.getProfileId(), null, null, null, { continueRun: true });
+					},
+					continueRunOnThisPage(data) {
+						const marker = readContinueRunMarker();
+						if (!marker || !data || marker.sessionId !== data.sessionId || this.aguiDisabled) return;
+						if (Date.now() - marker.at > CONTINUE_RUN_MAX_WAIT_MS) {
+							writeContinueRunMarker(null);
+							this.hideTypingIndicator();
+							return;
+						}
+						const messages = data.messages || [];
+						const last = messages.length ? messages[messages.length - 1] : null;
+						if (!last || last.role !== "assistant" || !last.continuesOnNextPage) {
+							if (!last || last.role === "user") this.showTypingIndicator();
+							else writeContinueRunMarker(null);
+							return;
+						}
+						if (marker.depth > MAX_CONTINUE_RUN_DEPTH) {
+							this.askToKeepGoing(marker.depth);
+							return;
+						}
+						writeContinueRunMarker({
+							sessionId: marker.sessionId,
+							depth: marker.depth,
+							at: 0
+						});
+						if (this.stream) return;
+						last.continuesOnNextPage = false;
+						this.streamAGUIRun(this.getProfileId(), null, null, null, { continueRun: true });
 					},
 					getServiceDownMessage() {
 						return {
@@ -1482,16 +2571,16 @@
 						button.setAttribute("title", isCopied ? this.copiedTitle : this.copyTitle);
 						button.replaceChildren(DOMPurify.sanitize(iconHtml, { RETURN_DOM_FRAGMENT: true }));
 					},
-					synthesizeSpeech(text, cacheIndex) {
+					synthesizeSpeech(text, cacheKey) {
 						if (!this.textToSpeechEnabled || !text || !this.connection) return;
 						this.audioChunks = [];
 						this.isPlayingAudio = true;
-						this._ttsCacheIndex = cacheIndex !== void 0 ? cacheIndex : -1;
+						this._ttsCacheKey = cacheKey || null;
 						this.connection.invoke("SynthesizeSpeech", this.getProfileId(), this.getSessionId(), text, this.ttsVoiceName).catch((err) => {
 							console.error("TTS synthesis error:", err);
 							this.isPlayingAudio = false;
 							this.ttsPlayingMessageIndex = -1;
-							this._ttsCacheIndex = -1;
+							this._ttsCacheKey = null;
 							this.$nextTick(() => this.updateTtsPlaybackButtons());
 						});
 					},
@@ -1504,11 +2593,12 @@
 						window.dispatchEvent(new CustomEvent("crestapps-ai-chat-stop-tts", { detail: { sourceId: this.ttsInstanceId } }));
 						this.ttsPlayingMessageIndex = index;
 						this.$nextTick(() => this.updateTtsPlaybackButtons());
-						if (this.ttsAudioCache[index]) {
-							this.playAudioBlob(this.ttsAudioCache[index]);
+						const cacheKey = message.id || this.messageKey(message);
+						if (this.ttsAudioCache[cacheKey]) {
+							this.playAudioBlob(this.ttsAudioCache[cacheKey]);
 							return;
 						}
-						this.synthesizeSpeech(message.content, index);
+						this.synthesizeSpeech(message.content, cacheKey);
 					},
 					playCollectedAudio() {
 						if (this.audioChunks.length === 0) {
@@ -1528,9 +2618,9 @@
 						}
 						this.audioChunks = [];
 						const blob = new Blob([combined], { type: "audio/mp3" });
-						if (this._ttsCacheIndex >= 0) {
-							this.ttsAudioCache[this._ttsCacheIndex] = blob;
-							this._ttsCacheIndex = -1;
+						if (this._ttsCacheKey) {
+							this.ttsAudioCache[this._ttsCacheKey] = blob;
+							this._ttsCacheKey = null;
 						}
 						if (this.currentAudioElement) {
 							this.audioPlayQueue.push(blob);
@@ -1909,6 +2999,7 @@
 						this.setSessionId("");
 						this.isSessionStarted = false;
 						this.sessionRating = null;
+						this.resetHistory(true);
 						this.messages = [];
 						this.documents = [];
 						if (config.initialPrompt) this.addMessage({
@@ -1975,9 +3066,35 @@
 							});
 							return false;
 						}
+						this.inputElement.setAttribute("data-webmcp-ignore", "");
 						this.applyOrchestratorAvailability();
+						this.chatContainer.addEventListener("click", (event) => {
+							const clearButton = event.target && event.target.closest ? event.target.closest("[data-agui-clear-highlights]") : null;
+							if (clearButton && this.chatContainer.contains(clearButton)) {
+								event.preventDefault();
+								clearPageHighlights();
+								return;
+							}
+							const keepGoingButton = event.target && event.target.closest ? event.target.closest("[data-agui-keep-going]") : null;
+							if (keepGoingButton && this.chatContainer.contains(keepGoingButton)) {
+								event.preventDefault();
+								this.keepGoing();
+								return;
+							}
+							const button = event.target && event.target.closest ? event.target.closest("[data-agui-interrupt]") : null;
+							if (!button || !this.chatContainer.contains(button)) return;
+							event.preventDefault();
+							const interruptId = button.getAttribute("data-agui-interrupt");
+							if (!this.isRenderedApprovalButton(button, interruptId)) return;
+							this.answerApproval(interruptId, button.getAttribute("data-agui-approved") === "true");
+						});
+						this.chatContainer.addEventListener("toggle", (event) => this.onToolCardToggled(event.target), true);
+						this.addHistoryElement();
+						this.chatContainer.addEventListener("scroll", () => this.onHistoryScrolled());
+						document.addEventListener("selectionchange", () => this.trackPageSelection());
 						const sessionId = this.getSessionId();
 						if (!hasWidgetConfig && sessionId) this.loadSession(sessionId);
+						else if (!hasWidgetConfig) this.isHistoryLoaded = true;
 						if (config.sessionDocumentsEnabled && config.documentBarSelector) {
 							this.documentBar = document.querySelector(config.documentBarSelector);
 							if (this.documentBar) {
@@ -2092,11 +3209,21 @@
 						return true;
 					},
 					loadSession(sessionId) {
+						if (config.messageCount > 0) {
+							this.loadRecentMessages(sessionId);
+							return;
+						}
 						this.connection.invoke("LoadSession", sessionId).catch((err) => console.error(err));
 					},
 					reloadCurrentSession() {
 						var sessionId = this.getSessionId();
-						if (sessionId) this.loadSession(sessionId);
+						if (sessionId) {
+							if (this.canLoadWhenOpened(sessionId)) {
+								this.joinSession(sessionId);
+								return;
+							}
+							this.loadSession(sessionId);
+						} else this.isHistoryLoaded = true;
 					},
 					initializeSession(sessionId, force) {
 						if (this.isSessionStarted && !force) {
@@ -2241,6 +3368,10 @@
 						this.fontAwesomeObserver.disconnect();
 						this.fontAwesomeObserver = null;
 					}
+					if (this.historyObserver) {
+						this.historyObserver.disconnect();
+						this.historyObserver = null;
+					}
 					this.clearCopiedMessageState();
 					this.stopAudio(false);
 					if (this.stream) {
@@ -2252,6 +3383,7 @@
 				},
 				template: config.messageTemplate
 			};
+			window.CoreAIChatSurface.registerRoot(document.querySelector(config.appElementSelector));
 			const app = Vue.createApp(appDefinition).mount(config.appElementSelector);
 			if (widgetBehavior && typeof widgetBehavior.attach === "function") widgetBehavior.attach(app, config);
 			return app;
@@ -2284,8 +3416,10 @@
 			if (element.hasAttribute("data-coreai-chat-widget-container-selector") && settings.allowWidgetHost !== true) return null;
 			const appElementSelector = getAttributeValue(element, "data-coreai-chat-app-element-selector");
 			if (!appElementSelector) return null;
+			const messageCount = Number.parseInt(getAttributeValue(element, "data-coreai-chat-message-count"), 10);
 			const config = {
 				signalRHubUrl: getAttributeValue(element, "data-coreai-chat-signalr-hub-url"),
+				messageCount: messageCount > 0 ? messageCount : void 0,
 				appElementSelector,
 				chatContainerElementSelector: getAttributeValue(element, "data-coreai-chat-container-element-selector"),
 				inputElementSelector: getAttributeValue(element, "data-coreai-chat-input-element-selector"),
@@ -2344,8 +3478,11 @@
 		}
 		function scanForAutoInitialization(root) {
 			if (!root || typeof root.querySelectorAll !== "function") return;
-			if (typeof root.matches === "function" && root.matches(autoInitializeSelector)) initializeFromElement(root);
-			root.querySelectorAll(autoInitializeSelector).forEach(initializeFromElement);
+			const isPageMarkup = (element) => !window.CoreAIChatSurface.isInsideRenderedMessage(element);
+			if (typeof root.matches === "function" && root.matches(autoInitializeSelector) && isPageMarkup(root)) initializeFromElement(root);
+			root.querySelectorAll(autoInitializeSelector).forEach((element) => {
+				if (isPageMarkup(element)) initializeFromElement(element);
+			});
 		}
 		function startAutoInitialization() {
 			scanForAutoInitialization(document);
@@ -2408,6 +3545,5 @@
 			console.error("Failed to download image:", err);
 		});
 	});
-	//#endregion
 })();
 //# sourceMappingURL=ai-chat.js.map

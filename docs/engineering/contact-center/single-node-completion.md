@@ -5,7 +5,7 @@ title: Single-Node Completion Roadmap (Plan 2)
 description: The phased roadmap that makes the bundled Asterisk provider carry real browser audio and run a credible contact center on a single node first, built entirely on Orchard Core's multi-tenant infrastructure.
 ---
 
-This page is the public, forward-looking roadmap for completing the **Contact Center** so that a single Orchard Core node runs a *credible*, end-to-end contact center — real browser audio, inbound routing, supervisor monitoring, and recording — with distributed (multi-node) hardening following as a second phase. It complements the architecture overview on the [Contact Center](index.md) page and the candidate GA profiles on the [Production support](production-support.md) page.
+This page is the public, forward-looking roadmap for completing the **Contact center** so that a single Orchard Core node runs a *credible*, end-to-end contact center — real browser audio, inbound routing, supervisor monitoring, and recording — with distributed (multi-node) hardening following as a second phase. It complements the architecture overview on the [Contact Center](index.md) page and the candidate GA profiles on the [Production support](production-support.md) page.
 
 :::note
 This is a roadmap. Capabilities described as *planned* or *in progress* are not yet supported for production and may change. The authoritative, contract-tested capability matrix ships with the release that delivers each capability.

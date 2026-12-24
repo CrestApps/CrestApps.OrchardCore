@@ -23,8 +23,8 @@ public sealed class DispatchAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder
-            .Add(S["Field Service"], fieldService => fieldService
-                .Add(S["Dispatch Board"], S["Dispatch Board"].PrefixPosition("05"), board => board
+            .Add(S["Field service"], fieldService => fieldService
+                .Add(S["Dispatch board"], S["Dispatch board"].PrefixPosition("05"), board => board
                     .Id("dispatchBoard")
                     .Action("Index", "DispatchBoard", DispatchConstants.Features.Dispatch)
                     .Permission(DispatchPermissions.ViewDispatch)
@@ -34,14 +34,6 @@ public sealed class DispatchAdminMenu : AdminNavigationProvider
                     .Action("Index", "Visits", DispatchConstants.Features.Dispatch)
                     .Permission(DispatchPermissions.ViewDispatch)
                     .LocalNav()))
-            .Add(S["Reports"], "after.40", reports => reports
-                .Add(S["Field Service"], S["Field Service"].PrefixPosition(), category => category
-                    .AddClass("report-category")
-                    .Add(S["KPIs"], S["KPIs"].PrefixPosition("10"), kpis => kpis
-                        .Id("fieldServiceKpis")
-                        .Action("Index", "FieldServiceKpis", DispatchConstants.Features.Dispatch)
-                        .Permission(DispatchPermissions.ViewDispatch)
-                        .LocalNav())))
             .Add(S["Settings"], settings => settings
                 .Add(S["Dispatch"], S["Dispatch"].PrefixPosition(), dispatch => dispatch
                     .Id("dispatchSettings")

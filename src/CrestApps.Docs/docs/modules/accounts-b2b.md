@@ -1,7 +1,7 @@
 ---
 sidebar_label: Accounts B2B
 title: Accounts B2B
-description: "Accounts B2B: an account that buys as a business, with buyers, roles, locations and payment terms (a deposit at checkout, the rest invoiced in net days, under a credit limit), purchase order numbers, quotes, price lists through the IBuyerPriceProvider seam, approvals and monthly budgets, and OCI punchout from a procurement system."
+description: "Accounts that buy as a business: buyers, roles, locations, payment terms, quotes, price lists, approvals, budgets and OCI punchout."
 user_manual: user-manual/commerce/b2b-accounts
 ---
 
@@ -14,6 +14,12 @@ user_manual: user-manual/commerce/b2b-accounts
 
 The **Accounts B2B** feature sells to businesses. The business is an [account](accounts.md), the same `Account` content item the CRM and Field Service use; the feature adds `B2BAccountPart` to it. An account that buys as a business has buyers, some of them admins (the account's [members](accounts.md#account-members)), the places it ships to (its [locations](accounts.md#account-locations)), the terms it pays on, a price list, limits and a monthly budget that send orders for approval, and a punchout key for its procurement system. The admin screens are described in the [User Manual](../user-manual/commerce/b2b-accounts.md).
 
+<YouTube video="b2b-accounts" title="Video overview of business accounts: turning on business buying, payment terms, the buyer's checkout and what the account owes" />
+
+One business order from approval to payment on account:
+
+<YouTube video="company-approvals" title="Video of one business order: asking for approval, approving it, paying on account" />
+
 ## Model
 
 The feature's migration defines `B2BAccountPart` and adds it to the `Account` type at position 10. Another account type can be given the part by hand.
@@ -21,7 +27,7 @@ The feature's migration defines `B2BAccountPart` and adds it to the `Account` ty
 | `B2BAccountPart` | |
 | --- | --- |
 | `Enabled` | Whether the account buys as a business. While it is off, its buyers buy for themselves. |
-| `TaxId`, `BillingEmail` | The tax number prints on its invoices. |
+| `TaxId`, `BillingEmail` | The tax number prints on its invoices, and reaches checkout tax: `B2BCheckoutTaxProfileHandler` taxes a buyer who buys for the account as a business (`CustomerTaxType.B2B`), with this number as its tax and VAT number. A sale at a register is not taxed as the cashier's account. The exemption and certificates on the buyer's customer record still apply. |
 | `OrderLimits` | `BuyerOrderLimit`: `UserId`, `Limit` (store currency), for the buyers that have one. A limit for a user who is no longer a member is ignored. |
 | `Terms` | `AccountTerms`: `NetDays`, `DepositPercent`, `CreditLimit`, `RequirePurchaseOrder`. `OffersTerms` is true when `NetDays` is set. |
 | `PriceListId` | The `PriceList` its buyers pay, or none. |
@@ -45,11 +51,21 @@ The account's name is its title. `B2BAccount` reads an account content item toge
 
 A buyer is linked to the account's contact with their email by the Account Members feature, when the account is saved (see [Account members](accounts.md#account-members)).
 
+### Billing profile
+
+The feature registers `B2BAccountBillingProfileSource`, a source of the `Account` party kind's [billing profile](parties.md#billing-a-party). It runs after the Accounts source, which gave the account's name and billing location, and adds:
+
+- `TaxId`: the account's tax or VAT number, trimmed. A document billed to the account, and the [tax profile of the account](taxation.md#tax-profile-of-a-party), take it.
+- `BillingEmail`: the contact's e-mail when the account has none yet, else an address in `CopyTo`, so invoices reach it besides the contact.
+- While the account buys as a business: `NetDays` from `Terms.NetDays` when it offers terms, and `CreditLimit` from `Terms.CreditLimit`.
+
+`B2BCheckoutTaxProfileHandler` puts the account's tax number on a buyer's checkout with `CustomerTaxProfile.SetTaxNumber`, the same rule the tax profile of an account party uses.
+
 ## Payment terms and the Business account step
 
 `B2BCheckoutHandler` adds a `business` step (order 3, after contact and shipping) to an account buyer's checkout of an order. `B2BCheckoutStepService.SaveAsync(session, purchaseOrderNumber, requestApproval)` checks the number (required when `RequirePurchaseOrder`, 64 characters at most), puts it and the `AccountId` on the order, and saves the step. An order that already has a purchase order number, such as a quote asked for with one, starts with the step done.
 
-`AccountTermsTenderProvider` (`ICheckoutTenderProvider`, key `account-terms`) puts what the deposit doesn't cover on the account's terms: `GrandTotal × (100 − DepositPercent) / 100`, capped by what's left of the credit limit, in the store's currency only, never for a register sale. The tender reference is `"{accountId}:{sessionId}"`. The amount becomes a transaction due in `NetDays`, with source `account-terms`, owned by the buyer, and with the account as its parent reference (`ParentReferenceType` `Account`, `ParentReferenceId` the account's id). `AccountTermsService.ListInvoicesAsync` returns an account's invoices from that reference, and `GetOwedAsync` sums what is outstanding on them, so what an account owes doesn't change when a buyer leaves.
+`AccountTermsTenderProvider` (`ICheckoutTenderProvider`, key `account-terms`) puts what the deposit doesn't cover on the account's terms: `GrandTotal × (100 − DepositPercent) / 100`, capped by what's left of the credit limit, in the store's currency only, never for a register sale. The tender reference is `"{accountId}:{sessionId}"`. The amount becomes a transaction due in `NetDays`, with source `account-terms`, owned by the buyer, and with the account as its parent reference (`ParentReferenceType` `Account`, `ParentReferenceId` the account's id) and as its payer (`DeferredBalanceDebit.Payer`, `PayerKind` `Account`), so the account's admins see and pay it on **My transactions** while the buyer who ordered sees it as their own. `AccountTermsService.ListInvoicesAsync` returns an account's invoices from that reference, and `GetOwedAsync` sums what is outstanding on them, so what an account owes doesn't change when a buyer leaves.
 
 `Order.AccountId` (indexed as `OrderIndex.AccountId`, queried with `OrderQuery.AccountId`) is the account an order was placed for.
 
@@ -59,8 +75,7 @@ The feature adds two tabs to an [account's page](accounts.md#the-account-page) w
 for users with `ManageB2BAccounts`:
 
 - **Business** (shown as **Business buying**): its terms, credit limit and budget, what it owes, and its buyers with their roles and contacts.
-- **Invoices**: its terms invoices, newest first, with their status, due date, total and what is still owed, each
-  linked to the transaction.
+- What the account bought on its terms is owed as transactions billed to it (its admins see and pay them on **My transactions**); its invoices are in the **Invoices** section, from [Invoicing](invoicing.md#customer-pages-and-the-account-page). Accounts B2B no longer lists them there.
 
 Its orders are in the **Orders** tab, from the Orders module. On the editor, the B2B settings are in a **Business** tab.
 
@@ -69,6 +84,10 @@ Its orders are in the **Orders** tab, from the Orders module. On the editor, the
 Quotes are an Orders feature (see [Carts and Orders](carts-and-orders.md#quotes)); an account buyer's quote carries their purchase order number, and the order its account.
 
 ## Price lists
+
+<YouTube video="accounts-b2b-administration" title="Video of searching, editing and deleting price lists" start={214} end={249} />
+
+<YouTube video="b2b-price-lists-approvals-quotes" title="Video of adding a price list with its prices and attaching it to an account" start={87} end={156} />
 
 `PriceList`: `Name`, `PercentOff` (0 to 100, or none), `Currency` (the store's when saved) and `Entries` (`PriceListEntry`: `Sku`, `UnitPrice`), in the `PriceLists` YesSql collection, indexed by `PriceListIndex` (`Name`) through `IPriceListStore`.
 
@@ -128,17 +147,21 @@ The store's sign-in cookie is `SameSite=Lax`, so open the punchout in a top-leve
 
 ## Admin and permissions
 
+<YouTube video="accounts-b2b-administration" title="Video of the administrator side of Accounts and B2B: the features, permissions, price lists, the approval trail, reports and deployment" />
+
 | Screen | Permission | Default roles |
 | --- | --- | --- |
 | The **Business buying**, **Buyers** (order limits), **Payment terms** and **Punchout (OCI)** cards on the account editor, and the business buying cards on the account's page | `ManageB2BAccounts` (**Manage B2B accounts**) | Administrator |
-| The **Members** card, which chooses the buyers | `ManageAccountMembers` (Account Members) | Administrator |
-| **Commerce > B2B Accounts**: Orchard Core's content list of the account types with the B2B part, with `b2b:true`. `b2b:false` lists the items that don't buy as a business, accounts saved before the part was added included. | `ListContent` and `ManageB2BAccounts` | Administrator |
-| **Commerce > Price lists** (`PriceListsAdminController`, admin route `b2b/price-lists`), on Orchard Core's `AdminList` | `ManageB2BAccounts` | Administrator |
+| The **Account membership** card of the user editor, which makes a user a buyer of an account, and the account's **Members** tab | `ManageAccountMembers` (Account Members) | Administrator |
+| **Commerce** → **B2B accounts**: Orchard Core's content list of the account types with the B2B part, with `b2b:true`. `b2b:false` lists the items that don't buy as a business, accounts saved before the part was added included. | `ListContent` and `ManageB2BAccounts` | Administrator |
+| **Commerce** → **Price lists** (`PriceListsAdminController`, admin route `b2b/price-lists`), on Orchard Core's `AdminList` | `ManageB2BAccounts` | Administrator |
 | The storefront **Business account** page (`account/business`) | An account buyer; approvals for its admins | |
 
 The content list's `b2b:` term narrows any content list to the accounts that buy as a business (`b2b:true`) or that have the part turned off (`b2b:false`).
 
 ## Recipes and deployment
+
+<YouTube video="accounts-b2b-administration" title="Video of the Accounts and Price Lists deployment steps and the Account column of the export" start={346} end={398} />
 
 Accounts are content items, so the `ContentDefinition` and `Content` steps carry them with their `B2BAccountPart`. Price lists have a step of their own:
 
@@ -157,9 +180,11 @@ Accounts are content items, so the `ContentDefinition` and `Content` steps carry
 }
 ```
 
-A list is matched by `ItemId`, then by name, so running the step again updates rather than duplicates. The **Price Lists** deployment step (`PriceListsDeploymentStep`, under Commerce) exports every list in this shape. With CrestApps Recipes on, both are described by a schema (`PriceListsRecipeStepSchema`, `PriceListsDeploymentStepSchema`).
+A list is matched by `ItemId`, then by name, so running the step again updates rather than duplicates. The **Price lists** deployment step (`PriceListsDeploymentStep`, under Commerce) exports every list in this shape. With CrestApps Recipes on, both are described by a schema (`PriceListsRecipeStepSchema`, `PriceListsDeploymentStepSchema`).
 
 ## Report Builder data source
+
+<YouTube video="accounts-b2b-administration" title="Video of the B2B accounts data source in the Report Builder" start={286} end={346} />
 
 The **B2B accounts** data source (technical name `B2BAccounts`) lets the [Report Builder](report-builder/index.md) and Orchard Core data pipelines read the accounts that buy as a business, their buyers, and the price lists they buy on. It is registered when the Accounts B2B feature and **Data Pipelines Core** (`OrchardCore.DataPipelines.Core`) are both enabled. The Report Builder enables Data Pipelines Core. Every data set needs **Manage B2B accounts** (`ManageB2BAccounts`). A person without it does not see the data sets, and a report that reads them gets no rows.
 

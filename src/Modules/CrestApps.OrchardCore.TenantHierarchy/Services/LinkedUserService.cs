@@ -141,10 +141,19 @@ public sealed class LinkedUserService
             LogFailure(result, "add the role", role, user);
         }
 
+        var removed = false;
+
         foreach (var role in current.Where(role => !target.Contains(role, StringComparer.OrdinalIgnoreCase)))
         {
             var result = await _userManager.RemoveFromRoleAsync(user, role);
             LogFailure(result, "remove the role", role, user);
+            removed |= result.Succeeded;
+        }
+
+        // As in the role editor: a removed role ends what the user has open with it, such as an AI chat.
+        if (removed)
+        {
+            await _userManager.UpdateSecurityStampAsync(user);
         }
 
         link.ManagedRoles = target.ToArray();

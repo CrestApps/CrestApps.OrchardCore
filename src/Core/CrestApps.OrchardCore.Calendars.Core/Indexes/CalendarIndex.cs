@@ -52,4 +52,9 @@ public sealed class CalendarIndex : CatalogItemIndex
     /// Gets or sets whether the calendar is in use.
     /// </summary>
     public bool Enabled { get; set; }
+
+    /// <summary>
+    /// Gets or sets the resource calendar this one is a part of.
+    /// </summary>
+    public string ParentCalendarId { get; set; }
 }

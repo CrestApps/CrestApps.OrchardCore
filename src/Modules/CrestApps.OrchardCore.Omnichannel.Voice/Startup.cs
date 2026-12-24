@@ -75,7 +75,9 @@ public sealed class Startup : StartupBase
             .WithTitle(S["End the call"])
             .WithDescription(S["Lets an automated call hang up once the conversation is over."])
             .WithCategory(S["Omnichannel"])
-            .Hidden();
+            .Hidden()
+            .AsWrite()
+            .AnonymousSafe();
 
         // Pressing keys is part of every automated call too: the AI may reach a phone menu on the other end.
         // Secure keypad entry is offered on calls only where secure data capture is on.
@@ -83,13 +85,17 @@ public sealed class Startup : StartupBase
             .WithTitle(S["Collect digits securely"])
             .WithDescription(S["Lets an automated call take a card or account number typed on the keypad through secure data capture."])
             .WithCategory(S["Omnichannel"])
-            .Hidden();
+            .Hidden()
+            .AsWrite()
+            .AnonymousSafe();
 
         services.AddCoreAITool<PressKeysTool>(PressKeysTool.ToolName)
             .WithTitle(S["Press keys"])
             .WithDescription(S["Lets an automated call press keys to get through a phone menu."])
             .WithCategory(S["Omnichannel"])
-            .Hidden();
+            .Hidden()
+            .AsWrite()
+            .AnonymousSafe();
 
         // Speech-to-speech needs a bidirectional media path to the caller's leg, which only the Contact Center
         // Voice Media feature provides. This feature does not depend on it - automated calls run perfectly well
@@ -124,7 +130,7 @@ public sealed class RealtimeVoiceStartup : StartupBase
 /// Relays commands for live AI calls between the tenant's nodes over Redis, so a supervisor whose request lands on
 /// one node reaches a live session another node holds. Without Redis, commands reach only the node's own calls.
 /// </summary>
-[RequireFeatures("OrchardCore.Redis")]
+[RequireFeatures(OrchardCoreFeatureIds.Redis)]
 public sealed class RedisVoiceCallRelayStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)

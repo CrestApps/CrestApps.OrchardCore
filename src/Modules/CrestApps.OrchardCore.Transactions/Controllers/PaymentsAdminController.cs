@@ -3,8 +3,11 @@ using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Core.Models;
+using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Transactions.Core;
+using CrestApps.OrchardCore.Transactions.Models;
+using CrestApps.OrchardCore.Transactions.Services;
 using CrestApps.OrchardCore.Transactions.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -20,8 +23,7 @@ using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.Routing;
-using CrestApps.OrchardCore.Transactions.Models;
-using CrestApps.OrchardCore.Transactions.Services;
+using OrchardCore.DisplayManagement.ModelBinding;
 
 namespace CrestApps.OrchardCore.Transactions.Controllers;
 
@@ -49,6 +51,8 @@ public sealed class PaymentsAdminController : Controller
     private readonly INotifier _notifier;
     private readonly TransactionDisplayText _displayText;
     private readonly ILogger _logger;
+    private readonly IDisplayManager<RefundRequestViewModel> _editorManager;
+    private readonly IUpdateModelAccessor _updateModelAccessor;
 
     internal readonly IHtmlLocalizer H;
     internal readonly IStringLocalizer S;
@@ -64,6 +68,8 @@ public sealed class PaymentsAdminController : Controller
     /// <param name="notifier">The notifier used to surface outcomes.</param>
     /// <param name="displayText">The labels for stored states and payment methods.</param>
     /// <param name="logger">The logger.</param>
+    /// <param name="editorManager">The display manager that builds the refund editor.</param>
+    /// <param name="updateModelAccessor">The accessor of the model updater.</param>
     /// <param name="htmlLocalizer">The html localizer.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public PaymentsAdminController(
@@ -75,6 +81,8 @@ public sealed class PaymentsAdminController : Controller
         INotifier notifier,
         TransactionDisplayText displayText,
         ILogger<PaymentsAdminController> logger,
+        IDisplayManager<RefundRequestViewModel> editorManager,
+        IUpdateModelAccessor updateModelAccessor,
         IHtmlLocalizer<PaymentsAdminController> htmlLocalizer,
         IStringLocalizer<PaymentsAdminController> stringLocalizer)
     {
@@ -86,6 +94,8 @@ public sealed class PaymentsAdminController : Controller
         _notifier = notifier;
         _displayText = displayText;
         _logger = logger;
+        _editorManager = editorManager;
+        _updateModelAccessor = updateModelAccessor;
         H = htmlLocalizer;
         S = stringLocalizer;
     }
@@ -205,12 +215,16 @@ public sealed class PaymentsAdminController : Controller
         var alreadyRefunded = await GetRefundedTotalAsync(attempt);
         var settled = attempt.ConfirmedAmount + attempt.ConfirmedTaxAmount;
 
-        return View(new RefundRequestViewModel
+        var model = new RefundRequestViewModel
         {
             Attempt = attempt,
             AlreadyRefunded = alreadyRefunded,
             Amount = CurrencyScale.Round(Math.Max(0m, settled - alreadyRefunded), attempt.Currency),
-        });
+        };
+
+        model.Editor = await _editorManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: false);
+
+        return View(model);
     }
 
     /// <summary>
@@ -234,6 +248,9 @@ public sealed class PaymentsAdminController : Controller
             return NotFound();
         }
 
+        model.Attempt = attempt;
+        model.Editor = await _editorManager.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: false);
+
         var alreadyRefunded = await GetRefundedTotalAsync(attempt);
         var settled = attempt.ConfirmedAmount + attempt.ConfirmedTaxAmount;
         var remaining = CurrencyScale.Round(Math.Max(0m, settled - alreadyRefunded), attempt.Currency);
@@ -251,8 +268,8 @@ public sealed class PaymentsAdminController : Controller
 
         if (!ModelState.IsValid)
         {
-            model.Attempt = attempt;
             model.AlreadyRefunded = alreadyRefunded;
+            model.Editor = await _editorManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: false);
 
             return View(model);
         }
@@ -261,7 +278,7 @@ public sealed class PaymentsAdminController : Controller
 
         if (refunds.Any(existing => existing.Status == RefundStatus.PendingManualReview))
         {
-            await _notifier.WarningAsync(H["A refund for this payment is waiting to be settled by hand. Mark it settled on the Refunds page before starting another."]);
+            await _notifier.WarningAsync(H["A refund for this payment is waiting to be settled by hand. Mark it settled on the 'Refunds' page before starting another."]);
 
             return RedirectToAction(nameof(Index));
         }

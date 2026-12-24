@@ -6,10 +6,15 @@ using CrestApps.Core.AI.DataSources;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.Infrastructure.Indexing.Models;
 using CrestApps.Core.Models;
+using CrestApps.OrchardCore.AI.Core.Extensions;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.DataSources.Elasticsearch.Models;
+using CrestApps.OrchardCore.Core.Security;
+using CrestApps.OrchardCore.DataConnectors;
+using CrestApps.OrchardCore.DataConnectors.Http;
+using CrestApps.OrchardCore.DataConnectors.Models;
 using Elastic.Clients.Elasticsearch;
 using Elastic.Transport;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -19,29 +24,33 @@ internal sealed class ElasticsearchAIDataSourceSourceHandler : IAIDataSourceSour
 {
     private const int BatchSize = 1000;
 
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly ElasticsearchDataSourceOptions _options;
     private readonly ILogger<ElasticsearchAIDataSourceSourceHandler> _logger;
+    private readonly IDataConnectionResolver _dataConnectionResolver;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ElasticsearchAIDataSourceSourceHandler"/> class.
     /// </summary>
-    /// <param name="dataProtectionProvider">The data protection provider.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="options">The global Elasticsearch data source options.</param>
     /// <param name="logger">The logger.</param>
+    /// <param name="dataConnectionResolver">Resolves the data connection a data source may reference; <see langword="null"/> while the Data Connectors feature is off.</param>
     public ElasticsearchAIDataSourceSourceHandler(
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IOptions<ElasticsearchDataSourceOptions> options,
-        ILogger<ElasticsearchAIDataSourceSourceHandler> logger)
+        ILogger<ElasticsearchAIDataSourceSourceHandler> logger,
+        IDataConnectionResolver dataConnectionResolver = null)
     {
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _options = options.Value;
         _logger = logger;
+        _dataConnectionResolver = dataConnectionResolver;
     }
 
     public string SourceType => AIDataSourceSourceTypes.Elasticsearch;
 
-    public ValueTask ValidateAsync(
+    public async ValueTask ValidateAsync(
         AIDataSource dataSource,
         ValidationResultDetails result,
         CancellationToken cancellationToken = default)
@@ -53,7 +62,27 @@ internal sealed class ElasticsearchAIDataSourceSourceHandler : IAIDataSourceSour
         {
             result.Fail(new ValidationResult("Elasticsearch source settings are required.", [nameof(ElasticsearchSourceMetadata)]));
 
-            return ValueTask.CompletedTask;
+            return;
+        }
+
+        // A data source that references a data connection reads the connection's URL and credentials.
+        var connectionId = AIDataSourceConnectionPicker.GetConnectionId(dataSource);
+
+        if (connectionId is not null)
+        {
+            if (string.IsNullOrWhiteSpace(metadata.IndexName))
+            {
+                result.Fail(new ValidationResult("Elasticsearch index name is required.", [nameof(ElasticsearchSourceMetadata.IndexName)]));
+            }
+
+            var error = await GetConnectionErrorAsync(connectionId, cancellationToken);
+
+            if (error is not null)
+            {
+                result.Fail(new ValidationResult(error, [nameof(DataConnectionReference.ConnectionId)]));
+            }
+
+            return;
         }
 
         // Data sources without their own connection settings use the globally configured connection.
@@ -69,7 +98,7 @@ internal sealed class ElasticsearchAIDataSourceSourceHandler : IAIDataSourceSour
                 result.Fail(new ValidationResult("Elasticsearch index name is required.", [nameof(ElasticsearchSourceMetadata.IndexName)]));
             }
 
-            return ValueTask.CompletedTask;
+            return;
         }
 
         var environmentType = metadata.GetEnvironmentType();
@@ -93,7 +122,7 @@ internal sealed class ElasticsearchAIDataSourceSourceHandler : IAIDataSourceSour
         }
 
         var hasUsername = !string.IsNullOrWhiteSpace(metadata.Username);
-        var hasPassword = !string.IsNullOrWhiteSpace(metadata.Password);
+        var hasPassword = dataSource.GetStoredSecret(nameof(metadata.Password), metadata.Password).IsSet;
 
         if (string.Equals(authenticationType, ElasticsearchSourceMetadata.BasicAuthenticationType, StringComparison.OrdinalIgnoreCase) &&
             hasUsername != hasPassword)
@@ -102,19 +131,19 @@ internal sealed class ElasticsearchAIDataSourceSourceHandler : IAIDataSourceSour
         }
 
         if (string.Equals(authenticationType, ElasticsearchSourceMetadata.ApiKeyAuthenticationType, StringComparison.OrdinalIgnoreCase) &&
-            string.IsNullOrWhiteSpace(metadata.ApiKey))
+            !dataSource.GetStoredSecret(nameof(metadata.ApiKey), metadata.ApiKey).IsSet)
         {
             result.Fail(new ValidationResult("Elasticsearch API key authentication requires an API key.", [nameof(ElasticsearchSourceMetadata.ApiKey)]));
         }
 
         if (string.Equals(authenticationType, ElasticsearchSourceMetadata.Base64ApiKeyAuthenticationType, StringComparison.OrdinalIgnoreCase) &&
-            string.IsNullOrWhiteSpace(metadata.Base64ApiKey))
+            !dataSource.GetStoredSecret(nameof(metadata.Base64ApiKey), metadata.Base64ApiKey).IsSet)
         {
             result.Fail(new ValidationResult("Elasticsearch base64 API key authentication requires a base64-encoded API key.", [nameof(ElasticsearchSourceMetadata.Base64ApiKey)]));
         }
 
         if (string.Equals(authenticationType, ElasticsearchSourceMetadata.KeyIdAndKeyAuthenticationType, StringComparison.OrdinalIgnoreCase) &&
-            (string.IsNullOrWhiteSpace(metadata.ApiKeyId) || string.IsNullOrWhiteSpace(metadata.ApiKey)))
+            (string.IsNullOrWhiteSpace(metadata.ApiKeyId) || !dataSource.GetStoredSecret(nameof(metadata.ApiKey), metadata.ApiKey).IsSet))
         {
             result.Fail(new ValidationResult("Elasticsearch key ID and key authentication requires both an API key ID and API key.", [nameof(ElasticsearchSourceMetadata.ApiKeyId), nameof(ElasticsearchSourceMetadata.ApiKey)]));
         }
@@ -124,8 +153,6 @@ internal sealed class ElasticsearchAIDataSourceSourceHandler : IAIDataSourceSour
         {
             result.Fail(new ValidationResult("Elastic Cloud connections require an authentication type and matching credentials.", [nameof(ElasticsearchSourceMetadata.AuthenticationType)]));
         }
-
-        return ValueTask.CompletedTask;
     }
 
     public ValueTask<string> GetReferenceTypeAsync(
@@ -137,7 +164,7 @@ internal sealed class ElasticsearchAIDataSourceSourceHandler : IAIDataSourceSour
         AIDataSource dataSource,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        var (client, metadata) = Resolve(dataSource);
+        var (client, metadata) = await ResolveAsync(dataSource, cancellationToken);
         string searchAfterValue = null;
 
         while (!cancellationToken.IsCancellationRequested)
@@ -187,7 +214,7 @@ internal sealed class ElasticsearchAIDataSourceSourceHandler : IAIDataSourceSour
             yield break;
         }
 
-        var (client, metadata) = Resolve(dataSource);
+        var (client, metadata) = await ResolveAsync(dataSource, cancellationToken);
         var response = await client.SearchAsync<JsonObject>(
             search => search.Indices(metadata.IndexName).Query(query => query.Ids(idsQuery => idsQuery.Values(new Ids(ids)))).Size(ids.Length),
             cancellationToken);
@@ -230,13 +257,29 @@ internal sealed class ElasticsearchAIDataSourceSourceHandler : IAIDataSourceSour
             ExtractDocument(source, dataSource.TitleFieldName, dataSource.ContentFieldName));
     }
 
-    private (ElasticsearchClient Client, ElasticsearchSourceMetadata Metadata) Resolve(AIDataSource dataSource)
+    /// <summary>
+    /// Creates the client of a data source: from the data connection it references, else from its own settings, else
+    /// from the globally configured connection.
+    /// </summary>
+    /// <param name="dataSource">The data source.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The client and the data source's settings.</returns>
+    internal async Task<(ElasticsearchClient Client, ElasticsearchSourceMetadata Metadata)> ResolveAsync(AIDataSource dataSource, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(dataSource);
 
         if (!dataSource.TryGet<ElasticsearchSourceMetadata>(out var metadata))
         {
             throw new InvalidOperationException("Elasticsearch source metadata is missing.");
+        }
+
+        var connectionId = AIDataSourceConnectionPicker.GetConnectionId(dataSource);
+
+        if (connectionId is not null)
+        {
+            var context = await ResolveConnectionAsync(connectionId, cancellationToken);
+
+            return (new ElasticsearchClient(ElasticsearchDataConnectionSettings.Create(context.Connection.GetOrCreate<HttpConnectionSettings>(), context.Secrets)), metadata);
         }
 
         if (!HasStoredConnection(metadata))
@@ -246,8 +289,7 @@ internal sealed class ElasticsearchAIDataSourceSourceHandler : IAIDataSourceSour
 
         var environmentType = metadata.GetEnvironmentType();
         var authenticationType = metadata.GetAuthenticationType();
-        var protector = _dataProtectionProvider.CreateProtector(AIDataSourceProtectionConstants.SourceSecretPurpose);
-        var authorizationHeader = CreateAuthorizationHeader(dataSource, metadata, authenticationType, protector);
+        var authorizationHeader = await CreateAuthorizationHeaderAsync(dataSource, metadata, authenticationType);
         ElasticsearchClientSettings settings;
 
         if (string.Equals(environmentType, ElasticsearchSourceMetadata.CloudHostedEnvironmentType, StringComparison.OrdinalIgnoreCase))
@@ -275,6 +317,16 @@ internal sealed class ElasticsearchAIDataSourceSourceHandler : IAIDataSourceSour
 
     private static bool HasStoredConnection(ElasticsearchSourceMetadata metadata)
         => !string.IsNullOrWhiteSpace(metadata.Url) || !string.IsNullOrWhiteSpace(metadata.CloudId);
+
+    private async Task<string> GetConnectionErrorAsync(string connectionId, CancellationToken cancellationToken)
+        => (await _dataConnectionResolver.ResolveForAsync(connectionId, ElasticsearchDataConnectionSettings.ConnectorNames, cancellationToken)).Error;
+
+    private async Task<DataConnectorContext> ResolveConnectionAsync(string connectionId, CancellationToken cancellationToken)
+    {
+        var resolution = await _dataConnectionResolver.ResolveForAsync(connectionId, ElasticsearchDataConnectionSettings.ConnectorNames, cancellationToken);
+
+        return resolution.Succeeded ? resolution.Context : throw new InvalidOperationException(resolution.Error);
+    }
 
     private ElasticsearchClient CreateConfiguredClient()
     {
@@ -341,11 +393,10 @@ internal sealed class ElasticsearchAIDataSourceSourceHandler : IAIDataSourceSour
         throw new InvalidOperationException($"Unsupported Elasticsearch authentication type '{authenticationType}'.");
     }
 
-    private AuthorizationHeader CreateAuthorizationHeader(
+    private async Task<AuthorizationHeader> CreateAuthorizationHeaderAsync(
         AIDataSource dataSource,
         ElasticsearchSourceMetadata metadata,
-        string authenticationType,
-        IDataProtector protector)
+        string authenticationType)
     {
         if (string.Equals(authenticationType, ElasticsearchSourceMetadata.NoneAuthenticationType, StringComparison.OrdinalIgnoreCase))
         {
@@ -354,28 +405,28 @@ internal sealed class ElasticsearchAIDataSourceSourceHandler : IAIDataSourceSour
 
         if (string.Equals(authenticationType, ElasticsearchSourceMetadata.BasicAuthenticationType, StringComparison.OrdinalIgnoreCase))
         {
-            var password = DataProtectionHelper.Unprotect(protector, metadata.Password, _logger, "Failed to unprotect AI data source field '{FieldName}' for data source '{DataSourceId}'.", nameof(ElasticsearchSourceMetadata.Password), dataSource.ItemId);
+            var password = await dataSource.ReadCredentialAsync(_serviceProvider, nameof(metadata.Password), metadata.Password, _logger);
 
             return new BasicAuthentication(metadata.Username, password);
         }
 
         if (string.Equals(authenticationType, ElasticsearchSourceMetadata.ApiKeyAuthenticationType, StringComparison.OrdinalIgnoreCase))
         {
-            var apiKey = DataProtectionHelper.Unprotect(protector, metadata.ApiKey, _logger, "Failed to unprotect AI data source field '{FieldName}' for data source '{DataSourceId}'.", nameof(ElasticsearchSourceMetadata.ApiKey), dataSource.ItemId);
+            var apiKey = await dataSource.ReadCredentialAsync(_serviceProvider, nameof(metadata.ApiKey), metadata.ApiKey, _logger);
 
             return new ApiKey(apiKey);
         }
 
         if (string.Equals(authenticationType, ElasticsearchSourceMetadata.Base64ApiKeyAuthenticationType, StringComparison.OrdinalIgnoreCase))
         {
-            var base64ApiKey = DataProtectionHelper.Unprotect(protector, metadata.Base64ApiKey, _logger, "Failed to unprotect AI data source field '{FieldName}' for data source '{DataSourceId}'.", nameof(ElasticsearchSourceMetadata.Base64ApiKey), dataSource.ItemId);
+            var base64ApiKey = await dataSource.ReadCredentialAsync(_serviceProvider, nameof(metadata.Base64ApiKey), metadata.Base64ApiKey, _logger);
 
             return new Base64ApiKey(base64ApiKey);
         }
 
         if (string.Equals(authenticationType, ElasticsearchSourceMetadata.KeyIdAndKeyAuthenticationType, StringComparison.OrdinalIgnoreCase))
         {
-            var apiKey = DataProtectionHelper.Unprotect(protector, metadata.ApiKey, _logger, "Failed to unprotect AI data source field '{FieldName}' for data source '{DataSourceId}'.", nameof(ElasticsearchSourceMetadata.ApiKey), dataSource.ItemId);
+            var apiKey = await dataSource.ReadCredentialAsync(_serviceProvider, nameof(metadata.ApiKey), metadata.ApiKey, _logger);
 
             return new Base64ApiKey(metadata.ApiKeyId, apiKey);
         }
@@ -395,7 +446,7 @@ internal sealed class ElasticsearchAIDataSourceSourceHandler : IAIDataSourceSour
 
         if (string.IsNullOrEmpty(title) && !string.IsNullOrEmpty(content))
         {
-            title = ExtractTitleFromContent(content);
+            title = AIDataSourceExtensions.GetTitleFromContent(content);
         }
 
         var fields = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
@@ -498,23 +549,5 @@ internal sealed class ElasticsearchAIDataSourceSourceHandler : IAIDataSourceSour
         }
 
         return node.ToJsonString();
-    }
-
-    private static string ExtractTitleFromContent(string content)
-    {
-        var firstLine = content.AsSpan();
-        var newlineIndex = firstLine.IndexOfAny('\r', '\n');
-
-        if (newlineIndex > 0)
-        {
-            firstLine = firstLine[..newlineIndex];
-        }
-
-        if (firstLine.Length > 200)
-        {
-            firstLine = firstLine[..200];
-        }
-
-        return firstLine.ToString().Trim();
     }
 }

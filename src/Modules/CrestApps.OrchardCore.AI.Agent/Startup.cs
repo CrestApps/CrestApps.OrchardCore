@@ -1,8 +1,11 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Agent.Analytics;
 using CrestApps.OrchardCore.AI.Agent.Communications;
+using CrestApps.OrchardCore.AI.Agent.ContentTypes.Access;
 using CrestApps.OrchardCore.AI.Agent.Contents;
 using CrestApps.OrchardCore.AI.Agent.ContentTypes;
+using CrestApps.OrchardCore.AI.Agent.Contents.Access;
 using CrestApps.OrchardCore.AI.Agent.Features;
 using CrestApps.OrchardCore.AI.Agent.Profiles;
 using CrestApps.OrchardCore.AI.Agent.Quality;
@@ -13,11 +16,19 @@ using CrestApps.OrchardCore.AI.Agent.System;
 using CrestApps.OrchardCore.AI.Agent.Tenants;
 using CrestApps.OrchardCore.AI.Agent.Users;
 using CrestApps.OrchardCore.AI.Agent.Workflows;
+using CrestApps.OrchardCore.AI.Agent.Workflows.Access;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.Recipes.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Contents;
+using OrchardCore.Deployment;
 using OrchardCore.Modules;
+using OrchardCore.Roles;
+using OrchardCore.Security.Permissions;
+using OrchardCore.Users;
+using OrchardCore.Workflows;
 
 namespace CrestApps.OrchardCore.AI.Agent;
 
@@ -40,39 +51,51 @@ public sealed class Startup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListTimeZoneTool>(ListTimeZoneTool.TheName)
-            .WithTitle(S["List System Time Zones"])
+            .WithTitle(S["List system time zones"])
             .WithDescription(S["Retrieves a list of the available time zones in the system."])
             .WithCategory(S["System"])
+            .AsRead()
+            .AnonymousSafe()
             .Selectable();
 
         services.AddCoreAITool<ListAIProfilesTool>(ListAIProfilesTool.TheName)
-            .WithTitle(S["List AI Profiles"])
+            .WithTitle(S["List AI profiles"])
             .WithDescription(S["Lists AI profiles with optional filters for type, analytics, data extraction, and post-session processing."])
-            .WithCategory(S["AI Profiles"])
+            .WithCategory(S["AI profiles"])
+            .AsRead()
+            .RequirePermission(AIPermissions.ManageAIProfiles)
             .Selectable();
 
         services.AddCoreAITool<ViewAIProfileTool>(ViewAIProfileTool.TheName)
-            .WithTitle(S["View AI Profile"])
+            .WithTitle(S["View AI profile"])
             .WithDescription(S["Retrieves detailed configuration for a specific AI profile by ID or name."])
-            .WithCategory(S["AI Profiles"])
+            .WithCategory(S["AI profiles"])
+            .AsRead()
+            .RequirePermission(AIPermissions.ManageAIProfiles)
             .Selectable();
 
         services.AddCoreAITool<ListAIConversationsTool>(ListAIConversationsTool.TheName)
-            .WithTitle(S["List AI Conversations"])
+            .WithTitle(S["List AI conversations"])
             .WithDescription(S["Lists AI conversations on every channel, newest first, with optional filters."])
-            .WithCategory(S["AI Conversations"])
+            .WithCategory(S["AI conversations"])
+            .AsRead()
+            .RequirePermission(AIPermissions.ManageAIProfiles)
             .Selectable();
 
         services.AddCoreAITool<ViewAIConversationTool>(ViewAIConversationTool.TheName)
-            .WithTitle(S["View AI Conversation"])
+            .WithTitle(S["View AI conversation"])
             .WithDescription(S["Reads an AI conversation's transcript, variables, extracted fields, analysis, evaluations and flow."])
-            .WithCategory(S["AI Conversations"])
+            .WithCategory(S["AI conversations"])
+            .AsRead()
+            .RequirePermission(AIPermissions.ManageAIProfiles)
             .Selectable();
 
         services.AddCoreAITool<GetAIContactMemoryTool>(GetAIContactMemoryTool.TheName)
-            .WithTitle(S["Get AI Contact Memory"])
+            .WithTitle(S["Get AI contact memory"])
             .WithDescription(S["Reads what the AI remembers about a contact."])
-            .WithCategory(S["AI Conversations"])
+            .WithCategory(S["AI conversations"])
+            .AsRead()
+            .RequirePermission(AIPermissions.ManageAIProfiles)
             .Selectable();
     }
 }
@@ -80,7 +103,7 @@ public sealed class Startup : StartupBase
 /// <summary>
 /// Registers services and configuration for the Recipes feature.
 /// </summary>
-[RequireFeatures("OrchardCore.Recipes.Core")]
+[RequireFeatures(OrchardCoreFeatureIds.RecipesCore)]
 public sealed class RecipesStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -96,41 +119,55 @@ public sealed class RecipesStartup : StartupBase
 
     public override void ConfigureServices(IServiceCollection services)
     {
+        // Recipe import gate (review of PR 1334, F1 and F5): the recipe can hold any step, so it asks for approval as
+        // importOrchardCoreRecipe does.
         services.AddCoreAITool<ApplySystemSettingsTool>(ApplySystemSettingsTool.TheName)
-            .WithTitle(S["Apply Site Configuration"])
+            .WithTitle(S["Apply site configuration"])
             .WithDescription(S["Applies predefined system configurations and settings using AI assistance."])
             .WithCategory(S["Recipes"])
+            .AsSecurity()
+            .RequirePermission(DeploymentPermissions.Import)
             .Selectable();
 
         services.AddCoreAITool<GetRecipeJsonSchemaTool>(GetRecipeJsonSchemaTool.TheName)
-            .WithTitle(S["Get Orchard Core Recipe JSON Schema"])
+            .WithTitle(S["Get Orchard Core recipe JSON schema"])
             .WithDescription(S["Returns a JSON Schema definition for Orchard Core recipes or a specific recipe step. Call this immediately before importOrchardCoreRecipe whenever that tool is available, then build the recipe JSON to match the schema."])
             .WithCategory(S["Recipes"])
+            .AsRead()
+            .RequirePermission(DeploymentPermissions.Import)
             .Selectable();
 
         services.AddCoreAITool<ListRecipeStepsAndSchemasTool>(ListRecipeStepsAndSchemasTool.TheName)
-            .WithTitle(S["List Orchard Core Recipe Steps and Schemas"])
+            .WithTitle(S["List Orchard Core recipe steps and schemas"])
             .WithDescription(S["Lists all available Orchard Core recipe steps and returns their JSON schema definitions."])
             .WithCategory(S["Recipes"])
+            .AsRead()
+            .RequirePermission(DeploymentPermissions.Import)
             .Selectable();
 
         services.AddCoreAITool<ImportOrchardTool>(ImportOrchardTool.TheName)
-            .WithTitle(S["Import Orchard Core Recipe"])
+            .WithTitle(S["Import Orchard Core recipe"])
             .WithDescription(S["Enables AI agents to import and run Orchard Core recipes within your site. Before calling this tool, call getOrchardCoreRecipeJsonSchema first whenever it is available, then build the recipe JSON to match that schema exactly."])
             .WithCategory(S["Recipes"])
             .WithDependency(GetRecipeJsonSchemaTool.TheName)
+            .AsSecurity()
+            .RequirePermission(DeploymentPermissions.Import)
             .Selectable();
 
         services.AddCoreAITool<ListNonStartupRecipesTool>(ListNonStartupRecipesTool.TheName)
-            .WithTitle(S["List Non-Startup Recipes"])
+            .WithTitle(S["List non-startup recipes"])
             .WithDescription(S["Retrieves all available Orchard Core recipes that are not executed during startup."])
             .WithCategory(S["Recipes"])
+            .AsRead()
+            .RequirePermission(OrchardCorePermissions.ManageRecipes)
             .Selectable();
 
         services.AddCoreAITool<ExecuteStartupRecipesTool>(ExecuteStartupRecipesTool.TheName)
-            .WithTitle(S["Run Non-Startup Recipes"])
+            .WithTitle(S["Run non-startup recipes"])
             .WithDescription(S["Executes Orchard Core recipes that are not configured to run at application startup."])
             .WithCategory(S["Recipes"])
+            .AsSecurity()
+            .RequirePermission(OrchardCorePermissions.ManageRecipes)
             .Selectable();
     }
 }
@@ -138,7 +175,7 @@ public sealed class RecipesStartup : StartupBase
 /// <summary>
 /// Registers services and configuration for the Tenants feature.
 /// </summary>
-[RequireFeatures("OrchardCore.Tenants")]
+[RequireFeatures(OrchardCoreFeatureIds.Tenants)]
 public sealed class TenantsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -155,57 +192,75 @@ public sealed class TenantsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListStartupRecipesTool>(ListStartupRecipesTool.TheName)
-            .WithTitle(S["List Startup Recipes"])
+            .WithTitle(S["List startup recipes"])
             .WithDescription(S["Retrieves a list of Orchard Core recipes configured to run at application startup."])
-            .WithCategory(S["Tenants Management"])
+            .WithCategory(S["Tenants management"])
+            .AsRead()
+            .RequirePermission(OrchardCorePermissions.ManageTenants)
             .Selectable();
 
         services.AddCoreAITool<CreateTenantTool>(CreateTenantTool.TheName)
-            .WithTitle(S["Create Tenant"])
+            .WithTitle(S["Create tenant"])
             .WithDescription(S["Creates a new tenant in the Orchard Core application."])
-            .WithCategory(S["Tenants Management"])
+            .WithCategory(S["Tenants management"])
+            .AsSecurity()
+            .RequirePermission(OrchardCorePermissions.ManageTenants)
             .Selectable();
 
         services.AddCoreAITool<GetTenantTool>(GetTenantTool.TheName)
-            .WithTitle(S["Get Tenant Information"])
+            .WithTitle(S["Get tenant information"])
             .WithDescription(S["Retrieves detailed information about a specific tenant."])
-            .WithCategory(S["Tenants Management"])
+            .WithCategory(S["Tenants management"])
+            .AsRead()
+            .RequirePermission(OrchardCorePermissions.ManageTenants)
             .Selectable();
 
         services.AddCoreAITool<ListTenantTool>(ListTenantTool.TheName)
-            .WithTitle(S["List All Tenants"])
+            .WithTitle(S["List all tenants"])
             .WithDescription(S["Returns information about all tenants in the system."])
-            .WithCategory(S["Tenants Management"])
+            .WithCategory(S["Tenants management"])
+            .AsRead()
+            .RequirePermission(OrchardCorePermissions.ManageTenants)
             .Selectable();
 
         services.AddCoreAITool<EnableTenantTool>(EnableTenantTool.TheName)
-            .WithTitle(S["Enable Tenant"])
+            .WithTitle(S["Enable tenant"])
             .WithDescription(S["Enables a tenant that is currently disabled."])
-            .WithCategory(S["Tenants Management"])
+            .WithCategory(S["Tenants management"])
+            .AsSecurity()
+            .RequirePermission(OrchardCorePermissions.ManageTenants)
             .Selectable();
 
         services.AddCoreAITool<DisableTenantTool>(DisableTenantTool.TheName)
-            .WithTitle(S["Disable Tenant"])
+            .WithTitle(S["Disable tenant"])
             .WithDescription(S["Disables a tenant that is currently active."])
-            .WithCategory(S["Tenants Management"])
+            .WithCategory(S["Tenants management"])
+            .AsSecurity()
+            .RequirePermission(OrchardCorePermissions.ManageTenants)
             .Selectable();
 
         services.AddCoreAITool<RemoveTenantTool>(RemoveTenantTool.TheName)
-            .WithTitle(S["Remove Tenant"])
+            .WithTitle(S["Remove tenant"])
             .WithDescription(S["Removes an existing tenant that can be safely deleted."])
-            .WithCategory(S["Tenants Management"])
+            .WithCategory(S["Tenants management"])
+            .AsSecurity()
+            .RequirePermission(OrchardCorePermissions.ManageTenants)
             .Selectable();
 
         services.AddCoreAITool<ReloadTenantTool>(ReloadTenantTool.TheName)
-            .WithTitle(S["Reload Tenant"])
+            .WithTitle(S["Reload tenant"])
             .WithDescription(S["Reloads the configuration and state of an existing tenant."])
-            .WithCategory(S["Tenants Management"])
+            .WithCategory(S["Tenants management"])
+            .AsWrite()
+            .RequirePermission(OrchardCorePermissions.ManageTenants)
             .Selectable();
 
         services.AddCoreAITool<SetupTenantTool>(SetupTenantTool.TheName)
-            .WithTitle(S["Setup Tenant"])
+            .WithTitle(S["Setup tenant"])
             .WithDescription(S["Sets up new tenants."])
-            .WithCategory(S["Tenants Management"])
+            .WithCategory(S["Tenants management"])
+            .AsSecurity()
+            .RequirePermission(OrchardCorePermissions.ManageTenants)
             .Selectable();
     }
 }
@@ -213,7 +268,7 @@ public sealed class TenantsStartup : StartupBase
 /// <summary>
 /// Registers services and configuration for the Contents feature.
 /// </summary>
-[RequireFeatures("OrchardCore.Contents")]
+[RequireFeatures(OrchardCoreFeatureIds.Contents)]
 public sealed class ContentsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -233,58 +288,79 @@ public sealed class ContentsStartup : StartupBase
         services.TryAddScoped<ContentItemPreparationService>();
 
         services.AddCoreAITool<SearchForContentsTool>(SearchForContentsTool.TheName)
-            .WithTitle(S["Search Content Items"])
+            .WithTitle(S["Search content items"])
             .WithDescription(S["Provides a way to search for content items."])
-            .WithCategory(S["Content Management"])
+            .WithCategory(S["Content management"])
+            .AsRead()
+            .RequirePermission(CommonPermissions.EditContent)
             .Selectable();
 
         services.AddCoreAITool<GetSampleContentItemForContentTypeTool>(GetSampleContentItemForContentTypeTool.TheName)
-            .WithTitle(S["Generate Content Item Sample"])
+            .WithTitle(S["Generate content item sample"])
             .WithDescription(S["Generates a structured sample content item for a specified content type. Before calling createOrUpdateContentItem, call getContentItemSchema first whenever it is available to inspect the exact schema contract. If the sample contains nested or contained content items, include them in the parent payload when calling createOrUpdateContentItem instead of creating them separately."])
-            .WithCategory(S["Content Management"])
+            .WithCategory(S["Content management"])
+            .AsRead()
+            .RequirePolicy<EditContentTypeItemsPolicy>()
             .Selectable();
 
         services.AddCoreAITool<PublishContentTool>(PublishContentTool.TheName)
-            .WithTitle(S["Publish Content Item"])
+            .WithTitle(S["Publish content item"])
             .WithDescription(S["Publishes a draft or previously unpublished content item."])
-            .WithCategory(S["Content Management"])
+            .WithCategory(S["Content management"])
+            .AsWrite()
+            .RequirePolicy<PublishContentItemDraftPolicy>()
             .Selectable();
+        services.Configure<AIToolApprovalOptions>(options => options.AskFirst(PublishContentTool.TheName));
 
         services.AddCoreAITool<UnpublishContentTool>(UnpublishContentTool.TheName)
-            .WithTitle(S["Unpublish Content Item"])
+            .WithTitle(S["Unpublish content item"])
             .WithDescription(S["Unpublishes a currently published content item."])
-            .WithCategory(S["Content Management"])
+            .WithCategory(S["Content management"])
+            .AsWrite()
+            .RequirePolicy<PublishContentItemPolicy>()
             .Selectable();
+        services.Configure<AIToolApprovalOptions>(options => options.AskFirst(UnpublishContentTool.TheName));
 
         services.AddCoreAITool<GetContentTool>(GetContentTool.TheName)
-            .WithTitle(S["Retrieve Content Item"])
+            .WithTitle(S["Retrieve content item"])
             .WithDescription(S["Retrieves a specific content item by its ID or type."])
-            .WithCategory(S["Content Management"])
+            .WithCategory(S["Content management"])
+            .AsRead()
+            .RequirePolicy<ViewPublishedContentItemPolicy>()
             .Selectable();
 
         services.AddCoreAITool<DeleteContentTool>(DeleteContentTool.TheName)
-            .WithTitle(S["Delete Content Item"])
+            .WithTitle(S["Delete content item"])
             .WithDescription(S["Deletes a content item from the system."])
-            .WithCategory(S["Content Management"])
+            .WithCategory(S["Content management"])
+            .AsDestructive()
+            .RequirePolicy<DeleteContentItemPolicy>()
             .Selectable();
 
         services.AddCoreAITool<CloneContentTool>(CloneContentTool.TheName)
-            .WithTitle(S["Clone Content Item"])
+            .WithTitle(S["Clone content item"])
             .WithDescription(S["Creates a duplicate of an existing content item."])
-            .WithCategory(S["Content Management"])
+            .WithCategory(S["Content management"])
+            .AsWrite()
+            .RequirePolicy<CloneContentItemPolicy>()
             .Selectable();
 
         services.AddCoreAITool<CreateOrUpdateContentTool>(CreateOrUpdateContentTool.TheName)
-            .WithTitle(S["Create or Update Content Item"])
+            .WithTitle(S["Create or update content item"])
             .WithDescription(S["Creates a new content item or updates an existing one. Before calling this tool, call getContentItemSchema first whenever it is available and request the parent content type plus any nested content types you plan to include. Call this tool once for the top-level content item and include any nested or contained content items in the same payload instead of calling it separately for each nested item."])
-            .WithCategory(S["Content Management"])
+            .WithCategory(S["Content management"])
             .WithDependency(GetContentItemSchemaTool.TheName)
+            .AsWrite()
+            .RequirePolicy<SaveContentItemPolicy>()
             .Selectable();
+        services.Configure<AIToolApprovalOptions>(options => options.AskFirst(CreateOrUpdateContentTool.TheName));
 
         services.AddCoreAITool<GetContentItemLinkTool>(GetContentItemLinkTool.TheName)
-            .WithTitle(S["Retrieve a Link for a Content Item"])
+            .WithTitle(S["Retrieve a link for a content item"])
             .WithDescription(S["Retrieves a link for a content item."])
-            .WithCategory(S["Content Management"])
+            .WithCategory(S["Content management"])
+            .AsRead()
+            .RequirePermission(CommonPermissions.ViewContent)
             .Selectable();
     }
 }
@@ -292,7 +368,7 @@ public sealed class ContentsStartup : StartupBase
 /// <summary>
 /// Registers recipe-backed content payload assistance when the Recipes feature is enabled.
 /// </summary>
-[RequireFeatures("OrchardCore.Contents", "CrestApps.OrchardCore.Recipes")]
+[RequireFeatures(OrchardCoreFeatureIds.Contents, CrestAppsRecipesConstants.Feature.Area)]
 public sealed class ContentRecipesStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -311,16 +387,18 @@ public sealed class ContentRecipesStartup : StartupBase
         services.Replace(ServiceDescriptor.Scoped<IContentItemPayloadAssistanceService, RecipeContentItemPayloadAssistanceService>());
 
         services.AddCoreAITool<GetContentItemSchemaTool>(GetContentItemSchemaTool.TheName)
-            .WithTitle(S["Get Content Item Schema"])
+            .WithTitle(S["Get content item schema"])
             .WithDescription(S["Returns the current content-item JSON schema for one or more Orchard Core content types. Call this immediately before createOrUpdateContentItem whenever that tool is available so the payload follows the exact schema contract for the parent content type and any nested content types."])
-            .WithCategory(S["Content Management"]);
+            .WithCategory(S["Content management"])
+            .AsRead()
+            .RequirePolicy<EditContentTypeItemsPolicy>();
     }
 }
 
 /// <summary>
 /// Registers services and configuration for the ContentDefinitions feature.
 /// </summary>
-[RequireFeatures("OrchardCore.ContentTypes")]
+[RequireFeatures(OrchardCoreFeatureIds.ContentTypes)]
 public sealed class ContentDefinitionsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -339,33 +417,43 @@ public sealed class ContentDefinitionsStartup : StartupBase
         services.AddScoped<ContentMetadataService>();
 
         services.AddCoreAITool<GetContentTypeDefinitionsTool>(GetContentTypeDefinitionsTool.TheName)
-            .WithTitle(S["Get Content Type Definitions"])
+            .WithTitle(S["Get content type definitions"])
             .WithDescription(S["Retrieves the definitions of all available content types."])
-            .WithCategory(S["Content Definitions"])
+            .WithCategory(S["Content definitions"])
+            .AsRead()
+            .RequirePermission(OrchardCorePermissions.ViewContentTypes)
             .Selectable();
 
         services.AddCoreAITool<GetContentPartDefinitionsTool>(GetContentPartDefinitionsTool.TheName)
-            .WithTitle(S["Get Content Part Definitions"])
+            .WithTitle(S["Get content part definitions"])
             .WithDescription(S["Retrieves the definitions of all available content parts."])
-            .WithCategory(S["Content Definitions"])
+            .WithCategory(S["Content definitions"])
+            .AsRead()
+            .RequirePermission(OrchardCorePermissions.ViewContentTypes)
             .Selectable();
 
         services.AddCoreAITool<ListContentTypesDefinitionsTool>(ListContentTypesDefinitionsTool.TheName)
-            .WithTitle(S["List Available Content Types Definitions"])
+            .WithTitle(S["List available content types definitions"])
             .WithDescription(S["Provides a list of available content types definitions."])
-            .WithCategory(S["Content Definitions"])
+            .WithCategory(S["Content definitions"])
+            .AsRead()
+            .RequirePermission(OrchardCorePermissions.ViewContentTypes)
             .Selectable();
 
         services.AddCoreAITool<ListContentPartsDefinitionsTool>(ListContentPartsDefinitionsTool.TheName)
-            .WithTitle(S["List Available Content Parts Definitions"])
+            .WithTitle(S["List available content parts definitions"])
             .WithDescription(S["Provides a list of available content parts definitions."])
-            .WithCategory(S["Content Definitions"])
+            .WithCategory(S["Content definitions"])
+            .AsRead()
+            .RequirePermission(OrchardCorePermissions.ViewContentTypes)
             .Selectable();
 
         services.AddCoreAITool<ListContentFieldsTool>(ListContentFieldsTool.TheName)
-            .WithTitle(S["List Available Content Fields"])
+            .WithTitle(S["List available content fields"])
             .WithDescription(S["Provides a list of available content fields."])
-            .WithCategory(S["Content Definitions"])
+            .WithCategory(S["Content definitions"])
+            .AsRead()
+            .RequirePermission(OrchardCorePermissions.ViewContentTypes)
             .Selectable();
     }
 }
@@ -373,7 +461,7 @@ public sealed class ContentDefinitionsStartup : StartupBase
 /// <summary>
 /// Registers services and configuration for the ContentDefinitionRecipesTools feature.
 /// </summary>
-[RequireFeatures("OrchardCore.ContentTypes", "OrchardCore.Recipes.Core")]
+[RequireFeatures(OrchardCoreFeatureIds.ContentTypes, OrchardCoreFeatureIds.RecipesCore)]
 public sealed class ContentDefinitionRecipesToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -390,21 +478,29 @@ public sealed class ContentDefinitionRecipesToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<RemoveContentTypeDefinitionsTool>(RemoveContentTypeDefinitionsTool.TheName)
-            .WithTitle(S["Remove Content Type Definitions"])
+            .WithTitle(S["Remove content type definitions"])
             .WithDescription(S["Removes the content type definition."])
-            .WithCategory(S["Content Definitions"])
+            .WithCategory(S["Content definitions"])
+            .AsDestructive()
+            .RequirePermission(OrchardCorePermissions.EditContentTypes)
             .Selectable();
 
         services.AddCoreAITool<RemoveContentPartDefinitionsTool>(RemoveContentPartDefinitionsTool.TheName)
-            .WithTitle(S["Remove Content Part Definitions"])
+            .WithTitle(S["Remove content part definitions"])
             .WithDescription(S["Removes the content part definition."])
-            .WithCategory(S["Content Definitions"])
+            .WithCategory(S["Content definitions"])
+            .AsDestructive()
+            .RequirePermission(OrchardCorePermissions.EditContentTypes)
             .Selectable();
 
+        // Recipe import gate (review of PR 1334, H1): the recipe can hold any step, so it asks for approval as
+        // importOrchardCoreRecipe does.
         services.AddCoreAITool<CreateOrUpdateContentTypeDefinitionsTool>(CreateOrUpdateContentTypeDefinitionsTool.TheName)
-            .WithTitle(S["Create or Update Content Type Definition"])
+            .WithTitle(S["Create or update content type definition"])
             .WithDescription(S["Creates a new content type definition or updates an existing one."])
-            .WithCategory(S["Content Definitions"])
+            .WithCategory(S["Content definitions"])
+            .AsSecurity()
+            .RequirePolicy<ImportContentTypeDefinitionsPolicy>()
             .Selectable();
     }
 }
@@ -412,7 +508,7 @@ public sealed class ContentDefinitionRecipesToolsStartup : StartupBase
 /// <summary>
 /// Registers services and configuration for the Features feature.
 /// </summary>
-[RequireFeatures("OrchardCore.Features")]
+[RequireFeatures(OrchardCoreFeatureIds.Features)]
 public sealed class FeaturesStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -429,33 +525,43 @@ public sealed class FeaturesStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<DisableFeatureTool>(DisableFeatureTool.TheName)
-            .WithTitle(S["Disable Site Feature"])
+            .WithTitle(S["Disable site feature"])
             .WithDescription(S["Disabled site features."])
-            .WithCategory(S["Features Management"])
+            .WithCategory(S["Features management"])
+            .AsSecurity()
+            .RequirePermission(OrchardCorePermissions.ManageFeatures)
             .Selectable();
 
         services.AddCoreAITool<EnableFeatureTool>(EnableFeatureTool.TheName)
-            .WithTitle(S["Enable Site Feature"])
+            .WithTitle(S["Enable site feature"])
             .WithDescription(S["Enable site features."])
-            .WithCategory(S["Features Management"])
+            .WithCategory(S["Features management"])
+            .AsSecurity()
+            .RequirePermission(OrchardCorePermissions.ManageFeatures)
             .Selectable();
 
         services.AddCoreAITool<FeaturesSearchTool>(FeaturesSearchTool.TheName)
-            .WithTitle(S["Search for Site Feature"])
+            .WithTitle(S["Search for site feature"])
             .WithDescription(S["Search available features for a match."])
-            .WithCategory(S["Features Management"])
+            .WithCategory(S["Features management"])
+            .AsRead()
+            .RequirePermission(OrchardCorePermissions.ManageFeatures)
             .Selectable();
 
         services.AddCoreAITool<ListFeaturesTool>(ListFeaturesTool.TheName)
-            .WithTitle(S["List Site Features"])
+            .WithTitle(S["List site features"])
             .WithDescription(S["Retrieves available site features."])
-            .WithCategory(S["Features Management"])
+            .WithCategory(S["Features management"])
+            .AsRead()
+            .RequirePermission(OrchardCorePermissions.ManageFeatures)
             .Selectable();
 
         services.AddCoreAITool<GetFeatureTool>(GetFeatureTool.TheName)
-            .WithTitle(S["Get Site Features"])
+            .WithTitle(S["Get site features"])
             .WithDescription(S["Retrieves info about a feature."])
-            .WithCategory(S["Features Management"])
+            .WithCategory(S["Features management"])
+            .AsRead()
+            .RequirePermission(OrchardCorePermissions.ManageFeatures)
             .Selectable();
     }
 }
@@ -463,7 +569,7 @@ public sealed class FeaturesStartup : StartupBase
 /// <summary>
 /// Registers services and configuration for the Notifications feature.
 /// </summary>
-[RequireFeatures("OrchardCore.Notifications")]
+[RequireFeatures(OrchardCoreFeatureIds.Notifications)]
 public sealed class NotificationsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -480,17 +586,21 @@ public sealed class NotificationsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<SendNotificationTool>(SendNotificationTool.TheName)
-            .WithTitle(S["Send User Notification"])
+            .WithTitle(S["Send user notification"])
             .WithDescription(S["Sends a notification message to a user."])
             .WithCategory(S["Communications"])
+            .AsExternal()
+            .RequirePermission(CommunicationToolPermissions.SendNotifications)
             .Selectable();
+
+        services.AddPermissionProvider<SendNotificationToolPermissionProvider>();
     }
 }
 
 /// <summary>
 /// Registers services and configuration for the Email feature.
 /// </summary>
-[RequireFeatures("OrchardCore.Email")]
+[RequireFeatures(OrchardCoreFeatureIds.Email)]
 public sealed class EmailStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -506,18 +616,25 @@ public sealed class EmailStartup : StartupBase
 
     public override void ConfigureServices(IServiceCollection services)
     {
+        // The policy decides whom a call may send to (ConversationRecipientRule) before a person is asked to approve it: the
+        // permission sends anywhere, anyone else only to the customer of an e-mail conversation. No channel opens an e-mail
+        // conversation yet, so without the permission the tool is not offered today.
         services.AddCoreAITool<SendEmailTool>(SendEmailTool.TheName)
-            .WithTitle(S["Send Emails"])
+            .WithTitle(S["Send emails"])
             .WithDescription(S["Sends an email using the configured email provider."])
             .WithCategory(S["Communications"])
+            .AsExternal()
+            .RequirePolicy<SendEmailPolicy>()
             .Selectable();
+
+        services.AddPermissionProvider<SendEmailToolPermissionProvider>();
     }
 }
 
 /// <summary>
 /// Registers services and configuration for the Sms feature.
 /// </summary>
-[RequireFeatures("OrchardCore.Sms")]
+[RequireFeatures(OrchardCoreFeatureIds.Sms)]
 public sealed class SmsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -533,18 +650,29 @@ public sealed class SmsStartup : StartupBase
 
     public override void ConfigureServices(IServiceCollection services)
     {
+        // Anyone may call it, visitors on a phone call or a text conversation included, and the tool checks whom it may send to
+        // itself (ConversationRecipientRule): the permission sends anywhere, anyone else only to the customer of the
+        // conversation, at the number the channel reports. The rule stays in the tool: the decision
+        // hands the tool the only address it may use, which an offer, made before there is a recipient, can't know. The tool is External, so it
+        // asks for approval, except where it can only write back to the customer of the call or text conversation: nobody is there to ask.
         services.AddCoreAITool<SendSmsTool>(SendSmsTool.TheName)
             .WithTitle(S["Send SMS message"])
             .WithDescription(S["Sends a SMS message to a user."])
             .WithCategory(S["Communications"])
+            .AsExternal()
+            .AnonymousSafe()
             .Selectable();
+
+        services.Configure<AIToolApprovalOptions>(options => options.RunWithoutAskingWhen(SendSmsTool.TheName, SendSmsRecipientRule.Instance.SendsOnlyToCustomerAsync));
+
+        services.AddPermissionProvider<SendSmsToolPermissionProvider>();
     }
 }
 
 /// <summary>
 /// Registers services and configuration for the Users feature.
 /// </summary>
-[RequireFeatures("OrchardCore.Users")]
+[RequireFeatures(OrchardCoreFeatureIds.Users)]
 public sealed class UsersStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -561,15 +689,19 @@ public sealed class UsersStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<GetUserInfoTool>(GetUserInfoTool.TheName)
-            .WithTitle(S["Get User Info"])
+            .WithTitle(S["Get user info"])
             .WithDescription(S["Gets information about a user."])
-            .WithCategory(S["Users Management"])
+            .WithCategory(S["Users management"])
+            .AsRead()
+            .RequirePermission(UsersPermissions.ViewUsers)
             .Selectable();
 
         services.AddCoreAITool<SearchForUsersTool>(SearchForUsersTool.TheName)
-            .WithTitle(S["Search Users"])
+            .WithTitle(S["Search users"])
             .WithDescription(S["Search the system for users."])
-            .WithCategory(S["Users Management"])
+            .WithCategory(S["Users management"])
+            .AsRead()
+            .RequirePermission(UsersPermissions.ManageUsers)
             .Selectable();
     }
 }
@@ -577,7 +709,7 @@ public sealed class UsersStartup : StartupBase
 /// <summary>
 /// Registers services and configuration for the Roles feature.
 /// </summary>
-[RequireFeatures("OrchardCore.Roles")]
+[RequireFeatures(OrchardCoreFeatureIds.Roles)]
 public sealed class RolesStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -594,9 +726,11 @@ public sealed class RolesStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<GetRoleTool>(GetRoleTool.TheName)
-            .WithTitle(S["Get Role Info"])
+            .WithTitle(S["Get role info"])
             .WithDescription(S["Gets information about a role."])
-            .WithCategory(S["Roles Management"])
+            .WithCategory(S["Roles management"])
+            .AsRead()
+            .RequirePermission(RolesPermissions.ViewRoles)
             .Selectable();
     }
 }
@@ -604,7 +738,7 @@ public sealed class RolesStartup : StartupBase
 /// <summary>
 /// Registers services and configuration for the Workflows feature.
 /// </summary>
-[RequireFeatures("OrchardCore.Workflows")]
+[RequireFeatures(OrchardCoreFeatureIds.Workflows)]
 public sealed class WorkflowsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -621,15 +755,19 @@ public sealed class WorkflowsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<GetWorkflowTypesTool>(GetWorkflowTypesTool.TheName)
-            .WithTitle(S["Get Workflow Type Info"])
+            .WithTitle(S["Get workflow type info"])
             .WithDescription(S["Gets information about a workflow type."])
-            .WithCategory(S["Workflow Management"])
+            .WithCategory(S["Workflow management"])
+            .AsRead()
+            .RequirePermission(WorkflowsPermissions.ManageWorkflows)
             .Selectable();
 
         services.AddCoreAITool<ListWorkflowTypesTool>(ListWorkflowTypesTool.TheName)
-            .WithTitle(S["List Workflow Type"])
+            .WithTitle(S["List workflow type"])
             .WithDescription(S["List information about a workflow types."])
-            .WithCategory(S["Workflow Management"])
+            .WithCategory(S["Workflow management"])
+            .AsRead()
+            .RequirePermission(WorkflowsPermissions.ManageWorkflows)
             .Selectable();
     }
 }
@@ -637,7 +775,7 @@ public sealed class WorkflowsStartup : StartupBase
 /// <summary>
 /// Registers services and configuration for the WorkflowsRecipes feature.
 /// </summary>
-[RequireFeatures("OrchardCore.Workflows", "OrchardCore.Recipes.Core")]
+[RequireFeatures(OrchardCoreFeatureIds.Workflows, OrchardCoreFeatureIds.RecipesCore)]
 public sealed class WorkflowsRecipesStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -653,16 +791,22 @@ public sealed class WorkflowsRecipesStartup : StartupBase
 
     public override void ConfigureServices(IServiceCollection services)
     {
+        // Recipe import gate (review of PR 1334, F1 and F5): the recipe can hold any step and can bring in an enabled
+        // workflow, so it asks for approval as importOrchardCoreRecipe does.
         services.AddCoreAITool<CreateOrUpdateWorkflowTool>(CreateOrUpdateWorkflowTool.TheName)
-            .WithTitle(S["Create Workflows"])
+            .WithTitle(S["Create workflows"])
             .WithDescription(S["Create or update information a workflow."])
-            .WithCategory(S["Workflow Management"])
+            .WithCategory(S["Workflow management"])
+            .AsSecurity()
+            .RequirePolicy<ImportWorkflowPolicy>()
             .Selectable();
 
         services.AddCoreAITool<ListWorkflowActivitiesTool>(ListWorkflowActivitiesTool.TheName)
-            .WithTitle(S["List Workflow Activities"])
+            .WithTitle(S["List workflow activities"])
             .WithDescription(S["List all available tasks and activities a workflow."])
-            .WithCategory(S["Workflow Management"])
+            .WithCategory(S["Workflow management"])
+            .AsRead()
+            .RequirePermission(WorkflowsPermissions.ManageWorkflows)
             .Selectable();
     }
 }
@@ -687,9 +831,11 @@ public sealed class ChatAnalyticsToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<QueryChatSessionMetricsTool>(QueryChatSessionMetricsTool.TheName)
-            .WithTitle(S["Query Chat Session Metrics"])
+            .WithTitle(S["Query chat session metrics"])
             .WithDescription(S["Queries aggregated chat session analytics metrics with optional date range and profile filters. Returns statistics for generating charts and reports."])
-            .WithCategory(S["AI Analytics"])
+            .WithCategory(S["AI analytics"])
+            .AsRead()
+            .RequirePermission(AIModulePermissions.ViewChatAnalytics)
             .Selectable();
     }
 }

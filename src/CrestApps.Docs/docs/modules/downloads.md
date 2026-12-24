@@ -1,7 +1,7 @@
 ---
 sidebar_label: Digital Downloads
 title: Digital Downloads
-description: Files kept privately on products, entitlements given when an order is paid, expiring download links with a download limit, and revoking them on cancel or refund.
+description: "Sell private files with entitlements on paid orders, expiring download links with limits, and revocation on cancel or refund."
 user_manual: user-manual/commerce/digital-downloads
 ---
 
@@ -17,7 +17,7 @@ The **Digital Downloads** feature delivers digital products. A product carries i
 
 ## Private file store
 
-Files never go to the media library. `IDigitalFileStore` keeps them under the tenant's App_Data, in `DigitalFiles/{fileId}/{fileName}`, which no URL serves. `SaveAsync` makes the id (letters and digits only, so an id can't leave the folder) and cleans the name; `FindAsync` and `OpenAsync` find and read a file by id.
+Files never go to the media library. They are kept in the `DigitalFiles` [protected file area](protected-files.md) (`IProtectedFileStore<DigitalDownloadFiles>`), as `DigitalFiles/{fileId}/{fileName}` under the tenant's App_Data, or in a blob container with **Protected Files - Azure Blob Storage**, and no URL serves them. `SaveAsync` makes the id (letters and digits only, so an id can't leave the folder) and cleans the name; `FindAsync` and `OpenAsync` find and read a file by id.
 
 Before a file is written, `SaveAsync` runs it through Orchard Core's file creation pipeline (`FileCreationService`), so every registered `IFileEventHandler`, such as the ClamAV scanner of `OrchardCore.Antivirus.ClamAV`, can check it. When a handler refuses the file, or the scanner can't be reached, nothing is kept: the upload answers `400` with the reason, and the recipe step reports an error for that file.
 
@@ -26,12 +26,12 @@ The part's editor uploads each file straight to the store through `POST /Admin/d
 ## Model
 
 - **`DigitalFilesPart`** (attachable): `Files` (`FileId`, `FileName`, `Size`), `DownloadLimit` and `LinkLifetimeDays`, which override the site's settings when set (`0` means no limit, or links that never expire).
-- **`DownloadSettings`** (group `downloads`, **Settings > Commerce > Downloads**): `DownloadLimit` (5) and `LinkLifetimeDays` (30).
+- **`DownloadSettings`** (group `downloads`, **Settings** → **Commerce** → **Downloads**): `DownloadLimit` (5) and `LinkLifetimeDays` (30).
 - **`DownloadEntitlement`** (collection `Downloads`, `DownloadEntitlementIndex`): the order, order line, product and file, `DownloadLimit`, `DownloadCount`, `ExpiresUtc`, `RevokedUtc` and `RevokeReason`, and `LastDownloadedUtc`.
 
 ## Granting and revoking
 
-`DownloadOrderEventHandler` derives from `OrderGrantHandlerBase` (Orders.Core), which grants on paid and revokes on cancel or full refund:
+`DownloadOrderEventHandler` derives from `OrderLineGrantHandlerBase<DigitalFilesPart>` (Orders.Core), which reads each line's files from the product version the order bought, which grants on paid and revokes on cancel or full refund:
 
 - **Paid:** `DownloadService.GrantAsync(order)` creates an entitlement per file of each line's product, read from the product version the order bought, in the checkout's unit of work, so the confirmation email sent after it can carry the links. Granting again adds only what is missing.
 - **Canceled:** revokes the order's entitlements.

@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.AI.WebCrawlers.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -97,7 +98,7 @@ internal sealed class WebCrawlerDisplayDriver : DisplayDriver<WebCrawler>
                 .ToArray();
 
             model.HasDataSources = model.DataSources.Any();
-        }).Location("Content:1");
+        }).Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(WebCrawler crawler, UpdateEditorContext context)
@@ -118,7 +119,7 @@ internal sealed class WebCrawlerDisplayDriver : DisplayDriver<WebCrawler>
 
         if (string.IsNullOrWhiteSpace(model.AIDataSourceId))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.AIDataSourceId), S["A target Web data source is required."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.AIDataSourceId), S["A target web data source is required."]);
         }
 
         if (model.ReindexIntervalMinutes is < 1)

@@ -6,7 +6,7 @@
 @model ListSourceCatalogEntryViewModel<McpConnection>
 
 <zone Name="Title">
-    <breadcrumb name="McpConnections" title="@T["MCP Connections"]" />
+    <breadcrumb name="McpConnections" title="@T["MCP connections"]" />
 </zone>
 
 @* The form is necessary to generate an antiforgery token for the delete and toggle actions. *@
@@ -25,7 +25,7 @@
                     </div>
                 </div>
                 <div class="col-auto">
-                    <button type="button" class="btn btn-secondary create" role="button" data-bs-toggle="modal" data-bs-target="#modalAddConnection">@T["Add Connection"]</button>
+                    <button type="button" class="btn btn-secondary create" role="button" data-bs-toggle="modal" data-bs-target="#modalAddConnection">@T["Add connection"]</button>
                 </div>
             </div>
         </div>
@@ -56,7 +56,7 @@
     <div class="modal-dialog modal-lg" role="document">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="available-rule-types-title">@T["Available Sources"]</h5>
+                <h5 class="modal-title" id="available-rule-types-title">@T["Available sources"]</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">

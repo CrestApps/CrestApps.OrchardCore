@@ -1,0 +1,49 @@
+@model CrestApps.OrchardCore.AgenticCommerce.Feeds.AgentFeedSettingsViewModel
+
+@{
+    var feed = Model.Feed;
+    var leftOut = feed?.Problems.Where(problem => problem.LeftOut).ToList() ?? [];
+    var leftOutItems = leftOut.Select(problem => problem.ItemId).Distinct().Count();
+}
+
+@if (!Model.HasBaseUrl)
+{
+    <div class="ocat-wrapper">
+        <div class="ocat-end-offset">
+            <div class="alert alert-warning">@T["Set the site's base URL under 'Settings' > 'General': a feed's links and photos need it, and items without them are left out."]</div>
+        </div>
+    </div>
+}
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <p class="mb-1">@T["JSON lines:"] <code>@Model.JsonLinesUrl</code></p>
+        <p class="mb-1">@T["CSV:"] <code>@Model.CsvUrl</code></p>
+        <span class="hint">@T["For ChatGPT, in OpenAI's product feed format. Add a currency, such as &amp;currency=EUR (or ?currency=EUR), for a feed in it. The feed is built with the product feed, every 15 minutes or after stock changes."]</span>
+    </div>
+</div>
+
+@if (feed is not null)
+{
+    <div class="alert @(leftOutItems == 0 ? "alert-success" : "alert-warning")">
+        <div>@T["{0} items are in the feed. {1} are left out because OpenAI or Merchant Center would refuse them.", feed.Records.Count, leftOutItems]</div>
+        @if (leftOut.Count > 0)
+        {
+            <ul class="mb-0 mt-2 small">
+                @foreach (var problem in leftOut.Take(50))
+                {
+                    <li><strong>@problem.Title</strong> (@problem.ItemId): @problem.Problem</li>
+                }
+            </ul>
+        }
+    </div>
+}
+
+<div class="ocat-wrapper" asp-validation-class-for="TargetCountries">
+    <label asp-for="TargetCountries" class="ocat-label">@T["Target countries"]</label>
+    <div class="ocat-end">
+        <input asp-for="TargetCountries" class="form-control" placeholder="@Model.StoreCountry" />
+        <span asp-validation-for="TargetCountries" class="text-danger"></span>
+        <span class="hint">@T["The two-letter codes of the countries you sell to through AI agents, separated by commas, such as US, CA. Leave it empty for the store's own country."]</span>
+    </div>
+</div>

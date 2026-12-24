@@ -7,6 +7,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -17,6 +18,9 @@ namespace CrestApps.OrchardCore.Orders.Drivers;
 /// </summary>
 public sealed class ReturnSettingsDisplayDriver : SiteDisplayDriver<ReturnSettings>
 {
+    private static readonly LocalizationSource _policySource = LocalizationSource.Create<ReturnSettingsDisplayDriver>("Policy");
+    private static readonly LocalizationSource _instructionsSource = LocalizationSource.Create<ReturnSettingsDisplayDriver>("Instructions");
+
     private const int MaxWindowDays = 365;
     private const int MaxReasons = 20;
 
@@ -39,15 +43,22 @@ public sealed class ReturnSettingsDisplayDriver : SiteDisplayDriver<ReturnSettin
         => OrderConstants.ReturnsSettingsGroupId;
 
     public override IDisplayResult Edit(ISite site, ReturnSettings settings, BuildEditorContext context)
-        => Initialize<ReturnSettingsViewModel>("ReturnSettings_Edit", model =>
-        {
-            model.WindowDays = settings.WindowDays;
-            model.Reasons = string.Join(Environment.NewLine, settings.GetReasons());
-            model.AllowExchanges = settings.AllowExchanges;
-            model.Instructions = settings.Instructions;
-        }).Location("Content:1")
-        .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, OrderPermissions.ManageOrders))
-        .OnGroup(SettingsGroupId);
+    {
+        ShapeResult Card(string shapeType, string position, LocalizationSource card, string cardPosition)
+            => Initialize<ReturnSettingsViewModel>(shapeType, model =>
+            {
+                model.WindowDays = settings.WindowDays;
+                model.Reasons = string.Join(Environment.NewLine, settings.GetReasons());
+                model.AllowExchanges = settings.AllowExchanges;
+                model.Instructions = settings.Instructions;
+            }).Location(l => l.Zone("Content", position).Card(card, cardPosition))
+            .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, OrderPermissions.ManageOrders))
+            .OnGroup(SettingsGroupId);
+
+        return Combine(
+            Card("ReturnSettingsPolicy_Edit", "1", _policySource, "10"),
+            Card("ReturnSettingsInstructions_Edit", "1.1", _instructionsSource, "20"));
+    }
 
     public override async Task<IDisplayResult> UpdateAsync(ISite site, ReturnSettings settings, UpdateEditorContext context)
     {

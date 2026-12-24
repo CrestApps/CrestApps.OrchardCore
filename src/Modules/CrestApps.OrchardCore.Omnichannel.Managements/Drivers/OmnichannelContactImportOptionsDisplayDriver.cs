@@ -14,6 +14,7 @@ using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Entities;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Omnichannel.Managements.Drivers;
@@ -24,6 +25,8 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.Drivers;
 /// </summary>
 public sealed class OmnichannelContactImportOptionsDisplayDriver : DisplayDriver<ImportContent>
 {
+    private static readonly LocalizationSource _importOptionsSource = LocalizationSource.Create<OmnichannelContactImportOptionsDisplayDriver>("Import options");
+
     private readonly IContentDefinitionManager _contentDefinitionManager;
     private readonly IPhoneNumberService _phoneNumberService;
     private readonly IOmnichannelContactTypeProvider _contactTypeProvider;
@@ -73,7 +76,7 @@ public sealed class OmnichannelContactImportOptionsDisplayDriver : DisplayDriver
         return Initialize<OmnichannelContactImportOptionsViewModel>("OmnichannelContactImportOptions_Edit", async viewModel =>
         {
             viewModel.IgnoreDuplicateByPhoneNumber = options.IgnoreDuplicateByPhoneNumber;
-            viewModel.SelectedCountryCode = NormalizeCountryCode(options.SelectedCountryCode);
+            viewModel.SelectedCountryCode = PhoneCountryCodes.NormalizeRegionCode(options.SelectedCountryCode);
             viewModel.AvailableCountries = GetCountryOptions(viewModel.SelectedCountryCode);
             viewModel.CrmEnabled = _crmEnabled;
             viewModel.IsLeadType = isLeadType;
@@ -94,7 +97,7 @@ public sealed class OmnichannelContactImportOptionsDisplayDriver : DisplayDriver
                     .ToList();
                 viewModel.LeadSources = await _leadSources.GetOptionsAsync(options.LeadSourceId);
             }
-        }).Location("Content:5");
+        }).Location(l => l.Zone("Content", "5").Card(_importOptionsSource, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ImportContent model, UpdateEditorContext context)
@@ -115,7 +118,7 @@ public sealed class OmnichannelContactImportOptionsDisplayDriver : DisplayDriver
 
             var options = model.GetOrCreate<OmnichannelContactImportOptionsPart>();
             options.IgnoreDuplicateByPhoneNumber = viewModel.IgnoreDuplicateByPhoneNumber;
-            options.SelectedCountryCode = NormalizeCountryCode(viewModel.SelectedCountryCode);
+            options.SelectedCountryCode = PhoneCountryCodes.NormalizeRegionCode(viewModel.SelectedCountryCode);
             options.DuplicateScope = viewModel.DuplicateScope;
 
             if (await IsLeadTypeAsync(model))
@@ -175,11 +178,6 @@ public sealed class OmnichannelContactImportOptionsDisplayDriver : DisplayDriver
 
         return countryOptions;
     }
-
-    private static string NormalizeCountryCode(string countryCode)
-        => string.IsNullOrWhiteSpace(countryCode)
-            ? null
-            : countryCode.Trim().ToUpperInvariant();
 
     private SelectListItem[] GetSupportedCountryOptions()
         =>

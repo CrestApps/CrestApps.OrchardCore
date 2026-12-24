@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.ContactCenter.Services;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Telephony;
 using CrestApps.OrchardCore.Telephony.Extensions;
 using CrestApps.OrchardCore.Telephony.Services;
@@ -9,6 +10,7 @@ using CrestApps.OrchardCore.Telnyx.Endpoints;
 using CrestApps.OrchardCore.Telnyx.Indexes;
 using CrestApps.OrchardCore.Telnyx.Migrations;
 using CrestApps.OrchardCore.Telnyx.Services;
+using CrestApps.OrchardCore.Webhooks;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -77,6 +79,7 @@ public sealed class Startup : StartupBase
             .Services
             .AddTransient<IConfigureOptions<TelnyxOptions>, TelnyxOptionsConfigurations>()
             .AddSignalOptionsChangeTokenSource<TelnyxOptions>()
+            .AddSecretOptionsCache<TelnyxOptions>()
             .AddTelephonyProviderOptionsConfiguration<TelnyxProviderOptionsConfigurations>()
             .AddSiteDisplayDriver<TelnyxSettingsDisplayDriver>();
         services.AddSiteSettingsPermission(TelephonyConstants.SettingsGroupId, TelephonyPermissions.ManageTelephonySettings);

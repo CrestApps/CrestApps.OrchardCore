@@ -1,0 +1,10 @@
+@using CrestApps.OrchardCore.Transactions.Workflows
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<TransactionPaymentReturnedEvent>
+
+<h4 class="card-title">
+    <i class="fa-solid fa-building-columns" aria-hidden="true"></i>
+    @T["Transaction Payment Returned Event"]
+</h4>
+<p>@T["Starts when the payer's bank returns a payment after it had cleared, so it is owed again."]</p>

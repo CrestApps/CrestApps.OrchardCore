@@ -29,7 +29,15 @@ public sealed class TaxationPartSchemaDefinition : PartSchemaDefinitionBase
                         ("AllowClassificationOverride", new JsonSchemaBuilder()
                             .Type(SchemaValueType.Boolean)
                             .Default(true)
-                            .Description("Whether the tax classification fields are shown to editors.")))
+                            .Description("Whether editors may change the tax category and classification; when off, the default codes are used.")),
+                        ("ShowClassification", new JsonSchemaBuilder()
+                            .Type(SchemaValueType.Boolean)
+                            .Default(true)
+                            .Description("Whether editors who may change the classification see the tax classification field; when off, the item keeps the classification it has.")),
+                        ("ShowExternalTaxCode", new JsonSchemaBuilder()
+                            .Type(SchemaValueType.Boolean)
+                            .Default(true)
+                            .Description("Whether editors see the external tax code field; when off, the item keeps the code it has.")))
                     .AdditionalProperties(false)))
             .AdditionalProperties(true);
 

@@ -177,7 +177,7 @@ public sealed class CampaignSummaryReportProvider : ContactCenterReportBase, IRe
             ReportRowKind.GrandTotal));
 
         var section = ReportSection.ForTable(S["Campaigns"].Value, CampaignColumns(), rows);
-        section.Description = S["Dialable now, Held back, Scheduled for later, Not in any queue, Assigned to a user and Not explained split Pending. They are where the period's pending records stand with the dialer right now; pending records that belong to no campaign are not split. Times are in {0}.", timeZone.Name].Value;
+        section.Description = S["'Dialable now', 'Held back', 'Scheduled for later', 'Not in any queue', 'Assigned to a user' and 'Not explained' split 'Pending'. They are where the period's pending records stand with the dialer right now; pending records that belong to no campaign are not split. Times are in {0}.", timeZone.Name].Value;
         document.Add(section);
 
         AddReasonsSection(document, report, splits, timeZone);

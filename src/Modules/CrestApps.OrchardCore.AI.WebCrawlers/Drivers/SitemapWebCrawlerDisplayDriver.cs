@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.AI.WebCrawlers.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.AI.WebCrawlers.Drivers;
@@ -17,6 +18,9 @@ namespace CrestApps.OrchardCore.AI.WebCrawlers.Drivers;
 /// </summary>
 internal sealed class SitemapWebCrawlerDisplayDriver : DisplayDriver<WebCrawler>
 {
+    private static readonly LocalizationSource _sourceSource = LocalizationSource.Create<SitemapWebCrawlerDisplayDriver>("Source");
+    private static readonly LocalizationSource _crawlLimitsSource = LocalizationSource.Create<SitemapWebCrawlerDisplayDriver>("Crawl limits");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -35,20 +39,26 @@ internal sealed class SitemapWebCrawlerDisplayDriver : DisplayDriver<WebCrawler>
             return null;
         }
 
-        return Initialize<SitemapWebCrawlerViewModel>("SitemapWebCrawler_Edit", model =>
+        return Combine(
+            Initialize<SitemapWebCrawlerViewModel>("SitemapWebCrawlerSource_Edit", model => Populate(crawler, model))
+                .Location(l => l.Zone("Content", "5").Card(_sourceSource, "20")),
+            Initialize<SitemapWebCrawlerViewModel>("SitemapWebCrawlerLimits_Edit", model => Populate(crawler, model))
+                .Location(l => l.Zone("Content", "5.1").Card(_crawlLimitsSource, "30")));
+    }
+
+    private static void Populate(WebCrawler crawler, SitemapWebCrawlerViewModel model)
+    {
+        if (crawler.TryGet<SitemapWebCrawlerMetadata>(out var metadata))
         {
-            if (crawler.TryGet<SitemapWebCrawlerMetadata>(out var metadata))
-            {
-                model.BaseUrl = metadata.BaseUrl;
-                model.SitemapUrl = metadata.SitemapUrl;
-                model.MaxPages = metadata.MaxPages;
-                model.MaxConcurrentRequests = metadata.MaxConcurrentRequests;
-                model.RequestTimeoutSeconds = metadata.RequestTimeoutSeconds;
-                model.UserAgent = metadata.UserAgent;
-                model.IncludeUrlPatterns = JoinPatterns(metadata.IncludeUrlPatterns);
-                model.ExcludeUrlPatterns = JoinPatterns(metadata.ExcludeUrlPatterns);
-            }
-        }).Location("Content:5");
+            model.BaseUrl = metadata.BaseUrl;
+            model.SitemapUrl = metadata.SitemapUrl;
+            model.MaxPages = metadata.MaxPages;
+            model.MaxConcurrentRequests = metadata.MaxConcurrentRequests;
+            model.RequestTimeoutSeconds = metadata.RequestTimeoutSeconds;
+            model.UserAgent = metadata.UserAgent;
+            model.IncludeUrlPatterns = JoinPatterns(metadata.IncludeUrlPatterns);
+            model.ExcludeUrlPatterns = JoinPatterns(metadata.ExcludeUrlPatterns);
+        }
     }
 
     public override async Task<IDisplayResult> UpdateAsync(WebCrawler crawler, UpdateEditorContext context)

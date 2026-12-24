@@ -23,11 +23,11 @@ public sealed class AIToolInstanceAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder
-            .Add(S["Artificial Intelligence"], ai => ai
-                .Add(S["Tool Instances"], S["Tool Instances"].PrefixPosition(), instances => instances
+            .Add(S["Artificial intelligence"], ai => ai
+                .Add(S["Tool instances"], S["Tool instances"].PrefixPosition(), instances => instances
                     .AddClass("ai-tool-instances")
                     .Id("aiToolInstances")
-                    .Action("Index", "AIToolInstances", AIConstants.Feature.Area)
+                    .Action("Index", "AIToolInstances", AIFeatureIds.Area)
                     .Permission(AIPermissions.ManageAIToolInstances)
                     .LocalNav()
                 )

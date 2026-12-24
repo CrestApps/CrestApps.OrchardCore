@@ -73,7 +73,7 @@ public sealed class ShipmentLabelsAdminController : Controller
             Height = settings.DefaultParcelHeight,
         };
 
-        return View(Populate(model, shipment, order, carrier, settings));
+        return View(Populate(model, shipment, order, carrier, settings, await GetShipFromAsync(settings)));
     }
 
     [HttpPost]
@@ -88,8 +88,9 @@ public sealed class ShipmentLabelsAdminController : Controller
         }
 
         var settings = await _siteService.GetSettingsAsync<ShippingSettings>();
+        var shipFrom = await GetShipFromAsync(settings);
 
-        Populate(model, shipment, order, carrier, settings);
+        Populate(model, shipment, order, carrier, settings, shipFrom);
 
         if (!model.HasShipFrom || order.ShippingAddress is null)
         {
@@ -103,19 +104,7 @@ public sealed class ShipmentLabelsAdminController : Controller
             return View(nameof(Label), model);
         }
 
-        var quote = await carrier.QuoteAsync(new CarrierShipmentRequest
-        {
-            From = settings.ShipFrom,
-            To = order.ShippingAddress,
-            Reference = $"{order.OrderNumber}-{shipment.Number}",
-            Parcel = new CarrierParcel
-            {
-                WeightOunces = CarrierParcel.ToOunces(model.Weight, settings.WeightUnit),
-                LengthInches = CarrierParcel.ToInches(model.Length, settings.WeightUnit),
-                WidthInches = CarrierParcel.ToInches(model.Width, settings.WeightUnit),
-                HeightInches = CarrierParcel.ToInches(model.Height, settings.WeightUnit),
-            },
-        }, HttpContext.RequestAborted);
+        var quote = await carrier.QuoteAsync(ShipmentLabels.BuildRequest(order, shipment, shipFrom, settings, model.Weight, model.Length, model.Width, model.Height), HttpContext.RequestAborted);
 
         model.Error = quote.Error;
         model.QuoteId = quote.QuoteId;
@@ -195,7 +184,7 @@ public sealed class ShipmentLabelsAdminController : Controller
 
         if (carrier is null)
         {
-            await _notifier.WarningAsync(H["Choose a default carrier provider, such as EasyPost, in Settings › Commerce › Shipping to buy labels."]);
+            await _notifier.WarningAsync(H["Choose a default carrier provider, such as EasyPost, in 'Settings' › 'Commerce' › 'Shipping' to buy labels."]);
 
             return (null, null, null, RedirectToRoute("OrdersDetail", new { orderId = order.ItemId }));
         }
@@ -203,31 +192,22 @@ public sealed class ShipmentLabelsAdminController : Controller
         return (shipment, order, carrier, null);
     }
 
-    private static ShipmentLabelViewModel Populate(ShipmentLabelViewModel model, Shipment shipment, Orders.Core.Models.Order order, ICarrierProvider carrier, ShippingSettings settings)
+    // The shipping settings' ship-from address, or the store's address when it's empty.
+    private Task<Addresses.Models.Address> GetShipFromAsync(ShippingSettings settings)
+        => ShipmentLabels.GetShipFromAsync(_siteService, settings);
+
+    private static ShipmentLabelViewModel Populate(ShipmentLabelViewModel model, Shipment shipment, Orders.Core.Models.Order order, ICarrierProvider carrier, ShippingSettings settings, Addresses.Models.Address shipFrom)
     {
         model.Shipment = shipment;
         model.Order = order;
         model.WeightUnit = settings.WeightUnit;
-        model.HasShipFrom = settings.ShipFrom is not null;
+        model.HasShipFrom = shipFrom is not null;
         model.CarrierName = carrier.DisplayName;
 
         return model;
     }
 
     // The shipment's items, weighed as the checkout weighed them, plus the box.
-    private async Task<decimal> WeighAsync(Shipment shipment, Orders.Core.Models.Order order, ShippingSettings settings)
-    {
-        var request = await _orderRates.BuildRequestAsync(order, order.ShippingAddress, HttpContext.RequestAborted);
-        var weight = 0m;
-
-        foreach (var line in shipment.Lines)
-        {
-            var ordered = order.Lines.FirstOrDefault(entry => entry.LineId == line.LineId);
-            var requested = ordered is null ? null : request.Lines.FirstOrDefault(entry => entry.ContentItemId == ordered.ContentItemId && entry.VariantId == ordered.VariantId);
-
-            weight += (requested?.Weight ?? 0) * line.Quantity;
-        }
-
-        return Math.Round(weight + settings.PackagingWeight, 2);
-    }
+    private Task<decimal> WeighAsync(Shipment shipment, Orders.Core.Models.Order order, ShippingSettings settings)
+        => ShipmentLabels.WeighAsync(_orderRates, shipment, order, settings, HttpContext.RequestAborted);
 }

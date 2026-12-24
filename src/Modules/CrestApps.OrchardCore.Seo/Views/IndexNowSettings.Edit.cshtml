@@ -1,0 +1,73 @@
+@model IndexNowSettingsViewModel
+
+@functions {
+    private Microsoft.AspNetCore.Html.IHtmlContent EndpointName(string endpoint)
+    {
+        if (endpoint == IndexNowSettings.DefaultEndpoint)
+        {
+            return T["All IndexNow engines (api.indexnow.org, recommended)"];
+        }
+
+        var host = Uri.TryCreate(endpoint, UriKind.Absolute, out var uri) ? uri.Host : endpoint;
+
+        return host switch
+        {
+            "www.bing.com" => T["Bing ({0})", host],
+            "yandex.com" => T["Yandex ({0})", host],
+            "searchadvisor.naver.com" => T["Naver ({0})", host],
+            "search.seznam.cz" => T["Seznam ({0})", host],
+            _ => new Microsoft.AspNetCore.Html.HtmlString(System.Net.WebUtility.HtmlEncode(endpoint)),
+        };
+    }
+}
+
+<p class="hint">@T["IndexNow tells search engines at once when a page is published, changed or removed, instead of waiting for their next crawl. Bing, Yandex, Naver, Seznam and other engines share it; Google does not take part and keeps using the sitemaps."] <a href="https://www.indexnow.org" target="_blank" rel="noopener noreferrer">indexnow.org</a></p>
+
+@if (!Model.PublicSite)
+{
+    <div class="alert alert-info" role="status">@T["The site's base URL is not a public address, so nothing is sent: search engines must be able to fetch the key file. Set the base URL in Settings › General."]</div>
+}
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input type="checkbox" class="form-check-input" asp-for="Enabled" />
+            <label class="form-check-label" asp-for="Enabled">@T["Send changed pages to IndexNow"]</label>
+            <span class="hint dashed">@T["The address of each page that is published, unpublished or removed is sent after the change is saved. Pages hidden from search engines are not sent when published."]</span>
+        </div>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="Key">
+    <label asp-for="Key" class="ocat-label">@T["Key"]</label>
+    <div class="ocat-end">
+        <input asp-for="Key" class="form-control font-monospace" autocomplete="off" spellcheck="false" />
+        <span asp-validation-for="Key"></span>
+        <div class="form-check mt-1">
+            <input type="checkbox" class="form-check-input" asp-for="NewKey" />
+            <label class="form-check-label" asp-for="NewKey">@T["Make a new key when saving"]</label>
+        </div>
+        <span class="hint">
+            @T["The key proves the site sent its own pages. It is public by design: the site serves it as a file."]
+            @if (!string.IsNullOrEmpty(Model.KeyFileUrl))
+            {
+                <br />
+                <a href="@Model.KeyFileUrl" target="_blank" rel="noopener noreferrer">@Model.KeyFileUrl</a>
+            }
+        </span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="Endpoint">
+    <label asp-for="Endpoint" class="ocat-label">@T["Send to"]</label>
+    <div class="ocat-end">
+        <select asp-for="Endpoint" class="form-select">
+            @foreach (var endpoint in Model.Endpoints)
+            {
+                <option value="@endpoint" selected="@(endpoint == Model.Endpoint)">@EndpointName(endpoint)</option>
+            }
+        </select>
+        <span asp-validation-for="Endpoint"></span>
+        <span class="hint">@T["The address the site sends changed pages to. Every IndexNow engine passes on what it receives to the others, so one address reaches all of them and sending to more would send each page twice. Keep the shared address unless you want a single engine to receive the pages first."]</span>
+    </div>
+</div>

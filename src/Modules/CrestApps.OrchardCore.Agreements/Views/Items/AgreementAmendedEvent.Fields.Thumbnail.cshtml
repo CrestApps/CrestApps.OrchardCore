@@ -1,0 +1,7 @@
+@using CrestApps.OrchardCore.Agreements.Workflows
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<AgreementAmendedEvent>
+
+<h4 class="card-title"><i class="fa-solid fa-file-signature" aria-hidden="true"></i> @T["Agreement Amended"]</h4>
+<p>@T["Starts when an agreement is amended; AmendmentId, Sequence, Reason and Changes (what changed, without prices and costs) describe the change."]</p>

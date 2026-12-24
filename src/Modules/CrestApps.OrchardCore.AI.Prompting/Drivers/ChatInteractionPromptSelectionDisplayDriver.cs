@@ -1,9 +1,11 @@
 using CrestApps.Core;
 using CrestApps.Core.AI.Models;
 using CrestApps.OrchardCore.AI.Core.Services;
-using CrestApps.OrchardCore.AI.Prompting.ViewModels;
+using CrestApps.OrchardCore.AI.Core.ViewModels;
+using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.AI.Prompting.Drivers;
 
@@ -12,15 +14,23 @@ namespace CrestApps.OrchardCore.AI.Prompting.Drivers;
 /// </summary>
 public sealed class ChatInteractionPromptSelectionDisplayDriver : DisplayDriver<ChatInteraction>
 {
+    private static readonly LocalizationSource _instructionsSource = LocalizationSource.Create<ChatInteractionPromptSelectionDisplayDriver>("Instructions");
+
     private readonly PromptTemplateSelectionService _promptTemplateSelectionService;
+
+    internal readonly IStringLocalizer S;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ChatInteractionPromptSelectionDisplayDriver"/> class.
     /// </summary>
     /// <param name="promptTemplateSelectionService">The prompt template selection service.</param>
-    public ChatInteractionPromptSelectionDisplayDriver(PromptTemplateSelectionService promptTemplateSelectionService)
+    /// <param name="stringLocalizer">The string localizer.</param>
+    public ChatInteractionPromptSelectionDisplayDriver(
+        PromptTemplateSelectionService promptTemplateSelectionService,
+        IStringLocalizer<ChatInteractionPromptSelectionDisplayDriver> stringLocalizer)
     {
         _promptTemplateSelectionService = promptTemplateSelectionService;
+        S = stringLocalizer;
     }
 
     public override async Task<IDisplayResult> EditAsync(ChatInteraction interaction, BuildEditorContext context)
@@ -39,7 +49,7 @@ public sealed class ChatInteractionPromptSelectionDisplayDriver : DisplayDriver<
         {
             promptSelectionModel.PromptTemplates = model.PromptTemplates;
             promptSelectionModel.AvailablePrompts = model.AvailablePrompts;
-        }).Location("Parameters:9#Settings;1");
+        }).Location(l => l.Zone("Parameters", "9").Tab(CommonLocalizationSources.Settings, "1").Card(_instructionsSource, "4"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ChatInteraction interaction, UpdateEditorContext context)

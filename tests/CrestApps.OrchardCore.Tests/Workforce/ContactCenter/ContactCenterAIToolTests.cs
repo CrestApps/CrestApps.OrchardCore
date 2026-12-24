@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core.Services;
-using CrestApps.OrchardCore.Calendars.Core;
+using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.ContactCenter.Core.IntervalStatistics;
 using CrestApps.OrchardCore.Teams.Models;
 using CrestApps.OrchardCore.Tests.Calendars;
@@ -21,14 +21,14 @@ using ISession = YesSql.ISession;
 namespace CrestApps.OrchardCore.Tests.Workforce.ContactCenter;
 
 /// <summary>
-/// The contact center AI tools: the forecast summary of a day, and both tools refusing people without the permission.
+/// The contact center AI tools: the forecast summary of a day, which checks no permission and runs for anyone.
 /// </summary>
 public sealed class ContactCenterAIToolTests
 {
     private static readonly DateOnly _day = new(2026, 11, 9);
 
     [Fact]
-    public async Task TheForecastSummary_GivesTheDaysWorkAndItsPeak()
+    public async Task TheForecastSummary_GivesTheDaysWorkAndItsPeak_EvenForACallerWhoIsNotSignedIn()
     {
         await using var harness = await CreateAsync();
         var team = await WorkforceTests.AddTeamAsync(harness, "Sales", TeamKind.Team);
@@ -63,24 +63,14 @@ public sealed class ContactCenterAIToolTests
             }, collection: WorkforceConstants.CollectionName);
         });
 
-        var result = await InvokeAsync<ForecastSummaryTool>(harness, CalendarTestHarness.User("planner", WorkforcePermissions.ManageForecasts.Name), new() { ["planningGroupName"] = "sales VOICE", ["date"] = "2026-11-09" });
-        var forecast = JsonDocument.Parse(result).RootElement.GetProperty("forecasts")[0];
+        var result = await InvokeAsync<ForecastSummaryTool>(harness, new ClaimsPrincipal(new ClaimsIdentity()), new() { ["planningGroupName"] = "sales VOICE", ["date"] = "2026-11-09" });
+        var forecast = JsonElement.Parse(result).GetProperty("forecasts")[0];
 
         Assert.Equal(40, forecast.GetProperty("contacts").GetDouble());
         Assert.Equal(225, forecast.GetProperty("averageHandleSeconds").GetDouble());
         Assert.Equal(7, forecast.GetProperty("mostAgentsToSchedule").GetInt32());
         Assert.EndsWith("T09:15", forecast.GetProperty("mostAgentsAt").GetString());
         Assert.EndsWith("T09:30", forecast.GetProperty("lastWork").GetString());
-    }
-
-    [Fact]
-    public async Task BothTools_RefusePeopleWithoutThePermission()
-    {
-        await using var harness = await CreateAsync();
-        var agent = CalendarTestHarness.User("agent");
-
-        Assert.Equal("You aren't allowed to see forecasts.", await InvokeAsync<ForecastSummaryTool>(harness, agent, []));
-        Assert.Equal("You aren't allowed to see adherence.", await InvokeAsync<OutOfAdherenceTool>(harness, agent, []));
     }
 
     private static Task<CalendarTestHarness> CreateAsync()

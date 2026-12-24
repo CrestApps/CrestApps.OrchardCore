@@ -5,11 +5,11 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.Models;
 using CrestApps.OrchardCore.AI.DataSources.Elasticsearch.Models;
 using CrestApps.OrchardCore.AI.DataSources.Elasticsearch.Services;
+using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
-using Moq;
 using OrchardCore.Environment.Shell.Configuration;
 
 namespace CrestApps.OrchardCore.Tests.Modules.AI.DataSources;
@@ -184,9 +184,10 @@ public sealed class ElasticsearchDataSourceOptionsConfigurationTests
 
         return (IAIDataSourceSourceHandler)constructor.Invoke(
         [
-            Mock.Of<IDataProtectionProvider>(),
+            SecretServices.Create(new EphemeralDataProtectionProvider()),
             Options.Create(new ElasticsearchDataSourceOptions { Url = globalUrl }),
             logger,
+            null,
         ]);
     }
 

@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.ContactCenter.Workflows.Models;
+using CrestApps.OrchardCore.ContactCenter.Workflows.Services;
 using OrchardCore.Workflows.Services;
 
 namespace CrestApps.OrchardCore.ContactCenter.Handlers;
@@ -15,25 +16,35 @@ namespace CrestApps.OrchardCore.ContactCenter.Handlers;
 /// </summary>
 /// <remarks>
 /// <c>ActorId</c> and <c>ActorType</c> say who made the change: the agent, a supervisor, a workflow, the provider or
-/// the platform. <c>AgentId</c> and <c>AgentUserId</c> say which agent the change is about, whoever made it, so a
-/// workflow acting on the agent reads them rather than the actor.
+/// the platform. <c>AgentId</c>, <c>AgentUserId</c> and <c>AgentUserName</c> say which agent the change is about,
+/// whoever made it, so a workflow acting on the agent reads them rather than the actor. On a call the dialer placed
+/// for an agent -- a Power or Progressive dial, or a Predictive one once an agent is connected -- they name that agent,
+/// read from the call when the event's own payload does not.
 /// </remarks>
 public sealed class ContactCenterWorkflowEventHandler : IContactCenterEventHandler
 {
     private readonly IWorkflowManager _workflowManager;
     private readonly IContactCenterEventDeduplicationService _deduplicationService;
+    private readonly IContactCenterWorkflowSubscriptions _subscriptions;
+    private readonly IContactCenterEventAgentResolver _agentResolver;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ContactCenterWorkflowEventHandler"/> class.
     /// </summary>
     /// <param name="workflowManager">The workflow manager used to trigger the workflow event.</param>
     /// <param name="deduplicationService">The durable per-handler event deduplication service.</param>
+    /// <param name="subscriptions">Tells whether any workflow listens for an event type.</param>
+    /// <param name="agentResolver">Completes the agent the event is about, from the call and the agent profiles.</param>
     public ContactCenterWorkflowEventHandler(
         IWorkflowManager workflowManager,
-        IContactCenterEventDeduplicationService deduplicationService)
+        IContactCenterEventDeduplicationService deduplicationService,
+        IContactCenterWorkflowSubscriptions subscriptions,
+        IContactCenterEventAgentResolver agentResolver)
     {
         _workflowManager = workflowManager;
         _deduplicationService = deduplicationService;
+        _subscriptions = subscriptions;
+        _agentResolver = agentResolver;
     }
 
     /// <inheritdoc/>
@@ -52,6 +63,14 @@ public sealed class ContactCenterWorkflowEventHandler : IContactCenterEventHandl
             return;
         }
 
+        // Most events -- agent heartbeats, presence changes -- have no workflow listening. Each one used to write a
+        // deduplication row and query the workflow engine for nothing, several times a second on a busy tenant, so an
+        // event no enabled workflow listens for stops here, before anything is read or written.
+        if (!await _subscriptions.IsSubscribedAsync(interactionEvent.EventType))
+        {
+            return;
+        }
+
         // Reserve the event before triggering so a replayed delivery cannot start a second workflow; the
         // reservation and the triggered workflow state commit together in the outbox session.
         if (!await _deduplicationService.TryBeginAsync(HandlerId, interactionEvent.ItemId, cancellationToken))
@@ -60,6 +79,8 @@ public sealed class ContactCenterWorkflowEventHandler : IContactCenterEventHandl
         }
 
         var (agentId, agentUserId) = ResolveAgent(interactionEvent);
+        string agentUserName;
+        (agentId, agentUserId, agentUserName) = await _agentResolver.ResolveAsync(interactionEvent, agentId, agentUserId, cancellationToken);
 
         var input = new Dictionary<string, object>
         {
@@ -71,6 +92,7 @@ public sealed class ContactCenterWorkflowEventHandler : IContactCenterEventHandl
             ["ActorType"] = interactionEvent.ActorType.ToString(),
             ["AgentId"] = agentId,
             ["AgentUserId"] = agentUserId,
+            ["AgentUserName"] = agentUserName,
             ["SourceComponent"] = interactionEvent.SourceComponent,
 
             // What the event itself says -- a dialer attempt's outcome and the number it called, a disposition and the
@@ -109,7 +131,7 @@ public sealed class ContactCenterWorkflowEventHandler : IContactCenterEventHandl
                 if (document.RootElement.ValueKind == JsonValueKind.Object)
                 {
                     agentId = ReadString(document.RootElement, "AgentId") ?? ReadString(document.RootElement, "SelectedAgentId");
-                    userId = ReadString(document.RootElement, "UserId");
+                    userId = ReadString(document.RootElement, "UserId") ?? ReadString(document.RootElement, "AgentUserId");
                 }
             }
             catch (JsonException)

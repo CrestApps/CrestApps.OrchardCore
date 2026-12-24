@@ -42,6 +42,7 @@ public sealed class Startup : StartupBase
         services.TryAddKeyedScoped<IDataSourceDocumentReader, OrchardCoreAzureAISearchDataSourceDocumentReader>(AzureAISearchConstants.ProviderName);
         services.AddIndexProfileHandler<DataSourceAzureAISearchIndexProfileHandler>();
         services.AddScoped<IDocumentIndexHandler, DataSourceAzureAISearchDocumentIndexHandler>();
+        services.TryAddScoped<AIDataSourceConnectionPicker>();
         services.AddDisplayDriver<AIDataSource, AzureAISearchAIDataSourceDisplayDriver>();
         services.AddKeyedScoped<IAIDataSourceSourceHandler, AzureAISearchAIDataSourceSourceHandler>(AIDataSourceSourceTypes.AzureAISearch);
 
@@ -51,11 +52,11 @@ public sealed class Startup : StartupBase
         services.Configure<AIDataSourceSourceOptions>(options => options.AddOrUpdate(
             AIDataSourceSourceTypes.AzureAISearch,
             S["Azure AI Search"],
-            S["Read source documents from an external Azure AI Search index using explicit connection settings."]));
+            S["Read source documents from an external Azure AI Search index using a data connection or explicit connection settings."]));
 
         services.AddAzureAISearchIndexingSource(DataSourceConstants.IndexingTaskType, o =>
         {
-            o.DisplayName = S["AI Knowledge Base Index (Azure AI Search)"];
+            o.DisplayName = S["AI knowledge base index (Azure AI Search)"];
             o.Description = S["Create an Azure AI Search index to store AI knowledge base document embeddings for vector search."];
         });
 
@@ -70,9 +71,9 @@ public sealed class Startup : StartupBase
 
             options.AddFieldMapping(AzureAISearchConstants.ProviderName, AIConstants.AIDocumentsIndexingTaskType, mapping =>
             {
-                mapping.DefaultKeyField = AIConstants.ColumnNames.ChunkId;
-                mapping.DefaultTitleField = AIConstants.ColumnNames.FileName;
-                mapping.DefaultContentField = AIConstants.ColumnNames.Content;
+                mapping.DefaultKeyField = DocumentIndexConstants.ColumnNames.ChunkId;
+                mapping.DefaultTitleField = DocumentIndexConstants.ColumnNames.FileName;
+                mapping.DefaultContentField = DocumentIndexConstants.ColumnNames.Content;
             });
         });
     }

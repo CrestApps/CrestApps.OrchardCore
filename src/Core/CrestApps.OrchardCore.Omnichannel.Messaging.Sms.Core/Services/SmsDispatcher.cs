@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Telemetry;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Services;
 using Microsoft.Extensions.Compliance.Redaction;
 using Microsoft.Extensions.Localization;
@@ -21,9 +22,15 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Sms.Services;
 /// </summary>
 public sealed class SmsDispatcher : ISmsDispatcher
 {
+    /// <summary>
+    /// The source recorded on an opt-out made because the provider refused a recipient who opted out with it.
+    /// </summary>
+    public const string ProviderRefusalOptOutSource = "ProviderRefusal";
+
     private readonly ISmsProviderRouter _providerRouter;
     private readonly IMessagingContactResolver _contactResolver;
     private readonly IContentManager _contentManager;
+    private readonly IContactOptOutResolver _optOutResolver;
     private readonly IClock _clock;
     private readonly Redactor _addressRedactor;
     private readonly IEnumerable<ISmsMediaSender> _mediaSenders;
@@ -35,6 +42,7 @@ public sealed class SmsDispatcher : ISmsDispatcher
     /// <param name="providerRouter">The router that picks the provider owning the sending number, shared with automated SMS.</param>
     /// <param name="contactResolver">The resolver that finds the contact a refused recipient number belongs to.</param>
     /// <param name="contentManager">The content manager used to record a contact's SMS opt-out.</param>
+    /// <param name="optOutResolver">The resolver an opt-out is recorded with when no contact holds the number.</param>
     /// <param name="clock">The clock the opt-out is stamped with.</param>
     /// <param name="redactorProvider">The redactor provider used to keep phone numbers out of the log.</param>
     /// <param name="mediaSenders">The picture-message senders for providers whose own implementation carries text only.</param>
@@ -43,6 +51,7 @@ public sealed class SmsDispatcher : ISmsDispatcher
         ISmsProviderRouter providerRouter,
         IMessagingContactResolver contactResolver,
         IContentManager contentManager,
+        IContactOptOutResolver optOutResolver,
         IClock clock,
         IRedactorProvider redactorProvider,
         IEnumerable<ISmsMediaSender> mediaSenders,
@@ -51,6 +60,7 @@ public sealed class SmsDispatcher : ISmsDispatcher
         _providerRouter = providerRouter;
         _contactResolver = contactResolver;
         _contentManager = contentManager;
+        _optOutResolver = optOutResolver;
         _clock = clock;
         _addressRedactor = redactorProvider.GetRedactor(LogDataClassifications.AddressSet);
         _mediaSenders = mediaSenders ?? [];
@@ -66,18 +76,36 @@ public sealed class SmsDispatcher : ISmsDispatcher
     {
         ArgumentNullException.ThrowIfNull(message);
 
-        mediaUrls ??= [];
+        using var telemetry = MessagingTelemetry.StartSend(OmnichannelConstants.Channels.Sms);
 
+        try
+        {
+            return await DispatchAsync(message, mediaUrls ?? [], telemetry, cancellationToken);
+        }
+        catch (Exception ex) when (!telemetry.IsCompleted)
+        {
+            telemetry.Fail(ex);
+
+            throw;
+        }
+    }
+
+    private async Task<MessageDispatchResult> DispatchAsync(
+        SmsMessage message,
+        IReadOnlyList<string> mediaUrls,
+        MessagingMeasurement telemetry,
+        CancellationToken cancellationToken)
+    {
         if (string.IsNullOrEmpty(message.From))
         {
-            return MessageDispatchResult.Failed("The sending number (From) is required to resolve a provider.");
+            return NoProvider(telemetry, "The sending number (From) is required to resolve a provider.");
         }
 
         var providerName = await ResolveProviderNameAsync(message.From, cancellationToken);
 
         if (string.IsNullOrEmpty(providerName))
         {
-            return MessageDispatchResult.Failed("No SMS provider could be resolved for the sending number or the tenant default.");
+            return NoProvider(telemetry, "No SMS provider could be resolved for the sending number or the tenant default.");
         }
 
         // The router logs the warning when the provider is missing.
@@ -85,8 +113,10 @@ public sealed class SmsDispatcher : ISmsDispatcher
 
         if (provider is null)
         {
-            return MessageDispatchResult.Failed($"The SMS provider '{providerName}' is not registered or enabled.");
+            return NoProvider(telemetry, $"The SMS provider '{providerName}' is not registered or enabled.");
         }
+
+        MessagingTelemetry.SetProvider(telemetry, providerName);
 
         // Pictures only leave through a provider that can carry them. Sending the text alone would tell the customer
         // about a picture they never receive.
@@ -100,6 +130,7 @@ public sealed class SmsDispatcher : ISmsDispatcher
 
             var refused = MessageDispatchResult.Failed($"The SMS provider '{providerName}' cannot send pictures.");
             refused.ErrorCode = OmnichannelConstants.SmsErrorCodes.MediaNotSupported;
+            MessagingTelemetry.CompleteSend(telemetry, refused);
 
             return refused;
         }
@@ -136,14 +167,24 @@ public sealed class SmsDispatcher : ISmsDispatcher
         if (!dispatch.Succeeded)
         {
             dispatch.ErrorCode ??= refusal.ErrorCode;
+        }
 
-            if (string.Equals(dispatch.ErrorCode, OmnichannelConstants.SmsErrorCodes.RecipientOptedOut, StringComparison.Ordinal))
-            {
-                await RecordOptOutAsync(message.To, cancellationToken);
-            }
+        MessagingTelemetry.CompleteSend(telemetry, dispatch);
+
+        if (!dispatch.Succeeded && string.Equals(dispatch.ErrorCode, OmnichannelConstants.SmsErrorCodes.RecipientOptedOut, StringComparison.Ordinal))
+        {
+            await RecordOptOutAsync(message.To, cancellationToken);
         }
 
         return dispatch;
+    }
+
+    private static MessageDispatchResult NoProvider(MessagingMeasurement telemetry, string error)
+    {
+        MessagingTelemetry.SetProvider(telemetry, null);
+        telemetry.Complete(MessagingTelemetry.SendResults.NoProvider, CrestAppsOrchardCoreTelemetry.OutcomeError);
+
+        return MessageDispatchResult.Failed(error);
     }
 
     // The provider refuses a recipient who opted out with it or the carrier — a STOP it handled itself — and will
@@ -161,10 +202,29 @@ public sealed class SmsDispatcher : ISmsDispatcher
 
         if (contact is null)
         {
+            if (string.IsNullOrWhiteSpace(recipient))
+            {
+                return;
+            }
+
+            // No contact holds the number, so the opt-out is recorded against the number itself, which every send
+            // path asks the opt-out resolver about.
+            await _optOutResolver.RecordAddressOptOutAsync(
+                new ContactAddressOptOut
+                {
+                    Channel = OmnichannelConstants.Channels.Sms,
+                    Address = recipient.GetCleanedPhoneNumber(),
+                    Source = ProviderRefusalOptOutSource,
+                    OptedOutUtc = _clock.UtcNow,
+                },
+                cancellationToken);
+
+            MessagingTelemetry.RecordOptOut(OmnichannelConstants.Channels.Sms, MessagingTelemetry.OptOutSources.ProviderRefusal, optedOut: true);
+
             if (_logger.IsEnabled(LogLevel.Information))
             {
                 _logger.LogInformation(
-                    "The SMS provider refused a message because the recipient {Recipient} has opted out, and no contact record matches the number to record it on.",
+                    "The SMS provider refused a message because the recipient {Recipient} has opted out, and no contact record matches the number; the opt-out is recorded against the number.",
                     _addressRedactor.Redact(recipient));
             }
 
@@ -179,6 +239,8 @@ public sealed class SmsDispatcher : ISmsDispatcher
         contact.Alter<OmnichannelContactPart>(contactPart => contactPart.SetDoNotSms(true, _clock.UtcNow));
 
         await _contentManager.UpdateAsync(contact);
+
+        MessagingTelemetry.RecordOptOut(OmnichannelConstants.Channels.Sms, MessagingTelemetry.OptOutSources.ProviderRefusal, optedOut: true);
 
         if (_logger.IsEnabled(LogLevel.Information))
         {

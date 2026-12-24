@@ -1,6 +1,8 @@
 using CrestApps.OrchardCore;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Prompting;
+using CrestApps.OrchardCore.Resources;
+using CrestApps.OrchardCore.Webhooks;
 using OrchardCore.Modules.Manifest;
 
 [assembly: Module(
@@ -11,14 +13,14 @@ using OrchardCore.Modules.Manifest;
 )]
 
 [assembly: Feature(
-    Id = AIConstants.Feature.Area,
+    Id = AIFeatureIds.Area,
     Name = "AI Services",
     Description = "Provides AI services.",
     Category = "Artificial Intelligence",
     EnabledByDependencyOnly = true,
     Dependencies =
     [
-        "CrestApps.OrchardCore.Resources",
+        ResourcesConstants.Feature.Area,
     ]
 )]
 
@@ -30,10 +32,10 @@ using OrchardCore.Modules.Manifest;
     EnabledByDependencyOnly = true,
     Dependencies =
     [
-        "OrchardCore.Liquid",
-        "CrestApps.OrchardCore.Resources",
+        OrchardCoreFeatureIds.Liquid,
+        ResourcesConstants.Feature.Area,
         AIPromptingConstants.Feature.Area,
-        AIConstants.Feature.Area,
+        AIFeatureIds.Area,
     ]
 )]
 
@@ -55,7 +57,7 @@ using OrchardCore.Modules.Manifest;
     Category = "Artificial Intelligence",
     Dependencies =
     [
-        AIConstants.Feature.Area,
+        AIFeatureIds.Area,
     ]
 )]
 
@@ -66,7 +68,7 @@ using OrchardCore.Modules.Manifest;
     Category = "Artificial Intelligence",
     Dependencies =
     [
-        AIConstants.Feature.Area,
+        AIFeatureIds.Area,
     ]
 )]
 
@@ -77,7 +79,7 @@ using OrchardCore.Modules.Manifest;
     Category = "Artificial Intelligence",
     Dependencies =
     [
-        AIConstants.Feature.Area,
+        AIFeatureIds.Area,
     ]
 )]
 
@@ -88,7 +90,7 @@ using OrchardCore.Modules.Manifest;
     Category = "Artificial Intelligence",
     Dependencies =
     [
-        AIConstants.Feature.Area,
+        AIFeatureIds.Area,
     ]
 )]
 
@@ -99,17 +101,18 @@ using OrchardCore.Modules.Manifest;
     Category = "Artificial Intelligence",
     Dependencies =
     [
-        AIConstants.Feature.Area,
+        AIFeatureIds.Area,
     ]
 )]
 
 [assembly: Feature(
     Id = AIConstants.Feature.Webhooks,
     Name = "AI Webhooks",
-    Description = "Posts signed AI events (a conversation starting, ending, analyzed, transferred or scored, an alert triggering or resolving) to outside addresses, with retries and a delivery log.",
+    Description = "Offers AI events (a conversation starting, ending, analyzed, transferred or scored, an alert triggering or resolving) to the Webhooks feature, which posts them, signed, to the addresses you subscribe, with retries and a delivery log.",
     Category = "Artificial Intelligence",
     Dependencies =
     [
-        AIConstants.Feature.Area,
+        AIFeatureIds.Area,
+        WebhooksConstants.Feature.Webhooks,
     ]
 )]

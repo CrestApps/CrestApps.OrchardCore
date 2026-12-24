@@ -21,7 +21,7 @@
 }
 
 <div class="telephony-soft-phone__header-actions dropdown" data-contact-center-presence data-presence-labels="@JsonSerializer.Serialize(labels)">
-    <button type="button" class="telephony-soft-phone__icon-btn dropdown-toggle" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-contact-center-presence-toggle aria-expanded="false" title="@T["Contact Center presence"]">
+    <button type="button" class="telephony-soft-phone__icon-btn dropdown-toggle" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-contact-center-presence-toggle aria-expanded="false" title="@T["Contact center presence"]">
         <i class="fa-solid fa-circle-user"></i>
         <span data-contact-center-presence-text>@presenceText</span>
         @if (!string.IsNullOrEmpty(pendingText))

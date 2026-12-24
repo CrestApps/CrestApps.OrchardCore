@@ -1,5 +1,6 @@
+using CrestApps.OrchardCore.Staff.Services;
 using System.Globalization;
-using CrestApps.OrchardCore.Calendars.Core;
+using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Dispatch.Core;
 using CrestApps.OrchardCore.Dispatch.Core.Services;
 using CrestApps.OrchardCore.Dispatch.Models;
@@ -68,7 +69,7 @@ public sealed class DispatchBoardController : Controller
     /// Shows the board.
     /// </summary>
     [Admin("dispatch/board", "DispatchBoard")]
-    public async Task<IActionResult> Index(string day, string teamId)
+    public async Task<IActionResult> Index(string day, string teamId, string capability)
     {
         if (!await _authorizationService.AuthorizeAsync(User, DispatchPermissions.ViewDispatch))
         {
@@ -77,9 +78,14 @@ public sealed class DispatchBoardController : Controller
 
         var zone = await _timeZone.GetAsync();
         var teams = await _teams.ListTreeAsync(HttpContext.RequestAborted);
+        var capabilities = await HttpContext.RequestServices.GetRequiredService<IStaffCapabilityService>().ListAsync(includeDisabled: true, HttpContext.RequestAborted);
+        var defaults = (await HttpContext.RequestServices.GetRequiredService<IDispatchSettingsProvider>().GetAsync()).GetTechnicianCapabilities();
 
         return View(new DispatchBoardViewModel
         {
+            Capability = capability,
+            CapabilityOptions = [.. capabilities.Select(entry => new SelectListItem(entry.DisplayName, entry.Name, string.Equals(entry.Name, capability, StringComparison.OrdinalIgnoreCase)))],
+            DefaultCapabilitiesText = string.Join(", ", defaults.Select(name => capabilities.FirstOrDefault(entry => string.Equals(entry.Name, name, StringComparison.OrdinalIgnoreCase))?.DisplayName ?? name)),
             Day = ParseDay(day, zone).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             TimeZoneId = zone,
             TeamId = teamId,
@@ -94,7 +100,7 @@ public sealed class DispatchBoardController : Controller
     /// Gives the board's data for a day: technicians with their shifts and visits, the unscheduled visits, and places.
     /// </summary>
     [Admin("dispatch/board/data", "DispatchBoardData")]
-    public async Task<IActionResult> Data(string day, string teamId)
+    public async Task<IActionResult> Data(string day, string teamId, string capability)
     {
         if (!await _authorizationService.AuthorizeAsync(User, DispatchPermissions.ViewDispatch))
         {
@@ -103,26 +109,20 @@ public sealed class DispatchBoardController : Controller
 
         var zone = await _timeZone.GetAsync();
         var date = ParseDay(day, zone);
-        var fromUtc = CalendarTime.ToUtc(date.ToDateTime(TimeOnly.MinValue), zone);
-        var toUtc = CalendarTime.ToUtc(date.AddDays(1).ToDateTime(TimeOnly.MinValue), zone);
-        var teamIds = string.IsNullOrEmpty(teamId) ? null : await _teams.GetSubtreeIdsAsync(teamId, HttpContext.RequestAborted);
-        var workers = (await _resources.ListWorkersAsync(HttpContext.RequestAborted))
-            .Where(worker => teamIds is null || worker.MembershipsOn(date).Any(membership => teamIds.Contains(membership.TeamId)))
-            .OrderBy(worker => worker.DisplayName, StringComparer.CurrentCultureIgnoreCase)
-            .ToList();
+        var board = await DispatchBoardDayQuery.LoadAsync(_resources, _dispatch, _teams, date, zone, teamId, capability, HttpContext.RequestAborted);
+        var fromUtc = board.FromUtc;
+        var toUtc = board.ToUtc;
+        var workers = board.Rows.Select(row => row.Worker).ToList();
         var rows = new List<object>();
         var earliest = 24d;
         var latest = 0d;
 
-        foreach (var worker in workers)
+        foreach (var (worker, team, availability) in board.Rows)
         {
-            var availability = await _resources.GetAvailabilityAsync(worker, fromUtc, toUtc, null, HttpContext.RequestAborted);
-            var team = await _resources.FindTeamAsync(worker.PrimaryTeamId ?? worker.MembershipsOn(date).Select(membership => membership.TeamId).FirstOrDefault(), HttpContext.RequestAborted);
-
             foreach (var span in availability.Open)
             {
-                earliest = Math.Min(earliest, Hours(span.Start, fromUtc));
-                latest = Math.Max(latest, Hours(span.End, fromUtc));
+                earliest = Math.Min(earliest, Hours(span.StartUtc, fromUtc));
+                latest = Math.Max(latest, Hours(span.EndUtc, fromUtc));
             }
 
             rows.Add(new
@@ -130,14 +130,14 @@ public sealed class DispatchBoardController : Controller
                 id = worker.ItemId,
                 name = worker.DisplayName,
                 team = team?.Name,
-                open = availability.Open.Select(span => new { start = span.Start, end = span.End }),
-                timeOff = availability.TimeOff.Select(span => new { start = span.Start, end = span.End }),
+                open = availability.Open.Select(span => new { start = span.StartUtc, end = span.EndUtc }),
+                timeOff = availability.TimeOff.Select(span => new { start = span.StartUtc, end = span.EndUtc }),
                 onShift = availability.HasShift,
             });
         }
 
-        var scheduled = await _dispatch.ListScheduledAsync(fromUtc, toUtc, teamIds is null ? null : workers.Select(worker => worker.ItemId).ToArray(), HttpContext.RequestAborted);
-        var unscheduled = await _dispatch.ListUnscheduledAsync(200, HttpContext.RequestAborted);
+        var scheduled = board.Scheduled;
+        var unscheduled = board.Unscheduled;
 
         foreach (var visit in scheduled)
         {
@@ -240,15 +240,22 @@ public sealed class DispatchBoardController : Controller
         var date = ParseDay(model?.Day, zone);
         IReadOnlyCollection<string> workerIds = null;
 
+        // The optimizer works with the people the board shows: its team and capability filters.
+        var shown = await _resources.ListWorkersAsync(Capabilities(model?.Capability), HttpContext.RequestAborted);
+
         if (!string.IsNullOrEmpty(model?.TeamId))
         {
             var teamIds = await _teams.GetSubtreeIdsAsync(model.TeamId, HttpContext.RequestAborted);
 
-            workerIds = [.. (await _resources.ListWorkersAsync(HttpContext.RequestAborted)).Where(worker => worker.MembershipsOn(date).Any(membership => teamIds.Contains(membership.TeamId))).Select(worker => worker.ItemId)];
+            workerIds = [.. shown.Where(worker => worker.MembershipsOn(date).Any(membership => teamIds.Contains(membership.TeamId))).Select(worker => worker.ItemId)];
+        }
+        else if (!string.IsNullOrEmpty(model?.Capability))
+        {
+            workerIds = [.. shown.Select(worker => worker.ItemId)];
         }
 
         var proposal = await optimization.ProposeAsync(date, workerIds, model?.IncludeUnscheduled == true, HttpContext.RequestAborted);
-        var names = (await _resources.ListWorkersAsync(HttpContext.RequestAborted)).ToDictionary(worker => worker.ItemId, worker => worker.DisplayName, StringComparer.Ordinal);
+        var names = shown.ToDictionary(worker => worker.ItemId, worker => worker.DisplayName, StringComparer.Ordinal);
 
         return Json(new
         {
@@ -382,4 +389,8 @@ public sealed class DispatchBoardController : Controller
             : DateOnly.FromDateTime(CalendarTime.ToLocal(_clock.UtcNow, zone));
 
     private static double Hours(DateTime utc, DateTime fromUtc) => Math.Clamp((utc - fromUtc).TotalHours, 0, 24);
+
+    // A capability picked on the board, or none for the dispatch settings' ones.
+    private static string[] Capabilities(string capability)
+        => string.IsNullOrWhiteSpace(capability) ? null : [capability.Trim()];
 }

@@ -1209,6 +1209,14 @@ public sealed class ActivitiesController : Controller
             return Forbid();
         }
 
+        // The record was finished without the agent: the dialer dispositioned a call that was not answered, busy or not
+        // in service, or gave up after the last attempt. It was not lost to another agent, so the agent is told it is
+        // done, and nothing went wrong to warn about.
+        if (activity.Status.IsTerminal())
+        {
+            return await AlreadyFinishedAsync(returnUrl);
+        }
+
         HttpContext.RequestServices.GetService<ILogger<ActivitiesController>>()?.LogWarning(
             "User '{UserId}' could not complete dialer activity '{ActivityItemId}' because it is no longer reserved for them; its offer ran out or went to another agent.",
             User.FindFirstValue(ClaimTypes.NameIdentifier)?.SanitizeLogValue(),
@@ -1813,10 +1821,54 @@ public sealed class ActivitiesController : Controller
         }
 
         var processedCount = 0;
+        var dialerContributor = _dialerContributors.FirstOrDefault();
+        var leftOnCallCount = 0;
+        var committed = false;
+        newSource = newSource.Trim();
 
-        foreach (var activity in activities)
+        foreach (var loaded in activities)
         {
-            activity.Source = newSource.Trim();
+            var activity = loaded;
+
+            // Once a record was taken out of the dialer queue the unit of work was committed, and a committed session no
+            // longer tracks what it loaded before, so saving an activity read earlier would store a second copy.
+            if (committed)
+            {
+                activity = await _omnichannelActivityManager.FindByIdAsync(loaded.ItemId);
+
+                if (activity is null)
+                {
+                    continue;
+                }
+            }
+
+            // A dialer record given a source the dialer does not drive leaves the dialer: it used to keep its place in the
+            // campaign's dialer queue under its new label, and the dialer called it anyway.
+            if (dialerContributor is not null &&
+                ActivitySources.IsDialer(activity.Source) &&
+                !ActivitySources.IsDialer(newSource))
+            {
+                var withdrawn = await dialerContributor.WithdrawAsync(activity.ItemId, HttpContext.RequestAborted);
+                committed = true;
+
+                if (withdrawn == ActivityDialerWithdrawResult.InFlight)
+                {
+                    leftOnCallCount++;
+
+                    continue;
+                }
+
+                activity = await _omnichannelActivityManager.FindByIdAsync(loaded.ItemId);
+
+                if (activity is null)
+                {
+                    continue;
+                }
+
+                activity.DialerProfileId = null;
+            }
+
+            activity.Source = newSource;
 
             if (newInteractionType.HasValue)
             {
@@ -1840,6 +1892,11 @@ public sealed class ActivitiesController : Controller
 
             await _omnichannelActivityManager.UpdateAsync(activity);
             processedCount++;
+        }
+
+        if (leftOnCallCount > 0)
+        {
+            await _notifier.WarningAsync(H["{0} activities were left unchanged because the dialer took them while they were being changed.", leftOnCallCount]);
         }
 
         return processedCount;
@@ -1918,9 +1975,14 @@ public sealed class ActivitiesController : Controller
                     continue;
                 }
 
-                // Queueing a record with no number to dial only hands agents an offer that fails with "The activity has
-                // no destination to dial", so it is left as it is.
-                if (string.IsNullOrWhiteSpace(activity.PreferredDestination))
+                // The dialer calls the activity's number, which is copied from the contact when the activity is created.
+                // A record loaded by hand on a subject with no phone channel has none, and one loaded for SMS or email
+                // has an address the dialer cannot call, so the contact's phone number is looked up now. Those records
+                // used to be queued without it, offered once, and failed with "The activity has no destination to dial".
+                var destination = await FindDialableDestinationAsync(activity);
+
+                // Queueing a record with no number to dial only hands agents an offer that fails, so it is left as it is.
+                if (string.IsNullOrWhiteSpace(destination))
                 {
                     noDestinationCount++;
 
@@ -1952,6 +2014,11 @@ public sealed class ActivitiesController : Controller
                 activity.Source = profile.ActivitySource;
                 activity.DialerProfileId = profile.ProfileId;
                 activity.InteractionType = ActivityInteractionType.Manual;
+
+                // A dialer record is a phone call, as a dialer load makes it.
+                activity.Channel = OmnichannelConstants.Channels.Phone;
+                activity.Kind = ActivityKind.Call;
+                activity.PreferredDestination = destination;
                 activity.AISessionId = null;
 
                 // The dialer offers each record to whichever agent signed in to the campaign is free, so an assignee
@@ -2088,34 +2155,14 @@ public sealed class ActivitiesController : Controller
         return processedCount;
     }
 
-    private async Task<int> RemoveDialerWorkInFlightAsync(List<OmnichannelActivity> activities)
-    {
-        var dialerContributor = _dialerContributors.FirstOrDefault();
-
-        if (dialerContributor is null || activities.Count == 0)
-        {
-            return 0;
-        }
-
-        // The dialer's own queue says what it is working; the activity's copy of its assignment can lag behind, and
-        // trusting it could keep a record stuck in a stale state out of reach of the very action that clears it.
-        var inFlight = await dialerContributor.GetActivitiesInFlightAsync(
-            activities.Select(activity => activity.ItemId),
-            HttpContext.RequestAborted);
-
-        return inFlight.Count == 0
-            ? 0
-            : activities.RemoveAll(activity => inFlight.Contains(activity.ItemId));
-    }
+    private Task<int> RemoveDialerWorkInFlightAsync(List<OmnichannelActivity> activities)
+        => ActivityBulkRules.RemoveDialerWorkInFlightAsync(_dialerContributors, activities, HttpContext?.RequestAborted ?? default);
 
     private static string NormalizeId(string id)
         => string.IsNullOrWhiteSpace(id) ? null : id.Trim();
 
     private static bool IsBulkManageableActivity(OmnichannelActivity activity)
-    {
-        return activity is not null &&
-            activity.Status is ActivityStatus.NotStated or ActivityStatus.Scheduled or ActivityStatus.Pending or ActivityStatus.AwaitingAgentResponse or ActivityStatus.Failed or ActivityStatus.Cancelled;
-    }
+        => ActivityBulkRules.IsBulkManageable(activity);
 
     private static bool IsContactScheduledActivity(OmnichannelActivity activity, string contactContentItemId)
     {
@@ -2124,6 +2171,9 @@ public sealed class ActivitiesController : Controller
             activity.InteractionType == ActivityInteractionType.Manual &&
             string.Equals(activity.ContactContentItemId, contactContentItemId, StringComparison.Ordinal);
     }
+
+    private Task<string> FindDialableDestinationAsync(OmnichannelActivity activity)
+        => ActivityDialDestinations.FindAsync(activity, _contentManager, _contactMethods);
 
     private static void ResetAssignment(OmnichannelActivity activity)
     {

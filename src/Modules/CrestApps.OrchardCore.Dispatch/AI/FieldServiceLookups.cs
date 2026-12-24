@@ -1,9 +1,10 @@
-using CrestApps.OrchardCore.Calendars.Core;
+using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Dispatch.Core;
 using CrestApps.OrchardCore.Dispatch.Core.Indexes;
 using CrestApps.OrchardCore.Dispatch.Core.Services;
 using CrestApps.OrchardCore.Dispatch.Models;
 using CrestApps.OrchardCore.Dispatch.Services;
+using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.WorkOrders;
 using CrestApps.OrchardCore.WorkOrders.Core.Indexes;
 using CrestApps.OrchardCore.WorkOrders.Models;
@@ -55,7 +56,7 @@ internal static class FieldServiceLookups
             ?? (visits.Count > 0 ? visits[0] : null);
     }
 
-    public static async Task<WorkerProfile> WorkerAsync(IServiceProvider services, string name, CancellationToken cancellationToken)
+    public static async Task<StaffMember> WorkerAsync(IServiceProvider services, string name, CancellationToken cancellationToken)
     {
         var text = Normalize(name);
 
@@ -92,9 +93,6 @@ internal static class FieldServiceLookups
 
     public static string Local(DateTime? utc, string zone)
         => utc is { } value ? CalendarTime.ToLocal(value, zone).ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture) : null;
-
-    public static string Digits(string phone)
-        => string.IsNullOrEmpty(phone) ? string.Empty : string.Concat(phone.Where(char.IsAsciiDigit));
 
     private static string Normalize(string value)
         => string.IsNullOrWhiteSpace(value) ? string.Empty : string.Join(' ', value.Trim().ToUpperInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries));

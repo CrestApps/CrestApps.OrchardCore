@@ -24,4 +24,10 @@ public enum CertificationStatus
     /// Withdrawn before it expired.
     /// </summary>
     Revoked,
+
+    /// <summary>
+    /// Turned down when it was checked, with a reason the holder is told; it never counts. The holder adds the
+    /// certificate again to have it checked again.
+    /// </summary>
+    Rejected,
 }

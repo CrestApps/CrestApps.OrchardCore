@@ -6,8 +6,9 @@ using CrestApps.Core.AI.DataSources;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.Infrastructure.Indexing.Models;
 using CrestApps.Core.Models;
+using CrestApps.OrchardCore.AI.Core.Extensions;
 using CrestApps.OrchardCore.AI.DataSources.PostgreSQL.Models;
-using Microsoft.AspNetCore.DataProtection;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Npgsql;
@@ -18,22 +19,22 @@ internal sealed class PostgreSQLAIDataSourceSourceHandler : IAIDataSourceSourceH
 {
     private const int BatchSize = 1000;
 
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly PostgreSQLDataSourceOptions _options;
     private readonly ILogger<PostgreSQLAIDataSourceSourceHandler> _logger;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="PostgreSQLAIDataSourceSourceHandler"/> class.
     /// </summary>
-    /// <param name="dataProtectionProvider">The data protection provider.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="options">The global PostgreSQL data source options.</param>
     /// <param name="logger">The logger.</param>
     public PostgreSQLAIDataSourceSourceHandler(
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IOptions<PostgreSQLDataSourceOptions> options,
         ILogger<PostgreSQLAIDataSourceSourceHandler> logger)
     {
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _options = options.Value;
         _logger = logger;
     }
@@ -55,7 +56,7 @@ internal sealed class PostgreSQLAIDataSourceSourceHandler : IAIDataSourceSourceH
             return ValueTask.CompletedTask;
         }
 
-        if (string.IsNullOrWhiteSpace(metadata.ConnectionString) &&
+        if (!dataSource.GetStoredSecret(nameof(metadata.ConnectionString), metadata.ConnectionString).IsSet &&
             string.IsNullOrWhiteSpace(_options.ConnectionString))
         {
             result.Fail(new ValidationResult($"PostgreSQL connection string is required. Provide one for this data source or configure '{PostgreSQLDataSourceOptionsConfiguration.SharedConfigurationSectionName}:{nameof(PostgreSQLDataSourceOptions.ConnectionString)}'.", [nameof(PostgreSQLSourceMetadata.ConnectionString)]));
@@ -79,7 +80,7 @@ internal sealed class PostgreSQLAIDataSourceSourceHandler : IAIDataSourceSourceH
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         var metadata = GetMetadata(dataSource);
-        var connectionString = GetConnectionString(dataSource, metadata);
+        var connectionString = await GetConnectionStringAsync(dataSource, metadata);
         var quotedTableName = QuoteCompositeIdentifier(metadata.TableName);
         var sortColumn = ResolveSortColumn(dataSource);
         var offset = 0;
@@ -129,7 +130,7 @@ internal sealed class PostgreSQLAIDataSourceSourceHandler : IAIDataSourceSourceH
         }
 
         var metadata = GetMetadata(dataSource);
-        var connectionString = GetConnectionString(dataSource, metadata);
+        var connectionString = await GetConnectionStringAsync(dataSource, metadata);
         var quotedTableName = QuoteCompositeIdentifier(metadata.TableName);
         var keyColumn = ResolveKeyColumn(dataSource);
 
@@ -172,12 +173,14 @@ internal sealed class PostgreSQLAIDataSourceSourceHandler : IAIDataSourceSourceH
         return metadata;
     }
 
-    private string GetConnectionString(
+    private async Task<string> GetConnectionStringAsync(
         AIDataSource dataSource,
         PostgreSQLSourceMetadata metadata)
     {
         // Data sources without their own connection string use the globally configured one.
-        if (string.IsNullOrWhiteSpace(metadata.ConnectionString))
+        var stored = dataSource.GetStoredSecret(nameof(metadata.ConnectionString), metadata.ConnectionString);
+
+        if (!stored.IsSet)
         {
             if (string.IsNullOrWhiteSpace(_options.ConnectionString))
             {
@@ -187,9 +190,7 @@ internal sealed class PostgreSQLAIDataSourceSourceHandler : IAIDataSourceSourceH
             return _options.ConnectionString;
         }
 
-        var protector = _dataProtectionProvider.CreateProtector(AIDataSourceProtectionConstants.SourceSecretPurpose);
-
-        return DataProtectionHelper.Unprotect(protector, metadata.ConnectionString, _logger, "Failed to unprotect AI data source field '{FieldName}' for data source '{DataSourceId}'.", nameof(PostgreSQLSourceMetadata.ConnectionString), dataSource.ItemId);
+        return await dataSource.ReadCredentialAsync(_serviceProvider, nameof(metadata.ConnectionString), metadata.ConnectionString, _logger);
     }
 
     private static Dictionary<string, object> ReadRow(NpgsqlDataReader reader)
@@ -266,7 +267,7 @@ internal sealed class PostgreSQLAIDataSourceSourceHandler : IAIDataSourceSourceH
 
         if (string.IsNullOrWhiteSpace(title) && !string.IsNullOrWhiteSpace(content))
         {
-            title = ExtractTitleFromContent(content);
+            title = AIDataSourceExtensions.GetTitleFromContent(content);
         }
 
         return new SourceDocument
@@ -275,24 +276,6 @@ internal sealed class PostgreSQLAIDataSourceSourceHandler : IAIDataSourceSourceH
             Content = content,
             Fields = row.ToDictionary(kvp => kvp.Key, kvp => kvp.Value, StringComparer.OrdinalIgnoreCase),
         };
-    }
-
-    private static string ExtractTitleFromContent(string content)
-    {
-        var firstLine = content.AsSpan();
-        var newlineIndex = firstLine.IndexOfAny('\r', '\n');
-
-        if (newlineIndex > 0)
-        {
-            firstLine = firstLine[..newlineIndex];
-        }
-
-        if (firstLine.Length > 200)
-        {
-            firstLine = firstLine[..200];
-        }
-
-        return firstLine.ToString().Trim();
     }
 
     private static string QuoteCompositeIdentifier(string identifier)

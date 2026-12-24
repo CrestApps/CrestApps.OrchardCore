@@ -1,16 +1,22 @@
 using System.Text.Json.Nodes;
-using CrestApps.Core;
 using CrestApps.Core.AI;
 using CrestApps.Core.AI.Models;
+using CrestApps.Core.Models;
 using CrestApps.Core.Services;
+using CrestApps.Core.Support;
+using CrestApps.OrchardCore.AI.Core.Recipes;
+using CrestApps.OrchardCore.Core.Recipes;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrchardCore.Recipes.Models;
-using OrchardCore.Recipes.Services;
 
 namespace CrestApps.OrchardCore.AI.Recipes;
 
-internal sealed class AIProviderConnectionsStep : NamedRecipeStepHandler
+/// <summary>
+/// Imports AI provider connections. A connection is matched by its item id, then by its name and source.
+/// </summary>
+internal sealed class AIProviderConnectionsStep : CatalogRecipeStepBase<AIProviderConnection>
 {
     /// <summary>
     /// The recipe step key used to identify this handler.
@@ -19,6 +25,7 @@ internal sealed class AIProviderConnectionsStep : NamedRecipeStepHandler
 
     private readonly INamedSourceCatalogManager<AIProviderConnection> _manager;
     private readonly AIOptions _aiOptions;
+    private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
 
@@ -27,110 +34,80 @@ internal sealed class AIProviderConnectionsStep : NamedRecipeStepHandler
     /// </summary>
     /// <param name="manager">The AI provider connection manager.</param>
     /// <param name="aiOptions">The AI configuration options.</param>
+    /// <param name="logger">The logger, to warn about encrypted credentials that are left out.</param>
     /// <param name="stringLocalizer">The string localizer for error messages.</param>
     public AIProviderConnectionsStep(
         INamedSourceCatalogManager<AIProviderConnection> manager,
         IOptions<AIOptions> aiOptions,
+        ILogger<AIProviderConnectionsStep> logger,
         IStringLocalizer<AIProfileStep> stringLocalizer)
-    : base(StepKey)
+        : base(StepKey, "Connections")
     {
         _manager = manager;
         _aiOptions = aiOptions.Value;
+        _logger = logger;
         S = stringLocalizer;
     }
 
-    protected override async Task HandleAsync(RecipeExecutionContext context)
+    protected override ValueTask<AIProviderConnection> FindByIdAsync(string id)
+        => _manager.FindByIdAsync(id);
+
+    protected override async ValueTask<CatalogRecipeLookup<AIProviderConnection>> FindExistingAsync(JsonObject token, RecipeExecutionContext context)
     {
-        var model = context.Step.ToObject<AIProviderConnectionStepModel>();
-        var tokens = model.Connections.Cast<JsonObject>() ?? [];
+        var source = GetSource(token);
 
-        foreach (var token in tokens)
+        if (string.IsNullOrEmpty(source))
         {
-            AIProviderConnection connection = null;
-            var isNew = false;
+            context.Errors.Add(S["Could not find connection-source value. The profile will not be imported."]);
 
-            var id = token[nameof(AIProviderConnection.ItemId)]?.GetValue<string>();
+            return CatalogRecipeLookup<AIProviderConnection>.Skip;
+        }
 
-            var hasId = !string.IsNullOrEmpty(id);
+        var name = token[nameof(AIProviderConnection.Name)]?.GetValue<string>()?.Trim();
 
-            if (!string.IsNullOrEmpty(id))
-            {
-                connection = await _manager.FindByIdAsync(id);
-            }
+        return CatalogRecipeLookup<AIProviderConnection>.Found(string.IsNullOrEmpty(name) ? null : await _manager.GetAsync(name, source));
+    }
 
-            var sourceName = token[nameof(AIProviderConnection.Source)]?.GetValue<string>();
-            var hasSource = !string.IsNullOrEmpty(sourceName);
+    protected override ValueTask UpdateAsync(AIProviderConnection entry, JsonObject token)
+    {
+        RemoveProtectedSecrets(token);
 
-            if (connection is null)
-            {
-                if (!hasSource)
-                {
-                    context.Errors.Add(S["Could not find connection-source value. The profile will not be imported."]);
+        return _manager.UpdateAsync(entry, token);
+    }
 
-                    continue;
-                }
+    protected override async ValueTask<AIProviderConnection> NewAsync(JsonObject token, RecipeExecutionContext context)
+    {
+        var source = GetSource(token);
 
-                var name = token[nameof(AIProviderConnection.Name)]?.GetValue<string>()?.Trim();
+        if (!_aiOptions.ConnectionSources.TryGetValue(source, out _))
+        {
+            context.Errors.Add(S["Unable to find a connection-source that can handle the source '{0}'.", source]);
 
-                if (!string.IsNullOrEmpty(name))
-                {
-                    connection = await _manager.GetAsync(name, sourceName);
-                }
-            }
+            return null;
+        }
 
-            if (connection is not null)
-            {
-                await _manager.UpdateAsync(connection, token);
-            }
-            else
-            {
-                isNew = true;
-                if (!hasSource)
-                {
-                    context.Errors.Add(S["Could not find connection-source value. The profile will not be imported."]);
+        RemoveProtectedSecrets(token);
 
-                    continue;
-                }
+        return await _manager.NewAsync(source, token);
+    }
 
-                if (!_aiOptions.ConnectionSources.TryGetValue(sourceName, out _))
-                {
-                    context.Errors.Add(S["Unable to find a connection-source that can handle the source '{0}'.", sourceName]);
+    protected override ValueTask<ValidationResultDetails> ValidateAsync(AIProviderConnection entry)
+        => _manager.ValidateAsync(entry);
 
-                    return;
-                }
+    protected override ValueTask CreateAsync(AIProviderConnection entry)
+        => _manager.CreateAsync(entry);
 
-                connection = await _manager.NewAsync(sourceName, token);
+    // Whoever has the encrypted text of a key, such as from an old export, may not know the key.
+    private void RemoveProtectedSecrets(JsonObject token)
+    {
+        var refused = IngestionSourceSecrets.RemoveProtected(token);
 
-                if (hasId && UniqueId.IsValid(id))
-                {
-                    connection.ItemId = id;
-                }
-            }
-
-            var validationResult = await _manager.ValidateAsync(connection);
-
-            if (!validationResult.Succeeded)
-            {
-                foreach (var error in validationResult.Errors)
-                {
-                    context.Errors.Add(error.ErrorMessage);
-                }
-
-                continue;
-            }
-
-            if (isNew)
-            {
-                await _manager.CreateAsync(connection);
-            }
+        if (refused.Count > 0)
+        {
+            _logger.LogWarning("These credentials of the AI provider connection '{ConnectionName}' are encrypted in the recipe, so they were left out: {Credentials}. Stored ones are kept while the server stays the same. Enter any other again.", token[nameof(AIProviderConnection.Name)]?.ToString().SanitizeLogValue(), string.Join(", ", refused).SanitizeLogValue());
         }
     }
 
-    private sealed class AIProviderConnectionStepModel
-    {
-        /// <summary>
-        /// Gets or sets the collection of AI provider connection definitions to import.
-        /// </summary>
-        public JsonArray Connections { get; set; }
-    }
+    private static string GetSource(JsonObject token)
+        => token[nameof(AIProviderConnection.Source)]?.GetValue<string>();
 }

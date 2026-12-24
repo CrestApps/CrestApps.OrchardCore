@@ -11,7 +11,9 @@ user_manual:
 
 When combined with the **Workflows** feature, the **AI Services** module introduces new activities that allow workflows to interact directly with AI chat services.
 
-Adding these activities in **Design > Workflows**, their fields and outcomes (**Done**, **Drew Blank**, **Failed**), and example uses are described in the User Manual under [AI in workflows](../user-manual/ai/workflows.md). This page covers the output and input contracts.
+The activities that read or change a chat session (**Set Conversation Variables**, the conversation flow activities, **Evaluate Conversation**, **Simulate Conversation**, **Rerun Conversation Analysis** and **Update Contact Memory**) also need the **AI Chat Services** feature (`CrestApps.OrchardCore.AI.Chat.Core`). A feature such as **AI Chat** or **AI Chat Interactions** enables it. Without it, the workflow editor does not show these activities.
+
+Adding these activities in **Design** → **Workflows**, their fields and outcomes (**Done**, **Drew Blank**, **Failed**), and example uses are described in the User Manual under [AI in workflows](../user-manual/ai/workflows.md). This page covers the output and input contracts.
 
 ## AI Completion using Profile Task
 
@@ -29,17 +31,23 @@ To prevent naming conflicts with other workflow tasks, it's recommended to prefi
 
 The task's **Prompt template** is a Liquid template rendered with the selected profile available as `Profile`. An empty rendered prompt or an unknown profile ends the task on **Failed**, and an empty model response on **Drew Blank**.
 
+### Run AI tools as
+
+A workflow has no person behind it, so by default the AI tools of both tasks run as a visitor, with the permissions of the **Anonymous** role. **Run AI tools as** picks a role instead: the tools then hold exactly that role's permissions, but not the **Authenticated** role's, and a tool that needs a signed-in person still refuses. Only a user who holds every permission of a role may pick it, and the **Administrator** role, or a role with the site owner permission, another security-critical permission or a permission that runs the site (such as managing tenants, features, settings, secrets or AI API keys), is never offered. While a role someone with more access picked stays on the task, a user who can't pick it can't change the task's prompt or settings; they may switch it to **Visitor** first. Nor can they change what the task's profile does (its tools, agents, connections, instructions or deployments) while the task runs it as that role. The AI tools that write and copy workflows apply the same rule. A recipe sets it with `RunToolsAsRoleName`; a role that does not exist or may not be chosen is ignored and logged, and the tools run as a visitor. Each run with a role is logged with the workflow and the role. See [Running AI work as a role](./tools.md#running-ai-work-as-a-role).
+
 ## AI Completion using Direct Config Task
 
 This activity allows you to request AI completions by defining the configuration directly within the workflow, without relying on a predefined AI Profile.
 To use it, search for the **AI Completion using Direct Config** task in your workflow and specify a unique **Result Property Name**.
 The generated response will be saved in this property.
 
-This task exposes the same parameters available in the **Chat Interactions** experience, and its editor is organized into the same tabs. Each enabled feature contributes its own fields through dedicated display drivers, so the options you see depend on which features are turned on:
+This task exposes the same parameters available in the **Chat interactions** experience, and its editor is organized into the same tabs. Each enabled feature contributes its own fields through dedicated display drivers, so the options you see depend on which features are turned on:
 
 - **Content** — result property name, prompt template, orchestrator, chat deployment, utility deployment, system instructions, prompt template selectors, max response tokens, temperature, top P, frequency penalty, and presence penalty.
 - **Knowledge** — data source, restrict answers to retrieved data only, strictness, retrieved documents, and the OData filter (contributed by the **AI Data Sources** feature); document retrieval mode and uploaded knowledgebase files (contributed by the **AI Documents** feature).
-- **Capabilities** — tools, tool instances (contributed by the **AI Tool Instances** feature), MCP connections (contributed by the **AI MCP** feature), and A2A connections (contributed by the **AI A2A** feature).
+- **Capabilities** — tools, tool instances (contributed by the **AI Tool Instances** feature), MCP connections (contributed by the **AI MCP** feature), and A2A connections (contributed by the **AI A2A** feature). The tools card lists only the tools the editing user may pick, as the profile editor does: a tool someone with more access picked stays on the task and is shown as kept, and a forged post can't add one.
+
+The **Run AI tools as** setting on the **Content** tab works as on the [profile task](#run-ai-tools-as).
 
 :::note
 This task requires the **AI Chat Interactions** feature (`CrestApps.OrchardCore.AI.Chat.Interactions`) to be enabled, because it reuses the same configuration model and completion flow used by Chat Interactions.

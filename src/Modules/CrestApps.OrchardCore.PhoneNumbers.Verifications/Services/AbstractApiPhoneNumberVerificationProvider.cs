@@ -1,9 +1,9 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.PhoneNumbers.Core;
 using CrestApps.OrchardCore.PhoneNumbers.Verifications.Models;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Modules;
 using OrchardCore.Settings;
@@ -21,7 +21,7 @@ public sealed class AbstractApiPhoneNumberVerificationProvider : IPhoneNumberVer
 
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly ISiteService _siteService;
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly IPhoneNumberService _phoneNumberService;
     private readonly IClock _clock;
     private readonly ILogger _logger;
@@ -31,21 +31,21 @@ public sealed class AbstractApiPhoneNumberVerificationProvider : IPhoneNumberVer
     /// </summary>
     /// <param name="httpClientFactory">The HTTP client factory.</param>
     /// <param name="siteService">The site service used to read provider settings.</param>
-    /// <param name="dataProtectionProvider">The data protection provider used to decrypt secrets.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="phoneNumberService">The phone number service used to resolve time zones.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="logger">The logger.</param>
     public AbstractApiPhoneNumberVerificationProvider(
         IHttpClientFactory httpClientFactory,
         ISiteService siteService,
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IPhoneNumberService phoneNumberService,
         IClock clock,
         ILogger<AbstractApiPhoneNumberVerificationProvider> logger)
     {
         _httpClientFactory = httpClientFactory;
         _siteService = siteService;
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _phoneNumberService = phoneNumberService;
         _clock = clock;
         _logger = logger;
@@ -57,8 +57,7 @@ public sealed class AbstractApiPhoneNumberVerificationProvider : IPhoneNumberVer
         ArgumentException.ThrowIfNullOrWhiteSpace(phoneNumber);
 
         var settings = await _siteService.GetSettingsAsync<AbstractApiPhoneNumberVerificationSettings>();
-        var protector = _dataProtectionProvider.CreateProtector(ProtectorPurpose);
-        var apiKey = Unprotect(protector, settings.ProtectedApiKey)?.Trim();
+        var apiKey = (await _serviceProvider.ReadSecretAsync(ProtectorPurpose, settings.StoredApiKey, _logger))?.Trim();
 
         if (string.IsNullOrWhiteSpace(apiKey))
         {
@@ -159,7 +158,7 @@ public sealed class AbstractApiPhoneNumberVerificationProvider : IPhoneNumberVer
             LineType = lineType,
             CountryCode = country?.Code,
             CountryName = country?.Name,
-            CountryPrefix = NormalizeCountryPrefix(country?.Prefix),
+            CountryPrefix = PhoneCountryCodes.NormalizeCallingCode(country?.Prefix),
             Carrier = validation?.Carrier ?? parsed.Carrier,
             LineStatus = lineStatus,
             MinimumAge = NormalizeMinimumAge(validation?.MinimumAge),
@@ -231,20 +230,6 @@ public sealed class AbstractApiPhoneNumberVerificationProvider : IPhoneNumberVer
         return phoneNumber;
     }
 
-    private static string NormalizeCountryPrefix(string countryPrefix)
-    {
-        if (string.IsNullOrWhiteSpace(countryPrefix))
-        {
-            return null;
-        }
-
-        var trimmed = countryPrefix.Trim();
-
-        return trimmed.StartsWith('+')
-            ? trimmed
-            : "+" + trimmed;
-    }
-
     internal static Uri BuildRequestUri(string apiKey, string phoneNumber)
     {
         var builder = new UriBuilder(Endpoint);
@@ -265,25 +250,6 @@ public sealed class AbstractApiPhoneNumberVerificationProvider : IPhoneNumberVer
         builder.Query = query.ToString();
 
         return builder.Uri;
-    }
-
-    private string Unprotect(IDataProtector protector, string protectedValue)
-    {
-        if (string.IsNullOrWhiteSpace(protectedValue))
-        {
-            return null;
-        }
-
-        try
-        {
-            return protector.Unprotect(protectedValue);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to decrypt an AbstractAPI secret. The value may have been encrypted with a different key.");
-
-            return null;
-        }
     }
 
     private static PhoneNumberLineType MapLineType(string type)

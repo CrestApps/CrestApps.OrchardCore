@@ -2,6 +2,7 @@ using CrestApps.Core.Support;
 using CrestApps.OrchardCore.ContactCenter.Core;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
+using CrestApps.OrchardCore.ContactCenter.Core.Telemetry;
 using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.ContactCenter.Services;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
@@ -19,7 +20,7 @@ namespace CrestApps.OrchardCore.ContactCenter.Handlers;
 /// desktop and supervisor dashboards stay live. The handler is read-only with respect to domain state; it
 /// only enriches events and forwards them to <see cref="IContactCenterRealTimeNotifier"/>.
 /// </summary>
-public sealed class ContactCenterRealTimeEventHandler : IContactCenterEventHandler
+public sealed class ContactCenterRealTimeEventHandler : IContactCenterRealTimeEventHandler
 {
     private readonly IContactCenterRealTimeNotifier _notifier;
     private readonly IContactCenterScopeExecutor _scopeExecutor;
@@ -56,8 +57,24 @@ public sealed class ContactCenterRealTimeEventHandler : IContactCenterEventHandl
     {
         ArgumentNullException.ThrowIfNull(interactionEvent);
 
-        await _scopeExecutor.ExecuteAsync<ContactCenterRealTimeEventScopeContext>(
-            context => HandleInScopeAsync(interactionEvent, context, cancellationToken));
+        try
+        {
+            await _scopeExecutor.ExecuteAsync<ContactCenterRealTimeEventScopeContext>(
+                context => HandleInScopeAsync(interactionEvent, context, cancellationToken));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            ContactCenterDiagnostics.RecordRealtimeBroadcast(interactionEvent.EventType, lag: null, ex);
+
+            throw;
+        }
+
+        // From the change to the screens hearing of it: how long an offer takes to reach the agent it rings. This
+        // measures the delivery, so a redelivered event is measured again, with the delay its redelivery added.
+        if (interactionEvent.OccurredUtc != default)
+        {
+            ContactCenterDiagnostics.RecordRealtimeBroadcast(interactionEvent.EventType, _clock.UtcNow - interactionEvent.OccurredUtc, exception: null);
+        }
     }
 
     private async Task HandleInScopeAsync(
@@ -442,6 +459,19 @@ public sealed class ContactCenterRealTimeEventHandler : IContactCenterEventHandl
             Reason = resolvedReason,
             Kind = AgentOfferKindHelper.FromActivitySource(activity?.Source),
         }, cancellationToken);
+
+        // Which agent's screens were told the offer is gone, and why: an accepted one opens its record there, and only
+        // there. The queue and its supervisors hear the same without the record.
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation(
+                "Pushed OfferRevoked ({Reason}) to agent '{AgentId}' for reservation '{ReservationId}' of activity '{ActivityItemId}' in queue '{QueueId}'.",
+                resolvedReason,
+                reservation.AgentId.SanitizeLogValue(),
+                reservation.ItemId.SanitizeLogValue(),
+                reservation.ActivityItemId.SanitizeLogValue(),
+                reservation.QueueId.SanitizeLogValue());
+        }
 
         await BroadcastQueueStatsAsync(reservation.QueueId, queueItemStore, cancellationToken);
     }

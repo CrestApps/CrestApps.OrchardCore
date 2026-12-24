@@ -139,7 +139,7 @@ public sealed class ShippingZonesController : Controller
 
         return View(new EditCatalogEntryViewModel
         {
-            DisplayName = S["Shipping Zone"],
+            DisplayName = S["Shipping zone"],
             Editor = await _zoneDisplayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: true),
         });
     }
@@ -158,7 +158,7 @@ public sealed class ShippingZonesController : Controller
 
         var viewModel = new EditCatalogEntryViewModel
         {
-            DisplayName = S["Shipping Zone"],
+            DisplayName = S["Shipping zone"],
             Editor = await _zoneDisplayManager.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: true),
         };
 

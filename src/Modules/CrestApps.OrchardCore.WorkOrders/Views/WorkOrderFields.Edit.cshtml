@@ -1,0 +1,26 @@
+@model WorkOrderEditViewModel
+
+<div class="ocat-wrapper">
+    <label asp-for="Summary" class="ocat-label">@T["Summary"]</label>
+    <div class="ocat-end">
+        <input asp-for="Summary" class="form-control" required placeholder="@T["Such as: No heat in the upstairs rooms"]" />
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="Priority" class="ocat-label">@T["Priority"]</label>
+    <div class="ocat-end">
+        <select asp-for="Priority" asp-items="Html.GetEnumSelectList<WorkOrderPriority>()" class="form-select"></select>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="EstimatedMinutes" class="ocat-label">@T["Minutes"]</label>
+    <div class="ocat-limited">
+        <input asp-for="EstimatedMinutes" type="number" min="0" step="5" class="form-control" />
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="Description" class="ocat-label">@T["Description"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+    </div>
+</div>

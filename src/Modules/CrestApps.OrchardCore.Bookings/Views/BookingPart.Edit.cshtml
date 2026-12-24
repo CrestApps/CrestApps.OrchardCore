@@ -9,9 +9,9 @@
 <fieldset class="mb-3" id="@(prefix)-booking" data-booking-editor>
     <legend class="h5">@T["Booking"]</legend>
 
-    <div class="ocat-limited-wrapper">
+    <div class="ocat-wrapper">
         <label asp-for="Kind" class="ocat-label">@T["What's booked"]</label>
-        <div class="ocat-limited">
+        <div class="ocat-end">
             <select asp-for="Kind" class="form-select" data-booking-kind>
                 <option value="@BookingKind.Departure">@T["A date with seats, such as a tour, an event or a class"]</option>
                 <option value="@BookingKind.Nightly">@T["Nights, such as a room or a rental"]</option>
@@ -64,7 +64,7 @@
             {
                 <div class="row g-2 mb-2">
                     <input type="hidden" asp-for="Occupancies[i].Id" />
-                    <div class="col-12 col-md-6"><input asp-for="Occupancies[i].Label" class="form-control" maxlength="80" placeholder="@T["Such as Double room or Child"]" aria-label="@T["Option, row {0}", i + 1]" /></div>
+                    <div class="col-12 col-md-6"><input asp-for="Occupancies[i].Label" class="form-control" maxlength="80" placeholder="@T["Such as double room or child"]" aria-label="@T["Option, row {0}", i + 1]" /></div>
                     <div class="col-6 col-md-2"><input asp-for="Occupancies[i].People" type="number" min="1" max="50" class="form-control" placeholder="1" aria-label="@T["People, row {0}", i + 1]" /></div>
                     <div class="col-6 col-md-4"><input asp-for="Occupancies[i].PriceAdjustment" inputmode="decimal" class="form-control" placeholder="0" aria-label="@T["Price change, row {0}", i + 1]" /></div>
                 </div>
@@ -119,6 +119,13 @@
             <label asp-for="SlotMinutes" class="ocat-label">@T["Minutes a slot"]</label>
             <div class="ocat-limited">
                 <input asp-for="SlotMinutes" type="number" min="5" step="5" class="form-control" />
+            </div>
+        </div>
+        <div class="ocat-limited-wrapper">
+            <label asp-for="MaxOccurrences" class="ocat-label">@T["Repeats up to"]</label>
+            <div class="ocat-limited">
+                <input asp-for="MaxOccurrences" type="number" min="0" max="104" class="form-control" />
+                <span class="hint">@T["How many times a buyer can book a time to repeat, every week or every few weeks, such as 26 for a season. Every time is checked, and the series is one order line. Leave 0 to book one time at a time."]</span>
             </div>
         </div>
     </div>
@@ -186,7 +193,25 @@
                 <input asp-for="AskForTravelers" type="checkbox" class="form-check-input" />
                 <label asp-for="AskForTravelers" class="form-check-label">@T["Ask for each traveler's details at checkout"]</label>
             </div>
-            <span class="hint dashed">@T["The fields of the Traveler content type, once per person. Add them under Content definition, Content types, Traveler."]</span>
+            <span class="hint dashed">@T["The fields of the 'Traveler' content type, once per person. Add them under 'Content definition', 'Content types', 'Traveler'."]</span>
+        </div>
+    </div>
+
+    <div class="ocat-wrapper" data-booking-for="@BookingKind.Departure">
+        <div class="ocat-end-offset">
+            <div class="form-check">
+                <input asp-for="Waitlist" type="checkbox" class="form-check-input" />
+                <label asp-for="Waitlist" class="form-check-label">@T["Keep a waitlist for full dates"]</label>
+            </div>
+            <span class="hint dashed">@T["Shoppers join a full date's waitlist. When places free up, the first person waiting is emailed an offer, and the places are kept for them for the hours below."]</span>
+        </div>
+    </div>
+
+    <div class="ocat-limited-wrapper" data-booking-for="@BookingKind.Departure">
+        <label asp-for="WaitlistOfferHours" class="ocat-label">@T["Offer hours"]</label>
+        <div class="ocat-limited">
+            <input asp-for="WaitlistOfferHours" type="number" min="1" max="720" class="form-control" />
+            <span class="hint">@T["How long places offered from the waitlist are kept before they pass to the next person. An offer never lasts past the date."]</span>
         </div>
     </div>
 </fieldset>

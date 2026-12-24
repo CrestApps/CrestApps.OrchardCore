@@ -25,7 +25,7 @@ public sealed class ContactCenterCallRecordingsAdminMenu : AdminNavigationProvid
     {
         // Shown to anyone who may hear their own calls; the page lists everybody's only to those who may hear them.
         builder
-            .Add(S["Interaction Center"], "80", interactionCenter => interactionCenter
+            .Add(S["Interaction center"], "80", interactionCenter => interactionCenter
                 .AddClass("interaction-center")
                 .Id("interactionCenter")
                 .Add(S["Call recordings"], S["Call recordings"].PrefixPosition("3"), recordings => recordings

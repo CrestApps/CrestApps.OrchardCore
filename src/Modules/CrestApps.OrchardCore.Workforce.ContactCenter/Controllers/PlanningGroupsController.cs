@@ -14,10 +14,13 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
 using OrchardCore.DisplayManagement;
+using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using YesSql;
+using QueryContext = CrestApps.Core.Models.QueryContext;
 
 namespace CrestApps.OrchardCore.Workforce.ContactCenter.Controllers;
 
@@ -31,6 +34,8 @@ public sealed class PlanningGroupsController : Controller
     private readonly IActivityQueueManager _queueManager;
     private readonly ITeamManager _teamManager;
     private readonly INotifier _notifier;
+    private readonly IDisplayManager<PlanningGroupEditViewModel> _displayManager;
+    private readonly IUpdateModelAccessor _updateModelAccessor;
 
     internal readonly IHtmlLocalizer H;
 
@@ -42,6 +47,8 @@ public sealed class PlanningGroupsController : Controller
     /// <param name="queueManager">The queue manager.</param>
     /// <param name="teamManager">The team manager.</param>
     /// <param name="notifier">The notifier.</param>
+    /// <param name="displayManager">The display manager of the editor.</param>
+    /// <param name="updateModelAccessor">The update model accessor.</param>
     /// <param name="htmlLocalizer">The HTML localizer.</param>
     public PlanningGroupsController(
         IAuthorizationService authorizationService,
@@ -49,6 +56,8 @@ public sealed class PlanningGroupsController : Controller
         IActivityQueueManager queueManager,
         ITeamManager teamManager,
         INotifier notifier,
+        IDisplayManager<PlanningGroupEditViewModel> displayManager,
+        IUpdateModelAccessor updateModelAccessor,
         IHtmlLocalizer<PlanningGroupsController> htmlLocalizer)
     {
         _authorizationService = authorizationService;
@@ -56,6 +65,8 @@ public sealed class PlanningGroupsController : Controller
         _queueManager = queueManager;
         _teamManager = teamManager;
         _notifier = notifier;
+        _displayManager = displayManager;
+        _updateModelAccessor = updateModelAccessor;
         H = htmlLocalizer;
     }
 
@@ -74,14 +85,16 @@ public sealed class PlanningGroupsController : Controller
             return Forbid();
         }
 
-        var items = (await _manager.GetAllAsync(HttpContext.RequestAborted)).OrderBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
         var pager = new Pager(pagerParameters, pagerOptions.Value);
+
+        // Paged and counted in SQL, ordered by the name in the index.
+        var items = await _manager.PageAsync(pager.Page, pager.PageSize, new QueryContext { Sorted = true }, HttpContext.RequestAborted);
 
         return View(new ForecastingListViewModel
         {
             List = new AdminListContext<PlanningGroup>
             {
-                Source = items.Skip(pager.GetStartIndex()).Take(pager.PageSize).ToList(),
+                Source = [.. items.Entries],
                 Pager = await shapeFactory.PagerAsync(pager, items.Count),
             },
         });
@@ -126,6 +139,8 @@ public sealed class PlanningGroupsController : Controller
 
         await PopulateAsync(model);
 
+        model.Editor = await _displayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, string.IsNullOrEmpty(id));
+
         return View(model);
     }
 
@@ -145,6 +160,7 @@ public sealed class PlanningGroupsController : Controller
         }
 
         var isNew = string.IsNullOrEmpty(model.Id);
+        model.Editor = await _displayManager.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew);
         var item = isNew ? await _manager.NewAsync() : await _manager.FindByIdAsync(model.Id);
 
         if (item is null)

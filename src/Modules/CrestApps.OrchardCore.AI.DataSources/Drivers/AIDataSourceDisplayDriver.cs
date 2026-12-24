@@ -1,10 +1,12 @@
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.Infrastructure;
+using CrestApps.OrchardCore.AI.Core.Extensions;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.DataSources.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -18,6 +20,9 @@ namespace CrestApps.OrchardCore.AI.DataSources.Drivers;
 
 internal sealed class AIDataSourceDisplayDriver : DisplayDriver<AIDataSource>
 {
+    private static readonly LocalizationSource _searchIndexProfileSource = LocalizationSource.Create<AIDataSourceDisplayDriver>("Search index profile");
+    private static readonly LocalizationSource _fieldMappingSource = LocalizationSource.Create<AIDataSourceDisplayDriver>("Field mapping");
+
     private readonly IIndexProfileStore _indexProfileStore;
     private readonly IndexingOptions _indexingOptions;
     private readonly AIDataSourceFieldMappingOptions _fieldMappingOptions;
@@ -76,8 +81,12 @@ internal sealed class AIDataSourceDisplayDriver : DisplayDriver<AIDataSource>
     public override IDisplayResult Edit(AIDataSource dataSource, BuildEditorContext context)
     {
         return Combine(
-            Initialize<EditAIDataSourceFieldsViewModel>("AIDataSourceFields_Edit", model => PopulateFieldsEditorModelAsync(dataSource, model)).Location("Content:1"),
-            Initialize<EditAIDataSourceSharedViewModel>("AIDataSourceShared_Edit", model => PopulateSharedEditorModelAsync(dataSource, model)).Location("Content:100")
+            Initialize<EditAIDataSourceFieldsViewModel>("AIDataSourceFields_Edit", model => PopulateFieldsEditorModelAsync(dataSource, model))
+                .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10")),
+            Initialize<EditAIDataSourceSharedViewModel>("AIDataSourceShared_Edit", model => PopulateSharedEditorModelAsync(dataSource, model))
+                .Location(l => l.Zone("Content", "100").Card(_searchIndexProfileSource, "30")),
+            Initialize<EditAIDataSourceSharedViewModel>("AIDataSourceFieldMapping_Edit", model => PopulateSharedEditorModelAsync(dataSource, model))
+                .Location(l => l.Zone("Content", "101").Card(_fieldMappingSource, "40"))
         );
     }
 
@@ -99,7 +108,7 @@ internal sealed class AIDataSourceDisplayDriver : DisplayDriver<AIDataSource>
             context.Updater.ModelState.AddModelError(Prefix, nameof(sharedModel.AIKnowledgeBaseIndexProfileName), S["The destination index is required."]);
         }
 
-        var requiresFieldMapping = _fieldMappingOptions.IsRequired(AIDataSourceDriverHelper.GetSourceType(dataSource));
+        var requiresFieldMapping = _fieldMappingOptions.IsRequired(AIDataSourceExtensions.GetSourceType(dataSource));
 
         if (requiresFieldMapping && string.IsNullOrWhiteSpace(sharedModel.ContentFieldName))
         {
@@ -108,7 +117,7 @@ internal sealed class AIDataSourceDisplayDriver : DisplayDriver<AIDataSource>
 
         dataSource.DisplayText = fieldsModel.DisplayText;
 
-        if (!AIDataSourceDriverHelper.IsConfigurationLocked(dataSource))
+        if (!AIDataSourceExtensions.IsConfigurationLocked(dataSource))
         {
             dataSource.AIKnowledgeBaseIndexProfileName = sharedModel.AIKnowledgeBaseIndexProfileName;
             dataSource.KeyFieldName = sharedModel.KeyFieldName;
@@ -157,8 +166,8 @@ internal sealed class AIDataSourceDisplayDriver : DisplayDriver<AIDataSource>
         out string sourceType,
         out bool isConfigurationLocked)
     {
-        sourceType = AIDataSourceDriverHelper.GetSourceType(dataSource);
-        isConfigurationLocked = AIDataSourceDriverHelper.IsConfigurationLocked(dataSource);
+        sourceType = AIDataSourceExtensions.GetSourceType(dataSource);
+        isConfigurationLocked = AIDataSourceExtensions.IsConfigurationLocked(dataSource);
     }
 
     private static ValueTask PopulateFieldsEditorModelAsync(

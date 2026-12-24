@@ -3,7 +3,7 @@
 ** Edit its sources under Assets/ and rebuild; see Assets.json for the files it is built from.
 */
 (function() {
-	//#region src/Modules/CrestApps.OrchardCore.AI.DataSources/Assets/js/ai-data-source-editor.js
+	// src/Modules/CrestApps.OrchardCore.AI.DataSources/Assets/js/ai-data-source-editor.js
 	(function() {
 		"use strict";
 		function updateSections(root) {
@@ -153,6 +153,18 @@
 			authenticationType.addEventListener("change", updateVisibility);
 			updateVisibility();
 		}
+		function initializeDataConnections(form) {
+			form.querySelectorAll("[data-ai-data-source-data-connection]").forEach(function(select) {
+				var section = select.closest("[data-ai-data-source-section]");
+				var settings = section ? section.querySelector("[data-ai-data-source-embedded-connection]") : null;
+				if (!(select instanceof HTMLSelectElement) || !(settings instanceof HTMLElement)) return;
+				function updateVisibility() {
+					settings.hidden = select.value !== "";
+				}
+				select.addEventListener("change", updateVisibility);
+				updateVisibility();
+			});
+		}
 		function initialize(root) {
 			var form = root.closest("form") || document;
 			var sourceTypeInput = root.querySelector("[data-ai-data-source-source-type]");
@@ -164,6 +176,7 @@
 			initializeElasticsearch(form);
 			initializePostgreSQL(form);
 			initializeAzureAiSearch(form);
+			initializeDataConnections(form);
 		}
 		document.addEventListener("DOMContentLoaded", function() {
 			document.querySelectorAll("[data-ai-data-source-editor]").forEach(function(root) {
@@ -171,5 +184,4 @@
 			});
 		});
 	})();
-	//#endregion
 })();

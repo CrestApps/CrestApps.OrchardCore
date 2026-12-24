@@ -16,11 +16,16 @@
 
 @inject ShellSettings ShellSettings
 @inject IAIDeploymentManager AIDeploymentManager
+@inject CrestApps.OrchardCore.AI.Chat.Services.AIChatUIConfiguration ChatUIConfiguration
 @{
     var profile = (AIProfile)Model.Profile;
     IEnumerable<AIChatSessionEntry> sessions = Model.Sessions;
     var maxSessions = (int)Model.MaxSessions;
     var primaryColor = (string)Model.PrimaryColor;
+    var sendPageContext = Model.SendPageContext is bool send ? send : true;
+    var isOffcanvas = Model.DisplayMode is CrestApps.OrchardCore.AI.Chat.Settings.AIChatAdminWidgetDisplayMode displayMode
+        && displayMode == CrestApps.OrchardCore.AI.Chat.Settings.AIChatAdminWidgetDisplayMode.Offcanvas;
+    IEnumerable<CrestApps.Core.AI.Models.ChatClientContextEntry> pageContext = Model.PageContext ?? Array.Empty<CrestApps.Core.AI.Models.ChatClientContextEntry>();
 
     var hubLink = Html.SignalRHubUrl<AIChatHub>();
     var showHistory = maxSessions > 0;
@@ -124,7 +129,7 @@
 
 <div id="@($"{baseId}_Shell")" class="ai-chat-admin-widget-shell" style="--ai-widget-primary: @primaryColor; visibility:hidden;">
     <!-- Toggle Button (green circle ring with robot icon) -->
-    <button id="@toggleBtnId" class="ai-chat-widget-toggle" title="@T["Open AI Assistant"]">
+    <button id="@toggleBtnId" class="ai-chat-widget-toggle" title="@T["Open AI assistant"]">
         <i class="fa fa-robot"></i>
     </button>
 
@@ -132,7 +137,7 @@
     <div id="@widgetContainerId" class="ai-chat-widget-container">
         <!-- Header (drag handle) -->
         <div class="ai-chat-widget-header">
-            <span class="title">@(string.IsNullOrEmpty(profile.DisplayText) ? T["AI Assistant"] : profile.DisplayText)</span>
+            <span class="title">@(string.IsNullOrEmpty(profile.DisplayText) ? T["AI assistant"] : profile.DisplayText)</span>
             <div class="ai-chat-widget-header-actions">
                 <button class="btn btn-link d-none" id="@restoreSizeBtnId" title="@T["Restore size"]">
                     <i class="fas fa-compress"></i>
@@ -206,12 +211,12 @@
                 <button class="btn btn-outline-dark btn-sm"
                         type="button"
                         id="@conversationBtnHtmlId"
-                        title="@(realtimeEnabled ? T["Start speaking"] : T["Start Conversation"])"
-                        aria-label="@(realtimeEnabled ? T["Start speaking"] : T["Start Conversation"])"
-                        data-start-title="@(realtimeEnabled ? T["Start speaking"] : T["Start Conversation"])"
-                        data-end-title="@T["End Conversation"]"
+                        title="@(realtimeEnabled ? T["Start speaking"] : T["Start conversation"])"
+                        aria-label="@(realtimeEnabled ? T["Start speaking"] : T["Start conversation"])"
+                        data-start-title="@(realtimeEnabled ? T["Start speaking"] : T["Start conversation"])"
+                        data-end-title="@T["End conversation"]"
                         data-start-html="<i class='fa-solid fa-wave-square'></i>"
-                        data-end-html="<i class='fa-solid fa-stop me-1'></i> @T["End Conversation"]">
+                        data-end-html="<i class='fa-solid fa-stop me-1'></i> @T["End conversation"]">
                     <i class="fa-solid fa-wave-square"></i>
                 </button>
             }
@@ -231,7 +236,7 @@
             <!-- History Panel -->
             <div class="ai-chat-widget-history-panel" id="@historyPanelId">
                 <div class="history-header">
-                    <h5>@T["Chat History"]</h5>
+                    <h5>@T["Chat history"]</h5>
                     <button class="btn btn-sm btn-link text-secondary" id="@closeHistoryBtnId">
                         <i class="fas fa-times"></i>
                     </button>
@@ -243,7 +248,7 @@
                             <a href="#" class="chat-session-history-item"
                                    data-session-id="@session.SessionId"
                                    title="@session.Title">
-                                @(string.IsNullOrEmpty(session.Title) ? T["Untitled Chat"] : session.Title)
+                                @(string.IsNullOrEmpty(session.Title) ? T["Untitled chat"] : session.Title)
                             </a>
                         </li>
                     }
@@ -264,7 +269,8 @@
         bottom: calc(var(--oc-action-bar-bottom-height, 3.5rem) + 1.25rem);
     }
 
-    html:has(.action-bar-bottom) .ai-chat-admin-widget-shell .ai-chat-widget-container {
+    /* A side panel (offcanvas) is full height, so only the floating window moves up. */
+    html:has(.action-bar-bottom) .ai-chat-admin-widget-shell .ai-chat-widget-container:not(.ai-chat-widget-offcanvas) {
         bottom: calc(var(--oc-action-bar-bottom-height, 3.5rem) + 5rem);
     }
 
@@ -272,11 +278,26 @@
     html:has(.action-bar-bottom .dropdown-menu.show) .ai-chat-admin-widget-shell .ai-chat-widget-toggle {
         z-index: calc(var(--oc-action-bar-bottom-zindex, 980) - 1);
     }
+
+    /* An open side panel (offcanvas) docks beside the page instead of covering it: the page, the top bar and the bottom
+       action bar, whose Save and Publish buttons sit at the end edge, make room for its current width. The widget script
+       marks the page root while the panel is open, before the first paint, so a page load lays the page out right away.
+       On narrow screens the panel covers the page instead. */
+    @@media (min-width: 768px) {
+        html[data-ai-chat-widget-offcanvas="end"] body {
+            padding-inline-end: var(--ai-chat-widget-offcanvas-inset, 0px);
+        }
+
+        html[data-ai-chat-widget-offcanvas="end"] .ta-navbar-top,
+        html[data-ai-chat-widget-offcanvas="end"] .action-bar-bottom {
+            inset-inline-end: var(--ai-chat-widget-offcanvas-inset, 0px);
+        }
+    }
 </style>
 
 @{
     var widgetStateName = storagePrefix + "-ai-admin-widget";
-    var widgetConfigJson = JsonSerializer.Serialize(new
+    var widgetConfigJson = ChatUIConfiguration.SerializeWidgetConfig(new
     {
         shellSelector = $"#{baseId}_Shell",
         widgetContainerSelector = $"#{widgetContainerId}",
@@ -300,6 +321,9 @@
             sendButtonElementSelector = $"#{buttonHtmlId}",
             placeholderElementSelector = $"#{placeholderHtmlId}",
             autoCreateSession = false,
+            // AG-UI: the page title and address and the selected text go with each message, plus the entries the
+            // page context providers added for this page (registered below).
+            sendPageContext,
             initialPrompt = addInitialPrompt ? profileMetadata.InitialPrompt : null,
             assistantLabel = assistantDisplay.GetAssistantLabel(T["Assistant"].Value),
             assistantAvatarUrl = assistantDisplay.AvatarUrl,
@@ -337,6 +361,10 @@
                 toggleButtonSelector = $"#{toggleBtnId}",
                 resetSizeButtonSelector = $"#{restoreSizeBtnId}",
                 dragHandleSelector = ".ai-chat-widget-header",
+                // "offcanvas" docks a full-height panel to the end edge of the screen (the left edge in a
+                // right-to-left page); the shared widget script turns dragging off and widens it from its inner edge.
+                displayMode = isOffcanvas ? "offcanvas" : "floating",
+                offcanvasPlacement = "end",
                 enableDragging = true,
                 enableResizing = true,
                 persistLayout = true,
@@ -344,9 +372,28 @@
                 minHeight = 320,
             },
         },
-    }, JOptions.CamelCase);
+    });
 }
-<script asp-name="AIChatWidgetApp" at="Foot"></script>
+<script asp-name="AIChatApp" at="Foot"></script>
+<script asp-name="AIChatWidgetApp" at="Head"></script>
+@if (sendPageContext && pageContext.Any())
+{
+    var pageContextJson = JsonSerializer.Serialize(pageContext.Select(entry => new { description = entry.Description, value = entry.Value }));
+
+    @* What the page is about (the content item being edited, the site), sent with each message. Registered on the shared
+       AG-UI registry whether or not ai-chat.js has loaded yet. *@
+    <script at="Foot">
+        (function (entries) {
+            var registry = window.crestAppsAGUI = window.crestAppsAGUI || {};
+
+            if (typeof registry.registerContextProvider === 'function') {
+                registry.registerContextProvider(function () { return entries; });
+            } else {
+                (registry._contextProviders = registry._contextProviders || []).push(function () { return entries; });
+            }
+        })(@Html.Raw(pageContextJson));
+    </script>
+}
 <script at="Foot">
     // A dragged or restored assistant button keeps the position it was left at, which can sit over Orchard Core's bottom
     // action bar and its Save and Cancel buttons. Move it back above the bar whenever it lands there.
@@ -379,7 +426,7 @@
      data-coreai-chat-widget-config="@widgetConfigJson"></div>
 <template id="@($"{baseId}_MessageTemplate")">
     <div class="ai-chat-messages">
-        <div v-for="(message, index) in messages" :key="index" class="ai-chat-message-item">
+        <div v-for="(message, index) in messages" :key="messageKey(message)" class="ai-chat-message-item">
             <div>
                 <div v-if="message.role === 'user'" class="ai-chat-msg-role ai-chat-msg-role-user">@T["You"]</div>
                 <div v-else-if="message.role !== 'indicator'" class="ai-chat-msg-role ai-chat-msg-role-assistant">

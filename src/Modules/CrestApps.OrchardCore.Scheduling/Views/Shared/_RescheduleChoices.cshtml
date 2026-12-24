@@ -3,9 +3,9 @@
 @if (Model.Appointment.Status is AppointmentStatus.Held or AppointmentStatus.Requested or AppointmentStatus.Confirmed)
 {
     <div class="card text-bg-theme mb-3">
-        <div class="card-header d-flex align-items-center gap-2">
+        <div class="card-header d-flex align-items-center gap-2 flex-wrap">
             <span class="me-auto">@T["Move to another time on {0}", Model.Date]</span>
-            <input type="date" class="form-control form-control-sm" style="max-width: 12rem" value="@Model.Date" onchange="window.location.search = '?date=' + this.value" aria-label="@T["Day"]" />
+            <input type="date" class="form-control form-control-sm w-auto" value="@Model.Date" onchange="window.location.search = '?date=' + this.value" aria-label="@T["Day"]" />
         </div>
         <div class="card-body">
             @if (Model.Slots.Count == 0)

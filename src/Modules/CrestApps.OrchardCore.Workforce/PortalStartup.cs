@@ -1,16 +1,20 @@
+using CrestApps.OrchardCore.Staff;
 using CrestApps.OrchardCore.Workforce.Core;
 using CrestApps.OrchardCore.Workforce.Core.Indexes;
 using CrestApps.OrchardCore.Workforce.Core.Services;
+using CrestApps.OrchardCore.Workforce.Drivers;
 using CrestApps.OrchardCore.Workforce.Migrations;
 using CrestApps.OrchardCore.Workforce.Navigation;
 using CrestApps.OrchardCore.Workforce.Portal;
 using CrestApps.OrchardCore.Workforce.Services;
+using CrestApps.OrchardCore.Workforce.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
+using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.Security.Permissions;
@@ -27,11 +31,13 @@ public sealed class PortalStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddWorkforcePortalCore();
+        services.AddStaffHomeLinkProvider<WorkforceStaffHomeLinks>();
         services.AddSingleton<IBackgroundTask, BackgroundTasks.ShiftReminderBackgroundTask>();
         services.AddDataMigration<PortalMigrations>()
             .AddIndexProvider<WorkforceInboxIndexProvider>()
             .AddIndexProvider<WebPushSubscriptionIndexProvider>()
-            .AddIndexProvider<WorkerFeedIndexProvider>();
+            .AddIndexProvider<WorkerFeedIndexProvider>()
+            .AddIndexProvider<ShiftReminderLogIndexProvider>();
         services.AddScoped<MyWorkPortal>();
         services.Configure<TimeClockTimeTrackerOptions>(options =>
         {
@@ -42,6 +48,8 @@ public sealed class PortalStartup : StartupBase
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IAuthorizationHandler, Portal.WorkerAdminAccessAuthorizationHandler>());
         services.TryAddScoped(provider => new Lazy<IAuthorizationService>(provider.GetRequiredService<IAuthorizationService>));
         services.AddNavigationProvider<PortalAdminMenu>();
+        services.AddDisplayDriver<MyTimeOffViewModel, MyTimeOffEditDisplayDriver>();
+        services.AddDisplayDriver<MySettingsViewModel, MySettingsEditDisplayDriver>();
     }
 }
 
@@ -49,7 +57,7 @@ public sealed class PortalStartup : StartupBase
 /// Sends the portal's notifications by email when the Email feature is on.
 /// </summary>
 [Feature(WorkforceConstants.Features.Portal)]
-[RequireFeatures("OrchardCore.Email")]
+[RequireFeatures(OrchardCoreFeatureIds.Email)]
 public sealed class PortalEmailStartup : StartupBase
 {
     /// <inheritdoc />

@@ -1,5 +1,6 @@
 ﻿using CrestApps.Core.AI.Chat;
 using CrestApps.Core.AI;
+using CrestApps.Core.AI.Chat.AGUI;
 using CrestApps.Core.AI.Chat.Privacy;
 using CrestApps.Core.AI.Chat.Security;
 using CrestApps.Core.AI.Models;
@@ -14,17 +15,21 @@ using CrestApps.OrchardCore.AI.Chat.Handlers;
 using CrestApps.OrchardCore.AI.Chat.Hubs;
 using CrestApps.OrchardCore.AI.Chat.Migrations;
 using CrestApps.OrchardCore.AI.Chat.Models;
+using CrestApps.OrchardCore.AI.Chat.Recipes.Schemas;
 using CrestApps.OrchardCore.AI.Chat.Reports;
 using CrestApps.OrchardCore.AI.Chat.Schemas;
 using CrestApps.OrchardCore.AI.Chat.Services;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.AI.Core.Conversations;
 using CrestApps.OrchardCore.AI.Core.Models;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Services;
+using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Recipes.Core;
-using CrestApps.OrchardCore.Recipes.Core.Schemas.SiteSettings;
 using CrestApps.OrchardCore.Reports;
+using CrestApps.OrchardCore.Reports.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
@@ -33,11 +38,13 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
+using OrchardCore.ContentManagement.Handlers;
 using OrchardCore.Data.Migration;
 using OrchardCore.DataSources;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
+using OrchardCore.RateLimits;
 using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.AI.Chat;
@@ -58,6 +65,7 @@ public sealed class Startup : StartupBase
             .AddPermissionProvider<ChatSessionPermissionProvider>()
             .AddPermissionProvider<ChatAnalyticsPermissionProvider>()
             .AddScoped<AIChatProfileAccessEvaluator>()
+            .AddScoped<AIChatUIConfiguration>()
             .AddSingleton<IAIProfileAdminMenuCacheService, DefaultAIProfileAdminMenuCacheService>()
             .AddScoped<ICatalogEntryHandler<AIProfile>, AIProfileAdminMenuCacheHandler>()
             .AddDisplayDriver<AIChatSessionListOptions, AIChatSessionListOptionsDisplayDriver>()
@@ -106,6 +114,7 @@ public sealed class Startup : StartupBase
         services.AddDataMigration<AIUsageAnalyticsFeatureMigrations>();
 
         services.AddDataProtection();
+        services.AddTenantRemoteAddressProtector();
         services.AddOptions<AIVisitorIdentityOptions>();
         services.Replace(ServiceDescriptor.Singleton<IAIVisitorIdentityResolver, DefaultAIVisitorIdentityResolver>());
     }
@@ -120,7 +129,7 @@ public sealed class Startup : StartupBase
 /// <summary>
 /// Registers services and configuration for the Widgets feature.
 /// </summary>
-[RequireFeatures("OrchardCore.Widgets")]
+[RequireFeatures(OrchardCoreFeatureIds.Widgets)]
 public sealed class WidgetsStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
@@ -128,6 +137,10 @@ public sealed class WidgetsStartup : StartupBase
         services
             .AddContentPart<AIProfilePart>()
             .UseDisplayDriver<AIChatProfilePartDisplayDriver>();
+
+        // A published widget puts its profile in front of site visitors.
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IAIProfileReachProvider, PublishedContentAIProfileReachProvider>());
+        services.AddScoped<IContentHandler, AIProfilePartReachWarningHandler>();
 
         services.AddDataMigration<AIChatMigrations>();
     }
@@ -146,10 +159,56 @@ public sealed class AdminWidgetStartup : StartupBase
             .AddNavigationProvider<AISiteSettingsAdminMenu>();
         services.AddSiteSettingsPermission(AIConstants.AISettingsGroupId, AIPermissions.ManageAIProfiles);
 
+        services.AddScoped<IAIChatPageContextProvider, SitePageContextProvider>();
+
         services.Configure<MvcOptions>(options =>
         {
             options.Filters.Add<AIChatAdminWidgetFilter>();
         });
+    }
+}
+
+/// <summary>
+/// Tells the admin chat widget which content item the user is editing, when Orchard Core's Contents feature is on.
+/// </summary>
+[Feature(AIConstants.Feature.ChatAdminWidget)]
+[RequireFeatures(OrchardCoreFeatureIds.Contents)]
+public sealed class AdminWidgetContentsStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<IAIChatPageContextProvider, ContentItemPageContextProvider>();
+    }
+}
+
+/// <summary>
+/// Maps the AG-UI endpoint, through which any AG-UI client runs the AI chat profiles over HTTP and Server-Sent
+/// Events, when the AI Chat API is on.
+/// </summary>
+[RequireFeatures(AIConstants.Feature.ChatApi)]
+public sealed class AGUIEndpointStartup : StartupBase
+{
+    /// <summary>
+    /// The route of the AG-UI endpoint, next to the other AI APIs.
+    /// </summary>
+    public const string RoutePattern = "api/ai/v1/agui";
+
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        // Tools an AG-UI client declares are offered only by the profiles that allow them.
+        services
+            .AddDisplayDriver<AIProfile, AIProfileClientToolsDisplayDriver>()
+            .AddDisplayDriver<AIProfileTemplate, AIProfileTemplateClientToolsDisplayDriver>();
+    }
+
+    public override void Configure(IApplicationBuilder app, IEndpointRouteBuilder routes, IServiceProvider serviceProvider)
+    {
+        // The hub authorizes the profile and the session; the endpoint only needs an authenticated API caller (an AI API
+        // key or a bearer token), and answers others with 401. It reads JSON only, which a cross-site page cannot send
+        // without the browser asking first, so it needs no antiforgery token. The chat UI and the widgets use the hub.
+        routes.MapAGUIChat<AIChatHub, CrestApps.OrchardCore.AI.Chat.Hubs.IAIChatHubClient>(RoutePattern)
+            .RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = AIApiKeys.ApiSchemes })
+            .WithRateLimitGroup(AIConstants.RateLimitGroups.ChatApi);
     }
 }
 
@@ -162,20 +221,17 @@ public sealed class ChatAnalyticsUIStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services
-            .AddNavigationProvider<ChatAnalyticsAdminMenu>()
             .AddDataMigration<AIChatSessionExtractedDataMigrations>()
             .AddScoped<IAIConversationPrivacyHandler, AIChatSessionExtractedDataPrivacyHandler>()
             .AddDisplayDriver<AIProfile, AIProfileAnalyticsDisplayDriver>()
             .AddDisplayDriver<AIProfileTemplate, AIProfileTemplateAnalyticsDisplayDriver>()
-            .AddDisplayDriver<AIChatAnalyticsFilter, AIChatAnalyticsDateRangeFilterDisplayDriver>()
-            .AddDisplayDriver<AIChatAnalyticsFilter, AIChatAnalyticsProfileFilterDisplayDriver>()
-            .AddDisplayDriver<AIChatAnalyticsReport, AIChatAnalyticsOverviewDisplayDriver>()
-            .AddDisplayDriver<AIChatAnalyticsReport, AIChatAnalyticsTimeOfDayDisplayDriver>()
-            .AddDisplayDriver<AIChatAnalyticsReport, AIChatAnalyticsDayOfWeekDisplayDriver>()
-            .AddDisplayDriver<AIChatAnalyticsReport, AIChatAnalyticsUserSegmentDisplayDriver>()
-            .AddDisplayDriver<AIChatAnalyticsReport, AIChatAnalyticsPerformanceDisplayDriver>()
-            .AddDisplayDriver<AIChatAnalyticsReport, AIChatAnalyticsConversionDisplayDriver>()
-            .AddDisplayDriver<AIChatAnalyticsReport, AIChatAnalyticsFeedbackDisplayDriver>();
+            .AddScoped<IAIChatSessionEventReader, YesSqlAIChatSessionEventReader>();
+
+        // The feature depends on Reports, which lists, renders and exports these reports.
+        services
+            .AddReport<AIChatSessionAnalyticsReport>()
+            .AddReport<AIChatExtractedDataReport>()
+            .AddReport<AIChatConversionGoalsReport>();
     }
 }
 
@@ -188,15 +244,30 @@ public sealed class UsageAnalyticsStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
     {
-        services.AddNavigationProvider<AIUsageAnalyticsAdminMenu>();
         services.AddCoreAIUsageTracking();
+
+        // The feature depends on Reports, which lists, renders and exports the usage report.
+        services
+            .AddReport<AIUsageAnalyticsReport>()
+            .AddDisplayDriver<ReportFilter, AIUsageGroupingReportFilterDisplayDriver>();
     }
+}
+
+/// <summary>
+/// Adds the AI profile filter to the AI chat reports that list it. Both analytics features use it and either may be
+/// enabled alone, so it is registered once, whenever Reports is on.
+/// </summary>
+[RequireFeatures(ReportsConstants.Feature)]
+public sealed class ReportFiltersStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+        => services.AddDisplayDriver<ReportFilter, AIChatProfileReportFilterDisplayDriver>();
 }
 
 /// <summary>
 /// Exposes AI chat sessions as a data source of Orchard Core, for reports and data pipelines.
 /// </summary>
-[RequireFeatures("OrchardCore.DataPipelines.Core")]
+[RequireFeatures(OrchardCoreFeatureIds.DataPipelinesCore)]
 public sealed class DataSourcesStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
@@ -213,7 +284,7 @@ public sealed class DataSourcesStartup : StartupBase
 /// usage records, so their data sets are listed only while it is on.
 /// </summary>
 [Feature(AIConstants.Feature.ChatAnalytics)]
-[RequireFeatures("OrchardCore.DataPipelines.Core")]
+[RequireFeatures(OrchardCoreFeatureIds.DataPipelinesCore)]
 public sealed class ChatAnalyticsDataSourcesStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
@@ -229,7 +300,7 @@ public sealed class ChatAnalyticsDataSourcesStartup : StartupBase
 /// <summary>
 /// Registers recipe schema contributors for the AI Chat widget feature.
 /// </summary>
-[RequireFeatures("CrestApps.OrchardCore.Recipes", "OrchardCore.Widgets")]
+[RequireFeatures(CrestAppsRecipesConstants.Feature.Area, OrchardCoreFeatureIds.Widgets)]
 public sealed class RecipesSchemaStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
@@ -241,12 +312,46 @@ public sealed class RecipesSchemaStartup : StartupBase
 /// <summary>
 /// Registers recipe schema contributors for AI chat site settings.
 /// </summary>
-[RequireFeatures("CrestApps.OrchardCore.Recipes")]
+[RequireFeatures(CrestAppsRecipesConstants.Feature.Area)]
 public sealed class SiteSettingsRecipesSchemaStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<ISiteSettingsSchemaDefinition, PromptSecurityOptionsSchema>();
         services.AddScoped<ISiteSettingsSchemaDefinition, AIVisitorIdentityOptionsSchema>();
+    }
+}
+
+/// <summary>
+/// Registers the drivers that remember the post-session work first, before every other profile and template driver.
+/// </summary>
+public sealed class PostSessionIdentitySnapshotStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override int Order => int.MinValue / 2;
+
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services
+            .AddDisplayDriver<AIProfile, AIProfilePostSessionWorkSnapshotDisplayDriver>()
+            .AddDisplayDriver<AIProfileTemplate, AIProfileTemplatePostSessionWorkSnapshotDisplayDriver>();
+    }
+}
+
+/// <summary>
+/// Registers the "Run post-session tasks as" editors last, so they see every change the other drivers made.
+/// </summary>
+public sealed class PostSessionIdentityEditorStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override int Order => int.MaxValue / 2;
+
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services
+            .AddDisplayDriver<AIProfile, AIProfilePostSessionIdentityDisplayDriver>()
+            .AddDisplayDriver<AIProfileTemplate, AIProfileTemplatePostSessionIdentityDisplayDriver>();
     }
 }

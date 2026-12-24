@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Managements.ViewModels;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -61,7 +62,7 @@ internal sealed class OpportunityStageDisplayDriver : DisplayDriver<OpportunityS
             model.Probability = entry.Probability;
             model.IsClosed = entry.IsClosed;
             model.IsWon = entry.IsWon;
-        }).Location("Content:1%General;1");
+        }).Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "1"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(OpportunityStage entry, UpdateEditorContext context)

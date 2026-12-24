@@ -1,21 +1,23 @@
 ---
 sidebar_label: Point of sale
 title: Point of sale
-description: "Sell at your stores' counters from a till app: set up registers and Stripe card readers, open and close shifts with their cash, ring up sales paid in cash, by card or a mix, print and email receipts, and take returns at the till."
+description: "Sell at the counter with a web register or till app: shifts, cash and card payments, card readers, receipts and returns."
 technical_manual:
   - modules/point-of-sale
   - modules/payments
 ---
 
-The **Point of Sale** feature lets your staff sell at the counter of each of your stores, from a phone, tablet or till computer running a **till app**. No till app ships with this solution: your developers, or a partner, build one on the commerce API. The site gives the registers, the shifts, the cash drawer and the rules. The till app talks to your site through the [commerce API](headless-api.md), so a sale at the counter uses the same products, prices, coupons, gift cards, stock and orders as your online store.
+The **Point of Sale** feature lets your staff sell at the counter of each of your stores. They sell in the browser, on the site's own **web register**, or from a phone, tablet or till computer running a **till app** that your developers, or a partner, build on the [commerce API](headless-api.md). Either way, a sale at the counter uses the same products, prices, coupons, gift cards, stock and orders as your online store.
+
+A store can also sell **by department**, the way a cash register does: key in $10.00 and press **Candy**, and $10.00 counts toward candy sales, taxed as candy, with no item to look up and no stock to count. That suits a small store that rings up most sales by amount.
 
 At each store you set up one or more **registers**. A member of staff opens a **shift** at a register with the cash in its drawer, rings up sales, takes cash, a card or both, prints or emails the receipt, and at the end of the day counts the drawer and closes the shift. You see every shift, what it sold and whether its drawer came out right.
 
 | | |
 | --- | --- |
-| **Menu** | Commerce > Point of sale > Registers; Commerce > Point of sale > Shifts |
-| **Permission** | **Sell at a register** for staff at the till; **Manage registers and shifts** to set up registers and read every shift |
-| **Feature** | Point of Sale (it needs Orders, Inventory and the Checkout API). Receipts, to print and email receipts. Stripe, to take cards on Stripe Terminal readers. |
+| **Menu** | **Commerce** → **Point of Sale** → **Web register**; Registers; Shifts; Departments |
+| **Permission** | **Sell at a register** for staff at the till; **Manage registers and shifts** to set up registers and departments, and read every shift |
+| **Feature** | Point of Sale (it needs Orders, Inventory and the Checkout API). Point of Sale Web Register, to sell in the browser. Receipts, to print and email branded receipts. Stripe, to take cards on Stripe Terminal readers. |
 
 <AskYourAdmin />
 
@@ -25,21 +27,24 @@ This video shows why a store sells at the counter with the same system, the regi
 
 ## Before you start
 
-1. Turn on **Point of Sale**, and **Receipts** if you'll print or email receipts.
-2. Add a location for each store under **Settings > Commerce > Inventory**: a register sells from one of them. See [Inventory](inventory.md).
+1. Turn on **Point of sale**; **Point of Sale Web Register** to sell in the browser; and **Receipts** if you'll email receipts or print them branded.
+2. Add a location for each store under **Settings** → **Commerce** → **Inventory**: a register sells from one of them. See [Inventory](inventory.md).
 3. Give staff who sell at the counter a role with **Sell at a register**. Give whoever manages the stores **Manage registers and shifts**, which includes selling.
-4. Set up sign-in for the till app, as an app people sign in to with the authorization code flow, and include the `roles` scope so registers can check staff roles. See [Set up sign-in](headless-api.md#set-up-sign-in).
+4. For the web register, give those roles **Access admin panel** too: the web register is a page of the admin.
+5. For a till app, set up its sign-in, as an app people sign in to with the authorization code flow, and include the `roles` scope so registers can check staff roles. See [Set up sign-in](headless-api.md#set-up-sign-in).
 
-Staff sign in to the till app with their own accounts, so every shift, sale and cash movement says who made it.
+Staff sign in with their own accounts, so every shift, sale and cash movement says who made it.
+
+<YouTube video="point-of-sale-departments" title="Video of the features and permissions" start={210} end={286} />
 
 ## Set up registers
 
 <YouTube video="point-of-sale" title="Video of setting up a register" start={135} end={206} />
 
-1. Open **Commerce > Point of sale > Registers** and click **Add register**.
+1. Open **Commerce** → **Point of sale** → **Registers** and click **Add register**.
 2. Fill in the fields (below), and click **Save**.
 
-*The register was added. Staff who may sell at registers can open a shift at it from the till app.* confirms it.
+*The register was added. Staff who may sell at registers can open a shift at it from the web register or a till app.* confirms it.
 
 | Field | What it does |
 | --- | --- |
@@ -49,6 +54,72 @@ Staff sign in to the till app with their own accounts, so every shift, sale and 
 | **Currency** | The currency its drawer holds, such as *USD*. Leave it blank to sell in the products' own currency. |
 | **Who may sell here** | Tick roles to let only their staff sell at this register. None ticked lets anyone with **Sell at a register**. Staff with **Manage registers and shifts** may sell at every register. |
 | **On** | A register that's off can't open a shift or ring up a sale. |
+| **Department keys** | The keys on its keypad that ring an amount up in a department. See [Program the department keys](#program-the-department-keys). |
+
+## Departments
+
+This video shows how to add a department, program a register's keys, give staff the right permissions and see where department sales show:
+
+<YouTube video="point-of-sale-departments" title="Narrated video of departments and department keys" />
+
+A department is what a register rings an amount up in when there's no item to track, such as *Grocery*, *Candy* or *Lottery*. Its sales are counted toward it, on the shift report and in the shift's page, and taxed by its tax category. Departments are only for the registers: they never show in your online store.
+
+1. Open **Commerce** → **Point of sale** → **Departments** and click **Add department**.
+2. Fill in the fields (below), and click **Save**.
+
+| Field | What it does |
+| --- | --- |
+| **Name** | What its key, receipts and reports say, such as *Candy*. Required. |
+| **Number** | The department's number, such as *4*, if your store numbers them. No two departments can share one. Sales keep it as their SKU. |
+| **Tax category** | What its sales are taxed as, from your [tax categories](taxes.md), such as groceries at a lower rate. Leave it on **The store's default rate** to tax them like anything else. |
+| **Position** | Where its key comes on registers whose keys you haven't programmed: a smaller number first. |
+| **On** | Registers can't ring amounts up in a department that's off, and drop its key. |
+| **Key color** | The color of its key on the register. It and the limits are in the card **Key and limits**. |
+| **Least amount** and **Most amount** | The limits of one ring-up. The most amount catches a mistyped amount, such as 1000.00 for 10.00. |
+
+<YouTube video="point-of-sale-departments" title="Video of adding a department" start={75} end={161} />
+
+**Delete** removes a department; its past sales keep its name.
+
+### Program the department keys
+
+<YouTube video="point-of-sale-departments" title="Video of programming a register's keys" start={161} end={210} />
+
+Each register shows a key for every department that's on, in their order, until you program its keys. To choose its keys, open the register under **Commerce** → **Point of sale** → **Registers**, and in **Department keys**:
+
+1. Click **Add key**, and choose its department.
+2. Optionally, change what the key reads (**Key reads**), and give it a **Preset amount**: a key with one rings that amount up when nothing is keyed in, such as *1.00* for a coffee.
+3. Use the arrow (**Move up**) to move a key up, and the bin (**Remove**) to remove it. Keys show in this order.
+4. Click **Save**.
+
+## The web register
+
+This video follows a shift at the web register, from opening it to closing it, and shows what the manager sees afterwards:
+
+<YouTube video="point-of-sale-web-register" title="Narrated video of a shift at the web register" />
+
+With **Point of Sale Web Register** on, staff sell in the browser at **Commerce** → **Point of sale** → **Web register**. Staff who may sell at more than one register pick theirs first; with exactly one register, the page opens it directly.
+
+1. **Open the shift.** Enter the cash you put in the drawer, and click **Open shift**.
+
+   <YouTube video="point-of-sale-web-register" title="Video of opening the register and a shift" start={91} end={127} />
+2. **Ring up.** Key in an amount on the keypad or the keyboard, cents first, so *1 0 0 0* is 10.00, and press a department. A key with a preset amount rings it up alone. To ring up several, key in how many, press **×**, then the amount and the department: *3 × 1 5 0* then **Candy** is three at 1.50. To sell an item, scan its barcode, or type its SKU and press Enter. Click a line and **Void line** to take it off, or **Void ticket** to start again.
+
+   <YouTube video="point-of-sale-web-register" title="Video of ringing up by department" start={127} end={177} />
+
+   <YouTube video="point-of-sale-web-register" title="Video of ringing up an item by SKU" start={177} end={200} />
+3. **Take the payment.** Click **Total and pay**: the site adds the tax. Enter the cash handed over, or click one of the quick amounts, and **Take cash**: the change is shown. For a card, charge it on your card terminal, then click **Card paid**, with the approval code if you like. Cash and a card can share a sale. **Back to the ticket** voids the sale so you can change it, as long as it isn't paid yet.
+
+   <YouTube video="point-of-sale-web-register" title="Video of taking the payment" start={200} end={255} />
+4. **Print the receipt**, then click **New sale**. With Receipts on, the receipt is your branded one; otherwise it's a plain till receipt for an 80 mm receipt printer.
+5. **Cash in or out** records cash put in the drawer or taken out, with the reason. **Shift report** shows how the shift is going: sales, tax, how they were paid, what the drawer should hold, and what each department rang up.
+
+   <YouTube video="point-of-sale-web-register" title="Video of cash in or out and the shift report" start={255} end={282} />
+6. **Close the shift.** Count the drawer, float included, enter it, and click **Close shift**. The closing report shows the count against what the drawer should hold.
+
+   <YouTube video="point-of-sale-web-register" title="Video of closing the shift" start={282} end={320} />
+
+The web register doesn't name a customer, take discount codes or gift cards, use Stripe readers, or take returns. A till app does those.
 
 ## Card payments
 
@@ -73,7 +144,7 @@ This video follows a day at the till, step by step, and shows what each step lea
 
 ## A day at the till
 
-<YouTube video="point-of-sale-till" title="Video of a day at the till, step by step" start={51} end={112} />
+<YouTube video="point-of-sale-till" title="Video of a day at the till, step by step" start={59} end={113} />
 
 Here is a shift as staff work it in the till app. Each step is a call the till app makes to your site; the Technical Manual walks through the same day [call by call](../../modules/point-of-sale.md#a-shift-call-by-call). A till app built as the Technical Manual describes never rings a sale up, or takes a payment, twice, even when its connection drops.
 
@@ -136,7 +207,9 @@ While a shift is open, the till app can show the same at any time, so staff can 
 
 ## The cash drawer
 
-<YouTube video="point-of-sale-till" title="Video of the register, the open shift and closing a shift" start={112} end={170} />
+<YouTube video="point-of-sale-till" title="Video of the register and its open shift" start={113} end={165} />
+
+<YouTube video="point-of-sale-till" title="Video of closing a shift and its cash difference" start={165} end={205} />
 
 The drawer should hold:
 
@@ -148,9 +221,10 @@ That's the **expected** cash. At the close, the counted cash less the expected c
 
 ## Shifts
 
-<YouTube video="point-of-sale" title="Video of reading a shift" start={279} end={342} />
+<YouTube video="point-of-sale-web-register" title="Video of what the manager sees" start={320} end={350} />
+<YouTube video="point-of-sale-departments" title="Video of where department sales show" start={286} end={316} />
 
-**Commerce > Point of sale > Shifts** lists every shift, newest first, each **Open** or **Closed**, with when it opened and who opened it, and for a closed one its difference. The **Filter by register** list in the header shows one register's shifts. **Shifts**, on a register in the registers list, opens the same.
+**Commerce** → **Point of sale** → **Shifts** lists every shift, newest first, each **Open** or **Closed**, with when it opened and who opened it, and for a closed one its difference. The **Filter by register** list in the header shows one register's shifts. **Shifts**, on a register in the registers list, opens the same.
 
 Click **View** to open a shift:
 
@@ -162,25 +236,32 @@ Click **View** to open a shift:
 | **Card** | What cards paid, on the counter terminal or a Stripe reader. |
 | **Gift cards and balances** | What gift cards paid. |
 | **Refunded** | What has been refunded of the shift's sales, wherever it was refunded. |
+| **Tax collected** | The tax on the shift's sales. |
 | **Opening float** | The cash put in the drawer at the start. |
 | **Put in, less taken out** | The cash movements, returns at the till included. Each one is listed with its reason and who made it. |
 | **Expected** | What the drawer should hold. |
 | **Counted** and **Difference** | For a closed shift: the cash counted, and how far off it was. Negative is shown in red. |
 
-The note given at the close is shown with it.
+**Departments** lists what each department rang up in the shift: how many, and what they came to before tax. The note given at the close is in the last card, after the cash movements.
+
+
+<YouTube video="point-of-sale-till" title="Video of the tips a cashier declared for a shift" start={205} end={245} />
+
+**Tips** on a closed shift holds the tips the cashier declared: **Added on card** (tips customers added to card payments) and **Cash tips kept**. The till app sends them when it closes the shift, and **Save tips** on the shift page corrects them. With Payroll and Staff on, card tips are paid to the cashier on their next pay run and cash tips are reported for tax; once payroll took them, they can't change.
 
 ## What a register sale does differently
 
-<YouTube video="point-of-sale-till" title="Video of register sales and returns as orders" start={170} end={199} />
+<YouTube video="point-of-sale-till" title="Video of register sales and returns as orders" start={245} end={288} />
 
-A register sale is an order, like an online one, so it's under **Commerce > Orders**, in your reports, and in the buyer's account when you named a customer with an account. It differs in these ways:
+A register sale is an order, like an online one, so it's under **Commerce** → **Orders**, in your reports, and in the buyer's account when you named a customer with an account. It differs in these ways:
 
-- Its **channel** is *Point of sale*. The orders list filters by channel (**Every channel**, **Online**, **Point of sale**, **Drafts sent by staff**), and its CSV export follows the filter. A register sale shows a badge with its register.
+- Its **channel** is *Point of sale*. The orders list filters by channel (**Every channel**, **Online**, **Point of sale**, **Drafts sent by staff**, **AI agents**), and its CSV export follows the filter. A register sale shows a badge with its register.
 - Its **location** is the register's store: its stock is held and sold there. When that store has none of an item, the stock comes off your main location.
 - It records the **register**, the **shift** and the **staff member** who rang it up.
 - The buyer takes it with them: nothing is shipped, and its checkout skips the **Contact** and **Shipping** steps.
 - It's **taxed** by the register's store address, and billed to it.
 - It's paid in **cash**, by **card on the counter terminal**, by **card on a Stripe reader**, with a **gift card**, or a mix. Store credit and loyalty points aren't taken at a register.
+- An amount rung up in a **department** is a line of the order with the department's name. It takes no stock, and it's listed with your products in the sales reports.
 
 ## For your developers
 

@@ -1,6 +1,9 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Models;
+using CrestApps.OrchardCore.AI.A2A.Recipes.Schemas;
+using CrestApps.OrchardCore.AI.DataSources.Recipes.Schemas;
+using CrestApps.OrchardCore.AI.Mcp.Recipes.Schemas;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.AdminMenu.Nodes;
@@ -105,7 +108,7 @@ public sealed class BuiltInRecipeStepTests
     private static IOptions<AIDataSourceSourceOptions> CreateAIDataSourceSourceOptions()
     {
         var options = new AIDataSourceSourceOptions();
-        options.AddOrUpdate("SearchIndexProfile", new("Search Index Profile", "Search Index Profile"), new("Read source documents from an Orchard-managed search index profile.", "Read source documents from an Orchard-managed search index profile."));
+        options.AddOrUpdate("SearchIndexProfile", new("Search index profile", "Search index profile"), new("Read source documents from an Orchard-managed search index profile.", "Read source documents from an Orchard-managed search index profile."));
         options.AddOrUpdate("AzureAISearch", new("Azure AI Search", "Azure AI Search"), new("Read source documents from an external Azure AI Search index.", "Read source documents from an external Azure AI Search index."));
         options.AddOrUpdate("Elasticsearch", new("Elasticsearch", "Elasticsearch"), new("Read source documents from an external Elasticsearch index.", "Read source documents from an external Elasticsearch index."));
         options.AddOrUpdate("PostgreSQL", new("PostgreSQL", "PostgreSQL"), new("Read source documents from a PostgreSQL table.", "Read source documents from a PostgreSQL table."));
@@ -266,6 +269,7 @@ public sealed class BuiltInRecipeStepTests
             new LoginSettingsSchema(),
             new MicrosoftAccountSettingsSchema(),
             new OpenIdClientSettingsSchema(),
+            new OpenIdSecretSettingsSchema(),
             new OpenIdServerSettingsSchema(),
             new OpenIdValidationSettingsSchema(),
             new ReCaptchaSettingsSchema(),
@@ -401,16 +405,16 @@ public sealed class BuiltInRecipeStepTests
     /// Verifies that every built-in recipe step returns the expected Name.
     /// </summary>
     [Theory]
-    [InlineData(typeof(FeatureRecipeStep), "feature")]
-    [InlineData(typeof(ThemesRecipeStep), "themes")]
-    [InlineData(typeof(RecipesRecipeStep), "recipes")]
-    [InlineData(typeof(ContentRecipeStep), "content")]
+    [InlineData(typeof(FeatureRecipeStep), "Feature")]
+    [InlineData(typeof(ThemesRecipeStep), "Themes")]
+    [InlineData(typeof(RecipesRecipeStep), "Recipes")]
+    [InlineData(typeof(ContentRecipeStep), "Content")]
     [InlineData(typeof(MediaRecipeStep), "media")]
     [InlineData(typeof(MediaProfilesRecipeStep), "MediaProfiles")]
     [InlineData(typeof(MoveAttachedMediaFieldsRecipeStep), "move-attached-media-fields")]
     [InlineData(typeof(RolesRecipeStep), "Roles")]
     [InlineData(typeof(UsersRecipeStep), "Users")]
-    [InlineData(typeof(SettingsRecipeStep), "settings")]
+    [InlineData(typeof(SettingsRecipeStep), "Settings")]
     [InlineData(typeof(CustomUserSettingsRecipeStep), "custom-user-settings")]
     [InlineData(typeof(CustomSettingsRecipeStep), "custom-settings")]
     [InlineData(typeof(AzureADSettingsRecipeStep), "AzureADSettings")]
@@ -456,7 +460,11 @@ public sealed class BuiltInRecipeStepTests
     [InlineData(typeof(McpPromptRecipeStep), "McpPrompt")]
     [InlineData(typeof(McpResourceRecipeStep), "McpResource")]
     [InlineData(typeof(A2AConnectionRecipeStep), "A2AConnection")]
-    [InlineData(typeof(CommandRecipeStep), "command")]
+    [InlineData(typeof(CommandRecipeStep), "Command")]
+    [InlineData(typeof(ReloadTenantRecipeStep), "ReloadTenant")]
+    [InlineData(typeof(SecretsRecipeStep), "Secrets")]
+    [InlineData(typeof(DataPipelinesRecipeStep), "DataPipelines")]
+    [InlineData(typeof(CreateOrUpdateRateLimitPoliciesRecipeStep), "CreateOrUpdateRateLimitPolicies")]
     public void Name_ReturnsExpected(Type stepType, string expectedName)
     {
         var step = CreateStep(stepType);
@@ -465,7 +473,7 @@ public sealed class BuiltInRecipeStepTests
 
     /// <summary>
     /// Verifies that every built-in recipe step produces a non-empty, serializable schema
-    /// that contains the step's const name constraint.
+    /// that contains the step's name constraint.
     /// </summary>
     [Theory]
     [InlineData(typeof(FeatureRecipeStep))]
@@ -524,6 +532,10 @@ public sealed class BuiltInRecipeStepTests
     [InlineData(typeof(McpResourceRecipeStep))]
     [InlineData(typeof(A2AConnectionRecipeStep))]
     [InlineData(typeof(CommandRecipeStep))]
+    [InlineData(typeof(ReloadTenantRecipeStep))]
+    [InlineData(typeof(SecretsRecipeStep))]
+    [InlineData(typeof(DataPipelinesRecipeStep))]
+    [InlineData(typeof(CreateOrUpdateRateLimitPoliciesRecipeStep))]
     public async Task GetSchemaAsync_ProducesValidSerializableSchema(Type stepType)
     {
         var step = CreateStep(stepType);
@@ -533,7 +545,7 @@ public sealed class BuiltInRecipeStepTests
         var json = JsonSerializer.Serialize(schema);
         Assert.NotEmpty(json);
         Assert.StartsWith("{", json);
-        Assert.Contains("\"const\"", json);
+        Assert.Contains($"\"{step.Name}\"", json);
     }
 
     /// <summary>
@@ -596,6 +608,10 @@ public sealed class BuiltInRecipeStepTests
     [InlineData(typeof(McpResourceRecipeStep))]
     [InlineData(typeof(A2AConnectionRecipeStep))]
     [InlineData(typeof(CommandRecipeStep))]
+    [InlineData(typeof(ReloadTenantRecipeStep))]
+    [InlineData(typeof(SecretsRecipeStep))]
+    [InlineData(typeof(DataPipelinesRecipeStep))]
+    [InlineData(typeof(CreateOrUpdateRateLimitPoliciesRecipeStep))]
     public async Task GetSchemaAsync_CachesResult(Type stepType)
     {
         var step = CreateStep(stepType);
@@ -1507,6 +1523,32 @@ public sealed class BuiltInRecipeStepTests
     }
 
     [Fact]
+    public async Task ContentDefinitionRecipeStep_AcceptsTheShortFormsOfOrchardCoreRecipes()
+    {
+        // Arrange
+        var step = new ContentDefinitionRecipeStep(CreateContentSchemaDefinitions(), CreateContentSchemaProvider());
+        var schema = await step.GetSchemaAsync(TestContext.Current.CancellationToken);
+
+        using var document = JsonDocument.Parse("""
+            {
+              "name": "ContentDefinition",
+              "ContentTypes": [
+                {
+                  "Name": "LinkMenuItem",
+                  "DisplayName": "Link menu item",
+                  "Settings": { "ContentTypeSettings": { "Stereotype": "MenuItem" } },
+                  "ContentTypePartDefinitionRecords": [ { "PartName": "TitlePart", "Name": "TitlePart" } ]
+                }
+              ],
+              "ContentParts": [ { "Name": "LinkMenuItemPart" } ]
+            }
+            """);
+
+        // Act & Assert
+        Assert.True(schema.Evaluate(document.RootElement).IsValid);
+    }
+
+    [Fact]
     public async Task ContentDefinitionRecipeStep_RequiresAtLeastOneOfContentTypesOrContentParts()
     {
         var step = new ContentDefinitionRecipeStep(CreateContentSchemaDefinitions(), CreateContentSchemaProvider());
@@ -1724,7 +1766,8 @@ public sealed class BuiltInRecipeStepTests
         => typeof(IContentSchemaDefinition).Assembly.ExportedTypes
         .Where(type =>
     typeof(IContentSchemaDefinition).IsAssignableFrom(type) &&
-        type is { IsAbstract: false, IsInterface: false })
+        type is { IsAbstract: false, IsInterface: false } &&
+        type.GetConstructor(Type.EmptyTypes) is not null)
         .OrderBy(type => type.Name, StringComparer.Ordinal)
         .Select(type => (IContentSchemaDefinition)Activator.CreateInstance(type))
         .ToArray();

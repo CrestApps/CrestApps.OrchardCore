@@ -1,13 +1,19 @@
-using CrestApps.OrchardCore.Customers.Services;
-using CrestApps.OrchardCore.Locking;
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Core.Services;
+using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Currencies;
+using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Customers.Models;
+using CrestApps.OrchardCore.Customers.Services;
+using CrestApps.OrchardCore.Locking;
+using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Subscriptions.Core.Models;
+using CrestApps.OrchardCore.Subscriptions.Core.Telemetry;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
 using CrestApps.OrchardCore.Transactions;
@@ -19,6 +25,7 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore;
 using OrchardCore.Entities;
+using OrchardCore.Locking;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
 using OrchardCore.Settings;
@@ -44,8 +51,16 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
 
     private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan _lockExpiration = TimeSpan.FromMinutes(2);
-    private static readonly TimeSpan _transientRetryDelay = TimeSpan.FromHours(1);
 
+    private readonly ISavedPaymentMethodStore _savedPaymentMethodStore;
+    private readonly ISavedPaymentMethodChargeService _chargeService;
+    private readonly IPaymentMethodOwnerResolver _paymentMethodOwnerResolver;
+    private readonly IPartyMembershipService _membership;
+    private readonly IPartyBillingProfileService _billingProfiles;
+    private readonly IPaymentsInFlight _paymentsInFlight;
+    private readonly ITransactionPayLinkService _payLinks;
+    private readonly IUnreachablePayerReporter _unreachablePayers;
+    private readonly ILocalClock _localClock;
     private readonly IInstallmentPlanStore _planStore;
     private readonly ITransactionManager _transactionManager;
     private readonly ICheckoutEngine _checkoutEngine;
@@ -64,6 +79,12 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
     private readonly ISession _session;
     private readonly IClock _clock;
     private readonly ILogger _logger;
+
+    // The transaction an administrator is charging now through ChargeAsync, so the charge events it raises in this
+    // scope are told apart from the scheduled charges, and why that charge was not taken.
+    private string _manualChargeTransactionId;
+    private bool _manualChargeEarly;
+    private string _manualChargeFailure;
 
     internal readonly IStringLocalizer S;
 
@@ -89,8 +110,26 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
         ISession session,
         IClock clock,
         ILogger<DefaultInstallmentPlanService> logger,
-        IStringLocalizer<DefaultInstallmentPlanService> stringLocalizer)
+        IStringLocalizer<DefaultInstallmentPlanService> stringLocalizer,
+        ISavedPaymentMethodStore savedPaymentMethodStore = null,
+        ISavedPaymentMethodChargeService chargeService = null,
+        ILocalClock localClock = null,
+        IPaymentMethodOwnerResolver paymentMethodOwnerResolver = null,
+        IPartyMembershipService membership = null,
+        IPartyBillingProfileService billingProfiles = null,
+        IPaymentsInFlight paymentsInFlight = null,
+        ITransactionPayLinkService payLinks = null,
+        IUnreachablePayerReporter unreachablePayers = null)
     {
+        _unreachablePayers = unreachablePayers;
+        _paymentsInFlight = paymentsInFlight;
+        _payLinks = payLinks;
+        _membership = membership;
+        _billingProfiles = billingProfiles;
+        _paymentMethodOwnerResolver = paymentMethodOwnerResolver;
+        _localClock = localClock;
+        _savedPaymentMethodStore = savedPaymentMethodStore;
+        _chargeService = chargeService;
         _planStore = planStore;
         _transactionManager = transactionManager;
         _checkoutEngine = checkoutEngine;
@@ -137,7 +176,10 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
             ? null
             : await _transactionManager.FindByIdAsync(request.TransactionId, cancellationToken);
 
-        if (!InstallmentTransactionEligibility.CanSplit(transaction))
+        // The card the checkout keeps pays every later payment, so only the person who owes the debt splits it here: a buyer's
+        // own card never pays what their account owes. Staff set the schedule of an account's debt (CreateScheduleAsync).
+        if (!InstallmentTransactionEligibility.CanSplit(transaction) ||
+            !await TransactionPaymentMethodOwners.IsPaidByItsOwnerAsync(transaction, _paymentMethodOwnerResolver, cancellationToken))
         {
             return result.Fail(nameof(request.TransactionId), S["This balance can't be paid in installments."]);
         }
@@ -208,6 +250,160 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
         };
 
         return await CreatePlanAsync(planRequest, transaction, checkoutSession, cancellationToken);
+    }
+
+    /// <inheritdoc/>
+    public async Task<InstallmentPlanResult> CreateScheduleAsync(CreateInstallmentScheduleRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var result = new InstallmentPlanResult();
+        var transaction = string.IsNullOrEmpty(request.TransactionId)
+            ? null
+            : await _transactionManager.FindByIdAsync(request.TransactionId, cancellationToken);
+
+        // A schedule set by staff may split a guest's debt too, such as an invoice's. Its payments are invoiced, or charged
+        // to a payment method the debt's payer keeps, such as the account the invoice is billed to.
+        if (transaction is null ||
+            transaction.Status != TransactionStatus.Outstanding ||
+            transaction.AmountPaid > 0m ||
+            transaction.TotalAmount <= 0m ||
+            transaction.Recurrence is not null ||
+            transaction.AutoCollection is not null ||
+            string.IsNullOrEmpty(transaction.OwnerId) ||
+            string.Equals(transaction.ReferenceType, SubscriptionConstants.InstallmentPlans.ReferenceType, StringComparison.Ordinal))
+        {
+            return result.Fail(nameof(request.TransactionId), S["This balance can't be split into a payment schedule: it must be outstanding with nothing paid on it."]);
+        }
+
+        if ((await _planStore.GetBySourceTransactionAsync(transaction.ItemId, cancellationToken)).Any(plan => plan.Status is not InstallmentPlanStatus.Canceled))
+        {
+            return result.Fail(nameof(request.TransactionId), S["This balance is already being paid in installments."]);
+        }
+
+        var currency = transaction.Currency;
+        var now = _clock.UtcNow;
+        var payments = (request.Payments ?? []).Where(entry => entry is not null).ToList();
+
+        if (payments.Count == 0 || payments.Count > MaxInstallments)
+        {
+            return result.Fail(nameof(request.Payments), S["Give the schedule between 1 and {0} payments.", MaxInstallments]);
+        }
+
+        if (payments.Any(entry => entry.Amount <= 0m))
+        {
+            result.Fail(nameof(request.Payments), S["Every payment must be more than zero."]);
+        }
+
+        for (var i = 0; i < payments.Count; i++)
+        {
+            var due = DateTime.SpecifyKind(payments[i].DueUtc, DateTimeKind.Utc);
+
+            // A day's grace: the caller turns a date into the start of that day in its own time zone, which can be the
+            // day before in UTC.
+            if (due < now.AddDays(-1) || i > 0 && due <= DateTime.SpecifyKind(payments[i - 1].DueUtc, DateTimeKind.Utc))
+            {
+                result.Fail(nameof(request.Payments), S["The payments must fall due from today on, each after the one before."]);
+
+                break;
+            }
+        }
+
+        var total = CurrencyScale.Round(payments.Sum(entry => entry.Amount), currency);
+
+        if (total != CurrencyScale.Round(transaction.OutstandingAmount, currency))
+        {
+            result.Fail(nameof(request.Payments), S["The payments add up to {0}, but {1} is owed. Make them add up to what is owed.", CurrencyFormat.WithCode(total, currency), CurrencyFormat.WithCode(transaction.OutstandingAmount, currency)]);
+        }
+
+        SavedPaymentMethod card = null;
+
+        if (request.CollectionMethod == InstallmentCollectionMethod.AutoCharge)
+        {
+            // Nobody named a payment method, so each payment is charged to the payer's default of its day. One must be there
+            // now, or the schedule would promise charges nothing can pay.
+            card = await FindDefaultPaymentMethodAsync(transaction, cancellationToken);
+
+            if (card is null || card.IsExpired(now))
+            {
+                result.Fail(nameof(request.CollectionMethod), S["The payer kept no payment method that can be charged, so the payments can only be invoiced."]);
+            }
+        }
+
+        if (!result.Succeeded)
+        {
+            return result;
+        }
+
+        var title = string.IsNullOrWhiteSpace(request.Title)
+            ? (string.IsNullOrWhiteSpace(transaction.Title) ? S["Payment schedule"].Value : transaction.Title)
+            : request.Title.Trim();
+        var plan = new InstallmentPlan
+        {
+            ItemId = IdGenerator.GenerateId(),
+            Title = title,
+            ReferenceType = string.IsNullOrEmpty(transaction.ReferenceType) || string.IsNullOrEmpty(transaction.ReferenceId) ? null : transaction.ReferenceType,
+            ReferenceId = string.IsNullOrEmpty(transaction.ReferenceType) || string.IsNullOrEmpty(transaction.ReferenceId) ? null : transaction.ReferenceId,
+            SourceTransactionId = transaction.ItemId,
+            OwnerId = transaction.OwnerId,
+            OwnerKind = transaction.OwnerKind,
+            CustomerName = transaction.OwnerKind == CustomerOwnerKind.Guest ? transaction.GuestContactName : transaction.PayerContact?.Name,
+            CustomerEmail = transaction.OwnerKind == CustomerOwnerKind.Guest ? transaction.GuestContactEmail : transaction.PayerContact?.Email,
+            Currency = currency,
+            TotalAmount = total,
+            InstallmentCount = payments.Count,
+            Frequency = InstallmentFrequency.Monthly,
+            FirstDueUtc = DateTime.SpecifyKind(payments[0].DueUtc, DateTimeKind.Utc),
+            CollectionMethod = request.CollectionMethod,
+            PaymentMethod = card,
+            Status = InstallmentPlanStatus.Active,
+            Notes = request.Notes,
+            CreatedById = CurrentUserId(),
+            CreatedByName = CurrentUserName(),
+            CreatedUtc = now,
+            UpdatedUtc = now,
+            ActivatedUtc = now,
+            Properties = CopyProperties(transaction.Properties),
+        };
+
+        var autoCollection = card is null
+            ? null
+            : new TransactionAutoCollection { ProviderKey = card.ProviderKey, PaymentMethodDescription = card.Describe() };
+
+        for (var i = 0; i < payments.Count; i++)
+        {
+            var payment = new InstallmentPlanPayment
+            {
+                Number = i + 1,
+                DueUtc = DateTime.SpecifyKind(payments[i].DueUtc, DateTimeKind.Utc),
+                Amount = CurrencyScale.Round(payments[i].Amount, currency),
+                Status = InstallmentPaymentStatus.Scheduled,
+            };
+            var paymentTransaction = await CreateTransactionAsync(
+                plan,
+                payment,
+                S["{0} — payment {1} of {2}", title, payment.Number, payments.Count].Value,
+
+                // An invoiced payment is owed from now, due on its date, so the customer can pay it early and is
+                // reminded before it falls due; a charged one waits for its date.
+                autoCollection is null ? TransactionStatus.Outstanding : TransactionStatus.Pending,
+                autoCollection,
+                now,
+                copyFrom: transaction);
+
+            payment.TransactionId = paymentTransaction.ItemId;
+            plan.Payments.Add(payment);
+        }
+
+        AddEvent(plan, InstallmentPlanEventType.Created, card is null
+            ? S["A schedule of {0} payments was set for '{1}'; each is invoiced to the customer on its due date.", payments.Count, transaction.Title].Value
+            : S["A schedule of {0} payments was set for '{1}'; the payer's default payment method, now {2}, is charged on each due date.", payments.Count, transaction.Title, card.Describe()].Value, actor: plan.CreatedByName);
+
+        await ReplaceSourceTransactionAsync(plan, cancellationToken);
+        await _planStore.CreateAsync(plan, cancellationToken);
+        await _session.SaveChangesAsync(cancellationToken);
+
+        return InstallmentPlanResult.Success(plan);
     }
 
     // Creates a plan waiting for its first payment. A plan made from a transaction takes that payment through the
@@ -302,7 +498,7 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
         {
             // The first payment is taken by card and the card kept for the schedule; with no provider that can do
             // that, there is no way to collect anything.
-            result.Fail(string.Empty, S["No payment provider that can keep a card for later payments is enabled. Enable and configure one, such as Stripe, first."]);
+            result.Fail(string.Empty, S["No payment provider that can keep a payment method for later payments is enabled. Enable and configure one, such as Stripe, first."]);
         }
 
         if (!result.Succeeded)
@@ -384,7 +580,8 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
                 : S["{0} — payment {1} of {2}", title, firstPayment.Number, plan.InstallmentCount].Value,
             checkoutSession is null ? TransactionStatus.Outstanding : TransactionStatus.Pending,
             autoCollection: null,
-            now);
+            now,
+            copyFrom: sourceTransaction);
 
         firstPayment.TransactionId = firstTransaction.ItemId;
 
@@ -414,8 +611,8 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
         }
 
         var created = hasDownPayment
-            ? S["The plan was created: {0} today, then {1} payments.", Format(downPayment, currency), request.InstallmentCount].Value
-            : S["The plan was created: {0} payments, the first of {1} taken today.", request.InstallmentCount, Format(firstPayment.Amount, currency)].Value;
+            ? S["The plan was created: {0} today, then {1} payments.", CurrencyFormat.WithCode(downPayment, currency), request.InstallmentCount].Value
+            : S["The plan was created: {0} payments, the first of {1} taken today.", request.InstallmentCount, CurrencyFormat.WithCode(firstPayment.Amount, currency)].Value;
 
         if (sourceTransaction is not null)
         {
@@ -513,8 +710,16 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
         }, cancellationToken);
 
     /// <inheritdoc/>
-    public Task<InstallmentPlanResult> ChargeAsync(string planId, int paymentNumber, CancellationToken cancellationToken = default)
-        => MutateAsync(planId, waitForLock: true, async plan =>
+    public async Task<InstallmentPlanResult> ChargeAsync(string planId, int paymentNumber, CancellationToken cancellationToken = default)
+    {
+        string transactionId = null;
+        var dueUtc = DateTime.MinValue;
+        var early = false;
+        var once = false;
+
+        // Under the plan's lock: checked, and the payment's transaction given a charge to make now. The charge itself is
+        // made after the lock is released, since what it raises updates the plan under that lock.
+        var prepared = await MutateAsync(planId, waitForLock: true, async plan =>
         {
             var result = InstallmentPlanResult.Success(plan);
 
@@ -539,19 +744,299 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
 
             if (plan.PaymentMethod is null)
             {
-                return result.Fail(string.Empty, S["There is no saved card on this plan to charge."]);
+                return result.Fail(string.Empty, S["There is no saved payment method on this plan to charge."]);
             }
 
-            var outcome = await ChargePaymentAsync(plan, payment, manual: true, cancellationToken);
+            if (_chargeService is null)
+            {
+                return result.Fail(string.Empty, S["Saved payment methods are charged through the 'Transactions' feature. Enable it to charge one."]);
+            }
+
+            var transaction = await FindTransactionAsync(payment, cancellationToken);
+
+            if (transaction is null)
+            {
+                return result.Fail(string.Empty, S["The payment's transaction could not be found."]);
+            }
+
+            if (!string.IsNullOrEmpty(transaction.AutoCharge?.ProcessingAttemptId))
+            {
+                // Its outcome isn't known yet, so the schedule it belongs to stays as it is.
+                return result.Fail(string.Empty, S["This payment is already being processed. It is recorded when it clears, and tried again if it fails."]);
+            }
+
+            await RefreshDefaultPaymentMethodAsync(plan, transaction, cancellationToken);
+
+            var now = _clock.UtcNow;
+
+            // Early only while the payment is still on the card schedule: one handed to the customer is charged once.
+            early = transaction.AutoCharge is not null && payment.DueUtc.Date > now.Date;
+
+            once = transaction.AutoCharge is null;
+
+            if (once || early)
+            {
+                // A payment handed to the customer is charged once, with no automatic retry. One charged early goes back
+                // to its due date when it isn't taken, at once or once a payment that takes days to clear fails.
+                var charge = await NewAutoChargeAsync(plan, now);
+
+                if (early)
+                {
+                    charge.PlannedUtc = payment.DueUtc;
+                }
+                else
+                {
+                    charge.RetryDays = [];
+                }
+
+                transaction.AutoCharge = charge;
+                transaction.AutoCollection = new TransactionAutoCollection
+                {
+                    ProviderKey = plan.PaymentMethod.ProviderKey,
+                    PaymentMethodDescription = plan.PaymentMethod.Describe(),
+                    KeptAtCheckout = IsKeptAtCheckout(plan),
+                };
+
+                await _transactionManager.UpdateAsync(transaction, data: null, cancellationToken);
+            }
+
+            transactionId = transaction.ItemId;
+            dueUtc = payment.DueUtc;
+
+            return result;
+        }, cancellationToken);
+
+        if (!prepared.Succeeded || transactionId is null)
+        {
+            return prepared;
+        }
+
+        SavedPaymentMethodChargeResult charged;
+
+        _manualChargeTransactionId = transactionId;
+        _manualChargeEarly = early;
+        _manualChargeFailure = null;
+
+        try
+        {
+            charged = await _chargeService.ChargeAsync(transactionId, cancellationToken);
+        }
+        finally
+        {
+            _manualChargeTransactionId = null;
+        }
+
+        var failure = charged.ChargeStatus is SavedPaymentMethodChargeStatus.Succeeded or SavedPaymentMethodChargeStatus.Pending
+            ? null
+            : _manualChargeFailure ?? charged.HeldReason ?? charged.Transaction?.AutoCharge?.LastFailure ?? string.Join(" ", charged.Errors);
+
+        if (failure is { Length: 0 } && charged.Transaction is { OutstandingAmount: <= 0m } or { Status: TransactionStatus.Canceled or TransactionStatus.Abandoned })
+        {
+            // Paid, waived or canceled while the charge waited for its turn: nothing was left to charge, and nothing is left
+            // to put back. The plan is brought up to date, and staff read what they would have read a moment later.
+            var processed = await ProcessAsync(planId, cancellationToken: cancellationToken);
+
+            return InstallmentPlanResult.Success(processed.Plan ?? prepared.Plan).Fail(string.Empty, S["This payment does not need collecting."]);
+        }
+
+        if (failure is not null && early && charged.Transaction?.AutoCharge is not null)
+        {
+            // Collecting early is a favor, not a deadline: the payment is charged (and retried) from its due date.
+            var plan = await _planStore.FindByIdAsync(planId, cancellationToken);
+            var settings = await _siteService.GetSettingsAsync<InstallmentPlanSettings>();
+
+            await _chargeService.ScheduleAsync(new SavedPaymentMethodChargeRequest
+            {
+                TransactionId = transactionId,
+                SavedPaymentMethodId = plan?.SavedPaymentMethodId,
+                SourceSessionId = string.IsNullOrEmpty(plan?.SavedPaymentMethodId) ? plan?.DownPaymentSessionId : null,
+                ChargeOnUtc = dueUtc,
+                RetryDays = settings.RetryDays ?? [],
+            }, cancellationToken);
+        }
+
+        if (failure is not null && once)
+        {
+            // Staff read that nothing was charged, so nothing is charged later without anyone asking: the payment is the
+            // customer's again, as it was.
+            var canceled = await _chargeService.CancelAsync(transactionId, cancellationToken);
+
+            if (!canceled.Succeeded)
+            {
+                _logger.LogWarning("The single charge of transaction '{TransactionId}' wasn't taken and couldn't be removed, so it may be tried again: {Errors}", transactionId, string.Join(" ", canceled.Errors));
+            }
+        }
+
+        var result = InstallmentPlanResult.Success(await _planStore.FindByIdAsync(planId, cancellationToken) ?? prepared.Plan);
+
+        if (!string.IsNullOrEmpty(failure))
+        {
+            result.Fail(string.Empty, failure);
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Records on the plan a scheduled charge of one of its payments that the card declined, with the retry the saved
+    /// card charge service scheduled, and tells the customer.
+    /// </summary>
+    /// <param name="transaction">The payment's transaction.</param>
+    /// <param name="reason">Why the card declined.</param>
+    /// <param name="nextAttemptUtc">When the card is charged again.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    internal Task<InstallmentPlanResult> RecordDeclinedChargeAsync(Transaction transaction, string reason, DateTime nextAttemptUtc, CancellationToken cancellationToken = default)
+        => MutateAsync(transaction.ReferenceId, waitForLock: true, async plan =>
+        {
+            var result = InstallmentPlanResult.Success(plan);
+            var payment = plan.Payments.FirstOrDefault(candidate => string.Equals(candidate.TransactionId, transaction.ItemId, StringComparison.Ordinal));
+
+            if (payment is null || payment.Status is InstallmentPaymentStatus.Paid or InstallmentPaymentStatus.Canceled)
+            {
+                return result;
+            }
+
+            var now = _clock.UtcNow;
+            var manual = string.Equals(_manualChargeTransactionId, transaction.ItemId, StringComparison.Ordinal);
+
+            payment.LastChargeAttemptUtc = now;
+            payment.LastFailureMessage = reason;
+
+            if (manual)
+            {
+                _manualChargeFailure = reason;
+            }
+
+            if ((manual && _manualChargeEarly) || (nextAttemptUtc == payment.DueUtc && payment.DueUtc > now))
+            {
+                // Charged early: back on its due date without using up a retry, also when the payment failed days later.
+                payment.NextChargeAttemptUtc = null;
+
+                AddEvent(plan, InstallmentPlanEventType.ChargeFailed, S["Payment {0} was declined when charged early by an administrator ({1}). It will still be charged on {2:d}.", payment.Number, reason, payment.DueUtc].Value, payment.Number, manual ? CurrentUserName() : null);
+
+                if (!manual)
+                {
+                    // It failed days later, and the payer saw it being processed meanwhile. A due date is a day, not a moment, so
+                    // it is named as the plan's page shows it.
+                    await NotifyDeclinedAsync(plan, transaction, payment, reason, payment.DueUtc, cancellationToken);
+                }
+
+                return result;
+            }
+
+            payment.ChargeAttempts = transaction.AutoCharge?.Attempts ?? payment.ChargeAttempts + 1;
+            payment.Status = InstallmentPaymentStatus.Failed;
+            payment.NextChargeAttemptUtc = nextAttemptUtc;
+
+            // The retry is a moment, shown on the site's calendar.
+            var nextAttempt = await ToLocalAsync(nextAttemptUtc);
+
+            if (await FindTransactionAsync(payment, cancellationToken) is { } stored)
+            {
+                await RefreshDefaultPaymentMethodAsync(plan, stored, cancellationToken);
+                await MarkCollectionFailedAsync(stored, reason, cancellationToken);
+            }
+
+            if (manual)
+            {
+                AddEvent(plan, InstallmentPlanEventType.ChargeFailed, S["Payment {0} was declined when charged by an administrator ({1}). It will be charged again on {2:d}.", payment.Number, reason, nextAttempt].Value, payment.Number, CurrentUserName());
+            }
+            else
+            {
+                AddEvent(plan, InstallmentPlanEventType.ChargeFailed, S["Payment {0} was declined ({1}). It will be charged again on {2:d}.", payment.Number, reason, nextAttempt].Value, payment.Number);
+
+                await NotifyDeclinedAsync(plan, transaction, payment, reason, nextAttempt, cancellationToken);
+            }
 
             UpdateStatus(plan);
 
-            if (outcome is not null)
+            return result;
+        }, cancellationToken);
+
+    /// <summary>
+    /// Hands one of the plan's payments to the customer once the saved card charge service stopped charging it (no retry
+    /// left, or the card's bank asked the cardholder to approve it), and tells them.
+    /// </summary>
+    /// <param name="transaction">The payment's transaction.</param>
+    /// <param name="reason">Why the last charge was not taken.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    internal Task<InstallmentPlanResult> RecordAbandonedChargeAsync(Transaction transaction, string reason, CancellationToken cancellationToken = default)
+        => MutateAsync(transaction.ReferenceId, waitForLock: true, async plan =>
+        {
+            var result = InstallmentPlanResult.Success(plan);
+            var payment = plan.Payments.FirstOrDefault(candidate => string.Equals(candidate.TransactionId, transaction.ItemId, StringComparison.Ordinal));
+
+            if (payment is null || payment.Status is InstallmentPaymentStatus.Paid or InstallmentPaymentStatus.Canceled)
             {
-                result.Fail(string.Empty, outcome);
+                return result;
             }
 
+            var manual = string.Equals(_manualChargeTransactionId, transaction.ItemId, StringComparison.Ordinal);
+
+            payment.ChargeAttempts++;
+            payment.LastChargeAttemptUtc = _clock.UtcNow;
+            payment.LastFailureMessage = reason;
+            payment.Status = InstallmentPaymentStatus.Failed;
+            payment.NextChargeAttemptUtc = null;
+
+            if (await FindTransactionAsync(payment, cancellationToken) is { } stored)
+            {
+                await RefreshDefaultPaymentMethodAsync(plan, stored, cancellationToken);
+                await HandOverToCustomerAsync(plan, stored, cancellationToken);
+            }
+
+            if (manual)
+            {
+                _manualChargeFailure = reason;
+
+                AddEvent(plan, InstallmentPlanEventType.ChargeFailed, S["Payment {0} was declined when charged by an administrator: {1}", payment.Number, reason].Value, payment.Number, CurrentUserName());
+            }
+            else
+            {
+                AddEvent(plan, InstallmentPlanEventType.ChargeFailed, S["Payment {0} was declined ({1}) and no retries are left. It is now due from the customer.", payment.Number, reason].Value, payment.Number);
+
+                await AskForPaymentAsync(plan, transaction, payment, reason, cancellationToken);
+            }
+
+            UpdateStatus(plan);
+
             return result;
+        }, cancellationToken);
+
+    /// <summary>
+    /// Makes a payment the payer's bank returned the customer's to pay again: the plan is behind, or open again when it was
+    /// complete. It isn't charged by itself; staff can charge it, or the customer pays it from its transaction.
+    /// </summary>
+    /// <param name="transaction">The payment's transaction.</param>
+    /// <param name="reason">Why the bank returned it.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    internal Task<InstallmentPlanResult> RecordReturnedPaymentAsync(Transaction transaction, string reason, CancellationToken cancellationToken = default)
+        => MutateAsync(transaction.ReferenceId, waitForLock: true, plan =>
+        {
+            var result = InstallmentPlanResult.Success(plan);
+            var payment = plan.Payments.FirstOrDefault(candidate => string.Equals(candidate.TransactionId, transaction.ItemId, StringComparison.Ordinal));
+
+            // Told again, it changes nothing.
+            if (payment is not { Status: InstallmentPaymentStatus.Paid } || transaction.OutstandingAmount <= 0m || plan.Status == InstallmentPlanStatus.Canceled)
+            {
+                return Task.FromResult(result);
+            }
+
+            payment.Status = InstallmentPaymentStatus.Failed;
+            payment.PaidUtc = null;
+            payment.NextChargeAttemptUtc = null;
+            payment.LastFailureMessage = reason;
+
+            if (plan.Status == InstallmentPlanStatus.Completed)
+            {
+                plan.Status = InstallmentPlanStatus.Active;
+                plan.CompletedUtc = null;
+            }
+
+            AddEvent(plan, InstallmentPlanEventType.ChargeFailed, S["Payment {0} was returned by the customer's bank after it had cleared ({1}). It is now due from the customer.", payment.Number, reason].Value, payment.Number);
+            UpdateStatus(plan);
+
+            return Task.FromResult(result);
         }, cancellationToken);
 
     /// <inheritdoc/>
@@ -603,12 +1088,9 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
                     continue;
                 }
 
-                if (payment.NextChargeAttemptUtc is DateTime next && next > now)
-                {
-                    continue;
-                }
-
-                await ChargePaymentAsync(plan, payment, manual: false, cancellationToken);
+                // The saved card charge service charges it and retries it; a payment of a plan that started before
+                // the service charged plans is handed to it here.
+                await EnsureAutoChargeAsync(plan, payment, now, cancellationToken);
             }
 
             UpdateStatus(plan);
@@ -617,7 +1099,24 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
         }, cancellationToken);
 
     /// <inheritdoc/>
-    public Task<InstallmentPlanResult> CancelAsync(string planId, string reason, CancellationToken cancellationToken = default)
+    public async Task<InstallmentPlanResult> CancelAsync(string planId, string reason, CancellationToken cancellationToken = default)
+    {
+        var lockers = new List<ILocker>();
+
+        try
+        {
+            return await CancelAsync(planId, reason, lockers, cancellationToken);
+        }
+        finally
+        {
+            foreach (var locker in lockers)
+            {
+                await locker.DisposeAsync();
+            }
+        }
+    }
+
+    private Task<InstallmentPlanResult> CancelAsync(string planId, string reason, List<ILocker> lockers, CancellationToken cancellationToken)
         => MutateAsync(planId, waitForLock: true, async plan =>
         {
             var result = InstallmentPlanResult.Success(plan);
@@ -631,12 +1130,32 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
 
             var now = _clock.UtcNow;
             var wasStarted = plan.Status != InstallmentPlanStatus.Draft;
+            var open = plan.Payments.Where(payment => payment.Status is not InstallmentPaymentStatus.Paid and not InstallmentPaymentStatus.Canceled).ToArray();
 
-            if (plan.Status == InstallmentPlanStatus.Draft && !string.IsNullOrEmpty(plan.DownPaymentSessionId))
+            // A charge that is about to be sent isn't in flight yet, so its lock is kept until the plan is saved as canceled. It
+            // isn't waited for, since a charge that was taken waits for this plan.
+            foreach (var payment in open.Where(payment => !string.IsNullOrEmpty(payment.TransactionId)))
             {
-                // Nothing has been received yet; the down payment checkout is closed so a confirmation still in
-                // flight cannot settle a plan that no longer exists.
-                await _checkoutEngine.CancelAsync(plan.DownPaymentSessionId, "The installment plan was canceled.", cancellationToken);
+                var (locker, locked) = await _distributedLock.TryAcquireLockAsync(TransactionsConstants.ChargeLockPrefix + payment.TransactionId, DistributedLockExtensions.NoWaitTimeout, _lockExpiration);
+
+                if (locked)
+                {
+                    lockers.Add(locker);
+                }
+
+                // Money on its way can't be stopped, and would arrive for a payment that no longer exists.
+                if (!locked || await IsInFlightAsync(payment, cancellationToken))
+                {
+                    return result.Fail(string.Empty, S["Payment {0} is being processed, so the plan can't be canceled yet. Wait until the payment clears or fails.", payment.Number]);
+                }
+            }
+
+            if (plan.Status == InstallmentPlanStatus.Draft && !string.IsNullOrEmpty(plan.DownPaymentSessionId) &&
+                await _checkoutEngine.CancelAsync(plan.DownPaymentSessionId, "The installment plan was canceled.", cancellationToken) is
+                    { Status: CheckoutCompletionStatus.Pending or CheckoutCompletionStatus.Completed or CheckoutCompletionStatus.AlreadyCompleted })
+            {
+                // Nothing was received when the plan was read, and the first payment arrived or is on its way since.
+                return result.Fail(string.Empty, S["The first payment is being processed, so the plan can't be canceled yet. Wait until the payment clears or fails."]);
             }
 
             foreach (var payment in plan.Payments.Where(payment => payment.Status is not InstallmentPaymentStatus.Paid and not InstallmentPaymentStatus.Canceled))
@@ -683,7 +1202,7 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
                 await NotifyCustomerAsync(
                     plan,
                     S["Your payment plan was canceled"].Value,
-                    S["Your payment plan {0} was canceled. {1} of {2} was received and stays received; no further payments will be taken.", plan.Title, Format(plan.AmountPaid, plan.Currency), Format(plan.TotalAmount, plan.Currency)].Value,
+                    S["Your payment plan {0} was canceled. {1} of {2} was received and stays received; no further payments will be taken.", plan.Title, CurrencyFormat.WithCode(plan.AmountPaid, plan.Currency), CurrencyFormat.WithCode(plan.TotalAmount, plan.Currency)].Value,
                     cancellationToken);
             }
 
@@ -780,8 +1299,8 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
                 plan,
                 InstallmentPlanEventType.Note,
                 isDownPayment
-                    ? S["The card used for the down payment could not be kept for later payments, so the scheduled payments will be invoiced to the customer instead."].Value
-                    : S["The card used for the first payment could not be kept for later payments, so the remaining payments will be invoiced to the customer instead."].Value);
+                    ? S["The payment method used for the down payment could not be kept for later payments, so the scheduled payments will be invoiced to the customer instead."].Value
+                    : S["The payment method used for the first payment could not be kept for later payments, so the remaining payments will be invoiced to the customer instead."].Value);
         }
 
         var autoCollection = plan.CollectionMethod == InstallmentCollectionMethod.AutoCharge
@@ -789,8 +1308,14 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
             {
                 ProviderKey = plan.PaymentMethod.ProviderKey,
                 PaymentMethodDescription = plan.PaymentMethod.Describe(),
+                KeptAtCheckout = IsKeptAtCheckout(plan),
             }
             : null;
+
+        // Whoever owes the debt the plan replaces owes its payments.
+        var source = string.IsNullOrEmpty(plan.SourceTransactionId)
+            ? null
+            : await _transactionManager.FindByIdAsync(plan.SourceTransactionId, cancellationToken);
 
         foreach (var payment in plan.Payments.Where(payment => payment.Number > 0 && string.IsNullOrEmpty(payment.TransactionId)))
         {
@@ -800,7 +1325,8 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
                 S["{0} — payment {1} of {2}", plan.Title, payment.Number, plan.InstallmentCount].Value,
                 TransactionStatus.Pending,
                 autoCollection,
-                now);
+                now,
+                copyFrom: source);
 
             payment.TransactionId = transaction.ItemId;
             payment.Status = InstallmentPaymentStatus.Scheduled;
@@ -814,14 +1340,14 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
         if (isDownPayment)
         {
             activated = plan.CollectionMethod == InstallmentCollectionMethod.AutoCharge
-                ? S["The down payment of {0} was received. {1} will be charged on each due date.", Format(firstPayment.Amount, plan.Currency), plan.PaymentMethod.Describe()].Value
-                : S["The down payment of {0} was received. The customer will be invoiced for each payment.", Format(firstPayment.Amount, plan.Currency)].Value;
+                ? S["The down payment of {0} was received. {1} will be charged on each due date.", CurrencyFormat.WithCode(firstPayment.Amount, plan.Currency), plan.PaymentMethod.Describe()].Value
+                : S["The down payment of {0} was received. The customer will be invoiced for each payment.", CurrencyFormat.WithCode(firstPayment.Amount, plan.Currency)].Value;
         }
         else
         {
             activated = plan.CollectionMethod == InstallmentCollectionMethod.AutoCharge
-                ? S["The first payment of {0} was received. {1} will be charged for each remaining payment on its due date.", Format(firstPayment.Amount, plan.Currency), plan.PaymentMethod.Describe()].Value
-                : S["The first payment of {0} was received. The customer will be invoiced for each remaining payment.", Format(firstPayment.Amount, plan.Currency)].Value;
+                ? S["The first payment of {0} was received. {1} will be charged for each remaining payment on its due date.", CurrencyFormat.WithCode(firstPayment.Amount, plan.Currency), plan.PaymentMethod.Describe()].Value
+                : S["The first payment of {0} was received. The customer will be invoiced for each remaining payment.", CurrencyFormat.WithCode(firstPayment.Amount, plan.Currency)].Value;
         }
 
         AddEvent(plan, InstallmentPlanEventType.Activated, activated, paymentNumber: firstPayment.Number);
@@ -863,7 +1389,9 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
         {
             CreatedUtc = now,
             Type = TransactionEventType.Canceled,
-            Message = S["Replaced by the installment plan '{0}', which the customer chose at checkout.", plan.Title].Value,
+            Message = string.IsNullOrEmpty(plan.DownPaymentSessionId)
+                ? S["Replaced by the payment schedule '{0}'.", plan.Title].Value
+                : S["Replaced by the installment plan '{0}', which the customer chose at checkout.", plan.Title].Value,
             ActorId = CurrentUserId(),
             ActorName = CurrentUserName(),
         });
@@ -903,6 +1431,15 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
         }
 
         var now = _clock.UtcNow;
+
+        foreach (var payment in plan.Payments.Where(payment => payment.Status is not InstallmentPaymentStatus.Paid and not InstallmentPaymentStatus.Canceled))
+        {
+            if (await IsInFlightAsync(payment, cancellationToken))
+            {
+                // It finishes first, however its checkout ended.
+                return;
+            }
+        }
 
         foreach (var payment in plan.Payments.Where(payment => payment.Status is not InstallmentPaymentStatus.Paid and not InstallmentPaymentStatus.Canceled))
         {
@@ -1001,197 +1538,93 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
         return null;
     }
 
-    // Charges one payment through the checkout. Returns null when the charge went through (or is still settling),
-    // or the reason it failed.
-    private async Task<string> ChargePaymentAsync(InstallmentPlan plan, InstallmentPlanPayment payment, bool manual, CancellationToken cancellationToken)
+    // The default payment method of the transaction's payer (or of a party that pays for it), found the way the saved
+    // card charge service finds it on the day.
+    private async Task<SavedPaymentMethod> FindDefaultPaymentMethodAsync(Transaction transaction, CancellationToken cancellationToken)
     {
-        var transaction = await FindTransactionAsync(payment, cancellationToken);
-
-        if (transaction is null)
+        if (_savedPaymentMethodStore is null)
         {
-            return S["The payment's transaction could not be found."].Value;
-        }
-
-        // Money a previous charge of this payment took is applied before anything else. Recording it can be
-        // interrupted after the gateway took it; charging again on the strength of the unrecorded balance would take
-        // it twice.
-        await ApplyTakenChargesAsync(transaction, cancellationToken);
-
-        if (transaction.OutstandingAmount <= 0m)
-        {
-            await SyncPaymentsAsync(plan, cancellationToken);
-
             return null;
         }
 
-        var now = _clock.UtcNow;
+        var owners = await TransactionPaymentMethodOwners.GetAsync(transaction, _paymentMethodOwnerResolver, cancellationToken);
 
-        // A charge already handed to the gateway is finished rather than repeated: charging again while the first
-        // one is still settling is how a customer gets billed twice.
-        var previous = await _sessionStore.GetByReferenceAsync(TransactionsConstants.ReferenceTypes.Transaction, transaction.ItemId, cancellationToken: cancellationToken);
-
-        if (previous is not null && previous.Status is CheckoutSessionStatus.AwaitingProvider or CheckoutSessionStatus.PaymentPending)
-        {
-            var pending = await _checkoutEngine.TryCompleteAsync(previous.SessionId, cancellationToken);
-
-            if (pending.IsCompleted || pending.Status == CheckoutCompletionStatus.Pending)
-            {
-                await SyncPaymentsAsync(plan, cancellationToken);
-
-                return null;
-            }
-        }
-
-        if (previous is not null && previous.Status == CheckoutSessionStatus.Pending)
-        {
-            // A session that never got as far as the gateway is closed so it cannot be paid later by accident.
-            await _checkoutEngine.CancelAsync(previous.SessionId, "Replaced by a new charge.", cancellationToken);
-        }
-
-        var session = await _checkoutEngine.StartAsync(
-            new StartCheckoutRequest
-            {
-                ReferenceType = TransactionsConstants.ReferenceTypes.Transaction,
-                ReferenceId = transaction.ItemId,
-                OwnerId = plan.OwnerId,
-                Contact = new CheckoutContactInfo
-                {
-                    DisplayName = plan.CustomerName,
-                    Email = plan.CustomerEmail,
-                },
-            },
-            cancellationToken);
-
-        payment.CheckoutSessionIds.Add(session.SessionId);
-        payment.ChargeAttempts++;
-        payment.LastChargeAttemptUtc = now;
-
-        var outcome = await _checkoutEngine.BeginPaymentAsync(
-            session.SessionId,
-            new BeginPaymentOptions
-            {
-                ProviderKey = plan.PaymentMethod.ProviderKey,
-                ProviderData = CheckoutPaymentDataKeys.ForOffSessionCharge(plan.PaymentMethod),
-            },
-            cancellationToken);
-
-        if (outcome.Succeeded)
-        {
-            var completion = await _checkoutEngine.TryCompleteAsync(session.SessionId, cancellationToken);
-
-            if (completion.IsCompleted || completion.Status == CheckoutCompletionStatus.Pending)
-            {
-                payment.LastFailureMessage = null;
-                payment.NextChargeAttemptUtc = null;
-
-                if (payment.Status != InstallmentPaymentStatus.Paid)
-                {
-                    payment.Status = InstallmentPaymentStatus.Due;
-                }
-
-                await SyncPaymentsAsync(plan, cancellationToken);
-
-                return null;
-            }
-
-            return await RecordChargeFailureAsync(plan, payment, transaction, completion.ErrorMessage ?? S["The payment was declined."].Value, declined: true, manual, cancellationToken);
-        }
-
-        await _checkoutEngine.CancelAsync(session.SessionId, "The charge was not accepted.", cancellationToken);
-
-        return await RecordChargeFailureAsync(
-            plan,
-            payment,
-            transaction,
-            outcome.ProviderErrorMessage ?? outcome.ErrorMessage,
-            outcome.Declined,
-            manual,
-            cancellationToken);
+        return (await TransactionPaymentMethodOwners.GetDefaultAsync(_savedPaymentMethodStore, owners, cancellationToken))?.PaymentMethod;
     }
 
-    private async Task<string> RecordChargeFailureAsync(
-        InstallmentPlan plan,
-        InstallmentPlanPayment payment,
-        Transaction transaction,
-        string reason,
-        bool declined,
-        bool manual,
-        CancellationToken cancellationToken)
+    // A plan nobody named a payment method for shows the payer's default as it is now, since that is the one charged. The
+    // last one known stays when the payer keeps none anymore.
+    private async Task RefreshDefaultPaymentMethodAsync(InstallmentPlan plan, Transaction transaction, CancellationToken cancellationToken)
     {
-        var now = _clock.UtcNow;
-
-        payment.LastFailureMessage = reason;
-
-        if (!declined)
+        if (!plan.ChargesDefaultPaymentMethod)
         {
-            // The gateway could not be reached or refused to start: nothing is known about the card, so the
-            // charge is tried again soon without using up one of the card's retries.
-            payment.ChargeAttempts = Math.Max(0, payment.ChargeAttempts - 1);
-            payment.NextChargeAttemptUtc = now.Add(_transientRetryDelay);
-
-            AddEvent(plan, InstallmentPlanEventType.ChargeFailed, S["Payment {0} could not be charged and will be tried again shortly: {1}", payment.Number, reason].Value, payment.Number);
-
-            return reason;
+            return;
         }
 
-        if (manual && payment.DueUtc.Date > now.Date)
-        {
-            // Collecting early is a favor, not a deadline: a declined early charge leaves the payment on schedule,
-            // so it is still charged (and retried) from its due date, and does not count against the card's retries.
-            payment.ChargeAttempts = Math.Max(0, payment.ChargeAttempts - 1);
-            payment.NextChargeAttemptUtc = null;
+        plan.PaymentMethod = await FindDefaultPaymentMethodAsync(transaction, cancellationToken) ?? plan.PaymentMethod;
+    }
 
-            AddEvent(plan, InstallmentPlanEventType.ChargeFailed, S["Payment {0} was declined when charged early by an administrator ({1}). It will still be charged on {2:d}.", payment.Number, reason, payment.DueUtc].Value, payment.Number, CurrentUserName());
+    private async Task<DateTime> ToLocalAsync(DateTime utc)
+        => _localClock is null
+            ? utc
+            : (await _localClock.ConvertToLocalAsync(DateTime.SpecifyKind(utc, DateTimeKind.Utc))).DateTime;
 
-            return reason;
-        }
-
-        payment.Status = InstallmentPaymentStatus.Failed;
-
+    // The charge the saved card charge service makes for a payment collected by card: the card the plan keeps, or the
+    // payer's default of the day when it keeps none, on a day, retried on the plan settings' days.
+    private async Task<TransactionAutoCharge> NewAutoChargeAsync(InstallmentPlan plan, DateTime chargeOnUtc)
+    {
         var settings = await _siteService.GetSettingsAsync<InstallmentPlanSettings>();
-        var retryDelay = manual ? null : settings.GetRetryDelay(payment.ChargeAttempts);
 
-        if (retryDelay is TimeSpan delay)
+        return new TransactionAutoCharge
         {
-            payment.NextChargeAttemptUtc = now.Add(delay);
+            SavedPaymentMethodId = plan.SavedPaymentMethodId,
+            SourceSessionId = string.IsNullOrEmpty(plan.SavedPaymentMethodId) ? plan.DownPaymentSessionId : null,
+            RetryDays = settings.RetryDays ?? [],
+            NextAttemptUtc = chargeOnUtc,
+        };
+    }
 
-            await MarkCollectionFailedAsync(transaction, reason, cancellationToken);
+    // Gives a due payment collected by card the charge the saved card charge service makes, when its transaction has
+    // none yet: a plan that started before the service charged plans. Its charges so far and next retry carry over. A
+    // payment whose charge staff canceled (no automatic collection left) is handed to the customer instead.
+    private async Task EnsureAutoChargeAsync(InstallmentPlan plan, InstallmentPlanPayment payment, DateTime now, CancellationToken cancellationToken)
+    {
+        var transaction = await FindTransactionAsync(payment, cancellationToken);
 
-            AddEvent(plan, InstallmentPlanEventType.ChargeFailed, S["Payment {0} was declined ({1}). It will be charged again on {2:d}.", payment.Number, reason, payment.NextChargeAttemptUtc.Value].Value, payment.Number);
-
-            await NotifyCustomerAsync(
-                plan,
-                S["We could not take your payment"].Value,
-                S["We could not charge {0} for {1} of {2}: {3}. We will try again on {4:d}. If your card has changed, please contact us.", plan.PaymentMethod?.Describe(), plan.Title, Format(payment.Amount, plan.Currency), reason, payment.NextChargeAttemptUtc.Value].Value,
-                cancellationToken);
+        if (transaction is null ||
+            transaction.AutoCharge is not null ||
+            transaction.Status is not (TransactionStatus.Pending or TransactionStatus.Failed) ||
+            transaction.OutstandingAmount <= 0m)
+        {
+            return;
         }
-        else
+
+        if (transaction.AutoCollection is null)
         {
+            // Staff canceled the charge on the transaction (Cancel the charge): the customer pays this one themselves.
+            await HandOverToCustomerAsync(plan, transaction, cancellationToken);
+
             payment.NextChargeAttemptUtc = null;
 
-            if (!manual)
+            if (payment.Status == InstallmentPaymentStatus.Scheduled)
             {
-                // No retries left: the payment becomes an ordinary balance the customer can pay themselves, and the
-                // overdue reminders take over from here.
-                await HandOverToCustomerAsync(plan, transaction, cancellationToken);
-
-                AddEvent(plan, InstallmentPlanEventType.ChargeFailed, S["Payment {0} was declined ({1}) and no retries are left. It is now due from the customer.", payment.Number, reason].Value, payment.Number);
-
-                await NotifyCustomerAsync(
-                    plan,
-                    S["Your payment is overdue"].Value,
-                    S["We could not charge {0} for {1} of {2}: {3}. Please sign in and pay it from your transactions.", plan.PaymentMethod?.Describe(), plan.Title, Format(payment.Amount, plan.Currency), reason].Value,
-                    cancellationToken);
+                payment.Status = InstallmentPaymentStatus.Due;
             }
-            else
-            {
-                await MarkCollectionFailedAsync(transaction, reason, cancellationToken);
 
-                AddEvent(plan, InstallmentPlanEventType.ChargeFailed, S["Payment {0} was declined when charged by an administrator: {1}", payment.Number, reason].Value, payment.Number, CurrentUserName());
-            }
+            AddEvent(plan, InstallmentPlanEventType.PaymentDue, S["The charge of payment {0} was canceled, so it is now due from the customer.", payment.Number].Value, payment.Number);
+
+            return;
         }
 
-        return reason;
+        var charge = await NewAutoChargeAsync(plan, payment.NextChargeAttemptUtc ?? now);
+
+        charge.Attempts = payment.ChargeAttempts;
+        charge.LastAttemptUtc = payment.LastChargeAttemptUtc;
+        charge.LastFailure = payment.LastFailureMessage;
+        transaction.AutoCharge = charge;
+        transaction.UpdatedUtc = now;
+
+        await _transactionManager.UpdateAsync(transaction, data: null, cancellationToken);
     }
 
     // A declined charge of a payment that is still collected from the card, by a retry or by an administrator charging it
@@ -1212,7 +1645,7 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
         {
             CreatedUtc = now,
             Type = TransactionEventType.StatusChanged,
-            Message = S["The saved card could not be charged: {0}", reason].Value,
+            Message = S["The saved payment method could not be charged: {0}", reason].Value,
         });
 
         await _transactionManager.UpdateAsync(transaction, data: null, cancellationToken);
@@ -1238,7 +1671,7 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
             Type = TransactionEventType.StatusChanged,
             Message = plan.CollectionMethod == InstallmentCollectionMethod.Invoice
                 ? S["The payment is now due."].Value
-                : S["The saved card could not be charged, so the payment is now due from the customer."].Value,
+                : S["The saved payment method could not be charged, so the payment is now due from the customer."].Value,
         });
 
         await _transactionManager.UpdateAsync(transaction, data: null, cancellationToken);
@@ -1263,7 +1696,7 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
 
         payment.Status = InstallmentPaymentStatus.Due;
 
-        AddEvent(plan, InstallmentPlanEventType.PaymentDue, S["Payment {0} of {1} is now due.", payment.Number, Format(payment.Amount, plan.Currency)].Value, payment.Number);
+        AddEvent(plan, InstallmentPlanEventType.PaymentDue, S["Payment {0} of {1} is now due.", payment.Number, CurrencyFormat.WithCode(payment.Amount, plan.Currency)].Value, payment.Number);
     }
 
     // Applies to the transaction whatever any checkout for it already collected and is not on it yet. The attempts
@@ -1311,7 +1744,7 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
 
                     if (payment.Number > 0)
                     {
-                        AddEvent(plan, InstallmentPlanEventType.PaymentReceived, S["Payment {0} of {1} was received.", payment.Number, Format(payment.Amount, plan.Currency)].Value, payment.Number);
+                        AddEvent(plan, InstallmentPlanEventType.PaymentReceived, S["Payment {0} of {1} was received.", payment.Number, CurrencyFormat.WithCode(payment.Amount, plan.Currency)].Value, payment.Number);
                     }
 
                     break;
@@ -1361,14 +1794,29 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
         string title,
         TransactionStatus status,
         TransactionAutoCollection autoCollection,
-        DateTime now)
+        DateTime now,
+        Transaction copyFrom = null)
     {
         var transaction = await _transactionManager.NewAsync();
 
         transaction.Title = title;
         transaction.Source = SubscriptionConstants.InstallmentPlans.TransactionSource;
         transaction.OwnerId = plan.OwnerId;
-        transaction.OwnerKind = CustomerOwnerKind.Authenticated;
+        transaction.OwnerKind = copyFrom?.OwnerKind ?? CustomerOwnerKind.Authenticated;
+
+        if (copyFrom is not null)
+        {
+            transaction.GuestContactName = copyFrom.GuestContactName;
+            transaction.GuestContactEmail = copyFrom.GuestContactEmail;
+            transaction.PayerContact = copyFrom.PayerContact;
+            transaction.ExchangeRate = copyFrom.ExchangeRate;
+            transaction.BaseCurrency = copyFrom.BaseCurrency;
+
+            if (copyFrom.GetPayer() is { IsEmpty: false } payer)
+            {
+                transaction.SetPayer(payer);
+            }
+        }
         transaction.ReferenceType = SubscriptionConstants.InstallmentPlans.ReferenceType;
         transaction.ReferenceId = plan.ItemId;
 
@@ -1388,6 +1836,12 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
         transaction.UpdatedUtc = now;
         transaction.DueUtc = payment.DueUtc;
         transaction.AutoCollection = autoCollection;
+
+        if (autoCollection is not null && payment.Number > 0 && status == TransactionStatus.Pending)
+        {
+            // Charged on its due date by the saved card charge service, and retried on the plan settings' days.
+            transaction.AutoCharge = await NewAutoChargeAsync(plan, payment.DueUtc);
+        }
         transaction.Events.Add(new TransactionEvent
         {
             CreatedUtc = now,
@@ -1408,6 +1862,12 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
         => string.IsNullOrEmpty(payment.TransactionId)
             ? Task.FromResult<Transaction>(null)
             : _transactionManager.FindByIdAsync(payment.TransactionId, cancellationToken).AsTask();
+
+    private async Task<bool> IsInFlightAsync(InstallmentPlanPayment payment, CancellationToken cancellationToken)
+        => !string.IsNullOrEmpty((await FindTransactionAsync(payment, cancellationToken))?.AutoCharge?.ProcessingAttemptId) ||
+            (_paymentsInFlight is not null &&
+                !string.IsNullOrEmpty(payment.TransactionId) &&
+                await _paymentsInFlight.FindAsync(payment.TransactionId, cancellationToken) is not null);
 
     private async Task<(IUser User, KeyValuePair<string, string> Error)> ResolveCustomerAsync(CreateInstallmentPlanRequest request)
     {
@@ -1492,20 +1952,178 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
             provider.Capabilities.SupportsEmbeddedElements &&
             _savedPaymentMethodProviders.Any(saved => string.Equals(saved.Key, provider.Key, StringComparison.OrdinalIgnoreCase)));
 
-    private async Task NotifyCustomerAsync(InstallmentPlan plan, string subject, string body, CancellationToken cancellationToken)
+    // Asks whoever owes a payment that could not be charged to pay it: the payer's billing contacts, or the customer when
+    // they owe it themselves or the payer has none.
+    private async Task AskForPaymentAsync(InstallmentPlan plan, Transaction transaction, InstallmentPlanPayment payment, string reason, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrEmpty(plan.OwnerId))
+        var recipients = await GetRecipientsAsync(plan, transaction, includeCustomer: false, cancellationToken);
+        string payUrl = null;
+
+        // Someone without a user account can't sign in to pay it.
+        if (_payLinks is not null && recipients.Any(recipient => recipient.Owner.Kind == CustomerOwnerKind.Guest))
         {
-            return;
+            try
+            {
+                payUrl = await _payLinks.CreatePayUrlAsync(transaction, cancellationToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _logger.LogError(ex, "Could not create the pay link of installment plan '{PlanId}'.", plan.ItemId);
+            }
         }
 
+        var amount = CurrencyFormat.WithCode(payment.Amount, plan.Currency);
+        var delivered = false;
+
+        foreach (var recipient in recipients)
+        {
+            var isGuest = recipient.Owner.Kind == CustomerOwnerKind.Guest;
+            string body;
+
+            if (await MayNamePaymentMethodToAsync(plan, transaction, recipient.Owner, cancellationToken))
+            {
+                body = isGuest
+                    ? S["We could not charge {0} for {1} of {2}: {3}.", plan.PaymentMethod.Describe(), plan.Title, amount, reason].Value
+                    : S["We could not charge {0} for {1} of {2}: {3}. Please sign in and pay it from your transactions.", plan.PaymentMethod.Describe(), plan.Title, amount, reason].Value;
+            }
+            else
+            {
+                body = isGuest
+                    ? S["The payment of {0} for {1} was not taken: {2}.", amount, plan.Title, reason].Value
+                    : S["The payment of {0} for {1} was not taken: {2}. Please sign in and pay it from your transactions.", amount, plan.Title, reason].Value;
+            }
+
+            if (isGuest)
+            {
+                body += " " + (string.IsNullOrEmpty(payUrl)
+                    ? S["Please contact us to pay it."].Value
+                    : S["Pay it online, no sign-in needed: {0}", payUrl].Value);
+            }
+
+            delivered |= await NotifyAsync(plan, recipient.Owner, recipient.Contact, S["Your payment is overdue"].Value, body, isGuest ? payUrl : null, cancellationToken);
+        }
+
+        if (!delivered)
+        {
+            await ReportUnreachablePayerAsync(payment, cancellationToken);
+        }
+    }
+
+    // The buyer knows the plan and the payer's billing contacts can put the payment method right, so both are told.
+    private async Task NotifyDeclinedAsync(InstallmentPlan plan, Transaction transaction, InstallmentPlanPayment payment, string reason, DateTime nextAttempt, CancellationToken cancellationToken)
+    {
+        var amount = CurrencyFormat.WithCode(payment.Amount, plan.Currency);
+        var delivered = false;
+
+        foreach (var recipient in await GetRecipientsAsync(plan, transaction, includeCustomer: true, cancellationToken))
+        {
+            delivered |= await NotifyAsync(
+                plan,
+                recipient.Owner,
+                recipient.Contact,
+                S["We could not take your payment"].Value,
+                await MayNamePaymentMethodToAsync(plan, transaction, recipient.Owner, cancellationToken)
+                    ? S["We could not charge {0} for {1} of {2}: {3}. We will try again on {4:d}. If your payment method has changed, please contact us.", plan.PaymentMethod.Describe(), plan.Title, amount, reason, nextAttempt].Value
+                    : S["The payment of {0} for {1} was not taken: {2}. We will try again on {3:d}.", amount, plan.Title, reason, nextAttempt].Value,
+                payUrl: null,
+                cancellationToken);
+        }
+
+        if (!delivered)
+        {
+            await ReportUnreachablePayerAsync(payment, cancellationToken);
+        }
+    }
+
+    // An account nobody can be told for is a person's to put right. The transaction is the one this scope loaded, which it
+    // may have changed already.
+    private async Task ReportUnreachablePayerAsync(InstallmentPlanPayment payment, CancellationToken cancellationToken)
+    {
+        if (_unreachablePayers is not null && await FindTransactionAsync(payment, cancellationToken) is { } transaction)
+        {
+            await _unreachablePayers.ReportAsync(transaction, cancellationToken);
+        }
+    }
+
+    // The billing contacts of whoever owes the plan's payments, or the customer when they owe them or there is no contact. A
+    // notice nobody has to act on also goes to the customer.
+    private async Task<IReadOnlyList<TransactionBillingContact>> GetRecipientsAsync(InstallmentPlan plan, Transaction transaction, bool includeCustomer, CancellationToken cancellationToken)
+    {
+        var contacts = await TransactionBillingContacts.GetAsync(transaction, _membership, _billingProfiles, cancellationToken);
+
+        if ((contacts.Count > 0 && !includeCustomer) ||
+            GetCustomer(plan) is not { } customer ||
+            contacts.Any(contact => contact.Owner.Equals(customer)))
+        {
+            return contacts;
+        }
+
+        return [new TransactionBillingContact(customer, GetGuestContact(plan)), .. contacts];
+    }
+
+    // Whether the plan charges the payment method its checkout kept, which is the buyer's and nobody else's.
+    private static bool IsKeptAtCheckout(InstallmentPlan plan)
+        => string.IsNullOrEmpty(plan.SavedPaymentMethodId) && !string.IsNullOrEmpty(plan.DownPaymentSessionId);
+
+    // The payment method an account pays with is not named to the buyer who ordered for it, and none is named when there was
+    // none to charge.
+    private async Task<bool> MayNamePaymentMethodToAsync(InstallmentPlan plan, Transaction transaction, CustomerOwner person, CancellationToken cancellationToken)
+    {
+        if (plan.PaymentMethod is null)
+        {
+            return false;
+        }
+
+        CustomerPaymentMethod method = null;
+
+        if (_savedPaymentMethodStore is not null && plan.ChargesDefaultPaymentMethod)
+        {
+            var owners = await TransactionPaymentMethodOwners.GetAsync(transaction, _paymentMethodOwnerResolver, cancellationToken);
+
+            method = await TransactionPaymentMethodOwners.GetDefaultAsync(_savedPaymentMethodStore, owners, cancellationToken);
+
+            if (method is null)
+            {
+                return false;
+            }
+        }
+        else if (_savedPaymentMethodStore is not null && !string.IsNullOrEmpty(plan.SavedPaymentMethodId))
+        {
+            method = await _savedPaymentMethodStore.FindByIdAsync(plan.SavedPaymentMethodId, cancellationToken);
+        }
+
+        return await TransactionPaymentMethodOwners.MayBeNamedToAsync(transaction, method, person, _membership, _paymentMethodOwnerResolver, IsKeptAtCheckout(plan), cancellationToken);
+    }
+
+    private static CustomerOwner GetCustomer(InstallmentPlan plan)
+        => string.IsNullOrEmpty(plan.OwnerId)
+            ? null
+            : plan.OwnerKind == CustomerOwnerKind.Guest ? CustomerOwner.ForGuest(plan.OwnerId) : CustomerOwner.ForUser(plan.OwnerId);
+
+    private static CustomerContact GetGuestContact(InstallmentPlan plan)
+        => plan.OwnerKind == CustomerOwnerKind.Guest
+            ? new CustomerContact { DisplayName = plan.CustomerName, Email = plan.CustomerEmail }
+            : null;
+
+    private Task NotifyCustomerAsync(InstallmentPlan plan, string subject, string body, CancellationToken cancellationToken)
+        => GetCustomer(plan) is { } customer
+            ? NotifyAsync(plan, customer, GetGuestContact(plan), subject, body, payUrl: null, cancellationToken)
+            : Task.CompletedTask;
+
+    private async Task<bool> NotifyAsync(InstallmentPlan plan, CustomerOwner recipient, ICustomerContact contact, string subject, string body, string payUrl, CancellationToken cancellationToken)
+    {
         try
         {
-            await _ownerNotifier.NotifyAsync(
-                CustomerOwner.ForUser(plan.OwnerId),
-                guestContact: null,
+            return await _ownerNotifier.NotifyAsync(
+                recipient,
+                contact,
                 new CustomerOwnerMessage
                 {
+                    Kind = InstallmentPlanEmailKinds.Notice,
+                    Models = new Dictionary<string, object>(StringComparer.Ordinal) { [InstallmentPlanEmailKinds.PlanModelName] = plan },
+                    Values = string.IsNullOrEmpty(payUrl)
+                        ? new Dictionary<string, string>(StringComparer.Ordinal)
+                        : new Dictionary<string, string>(StringComparer.Ordinal) { [InstallmentPlanEmailKinds.PayUrlValueName] = payUrl },
                     Subject = subject,
                     Summary = body,
                     TextBody = body,
@@ -1515,6 +2133,8 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Could not notify the customer of installment plan '{PlanId}'.", plan.ItemId);
+
+            return false;
         }
     }
 
@@ -1533,7 +2153,4 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
 
     private string CurrentUserName()
         => _httpContextAccessor.HttpContext?.User?.Identity?.Name;
-
-    private static string Format(decimal amount, string currency)
-        => $"{currency} {CurrencyScale.Format(amount, currency)}";
 }

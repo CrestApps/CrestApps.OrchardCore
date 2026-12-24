@@ -1,6 +1,14 @@
 @model AccountMembershipsViewModel
+@inject OrchardCore.Modules.ILocalClock LocalClock
 
-@* The signed-in customer's memberships: what each opens, and until when. *@
+@functions {
+    // Stored times are UTC; people read them in the site time zone.
+    private async Task<DateTime> LocalAsync(DateTime utc)
+        => (await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(utc, DateTimeKind.Utc))).DateTime;
+}
+
+@* The signed-in customer's memberships, bought or covering them: what each opens, until when, its visits, and its
+   cards. *@
 
 @if (Model.Memberships.Count == 0)
 {
@@ -11,25 +19,46 @@ else
     <div class="list-group">
         @foreach (var membership in Model.Memberships)
         {
+            var isBuyer = membership.UserId == Model.UserId;
+
             <div class="list-group-item d-flex justify-content-between align-items-center gap-2">
                 <span>
                     <span class="fw-semibold d-block">@membership.Title</span>
+                    @if (!isBuyer)
+                    {
+                        <span class="small text-body-secondary d-block">@T["From {0}'s membership", membership.UserName]</span>
+                    }
                     <span class="small text-body-secondary">
                         @switch (membership.Status)
                         {
                             case MembershipStatus.Active:
-                                @(membership.EndsUtc is { } ends ? T["Until {0:D}", ends] : T["No end date"])
+                                @(membership.EndsUtc is { } ends ? T["Until {0:D}", await LocalAsync(ends)] : T["No end date"])
                                 break;
                             case MembershipStatus.Expired:
-                                @T["Ended {0:D}", membership.EndsUtc]
+                                @T["Ended {0:D}", membership.EndsUtc is { } endedUtc ? await LocalAsync(endedUtc) : null]
                                 break;
                             default:
                                 @T["Ended early"]
                                 break;
                         }
+                        @if (membership.Status == MembershipStatus.Active && membership.VisitsLeft is { } left)
+                        {
+                            <text> · </text>
+                            @T.Plural(left, "1 visit left", "{0} visits left")
+                        }
                     </span>
                 </span>
-                <span class="badge @(membership.Status == MembershipStatus.Active ? "text-bg-success" : "text-bg-secondary")">@(membership.Status == MembershipStatus.Active ? T["Active"] : T["Ended"])</span>
+                <span class="d-flex align-items-center gap-2">
+                    @if (membership.Status == MembershipStatus.Active)
+                    {
+                        <a href="@Url.RouteUrl("AccountMembershipCard", new { itemId = membership.ItemId })" class="btn btn-sm btn-outline-primary">@(isBuyer && Math.Max(1, membership.MaxPeople) > 1 ? T["Cards and people"] : T["Member card"])</a>
+                    }
+                    @if (isBuyer && !string.IsNullOrEmpty(membership.ContentItemId))
+                    {
+                        <a href="@Url.RouteUrl(new { area = "OrchardCore.Contents", controller = "Item", action = "Display", contentItemId = membership.ContentItemId })" class="btn btn-sm btn-outline-secondary">@T["Renew"]</a>
+                    }
+                    <span class="badge @(membership.Status == MembershipStatus.Active ? "text-bg-success" : "text-bg-secondary")">@(membership.Status == MembershipStatus.Active ? T["Active"] : T["Ended"])</span>
+                </span>
             </div>
         }
     </div>

@@ -36,7 +36,7 @@ internal sealed class BookingBalancePaymentHandler : ITransactionPaymentHandler
 
         var transaction = context.Transaction;
 
-        if (!string.Equals(transaction.ObligationId, BookingBalanceTenderProvider.ObligationId, StringComparison.Ordinal) ||
+        if (!string.Equals(transaction.ObligationId, BookingBalanceTenderProvider.BalanceObligationId, StringComparison.Ordinal) ||
             !string.Equals(transaction.Source, BookingsConstants.TransactionSource, StringComparison.Ordinal) ||
             context.Payment.Amount is not > 0m)
         {
@@ -47,6 +47,15 @@ internal sealed class BookingBalancePaymentHandler : ITransactionPaymentHandler
             !string.Equals(balance.TransactionId, transaction.ItemId, StringComparison.Ordinal))
         {
             return;
+        }
+
+        if (transaction.OutstandingAmount <= 0m && balance.Status is BookingBalanceStatus.Scheduled or BookingBalanceStatus.Failed)
+        {
+            balance.Status = BookingBalanceStatus.Paid;
+            balance.LastFailure = null;
+            balance.NextAttemptUtc = null;
+
+            await _balances.UpdateAsync(balance, cancellationToken);
         }
 
         var bookings = (await _bookings.ListByOrderAsync(balance.OrderId, cancellationToken))

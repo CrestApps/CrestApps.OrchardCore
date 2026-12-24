@@ -23,7 +23,7 @@ public sealed class CalendarEventStartingSoonEvent : CalendarEventActivity
     public override string Name => nameof(CalendarEventStartingSoonEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Calendar Event Starting Soon"];
+    public override LocalizedString DisplayText => S["Calendar event starting soon"];
 
     /// <summary>
     /// Gets or sets how many minutes before the start the workflow starts.

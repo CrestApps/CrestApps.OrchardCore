@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.DataConnectors.Models;
 using CrestApps.OrchardCore.DataConnectors.Services;
 using CrestApps.OrchardCore.DataConnectors.ViewModels;
+using CrestApps.OrchardCore.Diagnostics;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
@@ -31,6 +32,7 @@ namespace CrestApps.OrchardCore.DataConnectors.Controllers;
 public sealed class ConnectedDataSetsController : Controller
 {
     private const string _optionsSearch = "Options.Search";
+    private const string _refreshDeferredTaskName = "dataconnectors_refresh";
 
     private readonly IAuthorizationService _authorizationService;
     private readonly IUpdateModelAccessor _updateModelAccessor;
@@ -38,7 +40,7 @@ public sealed class ConnectedDataSetsController : Controller
     private readonly IConnectedDataSetStore _dataSetStore;
     private readonly IDataConnectionStore _connectionStore;
     private readonly IDataSetRefreshRunStore _runStore;
-    private readonly IDataSetRowStore _rowStore;
+    private readonly DataConnectorCommands _commands;
     private readonly IDataConnectorManager _connectorManager;
     private readonly ConnectedDataReader _reader;
     private readonly INotifier _notifier;
@@ -58,7 +60,7 @@ public sealed class ConnectedDataSetsController : Controller
     /// <param name="dataSetStore">The data sets.</param>
     /// <param name="connectionStore">The connections.</param>
     /// <param name="runStore">The refreshes.</param>
-    /// <param name="rowStore">The rows of imported data sets.</param>
+    /// <param name="commands">The actions that change connections and data sets.</param>
     /// <param name="connectorManager">The registered connectors.</param>
     /// <param name="reader">The reader of external systems.</param>
     /// <param name="notifier">The notifier.</param>
@@ -74,7 +76,7 @@ public sealed class ConnectedDataSetsController : Controller
         IConnectedDataSetStore dataSetStore,
         IDataConnectionStore connectionStore,
         IDataSetRefreshRunStore runStore,
-        IDataSetRowStore rowStore,
+        DataConnectorCommands commands,
         IDataConnectorManager connectorManager,
         ConnectedDataReader reader,
         INotifier notifier,
@@ -90,7 +92,7 @@ public sealed class ConnectedDataSetsController : Controller
         _dataSetStore = dataSetStore;
         _connectionStore = connectionStore;
         _runStore = runStore;
-        _rowStore = rowStore;
+        _commands = commands;
         _connectorManager = connectorManager;
         _reader = reader;
         _notifier = notifier;
@@ -440,9 +442,7 @@ public sealed class ConnectedDataSetsController : Controller
             return NotFound();
         }
 
-        await _rowStore.DeleteAllAsync(dataSet.ItemId, cancellationToken: HttpContext.RequestAborted);
-        await _runStore.PruneAsync(dataSet.ItemId, 0, HttpContext.RequestAborted);
-        await _dataSetStore.DeleteAsync(dataSet, HttpContext.RequestAborted);
+        await _commands.DeleteDataSetAsync(dataSet, HttpContext.RequestAborted);
         await _notifier.SuccessAsync(H["The data set was deleted. Reports and data pipelines that read it will find it missing."]);
 
         return RedirectToAction(nameof(Index));
@@ -546,30 +546,33 @@ public sealed class ConnectedDataSetsController : Controller
 
     private async Task RequestRefreshAsync(ConnectedDataSet dataSet)
     {
-        dataSet.Import ??= new DataSetImportState();
-        dataSet.Import.RefreshRequestedUtc = _clock.UtcNow;
-        await _dataSetStore.UpdateAsync(dataSet, HttpContext.RequestAborted);
+        await _commands.RequestRefreshAsync(dataSet, HttpContext.RequestAborted);
 
-        var state = (dataSet.ItemId, User.Identity?.Name);
+        var state = (dataSet.ItemId, User.Identity?.Name, TraceParent: TraceContextPropagation.Capture());
 
         // The refresh runs after this request, in its own scope; if the site stops first, the request stays on the
-        // data set and the refresh task runs it.
+        // data set and the refresh task runs it. The job runs detached from the deferred task that queues it, so the
+        // job itself is measured, linked to this request's trace.
         ShellScope.AddDeferredTask(scope => HttpBackgroundJob.ExecuteAfterEndOfRequestAsync(
             $"data-set-refresh-{dataSet.ItemId}",
             state,
-            static async (backgroundScope, request) =>
-            {
-                var store = backgroundScope.ServiceProvider.GetRequiredService<IConnectedDataSetStore>();
-
-                if (await store.FindByIdAsync(request.ItemId) is not { Import.RefreshRequestedUtc: not null } current)
+            static (backgroundScope, request) => DeferredWork.RunAsync(
+                _refreshDeferredTaskName,
+                request.TraceParent,
+                backgroundScope,
+                async scope =>
                 {
-                    return;
-                }
+                    var store = scope.ServiceProvider.GetRequiredService<IConnectedDataSetStore>();
 
-                var refreshService = backgroundScope.ServiceProvider.GetRequiredService<IDataSetRefreshService>();
+                    if (await store.FindByIdAsync(request.ItemId) is not { Import.RefreshRequestedUtc: not null } current)
+                    {
+                        return;
+                    }
 
-                await refreshService.RefreshAsync(current, DataSetRefreshTrigger.Manual, request.Name);
-            }));
+                    var refreshService = scope.ServiceProvider.GetRequiredService<IDataSetRefreshService>();
+
+                    await refreshService.RefreshAsync(current, DataSetRefreshTrigger.Manual, request.Name);
+                })));
     }
 
     private async Task<DataConnectorEditViewModel> BuildEditAsync(ConnectedDataSet dataSet, bool isNew)

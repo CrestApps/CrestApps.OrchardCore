@@ -2,7 +2,7 @@
 sidebar_label: "CRM: leads, accounts, opportunities"
 sidebar_position: 5
 title: Omnichannel CRM — leads, accounts and opportunities
-description: How the Omnichannel CRM feature models leads, accounts and opportunities with parts on ordinary content types, how conversion works, and the extension points for modules.
+description: "How the CRM models leads, accounts and opportunities with parts on content types, how conversion works and how modules extend it."
 user_manual:
   - user-manual/leads-accounts-opportunities
   - user-manual/contacts
@@ -49,7 +49,7 @@ The feature's migration runs once per tenant and never changes a type that alrea
 - On a site that ran the CRM before accounts had a feature of their own, `CrmAccountsFeatureMigrations` enables the Accounts feature. The site's `Account` type and its accounts were created under the same names and are kept as they are.
 - The `LeadIndex` and `OpportunityIndex` tables. `LeadIndex` carries an index on `ContentType`, `IsConverted`, `Latest` and `Published` (`IDX_LeadIndex_ContentType_Converted`), which the count of the Leads list reads.
 - `ContentType` and `IsConverted` columns on `OmnichannelContactIndex`, backfilled from existing rows.
-- A seeded **Lead Status** catalog and **Opportunity Stage** catalog.
+- A seeded **Lead status** catalog and **Opportunity stage** catalog.
 
 The **Omnichannel CRM starter** recipe (`OmnichannelCrmStarter`) turns the feature on and adds a `Lead` type, a `Contact` type and a `SalesOpportunity` type.
 
@@ -75,6 +75,12 @@ Holds stage, open/closed/won flags, probability, amount, close date, owner, sour
 | --- | --- |
 | **Stages** (`StageIds`) | The stages this opportunity type uses, from the Opportunity Stage catalog. Empty means every stage. |
 
+### Quotes
+
+With **Invoicing Estimates** on, an opportunity has **Quotes**: a card in its editor with its estimates and **Create quote**, which needs **Manage estimates** and edit access to the opportunity. The quote is an estimate for the opportunity's account that keeps the opportunity's id (`Estimate.OpportunityId`).
+
+The part keeps the amounts of the primary quote, the accepted one or else the newest one still open: `PrimaryQuoteId`, `OneTimeAmount`, `RecurringAmount` (a month) and `QuoteCurrency`. They follow every change of a quote on the published version; a draft keeps its own, and gets the amounts when it is published. The list of opportunities and the card show amounts and quotes only to people with **View invoices**. They are values of the part, so the content API and reports give them to whoever may read the content item.
+
 ### `AccountPart`
 
 A marker from the [Accounts](../modules/accounts.md) feature. Its setting records which types were added to the account's list, so a type an administrator removed is not added again.
@@ -91,13 +97,13 @@ The CRM adds four tabs to an [account's page](../modules/accounts.md#the-account
   close date, with their stage, amount and close date.
 - **Leads**: the converted leads whose `LeadIndex.ConvertedContactItemId` is one of the account's contacts.
 - **Activities**: how many activities of the account's contacts are scheduled and completed, the next and the last,
-  and **List Activities** for the account's activity page. It needs `ListContactActivities`.
+  and **List activities** for the account's activity page. It needs `ListContactActivities`.
 
 Each list shows 25 rows; the **Records** tab lists everything. A tab shows only the content types the user may view.
 
 ## Leads list count
 
-**Interaction Center > Leads** is the Content Admin list of the lead types with `converted:false`. Content Admin counts its items with the query that lists them, which joins the document table, `ContentItemIndex` and `LeadIndex` and counts the distinct documents. On a large tenant that count outlived the command timeout.
+**Interaction center** → **Leads** is the Content Admin list of the lead types with `converted:false`. Content Admin counts its items with the query that lists them, which joins the document table, `ContentItemIndex` and `LeadIndex` and counts the distinct documents. On a large tenant that count outlived the command timeout.
 
 The CRM feature wraps the registered `IContentsAdminListQueryService` with `LeadContentsAdminListQueryService`. When `LeadListCountQueryFactory` can count the same leads from `LeadIndex` alone, the list query is returned as a `LeadListQuery`: the list rows come from the Content Admin query, and the count from a `count(*)` on `LeadIndex` that seeks `IDX_LeadIndex_ContentType_Converted`. The lead index count is used only when all of these are true; otherwise the list keeps its own count:
 
@@ -234,10 +240,10 @@ Both catalogs have a recipe step and a deployment step, matched by name on impor
 | `ManageLeadStatuses` | Manage lead statuses | Editing the Lead Status catalog. |
 | `ManageOpportunityStages` | Manage opportunity stages | Editing the Opportunity Stage catalog. |
 
-Listing and editing leads, accounts and opportunities uses the ordinary content permissions of each type; the **Leads**, **Accounts**, **Opportunities** and **Lead Sources** menu items need `ListContent`.
+Listing and editing leads, accounts and opportunities uses the ordinary content permissions of each type; the **Leads**, **Accounts**, **Opportunities** and **Lead sources** menu items need `ListContent`.
 
 ## Reports
 
-<YouTube video="omnichannel-accounts-opportunities" title="Video of the three CRM reports" start={185} end={223} />
+<YouTube video="omnichannel-accounts-opportunities" title="Video of the three CRM reports" start={227} end={265} />
 
-The feature adds **Lead funnel**, **Lead conversion by source and list** and **Opportunity pipeline** to the Reports area, in the **CRM & Campaigns** category. They read the lead and opportunity indexes, are filtered by date range only, and require **View Omnichannel reports** (`ViewOmnichannelReports`). See the [report catalog](../contact-center/report-catalog.md) for the other CRM reports.
+The feature adds **Lead funnel**, **Lead conversion by source and list** and **Opportunity pipeline** to the Reports area, in the **CRM and campaigns** category. They read the lead and opportunity indexes, are filtered by date range only, and require **View Omnichannel reports** (`ViewOmnichannelReports`). See the [report catalog](../contact-center/report-catalog.md) for the other CRM reports.

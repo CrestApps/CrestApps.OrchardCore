@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.Checkout.Services;
+using Microsoft.Extensions.Localization;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
@@ -11,21 +12,19 @@ namespace CrestApps.OrchardCore.Checkout.Deployments;
 /// <summary>
 /// Exports every coupon, without how often it was used.
 /// </summary>
-public sealed class CouponsDeploymentStep : DeploymentStep
+public sealed class CouponsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<CouponsDeploymentStep>("Commerce");
     private static readonly LocalizationSource _title = LocalizationSource.Create<CouponsDeploymentStep>("Coupons");
 
     /// <inheritdoc />
-    public override string Name => CheckoutConstants.CouponsRecipeStep;
+    public static string Name => CheckoutConstants.CouponsRecipeStep;
 
     /// <inheritdoc />
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 internal sealed class CouponsDeploymentSource : DeploymentSourceBase<CouponsDeploymentStep>
@@ -63,7 +62,7 @@ internal sealed class CouponsDeploymentSource : DeploymentSourceBase<CouponsDepl
 
         result.Steps.Add(new JsonObject
         {
-            ["name"] = step.Name,
+            ["name"] = CouponsDeploymentStep.Name,
             ["Coupons"] = coupons,
         });
     }
@@ -71,11 +70,20 @@ internal sealed class CouponsDeploymentSource : DeploymentSourceBase<CouponsDepl
 
 internal sealed class CouponsDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, CouponsDeploymentStep>
 {
+    private static readonly LocalizationSource _couponsSource = LocalizationSource.Create<CouponsDeploymentStepDisplayDriver>("Coupons");
+
+    internal readonly IStringLocalizer S;
+
+    public CouponsDeploymentStepDisplayDriver(IStringLocalizer<CouponsDeploymentStepDisplayDriver> stringLocalizer)
+    {
+        S = stringLocalizer;
+    }
+
     public override Task<IDisplayResult> DisplayAsync(CouponsDeploymentStep step, BuildDisplayContext context)
         => CombineAsync(
             View("CouponsDeploymentStep_Summary", step).Location("Summary", "Content"),
             View("CouponsDeploymentStep_Thumbnail", step).Location("Thumbnail", "Content"));
 
     public override IDisplayResult Edit(CouponsDeploymentStep step, BuildEditorContext context)
-        => View("CouponsDeploymentStep_Fields_Edit", step).Location("Content");
+        => View("CouponsDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(_couponsSource, "10"));
 }

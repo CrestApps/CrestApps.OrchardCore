@@ -1,11 +1,13 @@
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Cartesia;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Extensions;
 using CrestApps.OrchardCore.Cartesia.ViewModels;
-using Microsoft.AspNetCore.DataProtection;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Cartesia.Drivers;
@@ -15,18 +17,19 @@ namespace CrestApps.OrchardCore.Cartesia.Drivers;
 /// </summary>
 internal sealed class CartesiaDeploymentDisplayDriver : DisplayDriver<AIDeployment>
 {
-    private const string ApiKeyProperty = "ApiKey";
+    private static readonly LocalizationSource _connectionSource = LocalizationSource.Create<CartesiaDeploymentDisplayDriver>("Connection");
+
     private const string EndpointProperty = "Endpoint";
 
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
 
     internal readonly IStringLocalizer S;
 
     public CartesiaDeploymentDisplayDriver(
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IStringLocalizer<CartesiaDeploymentDisplayDriver> stringLocalizer)
     {
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         S = stringLocalizer;
     }
 
@@ -40,8 +43,9 @@ internal sealed class CartesiaDeploymentDisplayDriver : DisplayDriver<AIDeployme
         return Initialize<CartesiaDeploymentViewModel>("CartesiaDeployment_Edit", model =>
         {
             model.Endpoint = GetProperty(deployment, EndpointProperty);
-            model.HasApiKey = !string.IsNullOrEmpty(GetProperty(deployment, ApiKeyProperty));
-        }).Location("Content:5");
+            model.ApiKey = deployment.GetStoredApiKey().ToInput();
+            model.HasApiKey = deployment.GetStoredApiKey().IsSet;
+        }).Location(l => l.Zone("Content", "5").Card(_connectionSource, "20"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIDeployment deployment, UpdateEditorContext context)
@@ -57,6 +61,8 @@ internal sealed class CartesiaDeploymentDisplayDriver : DisplayDriver<AIDeployme
 
         deployment.Properties ??= new Dictionary<string, object>();
 
+        var currentAddress = GetAddress(deployment);
+
         if (string.IsNullOrWhiteSpace(model.Endpoint))
         {
             deployment.Properties.Remove(EndpointProperty);
@@ -70,21 +76,29 @@ internal sealed class CartesiaDeploymentDisplayDriver : DisplayDriver<AIDeployme
             deployment.Properties[EndpointProperty] = model.Endpoint;
         }
 
-        var hasNewKey = !string.IsNullOrWhiteSpace(model.ApiKey);
-
-        if (!hasNewKey && string.IsNullOrEmpty(GetProperty(deployment, ApiKeyProperty)))
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["API key is required."]);
-        }
-
-        if (hasNewKey)
-        {
-            var protector = _dataProtectionProvider.CreateProtector(AIConstants.ConnectionProtectorName);
-
-            deployment.Properties[ApiKeyProperty] = protector.Protect(model.ApiKey);
-        }
+        // The editor never shows the stored key, so whoever changes the address may not know it. Moving the deployment to
+        // another server must not hand the key to that server.
+        deployment.SetStoredApiKey(await CredentialEditor.ApplySecretAsync(
+            context,
+            _serviceProvider,
+            AIConstants.ConnectionProtectorName,
+            deployment.GetStoredApiKey(),
+            model.ApiKey,
+            moved: !CredentialDestination.IsSameServer(currentAddress, GetAddress(deployment)),
+            Prefix,
+            nameof(model.ApiKey),
+            S,
+            S["API key is required."]));
 
         return Edit(deployment, context);
+    }
+
+    // A deployment without an endpoint of its own sends its key to the provider's default address.
+    private static string GetAddress(AIDeployment deployment)
+    {
+        var endpoint = GetProperty(deployment, EndpointProperty);
+
+        return string.IsNullOrWhiteSpace(endpoint) ? CartesiaConstants.DefaultEndpoint : endpoint;
     }
 
     private static string GetProperty(AIDeployment deployment, string key)

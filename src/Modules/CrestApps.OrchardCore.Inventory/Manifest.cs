@@ -2,6 +2,7 @@ using CrestApps.OrchardCore;
 using CrestApps.OrchardCore.Commerce;
 using CrestApps.OrchardCore.Inventory.Core;
 using CrestApps.OrchardCore.Products.Core;
+using CrestApps.OrchardCore.Resources;
 using OrchardCore.Modules.Manifest;
 
 [assembly: Module(
@@ -20,7 +21,7 @@ using OrchardCore.Modules.Manifest;
     [
         CommerceConstants.Features.Area,
         ProductConstants.Feature.ModuleId,
-        "OrchardCore.Contents",
+        OrchardCoreFeatureIds.Contents,
     ]
 )]
 
@@ -32,19 +33,19 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         InventoryConstants.Features.Inventory,
-        "OrchardCore.Email",
+        OrchardCoreFeatureIds.Email,
     ]
 )]
 
 [assembly: Feature(
     Id = InventoryConstants.Features.PurchaseOrders,
     Name = "Purchase Orders",
-    Description = "Orders stock from suppliers and receives it at a location, under Commerce > Purchase orders.",
+    Description = "Orders stock from suppliers and receives it at a location, under Commerce > Purchase Orders.",
     Category = "Commerce",
     Dependencies =
     [
         InventoryConstants.Features.Inventory,
-        "CrestApps.OrchardCore.Resources",
+        ResourcesConstants.Feature.Area,
     ]
 )]
 

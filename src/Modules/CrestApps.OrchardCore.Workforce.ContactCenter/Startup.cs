@@ -1,9 +1,12 @@
 using CrestApps.Core.AI;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Workforce.ContactCenter.AI;
+using CrestApps.OrchardCore.Workforce.ContactCenter.AI.Access;
 using CrestApps.OrchardCore.Workforce.ContactCenter.BackgroundTasks;
 using CrestApps.OrchardCore.Workforce.ContactCenter.Drivers;
 using CrestApps.OrchardCore.Workforce.ContactCenter.Handlers;
@@ -65,6 +68,7 @@ public sealed class SignInPunchesStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IContactCenterEventHandler, SignInPunchHandler>();
+        services.AddScoped<ITimePunchSourceProvider, ContactCenterTimePunchSourceProvider>();
     }
 }
 
@@ -92,6 +96,8 @@ public sealed class AdherenceStartup : StartupBase
 
         services.AddDisplayDriver<AdherenceRuleSet, AdherenceRuleSetRowDisplayDriver>();
         services.AddDisplayDriver<AdherenceExceptionRow, AdherenceExceptionRowDisplayDriver>();
+        services.AddDisplayDriver<AdherenceRuleSetEditViewModel, AdherenceRuleSetEditDisplayDriver>();
+        services.AddDisplayDriver<AdherenceExceptionEditViewModel, AdherenceExceptionEditDisplayDriver>();
 
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, AdherenceAlertsBackgroundTask>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, AdherenceHistoryBackgroundTask>());
@@ -132,6 +138,10 @@ public sealed class ForecastingStartup : StartupBase
         services.AddDisplayDriver<ForecastEvent, ForecastEventRowDisplayDriver>();
         services.AddDisplayDriver<ForecastRow, ForecastRowDisplayDriver>();
         services.AddDisplayDriver<CapacityPlanRow, CapacityPlanRowDisplayDriver>();
+        services.AddDisplayDriver<PlanningGroupEditViewModel, PlanningGroupEditDisplayDriver>();
+        services.AddDisplayDriver<ForecastEventEditViewModel, ForecastEventEditDisplayDriver>();
+        services.AddDisplayDriver<ForecastCreateViewModel, ForecastCreateDisplayDriver>();
+        services.AddDisplayDriver<CapacityPlanEditViewModel, CapacityPlanEditDisplayDriver>();
         services.AddNavigationProvider<ForecastingAdminMenu>();
     }
 }
@@ -159,7 +169,7 @@ public sealed class IntradayStartup : StartupBase
 /// Registers the Agent Out Of Adherence workflow event.
 /// </summary>
 [Feature(WorkforceContactCenterConstants.Features.Adherence)]
-[RequireFeatures("OrchardCore.Workflows")]
+[RequireFeatures(OrchardCoreFeatureIds.Workflows)]
 public sealed class AdherenceWorkflowsStartup : StartupBase
 {
     /// <inheritdoc/>
@@ -170,10 +180,24 @@ public sealed class AdherenceWorkflowsStartup : StartupBase
 }
 
 /// <summary>
+/// Describes the Agent Out Of Adherence workflow event to CrestApps Recipes.
+/// </summary>
+[Feature(WorkforceContactCenterConstants.Features.Adherence)]
+[RequireFeatures(CrestAppsRecipesConstants.Feature.Area, OrchardCoreFeatureIds.Workflows)]
+public sealed class AdherenceWorkflowsRecipeSchemaStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddWorkflowActivitySchema<WorkforceOutOfAdherenceEventSchema>();
+    }
+}
+
+/// <summary>
 /// Registers the adherence data sets of the Workforce report data source.
 /// </summary>
 [Feature(WorkforceContactCenterConstants.Features.Adherence)]
-[RequireFeatures("OrchardCore.DataPipelines.Core")]
+[RequireFeatures(OrchardCoreFeatureIds.DataPipelinesCore)]
 public sealed class AdherenceReportsStartup : StartupBase
 {
     /// <inheritdoc/>
@@ -188,7 +212,7 @@ public sealed class AdherenceReportsStartup : StartupBase
 /// Registers the forecast intervals data set of the Workforce report data source.
 /// </summary>
 [Feature(WorkforceContactCenterConstants.Features.Forecasting)]
-[RequireFeatures("OrchardCore.DataPipelines.Core")]
+[RequireFeatures(OrchardCoreFeatureIds.DataPipelinesCore)]
 public sealed class ForecastingReportsStartup : StartupBase
 {
     /// <inheritdoc/>
@@ -202,7 +226,7 @@ public sealed class ForecastingReportsStartup : StartupBase
 /// Adds the forecast summary AI tool.
 /// </summary>
 [Feature(WorkforceContactCenterConstants.Features.Forecasting)]
-[RequireFeatures("CrestApps.OrchardCore.AI")]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class ForecastingAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -223,6 +247,8 @@ public sealed class ForecastingAIToolsStartup : StartupBase
             .WithTitle(S["Forecast summary"])
             .WithDescription(S["Summarizes the active contact center forecast of planning groups for a day."])
             .WithCategory(S["Workforce"])
+            .AsRead()
+            .RequirePermission(WorkforcePermissions.ManageForecasts)
             .Selectable();
     }
 }
@@ -231,7 +257,7 @@ public sealed class ForecastingAIToolsStartup : StartupBase
 /// Adds the out of adherence AI tool.
 /// </summary>
 [Feature(WorkforceContactCenterConstants.Features.Adherence)]
-[RequireFeatures("CrestApps.OrchardCore.AI")]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AdherenceAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -252,6 +278,8 @@ public sealed class AdherenceAIToolsStartup : StartupBase
             .WithTitle(S["Who's out of adherence"])
             .WithDescription(S["Lists the agents out of adherence now in the teams the user manages."])
             .WithCategory(S["Workforce"])
+            .AsRead()
+            .RequirePolicy<TeamAdherencePolicy>()
             .Selectable();
     }
 }
@@ -260,7 +288,7 @@ public sealed class AdherenceAIToolsStartup : StartupBase
 /// Imports the WorkforceForecasting recipe step.
 /// </summary>
 [Feature(WorkforceContactCenterConstants.Features.Forecasting)]
-[RequireFeatures("OrchardCore.Recipes.Core")]
+[RequireFeatures(OrchardCoreFeatureIds.RecipesCore)]
 public sealed class ForecastingRecipesStartup : StartupBase
 {
     /// <inheritdoc/>
@@ -274,7 +302,7 @@ public sealed class ForecastingRecipesStartup : StartupBase
 /// Describes the WorkforceForecasting recipe step to CrestApps Recipes.
 /// </summary>
 [Feature(WorkforceContactCenterConstants.Features.Forecasting)]
-[RequireFeatures("CrestApps.OrchardCore.Recipes")]
+[RequireFeatures(CrestAppsRecipesConstants.Feature.Area)]
 public sealed class ForecastingRecipesSchemaStartup : StartupBase
 {
     /// <inheritdoc/>
@@ -288,7 +316,7 @@ public sealed class ForecastingRecipesSchemaStartup : StartupBase
 /// Imports the WorkforceAdherence recipe step.
 /// </summary>
 [Feature(WorkforceContactCenterConstants.Features.Adherence)]
-[RequireFeatures("OrchardCore.Recipes.Core")]
+[RequireFeatures(OrchardCoreFeatureIds.RecipesCore)]
 public sealed class AdherenceRecipesStartup : StartupBase
 {
     /// <inheritdoc/>
@@ -302,7 +330,7 @@ public sealed class AdherenceRecipesStartup : StartupBase
 /// Describes the WorkforceAdherence recipe step to CrestApps Recipes.
 /// </summary>
 [Feature(WorkforceContactCenterConstants.Features.Adherence)]
-[RequireFeatures("CrestApps.OrchardCore.Recipes")]
+[RequireFeatures(CrestAppsRecipesConstants.Feature.Area)]
 public sealed class AdherenceRecipesSchemaStartup : StartupBase
 {
     /// <inheritdoc/>
@@ -324,6 +352,7 @@ public sealed class ContactCenterTimeTrackerStartup : StartupBase
         services.AddWorkforceContactCenterTimeTracker();
         services.AddScoped<IContactCenterEventHandler, AgentStateTimeTrackerHandler>();
         services.AddDataMigration<ContactCenterTimeTrackerMigrations>();
+        services.AddDisplayDriver<ContactCenterTimeStagesViewModel, ContactCenterTimeStagesEditDisplayDriver>();
         services.AddNavigationProvider<ContactCenterTimeStagesAdminMenu>();
     }
 }
@@ -332,14 +361,14 @@ public sealed class ContactCenterTimeTrackerStartup : StartupBase
 /// Lets the stages of agents' states be exported with a deployment.
 /// </summary>
 [Feature(WorkforceContactCenterConstants.Features.TimeTracker)]
-[RequireFeatures("OrchardCore.Deployment")]
+[RequireFeatures(OrchardCoreFeatureIds.Deployment)]
 public sealed class ContactCenterTimeTrackerDeploymentStartup : StartupBase
 {
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddSiteSettingsPropertyDeploymentStep<ContactCenterTimeStages, ContactCenterTimeTrackerDeploymentStartup>(
-            S => S["Contact Center time stages"],
+            S => S["Contact center time stages"],
             S => S["The Time Tracker stage of each agent state and break reason."]);
     }
 }
@@ -348,7 +377,7 @@ public sealed class ContactCenterTimeTrackerDeploymentStartup : StartupBase
 /// Exports the adherence rule sets with a deployment.
 /// </summary>
 [Feature(WorkforceContactCenterConstants.Features.Adherence)]
-[RequireFeatures("OrchardCore.Deployment")]
+[RequireFeatures(OrchardCoreFeatureIds.Deployment)]
 public sealed class AdherenceDeploymentStartup : StartupBase
 {
     /// <inheritdoc/>
@@ -362,7 +391,7 @@ public sealed class AdherenceDeploymentStartup : StartupBase
 /// Exports the forecasting setup with a deployment.
 /// </summary>
 [Feature(WorkforceContactCenterConstants.Features.Forecasting)]
-[RequireFeatures("OrchardCore.Deployment")]
+[RequireFeatures(OrchardCoreFeatureIds.Deployment)]
 public sealed class ForecastingDeploymentStartup : StartupBase
 {
     /// <inheritdoc/>
@@ -376,7 +405,7 @@ public sealed class ForecastingDeploymentStartup : StartupBase
 /// Describes the adherence and forecasting deployment steps to CrestApps Recipes.
 /// </summary>
 [Feature(WorkforceContactCenterConstants.Features.ContactCenter)]
-[RequireFeatures("CrestApps.OrchardCore.Recipes")]
+[RequireFeatures(CrestAppsRecipesConstants.Feature.Area)]
 public sealed class DeploymentSchemaStartup : StartupBase
 {
     /// <inheritdoc/>

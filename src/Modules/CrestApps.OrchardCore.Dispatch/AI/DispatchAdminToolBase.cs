@@ -1,0 +1,50 @@
+using System.Security.Claims;
+using System.Text.Json;
+using CrestApps.Core.Security;
+using CrestApps.OrchardCore.AI.Access;
+using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace CrestApps.OrchardCore.Dispatch.AI;
+
+/// <summary>
+/// A dispatch administration AI tool: visits, the dispatch board and the field service KPIs. Its registration says who
+/// may call it. It acts as the signed-in person when there is one.
+/// </summary>
+internal abstract class DispatchAdminToolBase : AIFunction
+{
+    /// <inheritdoc />
+    public override IReadOnlyDictionary<string, object> AdditionalProperties { get; } = new Dictionary<string, object>
+    {
+        ["Strict"] = false,
+    };
+
+    /// <inheritdoc />
+    protected override async ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(arguments);
+
+        // The caller the chat hubs and channels publish through IUserAccessor, or the request's user.
+        var user = arguments.Services is null ? null : AIToolCallerPrincipal.GetSignedIn(arguments.Services);
+
+        return await InvokeAsync(arguments, arguments.Services, user, cancellationToken);
+    }
+
+    /// <summary>
+    /// Runs the tool.
+    /// </summary>
+    /// <param name="arguments">The arguments.</param>
+    /// <param name="services">The request's services.</param>
+    /// <param name="user">The signed-in caller, or <see langword="null"/> when nobody is signed in.</param>
+    /// <param name="cancellationToken">A token to cancel the call.</param>
+    /// <returns>The tool's result.</returns>
+    protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Parses a JSON schema.
+    /// </summary>
+    /// <param name="schema">The schema text.</param>
+    /// <returns>The schema.</returns>
+    protected static JsonElement Schema(string schema)
+        => JsonSerializer.Deserialize<JsonElement>(schema);
+}

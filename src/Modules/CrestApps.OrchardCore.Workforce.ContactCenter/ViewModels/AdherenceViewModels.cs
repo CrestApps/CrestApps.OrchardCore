@@ -1,10 +1,12 @@
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
+using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Workforce.ContactCenter.Models;
 using CrestApps.OrchardCore.Workforce.ContactCenter.Services;
 using CrestApps.OrchardCore.Workforce.Models;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using OrchardCore.Admin;
+using OrchardCore.DisplayManagement;
 
 namespace CrestApps.OrchardCore.Workforce.ContactCenter.ViewModels;
 
@@ -72,7 +74,7 @@ public class AdherenceDayViewModel
     /// Gets or sets the worker.
     /// </summary>
     [BindNever]
-    public WorkerProfile Worker { get; set; }
+    public StaffMember Worker { get; set; }
 
     /// <summary>
     /// Gets or sets the day.
@@ -203,6 +205,12 @@ public class AdherenceExceptionEditViewModel
     /// </summary>
     [BindNever]
     public IList<SelectListItem> WorkerOptions { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the editor, built by the display drivers of this view model, whose fields are grouped in cards by their placement.
+    /// </summary>
+    [BindNever]
+    public IShape Editor { get; set; }
 }
 
 /// <summary>
@@ -235,6 +243,12 @@ public class AdherenceRuleSetEditViewModel
     /// </summary>
     [BindNever]
     public IList<SelectListItem> TeamOptions { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the editor, built by the display drivers of this view model, whose fields are grouped in cards by their placement.
+    /// </summary>
+    [BindNever]
+    public IShape Editor { get; set; }
 }
 
 /// <summary>
@@ -291,7 +305,7 @@ public sealed class AgentWorkerRow
     /// <summary>
     /// Gets or sets the worker, or <see langword="null"/>.
     /// </summary>
-    public WorkerProfile Worker { get; set; }
+    public StaffMember Worker { get; set; }
 }
 
 /// <summary>

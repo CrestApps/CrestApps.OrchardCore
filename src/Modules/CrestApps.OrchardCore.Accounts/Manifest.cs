@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore;
 using CrestApps.OrchardCore.Accounts;
 using CrestApps.OrchardCore.Addresses;
+using CrestApps.OrchardCore.Resources;
 using OrchardCore.Modules.Manifest;
 
 [assembly: Module(
@@ -17,11 +18,11 @@ using OrchardCore.Modules.Manifest;
     Category = "Content Management",
     Dependencies =
     [
-        "CrestApps.OrchardCore.Resources",
-        "OrchardCore.Contents",
-        "OrchardCore.ContentTypes",
-        "OrchardCore.Lists",
-        "OrchardCore.Title",
+        ResourcesConstants.Feature.Area,
+        OrchardCoreFeatureIds.Contents,
+        OrchardCoreFeatureIds.ContentTypes,
+        OrchardCoreFeatureIds.Lists,
+        OrchardCoreFeatureIds.Title,
     ]
 )]
 
@@ -33,7 +34,30 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         AccountsConstants.Feature,
-        "OrchardCore.Users",
+        OrchardCoreFeatureIds.Users,
+    ]
+)]
+
+[assembly: Feature(
+    Id = AccountsConstants.TeamFeature,
+    Name = "Account Team",
+    Description = "Keeps the staff who look after each account: the owner (the account manager or sales rep who answers for it) and the rest of the account team, picked from staff and shown on the account page.",
+    Category = "Content Management",
+    Dependencies =
+    [
+        AccountsConstants.Feature,
+        CrestApps.OrchardCore.Staff.StaffConstants.Features.Staff,
+    ]
+)]
+
+[assembly: Feature(
+    Id = AccountsConstants.EmailDomainsFeature,
+    Name = "Account E-mail Domains",
+    Description = "Keeps the e-mail domains an account's people write from, such as contoso.com, so other modules file a request from an address on one of them under the account.",
+    Category = "Content Management",
+    Dependencies =
+    [
+        AccountsConstants.Feature,
     ]
 )]
 

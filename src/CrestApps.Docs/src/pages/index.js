@@ -1,10 +1,12 @@
 import clsx from 'clsx';
 import Link from '@docusaurus/Link';
+import Head from '@docusaurus/Head';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import Layout from '@theme/Layout';
 import Heading from '@theme/Heading';
 import ManualSearch from '@site/src/components/Manual/ManualSearch';
 import Icon from '@site/src/components/SiteIcon';
+import {organization} from '@site/src/data/organization';
 import styles from './index.module.css';
 
 const MANUALS = [
@@ -56,7 +58,7 @@ const AREAS = [
     inHero: true,
     icon: 'contact',
     text: 'Contacts, leads, accounts and opportunities, subjects, dispositions and campaigns.',
-    user: '/docs/user-manual/contacts',
+    user: '/docs/user-manual/crm',
     technical: '/docs/omnichannel',
   },
   {
@@ -80,17 +82,145 @@ const AREAS = [
     inHero: true,
     icon: 'phone',
     text: 'The soft phone, the browser extension and Windows app, extensions and voicemail.',
-    user: '/docs/user-manual/soft-phone',
+    user: '/docs/user-manual/phone',
     technical: '/docs/telephony',
   },
   {
-    title: 'Site Administration',
-    icon: 'shield-check',
-    text: 'Users and roles, import and export, Do Not Call lists, phone number checks and time zones.',
-    user: '/docs/user-manual/administration/users',
-    technical: '/docs/modules',
+    title: 'Service Desk',
+    inHero: true,
+    icon: 'life-buoy',
+    text: 'Tickets for customers and employees, desks, service levels, boards, a customer portal and a knowledge base.',
+    user: '/docs/user-manual/service-desk',
+    technical: '/docs/modules/tickets',
+  },
+  {
+    title: 'Knowledge Base',
+    inHero: true,
+    icon: 'book-a',
+    text: 'A help center at /help: articles in categories, who can read each one, search, related articles and what readers found helpful.',
+    user: '/docs/user-manual/knowledge-base',
+    technical: '/docs/modules/knowledge-base',
+  },
+  {
+    title: 'Workforce',
+    inHero: true,
+    icon: 'users',
+    text: 'Workers and teams, shift planning, time off, time clock and time tracking, labor rules and a My Work portal.',
+    user: '/docs/user-manual/workforce',
+    technical: '/docs/modules/workforce',
+  },
+  {
+    title: 'Field Service',
+    inHero: true,
+    icon: 'wrench',
+    text: 'Work orders, assets and dispatch for the technicians you send to a customer site.',
+    user: '/docs/user-manual/field-service',
+    technical: '/docs/modules/field-service',
+  },
+  {
+    title: 'Commerce',
+    inHero: true,
+    icon: 'shopping-cart',
+    text: 'Products, carts, checkout, payments, shipping, inventory, orders and returns, markets and a headless API.',
+    user: '/docs/user-manual/commerce',
+    technical: '/docs/modules/commerce',
+  },
+  {
+    title: 'Calendars and Scheduling',
+    inHero: true,
+    icon: 'calendar-days',
+    text: 'Shared calendars and bookable scheduling for people, rooms and resources.',
+    user: '/docs/user-manual/calendars',
+    technical: '/docs/modules/calendars-and-scheduling',
+  },
+  {
+    title: 'Finance and Payroll',
+    inHero: true,
+    icon: 'banknote',
+    text: 'Bank accounts and checks, employers, pay runs with approval, direct deposit, income tax, garnishments, filings and My Pay.',
+    user: '/docs/user-manual/finance',
+    technical: '/docs/modules/finance-and-payroll',
+  },
+  {
+    title: 'Invoicing & Billing',
+    inHero: true,
+    icon: 'file-invoice-dollar',
+    text: 'Invoices, estimates and credit notes, payment terms, reminders and late fees, recurring billing, subscriptions and installment plans.',
+    user: '/docs/user-manual/invoicing-and-billing',
+    technical: '/docs/invoicing-and-billing',
+  },
+  {
+    title: 'Learning (LMS)',
+    inHero: true,
+    icon: 'graduation-cap',
+    text: 'Courses, quizzes, certifications and learning paths, SCORM, xAPI and LTI content, digital credentials and a Moodle import.',
+    user: '/docs/user-manual/learning',
+    technical: '/docs/modules/learning',
+  },
+  {
+    title: 'Surveys',
+    inHero: true,
+    icon: 'clipboard-list',
+    text: 'Surveys, polls, forms and quizzes with logic, versions, scoring, reports and workflows.',
+    user: '/docs/user-manual/surveys',
+    technical: '/docs/modules/surveys',
+  },
+  {
+    title: 'Mailing Lists',
+    inHero: true,
+    icon: 'mail',
+    text: 'Mailing lists people sign up to, double opt-in, a sign-up form, welcome offers and a record of each person\'s consent.',
+    user: '/docs/user-manual/mailing-lists',
+    technical: '/docs/modules/mailing-lists',
+  },
+  {
+    title: 'Advanced SEO',
+    inHero: true,
+    icon: 'search-check',
+    text: 'Structured data, llms.txt, rules for AI crawlers, page scores, the SEO Expert and IndexNow.',
+    user: '/docs/user-manual/administration/advanced-seo',
+    technical: '/docs/modules/advanced-seo',
+  },
+  {
+    title: 'Reports and Report Builder',
+    inHero: true,
+    icon: 'chart-column',
+    text: 'Ready-made reports, and a drag-and-drop builder for your own reports, charts and dashboards.',
+    user: '/docs/user-manual/reports',
+    technical: '/docs/modules/report-builder',
   },
 ];
+
+/** What the site and the modules are, in the schema.org vocabulary that search engines and AI assistants read. */
+function HomepageStructuredData() {
+  const {siteConfig} = useDocusaurusContext();
+  const url = `${siteConfig.url}/`;
+  const data = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {'@type': 'WebSite', name: siteConfig.title, url, inLanguage: 'en', publisher: organization},
+      {
+        '@type': 'SoftwareApplication',
+        name: siteConfig.title,
+        description: 'Open-source modules that turn an Orchard Core CMS site into a business application.',
+        applicationCategory: 'BusinessApplication',
+        operatingSystem: 'Windows, Linux, macOS',
+        license: 'https://opensource.org/license/mit',
+        offers: {'@type': 'Offer', price: 0, priceCurrency: 'USD'},
+        featureList: AREAS.map((area) => `${area.title}: ${area.text}`),
+        url,
+        sameAs: ['https://github.com/CrestApps/CrestApps.OrchardCore'],
+        author: organization,
+      },
+    ],
+  };
+
+  return (
+    <Head>
+      <script type="application/ld+json">{JSON.stringify(data)}</script>
+    </Head>
+  );
+}
 
 function HomepageHeader() {
   const {siteConfig} = useDocusaurusContext();
@@ -101,9 +231,8 @@ function HomepageHeader() {
           {siteConfig.title}
         </Heading>
         <p className={clsx('hero__subtitle', styles.heroDefinition)}>
-          Open-source modules that turn an Orchard Core site into a business application: an AI assistant
-          suite, a CRM, a contact center with phones and a dialer, and omnichannel messaging, all managed from
-          the site's admin.
+          CrestApps Orchard Core is a set of open-source modules that turn an Orchard Core CMS site into a business
+          application, all managed from the site's admin.
         </p>
         <ul className={styles.heroFacts}>
           {AREAS.filter((area) => area.inHero).map((area) => (
@@ -115,6 +244,9 @@ function HomepageHeader() {
             </li>
           ))}
         </ul>
+        <a className={styles.heroJump} href="#product-areas">
+          Browse by product area
+        </a>
       </div>
     </header>
   );
@@ -154,7 +286,7 @@ function ProductAreas() {
   return (
     <section className={styles.areas}>
       <div className="container">
-        <Heading as="h2" className={styles.areasTitle}>
+        <Heading as="h2" id="product-areas" className={styles.areasTitle}>
           Browse by product area
         </Heading>
         <div className="row">
@@ -188,8 +320,9 @@ function ProductAreas() {
 export default function Home() {
   return (
     <Layout
-      title="Documentation"
-      description="The User Manual and the Technical Manual for the CrestApps Orchard Core modules: AI, CRM, Contact Center, Messaging and Phone.">
+      title="Documentation: AI, CRM, Contact Center and more"
+      description="User and Technical Manuals for CrestApps, the open-source Orchard Core modules for AI, CRM, contact center, commerce, service desk, payroll and more.">
+      <HomepageStructuredData />
       <HomepageHeader />
       <main>
         <div className={clsx('container', styles.cards)}>

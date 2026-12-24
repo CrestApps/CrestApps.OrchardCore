@@ -35,7 +35,7 @@ To connect your application to a remote MCP server using SSE:
 
 Now that the connection is added, you can create an AI profile that uses this connection:
 
-👉 [Learn how to create an AI Profile](./ai-services#creating-ai-profiles)
+👉 [Learn how to create an AI Profile](ai-services.md#creating-ai-profiles)
 
 ##### 📄 Alternative: Recipe-Based Setup (SSE)
 
@@ -104,7 +104,7 @@ Download and install [Docker Desktop](https://www.docker.com/products/docker-des
 
 Now that the connection is added, you can create an AI profile that uses it:
 
-👉 [Learn how to create an AI Profile](./ai-services#creating-ai-profiles)
+👉 [Learn how to create an AI Profile](ai-services.md#creating-ai-profiles)
 
 ##### 📄 Alternative: Recipe-Based Setup (Stdio)
 
@@ -140,7 +140,9 @@ Prefer configuration through code? Here's how to define the same connection usin
 
 ### Admin Chat UI with Time MCP Server Integration (MCP Demonstration)
 
-<YouTube video="ai-walkthroughs" title="Video of the admin chat calling tools on an MCP server" start={425} end={500} />
+<YouTube video="ai-chat-interactions-knowledge-and-mcp" title="Video of a chat that calls the tools of an MCP server (recorded on a later version)" start={218} end={258} />
+
+This video was recorded on a later version; some names and screens differ.
 
 ---
 

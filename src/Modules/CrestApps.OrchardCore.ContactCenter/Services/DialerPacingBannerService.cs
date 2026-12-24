@@ -2,6 +2,7 @@ using System.Globalization;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.ContactCenter.Services;
 
@@ -17,6 +18,8 @@ public sealed class DialerPacingBannerService : IDialerPacingBannerService
 
     private readonly IDialerPacingHealthService _healthService;
     private readonly ICatalogManager<OmnichannelCampaign> _campaignManager;
+    private readonly IClock _clock;
+    private readonly ILocalClock _localClock;
     private readonly IStringLocalizer S;
 
     /// <summary>
@@ -24,14 +27,20 @@ public sealed class DialerPacingBannerService : IDialerPacingBannerService
     /// </summary>
     /// <param name="healthService">The service that reads what the dialer is doing for each paced campaign queue.</param>
     /// <param name="campaignManagers">The campaign catalog, when the campaign feature is on, for campaign names.</param>
+    /// <param name="clock">Converts times to a time zone.</param>
+    /// <param name="localClock">Gives the site time zone.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public DialerPacingBannerService(
         IDialerPacingHealthService healthService,
         IEnumerable<ICatalogManager<OmnichannelCampaign>> campaignManagers,
+        IClock clock,
+        ILocalClock localClock,
         IStringLocalizer<DialerPacingBannerService> stringLocalizer)
     {
         _healthService = healthService;
         _campaignManager = campaignManagers.FirstOrDefault();
+        _clock = clock;
+        _localClock = localClock;
         S = stringLocalizer;
     }
 
@@ -51,6 +60,11 @@ public sealed class DialerPacingBannerService : IDialerPacingBannerService
             }
         }
 
+        // Campaigns outside the viewer's supervisor profile are left out of the banner, but they are counted: a banner
+        // that only says "nothing to call" while the dialer works campaigns the viewer does not oversee reads as a
+        // stopped dialer.
+        var hiddenQueueCount = snapshot.Queues.Count - visible.Count;
+
         snapshot.Queues = visible;
 
         var names = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -68,7 +82,9 @@ public sealed class DialerPacingBannerService : IDialerPacingBannerService
             }
         }
 
-        return Build(snapshot, S, names);
+        var timeZone = await _localClock.GetLocalTimeZoneAsync();
+
+        return Build(snapshot, S, names, utc => _clock.ConvertToTimeZone(new DateTimeOffset(DateTime.SpecifyKind(utc, DateTimeKind.Utc)), timeZone).DateTime, hiddenQueueCount);
     }
 
     /// <summary>
@@ -77,14 +93,19 @@ public sealed class DialerPacingBannerService : IDialerPacingBannerService
     /// <param name="snapshot">The dialer's state over the queues the viewer may see.</param>
     /// <param name="S">The localizer.</param>
     /// <param name="campaignNames">The names of the campaigns, by identifier.</param>
+    /// <param name="toLocal">Converts a UTC time to the site time zone.</param>
+    /// <param name="hiddenQueueCount">How many paced campaign queues with waiting work the viewer may not see.</param>
     /// <returns>The banner.</returns>
     internal static DialerPacingBanner Build(
         DialerPacingHealthSnapshot snapshot,
         IStringLocalizer S,
-        IReadOnlyDictionary<string, string> campaignNames)
+        IReadOnlyDictionary<string, string> campaignNames,
+        Func<DateTime, DateTime> toLocal,
+        int hiddenQueueCount = 0)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         ArgumentNullException.ThrowIfNull(S);
+        ArgumentNullException.ThrowIfNull(toLocal);
 
         var state = snapshot.State;
         var inState = snapshot.Queues.Where(queue => queue.State == state).ToArray();
@@ -101,7 +122,7 @@ public sealed class DialerPacingBannerService : IDialerPacingBannerService
                 Level = "danger",
                 Message = S["Dialer not pacing: the pacing lock of {0} has not been acquired since {1} ({2} minutes ago), so every pacing cycle skips itself. Check the distributed lock.",
                     campaigns,
-                    lockNotAcquiredSinceUtc.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture),
+                    toLocal(lockNotAcquiredSinceUtc).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
                     (int)(snapshot.EvaluatedUtc - lockNotAcquiredSinceUtc).TotalMinutes].Value,
             },
             DialerPacingHealthState.Stalled => new DialerPacingBanner
@@ -143,6 +164,16 @@ public sealed class DialerPacingBannerService : IDialerPacingBannerService
                 State = DialerPacingHealthState.NothingToCall,
                 Level = "secondary",
                 Message = S["Nothing due yet: records wait ({0}), but the latest pacing cycle found none it may dial now.", campaigns].Value,
+            },
+            // Every campaign with work is outside the viewer's supervisor profile: the dialer may well be calling, so the
+            // banner must not say there is nothing to call.
+            _ when hiddenQueueCount > 0 => new DialerPacingBanner
+            {
+                State = DialerPacingHealthState.NothingToCall,
+                Level = "info",
+                Message = (hiddenQueueCount == 1
+                    ? S["None of your campaigns has work waiting. 1 other campaign has dialer work; add it to 'Allowed campaigns' on your agent profile to see it here."]
+                    : S["None of your campaigns has work waiting. {0} other campaigns have dialer work; add them to 'Allowed campaigns' on your agent profile to see them here.", hiddenQueueCount]).Value,
             },
             _ => new DialerPacingBanner
             {

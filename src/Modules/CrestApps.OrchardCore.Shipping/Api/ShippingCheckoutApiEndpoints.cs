@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Addresses.Core.Editing;
 using CrestApps.OrchardCore.Addresses.Models;
+using CrestApps.OrchardCore.Api;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Core.Api;
 using CrestApps.OrchardCore.Commerce.Api;
@@ -138,7 +139,7 @@ internal static class ShippingCheckoutApiEndpoints
 
     private static async Task<Address> GetAddressAsync(ShippingCheckoutStepService shipping, CheckoutSession session, string addressId, ApiAddress address)
     {
-        if (!string.IsNullOrEmpty(addressId) && await shipping.GetCustomerAsync(session) is { } customer && customer.FindAddress(addressId) is { } saved)
+        if (!string.IsNullOrEmpty(addressId) && await shipping.GetAddressBookAsync(session) is { } addressBook && addressBook.FindAddress(addressId) is { } saved)
         {
             return saved.ToAddress();
         }

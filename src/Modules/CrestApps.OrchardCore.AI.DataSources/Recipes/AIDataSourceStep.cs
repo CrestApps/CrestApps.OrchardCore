@@ -1,20 +1,31 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
-using CrestApps.Core;
 using CrestApps.Core.AI.Models;
+using CrestApps.Core.Models;
 using CrestApps.Core.Services;
+using CrestApps.Core.Support;
+using CrestApps.OrchardCore.AI.Core.ApiKeys;
+using CrestApps.OrchardCore.AI.Core.Recipes;
+using CrestApps.OrchardCore.Core.Deployments;
+using CrestApps.OrchardCore.Core.Recipes;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrchardCore.Recipes.Models;
-using OrchardCore.Recipes.Services;
 
 namespace CrestApps.OrchardCore.AI.DataSources.Recipes;
 
-internal sealed class AIDataSourceStep : NamedRecipeStepHandler
+/// <summary>
+/// Imports AI data sources, matched by their item id. A data source without a source reads a search index profile.
+/// </summary>
+internal sealed class AIDataSourceStep : CatalogRecipeStepBase<AIDataSource>
 {
     public const string StepKey = "AIDataSource";
 
     private readonly ISourceCatalogManager<AIDataSource> _dataManager;
     private readonly AIDataSourceSourceOptions _sourceOptions;
+    private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
 
@@ -23,92 +34,99 @@ internal sealed class AIDataSourceStep : NamedRecipeStepHandler
     /// </summary>
     /// <param name="dataManager">The data manager.</param>
     /// <param name="sourceOptions">The source options.</param>
+    /// <param name="logger">The logger.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public AIDataSourceStep(
         ISourceCatalogManager<AIDataSource> dataManager,
         IOptions<AIDataSourceSourceOptions> sourceOptions,
+        ILogger<AIDataSourceStep> logger,
         IStringLocalizer<AIDataSourceStep> stringLocalizer)
-    : base(StepKey)
+        : base(StepKey, "DataSources")
     {
         _dataManager = dataManager;
         _sourceOptions = sourceOptions.Value;
+        _logger = logger;
         S = stringLocalizer;
     }
 
-    protected override async Task HandleAsync(RecipeExecutionContext context)
+    protected override bool CanImport(JsonObject token, RecipeExecutionContext context)
     {
-        var model = context.Step.ToObject<AIDataSourcesStepModel>();
-        var tokens = model.DataSources.Cast<JsonObject>() ?? [];
+        var source = GetSource(token);
 
-        foreach (var token in tokens)
+        if (_sourceOptions.Sources.Any(entry => string.Equals(entry.SourceType, source, StringComparison.OrdinalIgnoreCase)))
         {
-            AIDataSource dataSource = null;
-            var isNew = false;
+            return true;
+        }
 
-            var source = token[nameof(AIDataSource.Source)]?.GetValue<string>();
-            source = string.IsNullOrWhiteSpace(source)
-                ? AIDataSourceSourceTypes.SearchIndexProfile
-                : source;
+        context.Errors.Add(S["Invalid source used for AI data source '{0}'.", source]);
 
-            if (!TryGetSource(source))
+        return false;
+    }
+
+    protected override ValueTask<AIDataSource> FindByIdAsync(string id)
+        => _dataManager.FindByIdAsync(id);
+
+    protected override ValueTask UpdateAsync(AIDataSource entry, JsonObject token)
+    {
+        RemoveProtectedSecrets(token);
+
+        // The manager replaces the stored settings with the recipe's, so the credentials to keep are added to the recipe's.
+        if (token[nameof(AIDataSource.Properties)] is JsonObject brought)
+        {
+            // Two names that differ only in letter case are one to the store, so they are one to the checks below too.
+            var properties = AISourceCatalogApi.Merge([], brought);
+            token[nameof(AIDataSource.Properties)] = properties;
+
+            var stored = JsonSerializer.SerializeToNode(entry.Properties, CatalogDeploymentSerializer.Options) as JsonObject;
+
+            var given = properties.DeepClone().AsObject();
+
+            IngestionSourceSecrets.KeepStored(properties, stored);
+            SecretReferencesExtensions.KeepSecretNames(properties, stored);
+            IngestionSourceCredentials.ReplaceSecretNames(properties, given);
+
+            var removedSecrets = IngestionSourceCredentials.ClearMovedSecretNames(stored, properties, given)
+                .Concat(IngestionSourceCredentials.ClearMovedSecrets(stored, properties))
+                .ToArray();
+
+            if (removedSecrets.Length > 0)
             {
-                context.Errors.Add(S["Invalid source used for AI data source '{0}'.", source]);
-
-                continue;
+                _logger.LogWarning("The AI data source '{DataSourceName}' moved to another server and these credentials were not given for it: {Credentials}. The stored ones were removed, because they are not sent to a new server. Enter the credentials of the new server.", entry.DisplayText.SanitizeLogValue(), string.Join(", ", removedSecrets).SanitizeLogValue());
             }
+        }
 
-            var id = token[nameof(AIDataSource.ItemId)]?.GetValue<string>();
+        return _dataManager.UpdateAsync(entry, token);
+    }
 
-            var hasId = !string.IsNullOrEmpty(id);
+    protected override ValueTask<AIDataSource> NewAsync(JsonObject token, RecipeExecutionContext context)
+    {
+        RemoveProtectedSecrets(token);
 
-            if (hasId)
-            {
-                dataSource = await _dataManager.FindByIdAsync(id);
-            }
+        return _dataManager.NewAsync(GetSource(token), token);
+    }
 
-            if (dataSource is not null)
-            {
-                await _dataManager.UpdateAsync(dataSource, token);
-            }
-            else
-            {
-                isNew = true;
-                dataSource = await _dataManager.NewAsync(source, token);
+    protected override ValueTask<ValidationResultDetails> ValidateAsync(AIDataSource entry)
+        => _dataManager.ValidateAsync(entry);
 
-                if (hasId && UniqueId.IsValid(id))
-                {
-                    dataSource.ItemId = id;
-                }
-            }
+    protected override ValueTask CreateAsync(AIDataSource entry)
+        => _dataManager.CreateAsync(entry);
 
-            var validationResult = await _dataManager.ValidateAsync(dataSource);
+    private void RemoveProtectedSecrets(JsonObject token)
+    {
+        var refused = IngestionSourceSecrets.RemoveProtected(token[nameof(AIDataSource.Properties)]);
 
-            if (!validationResult.Succeeded)
-            {
-                foreach (var error in validationResult.Errors)
-                {
-                    context.Errors.Add(error.ErrorMessage);
-                }
-
-                continue;
-            }
-
-            if (isNew)
-            {
-                await _dataManager.CreateAsync(dataSource);
-            }
+        if (refused.Count > 0)
+        {
+            _logger.LogWarning("These credentials of the AI data source '{DataSourceName}' are encrypted in the recipe, so they were left out: {Credentials}. Stored ones are kept while the server stays the same. Enter any other again.", token[nameof(AIDataSource.DisplayText)]?.ToString().SanitizeLogValue(), string.Join(", ", refused).SanitizeLogValue());
         }
     }
 
-    private bool TryGetSource(string sourceType)
-        => _sourceOptions.Sources.Any(entry =>
-            string.Equals(entry.SourceType, sourceType, StringComparison.OrdinalIgnoreCase));
-
-    private sealed class AIDataSourcesStepModel
+    private static string GetSource(JsonObject token)
     {
-        /// <summary>
-        /// Gets or sets the data sources.
-        /// </summary>
-        public JsonArray DataSources { get; set; }
+        var source = token[nameof(AIDataSource.Source)]?.GetValue<string>();
+
+        return string.IsNullOrWhiteSpace(source)
+            ? AIDataSourceSourceTypes.SearchIndexProfile
+            : source;
     }
 }

@@ -11,9 +11,13 @@ using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
+using OrchardCore.Environment.Shell;
 using OrchardCore.Modules;
 using OrchardCore.Security.Permissions;
 using CcAgentAvailabilityReader = CrestApps.OrchardCore.ContactCenter.Reports.Services.AgentAvailabilityReader;
@@ -197,13 +201,14 @@ internal sealed class ContactCenterToolHost
             queueManager.Object,
             queueItems.Object,
             hours.Object,
-            new AgentAvailabilityService(agentManager.Object, sessionManager.Object, interactions.Object, options, clock),
+            new AgentAvailabilityService(agentManager.Object, sessionManager.Object, interactions.Object, options, clock, new AgentPhoneStatusService([]), new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions())), new ShellSettings { Name = "Default" }, NullLogger<AgentAvailabilityService>.Instance),
             new ActivityRoutingService([new RequiredSkillsRoutingStrategy(clock), new CapacityRoutingStrategy(), new LongestIdleRoutingStrategy()]),
             campaigns.Object,
             [],
             options,
             clock,
-            Mock.Of<ILocalClock>());
+            Mock.Of<ILocalClock>(),
+            new AgentPhoneStatusService([]));
 
         var reservationManager = new Mock<IActivityReservationManager>();
         reservationManager

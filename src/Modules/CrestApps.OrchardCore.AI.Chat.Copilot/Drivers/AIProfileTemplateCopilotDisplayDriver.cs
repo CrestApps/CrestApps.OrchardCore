@@ -6,13 +6,14 @@ using CrestApps.Core.AI.Models;
 using CrestApps.OrchardCore.AI.Chat.Copilot.Services;
 using CrestApps.OrchardCore.AI.Chat.Copilot.Settings;
 using CrestApps.OrchardCore.AI.Chat.Copilot.ViewModels;
-using CrestApps.OrchardCore.AI.ViewModels;
+using CrestApps.OrchardCore.AI.Core.ViewModels;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 using USR = OrchardCore.Users;
 
@@ -20,6 +21,8 @@ namespace CrestApps.OrchardCore.AI.Chat.Copilot.Drivers;
 
 internal sealed class AIProfileTemplateCopilotDisplayDriver : DisplayDriver<AIProfileTemplate>
 {
+    private static readonly LocalizationSource _parametersSource = LocalizationSource.Create<AIProfileTemplateCopilotDisplayDriver>("Parameters");
+
     private readonly GitHubOAuthService _oauthService;
     private readonly UserManager<USR.IUser> _userManager;
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -61,7 +64,7 @@ internal sealed class AIProfileTemplateCopilotDisplayDriver : DisplayDriver<AIPr
 
             var siteSettings = await _siteService.GetSettingsAsync<CopilotSettings>();
             model.AuthenticationType = siteSettings.AuthenticationType;
-            model.IsCopilotConfigured = siteSettings.IsConfigured();
+            model.IsCopilotConfigured = siteSettings.IsConfigured(await _siteService.GetSettingsAsync<CopilotSecretSettings>());
 
             if (!model.IsCopilotConfigured)
             {
@@ -105,7 +108,7 @@ internal sealed class AIProfileTemplateCopilotDisplayDriver : DisplayDriver<AIPr
             {
                 model.AvailableModels = [];
             }
-        }).Location("Content:2%Parameters;5")
+        }).Location(l => l.Zone("Content", "2").Card(_parametersSource, "5"))
         .RenderWhen(() => Task.FromResult(template.Source == AITemplateSources.Profile));
     }
 

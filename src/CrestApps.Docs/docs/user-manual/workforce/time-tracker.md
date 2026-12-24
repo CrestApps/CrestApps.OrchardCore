@@ -1,7 +1,7 @@
 ---
 sidebar_label: Time Tracker
 title: Time Tracker
-description: "Set up the stages people clock into and the categories their time counts toward, clock in and switch stage through the day, correct time with a reason, and report the hours of each category."
+description: "Set up stages and time categories, clock in and switch stages, correct time with a reason and report hours by category."
 technical_manual:
   - modules/time-tracker
 ---
@@ -10,37 +10,53 @@ Time Tracker records what people do through their working day, such as Work, Bre
 
 | | |
 | --- | --- |
-| **Menu** | Time Tracker > My Time, Time Entries, Stages, Categories; Reports > Time Tracker > Hours by category |
+| **Menu** | **Time Tracker** → **My time**, Time Entries, Stages, Categories; **Reports** → **Workforce and payroll** → **Hours by Category** |
 | **Permission** | Track one's own time for My Time; View anyone's time and the time report; Edit anyone's time; Manage time stages and categories |
 | **Feature** | Time Tracker; Audit Trail to record every change |
 
 <AskYourAdmin />
 
+<YouTube video="time-tracker" title="Video overview of Time Tracker: stages and categories, tracking time, corrections and the hours report" />
+
 ## Set up categories and stages
 
-1. Go to **Time Tracker > Categories** and select **Add category** for each total you want in the report, such as *Payable*, *Billable* and *Break*. **Each minute counts** is 1 for most; 1.5 counts the time half again, such as for an overtime premium.
-2. Go to **Time Tracker > Stages** and select **Add stage** for each thing people do, such as *Work*, *Lunch* or *Training*. Under **How its time counts**, tick the categories its time adds to: *Work* to both *Payable* and *Billable*, *Lunch* to *Break*.
+<YouTube video="time-tracker" title="Video of setting up categories and stages" start={103} end={166} />
+
+1. Go to **Time tracker** → **Categories** and select **Add category** for each total you want in the report, such as *Payable*, *Billable* and *Break*. **Each minute counts** is 1 for most; 1.5 counts the time half again, such as for an overtime premium.
+2. Go to **Time tracker** → **Stages** and select **Add stage** for each thing people do, such as *Work*, *Lunch* or *Training*. Under **How its time counts**, tick the categories its time adds to: *Work* to both *Payable* and *Billable*, *Lunch* to *Break*.
 3. Untick **People pick it on their clock** for stages that only come from somewhere else, such as *On a call* from the Contact Center.
 
 ## Track your time
 
-Go to **Time Tracker > My Time**. Choose a stage in the list and select **Clock in** to start. When you change what you are doing, such as going to *Lunch*, choose the stage and select **Switch**, and switch back to *Work* when you return; your time moves from one to the next without a gap. Select **Clock out** at the end of the day.
+<YouTube video="time-tracker" title="Video of tracking your time with Clock in, Switch and Clock out" start={166} end={218} />
+
+Go to **Time tracker** → **My time**. Choose a stage in the list and select **Clock in** to start. When you change what you are doing, such as going to *Lunch*, choose the stage and select **Switch**, and switch back to *Work* when you return; your time moves from one to the next without a gap. Select **Clock out** at the end of the day.
+
+**Track one's own time** is not given to any role by default, so give it to the roles whose people use **My time**. **Use the My work portal**, **Request time off** and **Clock in and out**, by contrast, come with the Authenticated role.
 
 **Today** shows the day's stages as a bar and a list, and **This week** your hours in each category by day. An entry a manager changed says so.
 
 ## Correct someone's time
 
-Go to **Time Tracker > Time Entries**, find the entry by user name, stage or day, and select **Edit**. Change the stage, the start or the end, and enter the **Reason**. The entry keeps what it was, who changed it and why, and the Audit Trail records it when it is on. To add time that wasn't recorded, select **Add time**; to remove an entry, enter a reason under **Remove this time**. Time can't overlap other time of the same person.
+<YouTube video="time-tracker" title="Video of correcting someone's time with a reason" start={218} end={269} />
+
+Go to **Time tracker** → **Time entries**, find the entry by user name, stage or day, and select **Edit**. Change the stage, the start or the end, and enter the **Reason**. The entry keeps what it was, who changed it and why, and the Audit Trail records it when it is on. To add time that wasn't recorded, select **Add time**; to remove an entry, enter a reason under **Remove this time**. Time can't overlap other time of the same person.
 
 ## Time from the time clock
 
-With the Workforce time clock on, the punches of a worker whose team uses a time clock policy keep their day here: their **Time Entries** say **From the Time Clock**, open read-only, and are corrected with punches on the worker's timesheet. Their **My Time** says their time is kept by the time clock and shows its buttons, **Clock in**, **Start break**, **Start meal**, the matching **End** buttons and **Clock out**, the same as in My Work. A worker whose team has no time clock policy has no clock to punch, so they clock in and switch stages on My Time as anyone else does. See [Time Clock](./time-clock.md).
+<YouTube video="time-tracker" title="Video of time from other clocks" start={269} end={308} />
+
+<YouTube video="time-tracker-other-clocks" title="Video of what people see when the time clock keeps their time" start={123} end={148} />
+
+With the Workforce time clock on, the punches of a worker whose team uses a time clock policy keep their day here: their **Time entries** say **From the Time Clock**, open read-only, and are corrected with punches on the worker's timesheet. Their **My time** says their time is kept by the time clock and shows its buttons, **Clock in**, **Start break**, **Start meal**, the matching **End** buttons and **Clock out**, the same as in My Work. A worker whose team has no time clock policy has no clock to punch, so they clock in and switch stages on My Time as anyone else does. See [Time Clock](./time-clock.md).
 
 ## Time from the Contact Center
 
+<YouTube video="time-tracker-other-clocks" title="Video of the stages of agent states and reasons" start={148} end={192} />
+
 With **Contact Center Time Tracker** on, agents' states are kept here while they are signed in: available, on a call, wrap-up, breaks and the rest, each in its stage. For a worker on the time clock, these take the place of their clocked work for that time.
 
-Go to **Time Tracker > Contact Center Stages** to choose the stage of each state. **Not tracked** leaves a state out. Under **Reasons**, give a reason a stage of its own, such as *Lunch* for a lunch break; **As its state** uses the state's stage. The usual states get a stage when the feature is turned on. These entries are read-only here; they come from the agent state log.
+Go to **Time Tracker** → **Contact center stages** to choose the stage of each state. **Not tracked** leaves a state out. Under **Reasons**, give a reason a stage of its own, such as *Lunch* for a lunch break; **As its state** uses the state's stage. The usual states get a stage when the feature is turned on. These entries are read-only here; they come from the agent state log.
 
 ## Time off
 
@@ -48,4 +64,18 @@ With Workforce Time Off on, every day of approved time off is kept here once the
 
 ## Hours by category
 
-**Reports > Time Tracker > Hours by category** shows a row for each person, with a column for each category and the total, for the days you choose (this week at first). Tick **A row per day** to see each day apart. A stage's time adds to each of its categories, so the columns don't add up to the total.
+<YouTube video="time-tracker" title="Video of the hours by category report" start={308} end={345} />
+
+**Reports** → **Workforce and payroll** → **Hours by Category** shows a row for each person, with a column for each category and the total, for the date range you choose (this week, Monday to Sunday, at first). Days are counted in the site's time zone, whatever your own time zone is, and the report's heading names it. Search by user name with **Person**, and tick **A row per day** to see each day apart, such as *Mon 2 Nov* (an export writes the date as `2026-11-02`). It is a report of the **Reports** feature, so it needs Reports on, and it exports as CSV (and Excel with **Reports (OpenXml)**). A stage's time adds to each of its categories, so the columns don't add up to the total.
+
+## Moving the setup
+
+In a deployment plan, the step **Time stages, categories and entries** exports the time categories and stages and, with **Include the time entries** ticked, the entries of the last **Days back**.
+
+<YouTube video="time-tracker-other-clocks" title="Video of moving the time stages and categories to another site" start={192} end={214} />
+
+## Ask the assistant
+
+With **AI** and **Orchard Core AI Agent** on, six **Time Tracker** tools can be ticked on an AI profile's **Capabilities** tab. **My time status** and **Clock my time** work on the signed-in person's own time, and need **Track one's own time**. **List time entries**, **Get time totals**, **Save time entry** and **Delete time entry** work on everyone's time: the first two need **View anyone's time and the time report**, and the other two **Edit anyone's time**. A correction needs a reason, which is kept in the entry's history, and deleting an entry asks you to **Allow** it first. Who may chat with the profile is set with **Query AI profile** for the profile, in the role editor. See [Time Tracker tools](../../ai/tools.md#time-tracker-tools) for what each one does.
+
+<YouTube video="time-tracker-ai-tools" title="Video overview of the Time Tracker AI tools: clock in, totals and corrections in a chat" />

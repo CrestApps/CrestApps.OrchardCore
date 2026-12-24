@@ -6,6 +6,11 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core;
 using CrestApps.OrchardCore.DataConnectors.Http;
+using CrestApps.OrchardCore.DataConnectors.Models;
+using CrestApps.OrchardCore.DataConnectors.Services;
+using CrestApps.OrchardCore.DataConnectors.Telemetry;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using OrchardCore.DataSources;
 using OrchardCore.Localization;
 
@@ -41,13 +46,17 @@ internal sealed class ElasticsearchDataConnector : IDataConnector
     public const string IdField = "_id";
 
     private readonly DataConnectorHttpClient _httpClient;
+    private readonly ILogger _logger;
 
-    public ElasticsearchDataConnector(DataConnectorHttpClient httpClient)
+    public ElasticsearchDataConnector(
+        DataConnectorHttpClient httpClient,
+        ILogger<ElasticsearchDataConnector> logger = null)
     {
         _httpClient = httpClient;
+        _logger = logger ?? NullLogger<ElasticsearchDataConnector>.Instance;
     }
 
-    public static string Name => "Elasticsearch";
+    public static string Name => DataConnectorConstants.Connectors.Elasticsearch;
 
     public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<ElasticsearchDataConnector>("Elasticsearch");
 
@@ -59,6 +68,9 @@ internal sealed class ElasticsearchDataConnector : IDataConnector
         DataConnectorCapabilities.IncrementalImport |
         DataConnectorCapabilities.Discovery |
         DataConnectorCapabilities.ConditionPushdown;
+
+    public IReadOnlyDictionary<string, string> GetSecretDestinations(DataConnection connection)
+        => DataConnectionSecretDestinations.GetHttp(connection);
 
     public async Task<DataConnectorTestResult> TestAsync(DataConnectorContext context, CancellationToken cancellationToken = default)
     {
@@ -451,7 +463,9 @@ internal sealed class ElasticsearchDataConnector : IDataConnector
         }
         catch (Exception exception) when (exception is DataConnectorException or OperationCanceledException)
         {
-            // An open scroll expires by itself after its keep-alive.
+            // An open scroll expires by itself after its keep-alive, but it holds the cluster's resources until then.
+            DataConnectorsTelemetry.Add(DataConnectorsTelemetry.ElasticsearchScrollClearFailures);
+            _logger.ElasticsearchScrollNotCleared(exception);
         }
     }
 }

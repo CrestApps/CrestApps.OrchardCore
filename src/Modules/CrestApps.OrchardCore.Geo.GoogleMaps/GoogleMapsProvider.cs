@@ -1,10 +1,12 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Geo.Core;
 using CrestApps.OrchardCore.Geo.Models;
 using CrestApps.OrchardCore.Geo.Services;
-using Microsoft.AspNetCore.DataProtection;
+using Microsoft.Extensions.Logging;
+using OrchardCore.Modules;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Geo.GoogleMaps;
@@ -30,19 +32,25 @@ public sealed partial class GoogleMapsProvider : IGeocodingProvider, ITravelTime
 
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly ISiteService _siteService;
-    private readonly IDataProtector _protector;
+    private readonly IServiceProvider _serviceProvider;
+    private readonly IClock _clock;
+    private readonly ILogger _logger;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="GoogleMapsProvider"/> class.
     /// </summary>
     /// <param name="httpClientFactory">The HTTP client factory.</param>
     /// <param name="siteService">The site service.</param>
-    /// <param name="dataProtectionProvider">The data protection provider.</param>
-    public GoogleMapsProvider(IHttpClientFactory httpClientFactory, ISiteService siteService, IDataProtectionProvider dataProtectionProvider)
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
+    /// <param name="clock">The clock that tells a departure in the future from one that is now.</param>
+    /// <param name="logger">The logger.</param>
+    public GoogleMapsProvider(IHttpClientFactory httpClientFactory, ISiteService siteService, IServiceProvider serviceProvider, IClock clock, ILogger<GoogleMapsProvider> logger)
     {
+        _clock = clock;
         _httpClientFactory = httpClientFactory;
         _siteService = siteService;
-        _protector = dataProtectionProvider.CreateProtector(GoogleMapsSettings.ProtectionPurpose);
+        _serviceProvider = serviceProvider;
+        _logger = logger;
     }
 
     /// <inheritdoc/>
@@ -88,7 +96,7 @@ public sealed partial class GoogleMapsProvider : IGeocodingProvider, ITravelTime
         ArgumentNullException.ThrowIfNull(destinations);
 
         var rows = origins.Select(_ => new TravelLeg[destinations.Count]).ToArray();
-        var departure = departureUtc > DateTime.UtcNow ? new DateTimeOffset(departureUtc, TimeSpan.Zero).ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture) : "now";
+        var departure = departureUtc > _clock.UtcNow ? new DateTimeOffset(departureUtc, TimeSpan.Zero).ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture) : "now";
         var destinationChunk = Math.Min(MaxPerSide, destinations.Count);
         var originChunk = Math.Max(1, Math.Min(MaxPerSide, MaxElements / Math.Max(1, destinationChunk)));
 
@@ -202,13 +210,14 @@ public sealed partial class GoogleMapsProvider : IGeocodingProvider, ITravelTime
     private async Task<JsonElement> SendAsync(string path, CancellationToken cancellationToken)
     {
         var settings = await _siteService.GetSettingsAsync<GoogleMapsSettings>();
+        var key = await _serviceProvider.ReadSecretAsync(GoogleMapsSettings.ProtectionPurpose, settings.StoredKey, _logger);
 
-        if (string.IsNullOrEmpty(settings.Key))
+        if (string.IsNullOrEmpty(key))
         {
             throw new GeoProviderException("Google Maps has no API key.");
         }
 
-        using var response = await _httpClientFactory.CreateClient(HttpClientName).GetAsync($"{path}&key={Uri.EscapeDataString(_protector.Unprotect(settings.Key))}", cancellationToken);
+        using var response = await _httpClientFactory.CreateClient(HttpClientName).GetAsync($"{path}&key={Uri.EscapeDataString(key)}", cancellationToken);
         var json = await response.Content.ReadAsStringAsync(cancellationToken);
 
         if (!response.IsSuccessStatusCode)

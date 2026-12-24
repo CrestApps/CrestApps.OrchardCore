@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Reports.Designer.Services;
 using CrestApps.OrchardCore.Reports.Designer.Workflows.Activities;
 using CrestApps.OrchardCore.Reports.Designer.Workflows.ViewModels;
@@ -7,6 +8,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Liquid;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Workflows.Activities;
 using OrchardCore.Workflows.Display;
@@ -22,13 +24,24 @@ public sealed class ReportEventDisplayDriver<TEvent> : ActivityDisplayDriver<TEv
 {
     private readonly ReportDesignService _designService;
 
+    internal readonly IStringLocalizer S;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="ReportEventDisplayDriver{TEvent}"/> class.
     /// </summary>
     /// <param name="designService">The designed reports.</param>
-    public ReportEventDisplayDriver(ReportDesignService designService)
+    /// <param name="stringLocalizer">The string localizer.</param>
+    public ReportEventDisplayDriver(ReportDesignService designService, IStringLocalizer<ReportEventDisplayDriver<TEvent>> stringLocalizer)
     {
         _designService = designService;
+        S = stringLocalizer;
+    }
+
+    /// <inheritdoc/>
+    public override IDisplayResult Edit(TEvent activity, BuildEditorContext context)
+    {
+        return Initialize<ReportEventViewModel>($"{ActivityName}_Fields_Edit", model => EditActivityAsync(activity, model))
+            .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.Settings, "10"));
     }
 
     /// <inheritdoc/>
@@ -54,6 +67,8 @@ public abstract class ReportTaskDisplayDriver<TTask, TModel> : ActivityDisplayDr
     where TTask : ReportTaskActivity<TTask>, ITask
     where TModel : ReportTaskViewModel, new()
 {
+    private static readonly LocalizationSource _reportSource = LocalizationSource.Create("Report", typeof(ReportTaskDisplayDriver<,>));
+
     /// <summary>
     /// Initializes a new instance of the <see cref="ReportTaskDisplayDriver{TTask, TModel}"/> class.
     /// </summary>
@@ -89,6 +104,23 @@ public abstract class ReportTaskDisplayDriver<TTask, TModel> : ActivityDisplayDr
     /// Gets the output name the task uses when none is set.
     /// </summary>
     protected abstract string DefaultOutputName { get; }
+
+    /// <summary>
+    /// Gets the title of the card holding the task's own fields.
+    /// </summary>
+    [JsonIgnore]
+    protected virtual LocalizationSource SettingsCardTitle
+        => CommonLocalizationSources.Settings;
+
+    /// <inheritdoc/>
+    public override IDisplayResult Edit(TTask activity, BuildEditorContext context)
+    {
+        return Combine(
+            Initialize<TModel>("ReportTaskReport_Edit", model => EditActivityAsync(activity, model))
+                .Location(l => l.Zone("Content", "1").Card(_reportSource, "10")),
+            Initialize<TModel>($"{ActivityName}_Fields_Edit", model => EditActivityAsync(activity, model))
+                .Location(l => l.Zone("Content", "2").Card(SettingsCardTitle, "20")));
+    }
 
     /// <inheritdoc/>
     protected override async ValueTask EditActivityAsync(TTask activity, TModel model)
@@ -165,6 +197,8 @@ public abstract class ReportTaskDisplayDriver<TTask, TModel> : ActivityDisplayDr
 /// </summary>
 public sealed class RunReportTaskDisplayDriver : ReportTaskDisplayDriver<RunReportTask, RunReportTaskViewModel>
 {
+    private static readonly LocalizationSource _outputSource = LocalizationSource.Create<RunReportTaskDisplayDriver>("Output");
+
     /// <summary>
     /// Initializes a new instance of the <see cref="RunReportTaskDisplayDriver"/> class.
     /// </summary>
@@ -181,6 +215,11 @@ public sealed class RunReportTaskDisplayDriver : ReportTaskDisplayDriver<RunRepo
 
     /// <inheritdoc/>
     protected override string DefaultOutputName => RunReportTask.DefaultOutputName;
+
+    /// <inheritdoc/>
+    [JsonIgnore]
+    protected override LocalizationSource SettingsCardTitle
+        => _outputSource;
 
     /// <inheritdoc/>
     protected override ValueTask EditTaskAsync(RunReportTask activity, RunReportTaskViewModel model) => ValueTask.CompletedTask;

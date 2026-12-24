@@ -38,7 +38,7 @@
             </a>
         }
         <form asp-action="Sync" asp-controller="BookingCalendar" asp-area="@BookingsConstants.Feature" method="post">
-            <button type="submit" class="btn btn-outline-primary btn-sm" title="@T["Adds every booking to the Bookings calendar, or updates its event there."]">
+            <button type="submit" class="btn btn-outline-primary btn-sm" title="@T["Adds every booking to the 'Bookings' calendar, or updates its event there."]">
                 <span class="fa-solid fa-rotate" aria-hidden="true"></span>
                 @T["Sync to calendar"]
             </button>
@@ -73,7 +73,7 @@
 
                         var day = first.AddDays(index);
 
-                        <td style="height: 6rem; vertical-align: top;">
+                        <td class="align-top" style="height: 6rem;">
                             <div class="fw-semibold">@day.Day</div>
                             @if (Model.Days.TryGetValue(day, out var entries))
                             {

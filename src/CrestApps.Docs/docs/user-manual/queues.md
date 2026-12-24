@@ -12,7 +12,7 @@ A **queue** is where waiting work lines up until an agent takes it: an inbound c
 
 | | |
 | --- | --- |
-| **Menu** | Interaction Center > Management > Queues (and Queue groups) |
+| **Menu** | **Interaction center** → **Management** → **Queues (and Queue Groups)** |
 | **Permission** | Manage Contact Center queues (queue groups also accept Manage Contact Center queue groups) |
 | **Feature** | Contact Center Work Distribution |
 
@@ -20,20 +20,24 @@ A **queue** is where waiting work lines up until an agent takes it: an inbound c
 
 <YouTube video="contact-center-routing-explained" title="Video overview of how a waiting call finds an agent: the routing chain, strategies, skills, priority, offers and overflow" />
 
-<YouTube video="contact-center-setup-walkthroughs" title="Video of creating a queue group and a queue with routing, service level, hours and caller treatment settings" start={257} end={340} />
-
 ## Create a queue group (optional)
 
 <YouTube video="contact-center-queues" title="Video of creating a queue group and a queue" start={79} end={122} />
 
 Queue groups only organize queues for administration and reports, for example *Sales* and *Service*. They never change routing.
 
-1. Open **Interaction Center > Management > Queue groups** and click **Add queue group**.
+1. Open **Interaction center** → **Management** → **Queue groups** and click **Add queue group**.
 2. Enter a **Name** and, optionally, a **Description**, then **Save**.
 
 :::note[AI answering]
 A queue holds callers and texts for people; it has no AI setting. To have an AI profile answer a number's calls or texts, set **Route to** to **AI voice agent** or **AI agent** on the number's [inbound entry point](entry-points-and-ivr.md). See [Let the AI answer incoming calls](automated-ai.md#let-the-ai-answer-incoming-calls) and [Let the AI answer incoming texts](automated-ai.md#let-the-ai-answer-incoming-texts).
 :::
+
+## Ask an assistant
+
+<YouTube video="ai-agents-contact-center" title="Video of creating a queue and adding it to an agent by chat" start={118} end={181} />
+
+The **Contact center setup agent** makes queues, entry points and business hours and changes what an agent may work. Tick it on the profile; the role needs **Access AI agent - Contact Center Setup Agent**. Changing what an agent may work asks you to click **Allow** first.
 
 ## Clone a queue
 
@@ -43,7 +47,7 @@ To start a queue from an existing one, open its **Actions** menu in the queue li
 
 ## Create a queue
 
-1. Open **Interaction Center > Management > Queues** and click **Add Queue**.
+1. Open **Interaction center** → **Management** → **Queues** and click **Add queue**.
 2. Fill in the cards described below. Only **Name** is required; every other value has a sensible default.
 3. Click **Save**.
 
@@ -76,7 +80,7 @@ To send phone calls to the queue, point an [inbound entry point](entry-points-an
 
 | Field | What it does |
 | --- | --- |
-| **Service Level Agreement (SLA) threshold (seconds)** | A waiting item that waits longer than this breaches the service level. The live dashboard counts breaches. Default 120. |
+| **Service level agreement (SLA) threshold (seconds)** | A waiting item that waits longer than this breaches the service level. The live dashboard counts breaches. Default 120. |
 | **Age waiting items past the SLA threshold** | Raise the priority of an item by one level once it has waited twice the threshold, and by one more level for each further threshold, so old items are not stuck behind new high-priority ones. The wait counts from the first time the caller joined a queue, so it survives overflow, and the raise has no ceiling. |
 | **First-response target (seconds)** | Messaging only: how quickly the first reply to a new conversation should go out. 0 means no target. |
 

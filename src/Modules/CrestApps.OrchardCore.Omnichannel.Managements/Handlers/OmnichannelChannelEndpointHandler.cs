@@ -1,24 +1,22 @@
 using System.ComponentModel.DataAnnotations;
-using System.Security.Claims;
 using System.Text.Json.Nodes;
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Models;
+using CrestApps.OrchardCore.Core.Handlers;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
-using CrestApps.OrchardCore.Omnichannel.Managements.Deployments;
 using CrestApps.OrchardCore.PhoneNumbers;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Email;
 using OrchardCore.Modules;
+using CrestApps.OrchardCore.Emails;
 
 namespace CrestApps.OrchardCore.Omnichannel.Managements.Handlers;
 
-internal sealed class OmnichannelChannelEndpointHandler : CatalogEntryHandlerBase<OmnichannelChannelEndpoint>
+internal sealed class OmnichannelChannelEndpointHandler : AuditedCatalogEntryHandlerBase<OmnichannelChannelEndpoint>
 {
-    private readonly IHttpContextAccessor _httpContextAccessor;
-    private readonly IClock _clock;
     private readonly IPhoneNumberService _phoneNumberService;
     private readonly IEmailAddressValidator _emailAddressValidator;
     private readonly IEnumerable<IChannelEndpointAddressPolicy> _addressPolicies;
@@ -45,9 +43,8 @@ internal sealed class OmnichannelChannelEndpointHandler : CatalogEntryHandlerBas
         IEnumerable<IChannelEndpointAddressPolicy> addressPolicies,
         IOmnichannelChannelEndpointStore store,
         IStringLocalizer<OmnichannelCampaignHandler> stringLocalizer)
+        : base(httpContextAccessor, clock)
     {
-        _httpContextAccessor = httpContextAccessor;
-        _clock = clock;
         _phoneNumberService = phoneNumberService;
         _emailAddressValidator = emailAddressValidator;
         _addressPolicies = addressPolicies;
@@ -81,30 +78,42 @@ internal sealed class OmnichannelChannelEndpointHandler : CatalogEntryHandlerBas
         _rules = rules;
     }
 
+    /// <inheritdoc/>
     public override async Task InitializingAsync(InitializingContext<OmnichannelChannelEndpoint> context, CancellationToken cancellationToken = default)
     {
-        await PopulateAsync(context.Model, context.Data);
-
-        Canonicalize(context.Model);
-    }
-
-    public override async Task UpdatingAsync(UpdatingContext<OmnichannelChannelEndpoint> context, CancellationToken cancellationToken = default)
-    {
-        context.Model.ModifiedUtc = _clock.UtcNow;
-
-        await PopulateAsync(context.Model, context.Data);
+        await base.InitializingAsync(context, cancellationToken);
 
         Canonicalize(context.Model);
     }
 
     /// <inheritdoc/>
-    public override Task CreatingAsync(CreatingContext<OmnichannelChannelEndpoint> context, CancellationToken cancellationToken = default)
+    public override async Task UpdatingAsync(UpdatingContext<OmnichannelChannelEndpoint> context, CancellationToken cancellationToken = default)
+    {
+        await base.UpdatingAsync(context, cancellationToken);
+
+        Canonicalize(context.Model);
+
+        await PrepareAsync(context.Model, cancellationToken);
+    }
+
+    /// <inheritdoc/>
+    public override async Task CreatingAsync(CreatingContext<OmnichannelChannelEndpoint> context, CancellationToken cancellationToken = default)
     {
         // An editor builds a new endpoint before it binds the form to it, so the value is still empty when the entry is
         // initialized and only the create raises after the form has been bound.
         Canonicalize(context.Model);
 
-        return Task.CompletedTask;
+        await PrepareAsync(context.Model, cancellationToken);
+    }
+
+    // The features that extend endpoints fill in what they derive from their own settings once the editor, a recipe or
+    // an import has set the endpoint, so every way of saving one gets the same result.
+    private async Task PrepareAsync(OmnichannelChannelEndpoint endpoint, CancellationToken cancellationToken)
+    {
+        foreach (var rule in _rules)
+        {
+            await rule.PrepareAsync(endpoint, cancellationToken);
+        }
     }
 
     private void Canonicalize(OmnichannelChannelEndpoint endpoint)
@@ -133,6 +142,10 @@ internal sealed class OmnichannelChannelEndpointHandler : CatalogEntryHandlerBas
 
         if (endpoint.AddressType == OmnichannelAddressTypes.EmailAddress)
         {
+            // Inbound mail names the address in whatever case the sender typed, so it is stored in the one form it is
+            // matched in.
+            endpoint.Value = EmailAddresses.Normalize(endpoint.Value) ?? endpoint.Value;
+
             return;
         }
 
@@ -186,7 +199,7 @@ internal sealed class OmnichannelChannelEndpointHandler : CatalogEntryHandlerBas
 
         if (!hasValue)
         {
-            context.Result.Fail(new ValidationResult(S["Endpoint Value is required."], [nameof(OmnichannelChannelEndpoint.Value)]));
+            context.Result.Fail(new ValidationResult(S["'Endpoint value' is required."], [nameof(OmnichannelChannelEndpoint.Value)]));
         }
 
         BringForward(context.Model);
@@ -235,6 +248,10 @@ internal sealed class OmnichannelChannelEndpointHandler : CatalogEntryHandlerBas
             {
                 value = canonicalNumber.Value;
             }
+            else if (context.Model.AddressType == OmnichannelAddressTypes.EmailAddress)
+            {
+                value = EmailAddresses.Normalize(value) ?? value;
+            }
 
             var addresses = await _store.GetAllAsync(cancellationToken);
             var duplicate = addresses.FirstOrDefault(other =>
@@ -257,24 +274,15 @@ internal sealed class OmnichannelChannelEndpointHandler : CatalogEntryHandlerBas
         }
     }
 
-    public override Task InitializedAsync(InitializedContext<OmnichannelChannelEndpoint> context, CancellationToken cancellationToken = default)
+    /// <inheritdoc/>
+    protected override void Populate(OmnichannelChannelEndpoint enabpoint, JsonNode data)
     {
-        context.Model.CreatedUtc = _clock.UtcNow;
+        base.Populate(enabpoint, data);
 
-        var user = _httpContextAccessor.HttpContext?.User;
-
-        if (user != null)
+        if (data is null)
         {
-            context.Model.OwnerId = user.FindFirstValue(ClaimTypes.NameIdentifier);
-            context.Model.Author = user.Identity.Name;
+            return;
         }
-
-        return Task.CompletedTask;
-    }
-
-    private Task PopulateAsync(OmnichannelChannelEndpoint enabpoint, JsonNode data)
-    {
-        OmnichannelDeploymentSerializer.Populate(enabpoint, data);
 
         var displayText = data[nameof(OmnichannelCampaign.DisplayText)]?.GetValue<string>()?.Trim();
 
@@ -316,8 +324,6 @@ internal sealed class OmnichannelChannelEndpointHandler : CatalogEntryHandlerBas
                 enabpoint.Properties[key] = value;
             }
         }
-
-        return Task.CompletedTask;
     }
 
     private string NormalizePhoneValue(string addressType, string value)

@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using CrestApps.OrchardCore.Omnichannel.Core;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels;
 
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models;
 
@@ -33,6 +34,31 @@ public sealed class OutboundDeliveryState
     public string LastError { get; set; }
 
     /// <summary>
+    /// Gets or sets why the message was sent, so a retry presents it to the channel the way the first attempt did.
+    /// </summary>
+    public MessagingOutboundPurpose Purpose { get; set; }
+
+    /// <summary>
+    /// Gets or sets the ready-made HTML body the message was sent with, when it had one, so a retry sends the same HTML
+    /// rather than one built from the message's text. It is kept only until the message is sent or fails for good (see
+    /// <see cref="Settle"/>).
+    /// </summary>
+    public string HtmlBody { get; set; }
+
+    /// <summary>
+    /// Gets or sets the unsubscribe link the message carried itself, when it carried its own, so a retry keeps it. It is
+    /// kept only until the message is sent or fails for good (see <see cref="Settle"/>).
+    /// </summary>
+    public string UnsubscribeUrl { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the next attempt waits for the channel's turn (the address's sending
+    /// limits or a pause) rather than for a retry after a failure. Only a held message is brought forward when the
+    /// address's limits change.
+    /// </summary>
+    public bool IsHeld { get; set; }
+
+    /// <summary>
     /// Gets the maximum number of attempts, which is the first attempt plus one per scheduled delay.
     /// </summary>
     public static int MaxAttempts => RetryDelayMinutes.Length + 1;
@@ -53,7 +79,8 @@ public sealed class OutboundDeliveryState
     public static bool CanRetry(int attempts, string errorCode)
         => CanRetry(attempts) &&
             !string.Equals(errorCode, OmnichannelConstants.SmsErrorCodes.RecipientOptedOut, StringComparison.Ordinal) &&
-            !string.Equals(errorCode, OmnichannelConstants.SmsErrorCodes.MediaNotSupported, StringComparison.Ordinal);
+            !string.Equals(errorCode, OmnichannelConstants.SmsErrorCodes.MediaNotSupported, StringComparison.Ordinal) &&
+            !string.Equals(errorCode, OmnichannelConstants.MessagingErrorCodes.RecipientRejected, StringComparison.Ordinal);
 
     /// <summary>
     /// Gets the delay before the attempt that follows the given number of attempts.
@@ -65,5 +92,17 @@ public sealed class OutboundDeliveryState
         var index = Math.Clamp(attempts - 1, 0, RetryDelayMinutes.Length - 1);
 
         return TimeSpan.FromMinutes(RetryDelayMinutes[index]);
+    }
+
+    /// <summary>
+    /// Settles the message once it is sent or has failed for good: no attempt is due any more, and what only a retry
+    /// needs is forgotten. A newsletter's HTML, kept on every recipient's message, would otherwise stay in the database,
+    /// with each person's working unsubscribe link. The conversation keeps the message's text.
+    /// </summary>
+    public void Settle()
+    {
+        NextAttemptUtc = null;
+        HtmlBody = null;
+        UnsubscribeUrl = null;
     }
 }

@@ -1,8 +1,10 @@
 using System.Security.Claims;
 using System.Text.Json;
-using CrestApps.OrchardCore.Calendars.Core;
+using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Calendars.Models;
 using CrestApps.OrchardCore.Calendars.Services;
+using CrestApps.OrchardCore.Staff.Models;
+using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.Teams.Services;
 using CrestApps.OrchardCore.Workforce.Controllers;
 using CrestApps.OrchardCore.Workforce.Core;
@@ -43,7 +45,7 @@ public sealed class FindCoverTool : WorkforceAIToolBase
     public override string Name => ToolName;
 
     /// <inheritdoc />
-    public override string Description => "Finds the colleagues in the same team who can cover a worker's shift on a day, in the teams the user manages, and why the others can't. It doesn't change the schedule.";
+    public override string Description => "Finds the colleagues in the same team who can cover a worker's shift on a day, and why the others can't. It doesn't change the schedule.";
 
     /// <inheritdoc />
     public override JsonElement JsonSchema => _schema;
@@ -51,13 +53,6 @@ public sealed class FindCoverTool : WorkforceAIToolBase
     /// <inheritdoc />
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var scope = await services.GetRequiredService<IWorkforceScopeService>().GetManagedScopeAsync(user, cancellationToken);
-
-        if (!scope.All && scope.TeamIds.Count == 0)
-        {
-            return "You don't manage any team, so you can't find cover.";
-        }
-
         var date = ReadDate(arguments, "date");
         var workerName = Read(arguments, "workerName");
 
@@ -66,9 +61,9 @@ public sealed class FindCoverTool : WorkforceAIToolBase
             return "Give the worker's name and the day as yyyy-MM-dd.";
         }
 
-        var workers = services.GetRequiredService<IWorkerManager>();
-        var teams = (await services.GetRequiredService<ITeamManager>().GetAllAsync(cancellationToken)).Where(team => scope.Covers(team.ItemId)).ToList();
-        WorkerProfile absent = null;
+        var workers = services.GetRequiredService<IStaffMemberManager>();
+        var teams = (await services.GetRequiredService<ITeamManager>().GetAllAsync(cancellationToken)).ToList();
+        StaffMember absent = null;
 
         foreach (var team in teams)
         {
@@ -77,14 +72,13 @@ public sealed class FindCoverTool : WorkforceAIToolBase
 
         if (absent is null)
         {
-            return $"No one called '{workerName}' works in the teams you manage on {date.Value:yyyy-MM-dd}.";
+            return $"No one called '{workerName}' works in any team on {date.Value:yyyy-MM-dd}.";
         }
 
         var shiftService = services.GetRequiredService<IShiftService>();
-        var shifts = await shiftService.ListWorkerShiftsAsync(absent.ItemId, date.Value.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc).AddDays(-1), date.Value.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc).AddDays(2), cancellationToken);
-        var shift = shifts.FirstOrDefault(item => DateOnly.FromDateTime(item.Start) == date.Value);
+        var (shift, data) = await FindShiftAsync(services, absent, date.Value, cancellationToken);
 
-        if (shift is null || !ShiftEvents.TryRead(shift, out var data))
+        if (shift is null)
         {
             return $"{absent.DisplayName} has no published shift on {date.Value:yyyy-MM-dd}.";
         }
@@ -94,7 +88,7 @@ public sealed class FindCoverTool : WorkforceAIToolBase
 
         foreach (var candidate in await workers.ListByTeamAsync(data.TeamId, date.Value, cancellationToken))
         {
-            if (candidate.ItemId == absent.ItemId || candidate.Status != WorkerStatus.Active)
+            if (candidate.ItemId == absent.ItemId || candidate.Status != StaffStatus.Active)
             {
                 continue;
             }
@@ -125,5 +119,24 @@ public sealed class FindCoverTool : WorkforceAIToolBase
             canCover,
             cannotCover,
         }, JsonOptions);
+    }
+
+    /// <summary>
+    /// Finds the published shift of a worker on a day. The members of its team are the ones who may cover it. The tool's
+    /// rule finds it here too.
+    /// </summary>
+    /// <param name="services">The services of the call.</param>
+    /// <param name="worker">The worker.</param>
+    /// <param name="date">The day.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The shift and what it holds, or nothing when the worker has no shift that day.</returns>
+    internal static async Task<(CalendarEvent Shift, ShiftData Data)> FindShiftAsync(IServiceProvider services, StaffMember worker, DateOnly date, CancellationToken cancellationToken)
+    {
+        var shifts = await services.GetRequiredService<IShiftService>().ListWorkerShiftsAsync(worker.ItemId, date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc).AddDays(-1), date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc).AddDays(2), cancellationToken);
+        var shift = shifts.FirstOrDefault(item => DateOnly.FromDateTime(item.Start) == date);
+
+        return shift is not null && ShiftEvents.TryRead(shift, out var data)
+            ? (shift, data)
+            : (null, null);
     }
 }

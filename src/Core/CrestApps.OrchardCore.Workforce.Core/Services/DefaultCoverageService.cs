@@ -1,5 +1,5 @@
 using CrestApps.Core;
-using CrestApps.OrchardCore.Calendars.Core;
+using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Calendars.Models;
 using CrestApps.OrchardCore.Calendars.Services;
 using CrestApps.OrchardCore.Skills.Models;
@@ -168,7 +168,7 @@ internal sealed class DefaultCoverageService : ICoverageService
             foreach (var key in shifts.Select(shift => (shift.WorkerId, shift.Date)).Distinct())
             {
                 holders[key] = key.WorkerId is not null
-                    && await _skillAssignments.HoldsAsync(SkillSubject.Worker(key.WorkerId), query.SkillId, 0, key.Date, cancellationToken);
+                    && await _skillAssignments.HoldsAsync(SkillSubject.Staff(key.WorkerId), query.SkillId, 0, key.Date, cancellationToken);
             }
 
             shifts = shifts.Where(shift => holders[(shift.WorkerId, shift.Date)]).ToArray();

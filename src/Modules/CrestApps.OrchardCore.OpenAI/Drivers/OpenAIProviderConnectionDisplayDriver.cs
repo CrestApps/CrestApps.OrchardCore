@@ -2,32 +2,35 @@
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.OpenAI.Models;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.OpenAI.Core;
 using CrestApps.OrchardCore.OpenAI.ViewModels;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.OpenAI.Drivers;
 
 internal sealed class OpenAIProviderConnectionDisplayDriver : DisplayDriver<AIProviderConnection>
 {
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private static readonly LocalizationSource _connectionSource = LocalizationSource.Create<OpenAIProviderConnectionDisplayDriver>("Connection");
+
+    private readonly IServiceProvider _serviceProvider;
 
     internal readonly IStringLocalizer S;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="OpenAIProviderConnectionDisplayDriver"/> class.
     /// </summary>
-    /// <param name="dataProtectionProvider">The data protection provider.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public OpenAIProviderConnectionDisplayDriver(
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IStringLocalizer<OpenAIProviderConnectionDisplayDriver> stringLocalizer)
     {
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         S = stringLocalizer;
     }
 
@@ -43,8 +46,11 @@ internal sealed class OpenAIProviderConnectionDisplayDriver : DisplayDriver<AIPr
             var metadata = connection.GetOrCreate<OpenAIConnectionMetadata>();
 
             model.Endpoint = metadata.Endpoint?.ToString();
-            model.HasApiKey = !string.IsNullOrEmpty(metadata.ApiKey);
-        }).Location("Content:5");
+
+            var apiKey = connection.GetStoredSecret(nameof(metadata.ApiKey), metadata.ApiKey);
+            model.ApiKey = apiKey.ToInput();
+            model.HasApiKey = apiKey.IsSet;
+        }).Location(l => l.Zone("Content", "5").Card(_connectionSource, "20"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIProviderConnection connection, UpdateEditorContext context)
@@ -59,6 +65,7 @@ internal sealed class OpenAIProviderConnectionDisplayDriver : DisplayDriver<AIPr
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
         var metadata = connection.GetOrCreate<OpenAIConnectionMetadata>();
+        var currentAddress = metadata.Endpoint?.ToString();
 
         if (string.IsNullOrEmpty(model.Endpoint))
         {
@@ -73,19 +80,25 @@ internal sealed class OpenAIProviderConnectionDisplayDriver : DisplayDriver<AIPr
             metadata.Endpoint = endpoint;
         }
 
-        var hasNewKey = !string.IsNullOrWhiteSpace(model.ApiKey);
+        // The editor never shows the stored key, so whoever changes the address may not know it. Moving the connection to
+        // another server must not hand the key to that server.
+        var moved = !CredentialDestination.IsSameServer(currentAddress, metadata.Endpoint?.ToString());
+        var apiKey = connection.GetStoredSecret(nameof(metadata.ApiKey), metadata.ApiKey);
 
-        if (string.IsNullOrEmpty(metadata.ApiKey) && !hasNewKey)
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["API key is required field."]);
-        }
+        apiKey = await CredentialEditor.ApplySecretAsync(
+            context,
+            _serviceProvider,
+            AIConstants.ConnectionProtectorName,
+            apiKey,
+            model.ApiKey,
+            moved,
+            Prefix,
+            nameof(model.ApiKey),
+            S,
+            S["API key is required field."]);
 
-        if (hasNewKey)
-        {
-            var protector = _dataProtectionProvider.CreateProtector(AIConstants.ConnectionProtectorName);
-
-            metadata.ApiKey = protector.Protect(model.ApiKey);
-        }
+        metadata.ApiKey = apiKey.ProtectedValue;
+        connection.SetSecretName(nameof(metadata.ApiKey), apiKey.SecretName);
 
         connection.Put(metadata);
 

@@ -7,6 +7,7 @@ using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Telephony.Drivers;
@@ -16,6 +17,8 @@ namespace CrestApps.OrchardCore.Telephony.Drivers;
 /// </summary>
 public sealed class TelephonySettingsDisplayDriver : SiteDisplayDriver<TelephonySettings>
 {
+    private static readonly LocalizationSource _softPhoneSource = LocalizationSource.Create<TelephonySettingsDisplayDriver>("Soft phone");
+
     private static readonly char[] _shortCodeSeparators = ['\n', '\r', ',', ';'];
 
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -57,7 +60,7 @@ public sealed class TelephonySettingsDisplayDriver : SiteDisplayDriver<Telephony
                 .Select(entry => new SelectListItem(entry.Key, entry.Key))
                 .OrderBy(item => item.Text)
                 .ToArray();
-        }).Location("Content:1#Soft Phone")
+        }).Location(l => l.Zone("Content", "1").Tab(_softPhoneSource).Card(CommonLocalizationSources.General, "10"))
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, TelephonyPermissions.ManageTelephonySettings))
         .OnGroup(SettingsGroupId);
     }

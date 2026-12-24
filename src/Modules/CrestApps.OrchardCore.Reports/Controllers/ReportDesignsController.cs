@@ -202,16 +202,23 @@ public sealed class ReportDesignsController : Controller
 
         if (design is null)
         {
+            ReportTelemetry.RecordExport(ReportRunSources.Admin, null, ReportTelemetry.OutcomeNotFound);
+
             return NotFound();
         }
 
         if (!await _authorizationService.AuthorizeAsync(User, ReportDesignerPermissions.ViewAllReportDesigns, design))
         {
+            ReportTelemetry.RecordExport(ReportRunSources.Admin, null, ReportTelemetry.OutcomeForbidden);
+
             return Forbid();
         }
 
         if (!design.AllowExport && !await _authorizationService.AuthorizeAsync(User, ReportDesignerPermissions.ManageAllReportDesigns, design))
         {
+            // The format comes from the address, so it is tagged "other" rather than as typed.
+            ReportTelemetry.RecordExport(ReportRunSources.Admin, null, ReportTelemetry.OutcomeForbidden);
+
             return Forbid();
         }
 
@@ -298,7 +305,7 @@ public sealed class ReportDesignsController : Controller
 
         var copy = new ReportDesign
         {
-            DisplayText = H["{0} (copy)", design.DisplayText].Value,
+            DisplayText = string.Format(H["{0} (copy)"].Value, design.DisplayText),
             Description = design.Description,
             GroupId = design.GroupId,
             Query = design.Query,
@@ -306,6 +313,7 @@ public sealed class ReportDesignsController : Controller
             Containers = design.Containers,
             Queries = design.Queries,
             AllowExport = design.AllowExport,
+            RunOnRequest = design.RunOnRequest,
         };
 
         var result = await _designService.SaveAsync(copy, null, User, canSharePublicly: false);

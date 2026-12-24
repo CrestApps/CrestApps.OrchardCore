@@ -1,4 +1,5 @@
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Deployments.Sources;
@@ -35,6 +36,7 @@ public sealed class EntryPointsStartup : StartupBase
             .AddScoped<IContactCenterEntryPointStore, ContactCenterEntryPointStore>()
             .AddScoped<IContactCenterEntryPointManager, ContactCenterEntryPointManager>()
             .AddScoped<ICatalogEntryHandler<ContactCenterEntryPoint>, ContactCenterEntryPointHandler>()
+            .AddScoped<IAIProfileReachProvider, EntryPointAIProfileReachProvider>()
             .AddScoped<ICatalogEntryHandler<ContactCenterEntryPoint>, ContactCenterConfigurationCacheInvalidationHandler<ContactCenterEntryPoint>>()
             .AddIndexProvider<ContactCenterEntryPointIndexProvider>()
             .AddDataMigration<ContactCenterEntryPointIndexMigrations>()
@@ -51,7 +53,7 @@ public sealed class EntryPointsStartup : StartupBase
 /// Registers the deployment steps that export the entry points owned by the entry points feature.
 /// </summary>
 [Feature(ContactCenterConstants.Feature.EntryPoints)]
-[RequireFeatures("OrchardCore.Deployment")]
+[RequireFeatures(OrchardCoreFeatureIds.Deployment)]
 public sealed class EntryPointsDeploymentStartup : StartupBase
 {
     /// <inheritdoc/>
@@ -65,7 +67,7 @@ public sealed class EntryPointsDeploymentStartup : StartupBase
 /// Registers the recipe steps that import the entry points owned by the entry points feature.
 /// </summary>
 [Feature(ContactCenterConstants.Feature.EntryPoints)]
-[RequireFeatures("OrchardCore.Recipes.Core")]
+[RequireFeatures(OrchardCoreFeatureIds.RecipesCore)]
 public sealed class EntryPointsRecipesStartup : StartupBase
 {
     /// <inheritdoc/>

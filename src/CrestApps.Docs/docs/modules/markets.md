@@ -1,7 +1,7 @@
 ---
 sidebar_label: Markets
 title: Markets
-description: "Markets: groups of countries with their own currency, exchange rate, price rounding, culture and tax treatment; the IShopperCurrency seam that prices products, carts and shipping in the shopper's currency; IProductSaleRestriction for products not sold in a market; the storefront market picker; and the market query value and X-Market header for API clients."
+description: "Sell by market: currencies, exchange rates, rounding, culture and tax per group of countries, a market picker and product restrictions."
 user_manual: user-manual/commerce/markets
 ---
 
@@ -14,7 +14,7 @@ user_manual: user-manual/commerce/markets
 
 The **Markets** feature sells to several countries on their own terms. A `Market` is a set of countries with a currency, an exchange rate from the store's currency, a price rounding rule, a culture and whether its prices include tax. The shopper's market decides the currency that product cards, product pages, the cart, the checkout, shipping and the catalog API price in. Admin screens are described in the [User Manual](../user-manual/commerce/markets.md).
 
-The **store's currency** throughout is `CheckoutSettings.Currency` (**Settings > Commerce > Checkout**). Rates are relative to it.
+The **store's currency** throughout is `CheckoutSettings.Currency` (**Settings** → **Commerce** → **Checkout**). Rates are relative to it.
 
 ## Model
 
@@ -35,7 +35,20 @@ Markets live in the `Markets` YesSql collection, indexed by `MarketIndex` (`Name
 | `PricesIncludeTax` | Makes the checkout's taxes inclusive (see [Tax](#tax)). |
 | `IsEnabled` | Off markets are never resolved or offered. |
 
-`ShopperMarketService.GetMarketsAsync()` returns the markets that are on, have a currency and a rate above zero, by name. Markets have no recipe or deployment step.
+`ShopperMarketService.GetMarketsAsync()` returns the markets that are on, have a currency and a rate above zero, by name.
+
+## Recipes and deployment
+
+The `Markets` recipe step (`MarketsStep`) creates or updates markets. A market is matched by its `ItemId`, then by its name, so running a recipe twice changes nothing. It is checked as on the admin screen: a name, two-letter countries that no other market has, a three-letter currency and an exchange rate above zero; a market that fails is a recipe error. The **Markets** deployment step (`MarketsDeploymentStep`, *Commerce*) writes every market in the shape the step reads.
+
+```json
+{
+  "name": "Markets",
+  "Markets": [
+    { "ItemId": "4mk00000000000000000000001", "Name": "Europe", "Countries": [ "DE", "AT" ], "Currency": "EUR", "ExchangeRate": 0.92, "Rounding": "EndIn99", "PricesIncludeTax": true, "IsEnabled": true }
+  ]
+}
+```
 
 `MarketPricing.Convert(amount, fromRate, toRate)` is `amount / fromRate * toRate`. `MarketPricing.Round(amount, currency, rounding)` rounds **up**: `WholeUnits` to the next whole unit, `EndIn99` and `EndIn95` to the next price ending in .99 or .95 (to the next whole unit for a currency with no minor units, such as JPY), `None` to the currency's scale (`CurrencyScale`).
 
@@ -161,7 +174,7 @@ The value is a market id or a two-letter country code a market covers. Without i
 
 | Screen | Permission | Default roles |
 | --- | --- | --- |
-| **Commerce > Markets** (`MarketsAdminController`, admin route `markets`): the list on Orchard Core's `AdminList`, and the editor | `ManageMarkets` (**Manage markets**) | Administrator |
+| **Commerce** → **Markets** (`MarketsAdminController`, admin route `markets`): the list on Orchard Core's `AdminList`, and the editor | `ManageMarkets` (**Manage markets**) | Administrator |
 | **Not sold in** on a product's editor | Editing the product | |
 
 ## Related modules

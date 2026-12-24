@@ -6,6 +6,11 @@ namespace CrestApps.OrchardCore.Dispatch;
 public static class DispatchConstants
 {
     /// <summary>
+    /// The staff capability of people who go out to jobs. Pickers of technicians offer the staff who have it.
+    /// </summary>
+    public const string TechnicianCapability = "Technician";
+
+    /// <summary>
     /// The YesSql collection visits are kept in.
     /// </summary>
     public const string CollectionName = "Dispatch";
@@ -19,6 +24,11 @@ public static class DispatchConstants
     /// The first characters of a visit number, such as V-000001.
     /// </summary>
     public const string VisitNumberPrefix = "V-";
+
+    /// <summary>
+    /// The number sequence series that visit numbers come from.
+    /// </summary>
+    public const string VisitNumberSeries = "Dispatch.Visit";
 
     /// <summary>
     /// The calendar event type of a visit on a worker's team calendar.

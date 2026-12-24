@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Geo.Core.Services;
 using CrestApps.OrchardCore.Geo.Models;
 using CrestApps.OrchardCore.Geo.Services;
@@ -9,6 +10,8 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
 using OrchardCore.DisplayManagement;
+using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
@@ -24,9 +27,11 @@ public sealed class TerritoriesController : Controller
     private readonly ServiceTerritoryManager _manager;
     private readonly ITerritoryResolver _resolver;
     private readonly IGeoSettingsService _settingsService;
-    private readonly IClock _clock;
+    private readonly ITimeZoneSelectListProvider _timeZoneSelectListProvider;
     private readonly INotifier _notifier;
     private readonly IEnumerable<ITerritoryMemberSource> _memberSources;
+    private readonly IDisplayManager<TerritoryEditViewModel> _displayManager;
+    private readonly IUpdateModelAccessor _updateModelAccessor;
 
     internal readonly IHtmlLocalizer H;
 
@@ -37,26 +42,33 @@ public sealed class TerritoriesController : Controller
     /// <param name="manager">The territory manager.</param>
     /// <param name="resolver">The territory resolver.</param>
     /// <param name="settingsService">The settings service.</param>
-    /// <param name="clock">The clock.</param>
+    /// <param name="timeZoneSelectListProvider">The time zone list provider.</param>
     /// <param name="notifier">The notifier.</param>
     /// <param name="htmlLocalizer">The HTML localizer.</param>
+    /// <param name="memberSources">The sources of the members a territory is served by.</param>
+    /// <param name="displayManager">The display manager of the territory editor.</param>
+    /// <param name="updateModelAccessor">The update model accessor.</param>
     public TerritoriesController(
         IAuthorizationService authorizationService,
         ServiceTerritoryManager manager,
         ITerritoryResolver resolver,
         IGeoSettingsService settingsService,
-        IClock clock,
+        ITimeZoneSelectListProvider timeZoneSelectListProvider,
         INotifier notifier,
         IHtmlLocalizer<TerritoriesController> htmlLocalizer,
-        IEnumerable<ITerritoryMemberSource> memberSources)
+        IEnumerable<ITerritoryMemberSource> memberSources,
+        IDisplayManager<TerritoryEditViewModel> displayManager,
+        IUpdateModelAccessor updateModelAccessor)
     {
         _authorizationService = authorizationService;
         _manager = manager;
         _resolver = resolver;
         _settingsService = settingsService;
-        _clock = clock;
+        _timeZoneSelectListProvider = timeZoneSelectListProvider;
         _notifier = notifier;
         _memberSources = memberSources;
+        _displayManager = displayManager;
+        _updateModelAccessor = updateModelAccessor;
         H = htmlLocalizer;
     }
 
@@ -141,6 +153,7 @@ public sealed class TerritoriesController : Controller
         };
 
         await PopulateAsync(model);
+        model.Editor = await _displayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, string.IsNullOrEmpty(id));
 
         return View(model);
     }
@@ -168,6 +181,10 @@ public sealed class TerritoriesController : Controller
             return NotFound();
         }
 
+        // The options of the editor are set before it is built, so the fields keep what was posted.
+        await PopulateAsync(form);
+        form.Editor = await _displayManager.UpdateEditorAsync(form, _updateModelAccessor.ModelUpdater, isNew);
+
         item.Name = form.Name?.Trim();
         item.ParentId = string.IsNullOrEmpty(form.ParentId) ? null : form.ParentId;
         item.Shape = form.Shape;
@@ -178,11 +195,7 @@ public sealed class TerritoriesController : Controller
         // Members of kinds no module lists any more stay as they were.
         var kinds = _memberSources.Select(source => source.Kind).ToHashSet(StringComparer.Ordinal);
 
-        item.Members =
-        [
-            .. item.Members.Where(member => !kinds.Contains(member.Kind ?? string.Empty)),
-            .. kinds.SelectMany(kind => (form.Members?.GetValueOrDefault(kind) ?? []).Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal).Select(id => new TerritoryMember { Kind = kind, Id = id, Role = TerritoryRole.Primary })),
-        ];
+        item.Members = TerritoryCommands.MergeMembers(item.Members, kinds, form.Members);
 
         var validation = await _manager.ValidateAsync(item);
 
@@ -193,8 +206,6 @@ public sealed class TerritoriesController : Controller
 
         if (!ModelState.IsValid)
         {
-            await PopulateAsync(form);
-
             return View(form);
         }
 
@@ -233,15 +244,7 @@ public sealed class TerritoriesController : Controller
             return NotFound();
         }
 
-        var children = (await _manager.GetAllAsync(HttpContext.RequestAborted)).Where(other => other.ParentId == item.ItemId).ToList();
-
-        foreach (var child in children)
-        {
-            child.ParentId = item.ParentId;
-            await _manager.UpdateAsync(child);
-        }
-
-        await _manager.DeleteAsync(item);
+        await TerritoryCommands.DeleteAsync(_manager, item, HttpContext.RequestAborted);
         await _notifier.SuccessAsync(H["The territory was deleted."]);
 
         return RedirectToAction(nameof(Index));
@@ -254,7 +257,7 @@ public sealed class TerritoriesController : Controller
         model.Map = await _settingsService.GetAsync();
         model.ParentOptions = [.. all.Select(item => new SelectListItem(item.Name, item.ItemId, item.ItemId == model.ParentId))];
         model.OtherShapes = [.. all.Where(item => !string.IsNullOrEmpty(item.Shape)).Select(item => new TerritoryShape { Label = item.Name, GeoJson = item.Shape })];
-        model.TimeZoneOptions = [.. _clock.GetTimeZones().Select(zone => new SelectListItem(zone.TimeZoneId, zone.TimeZoneId, zone.TimeZoneId == model.TimeZoneId))];
+        model.TimeZoneOptions = await _timeZoneSelectListProvider.GetTimeZoneOptionsAsync(model.TimeZoneId, HttpContext.RequestAborted);
         model.MemberGroups = [];
 
         foreach (var source in _memberSources)

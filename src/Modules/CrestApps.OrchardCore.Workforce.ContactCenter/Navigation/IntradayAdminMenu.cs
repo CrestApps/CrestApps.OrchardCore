@@ -26,7 +26,7 @@ public sealed class IntradayAdminMenu : AdminNavigationProvider
             .Add(S["Forecasting"], S["Forecasting"].PrefixPosition("50"), forecasting => forecasting
                 .Add(S["Intraday"], S["Intraday"].PrefixPosition("05"), intraday => intraday
                     .Id("workforceIntraday")
-                    .Action("Index", "Intraday", WorkforceContactCenterConstants.Features.Intraday)
+                    .Action("Index", "Intraday", WorkforceContactCenterConstants.Features.ContactCenter)
                     .Permission(WorkforcePermissions.ManageForecasts)
                     .LocalNav())));
 

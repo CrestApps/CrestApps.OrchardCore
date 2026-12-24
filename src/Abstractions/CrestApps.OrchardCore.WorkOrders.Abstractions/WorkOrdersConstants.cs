@@ -16,14 +16,25 @@ public static class WorkOrdersConstants
     public const string ReferenceType = "WorkOrder";
 
     /// <summary>
+    /// The record kind of a work order: what a record reference to a work order names. It is stored in every
+    /// reference, so it never changes.
+    /// </summary>
+    public const string RecordKind = "WorkOrder";
+
+    /// <summary>
+    /// The name of the service level scope work orders register: the shared policies written for work orders.
+    /// </summary>
+    public const string ServiceLevelScope = "WorkOrders";
+
+    /// <summary>
     /// The prefix of work order numbers.
     /// </summary>
     public const string NumberPrefix = "WO-";
 
     /// <summary>
-    /// The prefix of service agreement numbers.
+    /// The number sequence series that work order numbers come from.
     /// </summary>
-    public const string AgreementNumberPrefix = "SA-";
+    public const string NumberSeries = "WorkOrders.WorkOrder";
 
     /// <summary>
     /// The feature identifiers.

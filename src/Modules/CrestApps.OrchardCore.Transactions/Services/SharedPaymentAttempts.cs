@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Checkout;
+using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Transactions.Models;
 using Microsoft.Extensions.DependencyInjection;
@@ -75,4 +76,15 @@ internal static class SharedPaymentAttempts
                     (excludedRefundIds is null || evt.Id is null || !excludedRefundIds.Contains(evt.Id)))
                 .Sum(evt => evt.Amount ?? 0m),
             transaction.Currency);
+
+    /// <summary>
+    /// Gets what was refunded of payments the payer's bank returned, before or after the return.
+    /// </summary>
+    /// <param name="transaction">The transaction.</param>
+    public static decimal GetRefundsOfReturnedPayments(Transaction transaction)
+        => transaction.Events
+            .Where(evt => evt.Type == TransactionEventType.Reversed && !string.IsNullOrEmpty(evt.PaymentAttemptId))
+            .Select(evt => evt.PaymentAttemptId)
+            .Distinct(StringComparer.Ordinal)
+            .Sum(attemptId => GetRecordedRefunds(transaction, attemptId));
 }

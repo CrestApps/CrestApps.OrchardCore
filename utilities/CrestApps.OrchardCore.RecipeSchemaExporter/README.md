@@ -8,6 +8,8 @@ It generates:
 - `recipe.schema.json` for the root recipe contract
 - `index.json` for step-to-file lookup
 
+The schemas live where their feature lives: `CrestApps.OrchardCore.Recipes.Core` holds the Orchard Core ones and some older CrestApps ones, and each CrestApps module owns the schemas of its own recipe steps, workflow activities, site settings, parts and fields. The exporter references the `CrestApps.OrchardCore.Cms.Core.Targets` bundle so every module assembly is copied next to it, and it reads the schema definitions (public or internal) from every `CrestApps.OrchardCore.*` assembly it finds there. Building the exporter therefore builds every module.
+
 The exporter exists so contributors can refresh the recipe schema reference files that AI skills use when generating Orchard Core recipes.
 
 ## Default output behavior
@@ -29,7 +31,7 @@ From the `CrestApps.OrchardCore` repository root:
 
 ```powershell
 dotnet build .\utilities\CrestApps.OrchardCore.RecipeSchemaExporter\CrestApps.OrchardCore.RecipeSchemaExporter.csproj --no-restore -warnaserror -v minimal
-dotnet run --project .\utilities\CrestApps.OrchardCore.RecipeSchemaExporter\CrestApps.OrchardCore.RecipeSchemaExporter.csproj --framework net10.0 --no-build
+dotnet run --project .\utilities\CrestApps.OrchardCore.RecipeSchemaExporter\CrestApps.OrchardCore.RecipeSchemaExporter.csproj --framework net11.0 --no-build
 ```
 
 ## Custom output path
@@ -37,7 +39,7 @@ dotnet run --project .\utilities\CrestApps.OrchardCore.RecipeSchemaExporter\Cres
 You can also pass an explicit output directory as the first argument:
 
 ```powershell
-dotnet run --project .\utilities\CrestApps.OrchardCore.RecipeSchemaExporter\CrestApps.OrchardCore.RecipeSchemaExporter.csproj --framework net10.0 --no-build -- "C:\Some\Other\Path"
+dotnet run --project .\utilities\CrestApps.OrchardCore.RecipeSchemaExporter\CrestApps.OrchardCore.RecipeSchemaExporter.csproj --framework net11.0 --no-build -- "C:\Some\Other\Path"
 ```
 
 ## If the default path cannot be resolved

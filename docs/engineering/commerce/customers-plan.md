@@ -145,7 +145,7 @@ This is what shipping, guest order lookup and the customer account pages wait on
 - `CustomerAddress` entries live on the customer (`Addresses`, `DefaultBillingAddressId`, `DefaultShippingAddressId`),
   capped at 20. `ToAddress()` gives the immutable `Address` snapshot an order keeps.
 - The admin edits a customer's addresses under the customer (`customers/{customerId}/addresses/...`).
-- **My Account** (`my-account`, `[CustomerAdminPage]`, Manage own customer profile and addresses permission for the
+- **My account** (`my-account`, `[CustomerAdminPage]`, Manage own customer profile and addresses permission for the
   Authenticated role) edits the user's own details and addresses, making their customer record on the first visit.
 - The customer's orders list moves to CU4, where guest access adds the order page.
 - Amended before merging (step AD3 of the [Addresses plan](../addresses-plan.md)): a `CustomerAddress` is an id, a

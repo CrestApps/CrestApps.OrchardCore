@@ -1,9 +1,9 @@
 using CrestApps.OrchardCore.Asterisk.Models;
 using CrestApps.OrchardCore.Asterisk.Services;
 using CrestApps.OrchardCore.Asterisk.ViewModels;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Telephony;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.Extensions.Localization;
@@ -13,7 +13,9 @@ using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Entities;
 using OrchardCore.Environment.Options;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
+using OrchardCore.Secrets;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Asterisk.Drivers;
@@ -23,10 +25,12 @@ namespace CrestApps.OrchardCore.Asterisk.Drivers;
 /// </summary>
 internal sealed class AsteriskSettingsDisplayDriver : SiteDisplayDriver<AsteriskSettings>
 {
+    private static readonly LocalizationSource _asteriskSource = LocalizationSource.Create<AsteriskSettingsDisplayDriver>("Asterisk");
+
     private readonly IOptionsUpdateNotifier _optionsUpdateNotifier;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly INotifier _notifier;
     private readonly IAsteriskChannelTenantBindingStore _channelTenantBindingStore;
 
@@ -42,7 +46,7 @@ internal sealed class AsteriskSettingsDisplayDriver : SiteDisplayDriver<Asterisk
     /// <param name="optionsUpdateNotifier">The options update notifier.</param>
     /// <param name="httpContextAccessor">The HTTP context accessor.</param>
     /// <param name="authorizationService">The authorization service.</param>
-    /// <param name="dataProtectionProvider">The data protection provider.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="notifier">The notifier.</param>
     /// <param name="channelTenantBindingStores">The optional channel tenant binding stores used to detect live Contact Center calls before an ARI identity change.</param>
     /// <param name="htmlLocalizer">The HTML localizer.</param>
@@ -51,7 +55,7 @@ internal sealed class AsteriskSettingsDisplayDriver : SiteDisplayDriver<Asterisk
         IOptionsUpdateNotifier optionsUpdateNotifier,
         IHttpContextAccessor httpContextAccessor,
         IAuthorizationService authorizationService,
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         INotifier notifier,
         IEnumerable<IAsteriskChannelTenantBindingStore> channelTenantBindingStores,
         IHtmlLocalizer<AsteriskSettingsDisplayDriver> htmlLocalizer,
@@ -60,7 +64,7 @@ internal sealed class AsteriskSettingsDisplayDriver : SiteDisplayDriver<Asterisk
         _optionsUpdateNotifier = optionsUpdateNotifier;
         _httpContextAccessor = httpContextAccessor;
         _authorizationService = authorizationService;
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _notifier = notifier;
         _channelTenantBindingStore = channelTenantBindingStores.FirstOrDefault();
         H = htmlLocalizer;
@@ -69,45 +73,60 @@ internal sealed class AsteriskSettingsDisplayDriver : SiteDisplayDriver<Asterisk
 
     public override IDisplayResult Edit(ISite site, AsteriskSettings settings, BuildEditorContext context)
     {
-        return Initialize<AsteriskSettingsViewModel>("AsteriskSettings_Edit", model =>
-        {
-            model.IsEnabled = settings.IsEnabled;
-            model.BaseUrl = settings.BaseUrl;
-            model.UserName = settings.UserName;
-            model.ApplicationName = settings.ApplicationName;
-            model.EndpointTemplate = settings.EndpointTemplate;
-            model.OutboundCallerId = settings.OutboundCallerId;
-            model.TimeoutSeconds = settings.TimeoutSeconds > 0
-                ? settings.TimeoutSeconds
-                : AsteriskConstants.DefaultTimeoutSeconds;
-            model.VoicemailContext = settings.VoicemailContext;
-            model.VoicemailExtensionTemplate = settings.VoicemailExtensionTemplate;
-            model.VoicemailPriority = settings.VoicemailPriority > 0
-                ? settings.VoicemailPriority
-                : 1;
-            model.WebSocketUrl = settings.WebSocketUrl;
-            model.SipDomain = settings.SipDomain;
-            model.TurnUrls = settings.TurnUrls;
-            model.IceTransportPolicy = string.IsNullOrWhiteSpace(settings.IceTransportPolicy)
-                ? AsteriskConstants.DefaultIceTransportPolicy
-                : settings.IceTransportPolicy;
-            model.WebRtcCodecs = string.IsNullOrWhiteSpace(settings.WebRtcCodecs)
-                ? AsteriskConstants.DefaultWebRtcCodecs
-                : settings.WebRtcCodecs;
-            model.PjsipCredentialLifetimeMinutes = settings.PjsipCredentialLifetimeMinutes > 0
-                ? settings.PjsipCredentialLifetimeMinutes
-                : AsteriskConstants.DefaultPjsipCredentialLifetimeMinutes;
-            model.PjsipContactExpirationSeconds = settings.PjsipContactExpirationSeconds > 0
-                ? settings.PjsipContactExpirationSeconds
-                : AsteriskConstants.DefaultPjsipContactExpirationSeconds;
-            model.PjsipRealtimeProviderInvariantName = settings.PjsipRealtimeProviderInvariantName;
-            model.PjsipRealtimeTablePrefix = settings.PjsipRealtimeTablePrefix;
-            model.HasPassword = !string.IsNullOrEmpty(settings.Password);
-            model.HasTurnSharedSecret = !string.IsNullOrEmpty(settings.TurnSharedSecret);
-            model.HasPjsipRealtimeConnectionString = !string.IsNullOrEmpty(settings.PjsipRealtimeConnectionString);
-        }).Location("Content:10#Asterisk")
-        .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, TelephonyPermissions.ManageTelephonySettings))
-        .OnGroup(SettingsGroupId);
+        return Combine(
+            BuildCard("AsteriskSettingsProvider_Edit", settings, S["Provider"], "10"),
+            BuildCard("AsteriskSettingsVoicemail_Edit", settings, S["Voicemail"], "20"),
+            BuildCard("AsteriskSettingsBrowserAudio_Edit", settings, S["Browser audio"], "30"),
+            BuildCard("AsteriskSettingsPjsipRealtime_Edit", settings, S["PJSIP realtime"], "40"));
+    }
+
+    private ShapeResult BuildCard(string shapeType, AsteriskSettings settings, string cardName, string cardPosition)
+    {
+        return Initialize<AsteriskSettingsViewModel>(shapeType, model => Populate(settings, model))
+            .Location(l => l.Zone("Content", "10").Tab(_asteriskSource).Card(cardName, cardPosition))
+            .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, TelephonyPermissions.ManageTelephonySettings))
+            .OnGroup(SettingsGroupId);
+    }
+
+    private static void Populate(AsteriskSettings settings, AsteriskSettingsViewModel model)
+    {
+        model.IsEnabled = settings.IsEnabled;
+        model.BaseUrl = settings.BaseUrl;
+        model.UserName = settings.UserName;
+        model.ApplicationName = settings.ApplicationName;
+        model.EndpointTemplate = settings.EndpointTemplate;
+        model.OutboundCallerId = settings.OutboundCallerId;
+        model.TimeoutSeconds = settings.TimeoutSeconds > 0
+            ? settings.TimeoutSeconds
+            : AsteriskConstants.DefaultTimeoutSeconds;
+        model.VoicemailContext = settings.VoicemailContext;
+        model.VoicemailExtensionTemplate = settings.VoicemailExtensionTemplate;
+        model.VoicemailPriority = settings.VoicemailPriority > 0
+            ? settings.VoicemailPriority
+            : 1;
+        model.WebSocketUrl = settings.WebSocketUrl;
+        model.SipDomain = settings.SipDomain;
+        model.TurnUrls = settings.TurnUrls;
+        model.IceTransportPolicy = string.IsNullOrWhiteSpace(settings.IceTransportPolicy)
+            ? AsteriskConstants.DefaultIceTransportPolicy
+            : settings.IceTransportPolicy;
+        model.WebRtcCodecs = string.IsNullOrWhiteSpace(settings.WebRtcCodecs)
+            ? AsteriskConstants.DefaultWebRtcCodecs
+            : settings.WebRtcCodecs;
+        model.PjsipCredentialLifetimeMinutes = settings.PjsipCredentialLifetimeMinutes > 0
+            ? settings.PjsipCredentialLifetimeMinutes
+            : AsteriskConstants.DefaultPjsipCredentialLifetimeMinutes;
+        model.PjsipContactExpirationSeconds = settings.PjsipContactExpirationSeconds > 0
+            ? settings.PjsipContactExpirationSeconds
+            : AsteriskConstants.DefaultPjsipContactExpirationSeconds;
+        model.PjsipRealtimeProviderInvariantName = settings.PjsipRealtimeProviderInvariantName;
+        model.PjsipRealtimeTablePrefix = settings.PjsipRealtimeTablePrefix;
+        model.Password = settings.StoredPassword.ToInput();
+        model.HasPassword = settings.StoredPassword.IsSet;
+        model.TurnSharedSecret = settings.StoredTurnSharedSecret.ToInput();
+        model.HasTurnSharedSecret = settings.StoredTurnSharedSecret.IsSet;
+        model.PjsipRealtimeConnectionString = settings.StoredPjsipRealtimeConnectionString.ToInput();
+        model.HasPjsipRealtimeConnectionString = settings.StoredPjsipRealtimeConnectionString.IsSet;
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ISite site, AsteriskSettings settings, UpdateEditorContext context)
@@ -258,14 +277,25 @@ internal sealed class AsteriskSettingsDisplayDriver : SiteDisplayDriver<Asterisk
                 context.Updater.ModelState.AddModelError(Prefix, nameof(model.PjsipContactExpirationSeconds), S["Enter a contact expiration greater than zero."]);
             }
 
+            var password = await _serviceProvider.ApplySecretAsync(AsteriskConstants.ProtectorName, settings.StoredPassword, model.Password, context.Updater.ModelState, $"{Prefix}.{nameof(model.Password)}");
+            var turnSharedSecret = await _serviceProvider.ApplySecretAsync(AsteriskConstants.ProtectorName, settings.StoredTurnSharedSecret, model.TurnSharedSecret, context.Updater.ModelState, $"{Prefix}.{nameof(model.TurnSharedSecret)}", model.RemoveTurnSharedSecret);
+            var connectionString = await _serviceProvider.ApplySecretAsync(AsteriskConstants.ProtectorName, settings.StoredPjsipRealtimeConnectionString, model.PjsipRealtimeConnectionString, context.Updater.ModelState, $"{Prefix}.{nameof(model.PjsipRealtimeConnectionString)}", model.RemovePjsipRealtimeConnectionString);
+
+            hasChanges |= settings.StoredPassword != password;
+            hasChanges |= settings.StoredTurnSharedSecret != turnSharedSecret;
+            hasChanges |= settings.StoredPjsipRealtimeConnectionString != connectionString;
+
+            (settings.Password, settings.PasswordSecretName) = password;
+            (settings.TurnSharedSecret, settings.TurnSharedSecretSecretName) = turnSharedSecret;
+            (settings.PjsipRealtimeConnectionString, settings.PjsipRealtimeConnectionStringSecretName) = connectionString;
+
             if (!string.IsNullOrWhiteSpace(settings.WebSocketUrl) && string.IsNullOrWhiteSpace(settings.PjsipRealtimeProviderInvariantName))
             {
                 context.Updater.ModelState.AddModelError(Prefix, nameof(model.PjsipRealtimeProviderInvariantName), S["Enter the PJSIP Realtime ADO.NET provider invariant name."]);
             }
 
             if (!string.IsNullOrWhiteSpace(settings.WebSocketUrl) &&
-                string.IsNullOrEmpty(settings.PjsipRealtimeConnectionString) &&
-                string.IsNullOrWhiteSpace(model.PjsipRealtimeConnectionString))
+                !settings.StoredPjsipRealtimeConnectionString.IsSet)
             {
                 context.Updater.ModelState.AddModelError(Prefix, nameof(model.PjsipRealtimeConnectionString), S["Enter the PJSIP Realtime connection string."]);
             }
@@ -289,39 +319,9 @@ internal sealed class AsteriskSettingsDisplayDriver : SiteDisplayDriver<Asterisk
                 context.Updater.ModelState.AddModelError(Prefix, nameof(model.VoicemailPriority), S["Enter a voicemail priority greater than zero."]);
             }
 
-            if (string.IsNullOrEmpty(settings.Password) && string.IsNullOrWhiteSpace(model.Password))
+            if (!settings.StoredPassword.IsSet)
             {
                 context.Updater.ModelState.AddModelError(Prefix, nameof(model.Password), S["Enter the Asterisk ARI password."]);
-            }
-
-            if (!string.IsNullOrWhiteSpace(model.Password))
-            {
-                var protector = _dataProtectionProvider.CreateProtector(AsteriskConstants.ProtectorName);
-                var protectedPassword = protector.Protect(model.Password);
-
-                hasChanges |= settings.Password != protectedPassword;
-
-                settings.Password = protectedPassword;
-            }
-
-            if (!string.IsNullOrWhiteSpace(model.TurnSharedSecret))
-            {
-                var protector = _dataProtectionProvider.CreateProtector(AsteriskConstants.ProtectorName);
-                var protectedTurnSharedSecret = protector.Protect(model.TurnSharedSecret);
-
-                hasChanges |= settings.TurnSharedSecret != protectedTurnSharedSecret;
-
-                settings.TurnSharedSecret = protectedTurnSharedSecret;
-            }
-
-            if (!string.IsNullOrWhiteSpace(model.PjsipRealtimeConnectionString))
-            {
-                var protector = _dataProtectionProvider.CreateProtector(AsteriskConstants.ProtectorName);
-                var protectedConnectionString = protector.Protect(model.PjsipRealtimeConnectionString);
-
-                hasChanges |= settings.PjsipRealtimeConnectionString != protectedConnectionString;
-
-                settings.PjsipRealtimeConnectionString = protectedConnectionString;
             }
         }
 

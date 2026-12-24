@@ -1,10 +1,23 @@
 using CrestApps.OrchardCore.Accounts;
+using CrestApps.OrchardCore.Assets;
 using CrestApps.OrchardCore.Geo.Services;
-using CrestApps.OrchardCore.WorkOrders.BackgroundTasks;
+using CrestApps.OrchardCore.Geo;
+using CrestApps.OrchardCore.Inventory.Core;
+using CrestApps.OrchardCore.Omnichannel.Core;
+using CrestApps.OrchardCore.Parties;
+using CrestApps.OrchardCore.Records;
+using CrestApps.OrchardCore.Scheduling;
+using CrestApps.OrchardCore.ServiceLevels;
+using CrestApps.OrchardCore.ServiceLevels.Models;
+using CrestApps.OrchardCore.Timeline;
+using CrestApps.OrchardCore.Skills;
+using CrestApps.OrchardCore.Transactions;
 using CrestApps.OrchardCore.WorkOrders.Core.Indexes;
+using CrestApps.OrchardCore.WorkOrders.Core.Services;
 using CrestApps.OrchardCore.WorkOrders.Drivers;
 using CrestApps.OrchardCore.WorkOrders.Integrations;
 using CrestApps.OrchardCore.WorkOrders.Migrations;
+using CrestApps.OrchardCore.WorkOrders.Models;
 using CrestApps.OrchardCore.WorkOrders.Navigation;
 using CrestApps.OrchardCore.WorkOrders.Services;
 using CrestApps.OrchardCore.WorkOrders.ViewModels;
@@ -24,29 +37,52 @@ using OrchardCore.Workflows.Helpers;
 namespace CrestApps.OrchardCore.WorkOrders;
 
 /// <summary>
-/// Registers work orders, their settings records, the service level monitor and the pages.
+/// Registers work orders, their settings records, their service level scope and the pages.
 /// </summary>
+/// <summary>
+/// Picks the technicians a job should or must not go to from staff.
+/// </summary>
+[RequireFeatures(CrestApps.OrchardCore.Staff.StaffConstants.Features.Staff)]
+public sealed class StaffTechniciansStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+    }
+}
+
 public sealed class Startup : StartupBase
 {
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddPartyDirectory();
         services.AddScoped<Integrations.WorkOrderCustomers>();
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(WorkOrdersConstants.CollectionName));
         services.AddWorkOrdersCore();
+        services.AddRecordSource<WorkOrderRecordSource>();
+
+        // Service levels are the shared ones: the feature depends on Service Levels, which keeps the policies and timers.
+        services.AddServiceLevelPolicyUsage<WorkOrderTypeServiceLevelPolicyUsage>();
+        services.AddTimelineAccessProvider<WorkOrderTimelineAccess>();
+        services.AddServiceLevelTimerAccessProvider<WorkOrderServiceLevelTimerAccess>();
+        services.AddDisplayDriver<ServiceLevelPolicy, WorkOrderServiceLevelPolicyDisplayDriver>();
         services.AddPermissionProvider<WorkOrdersPermissionsProvider>();
         services
             .AddIndexProvider<WorkOrderIndexProvider>()
             .AddIndexProvider<WorkOrderTypeIndexProvider>()
             .AddIndexProvider<ChecklistTemplateIndexProvider>()
-            .AddIndexProvider<ServiceLevelPolicyIndexProvider>()
             .AddIndexProvider<WorkOrderSubStatusIndexProvider>()
             .AddDataMigration<WorkOrdersMigrations>();
 
         services.AddDisplayDriver<WorkOrderRow, WorkOrderRowDisplayDriver>();
+        services.AddDisplayDriver<WorkOrder, WorkOrderDisplayDriver>();
+        services.AddDisplayDriver<WorkOrderTypeEditViewModel, WorkOrderTypeEditDisplayDriver>();
+        services.AddDisplayDriver<ChecklistTemplateEditViewModel, ChecklistTemplateEditDisplayDriver>();
+        services.AddDisplayDriver<WorkOrderSubStatusEditViewModel, WorkOrderSubStatusEditDisplayDriver>();
         services.AddDisplayDriver<WorkOrderSettingRow, WorkOrderSettingRowDisplayDriver>();
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, SlaMonitorBackgroundTask>());
         services.AddScoped<WorkOrderLookups>();
+        services.AddScoped<WorkOrderSettingDeletion>();
         services.AddNavigationProvider<WorkOrdersAdminMenu>();
     }
 
@@ -60,7 +96,7 @@ public sealed class Startup : StartupBase
 /// <summary>
 /// Takes parts used off Inventory locations.
 /// </summary>
-[RequireFeatures("CrestApps.OrchardCore.Inventory")]
+[RequireFeatures(InventoryConstants.Features.Inventory)]
 public sealed class InventoryStartup : StartupBase
 {
     /// <inheritdoc/>
@@ -74,7 +110,7 @@ public sealed class InventoryStartup : StartupBase
 /// <summary>
 /// Lets work order types need skills and certifications.
 /// </summary>
-[RequireFeatures("CrestApps.OrchardCore.Skills")]
+[RequireFeatures(SkillsConstants.Features.Skills)]
 public sealed class SkillsStartup : StartupBase
 {
     /// <inheritdoc/>
@@ -87,7 +123,7 @@ public sealed class SkillsStartup : StartupBase
 /// <summary>
 /// Lets work orders be for assets.
 /// </summary>
-[RequireFeatures("CrestApps.OrchardCore.Assets")]
+[RequireFeatures(AssetsConstants.Features.Assets)]
 public sealed class AssetsStartup : StartupBase
 {
     /// <inheritdoc/>
@@ -100,7 +136,7 @@ public sealed class AssetsStartup : StartupBase
 /// <summary>
 /// Invoices completed work orders through Transactions.
 /// </summary>
-[RequireFeatures("CrestApps.OrchardCore.Transactions")]
+[RequireFeatures(TransactionsConstants.Features.Area)]
 public sealed class TransactionsStartup : StartupBase
 {
     /// <inheritdoc/>
@@ -113,7 +149,7 @@ public sealed class TransactionsStartup : StartupBase
 /// <summary>
 /// Gives work orders the territory of their service address and geocodes it.
 /// </summary>
-[RequireFeatures("CrestApps.OrchardCore.Geo")]
+[RequireFeatures(GeoConstants.Features.Geo)]
 public sealed class GeoStartup : StartupBase
 {
     /// <inheritdoc/>
@@ -128,7 +164,7 @@ public sealed class GeoStartup : StartupBase
 /// <summary>
 /// Registers the work order workflow events.
 /// </summary>
-[RequireFeatures("OrchardCore.Workflows")]
+[RequireFeatures(OrchardCoreFeatureIds.Workflows)]
 public sealed class WorkflowsStartup : StartupBase
 {
     /// <inheritdoc/>
@@ -146,7 +182,7 @@ public sealed class WorkflowsStartup : StartupBase
 /// <summary>
 /// Adds the Create work order subject action to Omnichannel dispositions.
 /// </summary>
-[RequireFeatures("CrestApps.OrchardCore.Omnichannel.Managements")]
+[RequireFeatures(OmnichannelConstants.Features.Managements)]
 public sealed class OmnichannelStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -170,7 +206,7 @@ public sealed class OmnichannelStartup : StartupBase
         {
             options.AddActionType(Integrations.WorkOrderSubjectActions.CreateWorkOrder, entry =>
             {
-                entry.DisplayName = S["Create Work Order"];
+                entry.DisplayName = S["Create work order"];
                 entry.Description = S["Makes a work order of the chosen type for the activity's contact, with the activity's notes, once per activity."];
             });
         });
@@ -193,7 +229,7 @@ public sealed class AccountsStartup : StartupBase
 /// <summary>
 /// Makes work orders from Scheduling bookings of the appointment types a work order type names.
 /// </summary>
-[RequireFeatures("CrestApps.OrchardCore.Scheduling")]
+[RequireFeatures(SchedulingConstants.Features.Scheduling)]
 public sealed class SchedulingStartup : StartupBase
 {
     /// <inheritdoc/>

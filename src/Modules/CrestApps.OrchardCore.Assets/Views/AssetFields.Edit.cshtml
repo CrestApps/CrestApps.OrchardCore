@@ -1,0 +1,46 @@
+@model AssetEditViewModel
+
+<div class="ocat-wrapper">
+    <label asp-for="Name" class="ocat-label">@T["Name"]</label>
+    <div class="ocat-end">
+        <input asp-for="Name" class="form-control" required />
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="AssetTypeId" class="ocat-label">@T["Type"]</label>
+    <div class="ocat-end">
+        <select asp-for="AssetTypeId" asp-items="Model.TypeOptions" class="form-select" required>
+            <option value="">@T["Choose a type"]</option>
+        </select>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="Number" class="ocat-label">@T["Asset number"]</label>
+    <div class="ocat-end">
+        <input asp-for="Number" class="form-control" placeholder="@T["Next number"]" />
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="SerialNumber" class="ocat-label">@T["Serial number"]</label>
+    <div class="ocat-end">
+        <input asp-for="SerialNumber" class="form-control" />
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="Manufacturer" class="ocat-label">@T["Manufacturer"]</label>
+    <div class="ocat-end">
+        <input asp-for="Manufacturer" class="form-control" />
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="Model" class="ocat-label">@T["Model"]</label>
+    <div class="ocat-end">
+        <input asp-for="Model" class="form-control" />
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="Status" class="ocat-label">@T["State"]</label>
+    <div class="ocat-end">
+        <select asp-for="Status" asp-items="Html.GetEnumSelectList<AssetStatus>()" class="form-select"></select>
+    </div>
+</div>

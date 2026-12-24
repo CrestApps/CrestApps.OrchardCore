@@ -10,6 +10,7 @@ using CrestApps.OrchardCore.AI.Core.Conversations;
 using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
+using CrestApps.OrchardCore.Omnichannel.Voice.Telemetry;
 using CrestApps.OrchardCore.Omnichannel.Voice.Tools;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -60,7 +61,7 @@ public sealed partial class RealtimeVoiceConversationRunner
                 }
 
                 released.Clear();
-                var now = DateTime.UtcNow.Ticks;
+                var now = UtcNowTicks;
                 var assistantPlaysUntil = Interlocked.Read(ref _assistantSpeechEndsTicks);
                 guard.Process(audio, now, assistantPlaysUntil, released);
                 _replyListener?.Hear(audio.Span, now, assistantPlaysUntil);
@@ -113,6 +114,8 @@ public sealed partial class RealtimeVoiceConversationRunner
                 context.SessionLost = true;
             }
 
+            VoiceTelemetry.RecordMediaStreamLost(context.ProviderName);
+
             _logger.LogError(
                 ex,
                 "The call audio on activity '{ActivityId}' was lost with the caller still on the line; the call is handed on.",
@@ -152,6 +155,9 @@ public sealed partial class RealtimeVoiceConversationRunner
 
         if (conversation is null || live.Faulted)
         {
+            // Nowhere to send the caller's audio while a lost session is replaced: what they say meanwhile is not heard.
+            VoiceTelemetry.RecordFramesDropped("no_session", released.Count);
+
             return;
         }
 
@@ -168,6 +174,11 @@ public sealed partial class RealtimeVoiceConversationRunner
             // so a provider that reports the caller late (see LogProviderRunningBehind) can be told apart from audio
             // that left here late.
             var elapsed = System.Diagnostics.Stopwatch.GetElapsedTime(started);
+
+            if (elapsed >= CallerAudioSendStall)
+            {
+                VoiceTelemetry.RecordSendStall("to_model");
+            }
 
             if (elapsed >= CallerAudioSendStall && _logger.IsEnabled(LogLevel.Information))
             {
@@ -321,15 +332,20 @@ public sealed partial class RealtimeVoiceConversationRunner
                                             and not RealtimeConversationEventType.AssistantTranscriptDelta &&
                     _logger.IsEnabled(LogLevel.Debug))
                 {
-                    // Sanitized into a local first: as an argument it would be evaluated on the way into a call
-                    // that may discard it, and this runs for every event of a live call.
-                    var text = conversationEvent.Text.SanitizeLogValue();
+                    // What was said never reaches the log: a turn is described by its length. Only a session error
+                    // keeps its text, which is the provider's message rather than anybody's words.
+                    var eventType = conversationEvent.Type.ToString();
 
-                    _logger.LogDebug(
-                        "Realtime turn on activity '{ActivityId}': {EventType} '{Text}'.",
-                        activityId,
-                        conversationEvent.Type,
-                        text);
+                    if (conversationEvent.Type == RealtimeConversationEventType.Error)
+                    {
+                        var error = conversationEvent.Text.SanitizeLogValue();
+
+                        VoiceLog.RealtimeSessionError(_logger, activityId, eventType, error);
+                    }
+                    else
+                    {
+                        VoiceLog.RealtimeTurn(_logger, activityId, eventType, conversationEvent.Text?.Length ?? 0);
+                    }
                 }
 
                 switch (conversationEvent.Type)
@@ -384,7 +400,7 @@ public sealed partial class RealtimeVoiceConversationRunner
                                 Interlocked.Exchange(ref _assistantVoiceEndsTicks, startsTicks + AssistantBargeIn.DurationTicks(spokenBytes));
                             }
                             assistantLineStartedUtc ??= new DateTime(startsTicks, DateTimeKind.Utc);
-                            bargeIn.Queued(conversationEvent.ResponseId, conversationEvent.ItemId, startsTicks, speech.Length, DateTime.UtcNow.Ticks);
+                            bargeIn.Queued(conversationEvent.ResponseId, conversationEvent.ItemId, startsTicks, speech.Length, UtcNowTicks);
                             _meter?.AssistantAudioScheduled(startsTicks, AssistantBargeIn.DurationTicks(speech.Length));
                         }
 
@@ -438,7 +454,7 @@ public sealed partial class RealtimeVoiceConversationRunner
 
                     case RealtimeConversationEventType.UserSpeechStarted:
                         await StopTransferToneAsync();
-                        _meter?.CallerSpeechStarted(DateTime.UtcNow.Ticks);
+                        _meter?.CallerSpeechStarted(UtcNowTicks);
                         LogProviderRunningBehind(activityId);
                         ProviderHeardCaller(turnOpen: true);
 
@@ -455,7 +471,7 @@ public sealed partial class RealtimeVoiceConversationRunner
                             conversation,
                             bargeIn,
                             closing: closingRequested || goodbyeSaid || context.HandoffRequested.IsCancellationRequested || OnAMachine() ||
-                                OpeningMayNotBeTalkedOver(DateTime.UtcNow.Ticks),
+                                OpeningMayNotBeTalkedOver(UtcNowTicks),
                             activityId,
                             cancellationToken);
 
@@ -473,7 +489,7 @@ public sealed partial class RealtimeVoiceConversationRunner
                         // has stopped talking and the provider has transcribed them, which is seconds later --
                         // long enough that a call closing down would already have been cut. This is the moment
                         // the caller decides the conversation is not over, so it is the moment that has to count.
-                        Interlocked.Exchange(ref _lastCallerSpeechTicks, DateTime.UtcNow.Ticks);
+                        Interlocked.Exchange(ref _lastCallerSpeechTicks, UtcNowTicks);
 
                         break;
 
@@ -502,9 +518,9 @@ public sealed partial class RealtimeVoiceConversationRunner
                         // their speech the session reports.
                         if (conversationEvent.Type == RealtimeConversationEventType.UserTurnCommitted)
                         {
-                            turnCommittedTicks = DateTime.UtcNow.Ticks;
+                            turnCommittedTicks = UtcNowTicks;
                             awaitingFirstAudio = true;
-                            _meter?.CallerSpeechStopped(DateTime.UtcNow.Ticks);
+                            _meter?.CallerSpeechStopped(UtcNowTicks);
                             ProviderHeardCaller(turnOpen: false);
                             HeardTheMachine();
                             await LeaveOpeningTurnDetectionAsync(conversation, cancellationToken);
@@ -530,7 +546,7 @@ public sealed partial class RealtimeVoiceConversationRunner
                         // persisting the turn takes a moment.
                         if (!string.IsNullOrWhiteSpace(conversationEvent.Text))
                         {
-                            Interlocked.Exchange(ref _lastCallerSpeechTicks, DateTime.UtcNow.Ticks);
+                            Interlocked.Exchange(ref _lastCallerSpeechTicks, UtcNowTicks);
                             HeardTheMachine();
 
                             // A recording's greeting is not the customer answering.
@@ -690,7 +706,7 @@ public sealed partial class RealtimeVoiceConversationRunner
 
             while (await timer.WaitForNextTickAsync(cancellationToken))
             {
-                var sinceAssistant = DateTime.UtcNow.Ticks - Interlocked.Read(ref _lastAssistantAudioTicks);
+                var sinceAssistant = UtcNowTicks - Interlocked.Read(ref _lastAssistantAudioTicks);
 
                 // A short hold-off rather than an exact handover: assistant audio arrives in bursts, and treating
                 // the gap between two deltas as silence would make the room stutter through every sentence.

@@ -18,7 +18,7 @@ Provides recipe steps for all modules.
 
 ## In the admin
 
-Under **Tools > Recipes**, the feature adds a description and tags to every recipe, and a search box, so an administrator can read what a recipe does before running it. Under **Tools > Deployments > JSON Import**, the **Recipe JSON** editor uses the step schemas to suggest step names and settings as you type and to underline mistakes before anything is imported. To export the setup of a site as a recipe, build a deployment plan under **Tools > Deployments > Plans** and execute it to a file.
+Under **Tools** → **Recipes**, the feature adds a description and tags to every recipe, and a search box, so an administrator can read what a recipe does before running it. Under **Tools** → **Deployments** → **JSON import**, the **Recipe JSON** editor uses the step schemas to suggest step names and settings as you type and to underline mistakes before anything is imported. To export the setup of a site as a recipe, build a deployment plan under **Tools** → **Deployments** → **Plans** and execute it to a file.
 
 <YouTube video="recipes" title="Video of the recipe catalog, the JSON editor and a deployment plan" />
 
@@ -42,7 +42,7 @@ The repository's `CrestApps.OrchardCore.RecipeSchemaExporter` utility now instan
 
 ## AI profile creation from templates
 
-The AI module contributes a `CreateAIProfileFromTemplate` recipe step for creating or updating profiles from reusable AI templates whose source is **Profile**.
+The AI module contributes a `CreateAIProfileFromTemplate` recipe step for creating or updating profiles from reusable AI templates whose source is **Profile**. Like the New AI Profile flow, it runs the template application handlers (`IAIProfileTemplateApplicationHandler`) before it saves the profile, so features that finish a profile made from their template (such as Learning AI's tutor mark) apply to recipes too.
 
 ```json
 {
@@ -84,9 +84,9 @@ If `ItemId` is omitted, the import step resolves an existing template by the com
 
 The Recipes feature now also exports dedicated step schemas for `AIDataSource`, `McpConnection`, `McpPrompt`, `McpResource`, and `A2AConnection`. Their `Properties` objects document the known built-in metadata envelopes such as `SseMcpConnectionMetadata`, `StdioMcpConnectionMetadata`, `FtpConnectionMetadata`, `SftpConnectionMetadata`, and `A2AConnectionMetadata`, while still allowing extra keys for future extensions.
 
-With **Data Connectors** enabled, the feature also exports the `DataConnection` and `ConnectedDataSet` step schemas: connections with their connector settings and clear-text `Secrets`, and data sets with their fields, access mode and refresh settings. See [Data Connectors](data-connectors#recipes-and-deployment-plans).
+With **Data Connectors** enabled, the feature also exports the `DataConnection` and `ConnectedDataSet` step schemas: connections with their connector settings and clear-text `Secrets`, and data sets with their fields, access mode and refresh settings. See [Data Connectors](data-connectors.md#recipes-and-deployment-plans).
 
-With **AI Personas** enabled, the feature also exports the `AIPersonas` step schema and the schema of the **AI Personas** deployment step (`AIPersonaDeploymentStep`), and the `AIProfile` step schema describes the top-level `PersonaId` and the `AIPersonaMetadata` property. See [AI Personas](../ai/personas#importing-and-exporting).
+With **AI Personas** enabled, the feature also exports the `AIPersonas` step schema and the schema of the **AI Personas** deployment step (`AIPersonaDeploymentStep`), and the `AIProfile` step schema describes the top-level `PersonaId` and the `AIPersonaMetadata` property. See [AI Personas](../ai/personas.md#importing-and-exporting).
 
 For `AIDataSource`, the schema also derives the `Source` enum from the currently registered `AIDataSourceSourceOptions` entries, so recipe tooling can suggest only the source types that are actually enabled for the tenant. Recipe imports honor that same `Source` value and still default to `SearchIndexProfile` when older payloads omit it.
 
@@ -96,9 +96,9 @@ More broadly, the exported recipe-step schemas now attach descriptions to the kn
 
 The feature also exports dedicated schemas for the Contact Center, Omnichannel and phone system configuration steps, each gated on the feature that provides the step so tooling only suggests steps the tenant can actually import. Each schema describes every member the matching deployment step exports, including the `Properties` extension data an entry carries:
 
-- **Contact Center** (`CrestApps.OrchardCore.ContactCenter`): `ContactCenterVoiceMedia`, and the `ContactCenterExternalTransferSettings` site settings.
+- **Contact center** (`CrestApps.OrchardCore.ContactCenter`): `ContactCenterVoiceMedia`, and the `ContactCenterExternalTransferSettings` site settings.
 - **Contact Center queues** (`CrestApps.OrchardCore.ContactCenter.Queues`): `ContactCenterSkill`, `ContactCenterQueueGroup`, and `ContactCenterQueue`.
-- **Contact Center business hours** (`CrestApps.OrchardCore.ContactCenter.BusinessHours`): `ContactCenterBusinessHoursCalendar`.
+- **Contact Center business hours** (`CrestApps.OrchardCore.ContactCenter.BusinessHours`): `ContactCenterBusinessHoursCalendar`, the step of older recipes, read as Business Hours schedules (new recipes use `BusinessHoursSchedules`).
 - **Contact Center agent entitlements** (`CrestApps.OrchardCore.ContactCenter.AgentEntitlements`): `ContactCenterAgentEntitlement`.
 - **Contact Center agents** (`CrestApps.OrchardCore.ContactCenter.Agents`): `AgentStateReasonCode`.
 - **Contact Center inbound voice** (`CrestApps.OrchardCore.ContactCenter.InboundVoice`): `ContactCenterEntryPoint`.
@@ -113,6 +113,21 @@ The feature also exports dedicated schemas for the Contact Center, Omnichannel a
 The provider settings steps take secrets in clear text and protect them on import, never export them, and keep the stored secret when a recipe omits it. Their site settings schemas describe the generic `Settings` step instead, which stores a value exactly as given, so a secret there must already be protected by the destination tenant.
 
 The Contact Center workflows bridge (available automatically when `OrchardCore.Workflows` is enabled alongside Contact Center) additionally contributes workflow-activity schemas for the `ContactCenterEvent` event and the `EnqueueActivityTask`, `ScheduleCallbackTask`, `SetAgentPresenceTask`, `StartCallRecordingTask`, and `StopCallRecordingTask` tasks, so the `WorkflowType` step can describe their properties and outcomes.
+
+## Orchard Core 4.0 step schemas
+
+The schemas describe the Orchard Core 4.0 recipe steps, settings, parts, fields and workflow activities as the Orchard Core step handlers read them:
+
+- **New steps**: `ReloadTenant`, `Secrets` (with the `OrchardCore.Secrets` feature), `DataPipelines` (with `OrchardCore.DataPipelines`) and `CreateOrUpdateRateLimitPolicies` (with `OrchardCore.RateLimits`), plus the schemas of the **Secrets**, **Data pipelines** and **All Rate Limit Policies** deployment steps.
+- **Admin schemes**: the `AdminSchemes` step adds or replaces the color schemes of The Admin Theme (with `TheAdmin`), and the **Admin schemes** deployment step exports them.
+- **Search indexes**: `CreateOrUpdateIndexProfile`, `lucene-index`, `ElasticIndexSettings` and `azureai-index-create` describe the settings of the index profiles, such as the indexed content types and the analyzers.
+- **Secrets in settings**: the site settings that hold a credential (SMTP, Azure Email, Azure SMS, Twilio, Azure AI Search, OpenID Connect client, Facebook, GitHub, Google, Microsoft Account and Twitter) describe the `...SecretName` property that references a secret of the Secrets module. A secret reference takes precedence over the protected value, which the generic `Settings` step stores exactly as given, so a clear value there does not work. With `OrchardCore.OpenId.Secrets`, the `OpenIdSecretSettings` site settings reference the signing and encryption keys of the OpenID Connect server.
+- **Settings**: `AllowPageSizeSelection` and `PageSizeOptions` at the root of the `Settings` step, where `BaseUrl` and `CdnBaseUrl` must be absolute URLs (or empty to clear them); `AdminSettings` adds `DisplayQuickNavigation`, `ShowBreadcrumb`, `MenuBehavior`, `ListLayout`, `ActionsLayout` (including `SplitButton`), `AllowUserListLayoutSelection` and `SuccessNotificationDismissalSeconds`; `OpenIdClientSettings` adds `PushedAuthorizationBehavior`; `LoginSettings` adds `UsePersistentAuthenticationCookie`; `HttpsSettings` uses `StrictTransportSecurityMode`; `OpenIdServerSettings` adds `RequireEndSessionConfirmation`. `ContentQuickNavigationSettings`, `ContentVersionPruningSettings`, `CorsSettings`, `DebugSettings`, `MediaApiSettings`, `MediaTokenSettings`, `OpenApiSettings`, `UserSecuritySettings` and `AuditTrailUserEventSettings` have schemas of their own.
+- **Parts and fields**: `RenderLiquid` is gone from the HTML and Markdown body parts and fields, `TextFieldSettings` adds `MinLength` and `MaxLength`, and the `LiquidPart` and `LiquidField` schemas describe the only places that execute Liquid. The parts of the forms, menus, taxonomies, sitemaps, dashboard, search, archive and localization features have schemas, and `ContentDefinition` describes every content type setting, the full-text, GraphQL and search index settings, and the settings of reusable parts.
+- **Workflows**: the `WorkflowType` step describes `Variables`, `IsActivity`, `IsSingletonPerCorrelation`, `BranchingMode`, `FaultOnScriptErrors` and `RecordActivityData`. Every expression accepts a `Syntax` (`Literal`, `Liquid` or `JavaScript`), which the control-flow and value activities honor; every activity accepts `OutputBindings`, and every task an `ActivityRetryPolicy`. The `ExecuteWorkflowTask`, `SetVariableTask`, `StartedByWorkflowEvent`, `UserLoggedOutEvent`, `RunDataPipelineTask`, `DataPipelineRunCompletedEvent` and `MetaConversionsApiEventTask` activities have schemas. `ForLoopTask` describes `UpperBoundInclusive`.
+- **Roles**: the `Roles` step replaces the permissions of an existing role unless `PermissionBehavior` is `Add` or `Remove`, as Orchard Core does.
+
+The test `OrchardCoreSchemaCoverageTests` compares these schemas with the Orchard Core packages the solution references, so an update that adds or renames a setting, a step or a member fails until its schema follows.
 
 ## Creating a Recipe Step
 
@@ -194,6 +209,10 @@ Use `PartSchemaDefinitionBase` when the schema belongs to a **content part**. It
 Use `FieldSchemaDefinitionBase` when the schema belongs to a **content field**. It marks the definition as `ContentDefinitionSchemaType.Field`, caches the field settings schema, and lets the implementation describe the field-specific fragments.
 
 Implement `IContentSchemaDefinition` directly only when the contribution does **not** fit either base class.
+
+To add one settings object to a part or field that another module describes, call `AddContentPartSettingsSchema` or `AddContentFieldSettingsSchema` with the name of the settings object and its schema.
+
+`RecordSchemaBuilders` builds the members of a part or a settings object with a description each: `Text`, `Flag`, `WholeNumber`, `DecimalNumber`, `UtcDateTime`, `CalendarDate`, `Choice<TEnum>`, `TextList`, `ListOf`, `MapOf`, `Record`, `Party` and `PostalAddress`.
 
 ### Why these types exist
 

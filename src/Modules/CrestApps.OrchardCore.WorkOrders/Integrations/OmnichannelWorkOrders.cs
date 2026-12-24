@@ -10,6 +10,7 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using YesSql;
 
 namespace CrestApps.OrchardCore.WorkOrders.Integrations;
@@ -121,6 +122,8 @@ internal sealed class CreateWorkOrderSubjectActionHandler : ISubjectActionHandle
 /// </summary>
 internal sealed class CreateWorkOrderSubjectActionDisplayDriver : DisplayDriver<SubjectAction>
 {
+    private static readonly LocalizationSource _workOrderSource = LocalizationSource.Create<CreateWorkOrderSubjectActionDisplayDriver>("Work order");
+
     private readonly WorkOrderSettingManager<WorkOrderType> _types;
 
     internal readonly IStringLocalizer S;
@@ -152,7 +155,7 @@ internal sealed class CreateWorkOrderSubjectActionDisplayDriver : DisplayDriver<
                 new SelectListItem(S["The type's"], string.Empty, metadata.Priority is null),
                 .. Enum.GetValues<WorkOrderPriority>().Select(priority => new SelectListItem(PriorityText(priority), priority.ToString(), priority == metadata.Priority)),
             ];
-        }).Location("Content:5");
+        }).Location(l => l.Zone("Content", "5").Card(_workOrderSource, "5"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(SubjectAction action, UpdateEditorContext context)

@@ -13,7 +13,7 @@
 import { coalesceRefresh } from './shared/coalesced-refresh.js';
 import { agentStatusLabel, dialPhaseHint, dialPhaseLabel, normalizeDialPhase, showsDialProgress } from './shared/agent-presence.js';
 import { readOfferRefusal, showOfferAccepting, withOfferAcceptTimeout } from './shared/offer-actions.js';
-import { activityToAutoOpen, autoOpenWorkKey, readPoppedActivities, rememberPoppedActivity } from './shared/agent-bar-work.js';
+import { acceptedOfferActivityToOpen, activityToAutoOpen, autoOpenWorkKey, isOfferForUser, readPoppedActivities, rememberPoppedActivity } from './shared/agent-bar-work.js';
 
 (function (window, document) {
     'use strict';
@@ -21,7 +21,7 @@ import { activityToAutoOpen, autoOpenWorkKey, readPoppedActivities, rememberPopp
     var escapeHtml = (window.telephonyClient && window.telephonyClient.escapeHtml) || function (value) {
         var div = document.createElement('div');
         div.textContent = value == null ? '' : String(value);
-        return div.innerHTML;
+        return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     };
 
     // No local fallback: a second implementation only ever disagrees with this one, and the one here did - it
@@ -389,6 +389,9 @@ import { activityToAutoOpen, autoOpenWorkKey, readPoppedActivities, rememberPopp
                 return false;
             }
 
+            // The one line that says why the page changed under the agent, kept by a console set to preserve its log.
+            diagnostic('activity-opened', { activityId: String(activityId), forced: !!force });
+
             window.location.assign(target);
             return true;
         }
@@ -414,6 +417,11 @@ import { activityToAutoOpen, autoOpenWorkKey, readPoppedActivities, rememberPopp
 
         function wasPopped(activityId) {
             return Object.prototype.hasOwnProperty.call(poppedActivityIds, String(activityId));
+        }
+
+        // The signed-in user, as the workspace state names them, or '' until the first state has loaded.
+        function ownUserId() {
+            return (state && state.userId) || '';
         }
 
         function presenceStatus() {
@@ -679,8 +687,13 @@ import { activityToAutoOpen, autoOpenWorkKey, readPoppedActivities, rememberPopp
                 : label('unknownCaller', 'Unknown caller');
             var number = active.customerAddress ? formatPhone(active.customerAddress) : '';
             var ended = isEnded(active);
+
+            // A call that ended is offered for completion only when the server says the agent may complete its
+            // activity (it sends the completion URL then, as the workspace reads it). Offered regardless, an agent whose
+            // record went to someone else, or was finished elsewhere, clicked through to a bare access-denied page.
+            var canComplete = !!(active.activityItemId && active.completeUrl);
             var heading = ended
-                ? label('callEnded', 'Call ended — complete the activity')
+                ? (canComplete ? label('callEnded', 'Call ended — complete the activity') : label('callEndedNoActivity', 'Call ended'))
                 : (inbound ? label('inboundCall', 'Inbound call') : label('outboundCall', 'Outbound call'));
 
             var rows = detailRow(label('direction', 'Direction'), inbound ? label('inbound', 'Inbound') : label('outbound', 'Outbound')) +
@@ -692,8 +705,8 @@ import { activityToAutoOpen, autoOpenWorkKey, readPoppedActivities, rememberPopp
             // "Complete activity" only appears when the call router assigned a CRM activity (dialer or queue work).
             // The agent never creates an activity or picks a contact from the bar, so a direct inbound call — which
             // has no activity — shows no such button.
-            var activityButton = active.activityItemId
-                ? '<button type="button" class="btn btn-primary btn-sm" data-cc-open-activity="' + escapeHtml(active.activityItemId) + '"><i class="fa-solid fa-up-right-from-square" aria-hidden="true"></i> ' + escapeHtml(ended ? label('completeActivity', 'Complete activity') : label('openActivity', 'Open activity')) + '</button>'
+            var activityButton = active.activityItemId && (!ended || canComplete)
+                ?'<button type="button" class="btn btn-primary btn-sm" data-cc-open-activity="' + escapeHtml(active.activityItemId) + '"><i class="fa-solid fa-up-right-from-square" aria-hidden="true"></i> ' + escapeHtml(ended ? label('completeActivity', 'Complete activity') : label('openActivity', 'Open activity')) + '</button>'
                 : '';
             var contactButton = active.contactUrl
                 ? '<a class="btn btn-outline-secondary btn-sm" href="' + escapeHtml(active.contactUrl) + '" target="_blank" rel="noopener"><i class="fa-solid fa-address-card" aria-hidden="true"></i> ' + escapeHtml(label('openContact', 'Customer record')) + '</a>'
@@ -970,8 +983,10 @@ import { activityToAutoOpen, autoOpenWorkKey, readPoppedActivities, rememberPopp
             // hung up as it was presented) never makes a sound.
             var beepFor = notification.kind === 'InboundCall' && isNew ? notification.reservationId : null;
 
+            // Only the agent the record was offered to reviews it: the queue and its supervisors hear of the offer too.
             var shouldPop = notification.autoOpenActivity &&
                 notification.activityItemId &&
+                isOfferForUser(notification, ownUserId()) &&
                 !wasPopped(notification.activityItemId);
 
             if (shouldPop) {
@@ -989,9 +1004,23 @@ import { activityToAutoOpen, autoOpenWorkKey, readPoppedActivities, rememberPopp
         // The offer was taken. When the agent accepted it, pop the activity so they land on the record for the call
         // they just took (pop-on-answer). An automatic dial is accepted by the dialer before it is placed, so its
         // record waits until the agent is connected. Other revoke reasons (expired, released) just refresh.
+        //
+        // The same notification reaches everyone signed in to the offer's queue and that queue's supervisors, so the
+        // record opens only when it names this agent (shared/agent-bar-work.js): every screen that heard another
+        // agent's acceptance used to be taken to that agent's record.
         function onOfferRevoked(notification) {
-            if (notification && notification.reason === 'Accepted' && notification.kind !== 'AutoDial' && notification.activityItemId) {
-                popActivity(notification.activityItemId, false);
+            var acceptedActivityId = acceptedOfferActivityToOpen(notification, ownUserId());
+
+            diagnostic('offer-revoked', notification ? {
+                reservationId: notification.reservationId,
+                reason: notification.reason,
+                kind: notification.kind,
+                own: isOfferForUser(notification, ownUserId()),
+                opensActivityId: acceptedActivityId || null
+            } : {});
+
+            if (acceptedActivityId) {
+                popActivity(acceptedActivityId, false);
             }
 
             lastOfferReservationId = null;

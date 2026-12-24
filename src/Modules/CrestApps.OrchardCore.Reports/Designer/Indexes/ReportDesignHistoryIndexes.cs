@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Reports.Designer.Models;
 using YesSql.Indexes;
+using static CrestApps.OrchardCore.StringTruncation;
 
 namespace CrestApps.OrchardCore.Reports.Designer.Indexes;
 
@@ -70,6 +71,8 @@ public sealed class ReportDesignDraftIndexProvider : IndexProvider<ReportDesignD
     {
         context
             .For<ReportDesignDraftIndex>()
+            .ExclusiveToDocumentType()
+            .SingleRecordPerDocument()
             .Map(draft => new ReportDesignDraftIndex
             {
                 DesignId = draft.DesignId,
@@ -94,6 +97,8 @@ public sealed class ReportDesignVersionIndexProvider : IndexProvider<ReportDesig
     {
         context
             .For<ReportDesignVersionIndex>()
+            .ExclusiveToDocumentType()
+            .SingleRecordPerDocument()
             .Map(version => new ReportDesignVersionIndex
             {
                 DesignId = version.DesignId,
@@ -103,10 +108,5 @@ public sealed class ReportDesignVersionIndexProvider : IndexProvider<ReportDesig
                 CreatedByName = Truncate(version.CreatedByName, MaxDisplayTextLength),
                 RestoredFrom = version.RestoredFrom,
             });
-    }
-
-    private static string Truncate(string value, int length)
-    {
-        return value is null || value.Length <= length ? value : value[..length];
     }
 }

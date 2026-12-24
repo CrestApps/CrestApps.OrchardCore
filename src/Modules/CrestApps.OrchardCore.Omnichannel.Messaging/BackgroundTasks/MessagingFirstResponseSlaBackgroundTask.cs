@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -12,7 +13,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.BackgroundTasks;
 /// than thirty seconds out — instead of looping inside its run and holding the tenant's background loop.
 /// </summary>
 [BackgroundTask(
-    Title = "Messaging First Response SLA",
+    Title = "Messaging first response SLA",
     Schedule = "* * * * *",
     Description = "Escalates conversations that missed their first-response target.",
     LockTimeout = 3_000,
@@ -20,23 +21,27 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.BackgroundTasks;
 public sealed class MessagingFirstResponseSlaBackgroundTask : IBackgroundTask
 {
     /// <inheritdoc/>
-    public async Task DoWorkAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken)
+    public Task DoWorkAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken)
     {
-        var sweep = serviceProvider.GetRequiredService<MessagingFirstResponseSlaSweep>();
-        var logger = serviceProvider.GetRequiredService<ILogger<MessagingFirstResponseSlaBackgroundTask>>();
+        return this.RunAsync(async run =>
+        {
+            var sweep = serviceProvider.GetRequiredService<MessagingFirstResponseSlaSweep>();
+            var logger = serviceProvider.GetRequiredService<ILogger<MessagingFirstResponseSlaBackgroundTask>>();
 
-        try
-        {
-            await sweep.RunAndArmAsync(cancellationToken);
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            // The next run tries again; a failed pass must not take the background loop down with it.
-            logger.LogError(ex, "An first-response escalation pass failed.");
-        }
+            try
+            {
+                await sweep.RunAndArmAsync(cancellationToken);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                // The next run tries again; a failed pass must not take the background loop down with it.
+                logger.LogError(ex, "An first-response escalation pass failed.");
+                run.ReportError(ex);
+            }
+        });
     }
 }

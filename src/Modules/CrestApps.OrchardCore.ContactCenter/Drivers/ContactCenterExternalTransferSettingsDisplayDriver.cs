@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Telephony.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
@@ -21,6 +22,9 @@ namespace CrestApps.OrchardCore.ContactCenter.Drivers;
 public sealed class ContactCenterExternalTransferSettingsDisplayDriver
     : SiteDisplayDriver<ContactCenterExternalTransferSettings>
 {
+    private static readonly LocalizationSource _externalTransferDestinationsSource = LocalizationSource.Create<ContactCenterExternalTransferSettingsDisplayDriver>("External transfer destinations");
+    private static readonly LocalizationSource _approvedDestinationsSource = LocalizationSource.Create<ContactCenterExternalTransferSettingsDisplayDriver>("Approved destinations");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly IDialDestinationPolicy _destinationPolicy;
@@ -72,7 +76,7 @@ public sealed class ContactCenterExternalTransferSettingsDisplayDriver
                     .ToList();
                 model.AllowUnlistedNumbers = settings.AllowUnlistedNumbers;
             })
-            .Location("Content:5#External transfer destinations")
+            .Location(l => l.Zone("Content", "5").Tab(_externalTransferDestinationsSource, "5").Card(_approvedDestinationsSource, "1"))
             .OnGroup(SettingsGroupId)
             .RenderWhen(() => _authorizationService.AuthorizeAsync(
                 _httpContextAccessor.HttpContext?.User,

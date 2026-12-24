@@ -9,6 +9,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Omnichannel.Managements.Drivers;
@@ -19,6 +20,8 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.Drivers;
 /// </summary>
 internal sealed class LeadAIConversionBatchDisplayDriver : DisplayDriver<OmnichannelActivityBatch>
 {
+    private static readonly LocalizationSource _aILeadConversionSource = LocalizationSource.Create<LeadAIConversionBatchDisplayDriver>("AI lead conversion");
+
     private readonly OmnichannelContentTypeProvider _contentTypeProvider;
     private readonly IContentDefinitionManager _contentDefinitionManager;
 
@@ -70,7 +73,7 @@ internal sealed class LeadAIConversionBatchDisplayDriver : DisplayDriver<Omnicha
                 .OrderBy(definition => definition.DisplayName, StringComparer.OrdinalIgnoreCase)
                 .Select(definition => new SelectListItem(definition.DisplayName, definition.Name, definition.Name == settings.OpportunityContentType))
                 .ToList();
-        }).Location("Content:3");
+        }).Location(l => l.Zone("Content", "3").Card(_aILeadConversionSource, "40"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(OmnichannelActivityBatch batch, UpdateEditorContext context)

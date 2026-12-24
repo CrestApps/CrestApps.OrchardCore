@@ -20,5 +20,5 @@ public sealed class AppointmentHoldExpiredEvent : AppointmentEventActivity
     public override string Name => nameof(AppointmentHoldExpiredEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Reservation Hold Expired"];
+    public override LocalizedString DisplayText => S["Reservation hold expired"];
 }

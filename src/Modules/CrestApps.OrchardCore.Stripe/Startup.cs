@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Commerce;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Customers.PersonalData;
 using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Stripe.Api;
@@ -19,6 +20,7 @@ using CrestApps.OrchardCore.Stripe.Services;
 using CrestApps.OrchardCore.Stripe.Workflows;
 using CrestApps.OrchardCore.Stripe.Workflows.Drivers;
 using CrestApps.OrchardCore.Stripe.Workflows.Events;
+using CrestApps.OrchardCore.Webhooks;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -71,6 +73,7 @@ public sealed class Startup : StartupBase
 
         // The options are rebuilt when the Stripe settings change, so a new key is used without a tenant restart.
         services.AddSignalOptionsChangeTokenSource<StripeOptions>();
+        services.AddSecretOptionsCache<StripeOptions>();
         services.AddTransient<IConfigureOptions<ResourceManagementOptions>, ResourceManagementOptionsConfiguration>();
         services.AddNavigationProvider<AdminMenu>();
         services.AddPermissionProvider<StripePermissionsProvider>();
@@ -88,6 +91,8 @@ public sealed class Startup : StartupBase
 
         services.AddDataMigration<StripeWebhookMigrations>();
         services.AddIndexProvider<ProcessedStripeWebhookEventIndexProvider>();
+        services.AddDataMigration<StripePartyCustomerMigrations>();
+        services.AddIndexProvider<StripePartyCustomerIndexProvider>();
 
         services.AddScoped<IStripeSubscriptionService, StripeSubscriptionService>();
         services.AddScoped<IStripePaymentIntentService, StripePaymentIntentService>();
@@ -139,7 +144,7 @@ public sealed class Startup : StartupBase
 /// secrets: the standard step would copy the encrypted values, which no other environment can decrypt, and its import
 /// replaces the stored settings whole, which would erase the destination's credentials.
 /// </remarks>
-[RequireFeatures("OrchardCore.Deployment")]
+[RequireFeatures(OrchardCoreFeatureIds.Deployment)]
 public sealed class DeploymentStartup : StartupBase
 {
     /// <summary>
@@ -155,7 +160,7 @@ public sealed class DeploymentStartup : StartupBase
 /// <summary>
 /// Registers the recipe step that imports the Stripe settings and protects the secrets it carries.
 /// </summary>
-[RequireFeatures("OrchardCore.Recipes.Core")]
+[RequireFeatures(OrchardCoreFeatureIds.RecipesCore)]
 public sealed class RecipesStartup : StartupBase
 {
     /// <summary>
@@ -185,11 +190,17 @@ public sealed class CheckoutStartup : StartupBase
         // Scoped so the one-time and recurring obligations of one begin resolve the same Stripe customer.
         services.AddScoped<IStripeCheckoutCustomerResolver, StripeCheckoutCustomerResolver>();
         services.AddScoped<IStripeWalletService, StripeWalletService>();
+        services.AddScoped<ICheckoutGatewayModeProvider, StripeGatewayModeProvider>();
         services.AddScoped<StripeCheckoutPaymentProvider>();
         services.AddScoped<ICheckoutPaymentProvider>(sp => sp.GetRequiredService<StripeCheckoutPaymentProvider>());
         services.AddScoped<ICheckoutPaymentRefundProvider>(sp => sp.GetRequiredService<StripeCheckoutPaymentProvider>());
         services.AddScoped<ICheckoutSavedPaymentMethodProvider>(sp => sp.GetRequiredService<StripeCheckoutPaymentProvider>());
         services.AddScoped<ICheckoutRecurringPaymentProvider, StripeRecurringPaymentProvider>();
+
+        // Adds a card without a payment from a payment methods page, on Stripe's own page.
+        services.AddScoped<IStripePartyCustomerStore, StripePartyCustomerStore>();
+        services.AddScoped<IStripePaymentMethodSetupService, StripePaymentMethodSetupService>();
+        services.AddScoped<ICheckoutPaymentMethodSetupProvider, StripePaymentMethodSetupProvider>();
         services.AddDisplayDriver<CheckoutFlowPaymentMethod, StripeCheckoutPaymentMethodDisplayDriver>();
         services.AddScoped<ICheckoutPaymentClientConfigurationProvider, StripeCheckoutClientConfigurationProvider>();
     }
@@ -199,7 +210,7 @@ public sealed class CheckoutStartup : StartupBase
 /// Registers the Stripe workflow events and the payment-event bridge that raises them, so operators can
 /// react to Stripe payment lifecycle events and connection failures with custom workflows.
 /// </summary>
-[RequireFeatures("OrchardCore.Workflows")]
+[RequireFeatures(OrchardCoreFeatureIds.Workflows)]
 public sealed class StripeWorkflowsStartup : StartupBase
 {
     /// <summary>
@@ -224,7 +235,7 @@ public sealed class StripeWorkflowsStartup : StartupBase
 /// <summary>
 /// The buyer's saved cards in their storefront account, when the Commerce account is there.
 /// </summary>
-[RequireFeatures(CheckoutConstants.Features.Area, CrestApps.OrchardCore.Commerce.CommerceConstants.Features.Area)]
+[RequireFeatures(CheckoutConstants.Features.Area, CrestApps.OrchardCore.Commerce.CommerceConstants.Features.Foundation)]
 public sealed class CommerceAccountStartup : StartupBase
 {
     /// <inheritdoc/>
@@ -248,4 +259,16 @@ public sealed class TerminalStartup : StartupBase
 
     public override void Configure(IApplicationBuilder app, IEndpointRouteBuilder routes, IServiceProvider serviceProvider)
         => routes.MapStripeTerminalApi();
+}
+
+/// <summary>
+/// Processes verified Stripe events from the provider webhook inbox: the webhook endpoint stores each event and answers
+/// Stripe at once, and the payment handlers run from storage with retries.
+/// </summary>
+[RequireFeatures(WebhooksConstants.Feature.ProviderInbox)]
+public sealed class ProviderInboxStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+        => services.AddScoped<IProviderWebhookInboxHandler, StripeWebhookInboxHandler>();
 }

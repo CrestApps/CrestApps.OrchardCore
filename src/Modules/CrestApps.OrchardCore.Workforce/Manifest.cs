@@ -1,7 +1,10 @@
 using CrestApps.OrchardCore;
 using CrestApps.OrchardCore.Calendars;
+using CrestApps.OrchardCore.Payroll;
 using CrestApps.OrchardCore.Skills;
+using CrestApps.OrchardCore.Staff;
 using CrestApps.OrchardCore.Teams;
+using CrestApps.OrchardCore.TimeTracker;
 using CrestApps.OrchardCore.Workforce;
 using OrchardCore.Modules.Manifest;
 
@@ -15,12 +18,13 @@ using OrchardCore.Modules.Manifest;
 [assembly: Feature(
     Id = WorkforceConstants.Features.Workforce,
     Name = "Workforce",
-    Description = "Workers with or without a user account, Workforce settings for the shared teams with managers who see only their teams, activity codes, availability, skills and certificates, and a Workforce calendar for each team.",
+    Description = "Scheduling for staff members (with or without a user account), Workforce settings for the shared teams with managers who see only their teams, activity codes, availability, skills and certificates, and a Workforce calendar for each team.",
     Category = "Workforce",
     Dependencies =
     [
         CalendarsConstants.Features.Calendars,
         SkillsConstants.Features.Skills,
+        StaffConstants.Features.Staff,
         TeamsConstants.Features.Teams,
     ]
 )]
@@ -61,12 +65,13 @@ using OrchardCore.Modules.Manifest;
 [assembly: Feature(
     Id = WorkforceConstants.Features.TimeClock,
     Name = "Workforce Time Clock",
-    Description = "Punches from the My Work portal, kiosks, the contact center and the API; time clock policies with rounding, grace, meals, geofences and overtime; timesheets workers attest to and managers approve; attendance exceptions and points; and payroll export. Each worker's day is kept in Time Tracker too.",
+    Description = "Punches from the My Work portal, kiosks, the contact center and the API; time clock policies with rounding, grace, meals, geofences and overtime; timesheets workers attest to and managers approve; attendance exceptions and points; and payroll export. Pay periods and pay codes come from Pay Setup. Each worker's day is kept in Time Tracker too.",
     Category = "Workforce",
     Dependencies =
     [
         WorkforceConstants.Features.Workforce,
-        "CrestApps.OrchardCore.TimeTracker",
+        TimeTrackerConstants.Features.TimeTracker,
+        PayrollConstants.Features.PaySetup,
     ]
 )]
 

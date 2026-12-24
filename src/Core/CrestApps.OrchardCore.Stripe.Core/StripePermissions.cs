@@ -13,6 +13,6 @@ public static class StripePermissions
     /// </summary>
     public static readonly Permission ManageStripeSettings = new(
         "ManageStripeSettings",
-        LocalizationSource.Create("Manage Stripe Settings", typeof(StripePermissions)),
+        LocalizationSource.Create("Manage Stripe settings", typeof(StripePermissions)),
         isSecurityCritical: true);
 }

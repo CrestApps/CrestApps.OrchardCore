@@ -1,45 +1,58 @@
 using CrestApps.OrchardCore.Accounts;
-using CrestApps.OrchardCore.Commerce;
 using CrestApps.OrchardCore.Carts.Core.Services;
 using CrestApps.OrchardCore.Checkout;
-using CrestApps.OrchardCore.Orders.BackgroundTasks;
 using CrestApps.OrchardCore.Checkout.Handlers;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Commerce;
+using CrestApps.OrchardCore.Commerce.Core;
+using CrestApps.OrchardCore.Commerce.Webhooks;
 using CrestApps.OrchardCore.Core;
+using CrestApps.OrchardCore.Customers.Core;
+using CrestApps.OrchardCore.Customers.Core.Services;
+using CrestApps.OrchardCore.Customers.Services;
+using CrestApps.OrchardCore.Orders.Api;
+using CrestApps.OrchardCore.Orders.BackgroundTasks;
 using CrestApps.OrchardCore.Orders.Core;
 using CrestApps.OrchardCore.Orders.Core.Handlers;
 using CrestApps.OrchardCore.Orders.Core.Indexes;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
+using CrestApps.OrchardCore.Orders.Customers;
 using CrestApps.OrchardCore.Orders.Drivers;
 using CrestApps.OrchardCore.Orders.Endpoints;
 using CrestApps.OrchardCore.Orders.Handlers;
 using CrestApps.OrchardCore.Orders.Migrations;
 using CrestApps.OrchardCore.Orders.Navigation;
+using CrestApps.OrchardCore.Orders.Reports;
 using CrestApps.OrchardCore.Orders.Services;
+using CrestApps.OrchardCore.Orders.Workflows;
+using CrestApps.OrchardCore.Products.Core;
+using CrestApps.OrchardCore.Products.Core.Feeds;
+using CrestApps.OrchardCore.Records;
+using CrestApps.OrchardCore.Reports;
+using CrestApps.OrchardCore.Timeline;
+using CrestApps.OrchardCore.Transactions.Services;
+using CrestApps.OrchardCore.Webhooks;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using Fluid;
-using CrestApps.OrchardCore.Commerce.Webhooks;
-using CrestApps.OrchardCore.Orders.Api;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.BackgroundTasks;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
-using OrchardCore.Localization;
 using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
 using OrchardCore.Workflows.Helpers;
-using CrestApps.OrchardCore.Orders.Workflows;
-using CrestApps.OrchardCore.Orders.Reports;
-using CrestApps.OrchardCore.Reports;
-using CrestApps.OrchardCore.Transactions.Services;
+using CrestApps.OrchardCore.Orders.ViewModels;
 
 namespace CrestApps.OrchardCore.Orders;
 
@@ -53,7 +66,12 @@ public sealed class Startup : StartupBase
             .AddIndexProvider<OrderIndexProvider>();
 
         services.AddScoped<IOrderStore, OrderStore>();
+        services.AddRecordSource<OrderRecordSource>();
+        services.AddNumberSequence();
         services.AddScoped<IOrderService, OrderService>();
+        services.AddScoped<OrderNotesUpgrade>();
+        services.AddResumableStep<OrderNotesStep>();
+        services.AddTimelineAccessProvider<OrderTimelineAccess>();
         services.AddScoped<IStoreSetupStep, TestOrderSetupStep>();
 
         // Unpaid orders whose checkout ended without them hearing of it are canceled.
@@ -66,7 +84,9 @@ public sealed class Startup : StartupBase
         services.AddScoped<OrderLinksEmailBuilder>();
         services.AddScoped<DraftOrderService>();
 
-        // The Sales Summary dashboard widget.
+        // The Sales Summary dashboard widget. Its driver reads the orders through OrderReportReader, which the Reports and
+        // Payroll features register too, so it is registered here for the widget to work with those features off.
+        services.TryAddScoped<OrderReportReader>();
         services.AddDataMigration<Dashboard.SalesSummaryWidgetMigrations>()
             .AddContentPart<Dashboard.SalesSummaryPart>()
             .UseDisplayDriver<Dashboard.SalesSummaryPartDisplayDriver>();
@@ -85,11 +105,11 @@ public sealed class Startup : StartupBase
         services.AddScoped<CheckoutRecoveryService>();
         services.AddSingleton<IBackgroundTask, CheckoutRecoveryBackgroundTask>();
         services.AddDisplayDriver<Order, OrderDisplayDriver>();
+        services.AddDisplayDriver<DraftOrderEditViewModel, DraftOrderEditDisplayDriver>();
         services.AddNavigationProvider<OrderSettingsAdminMenu>();
         services.AddSiteDisplayDriver<OrderSettingsDisplayDriver>();
         services.AddSiteDisplayDriver<OrderEmailTemplateSettingsDisplayDriver>();
         services.AddSiteSettingsPermission(OrderEmailTemplateSettingsDisplayDriver.GroupId, OrderPermissions.ManageOrders);
-        services.AddScoped<IOrderEmailTemplates, LiquidOrderEmailTemplates>();
         services.AddCommerceEmailSender()
             .AddCommerceEmailKind(OrderEmailKinds.Confirmation, LocalizationSource.Create<Startup>("Order confirmation"), LocalizationSource.Create<Startup>("{{ OrderUrl }}: the order's page, for a guest."))
             .AddCommerceEmailKind(OrderEmailKinds.Invoice, LocalizationSource.Create<Startup>("Order to pay (sent by staff)"), LocalizationSource.Create<Startup>("{{ PayUrl }}: where the buyer pays."))
@@ -109,6 +129,7 @@ public sealed class Startup : StartupBase
         services.AddScoped<OrderOperationScope>();
         services.AddScoped<OrderConfirmationSender>();
         services.AddScoped<OrderOperationsService>();
+        services.AddScoped<IOrderOperationsService>(sp => sp.GetRequiredService<OrderOperationsService>());
         services.AddScoped<IOrderRefunder, OrderRefunder>();
         services.AddScoped<IOrderRequestService, OrderRequestService>();
         services.AddScoped<CartCheckoutService>();
@@ -139,6 +160,22 @@ public sealed class Startup : StartupBase
 /// <summary>
 /// Adds the Orders tab to an account's page.
 /// </summary>
+/// <summary>
+/// Takes orders into the Customers privacy and retention actions: erasing or exporting a customer covers their orders,
+/// merging a guest moves their orders, and guest orders are anonymized when the retention window runs out.
+/// </summary>
+[RequireFeatures(CustomersConstants.Features.Customers)]
+public sealed class CustomersStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<OrderAnonymizer>();
+        services.AddScoped<ICustomerMergeHandler, OrderCustomerMergeHandler>();
+        services.AddScoped<ICustomerPrivacyHandler, OrderCustomerPrivacyHandler>();
+        services.AddScoped<IGuestRetentionHandler, OrderGuestRetentionHandler>();
+    }
+}
+
 [RequireFeatures(AccountsConstants.Feature)]
 public sealed class AccountsStartup : StartupBase
 {
@@ -171,9 +208,25 @@ public sealed class ReportsStartup : StartupBase
 }
 
 /// <summary>
-/// Starts workflows when orders are paid, canceled and refunded.
+/// Tells the people who manage orders when a paid order was sold over capacity, in Orchard's notification center.
 /// </summary>
-[RequireFeatures("OrchardCore.Workflows")]
+[RequireFeatures(OrchardCoreFeatureIds.Notifications)]
+public sealed class NotificationsStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddNotificationType(
+            OrderConstants.OversoldNotificationType,
+            LocalizationSource.Create<NotificationsStartup>("Order sold over capacity"),
+            type => type.Description = LocalizationSource.Create<NotificationsStartup>("When a paid order was sold over what was left, such as a buyer who paid after their hold ran out."));
+        services.AddScoped<IOrderEventHandler, OrderOversoldNotificationHandler>();
+    }
+}
+
+/// <summary>
+/// Starts workflows when orders are paid, canceled, refunded and sold over capacity.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.Workflows)]
 public sealed class WorkflowsStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
@@ -181,6 +234,7 @@ public sealed class WorkflowsStartup : StartupBase
         services.AddActivity<OrderPaidEvent, OrderEventDisplayDriver<OrderPaidEvent>>();
         services.AddActivity<OrderCanceledEvent, OrderEventDisplayDriver<OrderCanceledEvent>>();
         services.AddActivity<OrderRefundedEvent, OrderEventDisplayDriver<OrderRefundedEvent>>();
+        services.AddActivity<OrderOversoldEvent, OrderEventDisplayDriver<OrderOversoldEvent>>();
         services.AddScoped<IOrderEventHandler, OrderWorkflowHandler>();
     }
 }
@@ -218,7 +272,8 @@ public sealed class GiftCardsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddDataMigration<GiftCardMigrations>()
-            .AddIndexProvider<GiftCardIndexProvider>();
+            .AddIndexProvider<GiftCardIndexProvider>()
+            .AddIndexNumberReading();
         services.AddScoped<IGiftCardStore, GiftCardStore>();
         services.AddScoped<GiftCardService>();
         services.AddScoped<GiftCardEmailSender>();
@@ -229,6 +284,8 @@ public sealed class GiftCardsStartup : StartupBase
         services.AddContentPart<GiftCardPart>()
             .UseDisplayDriver<GiftCardPartDisplayDriver>();
         services.AddDisplayDriver<GiftCard, GiftCardDisplayDriver>();
+        services.AddDisplayDriver<GiftCardCreateViewModel, GiftCardCreateDisplayDriver>();
+        services.AddDisplayDriver<GiftCardEditViewModel, GiftCardEditDisplayDriver>();
         services.AddScoped<GiftCardCheckoutService>();
         services.AddDisplayDriver<CheckoutFlow, GiftCardCheckoutFlowDisplayDriver>();
         services.AddPermissionProvider<GiftCardPermissionsProvider>();
@@ -272,9 +329,20 @@ public sealed class WebhooksStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IOrderEventHandler, OrderWebhookEventHandler>();
-        services.AddCommerceWebhookEvent(CommerceWebhookEvents.OrderCreated, "Order placed", "Orders");
-        services.AddCommerceWebhookEvent(CommerceWebhookEvents.OrderPaid, "Order paid", "Orders");
-        services.AddCommerceWebhookEvent(CommerceWebhookEvents.OrderCanceled, "Order canceled", "Orders");
-        services.AddCommerceWebhookEvent(CommerceWebhookEvents.OrderRefunded, "Order refunded", "Orders");
+        services.AddWebhookEvent(CommerceWebhookEvents.OrderCreated, "Order placed", "Orders");
+        services.AddWebhookEvent(CommerceWebhookEvents.OrderPaid, "Order paid", "Orders");
+        services.AddWebhookEvent(CommerceWebhookEvents.OrderCanceled, "Order canceled", "Orders");
+        services.AddWebhookEvent(CommerceWebhookEvents.OrderRefunded, "Order refunded", "Orders");
     }
+}
+
+/// <summary>
+/// Gives product feed items the store's return window and exchanges when Product Feeds is on.
+/// </summary>
+[Feature(OrderConstants.Features.Returns)]
+[RequireFeatures(ProductConstants.Feature.Feeds)]
+public sealed class ReturnsProductFeedsStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+        => services.AddScoped<IProductFeedItemContributor, ReturnsProductFeedContributor>();
 }

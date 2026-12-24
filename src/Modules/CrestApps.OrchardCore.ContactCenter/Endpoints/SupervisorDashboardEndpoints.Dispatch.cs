@@ -23,7 +23,7 @@ internal static partial class SupervisorDashboardEndpoints
     // Diagnosing a campaign reads its pending records and the dispatcher's recent decisions, which costs far more than the
     // state poll; a supervisor's polls, and every supervisor's, share one reading for this long. The reading is kept in the
     // distributed cache, keyed by tenant, so every node serves the same one and tenants never see each other's.
-    private static readonly JsonSerializerOptions _dispatchSerializerOptions = new(JsonSerializerDefaults.Web);
+    private static readonly JsonSerializerOptions _dispatchSerializerOptions = JsonSerializerOptions.Web;
 
     private static readonly DistributedCacheEntryOptions _dispatchCacheOptions = new()
     {
@@ -311,14 +311,16 @@ internal static partial class SupervisorDashboardEndpoints
                 {
                     Blocker = bucket.Blocker.ToString(),
                     Count = bucket.Count,
-                    NextDueUtc = bucket.NextDueUtc,
+                    // Read back from stored records, these can come with an unspecified kind; marked as UTC so the
+                    // JSON carries a Z and the browser does not read them as its own local time.
+                    NextDueUtc = bucket.NextDueUtc is { } nextDueUtc ? DateTime.SpecifyKind(nextDueUtc, DateTimeKind.Utc) : null,
                 })
                 .ToList(),
             Routing = diagnosis.RoutingFinding is null
                 ? null
                 : new SupervisorDispatchRoutingViewModel
                 {
-                    OccurredUtc = diagnosis.RoutingFinding.OccurredUtc,
+                    OccurredUtc = DateTime.SpecifyKind(diagnosis.RoutingFinding.OccurredUtc, DateTimeKind.Utc),
                     Reason = diagnosis.RoutingFinding.Reason,
                     CandidateCount = diagnosis.RoutingFinding.CandidateCount,
                     CandidateReasons = diagnosis.RoutingFinding.CandidateReasons

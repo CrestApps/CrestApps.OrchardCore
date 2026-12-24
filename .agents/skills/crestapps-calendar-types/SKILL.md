@@ -49,8 +49,9 @@ Read first:
 
 ## 1. Reference and depend
 
-- Project reference: `CrestApps.OrchardCore.Calendars.Abstractions` (and `.Core` only if you need `CalendarTime`, the
-  iCalendar reader/writer or `ICalendarProvider`).
+- Project reference: `CrestApps.OrchardCore.Calendars.Abstractions`. It holds `CalendarTime`, `TimeWindow`,
+  `RecurrenceRule` and `RecurrenceExpander` too; reference `.Core` only for the iCalendar reader/writer or
+  `ICalendarProvider`.
 - Feature dependency: `CrestApps.OrchardCore.Calendars` (`CalendarsConstants.Features.Calendars`), either in the
   feature's `Dependencies` when your feature can't work without calendars or, for an optional integration (the
   recommended way), a startup of your own feature with `[RequireFeatures(CalendarsConstants.Features.Calendars)]`, as
@@ -79,7 +80,7 @@ services.AddCalendarType("Vehicles", type => type
 ```
 
 - Event type options: `Busy()` / `Free()` (free also leaves capacity), `AllDayByDefault()`, `Lasts(minutes)`,
-  `NeedsApproval()` (created `Tentative`; someone with Manage confirms), `RequiresAttendee()`, `IgnoresCapacity()`.
+  `NeedsApproval()` (created `Tentative`; someone with Manage confirms), `RequiresAttendee()`, `IgnoresCapacity()`, `MarksAbsence()` (team assignment treats its people as away while it lasts).
 - A type with no event types gets the default `Event` type (`CalendarsConstants.EventTypes.Default`).
 - `WithCapabilities(...)` limits what the editor offers (`Attendees`, `Recurrence`, `AllDay`, `FreeBusy`,
   `ExternalSync`, `Feed`; default `All`).
@@ -297,13 +298,19 @@ await authorizationService.AuthorizeAsync(User, CalendarPermissions.ViewCalendar
   in the `Properties` bag, needs the same converter. Store instants as `...Utc` with `DateTimeKind.Utc`.
 - **Never set `StartUtc`/`EndUtc` yourself.** They are recomputed from the wall-clock times and the zone on every save,
   which keeps a 09:00 weekly meeting at 09:00 across daylight saving. Convert with `CalendarTime.ToLocal` /
-  `CalendarTime.ToUtc` (Core). All-day events store dates with an exclusive end.
+  `CalendarTime.ToUtc` (Abstractions). All-day events store dates with an exclusive end.
 - **Overrides are separate events.** A changed occurrence is its own `CalendarEvent` with `SeriesId` and
   `OriginalStartUtc`. Don't edit a master's rule to move one occurrence; use `UpdateOccurrenceAsync`.
 - **Overlap limits are enforced under locks.** `LimitConcurrent` calendars are checked under a distributed lock
   `CALENDAR_{id}` and saved with a `BookingVersion` concurrency bump. If your module books under its own lock (like
   Scheduling's `SCHEDULING_RESOURCE_{id}`), check availability there and write with `SkipConflictCheck = true`; don't
   take both locks in different orders.
+- **Resource calendars can have parts.** `Calendar.ParentCalendarId` makes a resource calendar part of another one (a
+  field of a ground). A booking above a calendar takes all of it, a booking below counts toward it, and calendars beside
+  it don't limit it. A module that books with `CalendarLocksHeld = true` must lock every id
+  `ICalendarService.GetLinkedCalendarIdsAsync` returns, not only the calendars it books.
+- **Bookings can take several places.** `CalendarEvent.CapacityUnits` (default 1) is what an event takes of its own
+  limited calendar and of each resource it books; `CalendarAttendee.CapacityUnits` overrides it for one resource.
 - **A disabled feature removes the type.** While the registering feature is off, `ICalendarService.NewAsync(type)`
   returns `null` and `ICalendarTypeManager.FindType(type)` finds nothing, though calendars of the type stay stored.
   Guard for it.

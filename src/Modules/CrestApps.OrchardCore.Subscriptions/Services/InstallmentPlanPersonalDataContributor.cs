@@ -1,5 +1,11 @@
+using CrestApps.OrchardCore.Checkout.Models;
+using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Customers.Models;
 using CrestApps.OrchardCore.Customers.PersonalData;
+using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.Subscriptions.Models;
+using CrestApps.OrchardCore.Transactions.Models;
+using CrestApps.OrchardCore.Transactions.Services;
 
 namespace CrestApps.OrchardCore.Subscriptions.Services;
 
@@ -18,14 +24,31 @@ public sealed class InstallmentPlanPersonalDataContributor : ICommercePersonalDa
     internal const int MaxPlans = 10_000;
 
     private readonly IInstallmentPlanStore _planStore;
+    private readonly ITransactionManager _transactionManager;
+    private readonly ISavedPaymentMethodStore _savedPaymentMethodStore;
+    private readonly IPartyMembershipService _membership;
+    private readonly IPaymentMethodOwnerResolver _paymentMethodOwnerResolver;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="InstallmentPlanPersonalDataContributor"/> class.
     /// </summary>
     /// <param name="planStore">The installment plan store.</param>
-    public InstallmentPlanPersonalDataContributor(IInstallmentPlanStore planStore)
+    /// <param name="transactionManager">The transaction manager, which tells who pays a plan.</param>
+    /// <param name="savedPaymentMethodStore">The saved payment method store, or <see langword="null"/> when none is registered.</param>
+    /// <param name="membership">The party membership service, or <see langword="null"/> when none is registered.</param>
+    /// <param name="paymentMethodOwnerResolver">The resolver that adds the parties paying for a payer, or <see langword="null"/> when none is registered.</param>
+    public InstallmentPlanPersonalDataContributor(
+        IInstallmentPlanStore planStore,
+        ITransactionManager transactionManager,
+        ISavedPaymentMethodStore savedPaymentMethodStore = null,
+        IPartyMembershipService membership = null,
+        IPaymentMethodOwnerResolver paymentMethodOwnerResolver = null)
     {
         _planStore = planStore;
+        _transactionManager = transactionManager;
+        _savedPaymentMethodStore = savedPaymentMethodStore;
+        _membership = membership;
+        _paymentMethodOwnerResolver = paymentMethodOwnerResolver;
     }
 
     /// <inheritdoc/>
@@ -46,7 +69,10 @@ public sealed class InstallmentPlanPersonalDataContributor : ICommercePersonalDa
                 }
             }
 
-            if (plan.PaymentMethod is { } paymentMethod)
+            // A plan that keeps no payment method of its own shows its payer's default, which can be an account's: that
+            // provider customer isn't the person's. Their own saved payment methods name theirs.
+            if (plan.PaymentMethod is { } paymentMethod &&
+                (!string.IsNullOrEmpty(plan.DownPaymentSessionId) || !string.IsNullOrEmpty(plan.SavedPaymentMethodId)))
             {
                 subject.AddProviderCustomer(paymentMethod.ProviderKey, paymentMethod.CustomerReference);
             }
@@ -75,7 +101,7 @@ public sealed class InstallmentPlanPersonalDataContributor : ICommercePersonalDa
                 InstallmentCount = plan.InstallmentCount,
                 Frequency = plan.Frequency.ToString(),
                 CollectionMethod = plan.CollectionMethod.ToString(),
-                PaymentMethod = plan.PaymentMethod?.Describe(),
+                PaymentMethod = await GetPaymentMethodAsync(plan, cancellationToken),
                 Notes = plan.Notes,
                 CreatedUtc = plan.CreatedUtc,
                 CompletedUtc = plan.CompletedUtc,
@@ -92,6 +118,55 @@ public sealed class InstallmentPlanPersonalDataContributor : ICommercePersonalDa
 
             context.Export.InstallmentPlans.Add(record);
         }
+    }
+
+    // The payment method that pays for an account isn't the data of the buyer the plan is with.
+    private async Task<string> GetPaymentMethodAsync(InstallmentPlan plan, CancellationToken cancellationToken)
+    {
+        if (plan.PaymentMethod is null)
+        {
+            return null;
+        }
+
+        Transaction transaction = null;
+
+        foreach (var transactionId in (plan.Payments ?? []).OrderByDescending(payment => payment.Number).Select(payment => payment.TransactionId).Where(id => !string.IsNullOrEmpty(id)))
+        {
+            transaction = await _transactionManager.FindByIdAsync(transactionId, cancellationToken);
+
+            if (transaction is not null)
+            {
+                break;
+            }
+        }
+
+        if (transaction is null)
+        {
+            // Nothing tells who pays: a payment method the plan kept is the one it was started with.
+            return plan.ChargesDefaultPaymentMethod ? null : plan.PaymentMethod.Describe();
+        }
+
+        // The payment method the plan's own checkout kept is the buyer's.
+        var keptAtCheckout = string.IsNullOrEmpty(plan.SavedPaymentMethodId) && !string.IsNullOrEmpty(plan.DownPaymentSessionId);
+        CustomerPaymentMethod method = null;
+
+        if (_savedPaymentMethodStore is not null && !keptAtCheckout)
+        {
+            method = plan.ChargesDefaultPaymentMethod
+                ? await TransactionPaymentMethodOwners.GetDefaultAsync(
+                    _savedPaymentMethodStore,
+                    await TransactionPaymentMethodOwners.GetAsync(transaction, _paymentMethodOwnerResolver, cancellationToken),
+                    cancellationToken)
+                : string.IsNullOrEmpty(plan.SavedPaymentMethodId) ? null : await _savedPaymentMethodStore.FindByIdAsync(plan.SavedPaymentMethodId, cancellationToken);
+        }
+
+        var buyer = string.IsNullOrEmpty(plan.OwnerId)
+            ? null
+            : plan.OwnerKind == CustomerOwnerKind.Guest ? CustomerOwner.ForGuest(plan.OwnerId) : CustomerOwner.ForUser(plan.OwnerId);
+
+        return await TransactionPaymentMethodOwners.MayBeNamedToAsync(transaction, method, buyer, _membership, _paymentMethodOwnerResolver, keptAtCheckout, cancellationToken)
+            ? plan.PaymentMethod.Describe()
+            : null;
     }
 
     /// <inheritdoc/>

@@ -14,9 +14,21 @@ public sealed class AdvancedSeoPermissionsProvider : IPermissionProvider
     /// </summary>
     public static readonly Permission ManageAdvancedSeoSettings = new("ManageAdvancedSeoSettings", LocalizationSource.Create<AdvancedSeoPermissionsProvider>("Manage the advanced SEO settings"));
 
+    /// <summary>
+    /// Lets a user see the SEO scores and reports of the site's pages.
+    /// </summary>
+    public static readonly Permission ViewSeoReports = new("ViewSeoReports", LocalizationSource.Create<AdvancedSeoPermissionsProvider>("View the SEO scores and reports of pages"), [ManageAdvancedSeoSettings]);
+
+    /// <summary>
+    /// Lets a user audit pages on demand.
+    /// </summary>
+    public static readonly Permission RunSeoAudits = new("RunSeoAudits", LocalizationSource.Create<AdvancedSeoPermissionsProvider>("Audit pages for SEO on demand"), [ManageAdvancedSeoSettings]);
+
     private readonly IEnumerable<Permission> _allPermissions =
     [
         ManageAdvancedSeoSettings,
+        ViewSeoReports,
+        RunSeoAudits,
     ];
 
     /// <summary>
@@ -36,6 +48,15 @@ public sealed class AdvancedSeoPermissionsProvider : IPermissionProvider
         {
             Name = OrchardCoreConstants.Roles.Administrator,
             Permissions = _allPermissions,
+        },
+        new PermissionStereotype
+        {
+            Name = OrchardCoreConstants.Roles.Editor,
+            Permissions =
+            [
+                ViewSeoReports,
+                RunSeoAudits,
+            ],
         },
     ];
 }

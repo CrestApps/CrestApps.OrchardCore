@@ -19,13 +19,13 @@ This video shows the product screens in the admin:
 
 <YouTube video="products" title="Video overview of products, prices and listings" />
 
-The **Products** module turns any Orchard Core content type into a purchasable product by attaching a reusable **`ProductPart`**. It provides the shared pricing and product-type metadata that other modules — most notably [Subscriptions](subscriptions) — build on top of, without prescribing how a product is sold. It also manages the shared **Commerce → Currencies** catalog that product and subscription editors use for currency dropdowns.
+The **Products** module turns any Orchard Core content type into a purchasable product by attaching a reusable **`ProductPart`**. It provides the shared pricing and product-type metadata that other modules — most notably [Subscriptions](subscriptions.md) — build on top of, without prescribing how a product is sold. It also manages the shared **Commerce** → **Currencies** catalog that product and subscription editors use for currency dropdowns.
 
 ## Overview
 
 Once enabled, the module registers an attachable content part named **Product** (`ProductPart`). Attach it to a content type and every content item of that type gains a **Price** value and the **Currency** that price is sold in, plus a design-time **Type** setting that classifies the product as a *Good*, *Service*, or *Digital* item and a **Default currency** applied when an item does not set its own.
 
-The available currencies come from the managed **Commerce → Currencies** catalog. Editors choose from a friendly dropdown (for example **US Dollar (USD)**) instead of typing free-form codes, which keeps product pricing, product defaults, and subscription checkout settings aligned on the same managed list.
+The available currencies come from the managed **Commerce** → **Currencies** catalog. Editors choose from a friendly dropdown (for example **US Dollar (USD)**) instead of typing free-form codes, which keeps product pricing, product defaults, and subscription checkout settings aligned on the same managed list.
 
 Because the part is a normal Orchard Core content part, products participate in the full CMS pipeline: they can be listed, queried, localized, versioned, indexed for search, and secured with the same permissions and workflows as any other content item.
 
@@ -52,10 +52,11 @@ The part's behavior is configured per content type through **`ProductPartSetting
 | `PriceDisplay` | `ProductPriceDisplay` | How prices are shown to visitors: `Show` (the default), `OnRequest`, or `Hidden`. |
 | `OnRequestLabel` | `string` | The text shown in place of the price when the price display is `OnRequest`, such as *Call for price*. |
 | `AllowPriceDisplayOverride` | `bool` | Lets each product choose its own price display. |
+| `PriceOptional` | `bool` | Lets a product be saved without a price; a product without one cannot be bought and shows no price (`CanBePurchased` is false and `GetPriceDisplay` is `Hidden`). Learning Commerce turns it on for courses and learning paths. |
 
 ## Attaching the Product part
 
-You can attach the part from the admin UI (**Design → Content Definition → Content Types → *your type* → Add Parts → Product**) or in a migration:
+You can attach the part from the admin UI (**Design** → **Content Definition** → **Content Types** → ***your type*** → **Add Parts** → **Product**) or in a migration:
 
 ```csharp
 internal sealed class ProductContentTypeMigrations : DataMigration
@@ -94,7 +95,7 @@ The `ProductType` enum lets the editor and downstream modules reason about what 
 | `Service` | A service offering. |
 | `Digital` | A digital good or download. |
 
-When the [Taxation](taxation) feature is enabled, the product type maps to a taxable-item kind so the taxation engine can classify what is being sold: `Good` → *Physical*, `Service` → *Service*, `Digital` → *Digital*, and `Undefined` falls back to *Physical*.
+When the [Taxation](taxation.md) feature is enabled, the product type maps to a taxable-item kind so the taxation engine can classify what is being sold: `Good` → *Physical*, `Service` → *Service*, `Digital` → *Digital*, and `Undefined` falls back to *Physical*.
 
 ## Listed or for sale
 
@@ -148,13 +149,15 @@ Recipe example:
 
 ## Taxation
 
-Products participate in taxation through the [Taxation](taxation) framework — the Products module never calculates tax itself. When both **Products** and **Taxation** are enabled, add the **Taxation** part to a product content type and mark it taxable. A `ProductTaxableItemProvider` then exposes each product to the taxation engine as an `ITaxableItem`, supplying:
+Products participate in taxation through the [Taxation](taxation.md) framework — the Products module never calculates tax itself. When both **Products** and **Taxation** are enabled, add the **Taxation** part to a product content type and mark it taxable. A `ProductTaxableItemProvider` then exposes each product to the taxation engine as an `ITaxableItem`, supplying:
 
 - the price from the **Product** part,
 - the taxable-item kind derived from the product type,
 - the tax category, classification, and external tax code from the **Taxation** part.
 
-Because taxation is an optional feature dependency, products keep working normally when Taxation is disabled. See the [Taxation](taxation) module for how tax is then determined, snapshotted, and refunded.
+A product whose **Taxable** box is unticked is sold with no tax, whatever its tax category. The product snapshot carries it as `ISellableProduct.Taxable`, an order line keeps it as `OrderLine.ExcludeFromTax`, and checkout bills the line with `BillingItem.ExcludeFromTax`, so no tax rule is applied to it.
+
+Because taxation is an optional feature dependency, products keep working normally when Taxation is disabled. See the [Taxation](taxation.md) module for how tax is then determined, snapshotted, and refunded.
 
 ## The sellable snapshot
 
@@ -233,7 +236,7 @@ These work on the **Product** part and need nothing else unless a feature is nam
 - **Comparison** (feature `CrestApps.OrchardCore.Products.Comparison`). A `ProductCompareToggle` shape in the `ProductAction` display, a bar that keeps up to four product ids in the browser, and a `products/compare` page that renders their cards with their specifications.
 - **Grouped products** (feature `CrestApps.OrchardCore.Products.Grouped`). `ProductGroupPart.ProductIds`, up to 20, edited with a picker. The Carts module's `GroupedProductsDisplayDriver` renders a `GroupedProducts` shape in the product's `ProductAction` display: a quantity per product on its page, posted to `cart/add-many` (`CartConstants.RouteNames.AddMany`), or a link to the page on a card. A grouped product saves without a price.
 - **Bundles** (feature `CrestApps.OrchardCore.Products.Bundles`). `ProductBundlePart.Items` (`ProductBundleItem`: `ContentItemId`, `Title`, `Quantity`), up to 10, indexed one row per part in `ProductBundleIndex`. `ProductBundles.GetAvailability` works out what the parts can make; the Inventory module answers bundles with it before its stock items, and expands a bundle line into its parts when it holds, sells and restocks. `OrderLine.BundleItems` keeps the parts as they were when the order was placed, and `OrderLineText.DescribeForPacking` lists what to put in the box. The page gets a `ProductBundleContents` shape.
-- **Import and export** (with [Content Transfer](content-transfer)). `ProductPartContentImportHandler` adds the `ProductPart_*` columns (price, compare-at and sale prices with the sale's dates, SKU, currency, external address and label, quantity rules), and `ProductVariantsPartContentImportHandler` the `ProductVariantsPart_Options` column (`Size: S, M; Color: Red, Blue`, kept to the options the type offers) and `ProductVariantsPart_Variants` column (a JSON list of each variant's options, SKU, prices and whether it's sold). `StoreExportReaderTransformer` reads a Shopify or WooCommerce product export (`ProductCsv.Read`) as one row per product with those columns, the category and brand as taxonomy term names, and stock; a product already in the store, matched by its SKU, a variant's SKU or its handle, gets its content item id so the import updates it. For any product import, `ProductImportRowFilter` (a Content Transfer row filter) looks up each batch's SKUs, the product's and its variants', in one query of `ProductSkuIndex`: a row without a content item id gets the id of the product with its SKU when the file has a `ContentItemId` column, and is skipped with why when it hasn't; a row whose SKU an earlier row of the file used is skipped too. The product search behind the merchant's product pickers (`Admin/api/crestapps/products/search`) moved to the **Product Listing** feature.
+- **Import and export** (with [Content Transfer](content-transfer.md)). `ProductPartContentImportHandler` adds the `ProductPart_*` columns (price, compare-at and sale prices with the sale's dates, SKU, currency, external address and label, quantity rules), and `ProductVariantsPartContentImportHandler` the `ProductVariantsPart_Options` column (`Size: S, M; Color: Red, Blue`, kept to the options the type offers) and `ProductVariantsPart_Variants` column (a JSON list of each variant's options, SKU, prices and whether it's sold). `StoreExportReaderTransformer` reads a Shopify or WooCommerce product export (`ProductCsv.Read`) as one row per product with those columns, the category and brand as taxonomy term names, and stock; a product already in the store, matched by its SKU, a variant's SKU or its handle, gets its content item id so the import updates it. For any product import, `ProductImportRowFilter` (a Content Transfer row filter) looks up each batch's SKUs, the product's and its variants', in one query of `ProductSkuIndex`: a row without a content item id gets the id of the product with its SKU when the file has a `ContentItemId` column, and is skipped with why when it hasn't; a row whose SKU an earlier row of the file used is skipped too. The product search behind the merchant's product pickers (`Admin/api/crestapps/products/search`) moved to the **Product Listing** feature.
 
 ## Product listing
 
@@ -272,13 +275,13 @@ The price, the content type, whether a product can be bought online and whether 
 The **Commerce** admin menu has two lists:
 
 - **Products** lists every content item whose type carries the Product part, such as goods, listed items and subscription plans, with a filter by type. Its **New** button offers only product types.
-- **Product Listings** lists the listing pages. It appears when the Product Listing feature is enabled.
+- **Product listings** lists the listing pages. It appears when the Product Listing feature is enabled.
 
 Both are Orchard Core's content list narrowed to those types. The type names are kept in a per-tenant cache that is refreshed whenever a content type or its parts change.
 
 ### Adding a listing page
 
-Create a **Product Listing** content item, from **Commerce → Product Listings** or **Content → New**. Its editor sets:
+Create a **Product listing** content item, from **Commerce** → **Product listings** or **Content** → **New**. Its editor sets:
 
 - the product types it lists: **Every product type**, which also lists types added later, or **Only these product types** with at least one ticked. The filters, the sorts and the default sort's options are grouped by type: what every product has (the price, the type, whether it can be bought online), then each type's own fields, then fields several types share. Only the groups of the listed types show, and saving drops the filters and sorts of types that are not listed, so a vehicle listing shows the vehicle's filters and not the property's;
 - **Show filters**: turn it off to list the products without filters, for example a short list of plans. A listing without filters and without keyword search has no filters panel, and its results take the full width;
@@ -316,7 +319,7 @@ A range filter offers a minimum and a maximum box, within the lowest and highest
 
 Range filters work on number fields and the price.
 
-A listing lists every kind of product the same way: goods sold online, items that are only listed, and [subscription plans](subscriptions#listing-your-plans), whose types carry the Product part automatically. A product with a recurring price shows its billing period, such as *$29 / month*.
+A listing lists every kind of product the same way: goods sold online, items that are only listed, and [subscription plans](subscriptions.md#listing-your-plans), whose types carry the Product part automatically. A product with a recurring price shows its billing period, such as *$29 / month*.
 
 Filtering is done with an ordinary GET form, so a listing works without JavaScript, every state has a URL that can be bookmarked or shared, and the back button works. With JavaScript, filters apply as they change on wide screens and the results update in place. On small screens the filters open in a side panel.
 
@@ -336,7 +339,7 @@ Turn on **Show product details on the product page** in the type's Product part 
 - the product's images beside its price, highlights and actions, with thumbnails when it has several images;
 - the specification table after the description.
 
-The images come from the type's first media field that has images. The actions show what modules offer to do with the product, such as the **Sign up** button of a subscription plan, or else *Available to buy online* or an inquiry button; the inquiry button's label and link are set on the type, and `{id}` and `{title}` in the link are replaced with the product's identifier and title. Fields shown in the specification table, and the media field shown as the gallery, are not shown a second time on the page.
+The images come from the type's first media field that has images; a product with none shows no empty picture frame, and its price and actions stand alone. The actions show what modules offer to do with the product, such as the **Sign up** button of a subscription plan, or else *Available to buy online* or an inquiry button; the inquiry button's label and link are set on the type, and `{id}` and `{title}` in the link are replaced with the product's identifier and title. Fields shown in the specification table, and the media field shown as the gallery, are not shown a second time on the page.
 
 ### Breadcrumbs
 
@@ -371,7 +374,7 @@ Every part of a listing page and a product page is a shape, so a theme overrides
 | `Content` (display type `ProductAction`) | The actions modules add, on the product's card and page | `Content-{ContentType}.ProductAction` |
 | `ProductSpecifications` | The specification table | |
 
-The listing shapes' model has a `Listing` property with everything the page shows, and the product page shapes' model has a `Product` property. The view models are registered for Liquid, so a template such as this one, saved as `ProductCard` in **Design → Templates**, replaces every product card:
+The listing shapes' model has a `Listing` property with everything the page shows, and the product page shapes' model has a `Product` property. The view models are registered for Liquid, so a template such as this one, saved as `ProductCard` in **Design** → **Templates**, replaces every product card:
 
 ```liquid
 <article class="product-card card h-100">
@@ -417,14 +420,14 @@ The kinds are fixed, because each one is a different way of searching. A new way
 
 ### Adding actions from your module
 
-A module adds an action to products, such as a subscribe form or the [Carts](carts-and-orders) feature's *Add to cart* button, through the product's `ProductAction` display: its part's display driver places a shape in the **Actions** zone of that display type, and the shape shows on the product's card and on its page.
+A module adds an action to products, such as a subscribe form or the [Carts](carts-and-orders.md) feature's *Add to cart* button, through the product's `ProductAction` display: its part's display driver places a shape in the **Actions** zone of that display type, and the shape shows on the product's card and on its page.
 
 ```csharp
 return Initialize<MyActionViewModel>("MyAction", model => { /* ... */ })
     .Location("ProductAction", "Actions");
 ```
 
-A module can also add to a product's search record by implementing `IProductSearchDocumentContributor`, which Subscriptions uses to give a plan its billing period and its position, and Inventory to say whether it is in stock (`ProductAttributeKeys.InStock`, offered as the automatic *In stock* toggle filter). Turning a contributor's feature on or off changes the index fingerprint, so the records are rebuilt. To offer what a contributor writes as an automatic filter or sort, implement `IProductListingEntryProvider`: [Product Reviews](reviews) adds *Customer rating* this way, from `ProductAttributeKeys.Rating`. When something other than the product changes what its record holds, call `IProductSearchIndexRefresher.RefreshAsync(contentItemIds)` to rebuild those records now, or `RequestRebuildAsync()` to rebuild them all on the next pass.
+A module can also add to a product's search record by implementing `IProductSearchDocumentContributor`, which Subscriptions uses to give a plan its billing period and its position, and Inventory to say whether it is in stock (`ProductAttributeKeys.InStock`, offered as the automatic *In stock* toggle filter). Turning a contributor's feature on or off changes the index fingerprint, so the records are rebuilt. To offer what a contributor writes as an automatic filter or sort, implement `IProductListingEntryProvider`: [Product Reviews](reviews.md) adds *Customer rating* this way, from `ProductAttributeKeys.Rating`. When something other than the product changes what its record holds, call `IProductSearchIndexRefresher.RefreshAsync(contentItemIds)` to rebuild those records now, or `RequestRebuildAsync()` to rebuild them all on the next pass.
 
 Merchandising lives on the **Product** part of every product: **Featured** (`ProductPart.Featured`) and **Position** (`ProductPart.Position`). Every listing offers **Recommended**, which orders by position with products without one last, and **Featured first**, and a *Featured* toggle filter. Ties in any sort go to featured products, then the newest. A contributor can set `ProductSearchDocument.Position` for products without one; Subscriptions does this with a plan's **Sort** value.
 
@@ -450,7 +453,7 @@ A listing can search an index held by Elasticsearch, Lucene or Azure AI Search i
 | Product Search (Lucene) | `CrestApps.OrchardCore.Products.Lucene` | `OrchardCore.Lucene` |
 | Product Search (Azure AI Search) | `CrestApps.OrchardCore.Products.AzureAI` | `OrchardCore.AzureAI` |
 
-Each registers a `ProductSearch` index type, so **Search > Indexes** offers *Products (Elasticsearch)* and the like. How it works:
+Each registers a `ProductSearch` index type, so **Search** → **Indexes** offers *Products (Elasticsearch)* and the like. How it works:
 
 - **One record, every index.** The database record is built once. `ProductSearchIndexer` raises `IProductSearchIndexHandler` after it writes, removes or rebuilds records; while Orchard Core Indexing is enabled the Product Listing feature writes the same records to every index profile of the `ProductSearch` type through the provider's keyed `IDocumentIndexManager`. A created, reset or rebuilt index is filled from the records. When product types or their attributes change, each profile is saved again (so a provider that declares its fields up front declares the new ones), rebuilt and filled.
 - **Shared fields.** `ProductSearchIndexFields` writes a record as the same fields for every provider: key, type, culture (`neutral` when not localized), title, a lower-case title for sorting, SKU, keywords, price, featured, position, published date and a sequence number. Each attribute gets fields under a safe name such as `a_vehicle_year_1a2b3c4d`: its values (`_v`) for filters, facet tokens (`_f`) that carry the level, label and order next to the value, its numbers (`_n`), its smallest and largest number (`_sn`, `_nx`) and a sort text (`_st`). Values longer than 256 characters are searched but not filtered.
@@ -462,7 +465,7 @@ Keyword search behaves a little differently on a search server: it matches the s
 
 ### Search engines
 
-Search engine tags come from Orchard Core's [SEO](https://docs.orchardcore.net/en/latest/reference/modules/Seo/) module. Enable it and attach the **SEO** part to the **Product Listing** type and to your product types:
+Search engine tags come from Orchard Core's [SEO](https://docs.orchardcore.net/en/latest/reference/modules/Seo/) module. Enable it and attach the **SEO** part to the **Product listing** type and to your product types:
 
 - The listing's SEO part sets its title, description and social tags, and its canonical URL points every filtered, sorted or paged state of the listing at the listing's own URL.
 - When the address carries a filter or a keyword, the listing asks for `noindex, follow`, so crawlers follow its links to the products without indexing every combination of filters. The page number, sort, page size and layout do not count as filters.
@@ -470,11 +473,17 @@ Search engine tags come from Orchard Core's [SEO](https://docs.orchardcore.net/e
 
 ### Samples
 
-Three recipes show the feature end to end. They need a front-end theme on Bootstrap 5, such as TheTheme; a site set up with the Blank recipe has none, so set one first.
+Three recipes show the feature end to end. They need a front-end theme on Bootstrap 5, such as the [CrestApps Theme](theming.md); a site set up with the Blank recipe has none, so set one first.
 
-- **Product listing: online store sample** creates a *Store Product* type with category and brand taxonomies, color, size, material and rating attributes, 30 products that can all be bought online, and a **Shop** listing page at `/shop`. It enables [Carts](carts-and-orders), so every product has *Add to cart*, plus Orders and [Customers](customers), and adds two sample customers: a person with a home and a work address, and a business in Canada with a tax id. It also enables [Inventory](inventory) and [Shipping](shipping): every product is counted (25 of most, a few at 2 to 4 so they show *Only N left*, and the *Adventure Works Everyday Backpack* sold out) and has a shipping weight, with boots in a *Bulky* class; the `Stock`, `ShippingZones` and `Settings` steps add the counts, zones for the United States (standard, express by weight, free from $100), Canada and the rest of the world, and three carriers with tracking links. The category filter offers the top level of the category tree, and a *Type* filter offers the level below once a category is picked.
+- **Product listing: online store sample** creates a *Store Product* type with category and brand taxonomies, color, size, material and rating attributes, 30 products that can all be bought online, and a **Shop** listing page at `/shop`. It enables [Carts](carts-and-orders.md), so every product has *Add to cart*, plus Orders and [Customers](customers.md), and adds two sample customers: a person with a home and a work address, and a business in Canada with a tax id. It also enables [Inventory](inventory.md) and [Shipping](shipping.md): every product is counted (25 of most, a few at 2 to 4 so they show *Only N left*, and the *Adventure Works Everyday Backpack* sold out) and has a shipping weight, with boots in a *Bulky* class; the `Stock`, `ShippingZones` and `Settings` steps add the counts, zones for the United States (standard, express by weight, free from $100), Canada and the rest of the world, and three carriers with tracking links. The category filter offers the top level of the category tree, and a *Type* filter offers the level below once a category is picked.
 - **Product listing: real estate sample** creates a *Property* type that is listed but never sold online, with a city and neighborhood taxonomy, type, bedrooms, bathrooms, living area, year built, features and status, 20 properties (some with the price on request and an inquiry button that schedules a viewing), and a **Homes for sale** listing page at `/homes`.
 - **Product listing: vehicle dealership sample** creates a *Vehicle* product type with make and model, body style, year, mileage, fuel, drivetrain and color attributes, 28 vehicles (some for sale online, the rest listed only), and a **Vehicles** listing page at `/vehicles`.
+
+## Ask an assistant
+
+<YouTube video="ai-agents-catalog-inventory-and-marketing" title="Video of asking the Catalog Agent about products" start={116} end={162} />
+
+With **Orchard Core AI Agent** on, the **Catalog agent** lists the products with their prices, sets a sale price and publishes a product; tick it on the **Capabilities** tab of an AI profile, and give the role **Access AI agent - Catalog Agent**. Ask it for the products with their prices, or to put one on sale until the end of the month.
 
 ## Product feeds
 
@@ -483,7 +492,7 @@ The **Product Feeds** feature (`CrestApps.OrchardCore.Products.Feeds`) publishes
 - `feeds/products.xml` is Google Merchant Center's RSS 2.0 with the `g:` attributes, which Meta and TikTok catalogs read too.
 - `feeds/products.csv` has the same columns.
 
-Both take `?currency=` (a market's currency, converted with `IShopperCurrency`) and `?key=` when `ProductFeedSettings.Key` is set. `ProductFeedService` caches a feed for 15 minutes per currency.
+Both take `?currency=` (a market's currency, converted with `IShopperCurrency`) and `?key=` when `ProductFeedSettings.Key` is set. `ProductFeedService` caches a feed for 15 minutes per currency, and drops it sooner when the `ProductFeedCache.SignalKey` signal is raised: the Inventory module raises it whenever the units a product has available change.
 
 `ProductFeedBuilder` reads the published items of every product type, 200 at a time. An item is a product that can be bought here with its price shown and isn't recurring, or each enabled variant of one with variants. Its attributes are:
 
@@ -497,10 +506,61 @@ Both take `?currency=` (a market's currency, converted with `IShopperCurrency`) 
 | `brand`, `gtin`, `mpn`, `identifier_exists` | `ProductFeedPart`, else a term of a field or taxonomy named for brands, else `DefaultBrand`; `identifier_exists` is `no` without a brand and a GTIN or MPN. |
 | `condition`, `google_product_category`, `product_type` | `ProductFeedPart` or the defaults; the path of the product's first other taxonomy term. |
 | `color`, `size` | A variant's options named Color or Size, or a text field named Color. |
+| `shipping_weight`, `shipping_length`, `shipping_width`, `shipping_height` | The Shipping part's weight and size, when they are known (see below). |
 
-`ProductFeedValidator` checks each item against Merchant Center's rules: the lengths, absolute links, a photo, an availability and condition it knows, a price above zero, a sale price below it, and a GTIN's check digit. An item that fails is left out and listed. **Settings > Commerce > Product feeds** (`ManageProductFeeds`) shows the feed addresses, the items in and why the others aren't, and the defaults.
+`ProductFeedValidator` checks each item against Merchant Center's rules: the lengths, absolute links, a photo, an availability and condition it knows, a price above zero, a sale price below it, and a GTIN's check digit. An item that fails is left out and listed. **Settings** → **Commerce** → **Product feeds** (`ManageProductFeeds`) shows the feed addresses, the items in and why the others aren't, and the defaults.
 
-The attachable **Product Feed** part (`ProductFeedPart`: `Brand`, `Gtin`, `VariantGtins`, `Mpn`, `Condition`, `GoogleProductCategory`, `ExcludeFromFeeds`) goes on the product types that need them.
+The attachable **Product Feed** part (`ProductFeedPart`: `Brand`, `Gtin`, `VariantGtins`, `Mpn`, `Condition`, `GoogleProductCategory`, `ExcludeFromFeeds`, `ShowToAgents`, `AgentCheckout`) goes on the product types that need them.
+
+### Feed items for AI agents
+
+A `ProductFeedItem` also carries what AI agents' feeds ask for. The contracts live in `CrestApps.OrchardCore.Products.Core.Feeds`, so other modules read the feed through `IProductFeedService` (`GetAsync`, `BuildAsync` for some products, `IsAllowedAsync` and `GetKeyAsync` for the feed key) without referencing the Products module.
+
+| Property | From |
+| --- | --- |
+| `ContentItemId`, `VariantId`, `ProductTitle` | The product and the variant the item is, and the product's own title. |
+| `AvailableQuantity` | The units `IProductAvailabilityProvider` reports (Inventory), or none when stock isn't counted. |
+| `VariantOptions` | A variant's options by name, such as Color and Size. |
+| `SellerName`, `SellerUrl` | The store profile's name (else the site's name) and website (else the site's base URL). |
+| `TermsOfServiceUrl`, `PrivacyPolicyUrl`, `ReturnPolicyUrl` | The store profile's policy links, made absolute with the site's base URL. |
+| `IsDigital` | The content type's product type is Digital. |
+| `ShowToAgents`, `AgentCheckout` | The Product Feed part's **Show to AI agents** and **Let AI agents check out**, else `ProductFeedSettings.ShowToAgentsByDefault` (on) and `AgentCheckoutByDefault` (off). An item agents may not show can't be checked out by them. |
+| `Weight`, `WeightUnit`, `Length`, `Width`, `Height`, `DimensionsUnit`, `ShippingPrice` | Shipping (see the contributors below). |
+| `AcceptsReturns`, `ReturnWindowDays`, `AcceptsExchanges` | Orders Returns (see the contributors below). |
+
+The Merchant Center feed doesn't show the agent flags; [Agentic Commerce](agentic-commerce.md#agent-product-feeds) writes them to the agents' feeds.
+
+### Contributors
+
+A module adds the values it owns to every item through `IProductFeedItemContributor`. The builder calls each one after it prices an item and before it checks it; a contributor that throws is logged and leaves its values out, not the item. The context gives the product's `ContentItem`, the `ProductVariant` (or none), the content type's `ProductType`, the item and its `Currency`.
+
+```csharp
+internal sealed class ExampleFeedContributor : IProductFeedItemContributor
+{
+    public Task ContributeAsync(ProductFeedItemContext context, CancellationToken cancellationToken = default)
+    {
+        context.Item.Mpn ??= context.Product.ContentItemId;
+
+        return Task.CompletedTask;
+    }
+}
+
+// In a startup with [RequireFeatures(ProductConstants.Feature.Feeds)]:
+services.AddScoped<IProductFeedItemContributor, ExampleFeedContributor>();
+```
+
+The contributors that come with the commerce modules:
+
+| Module | Sets |
+| --- | --- |
+| Shipping | `Weight` (`kg` or `lb`, the store's weight unit) and `Length`, `Width`, `Height` (`cm` for a store weighing in kilograms, `in` otherwise) from the `ShippingPart`, a variant's own weight or size first; and `ShippingPrice`, the cheapest flat, table or free rate of the zone that covers the store's own country (the ship-from address, else the store profile's), in the item's currency. Carrier rates aren't asked for, since they would call the carrier for every item. Downloads and services get no shipping price. |
+| Orders (Returns feature) | `AcceptsReturns` and `ReturnWindowDays` from `ReturnSettings.WindowDays` for goods, and `AcceptsExchanges` from `AllowExchanges`. Downloads and services can't be returned. |
+
+The `ShippingPart` has `Length`, `Width` and `Height` and a `VariantDimensions` dictionary (`ShippingDimensions` by variant id) beside its weights; the Shipping part's editor shows them.
+
+### Item ids shared with checkout
+
+`ProductFeedItemIds.Create(contentItemId, variantId, sku)` makes an item's id: the SKU, else the product's id for a product without variants, or `{contentItemId}-{variantId}`, cut to 50 characters. Checkouts read an id back with `IProductItemIdResolver.ResolveAsync(itemId)`, which the Products feature registers. It returns a `ProductItemReference` (`ItemId`, `ContentItemId`, `VariantId`, `Sku`) for a published product that can be bought: a product SKU or variant SKU through the `ProductSkuIndex`, a product's id, or a product's and a variant's ids. A product with variants resolves only through an enabled variant, and an id cut to 50 characters matches the one SKU or variant it starts. Anything else resolves to `null`.
 
 ## API
 
@@ -631,10 +691,10 @@ When the same feature is enabled, JSON Schema is also contributed for the manage
 dotnet add package CrestApps.OrchardCore.Products
 ```
 
-Then enable **Products** in the **Orchard Core Admin Dashboard** under **Tools → Features**. Enable **Product Listing** too to list products on the front end. To search a search server, add and enable `CrestApps.OrchardCore.Products.Elasticsearch`, `CrestApps.OrchardCore.Products.Lucene` or `CrestApps.OrchardCore.Products.AzureAI`.
+Then enable **Products** in the **Orchard Core Admin Dashboard** under **Tools** → **Features**. Enable **Product Listing** too to list products on the front end. To search a search server, add and enable `CrestApps.OrchardCore.Products.Elasticsearch`, `CrestApps.OrchardCore.Products.Lucene` or `CrestApps.OrchardCore.Products.AzureAI`.
 
 ## Related modules
 
-- [Subscriptions](subscriptions) — builds recurring billing flows on top of product-enabled content types.
-- [Payments](payments) — the provider-agnostic payment framework used to charge for products.
-- [Taxation](taxation) — determines tax for products that opt in via the Taxation part.
+- [Subscriptions](subscriptions.md) — builds recurring billing flows on top of product-enabled content types.
+- [Payments](payments.md) — the provider-agnostic payment framework used to charge for products.
+- [Taxation](taxation.md) — determines tax for products that opt in via the Taxation part.

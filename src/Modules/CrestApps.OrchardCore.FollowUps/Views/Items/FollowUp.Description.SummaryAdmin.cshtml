@@ -1,0 +1,34 @@
+@using CrestApps.OrchardCore.FollowUps.Core.Services
+@using CrestApps.OrchardCore.FollowUps.Services
+@using OrchardCore.Modules
+@inject FollowUpKindNames KindNames
+@inject FollowUpRecipientNames RecipientNames
+@inject FollowUpRecords Records
+@inject ILocalClock LocalClock
+@model ShapeViewModel<FollowUp>
+
+@{
+    var followUp = Model.Value;
+    var next = followUp.IsOpen ? followUp.GetNextStep() : null;
+    var sent = followUp.Steps.Count(step => step.Status == FollowUpStepStatus.Sent);
+    var deleted = await Records.IsDeletedAsync(followUp.Subject, Context.RequestAborted);
+    var recipient = deleted ? null : await RecipientNames.GetAsync(followUp.Recipient, Context.RequestAborted);
+    DateTimeOffset? due = next is null ? null : await LocalClock.ConvertToLocalAsync(new DateTimeOffset(DateTime.SpecifyKind(next.DueUtc, DateTimeKind.Utc)));
+}
+
+<div class="admin-list-secondary">
+    <span class="fw-semibold">@KindNames.Get(followUp.Kind)</span>
+    @if (!string.IsNullOrEmpty(recipient))
+    {
+        <span> · @T["to {0}", recipient]</span>
+    }
+    @if (deleted)
+    {
+        <span> · @T["the record was deleted"]</span>
+    }
+    <span> · @T["{0} of {1} steps sent", sent, followUp.Steps.Count]</span>
+    @if (due is { } value)
+    {
+        <span> · @T["next step {0}", value.ToString("g", System.Globalization.CultureInfo.CurrentCulture)]</span>
+    }
+</div>

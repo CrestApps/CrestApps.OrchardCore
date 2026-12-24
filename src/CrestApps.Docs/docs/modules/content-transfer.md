@@ -27,10 +27,10 @@ features, permissions, configuration, hosting limits and extension points.
 
 ## Getting started
 
-1. Enable `CrestApps.OrchardCore.ContentTransfer` (**Content Transfer**). It provides CSV support.
+1. Enable `CrestApps.OrchardCore.ContentTransfer` (**Content transfer**). It provides CSV support.
 2. Enable `CrestApps.OrchardCore.ContentTransfer.OpenXml` (**Content Transfer (OpenXml)**) when you also want Excel workbook (`.xlsx`) support.
 3. Grant the [permissions](#permissions) to the roles that import or export.
-4. The admin menu gains **Content** -> **Import** (the **Bulk Import** list) and **Content** -> **Export** (the **Bulk Export** list).
+4. The admin menu gains **Content** → **Import** (the **Bulk import** list) and **Content** → **Export** (the **Bulk export** list).
 
 Every content type takes part by default. The content type settings `AllowBulkImport` and `AllowBulkExport`
 (**Allow bulk import** / **Allow bulk export** in the content type editor) default to `true`; set one to
@@ -40,14 +40,16 @@ Every content type takes part by default. The content type settings `AllowBulkIm
 
 | Permission | Key | Grants |
 | --- | --- | --- |
-| List content transfer entries | `ListContentTransferEntries` | The **Content** -> **Import** menu and the **Bulk Import** list. |
+| List content transfer entries | `ListContentTransferEntries` | The **Content** → **Import** menu and the **Bulk import** list. |
 | Delete content transfer entries | `DeleteContentTransferEntries` | Deleting entries. Implies `ListContentTransferEntries`. |
 | Import content items from file | `ImportContentFromFile` | Importing any content type, downloading templates and error files, pausing and resuming imports. |
 | Import *type* content items from file | `ImportContentFromFile_{ContentType}` | The same for one content type. Implied by `ImportContentFromFile`. |
-| Export content items from file | `ExportContentFromFile` | The **Content** -> **Export** menu and exporting any content type. |
+| Export content items from file | `ExportContentFromFile` | The **Content** → **Export** menu and exporting any content type. |
 | Export *type* content items from file | `ExportContentFromFile_{ContentType}` | The same for one content type. Implied by `ExportContentFromFile`. |
 
 The four permissions that are not per content type are granted to the **Administrator** role by default.
+
+An import into a target that is not a content type, such as skills, is checked by that target's own permission instead (see [Import targets that are not content types](#import-targets-that-are-not-content-types)): `ImportContentFromFile` doesn't grant it.
 
 ## Supported file formats
 
@@ -55,6 +57,7 @@ The base module always supports CSV files (`.csv`).
 
 Enable **Content Transfer (OpenXml)** feature to add Excel workbook support (`.xlsx`).
 
+- other modules may add formats of their own, such as the Moodle course backups of Learning Moodle Import, which import only and only some content types
 - `.csv` keeps the base import and export experience lightweight and does not require OpenXml packages
 - `.xlsx` becomes available automatically in the import and export UI when the optional OpenXml feature is enabled
 - large imports and exports can stream in batches regardless of the enabled transfer format
@@ -63,7 +66,7 @@ Enable **Content Transfer (OpenXml)** feature to add Excel workbook support (`.x
 ## Import processing
 
 An upload is stored through the content transfer file store and saved as a `ContentTransferEntry` with the
-**Pending** status, and processing is triggered right away. The **Imported Files Processor** background task
+**Pending** status, and processing is triggered right away. The **Imported files processor** background task
 (every 10 minutes) is the safety net that picks up pending entries and resumes stalled ones.
 
 Large files are supported. When a file exceeds the configured chunk size it is uploaded to the server in chunks, and the import UI reports a clear, specific message when an upload is rejected (for example when a file exceeds the maximum allowed size). See [Large file uploads](#large-file-uploads) to tune the limits.
@@ -95,7 +98,7 @@ Imports save drafts by default. When **Publish imported content** is checked, it
 
 ### Omnichannel contact imports
 
-For Omnichannel contacts, the import UI can also expose duplicate-phone filtering, a lead-country selector for phone normalization, and national do-not-call registry checks (the options are contributed by **Omnichannel Management** through `IDisplayDriver<ImportContent>`). Duplicate-phone filtering is enabled by default, skipped duplicate rows are recorded in the error export with the reason, and duplicate detection checks both the current import batch and existing contact phone numbers already stored in Orchard before the batch commits. When a row includes an existing `ContentItemId`, duplicate detection treats matching phone numbers on that same content item as an update instead of a conflict. The database lookup also falls back to older stored phone values that predate the normalized-phone index columns, so re-importing the same contact list is still rejected while older tenants finish reindexing. See [DNC Registry](./dnc-registry) for registry configuration and global enforcement.
+For Omnichannel contacts, the import UI can also expose duplicate-phone filtering, a lead-country selector for phone normalization, and national do-not-call registry checks (the options are contributed by **Omnichannel Management** through `IDisplayDriver<ImportContent>`). Duplicate-phone filtering is enabled by default, skipped duplicate rows are recorded in the error export with the reason, and duplicate detection checks both the current import batch and existing contact phone numbers already stored in Orchard before the batch commits. When a row includes an existing `ContentItemId`, duplicate detection treats matching phone numbers on that same content item as an update instead of a conflict. The database lookup also falls back to older stored phone values that predate the normalized-phone index columns, so re-importing the same contact list is still rejected while older tenants finish reindexing. See [DNC Registry](dnc-registry.md) for registry configuration and global enforcement.
 
 For content types that attach `OmnichannelContactPart`, each import file should contain leads from a single country unless every phone number in the file already uses E.164. Selecting that lead country in the import UI is required so non-E.164 values are normalized before duplicate checks, before DNC registry providers receive the lookup values, and before contact-method storage runs. The picker shows the same `Country (+calling code)` labels used by the Local DNC import UI.
 
@@ -212,9 +215,9 @@ Export supports:
 - queued background processing for larger exports
 - extra options contributed by other modules for the selected content type (see [Contributing export options](#contributing-export-options))
 
-An export whose item count exceeds `ExportQueueThreshold` (default `500`), or whose contributed options set `ExportRequest.RequiresQueue`, is saved as a queued entry and processed in the background by the **Export Files Processor** task (every 5 minutes, and also triggered immediately). Smaller exports stream straight to the response. When notifications are enabled, users receive an in-app notification when a queued export is ready.
+An export whose item count exceeds `ExportQueueThreshold` (default `500`), or whose contributed options set `ExportRequest.RequiresQueue`, is saved as a queued entry and processed in the background by the **Export files processor** task (every 5 minutes, and also triggered immediately). Smaller exports stream straight to the response. When notifications are enabled, users receive an in-app notification when a queued export is ready.
 
-Modules can add their own options to the export form for specific content types. For example, when the Omnichannel management feature is enabled and you export a contact content type, the form shows a **CRM last activity** section that appends each contact's most recent completed activity to the export. See [Omnichannel management](../omnichannel/management#export-contacts-with-their-last-activity) for that feature, and [Contributing export options](#contributing-export-options) to add your own.
+Modules can add their own options to the export form for specific content types. For example, when the Omnichannel management feature is enabled and you export a contact content type, the form shows a **CRM last activity** section that appends each contact's most recent completed activity to the export. See [Omnichannel management](../omnichannel/management.md#export-contacts-with-their-last-activity) for that feature, and [Contributing export options](#contributing-export-options) to add your own.
 
 The export pipeline initializes missing parts on the parent content item before part handlers run, so Open XML (`.xlsx`) exports do not fail with a JSON node cycle when a type includes a part that is not yet materialized on a specific content item.
 
@@ -427,7 +430,7 @@ Typical uses:
 - identifiers or external keys
 - timestamps or workflow markers stored outside a part
 
-`GetColumns()` defines the columns that should appear in templates and exports. `ImportAsync()` reads values from the current row. `ExportAsync()` writes values back to the export row.
+`GetColumnsAsync()` defines the columns that should appear in templates and exports. `ImportAsync()` reads values from the current row. `ExportAsync()` writes values back to the export row.
 
 ```csharp
 using System.Data;
@@ -435,14 +438,15 @@ using CrestApps.OrchardCore.ContentTransfer;
 
 public sealed class ProductContentImportHandler : IContentImportHandler
 {
-    public IReadOnlyCollection<ImportColumn> GetColumns(ImportContentContext context)
-        => [
+    public Task<IReadOnlyCollection<ImportColumn>> GetColumnsAsync(ImportContentContext context)
+        => Task.FromResult<IReadOnlyCollection<ImportColumn>>(
+        [
             new ImportColumn
             {
                 Name = "ExternalSku",
                 Description = "The external SKU used by the product system.",
             },
-        ];
+        ]);
 
     public Task ImportAsync(ContentImportContext context)
     {
@@ -477,6 +481,8 @@ Register the handler in your module `Startup`:
 ```csharp
 services.AddScoped<IContentImportHandler, ProductContentImportHandler>();
 ```
+
+A handler that cannot import a row calls `context.Fail(reason, category)` on the `ContentImportContext`: the row is recorded as failed with the reason (counted under the category) and its content item is not saved. Throwing does not do this, because a handler's exception is logged and the row goes on.
 
 ## Content part handlers
 
@@ -742,17 +748,17 @@ services.AddScoped<IDisplayDriver<ExportRequest>, ProductExportOptionsDisplayDri
 
 ### Read the option back and add columns
 
-The export entry is available to `IContentImportHandler` as `context.Entry` on both `GetColumns` (via `ImportContentContext`) and `ExportAsync` (via `ContentExportContext`). Return export-only columns when your option is enabled, and fill them per row:
+The export entry is available to `IContentImportHandler` as `context.Entry` on both `GetColumnsAsync` (via `ImportContentContext`) and `ExportAsync` (via `ContentExportContext`). Return export-only columns when your option is enabled, and fill them per row:
 
 ```csharp
-public IReadOnlyCollection<ImportColumn> GetColumns(ImportContentContext context)
+public Task<IReadOnlyCollection<ImportColumn>> GetColumnsAsync(ImportContentContext context)
 {
     if (context.Entry is null || !context.Entry.TryGet<ProductExportOptionsPart>(out var options) || !options.IncludeCatalogSnapshot)
     {
-        return [];
+        return Task.FromResult<IReadOnlyCollection<ImportColumn>>([]);
     }
 
-    return [new ImportColumn { Name = "Catalog snapshot", Type = ImportColumnType.ExportOnly }];
+    return Task.FromResult<IReadOnlyCollection<ImportColumn>>([new ImportColumn { Name = "Catalog snapshot", Type = ImportColumnType.ExportOnly }]);
 }
 ```
 
@@ -835,6 +841,22 @@ services.AddSingleton<IContentTransferFileFormatProvider, JsonLinesContentTransf
 
 If you want the format to be optional, place it in its own Orchard feature or module, following the same pattern as `CrestApps.OrchardCore.ContentTransfer.OpenXml`.
 
+A format can also be **import only** or **for some content types only**:
+
+- `CanExport` (default `true`): a format that only reads, such as another system's package, returns `false`. It is left out of exports, templates and the export format list; the failed rows of its imports download as CSV.
+- `CanImport(contentType)` (default `true`): the import page, the upload check and the background import offer and read the format only for the content types it accepts, so two formats may share an extension when they import different content types. The background import picks the first format, by extension, that handles the file name and imports the content type.
+- `DescribeImport(contentType)` (default `null`): a line the import page shows under the file requirements.
+
+The Learning Moodle Import feature's `.mbz` format is import only and accepts the Course content type only. QTI files are not a Content Transfer format: they import into Surveys question banks through the Surveys **QTI Question Import** feature.
+
+## Rows of several content types
+
+An import may create content items of several related content types, such as a package of questions of different kinds. Implement `IContentImportRowTypeProvider` to name the types the rows of an import of a content type may be; each row then gives its type in the `ContentType` column (`ContentTransferColumns.ContentType`), and a row with no type is the content type of the import. At upload, the import keeps the types the person may also import (`ImportContentFromFile` and **Allow bulk import** for each) in `ImportContentOptionsPart.RowContentTypes`; a row naming any other type fails, and a row whose `ContentItemId` names an item of another type than its own fails instead of being written by the wrong handlers. A file of a content type no provider groups reads the column as any other column.
+
+```csharp
+services.AddSingleton<IContentImportRowTypeProvider, QuestionRowTypeProvider>();
+```
+
 ## Reading another system's layout
 
 Implement `IContentTransferFileReaderTransformer` to import files another system lays out its own way, such as a store's product export where each product spans a row per variant. After a file is opened by its format provider, each transformer is asked to read it for the content type being imported; the first that recognizes it returns a reader of one row per content item with the type's import columns, and the import and its failed-rows download read that. A file no transformer recognizes is read as it is. `Describe(contentType)` returns what the import page tells merchants the transformer also reads for that type, or `null`.
@@ -863,6 +885,62 @@ public sealed class MyLayoutTransformer : IContentTransferFileReaderTransformer
 
 Register it with `services.AddScoped<IContentTransferFileReaderTransformer, MyLayoutTransformer>()`.
 
+## Import targets that are not content types
+
+A module can let its own records, which are not content items, be imported through ContentTransfer, so they get the same upload, background run, progress, pause and resume, and file of failed rows. The Skills module imports skills and competency frameworks this way.
+
+An **import target** (`IContentTransferImportTarget`, in `ContentTransfer.Abstractions`) has a `Name` the import is filed under (`ContentTransferEntry.ContentType`), a `DisplayName`, its own `AuthorizeAsync` check, and `GetColumnsAsync` for the columns the import page lists and the template holds. Content types are one kind of target: `IContentTransferImportTargetResolver.FindAsync(name)` returns a `ContentTypeImportTarget` for a content type that allows bulk import, with the content import columns and its `ImportContentFromFile_{ContentType}` permission, and its rows go through the content item pipeline (handlers, row filters, file reshapers) as before.
+
+A target that is not a content type implements `IContentTransferRecordImporter`. Its `ImportAsync(ContentTransferImportBatch)` receives the rows of one batch in file order (`ContentTransferImportRow`, read by column name in any case with `Get`, with its row number), validates and saves them to its own store, and fails each row it cannot save with `row.Fail(error, category)`. A failed row is recorded with its reason and kind and listed in the failed-rows file; every other row counts as imported. If `ImportAsync` throws, every row of the batch it didn't fail fails with the message, and the import goes on. The batch is saved with the progress after the call, so a target can keep what it needs from one batch to the next, and across a resume, in `batch.Entry.Properties`.
+
+- The target's name must hold a dot (for example `Skills.Skill`): no content type name can, so a target never shadows a content type. A name without one is ignored.
+- `AuthorizeAsync` is the only check for the target: the import page, the upload, the template, pausing, resuming and the failed-rows file all use it.
+- Row filters and file reshapers apply to content types only.
+- The import page is `/Admin/import/contents/{Name}`, and the **Import** menu of the Bulk Import list offers the targets a person may import. Link to the page from your own admin screen.
+
+```csharp
+internal sealed class ProjectImportTarget : IContentTransferRecordImporter
+{
+    public string Name => "Projects.Project";
+
+    public string DisplayName => "Projects";
+
+    public bool IsContentType => false;
+
+    public Task<bool> AuthorizeAsync(ClaimsPrincipal user, IAuthorizationService authorizationService)
+        => authorizationService.AuthorizeAsync(user, ProjectPermissions.ManageProjects);
+
+    public Task<IReadOnlyCollection<ImportColumn>> GetColumnsAsync(CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyCollection<ImportColumn>>([new ImportColumn { Name = "Name", IsRequired = true }]);
+
+    public async Task ImportAsync(ContentTransferImportBatch batch, CancellationToken cancellationToken = default)
+    {
+        foreach (var row in batch.Rows)
+        {
+            if (row.Get("Name") is not { } name)
+            {
+                row.Fail("The row has no name.", "Missing name");
+
+                continue;
+            }
+
+            await _projects.SaveAsync(name, cancellationToken);
+        }
+    }
+}
+```
+
+Register it in a startup that requires the ContentTransfer feature. Reference `CrestApps.OrchardCore.ContentTransfer.Core`, which brings the abstractions and the feature id constant:
+
+```csharp
+[RequireFeatures(ContentTransferConstants.Feature.ModuleId)]
+public sealed class ContentTransferStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+        => services.AddContentTransferImportTarget<ProjectImportTarget>();
+}
+```
+
 ## Export completion notifications
 
 Implement `IContentTransferNotificationHandler` when you want queued exports to notify users through a different channel.
@@ -889,6 +967,7 @@ services.AddContentFieldImportHandler<RatingField, RatingFieldImportHandler>();
 services.AddScoped<IContentImportRowFilter, ArchivedSkuImportRowFilter>();
 services.AddSingleton<IContentTransferFileFormatProvider, JsonLinesContentTransferFileFormatProvider>();
 services.AddScoped<IContentTransferNotificationHandler, MyContentTransferNotificationHandler>();
+services.AddContentTransferImportTarget<ProjectImportTarget>(); // records that are not content items
 
 // Export-form options (see Contributing export options):
 services.AddScoped<IDisplayDriver<ExportRequest>, ProductExportOptionsDisplayDriver>();

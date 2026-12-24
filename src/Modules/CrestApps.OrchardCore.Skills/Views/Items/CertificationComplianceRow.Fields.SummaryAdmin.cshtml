@@ -1,0 +1,7 @@
+@model ShapeViewModel<CertificationComplianceRow>
+
+<span>@Model.Value.DisplayName</span>
+@if (!string.IsNullOrEmpty(Model.Value.UserName) && !string.Equals(Model.Value.UserName, Model.Value.DisplayName, StringComparison.Ordinal))
+{
+    <div class="hint">@Model.Value.UserName</div>
+}

@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.TenantHierarchy.Models;
 using CrestApps.OrchardCore.TenantHierarchy.Services;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using OrchardCore.DisplayManagement;
 
 namespace CrestApps.OrchardCore.TenantHierarchy.ViewModels;
 
@@ -37,6 +38,29 @@ public class ChildTenantEditViewModel
     /// Gets or sets the setup recipe, when a child tenant is created.
     /// </summary>
     public string RecipeName { get; set; }
+
+    /// <summary>
+    /// Gets or sets the kind of record that was chosen as the owner, or one of the other choices of
+    /// <see cref="ChildTenantOwnerService"/>.
+    /// </summary>
+    public string OwnerKind { get; set; }
+
+    /// <summary>
+    /// Gets or sets the record picked for each kind, by kind.
+    /// </summary>
+    public Dictionary<string, string> OwnerValues { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the record the child tenant belongs to, as the user may see it, or <see langword="null"/>.
+    /// </summary>
+    [BindNever]
+    public ChildTenantOwner Owner { get; set; }
+
+    /// <summary>
+    /// Gets or sets the kinds of record the owner can be picked from.
+    /// </summary>
+    [BindNever]
+    public List<SelectListItem> OwnerKinds { get; set; } = [];
 
     /// <summary>
     /// Gets or sets the setup recipes the policy allows.
@@ -85,4 +109,17 @@ public class ChildTenantEditViewModel
     /// </summary>
     [BindNever]
     public int MaxChildren { get; set; }
+
+    /// <summary>
+    /// Gets a value indicating whether a child tenant is created, as opposed to edited.
+    /// </summary>
+    [BindNever]
+    public bool IsNew
+        => Info is null;
+
+    /// <summary>
+    /// Gets or sets the editor shape, built by the display drivers of the view model: one card per section.
+    /// </summary>
+    [BindNever]
+    public IShape Editor { get; set; }
 }

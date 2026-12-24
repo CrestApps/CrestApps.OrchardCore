@@ -22,5 +22,5 @@ public sealed class StripePaymentReceivedEvent : StripeEventActivity
 
     /// <inheritdoc/>
     public override LocalizedString DisplayText
-        => S["Stripe Payment Received"];
+        => S["Stripe payment received"];
 }

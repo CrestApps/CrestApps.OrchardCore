@@ -1,5 +1,12 @@
 @model MyWorkHomeViewModel
-<zone Name="Title"><breadcrumb name="MyWork" title="@T["My Work"]" /></zone>
+@inject OrchardCore.Modules.ILocalClock LocalClock
+
+@functions {
+    // Stored times are UTC; people read them in the site time zone.
+    private async Task<DateTime> LocalAsync(DateTime utc)
+        => (await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(utc, DateTimeKind.Utc))).DateTime;
+}
+<zone Name="Title"><breadcrumb name="MyWork" title="@T["My work"]" /></zone>
 <partial name="~/Areas/CrestApps.OrchardCore.Workforce/Views/Shared/_MyWorkAssets.cshtml" />
 
 <p class="lead">@T["Hello, {0}", Model.Nav.WorkerName]</p>
@@ -72,12 +79,12 @@ else
                 @foreach (var item in Model.Inbox)
                 {
                     <li class="list-group-item px-0 @(item.ReadUtc.HasValue ? null : "fw-semibold")">
-                        <a href="@Url.Content("~/" + (item.Url ?? "my-work"))" class="text-reset text-decoration-none">@item.Title</a>
+                        <a href="@Url.Content("~/" + (item.Url ?? "my-work").TrimStart('~', '/'))" class="text-reset text-decoration-none">@item.Title</a>
                         @if (!string.IsNullOrEmpty(item.Body))
                         {
                             <div class="small text-muted fw-normal">@item.Body</div>
                         }
-                        <div class="small text-muted fw-normal">@item.CreatedUtc.ToLocalTime().ToString("g")</div>
+                        <div class="small text-muted fw-normal">@((await LocalAsync(item.CreatedUtc)).ToString("g"))</div>
                     </li>
                 }
             </ul>

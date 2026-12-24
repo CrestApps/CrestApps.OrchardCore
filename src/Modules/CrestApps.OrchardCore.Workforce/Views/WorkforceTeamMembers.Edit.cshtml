@@ -1,0 +1,26 @@
+@model WorkforceTeamMembersViewModel
+
+@if (Model.Members.Count == 0)
+{
+    <p class="hint mb-0">@T["Nobody is on this team today. Add the team on a staff member's teams card."] <a asp-area="CrestApps.OrchardCore.Staff" asp-controller="Staff" asp-action="Edit" asp-route-teamId="@Model.TeamId">@T["Add a staff member"]</a></p>
+}
+else
+{
+    <ul class="list-unstyled mb-2">
+        @foreach (var member in Model.Members)
+        {
+            <li>
+                <a asp-area="CrestApps.OrchardCore.Staff" asp-controller="Staff" asp-action="Profile" asp-route-id="@member.WorkerId">@member.DisplayName</a>
+                @if (!string.IsNullOrEmpty(member.Role))
+                {
+                    <span class="badge text-bg-secondary ms-1">@member.Role</span>
+                }
+                @if (!member.HasUser)
+                {
+                    <span class="hint ms-1">@T["(no user account)"]</span>
+                }
+            </li>
+        }
+    </ul>
+    <span class="hint">@T["The workers on this team today, from their worker pages. Workers with a user account are the team's members for team calendars and other modules; the members of sub-teams count too."]</span>
+}

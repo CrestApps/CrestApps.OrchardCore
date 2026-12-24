@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using CrestApps.OrchardCore.Diagnostics;
 using OrchardCore.DataSources;
 
 namespace CrestApps.OrchardCore.Reports.Designer;
@@ -8,7 +10,8 @@ namespace CrestApps.OrchardCore.Reports.Designer;
 /// the same data set with the same filters, each a copy of the others grouped another way: the first query that reads
 /// the data set keeps its rows, and the others read them from memory instead of from the data source. A query whose
 /// conditions include all of those of a kept read, such as one a click filters, reads the kept rows too, since the
-/// engine applies every filter to the rows again. Each data set is asked for every field the queries read from it, so one
+/// engine applies every filter to the rows again, unless the data source says through <see cref="IReportSharedReadPolicy"/>
+/// that the data set decides which rows to release from the read's own conditions. Each data set is asked for every field the queries read from it, so one
 /// read serves them all. Reads larger than <see cref="MaxRows"/> rows are not kept.
 /// </summary>
 public sealed class ReportSharedReads
@@ -84,8 +87,16 @@ public sealed class ReportSharedReads
 
         lock (_lock)
         {
-            if (MaxRows == 0 || query.Conditions.Any(condition => condition.IsJoinKey) || !_reads.TryGetValue(key, out kept))
+            if (!_reads.TryGetValue(key, out kept))
             {
+                return dataSet.Source.ReadAsync(query, cancellationToken);
+            }
+
+            // A data set more than one query reads that can't be shared is a miss; the first read of one fills it.
+            if (MaxRows == 0 || query.Conditions.Any(condition => condition.IsJoinKey))
+            {
+                ReportTelemetry.RecordSharedReadMiss(dataSet.Reference.Source, MaxRows == 0 ? "disabled" : "join_key");
+
                 return dataSet.Source.ReadAsync(query, cancellationToken);
             }
 
@@ -93,13 +104,19 @@ public sealed class ReportSharedReads
             query.Fields = new HashSet<string>(_fields[key], StringComparer.Ordinal);
 
             var conditions = Describe(query.Conditions);
-            var match = kept.FirstOrDefault(read => read.Serves(conditions, query.MaxRows));
+            var narrower = dataSet.Source is not IReportSharedReadPolicy policy || policy.ServesNarrowerReads(dataSet.Reference.DataSet);
+            var match = kept.FirstOrDefault(read => read.Serves(conditions, query.MaxRows, narrower));
 
             if (match is not null)
             {
                 SharedCount++;
 
                 return Replay(match, query.MaxRows, cancellationToken);
+            }
+
+            if (kept.Count > 0)
+            {
+                ReportTelemetry.RecordSharedReadMiss(dataSet.Reference.Source, "conditions");
             }
         }
 
@@ -126,6 +143,20 @@ public sealed class ReportSharedReads
                 {
                     keeping = false;
                     batches = null;
+
+                    // The rows are too many to keep, so the other queries read the data set again.
+                    ReportTelemetry.RecordSharedReadMiss(dataSet.Reference.Source, "too_many_rows");
+
+                    if (ReportTelemetry.LimitHits.Enabled)
+                    {
+                        var tags = new TagList
+                        {
+                            { ReportTelemetry.LimitTag, ReportTelemetry.LimitSharedReadRows },
+                        };
+
+                        CrestAppsOrchardCoreTelemetry.AddTenantTag(ref tags);
+                        ReportTelemetry.LimitHits.Add(1, tags);
+                    }
                 }
                 else
                 {
@@ -215,15 +246,16 @@ public sealed class ReportSharedReads
 
         // A read serves a query with the same conditions and row limit. When it holds every row its conditions keep, it
         // also serves a query with all of its conditions and more, whose rows the engine filters again, if they fit in
-        // that query's row limit: the engine counts the rows read against the limit before it filters them.
-        public bool Serves(HashSet<string> conditions, int maxRows)
+        // that query's row limit: the engine counts the rows read against the limit before it filters them. A data set
+        // that decides which rows to release from the read's conditions is served on the same conditions only.
+        public bool Serves(HashSet<string> conditions, int maxRows, bool narrower)
         {
             if (Conditions.SetEquals(conditions) && (MaxRows == maxRows || IsComplete))
             {
                 return true;
             }
 
-            return IsComplete && Conditions.IsSubsetOf(conditions) && (maxRows <= 0 || Rows < maxRows);
+            return narrower && IsComplete && Conditions.IsSubsetOf(conditions) && (maxRows <= 0 || Rows < maxRows);
         }
     }
 }

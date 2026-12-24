@@ -1,0 +1,105 @@
+@model QuizPartViewModel
+
+@{
+    var survey = Model.Survey;
+}
+
+<div class="card text-bg-theme mb-3">
+    <div class="card-header">@T["Quiz"]</div>
+    <div class="card-body">
+        @if (survey is null)
+        {
+            <div class="ocat-wrapper">
+                <div class="ocat-end-offset">
+                    <span class="hint">@T["Save the quiz first: saving creates its survey, where you add the questions, the time limit, the attempts and the pass mark."]</span>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="ocat-wrapper">
+                <span class="ocat-label">@T["Questions"]</span>
+                <div class="ocat-end">
+                    <span class="badge ta-badge fw-normal" title="@T["Status"]"><i class="fa-solid fa-circle-info me-1" aria-hidden="true"></i>@survey.Status</span>
+                    <span class="badge ta-badge fw-normal" title="@T["Questions each attempt shows"]"><i class="fa-solid fa-list-ol me-1" aria-hidden="true"></i>@T["{0} questions", Model.QuestionCount]</span>
+                    @if (survey.PublishedVersionNumber > 0)
+                    {
+                        <span class="badge ta-badge fw-normal" title="@T["Published version"]"><i class="fa-solid fa-code-branch me-1" aria-hidden="true"></i>@T["Version {0}", survey.PublishedVersionNumber]</span>
+                    }
+                    @if (survey.HasUnpublishedChanges)
+                    {
+                        <span class="badge text-bg-warning fw-normal">@T["Unpublished changes"]</span>
+                    }
+                </div>
+            </div>
+            @if (survey.PublishedVersionNumber == 0)
+            {
+                <div class="ocat-wrapper">
+                    <div class="ocat-end-offset">
+                        <div class="alert alert-warning mb-0">@T["Learners can attempt the quiz once its survey is published. Add the questions, then publish them in the designer."]</div>
+                    </div>
+                </div>
+            }
+            @if (Model.NoPassDecision)
+            {
+                <div class="ocat-wrapper">
+                    <div class="ocat-end-offset">
+                        <div class="alert alert-warning mb-0">@T["The quiz is completed when the learner passes, but its survey has no pass mark, and some scores fall in no score band that passes or fails. A graded attempt with such a score then completes it, with no pass or fail. Set a pass mark in the survey's scoring settings, or choose another completion mode."]</div>
+                    </div>
+                </div>
+            }
+            @if (Model.AnonymousGradable)
+            {
+                <div class="ocat-wrapper">
+                    <div class="ocat-end-offset">
+                        <div class="alert alert-warning mb-0">@T["The quiz counts toward the course grade, but its survey is anonymous. An anonymous quiz records only that the learner completed it, with no score, so it stays out of the course grade and the other items are weighed without it. Clear \"Counts toward the course grade\", or make the survey identified in its access settings."]</div>
+                    </div>
+                </div>
+            }
+            <div class="ocat-wrapper">
+                <div class="ocat-end-offset">
+                    <a class="btn btn-secondary btn-sm" href="@Url.RouteUrl("SurveysDesign", new { id = survey.ItemId })"><i class="fa-solid fa-pen-ruler me-1" aria-hidden="true"></i>@T["Edit questions"]</a>
+                    <a class="btn btn-outline-secondary btn-sm" href="@Url.RouteUrl("SurveysAccess", new { id = survey.ItemId })"><i class="fa-solid fa-sliders me-1" aria-hidden="true"></i>@T["Attempts and window"]</a>
+                    <a class="btn btn-outline-secondary btn-sm" href="@Url.RouteUrl("SurveyOverridesIndex", new { surveyId = survey.ItemId })"><i class="fa-solid fa-user-clock me-1" aria-hidden="true"></i>@T["Accommodations"]</a>
+                    <a class="btn btn-outline-secondary btn-sm" href="@Url.RouteUrl("SurveysResponses", new { id = survey.ItemId })"><i class="fa-solid fa-list-check me-1" aria-hidden="true"></i>@T["Attempts"]</a>
+                    <span class="hint">@T["The time limit, pass mark, review options and question pools are the survey's own settings; the attempt limit and window are on its access page."]</span>
+                </div>
+            </div>
+        }
+
+        @if (survey is not null)
+        {
+            <div class="ocat-wrapper" asp-validation-class-for="AccessCode">
+                <label asp-for="AccessCode" class="ocat-label">@T["Access code"]</label>
+                <div class="ocat-end">
+                    <input asp-for="AccessCode" type="password" class="form-control" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-bwignore value="" />
+                    <span class="hint">@(Model.HasAccessCode ? T["The quiz has an access code. Enter a new one to replace it, or leave this empty to keep it."] : T["A code learners enter to start an attempt, such as one given out in an exam room. After five wrong codes in fifteen minutes, a learner waits fifteen minutes."])</span>
+                    <span class="hint">@T["The access code and honor statement apply as soon as you save, even when you save a draft."]</span>
+                    @if (Model.HasAccessCode)
+                    {
+                        <div class="form-check mt-2">
+                            <input asp-for="RemoveAccessCode" type="checkbox" class="form-check-input" />
+                            <label asp-for="RemoveAccessCode" class="form-check-label">@T["Remove the access code"]</label>
+                        </div>
+                    }
+                </div>
+            </div>
+            <div class="ocat-wrapper" asp-validation-class-for="HonorStatement">
+                <label asp-for="HonorStatement" class="ocat-label">@T["Honor statement"]</label>
+                <div class="ocat-end">
+                    <textarea asp-for="HonorStatement" class="form-control" rows="3" maxlength="2000"></textarea>
+                    <span asp-validation-for="HonorStatement" class="text-danger"></span>
+                    <span class="hint">@T["A statement learners must accept before each attempt, such as \"I will take this quiz on my own.\" Leave it empty to ask for none. The time each learner accepted it is kept on their attempt."]</span>
+                </div>
+            </div>
+        }
+
+        <div class="ocat-wrapper" asp-validation-class-for="GradingMethod">
+            <label asp-for="GradingMethod" class="ocat-label">@T["The quiz grade is"]</label>
+            <div class="ocat-end">
+                <select asp-for="GradingMethod" asp-items="Model.GradingMethods" class="form-select"></select>
+                <span class="hint">@T["How the scores of a learner's attempts combine into their grade for the quiz."]</span>
+            </div>
+        </div>
+    </div>
+</div>

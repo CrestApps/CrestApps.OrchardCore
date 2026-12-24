@@ -3,6 +3,7 @@ using CrestApps.Core;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Chat.Interactions.Handlers;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Tools.Services;
 using Moq;
 
@@ -63,6 +64,24 @@ public sealed class ChatInteractionToolInstancesSettingsHandlerTests
         Assert.Equal(["rdi email query"], metadata.ToolInstanceNames);
     }
 
+    [Fact]
+    public async Task UpdatingAsync_KeepsAHiddenInstanceAndDropsADeletedOne()
+    {
+        // Arrange: "crm" exists but the user may not pick it; "deleted" no longer exists.
+        var handler = CreateHandler("weather");
+        var interaction = new ChatInteraction();
+        interaction.Put(new AIToolInstanceMetadata { ToolInstanceNames = ["crm", "deleted"] });
+
+        using var settings = JsonDocument.Parse("""{ "toolInstanceNames": ["weather"] }""");
+
+        // Act
+        await handler.UpdatingAsync(interaction, settings.RootElement, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(interaction.TryGet<AIToolInstanceMetadata>(out var metadata));
+        Assert.Equal(["crm", "weather"], metadata.ToolInstanceNames);
+    }
+
     private static ChatInteractionToolInstancesSettingsHandler CreateHandler(params string[] accessibleNames)
     {
         var accessor = new Mock<IAIToolInstanceAccessor>();
@@ -70,6 +89,10 @@ public sealed class ChatInteractionToolInstancesSettingsHandlerTests
         accessor
             .Setup(instanceAccessor => instanceAccessor.GetAccessibleInstancesAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(accessibleNames.Select(name => new AIToolInstance { Name = name }).ToList());
+
+        accessor
+            .Setup(instanceAccessor => instanceAccessor.GetAllInstancesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(accessibleNames.Append("crm").Select(name => new AIToolInstance { Name = name }).ToList());
 
         return new ChatInteractionToolInstancesSettingsHandler(accessor.Object);
     }

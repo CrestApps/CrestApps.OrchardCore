@@ -1,6 +1,7 @@
 using System.Text.Json;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
+using CrestApps.OrchardCore.ContactCenter.Core.Telemetry;
 using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using Microsoft.Extensions.Logging;
@@ -106,6 +107,8 @@ public sealed partial class ActivityReservationService : IActivityReservationSer
         ArgumentNullException.ThrowIfNull(queueItem);
         ArgumentNullException.ThrowIfNull(agent);
 
+        using var activity = ContactCenterDiagnostics.StartOffer("reserve", queueItem.QueueId);
+
         (var activityLocker, var activityLocked) = await _distributedLock.TryAcquireLockAsync(
             GetActivityReservationLockKey(queueItem.ActivityItemId),
             _coordinationOptions.ReservationLockTimeout,
@@ -113,6 +116,8 @@ public sealed partial class ActivityReservationService : IActivityReservationSer
 
         if (!activityLocked)
         {
+            ContactCenterDiagnostics.RecordReserve(activity, ContactCenterDiagnostics.ReserveLockTimeout, queueItem.QueueId);
+
             return null;
         }
 
@@ -125,6 +130,8 @@ public sealed partial class ActivityReservationService : IActivityReservationSer
 
         if (!agentLocked)
         {
+            ContactCenterDiagnostics.RecordReserve(activity, ContactCenterDiagnostics.ReserveLockTimeout, queueItem.QueueId);
+
             return null;
         }
 
@@ -134,17 +141,30 @@ public sealed partial class ActivityReservationService : IActivityReservationSer
 
         if (current is null || current.Status != QueueItemStatus.Waiting)
         {
+            ContactCenterDiagnostics.RecordReserve(activity, ContactCenterDiagnostics.ReserveQueueItemGone, queueItem.QueueId);
+
             return null;
         }
 
         queueItem = current;
 
-        // The queue item is Waiting, so nobody owns it, and under the activity lock no live offer for it can exist. A
-        // pending or accepted reservation still on the activity is an orphan -- left by a call or an offer whose
-        // release never finished -- and it holds the activity's unique claim. Left alone, the insert below violates
-        // that unique index on every cycle, and because this item is the head of its queue, one orphan stops the
-        // whole queue from dialing. Cancelling the orphan frees the claim.
-        await CancelOrphanedReservationsAsync(queueItem, cancellationToken);
+        // A queue item that is still Waiting has no owner, so a pending or accepted reservation still on its activity
+        // is an orphan -- left by a call or an offer whose release never finished -- and it holds the activity's unique
+        // claim. Left alone, the insert below violates that unique index on every cycle, and because this item is the
+        // head of its queue, one orphan stops the whole queue from dialing. Cancelling the orphan frees the claim.
+        if (await CancelOrphanedReservationsAsync(queueItem, agent.ItemId, cancellationToken))
+        {
+            // The cancellation was committed, and a session forgets every document it tracked when it commits. Saving
+            // the queue item read before it would insert a second one, so it is read again.
+            queueItem = await _queueItemManager.FindByIdAsync(current.ItemId, cancellationToken);
+
+            if (queueItem is null || queueItem.Status != QueueItemStatus.Waiting)
+            {
+                ContactCenterDiagnostics.RecordReserve(activity, ContactCenterDiagnostics.ReserveQueueItemGone, current.QueueId);
+
+                return null;
+            }
+        }
 
         // The availability service is the canonical authority for whether an agent may take work, and answering
         // that question already costs a read of the agent profile and a count of that agent's active
@@ -162,6 +182,8 @@ public sealed partial class ActivityReservationService : IActivityReservationSer
 
         if (availability?.Agent is null)
         {
+            ContactCenterDiagnostics.RecordReserve(activity, ContactCenterDiagnostics.ReserveAgentUnavailable, queueItem.QueueId);
+
             return null;
         }
 
@@ -169,6 +191,8 @@ public sealed partial class ActivityReservationService : IActivityReservationSer
 
         if (!string.IsNullOrWhiteSpace(agent.ActiveReservationId))
         {
+            ContactCenterDiagnostics.RecordReserve(activity, ContactCenterDiagnostics.ReserveAgentUnavailable, queueItem.QueueId);
+
             return null;
         }
 
@@ -236,7 +260,11 @@ public sealed partial class ActivityReservationService : IActivityReservationSer
         await CommitTransitionAsync(
             queueItem.ActivityItemId,
             agent.ItemId,
+            "reservation.reserve",
             cancellationToken);
+
+        activity?.SetTag("crestapps.contactcenter.reservation.id", reservation.ItemId);
+        ContactCenterDiagnostics.RecordReserve(activity, ContactCenterDiagnostics.ReserveReserved, queueItem.QueueId);
 
         return reservation;
     }
@@ -245,54 +273,84 @@ public sealed partial class ActivityReservationService : IActivityReservationSer
     /// Cancels every pending or accepted reservation still on an activity whose queue item is waiting, so the
     /// activity's unique reservation claim is free for the reservation about to be created.
     /// </summary>
-    private async Task CancelOrphanedReservationsAsync(QueueItem queueItem, CancellationToken cancellationToken)
+    /// <remarks>
+    /// The queue item can be older than it looks: the lock lease may have run out, and a session that read the item
+    /// before it waited for the lock is given that same copy again. Another writer may have reserved it since, and the
+    /// reservation found here is then a live offer. Saving the queue item in the same commit as the cancellation makes
+    /// its version check decide: when the item changed, nothing is written and the live reservation is kept.
+    /// </remarks>
+    /// <returns><see langword="true"/> when orphans were cancelled and committed, which detaches every document the session had read.</returns>
+    private async Task<bool> CancelOrphanedReservationsAsync(QueueItem queueItem, string agentId, CancellationToken cancellationToken)
     {
         var orphans = await _reservationManager.GetActiveByActivityAsync(queueItem.ActivityItemId, cancellationToken);
 
         if (orphans is null || orphans.Count == 0)
         {
-            return;
+            return false;
         }
+
+        // Before the orphans, so that a query below that flushes the session never writes a cancellation without the
+        // version check.
+        await _queueItemManager.UpdateAsync(queueItem, cancellationToken: cancellationToken);
 
         var now = _clock.UtcNow;
+        var cancelled = new List<(string ReservationId, ReservationStatus Status)>(orphans.Count);
 
-        foreach (var orphan in orphans)
+        try
         {
-            _logger.LogWarning(
-                "Cancelling orphaned {ReservationStatus} reservation '{ReservationId}' for waiting activity '{ActivityItemId}' so the queue can reserve it again.",
-                orphan.Status,
-                orphan.ItemId.SanitizeLogValue(),
-                orphan.ActivityItemId.SanitizeLogValue());
-
-            orphan.TransitionTo(ReservationStatus.Canceled);
-            orphan.ModifiedUtc = now;
-            await _reservationManager.UpdateAsync(orphan, cancellationToken: cancellationToken);
-
-            if (string.IsNullOrEmpty(orphan.AgentId))
+            foreach (var orphan in orphans)
             {
-                continue;
+                cancelled.Add((orphan.ItemId, orphan.Status));
+
+                orphan.TransitionTo(ReservationStatus.Canceled);
+                orphan.ModifiedUtc = now;
+                await _reservationManager.UpdateAsync(orphan, cancellationToken: cancellationToken);
+
+                if (string.IsNullOrEmpty(orphan.AgentId))
+                {
+                    continue;
+                }
+
+                var orphanAgent = await _agentManager.FindByIdAsync(orphan.AgentId, cancellationToken);
+
+                if (orphanAgent is not null &&
+                    string.Equals(orphanAgent.ActiveReservationId, orphan.ItemId, StringComparison.Ordinal))
+                {
+                    await ReleaseAgentStateAsync(
+                        orphanAgent,
+                        orphan,
+                        ResolveReleaseReason(ReservationStatus.Canceled),
+                        await FindInteractionIdAsync(orphan.ActivityItemId, cancellationToken),
+                        now,
+                        cancellationToken);
+
+                    await _agentManager.UpdateAsync(orphanAgent, cancellationToken: cancellationToken);
+                }
             }
 
-            var orphanAgent = await _agentManager.FindByIdAsync(orphan.AgentId, cancellationToken);
+            // Committed now, ahead of the insert that follows, so the unique claim is free when that row is written
+            // rather than relying on the order the session flushes its index updates and inserts in.
+            await _session.SaveChangesAsync(cancellationToken);
+        }
+        catch (ConcurrencyException)
+        {
+            // The whole block, not only the commit: a query above may flush the session and lose the race there.
+            RecordLostTransition(queueItem.ActivityItemId, agentId, "reservation.cancel_orphan");
 
-            if (orphanAgent is not null &&
-                string.Equals(orphanAgent.ActiveReservationId, orphan.ItemId, StringComparison.Ordinal))
-            {
-                await ReleaseAgentStateAsync(
-                    orphanAgent,
-                    orphan,
-                    ResolveReleaseReason(ReservationStatus.Canceled),
-                    await FindInteractionIdAsync(orphan.ActivityItemId, cancellationToken),
-                    now,
-                    cancellationToken);
-
-                await _agentManager.UpdateAsync(orphanAgent, cancellationToken: cancellationToken);
-            }
+            throw;
         }
 
-        // Committed now, ahead of the insert that follows, so the unique claim is free when that row is written
-        // rather than relying on the order the session flushes its index updates and inserts in.
-        await _session.SaveChangesAsync(cancellationToken);
+        foreach (var (reservationId, status) in cancelled)
+        {
+            ContactCenterDiagnostics.RecordOrphanRecovered("reservation");
+            _logger.LogWarning(
+                "Cancelled orphaned {ReservationStatus} reservation '{ReservationId}' for waiting activity '{ActivityItemId}' so the queue can reserve it again.",
+                status,
+                reservationId.SanitizeLogValue(),
+                queueItem.ActivityItemId.SanitizeLogValue());
+        }
+
+        return true;
     }
 
     /// <inheritdoc/>
@@ -306,6 +364,8 @@ public sealed partial class ActivityReservationService : IActivityReservationSer
     private async Task<ActivityReservation> AcceptCoreAsync(string reservationId, bool holdForDial, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrEmpty(reservationId);
+
+        using var activity = ContactCenterDiagnostics.StartOffer(holdForDial ? "accept_for_dial" : "accept");
 
         (var locker, var locked) = await _distributedLock.TryAcquireLockAsync(
             GetReservationLockKey(reservationId),
@@ -345,6 +405,7 @@ public sealed partial class ActivityReservationService : IActivityReservationSer
         await _reservationManager.UpdateAsync(reservation, cancellationToken: cancellationToken);
 
         var queueItem = await _queueItemManager.FindByIdAsync(reservation.QueueItemId, cancellationToken);
+        Interaction interaction = null;
 
         if (queueItem is not null)
         {
@@ -357,10 +418,12 @@ public sealed partial class ActivityReservationService : IActivityReservationSer
             // away for a provider that cannot tell when that happens (IContactCenterCallCommandService).
 
             // Their queue wait ends here, when an agent takes the call, even though the connect is still to come.
+            interaction = await _interactionManager.FindByActivityIdAsync(reservation.ActivityItemId, cancellationToken);
+
             await _auditRecorder.RecordQueueChangeAsync(
                 ContactCenterConstants.Events.CallDequeued,
                 queueItem,
-                await _interactionManager.FindByActivityIdAsync(reservation.ActivityItemId, cancellationToken),
+                interaction,
                 now,
                 CallLifecycleReasons.Assigned,
                 cancellationToken: cancellationToken);
@@ -408,7 +471,15 @@ public sealed partial class ActivityReservationService : IActivityReservationSer
         await CommitTransitionAsync(
             reservation.ActivityItemId,
             reservation.AgentId,
+            "reservation.accept",
             cancellationToken);
+
+        if (queueItem is not null)
+        {
+            ContactCenterDiagnostics.RecordQueueExit(queueItem, ContactCenterDiagnostics.QueueExitAssigned, interaction?.Channel, now);
+        }
+
+        ContactCenterDiagnostics.RecordOfferSettled(activity, ContactCenterDiagnostics.OfferAccepted, reservation, interaction?.Channel, now);
 
         return reservation;
     }
@@ -424,6 +495,8 @@ public sealed partial class ActivityReservationService : IActivityReservationSer
     private async Task<ActivityReservation> RejectCoreAsync(string reservationId, bool sendToVoicemail, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrEmpty(reservationId);
+
+        using var activity = ContactCenterDiagnostics.StartOffer(sendToVoicemail ? "reject_to_voicemail" : "reject");
 
         (var locker, var locked) = await _distributedLock.TryAcquireLockAsync(
             GetReservationLockKey(reservationId),
@@ -448,12 +521,15 @@ public sealed partial class ActivityReservationService : IActivityReservationSer
             return null;
         }
 
-        await ReleaseAsync(reservation, ReservationStatus.Rejected, cancellationToken, sendToVoicemail);
+        var settlement = await ReleaseAsync(reservation, ReservationStatus.Rejected, cancellationToken, sendToVoicemail);
 
         await CommitTransitionAsync(
             reservation.ActivityItemId,
             reservation.AgentId,
+            "reservation.reject",
             cancellationToken);
+
+        RecordSettlement(activity, reservation, settlement);
 
         return reservation;
     }
@@ -462,6 +538,8 @@ public sealed partial class ActivityReservationService : IActivityReservationSer
     public async Task<ActivityReservation> CancelAsync(string reservationId, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(reservationId);
+
+        using var activity = ContactCenterDiagnostics.StartOffer("cancel");
 
         (var locker, var locked) = await _distributedLock.TryAcquireLockAsync(
             GetReservationLockKey(reservationId),
@@ -482,12 +560,15 @@ public sealed partial class ActivityReservationService : IActivityReservationSer
             return null;
         }
 
-        await ReleaseAsync(reservation, ReservationStatus.Canceled, cancellationToken);
+        var settlement = await ReleaseAsync(reservation, ReservationStatus.Canceled, cancellationToken);
 
         await CommitTransitionAsync(
             reservation.ActivityItemId,
             reservation.AgentId,
+            "reservation.cancel",
             cancellationToken);
+
+        RecordSettlement(activity, reservation, settlement);
 
         return reservation;
     }
@@ -499,6 +580,8 @@ public sealed partial class ActivityReservationService : IActivityReservationSer
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(reservationId);
+
+        using var activity = ContactCenterDiagnostics.StartOffer("compensate");
 
         (var locker, var locked) = await _distributedLock.TryAcquireLockAsync(
             GetReservationLockKey(reservationId),
@@ -643,7 +726,14 @@ public sealed partial class ActivityReservationService : IActivityReservationSer
         await CommitTransitionAsync(
             reservation.ActivityItemId,
             reservation.AgentId,
+            "reservation.compensate",
             cancellationToken);
+
+        // An accepted offer was already counted when the agent took it; only one still ringing is withdrawn here.
+        if (!wasAccepted)
+        {
+            ContactCenterDiagnostics.RecordOfferSettled(activity, ContactCenterDiagnostics.OfferCancelled, reservation, channel: null, now);
+        }
 
         return reservation;
     }

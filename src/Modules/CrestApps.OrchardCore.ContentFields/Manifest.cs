@@ -1,6 +1,8 @@
 using CrestApps.OrchardCore;
 using CrestApps.OrchardCore.Addresses;
+using CrestApps.OrchardCore.ContentFields;
 using CrestApps.OrchardCore.PhoneNumbers.Core;
+using CrestApps.OrchardCore.Resources;
 using OrchardCore.Modules.Manifest;
 
 [assembly: Module(
@@ -20,10 +22,22 @@ using OrchardCore.Modules.Manifest;
     Description = "Adds custom Orchard Core content fields maintained by CrestApps.",
     Dependencies =
     [
-        "CrestApps.OrchardCore.Resources",
+        ResourcesConstants.Feature.Area,
         PhoneNumberVerificationsConstants.Features.PhoneNumbers,
-        "OrchardCore.ContentFields",
-        "OrchardCore.ContentTypes",
+        OrchardCoreFeatureIds.ContentFields,
+        OrchardCoreFeatureIds.ContentTypes,
+    ]
+)]
+
+[assembly: Feature(
+    Name = "Conditional Fields",
+    Id = ContentFieldsConstants.Features.ConditionalFields,
+    Category = "Content",
+    Description = "Shows a content field only when other answers say so, such as a model question only for laptops. The rules are checked again when the form is sent: what a hidden field holds is dropped.",
+    Dependencies =
+    [
+        OrchardCoreFeatureIds.Contents,
+        OrchardCoreFeatureIds.ContentTypes,
     ]
 )]
 
@@ -35,7 +49,7 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         AddressConstants.Feature.ModuleId,
-        "OrchardCore.ContentFields",
-        "OrchardCore.ContentTypes",
+        OrchardCoreFeatureIds.ContentFields,
+        OrchardCoreFeatureIds.ContentTypes,
     ]
 )]

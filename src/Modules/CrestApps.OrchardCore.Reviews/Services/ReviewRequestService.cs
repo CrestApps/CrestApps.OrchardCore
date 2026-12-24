@@ -1,15 +1,16 @@
 using System.Text;
 using System.Text.Encodings.Web;
+using CrestApps.OrchardCore.Commerce.Emails;
 using CrestApps.OrchardCore.Customers.Core.Services;
+using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Reviews.Models;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
-using Microsoft.Extensions.Logging;
 using OrchardCore.BackgroundTasks;
-using OrchardCore.Email;
+using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.Modules;
 using OrchardCore.Settings;
 
@@ -23,36 +24,41 @@ public sealed class ReviewRequestService
 {
     public const int BatchSize = 200;
 
+    /// <summary>
+    /// The kind of the review request email, which the store can write its own template of.
+    /// </summary>
+    public const string EmailKind = "review-request";
+
     // Orders paid longer ago than this aren't asked about.
     private const int WindowDays = 60;
 
     private readonly IOrderStore _orders;
     private readonly ICustomerStore _customers;
-    private readonly IEmailService _emailService;
+    private readonly ICommerceEmailSender _emailSender;
     private readonly ISiteService _siteService;
     private readonly IClock _clock;
-    private readonly ILogger _logger;
     private readonly LinkGenerator _linkGenerator;
+    private readonly IContentDefinitionManager _contentDefinitionManager;
 
     internal readonly IStringLocalizer S;
 
     public ReviewRequestService(
         IOrderStore orders,
         ICustomerStore customers,
-        IEmailService emailService,
+        ICommerceEmailSender emailSender,
         ISiteService siteService,
         IClock clock,
-        ILogger<ReviewRequestService> logger,
         IStringLocalizer<ReviewRequestService> stringLocalizer,
-        LinkGenerator linkGenerator)
+        LinkGenerator linkGenerator,
+        IContentDefinitionManager contentDefinitionManager)
     {
         _orders = orders;
         _customers = customers;
-        _emailService = emailService;
+        _emailSender = emailSender;
         _siteService = siteService;
         _clock = clock;
-        _logger = logger;
         _linkGenerator = linkGenerator;
+        _contentDefinitionManager = contentDefinitionManager;
         S = stringLocalizer;
     }
 
@@ -93,6 +99,10 @@ public sealed class ReviewRequestService
 
         var sent = 0;
 
+        // Only a line bought as a content item has a page to review: an amount rung up in a register department
+        // names no content type the site has.
+        var contentTypes = (await _contentDefinitionManager.ListTypeDefinitionsAsync()).Select(type => type.Name).ToHashSet(StringComparer.Ordinal);
+
         foreach (var order in due.Take(BatchSize))
         {
             // Asked once either way: a buyer who doesn't accept marketing isn't asked later.
@@ -100,24 +110,25 @@ public sealed class ReviewRequestService
 
             var customer = string.IsNullOrEmpty(order.CustomerId) ? null : await _customers.FindByIdAsync(order.CustomerId, cancellationToken);
 
-            if (customer is { AcceptsMarketing: true } && !string.IsNullOrWhiteSpace(order.CustomerEmail) && order.Lines.Any(line => !string.IsNullOrEmpty(line.ContentItemId)))
+            if (customer is { AcceptsMarketing: true } && !string.IsNullOrWhiteSpace(order.CustomerEmail) && order.Lines.Any(line => IsReviewable(line, contentTypes)))
             {
-                using var language = OrderCulture.Use(order.Culture);
-
-                var (subject, text, html) = Build(order, site.BaseUrl, site.SiteName);
-
-                try
+                var wasSent = await _emailSender.SendAsync(new CommerceEmail
                 {
-                    var result = await _emailService.SendAsync(new MailMessage { To = order.CustomerEmail, Subject = subject, TextBody = text, HtmlBody = html }, cancellationToken: cancellationToken);
-
-                    if (result.Succeeded)
-                    {
-                        sent++;
-                    }
-                }
-                catch (Exception exception) when (exception is not OperationCanceledException)
+                    Kind = EmailKind,
+                    To = order.CustomerEmail,
+                    Models = OrderEmailModels.For(order),
+                    Culture = order.Culture,
+                    Reference = order.OrderNumber,
+                }, _ =>
                 {
-                    _logger.LogError(exception, "The review request for order {OrderNumber} couldn't be sent.", order.OrderNumber);
+                    var (subject, text, html) = Build(order, site.BaseUrl, site.SiteName, contentTypes);
+
+                    return Task.FromResult(new CommerceEmailContent { Subject = subject, Text = text, Html = html });
+                }, cancellationToken);
+
+                if (wasSent)
+                {
+                    sent++;
                 }
             }
 
@@ -127,7 +138,13 @@ public sealed class ReviewRequestService
         return sent;
     }
 
-    internal (string Subject, string Text, string Html) Build(Order order, string baseUrl, string storeName)
+    // A line names a product to review when it has a content item of a type the site has; a line without a type kept
+    // is taken as one, as orders from before types were kept on lines are.
+    internal static bool IsReviewable(OrderLine line, IReadOnlySet<string> contentTypes)
+        => !string.IsNullOrEmpty(line?.ContentItemId) &&
+            (string.IsNullOrEmpty(line.ContentType) || contentTypes is null || contentTypes.Contains(line.ContentType));
+
+    internal (string Subject, string Text, string Html) Build(Order order, string baseUrl, string storeName, IReadOnlySet<string> contentTypes = null)
     {
         var encoder = HtmlEncoder.Default;
         var subject = S["How was your order from {0}?", storeName].Value;
@@ -139,7 +156,7 @@ public sealed class ReviewRequestService
         var html = new StringBuilder("<div style=\"font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#212529;max-width:600px\">")
             .Append("<p>").Append(encoder.Encode(lead)).Append("</p><ul>");
 
-        foreach (var line in order.Lines.Where(line => !string.IsNullOrEmpty(line.ContentItemId)).DistinctBy(line => line.ContentItemId))
+        foreach (var line in order.Lines.Where(line => IsReviewable(line, contentTypes)).DistinctBy(line => line.ContentItemId))
         {
             // The site's address holds the tenant's prefix, so the route's path goes after it as is.
             var path = _linkGenerator.GetPathByAction("Display", "Item", new { area = "OrchardCore.Contents", contentItemId = line.ContentItemId });
@@ -172,5 +189,12 @@ public sealed class ReviewRequestService
 public sealed class ReviewRequestBackgroundTask : IBackgroundTask
 {
     public Task DoWorkAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken)
-        => serviceProvider.GetRequiredService<ReviewRequestService>().SendDueAsync(cancellationToken);
+    {
+        return this.RunAsync(async run =>
+        {
+            var sent = await serviceProvider.GetRequiredService<ReviewRequestService>().SendDueAsync(cancellationToken);
+
+            run.AddItems(sent, "sent");
+        });
+    }
 }

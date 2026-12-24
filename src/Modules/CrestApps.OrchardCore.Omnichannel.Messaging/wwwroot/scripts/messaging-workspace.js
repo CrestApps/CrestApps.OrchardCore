@@ -3,7 +3,7 @@
 ** Edit its sources under Assets/ and rebuild; see Assets.json for the files it is built from.
 */
 (function() {
-	//#region src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging/Assets/js/shared/messaging-state.js
+	// src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging/Assets/js/shared/messaging-state.js
 	function maxTicks(values) {
 		var max = 0n;
 		(values || []).forEach(function(raw) {
@@ -36,6 +36,18 @@
 		return terms.every(function(part) {
 			return value.indexOf(part) >= 0;
 		});
+	}
+	function isSearchAppliedByServer(term, appliedTerm) {
+		var typed = (term || "").trim().toLowerCase();
+		return typed.length > 0 && typed === (appliedTerm || "").trim().toLowerCase();
+	}
+	function inboxListUrl(inboxUrl, baseUrl, term, loadedTerm) {
+		var url = new URL(String(inboxUrl), String(baseUrl));
+		var typed = (term || "").trim();
+		if (typed) url.searchParams.set("q", typed);
+		else url.searchParams.delete("q");
+		if (typed !== (loadedTerm || "").trim()) url.searchParams.set("page", "1");
+		return url.pathname + url.search;
 	}
 	function selectNewBubbles(existing, incoming) {
 		var seenIds = {};
@@ -125,8 +137,32 @@
 	function notificationKey(kind, notification) {
 		return String(kind) + ":" + (notification && notification.conversationId || "");
 	}
-	//#endregion
-	//#region src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging/Assets/js/shared/messaging-attention-badge.js
+	function createLeaveGuard(windowMs, now) {
+		var clock = now || function() {
+			return Date.now();
+		};
+		var armedAt = null;
+		return {
+			arm: function() {
+				armedAt = clock();
+			},
+			reset: function() {
+				armedAt = null;
+			},
+			isLeaving: function() {
+				if (armedAt === null) return false;
+				if (clock() - armedAt >= windowMs) {
+					armedAt = null;
+					return false;
+				}
+				return true;
+			}
+		};
+	}
+	function composerDraftKey(conversationId) {
+		return conversationId ? "crestapps-messaging-draft:" + conversationId : null;
+	}
+	// src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging/Assets/js/shared/messaging-attention-badge.js
 	var settleDelayMs = 1500;
 	var periodicRefreshMs = 6e4;
 	function flagMenuGroups(root) {
@@ -208,8 +244,7 @@
 			schedule
 		};
 	}
-	//#endregion
-	//#region src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging/Assets/js/shared/messaging-attachments.js
+	// src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging/Assets/js/shared/messaging-attachments.js
 	function extensionOf(name) {
 		var match = /\.[^.\\/]+$/.exec(String(name || ""));
 		return match ? match[0].toLowerCase() : "";
@@ -292,8 +327,7 @@
 			return sum + (file && file.size || 0);
 		}, 0);
 	}
-	//#endregion
-	//#region src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging/Assets/js/messaging-workspace.js
+	// src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging/Assets/js/messaging-workspace.js
 	(function(root) {
 		"use strict";
 		var workspace = document.querySelector("[data-messaging-workspace]");
@@ -329,13 +363,16 @@
 			var input = document.querySelector("[data-antiforgery] input[name=\"__RequestVerificationToken\"]");
 			return input ? input.value : "";
 		}
+		var loadedSearch = search ? search.value.trim() : "";
 		function applySearch() {
 			if (!list) return;
 			var term = search ? search.value : "";
+			var applied = list.querySelector("[data-inbox-search-applied]");
+			var searchedByServer = isSearchAppliedByServer(term, applied ? applied.getAttribute("data-inbox-search-applied") : "");
 			var rows = list.querySelectorAll("[data-customer-key]");
 			var visible = 0;
 			rows.forEach(function(row) {
-				var match = rowMatchesFilter(row.getAttribute("data-filter-value") + " " + row.textContent, term);
+				var match = searchedByServer || rowMatchesFilter(row.getAttribute("data-filter-value") + " " + row.textContent, term);
 				row.classList.toggle("d-none", !match);
 				if (match) visible++;
 			});
@@ -352,7 +389,12 @@
 			var empty = list.querySelector("[data-inbox-no-results]");
 			if (empty) empty.classList.toggle("d-none", rows.length === 0 || visible > 0);
 		}
-		if (search) search.addEventListener("input", applySearch);
+		var searchTimer = null;
+		if (search) search.addEventListener("input", function() {
+			applySearch();
+			clearTimeout(searchTimer);
+			searchTimer = setTimeout(refreshInbox, 300);
+		});
 		var refreshingInbox = null;
 		var inboxRefreshQueued = false;
 		function refreshInbox() {
@@ -361,7 +403,8 @@
 				inboxRefreshQueued = true;
 				return;
 			}
-			refreshingInbox = fetch(inboxUrl, {
+			var url = inboxListUrl(inboxUrl, root.location.href, search ? search.value : "", loadedSearch);
+			refreshingInbox = fetch(url, {
 				headers: { "X-Requested-With": "XMLHttpRequest" },
 				credentials: "same-origin"
 			}).then(function(response) {
@@ -506,6 +549,49 @@
 		var composerForm = composerBody ? composerBody.form : null;
 		var fileInput = composerForm ? composerForm.querySelector("[data-composer-files]") : null;
 		var pending = [];
+		var leaveGuard = createLeaveGuard(1e4);
+		root.addEventListener("beforeunload", function() {
+			leaveGuard.arm();
+		});
+		root.addEventListener("pageshow", function() {
+			leaveGuard.reset();
+		});
+		var draftKey = composerDraftKey(view.conversationId);
+		function readDraft() {
+			try {
+				return draftKey ? root.sessionStorage.getItem(draftKey) : null;
+			} catch (e) {
+				return null;
+			}
+		}
+		function saveDraft() {
+			try {
+				if (!draftKey || !composerBody) return;
+				if (composerBody.value) root.sessionStorage.setItem(draftKey, composerBody.value);
+				else root.sessionStorage.removeItem(draftKey);
+			} catch (e) {}
+		}
+		function clearDraft() {
+			try {
+				if (draftKey) root.sessionStorage.removeItem(draftKey);
+			} catch (e) {}
+		}
+		if (composerForm) {
+			var keptDraft = readDraft();
+			if (keptDraft && !composerBody.value) {
+				composerBody.value = keptDraft;
+				updateCounter();
+			}
+			composerBody.addEventListener("input", saveDraft);
+			composerForm.addEventListener("submit", function(event) {
+				if (leaveGuard.isLeaving()) {
+					event.preventDefault();
+					event.stopImmediatePropagation();
+					return;
+				}
+				clearDraft();
+			}, true);
+		}
 		function composerText(name) {
 			return composerForm ? composerForm.getAttribute(name) || "" : "";
 		}
@@ -720,6 +806,11 @@
 						if (submitButton) submitButton.disabled = false;
 						return;
 					}
+					if (leaveGuard.isLeaving()) {
+						sending = false;
+						if (submitButton) submitButton.disabled = false;
+						return;
+					}
 					var transfer = new DataTransfer();
 					results.forEach(function(result) {
 						transfer.items.add(result.fitted);
@@ -731,11 +822,28 @@
 		}
 		if (composerBody) {
 			composerBody.addEventListener("input", updateCounter);
+			var enterSends = composerBody.getAttribute("data-enter-sends") !== "false";
 			composerBody.addEventListener("keydown", function(event) {
-				if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+				var sends = enterSends ? !event.shiftKey && !event.ctrlKey && !event.metaKey : event.ctrlKey || event.metaKey;
+				if (event.key === "Enter" && sends && !event.isComposing) {
 					event.preventDefault();
+					if (leaveGuard.isLeaving()) return;
 					if (composerBody.value.trim() || pending.length > 0) composerBody.form.requestSubmit();
 				}
+			});
+		}
+		var narrowingForm = workspace.querySelector("[data-inbox-narrowing-form]");
+		if (narrowingForm) {
+			narrowingForm.addEventListener("submit", function() {
+				Array.prototype.forEach.call(narrowingForm.elements, function(field) {
+					if (field.name && !field.value) field.disabled = true;
+				});
+			});
+			narrowingForm.querySelectorAll("[data-inbox-narrowing]").forEach(function(select) {
+				select.addEventListener("change", function() {
+					if (typeof narrowingForm.requestSubmit === "function") narrowingForm.requestSubmit();
+					else narrowingForm.submit();
+				});
 			});
 		}
 		var toggle = workspace.querySelector("[data-availability-toggle]");
@@ -803,8 +911,12 @@
 			bodyElement.textContent = body || "";
 			var safeHref = sameOriginUrl(href, root.location.href);
 			if (safeHref) {
+				var target = new URL(safeHref, root.location.origin);
 				var link = document.createElement("a");
-				link.href = safeHref;
+				link.href = root.location.origin;
+				link.pathname = target.pathname;
+				link.search = target.search;
+				link.hash = target.hash;
 				link.className = "d-block mt-2 fw-semibold";
 				link.textContent = viewText;
 				bodyElement.appendChild(link);
@@ -881,5 +993,4 @@
 			connection.start().then(startHeartbeat).catch(function() {});
 		} catch (e) {}
 	})(typeof globalThis !== "undefined" ? globalThis : window);
-	//#endregion
 })();

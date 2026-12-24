@@ -1,8 +1,14 @@
+using CrestApps.OrchardCore.Banking.Disbursements.Models;
+using CrestApps.OrchardCore.Marketplace;
 using CrestApps.OrchardCore.Marketplace.Models;
 using CrestApps.OrchardCore.Marketplace.Services;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Products.Core.Models;
+using CrestApps.OrchardCore.Tests.Disbursements;
+using CrestApps.OrchardCore.Tests.Doubles;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.ContentManagement;
@@ -13,7 +19,7 @@ namespace CrestApps.OrchardCore.Tests.Marketplace;
 
 /// <summary>
 /// A vendor's sale is recorded once, less the commission, held until released; a refund takes back its share; and a
-/// payout sends what's released, order by order.
+/// payout sends what's released, order by order, as a disbursement through the Disbursements building block.
 /// </summary>
 public sealed class MarketplaceServiceTests
 {
@@ -22,8 +28,10 @@ public sealed class MarketplaceServiceTests
     private readonly List<VendorEarning> _earnings = [];
     private readonly List<VendorPayout> _payouts = [];
     private readonly Vendor _vendor = new() { ItemId = "v1", Name = "Northwind Pottery", PayoutsEnabled = true, StripeAccountId = "acct_1" };
-    private readonly FakePayoutProvider _provider = new();
+    private readonly FakePayoutProvider _provider = new("Test");
+    private DisbursementsTestContext _disbursements;
     private Order _order;
+    private bool _failNextPayoutSave;
 
     [Fact]
     public async Task ASale_IsRecordedOnce_LessTheCommission_AndHeld()
@@ -69,7 +77,139 @@ public sealed class MarketplaceServiceTests
         Assert.Equal(24.3m, paid);
         Assert.Equal((24.3m, "EUR"), (_provider.Amount, _provider.Currency));
         Assert.All(_earnings, earning => Assert.Equal(VendorEarningStatus.PaidOut, earning.Status));
+
+        // The payout is a settled disbursement to the vendor for the order, and the transfer is its trace.
+        var payout = Assert.Single(_payouts);
+        var disbursement = Assert.Single(_disbursements.Store.Entries);
+        Assert.Equal(VendorPayoutStatus.Paid, payout.Status);
+        Assert.Equal(disbursement.ItemId, payout.DisbursementId);
+        Assert.Equal("tr_1", payout.TransferId);
+        Assert.Equal(DisbursementStatus.Settled, disbursement.Status);
+        Assert.Equal((MarketplaceConstants.VendorPartyKind, "v1"), (disbursement.Payee.Kind, disbursement.Payee.Id));
+        Assert.Equal((MarketplaceConstants.PayoutSourceKind, "o1", "v1"), (disbursement.SourceKind, disbursement.SourceId, disbursement.AccessScope));
+        Assert.Equal(24.3m, disbursement.Amount);
+    }
+
+    [Fact]
+    public async Task APayoutRetriedAfterItsSaveFailed_ReusesTheSameIdempotencyKey()
+    {
+        var service = Create(new MarketplaceSettings { CommissionPercent = 10m, HoldDays = 0, ReleaseOnFulfillment = false });
+
+        await service.RecordSaleAsync(_order, TestContext.Current.CancellationToken);
+        await service.ReleaseDueAsync(10, TestContext.Current.CancellationToken);
+
+        // The transfer goes through, then saving the payout fails, so the earnings are still ready to pay out.
+        _failNextPayoutSave = true;
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.PayOutAsync(_vendor, TestContext.Current.CancellationToken));
+
+        var firstKey = _provider.IdempotencyKey;
+
+        await service.PayOutAsync(_vendor, TestContext.Current.CancellationToken);
+
+        // The same key gives the same settled disbursement, so the vendor is never sent the money twice.
+        Assert.False(string.IsNullOrEmpty(firstKey));
+        Assert.Equal(1, _provider.Calls);
+        Assert.Single(_disbursements.Store.Entries);
         Assert.Equal(VendorPayoutStatus.Paid, Assert.Single(_payouts).Status);
+        Assert.Equal("tr_1", _payouts[0].TransferId);
+    }
+
+    [Fact]
+    public async Task APayoutRetriedAfterTheProviderRefusedIt_UsesANewIdempotencyKey()
+    {
+        var service = Create(new MarketplaceSettings { CommissionPercent = 10m, HoldDays = 0, ReleaseOnFulfillment = false });
+
+        await service.RecordSaleAsync(_order, TestContext.Current.CancellationToken);
+        await service.ReleaseDueAsync(10, TestContext.Current.CancellationToken);
+
+        _provider.Failure = "Insufficient funds.";
+
+        await service.PayOutAsync(_vendor, TestContext.Current.CancellationToken);
+
+        var refusedKey = _provider.IdempotencyKey;
+
+        _provider.Failure = null;
+
+        await service.PayOutAsync(_vendor, TestContext.Current.CancellationToken);
+
+        // The provider keeps a refused request's answer for its key, so the next try must not reuse it.
+        Assert.NotEqual(refusedKey, _provider.IdempotencyKey);
+        Assert.Equal([VendorPayoutStatus.Failed, VendorPayoutStatus.Paid], _payouts.Select(payout => payout.Status));
+        Assert.Equal("Insufficient funds.", _payouts[0].Failure);
+        Assert.Equal([DisbursementStatus.Failed, DisbursementStatus.Settled], _disbursements.Store.Entries.Select(entry => entry.Status));
+    }
+
+    [Fact]
+    public async Task TwoPayoutsOfTheSameVendorAndOrderAtOnce_SendOneTransfer()
+    {
+        var service = Create(new MarketplaceSettings { CommissionPercent = 10m, HoldDays = 0, ReleaseOnFulfillment = false });
+
+        await service.RecordSaleAsync(_order, TestContext.Current.CancellationToken);
+        await service.ReleaseDueAsync(10, TestContext.Current.CancellationToken);
+
+        _provider.Delay = TimeSpan.FromMilliseconds(200);
+
+        var results = await Task.WhenAll(
+            Task.Run(() => service.PayOutAsync(_vendor, TestContext.Current.CancellationToken), TestContext.Current.CancellationToken),
+            Task.Run(() => service.PayOutAsync(_vendor, TestContext.Current.CancellationToken), TestContext.Current.CancellationToken));
+
+        // The second waits for the first, then finds nothing left to pay.
+        Assert.Equal(1, _provider.Calls);
+        Assert.Single(_disbursements.Store.Entries);
+        Assert.Equal(VendorPayoutStatus.Paid, Assert.Single(_payouts).Status);
+        Assert.Equal([0m, 48.6m], results.Select(result => result.Paid).Order());
+        Assert.All(results, result => Assert.Empty(result.Failures));
+    }
+
+    [Fact]
+    public async Task APayout_UsesTheProviderNamedInTheSettings()
+    {
+        var other = new FakePayoutProvider("Other");
+        var service = Create(new MarketplaceSettings { CommissionPercent = 10m, HoldDays = 0, ReleaseOnFulfillment = false, PayoutProvider = "Other" }, other);
+
+        await service.RecordSaleAsync(_order, TestContext.Current.CancellationToken);
+        await service.ReleaseDueAsync(10, TestContext.Current.CancellationToken);
+
+        var (paid, failures) = await service.PayOutAsync(_vendor, TestContext.Current.CancellationToken);
+
+        Assert.Empty(failures);
+        Assert.Equal(48.6m, paid);
+        Assert.Equal(48.6m, other.Amount);
+        Assert.Null(_provider.Currency);
+    }
+
+    [Fact]
+    public async Task APayout_WithSeveralProvidersAndNoneNamed_IsntSent()
+    {
+        var other = new FakePayoutProvider("Other");
+        var service = Create(new MarketplaceSettings { CommissionPercent = 10m, HoldDays = 0, ReleaseOnFulfillment = false }, other);
+
+        await service.RecordSaleAsync(_order, TestContext.Current.CancellationToken);
+        await service.ReleaseDueAsync(10, TestContext.Current.CancellationToken);
+
+        var (paid, failures) = await service.PayOutAsync(_vendor, TestContext.Current.CancellationToken);
+
+        Assert.Equal(0m, paid);
+        Assert.Single(failures);
+        Assert.Null(_provider.Currency);
+        Assert.Null(other.Currency);
+    }
+
+    [Fact]
+    public async Task APayout_WithoutDisbursements_IsntSent_AndSaysWhy()
+    {
+        var service = Create(new MarketplaceSettings { CommissionPercent = 10m, HoldDays = 0, ReleaseOnFulfillment = false }, withDisbursements: false);
+
+        await service.RecordSaleAsync(_order, TestContext.Current.CancellationToken);
+        await service.ReleaseDueAsync(10, TestContext.Current.CancellationToken);
+
+        var (paid, failures) = await service.PayOutAsync(_vendor, TestContext.Current.CancellationToken);
+
+        Assert.Equal(0m, paid);
+        Assert.Contains("Disbursements", Assert.Single(failures), StringComparison.Ordinal);
+        Assert.False(service.CanPayOut);
+        Assert.Null(_provider.Currency);
     }
 
     [Fact]
@@ -86,8 +226,14 @@ public sealed class MarketplaceServiceTests
         Assert.Null(_provider.Currency);
     }
 
-    private MarketplaceService Create(MarketplaceSettings settings)
+    private MarketplaceService Create(MarketplaceSettings settings, params IVendorPayoutProvider[] otherProviders)
+        => Create(settings, true, otherProviders);
+
+    private MarketplaceService Create(MarketplaceSettings settings, bool withDisbursements, params IVendorPayoutProvider[] otherProviders)
     {
+        _disbursements = new DisbursementsTestContext([_provider, .. otherProviders]);
+        _disbursements.Banking.Now = _now;
+
         var mug = new ContentItem { ContentItemId = "mug" };
 
         mug.Weld(new VendorPart { VendorId = _vendor.ItemId });
@@ -128,8 +274,19 @@ public sealed class MarketplaceServiceTests
 
         var payouts = new Mock<IVendorPayoutStore>();
         payouts.Setup(store => store.CreateAsync(It.IsAny<VendorPayout>(), It.IsAny<CancellationToken>()))
-            .Callback((VendorPayout payout, CancellationToken _) => _payouts.Add(payout))
-            .Returns(ValueTask.CompletedTask);
+            .Returns((VendorPayout payout, CancellationToken _) =>
+            {
+                if (_failNextPayoutSave)
+                {
+                    _failNextPayoutSave = false;
+
+                    throw new InvalidOperationException("The save failed.");
+                }
+
+                _payouts.Add(payout);
+
+                return ValueTask.CompletedTask;
+            });
 
         var content = new Mock<IContentManager>();
         content.Setup(manager => manager.GetAsync(It.IsAny<string>(), It.IsAny<VersionOptions>()))
@@ -147,21 +304,77 @@ public sealed class MarketplaceServiceTests
         var clock = new Mock<IClock>();
         clock.Setup(c => c.UtcNow).Returns(_now);
 
-        return new MarketplaceService(vendors.Object, earnings.Object, payouts.Object, content.Object, orders.Object, site.Object, [_provider], clock.Object, NullLogger<MarketplaceService>.Instance);
+        return new MarketplaceService(
+            vendors.Object,
+            earnings.Object,
+            payouts.Object,
+            content.Object,
+            orders.Object,
+            site.Object,
+            [_provider, .. otherProviders],
+            withDisbursements ? _disbursements.Services : new ServiceCollection().BuildServiceProvider(),
+            new FixedOffsetLocalClock(() => _now, TimeSpan.Zero),
+            clock.Object,
+            NullLogger<MarketplaceService>.Instance,
+            new CrestApps.OrchardCore.Tests.Telephony.Doubles.PassThroughStringLocalizer<MarketplaceService>());
     }
 
     private sealed class FakePayoutProvider : IVendorPayoutProvider
     {
+        public FakePayoutProvider(string name)
+        {
+            Name = name;
+        }
+
+        public string Name { get; }
+
+        public LocalizedString DisplayName
+            => new(Name, Name);
+
+        public string Method
+            => "Transfer" + Name;
+
         public decimal Amount { get; private set; }
 
         public string Currency { get; private set; }
 
-        public Task<(string TransferId, string Failure)> PayAsync(Vendor vendor, Order order, decimal amount, string currency, string idempotencyKey, CancellationToken cancellationToken = default)
-        {
-            Amount = amount;
-            Currency = currency;
+        public string IdempotencyKey { get; private set; }
 
-            return Task.FromResult<(string, string)>(("tr_1", null));
+        public int Calls { get; private set; }
+
+        public string Failure { get; set; }
+
+        public TimeSpan Delay { get; set; }
+
+        public async Task<DisbursementSubmitResult> SubmitAsync(DisbursementBatch batch, IReadOnlyList<Disbursement> disbursements, CancellationToken cancellationToken = default)
+        {
+            var result = new DisbursementSubmitResult { Succeeded = true };
+
+            if (Delay > TimeSpan.Zero)
+            {
+                await Task.Delay(Delay, cancellationToken);
+            }
+
+            foreach (var disbursement in disbursements)
+            {
+                Calls++;
+                Amount = disbursement.Amount;
+                Currency = disbursement.Currency;
+                IdempotencyKey = disbursement.IdempotencyKey;
+
+                if (Failure is null)
+                {
+                    result.Statuses[disbursement.ItemId] = DisbursementStatus.Settled;
+                    result.TraceNumbers[disbursement.ItemId] = "tr_1";
+                }
+                else
+                {
+                    result.Statuses[disbursement.ItemId] = DisbursementStatus.Failed;
+                    result.FailureReasons[disbursement.ItemId] = Failure;
+                }
+            }
+
+            return result;
         }
     }
 }

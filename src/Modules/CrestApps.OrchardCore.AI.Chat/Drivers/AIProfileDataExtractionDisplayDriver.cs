@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.AI.Core.Conversations;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.AI.Chat.Drivers;
@@ -13,6 +14,9 @@ namespace CrestApps.OrchardCore.AI.Chat.Drivers;
 /// </summary>
 public sealed class AIProfileDataExtractionDisplayDriver : DisplayDriver<AIProfile>
 {
+    private static readonly LocalizationSource _dataProcessingAndMetricsSource = LocalizationSource.Create<AIProfileDataExtractionDisplayDriver>("Data processing and metrics");
+    private static readonly LocalizationSource _dataExtractionSource = LocalizationSource.Create<AIProfileDataExtractionDisplayDriver>("Data extraction");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -50,7 +54,7 @@ public sealed class AIProfileDataExtractionDisplayDriver : DisplayDriver<AIProfi
                 ContactFieldMode = mapping?.Mode ?? AIContactFieldMappingMode.Overwrite,
             })
         .ToList();
-        }).Location("Content:5#Data Processing & Metrics;10");
+        }).Location(l => l.Zone("Content", "5").Tab(_dataProcessingAndMetricsSource, "10").Card(_dataExtractionSource, "5"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIProfile profile, UpdateEditorContext context)

@@ -91,10 +91,15 @@ public sealed class AgentsStartup : StartupBase
             .AddScoped<IActivityDispositionHandler, ContactCenterActivityDispositionHandler>()
             // Every completion with a disposition is published, so a workflow can follow up on it.
             .AddScoped<IActivityDispositionHandler, ActivityDispositionAppliedPublisher>()
+            // A subject action's follow-up can go to the agent the call was placed or connected for.
+            .AddScoped<IActivityCallAgentResolver, InteractionActivityCallAgentResolver>()
             .AddScoped<IAgentSessionStore, AgentSessionStore>()
             .AddScoped<IAgentSessionManager, AgentSessionManager>()
             .AddScoped<IAgentSessionService, AgentSessionService>()
             .AddScoped<IAgentAvailabilityService, AgentAvailabilityService>()
+            // Whether an agent has a phone open: the agent's screens warn with it and routing passes over an agent
+            // without one, so a call is never handed to someone it cannot ring.
+            .AddScoped<IAgentPhoneStatusService, AgentPhoneStatusService>()
             .AddScoped<IAgentAvailabilityRecoveryService, AgentAvailabilityRecoveryService>()
             .AddScoped<IContactCenterRetentionPolicy, AgentSessionRetentionPolicy>();
 
@@ -113,7 +118,7 @@ public sealed class AgentsStartup : StartupBase
 /// Registers the deployment steps that export the agent configuration owned by the agents feature.
 /// </summary>
 [Feature(ContactCenterConstants.Feature.Agents)]
-[RequireFeatures("OrchardCore.Deployment")]
+[RequireFeatures(OrchardCoreFeatureIds.Deployment)]
 public sealed class AgentsDeploymentStartup : StartupBase
 {
     /// <inheritdoc/>
@@ -127,7 +132,7 @@ public sealed class AgentsDeploymentStartup : StartupBase
 /// Registers the recipe steps that import the agent configuration owned by the agents feature.
 /// </summary>
 [Feature(ContactCenterConstants.Feature.Agents)]
-[RequireFeatures("OrchardCore.Recipes.Core")]
+[RequireFeatures(OrchardCoreFeatureIds.RecipesCore)]
 public sealed class AgentsRecipesStartup : StartupBase
 {
     /// <inheritdoc/>
@@ -142,7 +147,7 @@ public sealed class AgentsRecipesStartup : StartupBase
 /// Agents feature are enabled so the required presence service is always resolvable.
 /// </summary>
 [Feature(ContactCenterConstants.Feature.Agents)]
-[RequireFeatures("OrchardCore.Workflows")]
+[RequireFeatures(OrchardCoreFeatureIds.Workflows)]
 public sealed class ContactCenterAvailabilityWorkflowsStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)

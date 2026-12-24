@@ -15,18 +15,18 @@ using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Users;
-using OrchardCore.Users.Indexes;
-using OrchardCore.Users.Models;
-using YesSql;
-using IYesSqlSession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Omnichannel.Managements.Drivers;
 
 internal sealed class OmnichannelActivityDisplayDriver : DisplayDriver<OmnichannelActivity>
 {
+    private static readonly LocalizationSource _activitySource = LocalizationSource.Create<OmnichannelActivityDisplayDriver>("Activity");
+    private static readonly LocalizationSource _activityInformationSource = LocalizationSource.Create<OmnichannelActivityDisplayDriver>("Activity information");
+
     private readonly ICatalog<OmnichannelDisposition> _dispositionsCatalog;
     private readonly ICatalog<OmnichannelCampaign> _campaignsCatalog;
     private readonly ISubjectFlowSettingsService _subjectFlowSettingsService;
@@ -39,7 +39,6 @@ internal sealed class OmnichannelActivityDisplayDriver : DisplayDriver<Omnichann
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly UserManager<IUser> _userManager;
     private readonly IContentManager _contentManager;
-    private readonly IYesSqlSession _session;
     private readonly ActivityHandlerDescriber _handlerDescriber;
     private readonly IContactMethodsAccessor _contactMethods;
 
@@ -58,7 +57,6 @@ internal sealed class OmnichannelActivityDisplayDriver : DisplayDriver<Omnichann
     /// <param name="localClock">The local clock.</param>
     /// <param name="userManager">The user manager.</param>
     /// <param name="contentManager">The content manager.</param>
-    /// <param name="session">The YesSql session.</param>
     /// <param name="httpContextAccessor">The http context accessor.</param>
     /// <param name="handlerDescriber">Describes who dispositioned a completed activity.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
@@ -74,7 +72,6 @@ internal sealed class OmnichannelActivityDisplayDriver : DisplayDriver<Omnichann
         ILocalClock localClock,
         UserManager<IUser> userManager,
         IContentManager contentManager,
-        IYesSqlSession session,
         IHttpContextAccessor httpContextAccessor,
         ActivityHandlerDescriber handlerDescriber,
         IContactMethodsAccessor contactMethods,
@@ -91,7 +88,6 @@ internal sealed class OmnichannelActivityDisplayDriver : DisplayDriver<Omnichann
         _localClock = localClock;
         _userManager = userManager;
         _contentManager = contentManager;
-        _session = session;
         _httpContextAccessor = httpContextAccessor;
         _handlerDescriber = handlerDescriber;
         _contactMethods = contactMethods;
@@ -154,7 +150,7 @@ internal sealed class OmnichannelActivityDisplayDriver : DisplayDriver<Omnichann
             ];
             model.SubjectContentTypes = subjectContentTypes.OrderBy(x => x.Text);
             model.ContactContentTypes = contactContentTypes.OrderBy(x => x.Text);
-        }).Location("Content:5")
+        }).Location(l => l.Zone("Content", "5").Card(_activitySource, "20"))
         .RenderWhen(() => Task.FromResult(activity.Status == ActivityStatus.NotStated && !isCompletingActivity));
 
         var completing = Initialize<OmnichannelActivityViewModel>("OmnichannelActivityComplete_Edit", async model =>
@@ -220,6 +216,9 @@ internal sealed class OmnichannelActivityDisplayDriver : DisplayDriver<Omnichann
             model.DispositionId = activity.DispositionId;
             model.RequireDisposition = flowSettings?.RequireDisposition ?? false;
             model.ScheduledLocal = (await _localClock.ConvertToLocalAsync(activity.ScheduledUtc)).DateTime;
+            model.CreatedLocal = activity.CreatedUtc == DateTime.MinValue
+                ? null
+                : (await _localClock.ConvertToLocalAsync(activity.CreatedUtc)).DateTime;
             model.AssignedToName = await _displayNameProvider.GetAsync(await _userManager.FindByIdAsync(activity.AssignedToId));
             model.UrgencyLevel = activity.UrgencyLevel;
             model.ShowWorkflowPreview = isCompletingActivity;
@@ -257,7 +256,7 @@ internal sealed class OmnichannelActivityDisplayDriver : DisplayDriver<Omnichann
                     : await _displayNameProvider.GetAsync(await _userManager.FindByIdAsync(activity.CompletedById));
                 model.DispositionedByName = await _handlerDescriber.GetDispositionedByNameAsync(activity, model.CompletedByName);
             }
-        }).Location("Content:5")
+        }).Location(l => l.Zone("Content", "5").Card(_activityInformationSource, "20"))
         .OnGroup(OmnichannelConstants.CompleteActivityGroup);
 
         if (activity.Status == ActivityStatus.Completed)
@@ -316,32 +315,16 @@ internal sealed class OmnichannelActivityDisplayDriver : DisplayDriver<Omnichann
             {
                 if (flowSettings?.RequireDisposition == true)
                 {
-                    context.Updater.ModelState.AddModelError(Prefix, nameof(processModel.DispositionId), S["The Disposition field is required."]);
+                    context.Updater.ModelState.AddModelError(Prefix, nameof(processModel.DispositionId), S["The 'Disposition' field is required."]);
                 }
             }
             else
             {
-                // Derive valid dispositions from subject actions.
-                var allActions = await _actionCatalog.GetAllAsync();
-                var subjectDispositionIds = allActions
-                    .Where(a => string.Equals(a.SubjectContentType, activity.SubjectContentType, StringComparison.OrdinalIgnoreCase))
-                    .Select(a => a.DispositionId)
-                    .Where(id => !string.IsNullOrEmpty(id))
-                    .Distinct(StringComparer.OrdinalIgnoreCase)
-                    .ToList();
-
-                if (!string.IsNullOrEmpty(activity.DispositionId))
-                {
-                    subjectDispositionIds.Add(activity.DispositionId);
-                }
-
-                var dispositions = await _dispositionsCatalog.GetAsync(subjectDispositionIds);
-
-                var disposition = dispositions.FirstOrDefault(d => d.ItemId == processModel.DispositionId);
+                var disposition = await SubjectDispositionRules.FindAllowedAsync(_actionCatalog, _dispositionsCatalog, activity, processModel.DispositionId);
 
                 if (disposition == null)
                 {
-                    context.Updater.ModelState.AddModelError(Prefix, nameof(processModel.DispositionId), S["The selected Disposition is invalid."]);
+                    context.Updater.ModelState.AddModelError(Prefix, nameof(processModel.DispositionId), S["The selected disposition is invalid."]);
                 }
             }
 
@@ -381,7 +364,7 @@ internal sealed class OmnichannelActivityDisplayDriver : DisplayDriver<Omnichann
 
                 if (flowSettings is null)
                 {
-                    context.Updater.ModelState.AddModelError(Prefix, nameof(model.SubjectContentType), S["The selected subject must be configured under Subject Flows before activities can be created."]);
+                    context.Updater.ModelState.AddModelError(Prefix, nameof(model.SubjectContentType), S["The selected subject must be configured under 'Subject flows' before activities can be created."]);
                 }
             }
 

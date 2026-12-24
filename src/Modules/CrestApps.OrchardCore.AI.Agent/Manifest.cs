@@ -1,9 +1,10 @@
 using CrestApps.OrchardCore;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.Recipes.Core;
 using OrchardCore.Modules.Manifest;
 
 [assembly: Module(
-    Id = AIConstants.Feature.OrchardCoreAIAgent,
+    Id = AIFeatureIds.Agent,
     Name = "Orchard Core AI Agent",
     Author = CrestAppsManifestConstants.Author,
     Website = CrestAppsManifestConstants.Website,
@@ -12,7 +13,7 @@ using OrchardCore.Modules.Manifest;
     Category = "Artificial Intelligence",
     Dependencies =
     [
-        AIConstants.Feature.Area,
-        "CrestApps.OrchardCore.Recipes",
+        AIFeatureIds.Area,
+        CrestAppsRecipesConstants.Feature.Area,
     ]
 )]

@@ -1,10 +1,15 @@
+using CrestApps.OrchardCore.Calendars;
+using System.Globalization;
+using System.Text;
 using CrestApps.OrchardCore.Checkout.Core;
+using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Checkout.ViewModels;
 using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Core.Models;
 using CrestApps.OrchardCore.Products.Core.Services;
+using CrestApps.OrchardCore.Tabular;
 using CrestApps.OrchardCore.Transactions.Core;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -42,10 +47,13 @@ public sealed class CouponsAdminController : Controller
 
     private const int RecentUses = 25;
 
+    private const string ExportDateFormat = "yyyy-MM-dd HH:mm:ss";
+
     private readonly ICouponStore _couponStore;
     private readonly CouponEditor _editor;
     private readonly ICouponRedemptionService _redemptions;
     private readonly IDisplayManager<Coupon> _couponDisplayManager;
+    private readonly IDisplayManager<CouponEditViewModel> _editorDisplayManager;
     private readonly IUpdateModelAccessor _updateModelAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly INotifier _notifier;
@@ -66,6 +74,7 @@ public sealed class CouponsAdminController : Controller
         CouponEditor editor,
         ICouponRedemptionService redemptions,
         IDisplayManager<Coupon> couponDisplayManager,
+        IDisplayManager<CouponEditViewModel> editorDisplayManager,
         IUpdateModelAccessor updateModelAccessor,
         IAuthorizationService authorizationService,
         INotifier notifier,
@@ -76,6 +85,7 @@ public sealed class CouponsAdminController : Controller
         _editor = editor;
         _redemptions = redemptions;
         _couponDisplayManager = couponDisplayManager;
+        _editorDisplayManager = editorDisplayManager;
         _updateModelAccessor = updateModelAccessor;
         _authorizationService = authorizationService;
         _notifier = notifier;
@@ -222,7 +232,8 @@ public sealed class CouponsAdminController : Controller
 
         await PopulateCurrenciesAsync(model);
         PopulateSources(model);
-        model.Editor = await _couponDisplayManager.BuildEditorAsync(new Coupon(), _updateModelAccessor.ModelUpdater, isNew: true);
+        model.Extensions = await _couponDisplayManager.BuildEditorAsync(new Coupon(), _updateModelAccessor.ModelUpdater, isNew: true);
+        model.Editor = await _editorDisplayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: true);
 
         return View(model);
     }
@@ -231,9 +242,10 @@ public sealed class CouponsAdminController : Controller
     /// Creates a coupon.
     /// </summary>
     /// <param name="model">The submitted form.</param>
+    /// <param name="localClock">The clock converting the entered dates from the site's time zone.</param>
     [HttpPost]
     [ActionName(nameof(Create))]
-    public async Task<IActionResult> CreatePost(CouponEditViewModel model)
+    public async Task<IActionResult> CreatePost(CouponEditViewModel model, [FromServices] ILocalClock localClock)
     {
         if (!await _authorizationService.AuthorizeAsync(User, CheckoutPermissions.ManageCoupons))
         {
@@ -244,15 +256,18 @@ public sealed class CouponsAdminController : Controller
 
         // What other modules add, such as the products the coupon is for, is read into the coupon first; the
         // fields of this form are applied after, once everything is valid.
-        var editor = await _couponDisplayManager.UpdateEditorAsync(coupon, _updateModelAccessor.ModelUpdater, isNew: true);
+        var extensions = await _couponDisplayManager.UpdateEditorAsync(coupon, _updateModelAccessor.ModelUpdater, isNew: true);
 
+        await PopulateCurrenciesAsync(model);
+        PopulateSources(model);
+        model.Editor = await _editorDisplayManager.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: true);
+
+        await SetUtcDatesAsync(model, localClock);
         await _editor.ValidateAsync(model, existingItemId: null, ModelState);
 
         if (!ModelState.IsValid)
         {
-            await PopulateCurrenciesAsync(model);
-            PopulateSources(model);
-            model.Editor = editor;
+            model.Extensions = extensions;
 
             return View(model);
         }
@@ -270,7 +285,8 @@ public sealed class CouponsAdminController : Controller
     /// Displays the form for an existing coupon.
     /// </summary>
     /// <param name="itemId">The coupon identifier.</param>
-    public async Task<IActionResult> Edit(string itemId)
+    /// <param name="localClock">The clock showing the dates in the site's time zone.</param>
+    public async Task<IActionResult> Edit(string itemId, [FromServices] ILocalClock localClock)
     {
         if (!await _authorizationService.AuthorizeAsync(User, CheckoutPermissions.ManageCoupons))
         {
@@ -284,43 +300,16 @@ public sealed class CouponsAdminController : Controller
             return NotFound();
         }
 
-        var model = new CouponEditViewModel
-        {
-            ItemId = coupon.ItemId,
-            Code = coupon.Code,
-            Method = coupon.Method,
-            OnlyGeneratedCodes = coupon.OnlyGeneratedCodes,
-            Description = coupon.Description,
-            Kind = coupon.Kind,
-            Percentage = coupon.Percentage,
-            Amount = coupon.Amount,
-            Currency = coupon.Currency,
-            Target = coupon.Target,
-            IsEnabled = coupon.IsEnabled,
-            StartsUtc = coupon.StartsUtc,
-            EndsUtc = coupon.EndsUtc,
-            MaxRedemptions = coupon.MaxRedemptions,
-            MinimumAmount = coupon.MinimumAmount,
-            MaximumAmount = coupon.MaximumAmount,
-            MaxRedemptionsPerCustomer = coupon.MaxRedemptionsPerCustomer,
-            MinimumQuantity = coupon.MinimumQuantity,
-            BuyQuantity = coupon.BuyQuantity > 0 ? coupon.BuyQuantity : null,
-            GetQuantity = coupon.GetQuantity > 0 ? coupon.GetQuantity : null,
-            MaxApplicationsPerOrder = coupon.MaxApplicationsPerOrder,
-            CombinesWithProductDiscounts = coupon.CombinesWithProductDiscounts,
-            CombinesWithOrderDiscounts = coupon.CombinesWithOrderDiscounts,
-            CombinesWithShippingDiscounts = coupon.CombinesWithShippingDiscounts,
-            RedemptionCount = coupon.RedemptionCount,
-            Sources = string.Join(", ", coupon.Sources ?? []),
-            ReferenceTypes = string.Join(", ", coupon.ReferenceTypes ?? []),
-            CustomerId = coupon.CustomerId,
-            CustomerEmail = coupon.CustomerEmail,
-        };
+        var model = CouponEditor.ToModel(coupon);
+
+        model.Starts = await ToLocalAsync(coupon.StartsUtc, localClock);
+        model.Ends = await ToLocalAsync(coupon.EndsUtc, localClock);
 
         await PopulateCurrenciesAsync(model);
         PopulateSources(model);
         await PopulateUsesAsync(model, coupon);
-        model.Editor = await _couponDisplayManager.BuildEditorAsync(coupon, _updateModelAccessor.ModelUpdater, isNew: false);
+        model.Extensions = await _couponDisplayManager.BuildEditorAsync(coupon, _updateModelAccessor.ModelUpdater, isNew: false);
+        model.Editor = await _editorDisplayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: false);
 
         return View(model);
     }
@@ -330,9 +319,10 @@ public sealed class CouponsAdminController : Controller
     /// </summary>
     /// <param name="itemId">The coupon identifier.</param>
     /// <param name="model">The submitted form.</param>
+    /// <param name="localClock">The clock converting the entered dates from the site's time zone.</param>
     [HttpPost]
     [ActionName(nameof(Edit))]
-    public async Task<IActionResult> EditPost(string itemId, CouponEditViewModel model)
+    public async Task<IActionResult> EditPost(string itemId, CouponEditViewModel model, [FromServices] ILocalClock localClock)
     {
         if (!await _authorizationService.AuthorizeAsync(User, CheckoutPermissions.ManageCoupons))
         {
@@ -346,8 +336,13 @@ public sealed class CouponsAdminController : Controller
             return NotFound();
         }
 
-        var editor = await _couponDisplayManager.UpdateEditorAsync(coupon, _updateModelAccessor.ModelUpdater, isNew: false);
+        var extensions = await _couponDisplayManager.UpdateEditorAsync(coupon, _updateModelAccessor.ModelUpdater, isNew: false);
 
+        await PopulateCurrenciesAsync(model);
+        PopulateSources(model);
+        model.Editor = await _editorDisplayManager.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: false);
+
+        await SetUtcDatesAsync(model, localClock);
         await _editor.ValidateAsync(model, coupon.ItemId, ModelState);
 
         if (!ModelState.IsValid)
@@ -355,10 +350,8 @@ public sealed class CouponsAdminController : Controller
             model.ItemId = coupon.ItemId;
             model.RedemptionCount = coupon.RedemptionCount;
 
-            await PopulateCurrenciesAsync(model);
-            PopulateSources(model);
             await PopulateUsesAsync(model, coupon);
-            model.Editor = editor;
+            model.Extensions = extensions;
 
             return View(model);
         }
@@ -421,21 +414,23 @@ public sealed class CouponsAdminController : Controller
             return NotFound();
         }
 
-        prefix = prefix?.Trim().ToUpperInvariant();
+        prefix = CouponCodeGenerator.NormalizePrefix(prefix);
 
-        if (coupon.IsAutomatic)
+        var problem = CouponEditor.CheckCodeGeneration(coupon, count, prefix, usesPerCode);
+
+        if (problem == CouponCodeGenerationProblem.Automatic)
         {
             await _notifier.ErrorAsync(H["An automatic discount has no codes to generate."]);
         }
-        else if (count is < 1 or > CheckoutConstants.MaxGeneratedCodes)
+        else if (problem == CouponCodeGenerationProblem.Count)
         {
             await _notifier.ErrorAsync(H["Generate between 1 and {0} codes at a time.", CheckoutConstants.MaxGeneratedCodes]);
         }
-        else if (!string.IsNullOrEmpty(prefix) && (prefix.Length > 12 || !prefix.All(character => char.IsAsciiLetterOrDigit(character) || character == '-')))
+        else if (problem == CouponCodeGenerationProblem.Prefix)
         {
-            await _notifier.ErrorAsync(H["A prefix is up to 12 letters, digits or dashes."]);
+            await _notifier.ErrorAsync(H["A prefix is up to {0} letters, digits or dashes.", CheckoutConstants.MaxCouponCodePrefixLength]);
         }
-        else if (usesPerCode is <= 0)
+        else if (problem == CouponCodeGenerationProblem.UsesPerCode)
         {
             await _notifier.ErrorAsync(H["Leave the uses per code blank for no limit, or enter a number greater than zero."]);
         }
@@ -450,10 +445,12 @@ public sealed class CouponsAdminController : Controller
     }
 
     /// <summary>
-    /// Downloads the coupon's generated codes as a CSV file, with how often each was used.
+    /// Downloads the coupon's generated codes as a CSV file, with how often each was used and, for a code issued to one
+    /// person, the e-mail address it is bound to, when it ends and the record it was issued for.
     /// </summary>
     /// <param name="itemId">The coupon identifier.</param>
-    public async Task<IActionResult> ExportCodes(string itemId)
+    /// <param name="localClock">The clock showing the created and end times in the site's time zone.</param>
+    public async Task<IActionResult> ExportCodes(string itemId, [FromServices] ILocalClock localClock)
     {
         if (!await _authorizationService.AuthorizeAsync(User, CheckoutPermissions.ManageCoupons))
         {
@@ -467,19 +464,42 @@ public sealed class CouponsAdminController : Controller
             return NotFound();
         }
 
-        var csv = new System.Text.StringBuilder("Code,Uses,Limit,Created (UTC)\r\n");
+        var csv = new StringBuilder();
+
+        CsvWriter.AppendRow(csv, "Code", "Uses", "Limit", "Created", "Email", "Expires", "Source");
 
         foreach (var code in await _couponStore.ListGeneratedCodesAsync(coupon.ItemId, HttpContext.RequestAborted))
         {
-            csv.Append(code.Code).Append(',')
-                .Append(code.RedemptionCount.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append(',')
-                .Append(code.MaxRedemptions?.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append(',')
-                .Append(code.CreatedUtc.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture))
-                .Append("\r\n");
+            var created = await localClock.ConvertToLocalAsync(DateTime.SpecifyKind(code.CreatedUtc, DateTimeKind.Utc));
+
+            // A code issued to one person carries the address it is bound to, its own end and the record it was issued
+            // for. Its end is in the site's time zone, like the created time, so the file never mixes zones.
+            var expires = await ToLocalAsync(code.ExpiresUtc, localClock);
+
+            CsvWriter.AppendRow(csv,
+                code.Code,
+                code.RedemptionCount.ToString(CultureInfo.InvariantCulture),
+                code.MaxRedemptions?.ToString(CultureInfo.InvariantCulture),
+                created.DateTime.ToString(ExportDateFormat, CultureInfo.InvariantCulture),
+                code.CustomerEmail,
+                expires?.ToString(ExportDateFormat, CultureInfo.InvariantCulture),
+                code.Source);
         }
 
-        return File(System.Text.Encoding.UTF8.GetBytes(csv.ToString()), "text/csv", $"{coupon.Code}-codes.csv");
+        return File(Encoding.UTF8.GetBytes(csv.ToString()), "text/csv", $"{coupon.Code}-codes.csv");
     }
+
+    // The form shows and takes the dates in the site's time zone; the coupon keeps them in UTC.
+    private static async Task SetUtcDatesAsync(CouponEditViewModel model, ILocalClock localClock)
+    {
+        model.StartsUtc = model.Starts.HasValue ? await localClock.ToUtcLenientAsync(model.Starts.Value) : null;
+        model.EndsUtc = model.Ends.HasValue ? await localClock.ToUtcLenientAsync(model.Ends.Value) : null;
+    }
+
+    private static async Task<DateTime?> ToLocalAsync(DateTime? utc, ILocalClock localClock)
+        => utc.HasValue
+            ? (await localClock.ConvertToLocalAsync(DateTime.SpecifyKind(utc.Value, DateTimeKind.Utc))).DateTime
+            : null;
 
     private async Task PopulateUsesAsync(CouponEditViewModel model, Coupon coupon)
     {

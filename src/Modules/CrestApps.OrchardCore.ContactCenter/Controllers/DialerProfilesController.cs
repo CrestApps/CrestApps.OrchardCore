@@ -1,7 +1,8 @@
 using CrestApps.OrchardCore.ContactCenter.Core;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
-using CrestApps.OrchardCore.ContactCenter.Models;
+using CrestApps.OrchardCore.ContactCenter.Services;
+using CrestApps.OrchardCore.Core.Controllers;
 using CrestApps.OrchardCore.Core.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -24,7 +25,7 @@ namespace CrestApps.OrchardCore.ContactCenter.Controllers;
 /// </summary>
 [Admin]
 [Feature(ContactCenterConstants.Feature.Dialer)]
-public sealed class DialerProfilesController : ContactCenterCatalogController<DialerProfile>
+public sealed class DialerProfilesController : CatalogAdminController<DialerProfile>
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="DialerProfilesController"/> class.
@@ -54,11 +55,11 @@ public sealed class DialerProfilesController : ContactCenterCatalogController<Di
 
     /// <inheritdoc/>
     protected override LocalizedString CreateDisplayName
-        => S["Dialer Profile"];
+        => S["Dialer profile"];
 
     /// <inheritdoc/>
     protected override LocalizedString NewDisplayName
-        => S["New Dialer Profile"];
+        => S["New dialer profile"];
 
     /// <inheritdoc/>
     protected override LocalizedHtmlString CreatedNotification
@@ -87,17 +88,12 @@ public sealed class DialerProfilesController : ContactCenterCatalogController<Di
     /// the copy outright.
     /// </remarks>
     protected override void InitializeClone(DialerProfile clone, DialerProfile source)
-    {
-        if (RequiresConnectWaitReset(source))
-        {
-            clone.ConnectWaitMilliseconds = 0;
-        }
-    }
+        => DialerProfileCloning.ResetMeasuredSettings(clone, source);
 
     /// <inheritdoc/>
     protected override async Task OnClonedAsync(DialerProfile clone, DialerProfile source)
     {
-        if (RequiresConnectWaitReset(source))
+        if (DialerProfileCloning.RequiresConnectWaitReset(source))
         {
             await Notifier.InformationAsync(H["The copy starts with no connect wait because it has not measured any connected calls yet. Set it again once the copy has dialed enough calls."]);
         }
@@ -189,7 +185,4 @@ public sealed class DialerProfilesController : ContactCenterCatalogController<Di
     [Admin("contact-center/dialers/clone/{id}", "ContactCenterDialersClone")]
     public Task<IActionResult> Clone(string id)
         => ClonePostAsync(id);
-
-    private static bool RequiresConnectWaitReset(DialerProfile source)
-        => source.Mode == DialerMode.Predictive && source.ConnectWaitMilliseconds > 0;
 }

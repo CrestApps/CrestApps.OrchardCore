@@ -1,10 +1,10 @@
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.PhoneNumbers.Core;
 using CrestApps.OrchardCore.PhoneNumbers.Core.Models;
 using CrestApps.OrchardCore.PhoneNumbers.Core.Permissions;
 using CrestApps.OrchardCore.PhoneNumbers.Verifications.Models;
 using CrestApps.OrchardCore.PhoneNumbers.Verifications.ViewModels;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.Extensions.Localization;
@@ -13,6 +13,7 @@ using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Entities;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -24,11 +25,14 @@ namespace CrestApps.OrchardCore.PhoneNumbers.Verifications.Drivers;
 /// </summary>
 public sealed class VeriphonePhoneNumberVerificationSettingsDisplayDriver : SiteDisplayDriver<VeriphonePhoneNumberVerificationSettings>
 {
+    private static readonly LocalizationSource _veriphoneSource = LocalizationSource.Create<VeriphonePhoneNumberVerificationSettingsDisplayDriver>("Veriphone");
+    private static readonly LocalizationSource _connectionSource = LocalizationSource.Create<VeriphonePhoneNumberVerificationSettingsDisplayDriver>("Connection");
+
     private const string ProtectorPurpose = "PhoneNumberVerifications.Veriphone";
 
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly INotifier _notifier;
 
     internal readonly IStringLocalizer S;
@@ -39,21 +43,21 @@ public sealed class VeriphonePhoneNumberVerificationSettingsDisplayDriver : Site
     /// </summary>
     /// <param name="httpContextAccessor">The HTTP context accessor.</param>
     /// <param name="authorizationService">The authorization service.</param>
-    /// <param name="dataProtectionProvider">The data protection provider used to encrypt secrets.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="notifier">The notifier used to surface admin messages.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     /// <param name="htmlLocalizer">The HTML localizer.</param>
     public VeriphonePhoneNumberVerificationSettingsDisplayDriver(
         IHttpContextAccessor httpContextAccessor,
         IAuthorizationService authorizationService,
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         INotifier notifier,
         IStringLocalizer<VeriphonePhoneNumberVerificationSettingsDisplayDriver> stringLocalizer,
         IHtmlLocalizer<VeriphonePhoneNumberVerificationSettingsDisplayDriver> htmlLocalizer)
     {
         _httpContextAccessor = httpContextAccessor;
         _authorizationService = authorizationService;
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _notifier = notifier;
         S = stringLocalizer;
         H = htmlLocalizer;
@@ -68,8 +72,9 @@ public sealed class VeriphonePhoneNumberVerificationSettingsDisplayDriver : Site
         return Initialize<VeriphonePhoneNumberVerificationSettingsViewModel>("VeriphonePhoneNumberVerificationSettings_Edit", viewModel =>
         {
             viewModel.IsEnabled = settings.IsEnabled;
-            viewModel.HasApiKey = !string.IsNullOrWhiteSpace(settings.ProtectedApiKey);
-        }).Location("Content:6#Veriphone")
+            viewModel.ApiKey = settings.StoredApiKey.ToInput();
+            viewModel.HasApiKey = settings.StoredApiKey.IsSet;
+        }).Location(l => l.Zone("Content", "6").Tab(_veriphoneSource, "6").Card(_connectionSource, "10"))
         .OnGroup(SettingsGroupId)
         .RenderWhen(() => _authorizationService.AuthorizeAsync(
             _httpContextAccessor.HttpContext?.User,
@@ -90,17 +95,13 @@ public sealed class VeriphonePhoneNumberVerificationSettingsDisplayDriver : Site
 
         await context.Updater.TryUpdateModelAsync(viewModel, Prefix);
 
-        if (!string.IsNullOrWhiteSpace(viewModel.ApiKey))
-        {
-            var protector = _dataProtectionProvider.CreateProtector(ProtectorPurpose);
-            settings.ProtectedApiKey = protector.Protect(viewModel.ApiKey);
-        }
-
         if (viewModel.IsEnabled)
         {
             settings.IsEnabled = true;
 
-            if (string.IsNullOrWhiteSpace(settings.ProtectedApiKey))
+            (settings.ProtectedApiKey, settings.ApiKeySecretName) = await _serviceProvider.ApplySecretAsync(ProtectorPurpose, settings.StoredApiKey, viewModel.ApiKey, context.Updater.ModelState, $"{Prefix}.{nameof(viewModel.ApiKey)}");
+
+            if (!settings.StoredApiKey.IsSet)
             {
                 context.Updater.ModelState.AddModelError(Prefix, nameof(viewModel.ApiKey), S["An API key is required to call the Veriphone API."]);
             }

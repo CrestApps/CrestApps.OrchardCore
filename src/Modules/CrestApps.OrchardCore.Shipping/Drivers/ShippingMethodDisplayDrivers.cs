@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Products.Core.Services;
 using CrestApps.OrchardCore.Shipping.Models;
 using CrestApps.OrchardCore.Shipping.Services;
@@ -6,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -16,6 +18,10 @@ namespace CrestApps.OrchardCore.Shipping.Drivers;
 /// </summary>
 internal sealed class ShippingMethodDisplayDriver : DisplayDriver<ShippingMethod>
 {
+    private static readonly LocalizationSource _methodSource = LocalizationSource.Create<ShippingMethodDisplayDriver>("Method");
+    private static readonly LocalizationSource _currencyAndTaxSource = LocalizationSource.Create<ShippingMethodDisplayDriver>("Currency and tax");
+    private static readonly LocalizationSource _surchargesSource = LocalizationSource.Create<ShippingMethodDisplayDriver>("Surcharges");
+
     private const decimal MaxAmount = 1_000_000;
 
     private readonly IEnumerable<IShippingRateProvider> _providers;
@@ -37,29 +43,39 @@ internal sealed class ShippingMethodDisplayDriver : DisplayDriver<ShippingMethod
     }
 
     public override IDisplayResult Edit(ShippingMethod method, BuildEditorContext context)
-        => Initialize<ShippingMethodViewModel>("ShippingMethodFields_Edit", async model =>
-        {
-            var settings = await _siteService.GetSettingsAsync<ShippingSettings>();
+    {
+        return Combine(
+            Initialize<ShippingMethodViewModel>("ShippingMethodFields_Edit", model => FillAsync(model, method))
+                .Location(l => l.Zone("Content", "1").Card(_methodSource, "10")),
+            Initialize<ShippingMethodViewModel>("ShippingMethodFieldsCurrency_Edit", model => FillAsync(model, method))
+                .Location(l => l.Zone("Content", "2").Card(_currencyAndTaxSource, "20")),
+            Initialize<ShippingMethodViewModel>("ShippingMethodFieldsSurcharges_Edit", model => FillAsync(model, method))
+                .Location(l => l.Zone("Content", "3").Card(_surchargesSource, "30")));
+    }
 
-            model.Name = method.Name;
-            model.Description = method.Description;
-            model.Enabled = method.Enabled;
-            model.Position = method.Position;
-            model.Currency = method.Currency;
-            model.TaxCategoryCode = method.TaxCategoryCode;
-            model.ProviderDisplayName = _providers.FirstOrDefault(provider => string.Equals(provider.Name, method.ProviderName, StringComparison.OrdinalIgnoreCase))?.DisplayName ?? method.ProviderName;
-            model.Currencies = (await _currencyProvider.GetCurrenciesAsync())
-                .Select(currency => new SelectListItem($"{currency.CurrencyCode} ({currency.DisplayName})", currency.CurrencyCode, string.Equals(currency.CurrencyCode, method.Currency, StringComparison.OrdinalIgnoreCase)))
-                .ToArray();
-            model.Surcharges = (settings.ShippingClasses ?? [])
-                .Union((IEnumerable<string>)method.ClassSurcharges?.Keys ?? [], StringComparer.OrdinalIgnoreCase)
-                .Select(shippingClass => new ShippingClassSurchargeViewModel
-                {
-                    ShippingClass = shippingClass,
-                    Amount = method.ClassSurcharges?.TryGetValue(shippingClass, out var amount) == true ? amount : null,
-                })
-                .ToList();
-        }).Location("Content:1");
+    private async ValueTask FillAsync(ShippingMethodViewModel model, ShippingMethod method)
+    {
+        var settings = await _siteService.GetSettingsAsync<ShippingSettings>();
+
+        model.Name = method.Name;
+        model.Description = method.Description;
+        model.Enabled = method.Enabled;
+        model.Position = method.Position;
+        model.Currency = method.Currency;
+        model.TaxCategoryCode = method.TaxCategoryCode;
+        model.ProviderDisplayName = _providers.FirstOrDefault(provider => string.Equals(provider.Name, method.ProviderName, StringComparison.OrdinalIgnoreCase))?.DisplayName ?? method.ProviderName;
+        model.Currencies = (await _currencyProvider.GetCurrenciesAsync())
+            .Select(currency => new SelectListItem($"{currency.CurrencyCode} ({currency.DisplayName})", currency.CurrencyCode, string.Equals(currency.CurrencyCode, method.Currency, StringComparison.OrdinalIgnoreCase)))
+            .ToArray();
+        model.Surcharges = (settings.ShippingClasses ?? [])
+            .Union((IEnumerable<string>)method.ClassSurcharges?.Keys ?? [], StringComparer.OrdinalIgnoreCase)
+            .Select(shippingClass => new ShippingClassSurchargeViewModel
+            {
+                ShippingClass = shippingClass,
+                Amount = method.ClassSurcharges?.TryGetValue(shippingClass, out var amount) == true ? amount : null,
+            })
+            .ToList();
+    }
 
     public override async Task<IDisplayResult> UpdateAsync(ShippingMethod method, UpdateEditorContext context)
     {
@@ -69,7 +85,7 @@ internal sealed class ShippingMethodDisplayDriver : DisplayDriver<ShippingMethod
 
         if (string.IsNullOrWhiteSpace(model.Name))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Name), S["Enter the name buyers see, such as Standard."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Name), S["Enter the name buyers see, such as standard."]);
         }
 
         method.Name = model.Name?.Trim();
@@ -106,6 +122,8 @@ internal sealed class ShippingMethodDisplayDriver : DisplayDriver<ShippingMethod
 /// </summary>
 internal sealed class FlatRateMethodDisplayDriver : ShippingMethodSettingsDisplayDriver<FlatRateSettings, FlatRateSettingsViewModel>
 {
+    private static readonly LocalizationSource _cardNameSource = LocalizationSource.Create<FlatRateMethodDisplayDriver>("Flat rate");
+
     internal readonly IStringLocalizer S;
 
     public FlatRateMethodDisplayDriver(IStringLocalizer<FlatRateMethodDisplayDriver> stringLocalizer)
@@ -113,6 +131,9 @@ internal sealed class FlatRateMethodDisplayDriver : ShippingMethodSettingsDispla
     {
         S = stringLocalizer;
     }
+
+    [JsonIgnore]
+    protected override LocalizationSource CardName => _cardNameSource;
 
     protected override ValueTask BuildViewModelAsync(FlatRateSettingsViewModel model, FlatRateSettings settings)
     {
@@ -138,6 +159,8 @@ internal sealed class FlatRateMethodDisplayDriver : ShippingMethodSettingsDispla
 /// </summary>
 internal sealed class TableRateMethodDisplayDriver : ShippingMethodSettingsDisplayDriver<TableRateSettings, TableRateSettingsViewModel>
 {
+    private static readonly LocalizationSource _cardNameSource = LocalizationSource.Create<TableRateMethodDisplayDriver>("Table rate");
+
     private const int BlankRows = 3;
 
     private readonly ISiteService _siteService;
@@ -150,6 +173,9 @@ internal sealed class TableRateMethodDisplayDriver : ShippingMethodSettingsDispl
         _siteService = siteService;
         S = stringLocalizer;
     }
+
+    [JsonIgnore]
+    protected override LocalizationSource CardName => _cardNameSource;
 
     protected override async ValueTask BuildViewModelAsync(TableRateSettingsViewModel model, TableRateSettings settings)
     {
@@ -204,6 +230,8 @@ internal sealed class TableRateMethodDisplayDriver : ShippingMethodSettingsDispl
 /// </summary>
 internal sealed class FreeShippingMethodDisplayDriver : ShippingMethodSettingsDisplayDriver<FreeShippingSettings, FreeShippingSettingsViewModel>
 {
+    private static readonly LocalizationSource _cardNameSource = LocalizationSource.Create<FreeShippingMethodDisplayDriver>("Free shipping");
+
     internal readonly IStringLocalizer S;
 
     public FreeShippingMethodDisplayDriver(IStringLocalizer<FreeShippingMethodDisplayDriver> stringLocalizer)
@@ -211,6 +239,9 @@ internal sealed class FreeShippingMethodDisplayDriver : ShippingMethodSettingsDi
     {
         S = stringLocalizer;
     }
+
+    [JsonIgnore]
+    protected override LocalizationSource CardName => _cardNameSource;
 
     protected override ValueTask BuildViewModelAsync(FreeShippingSettingsViewModel model, FreeShippingSettings settings)
     {
@@ -235,6 +266,8 @@ internal sealed class FreeShippingMethodDisplayDriver : ShippingMethodSettingsDi
 /// </summary>
 internal sealed class LocalDeliveryMethodDisplayDriver : ShippingMethodSettingsDisplayDriver<LocalDeliverySettings, LocalDeliverySettingsViewModel>
 {
+    private static readonly LocalizationSource _cardNameSource = LocalizationSource.Create<LocalDeliveryMethodDisplayDriver>("Local delivery");
+
     private const int MaxPostalCodes = 1000;
 
     internal readonly IStringLocalizer S;
@@ -244,6 +277,9 @@ internal sealed class LocalDeliveryMethodDisplayDriver : ShippingMethodSettingsD
     {
         S = stringLocalizer;
     }
+
+    [JsonIgnore]
+    protected override LocalizationSource CardName => _cardNameSource;
 
     protected override ValueTask BuildViewModelAsync(LocalDeliverySettingsViewModel model, LocalDeliverySettings settings)
     {
@@ -293,6 +329,8 @@ internal sealed class LocalDeliveryMethodDisplayDriver : ShippingMethodSettingsD
 /// </summary>
 internal sealed class CarrierRateMethodDisplayDriver : ShippingMethodSettingsDisplayDriver<CarrierRateSettings, CarrierRateSettingsViewModel>
 {
+    private static readonly LocalizationSource _cardNameSource = LocalizationSource.Create<CarrierRateMethodDisplayDriver>("Carrier rates");
+
     private const int MaxCarriers = 20;
 
     private readonly ICarrierProviderResolver _carriers;
@@ -305,6 +343,9 @@ internal sealed class CarrierRateMethodDisplayDriver : ShippingMethodSettingsDis
         _carriers = carriers;
         S = stringLocalizer;
     }
+
+    [JsonIgnore]
+    protected override LocalizationSource CardName => _cardNameSource;
 
     protected override async ValueTask BuildViewModelAsync(CarrierRateSettingsViewModel model, CarrierRateSettings settings)
     {

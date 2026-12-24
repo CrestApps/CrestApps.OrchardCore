@@ -1,19 +1,9 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Hosting.Server;
-using Microsoft.AspNetCore.Hosting.Server.Features;
-using Microsoft.AspNetCore.Http;
+using CrestApps.OrchardCore.Testing;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-using OrchardCore.Abstractions.Setup;
-using OrchardCore.Data;
 using OrchardCore.Environment.Shell;
-using OrchardCore.Recipes.Services;
-using OrchardCore.Setup.Services;
 
 namespace CrestApps.OrchardCore.Commerce.IntegrationTests;
 
@@ -36,97 +26,45 @@ public sealed class CommerceApiFixture : IAsyncLifetime
         "CrestApps.OrchardCore.Customers.Api",
         "CrestApps.OrchardCore.Shipping.Api",
         "CrestApps.OrchardCore.Commerce.Webhooks",
+        "CrestApps.OrchardCore.Commerce.StoreProfile",
+        "CrestApps.OrchardCore.AgenticCommerce",
+        "CrestApps.OrchardCore.AgenticCommerce.Acp",
     ];
 
-    private WebApplication _application;
-    private string _applicationDataPath;
+    private OrchardTestHost _host;
 
-    public IShellHost ShellHost { get; private set; }
+    public IShellHost ShellHost => _host.ShellHost;
 
-    public Uri BaseAddress { get; private set; }
+    public Uri BaseAddress => _host.BaseAddress;
 
     /// <summary>
-    /// Gets the password of the tenant's administrator. It is generated for this run.
+    /// Gets the password of the tenant's administrator.
     /// </summary>
-    public string Password { get; } = "Aa1!" + Guid.NewGuid().ToString("N");
+    public const string Password = TestSiteLogin.Password;
 
     public async ValueTask InitializeAsync()
     {
-        _applicationDataPath = Path.Combine(Path.GetTempPath(), $"crestapps-commerce-{Guid.NewGuid():N}");
-        var webRootPath = Path.Combine(_applicationDataPath, "wwwroot");
-        Directory.CreateDirectory(webRootPath);
-
-        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        _host = await OrchardTestHost.StartAsync(new OrchardTestHostOptions
         {
-            ApplicationName = typeof(CommerceApiFixture).Assembly.FullName,
-            ContentRootPath = _applicationDataPath,
-            EnvironmentName = Environments.Development,
-            WebRootPath = webRootPath,
+            ApplicationAssembly = typeof(CommerceApiFixture).Assembly,
+            Name = "commerce",
         });
 
-        builder.WebHost.UseUrls("http://127.0.0.1:0");
-        builder.Configuration["OrchardCore:OrchardCore_Documents:CheckConcurrency"] = bool.FalseString;
-        builder.Logging.SetMinimumLevel(LogLevel.Warning);
-        builder.Services.AddOrchardCms();
-        builder.Services.Configure<ShellOptions>(options => options.ShellsApplicationDataPath = _applicationDataPath);
-
-        _application = builder.Build();
-        _application.UseOrchardCore();
-        await _application.StartAsync();
-
-        ShellHost = _application.Services.GetRequiredService<IShellHost>();
-        await ShellHost.InitializeAsync();
-
-        var port = new Uri(_application.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>().Addresses.First()).Port;
-        BaseAddress = new Uri($"http://127.0.0.1:{port}/");
-
-        await SetupAsync();
-        await InTenantAsync(async services =>
-        {
-            var features = services.GetRequiredService<IShellFeaturesManager>();
-            var available = await features.GetAvailableFeaturesAsync();
-
-            await features.EnableFeaturesAsync(available.Where(feature => _features.Contains(feature.Id)), force: true);
-        });
-
-        await InTenantAsync(RunRecipeAsync("ProductListingStore"));
+        await _host.SetupTenantAsync(ShellSettings.DefaultShellName, OrchardTestHost.BlankRecipe, _features);
+        await InTenantAsync(services => OrchardTestHost.RunHarvestedRecipeAsync(services, "ProductListingStore"));
     }
 
     /// <summary>
     /// Runs an operation in the tenant, with an HTTP context, as one of its background jobs would.
     /// </summary>
-    public async Task<T> InTenantAsync<T>(Func<IServiceProvider, Task<T>> operation)
-    {
-        var settings = ShellHost.TryGetSettings(ShellSettings.DefaultShellName, out var found) ? found : throw new InvalidOperationException("No Default tenant.");
-        var result = default(T);
+    public Task<HttpClient> CreateAdminClientAsync(CancellationToken cancellationToken)
+        => _host.CreateClientAsync(userName: TestSiteLogin.UserName, password: Password, cancellationToken: cancellationToken);
 
-        await using var scope = await ShellHost.GetScopeAsync(settings);
-        await scope.UsingAsync(async shellScope =>
-        {
-            var services = shellScope.ServiceProvider;
-            var accessor = services.GetRequiredService<IHttpContextAccessor>();
-            accessor.HttpContext = new DefaultHttpContext { RequestServices = services };
-
-            try
-            {
-                result = await operation(services);
-            }
-            finally
-            {
-                accessor.HttpContext = null;
-            }
-        });
-
-        return result;
-    }
+    public Task<T> InTenantAsync<T>(Func<IServiceProvider, Task<T>> operation)
+        => _host.InTenantAsync(ShellSettings.DefaultShellName, operation);
 
     public Task InTenantAsync(Func<IServiceProvider, Task> operation)
-        => InTenantAsync<bool>(async services =>
-        {
-            await operation(services);
-
-            return true;
-        });
+        => _host.InTenantAsync(ShellSettings.DefaultShellName, operation);
 
     /// <summary>
     /// Creates a client of the commerce API: a guest until it's given a bearer token. It keeps the guest tokens the API
@@ -137,83 +75,11 @@ public sealed class CommerceApiFixture : IAsyncLifetime
 
     public async ValueTask DisposeAsync()
     {
-        if (_application is not null)
+        if (_host is not null)
         {
-            await _application.StopAsync();
-            await _application.DisposeAsync();
-        }
-
-        Type.GetType("Microsoft.Data.Sqlite.SqliteConnection, Microsoft.Data.Sqlite")
-            ?.GetMethod("ClearAllPools", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
-            ?.Invoke(null, null);
-
-        for (var attempt = 0; attempt < 10 && Directory.Exists(_applicationDataPath); attempt++)
-        {
-            try
-            {
-                Directory.Delete(_applicationDataPath, recursive: true);
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-            {
-                await Task.Delay(200);
-            }
+            await _host.DisposeAsync();
         }
     }
-
-    private async Task SetupAsync()
-    {
-        var settings = ShellHost.TryGetSettings(ShellSettings.DefaultShellName, out var found) ? found : null;
-        var errors = new Dictionary<string, string>();
-
-        await using var scope = await ShellHost.GetScopeAsync(settings);
-        await scope.UsingAsync(async shellScope =>
-        {
-            var services = shellScope.ServiceProvider;
-            var accessor = services.GetRequiredService<IHttpContextAccessor>();
-            accessor.HttpContext = new DefaultHttpContext { RequestServices = services };
-
-            var setup = services.GetRequiredService<ISetupService>();
-            var recipe = (await setup.GetSetupRecipesAsync()).First(candidate => candidate.Name == "Blank");
-
-            await setup.SetupAsync(new SetupContext
-            {
-                ShellSettings = settings,
-                EnabledFeatures = [],
-                Errors = errors,
-                Recipe = recipe,
-                Properties =
-                {
-                    [SetupConstants.SiteName] = "Commerce API tests",
-                    [SetupConstants.AdminUsername] = "admin",
-                    [SetupConstants.AdminEmail] = "admin@example.invalid",
-                    [SetupConstants.AdminPassword] = Password,
-                    [SetupConstants.DatabaseProvider] = DatabaseProviderValue.Sqlite,
-                    [SetupConstants.DatabaseName] = "OrchardCore.db",
-                    [SetupConstants.DatabaseTablePrefix] = string.Empty,
-                },
-            });
-
-            accessor.HttpContext = null;
-        });
-
-        Assert.Empty(errors);
-    }
-
-    private static Func<IServiceProvider, Task> RunRecipeAsync(string name)
-        => async services =>
-        {
-            var recipes = new List<global::OrchardCore.Recipes.Models.RecipeDescriptor>();
-
-            foreach (var harvester in services.GetServices<IRecipeHarvester>())
-            {
-                recipes.AddRange(await harvester.HarvestRecipesAsync());
-            }
-
-            var recipe = recipes.FirstOrDefault(candidate => candidate.Name == name)
-                ?? throw new InvalidOperationException($"No recipe '{name}'.");
-
-            await services.GetRequiredService<IRecipeExecutor>().ExecuteAsync(Guid.NewGuid().ToString("n"), recipe, new Dictionary<string, object>(), CancellationToken.None);
-        };
 }
 
 /// <summary>

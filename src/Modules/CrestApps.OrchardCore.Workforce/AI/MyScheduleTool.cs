@@ -1,6 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
-using CrestApps.OrchardCore.Calendars.Core;
+using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Calendars.Models;
 using CrestApps.OrchardCore.Calendars.Services;
 using CrestApps.OrchardCore.Teams.Services;
@@ -48,6 +48,11 @@ public sealed class MyScheduleTool : WorkforceAIToolBase
     /// <inheritdoc />
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
+        if (user is null)
+        {
+            return NoSignedInUserMessage;
+        }
+
         var worker = await WorkerOfAsync(services, user);
 
         if (worker is null)
