@@ -18,11 +18,7 @@
   justify-content: space-between;
 }
 
-.theme-card .card-footer {
-  container-type: inline-size;
-}
-
-@container (max-width: 25rem) {
+@media (max-width: 479.98px), (min-width: 768px) and (max-width: 1519.98px) {
   .cs-theme-card-label {
     display: none;
   }
