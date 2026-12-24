@@ -22,6 +22,7 @@ using CrestApps.OrchardCore.PaymentAuthorizations.Models;
 using CrestApps.OrchardCore.PaymentAuthorizations.Services;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.SensitiveData;
+using CrestApps.OrchardCore.Throttling;
 using CrestApps.OrchardCore.Transactions;
 using CrestApps.OrchardCore.Transactions.Core.Services;
 using CrestApps.OrchardCore.Transactions.Models;
@@ -54,7 +55,7 @@ public sealed class PartyBankAccountsController : Controller
     private readonly IPaymentAuthorizationService _authorizations;
     private readonly PaymentAuthorizationDescriptions _descriptions;
     private readonly ITransactionManager _transactions;
-    private readonly IPaymentAttemptLimiter _limiter;
+    private readonly IAttemptLimiter _limiter;
     private readonly IPartyDirectory _parties;
     private readonly SiteCalendar _calendar;
     private readonly IShapeFactory _shapeFactory;
@@ -91,7 +92,7 @@ public sealed class PartyBankAccountsController : Controller
         IPaymentAuthorizationService authorizations,
         PaymentAuthorizationDescriptions descriptions,
         ITransactionManager transactions,
-        IPaymentAttemptLimiter limiter,
+        IAttemptLimiter limiter,
         IPartyDirectory parties,
         SiteCalendar calendar,
         IShapeFactory shapeFactory,
@@ -291,7 +292,7 @@ public sealed class PartyBankAccountsController : Controller
             return ShowForm(model);
         }
 
-        if (!await _limiter.AcquireAsync("AddBankAccount", party.ToString()))
+        if (!(await _limiter.AcquireAsync(CheckoutBankDebitsConstants.AttemptPolicies.AddBankAccount, party.ToString(), HttpContext.RequestAborted)).Allowed)
         {
             ModelState.AddModelError(string.Empty, S["Too many bank accounts were added in a short time. Try again later."]);
 
@@ -321,7 +322,7 @@ public sealed class PartyBankAccountsController : Controller
             return NotFound();
         }
 
-        if (!await _limiter.AcquireAsync("CheckBankAccount", party.ToString()))
+        if (!(await _limiter.AcquireAsync(CheckoutBankDebitsConstants.AttemptPolicies.CheckBankAccount, party.ToString(), HttpContext.RequestAborted)).Allowed)
         {
             await _notifier.ErrorAsync(H["Too many requests in a short time. Try again later."]);
         }

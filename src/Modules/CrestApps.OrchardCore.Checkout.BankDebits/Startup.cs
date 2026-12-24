@@ -6,6 +6,8 @@ using CrestApps.OrchardCore.Checkout.BankDebits.Navigation;
 using CrestApps.OrchardCore.Checkout.BankDebits.Services;
 using CrestApps.OrchardCore.Checkout.Core.Models;
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Core.ModelBinding;
+using CrestApps.OrchardCore.Core.Throttling;
 using CrestApps.OrchardCore.Parties;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.BackgroundTasks;
@@ -26,7 +28,14 @@ public sealed class Startup : StartupBase
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
+        // The limit of an authorization and the two deposits post amounts, which bind the same in every culture.
+        services.AddInvariantNumberInputs();
+
         services.AddPartyDirectory();
+        services
+            .AddAttemptPolicy(CheckoutBankDebitsConstants.AttemptPolicies.AddBankAccount, 20, TimeSpan.FromMinutes(5))
+            .AddAttemptPolicy(CheckoutBankDebitsConstants.AttemptPolicies.CheckBankAccount, 20, TimeSpan.FromMinutes(5));
+
         services.AddScoped<BankPaymentMethods>();
         services.AddScoped<BankDebitPayments>();
         services.AddScoped<BankDebitRefunds>();
