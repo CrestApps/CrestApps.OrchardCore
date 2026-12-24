@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Memory;
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.NLWeb;
 using CrestApps.OrchardCore.NLWeb.Models;
 using CrestApps.OrchardCore.Seo.Models;
@@ -195,7 +196,33 @@ public sealed class SiteSettingsPortabilityTests
         Assert.Equal(8, imported.TopN);
     }
 
-    private static async Task<T> RoundTripAsync<T>(StartupBase startup, T settings)
+    [Fact]
+    public async Task ThemeBrandingSettings_RoundTrip()
+    {
+        // Arrange
+        var settings = new global::CrestApps.OrchardCore.Theming.Models.ThemeBrandingSettings
+        {
+            ShowSiteName = false,
+            ShowLogo = true,
+            LogoPath = "site-theme/logo-1.png",
+            DarkLogoPath = "site-theme/logo-2.png",
+        };
+
+        // Act
+        // The feature also exports its color schemes, and that source needs their manager.
+        var imported = await RoundTripAsync(
+            new global::CrestApps.OrchardCore.Theming.DeploymentStartup(),
+            settings,
+            services => services.AddSingleton(Mock.Of<INamedCatalogManager<global::CrestApps.OrchardCore.Theming.Models.ThemeScheme>>()));
+
+        // Assert
+        Assert.False(imported.ShowSiteName);
+        Assert.True(imported.ShowLogo);
+        Assert.Equal("site-theme/logo-1.png", imported.LogoPath);
+        Assert.Equal("site-theme/logo-2.png", imported.DarkLogoPath);
+    }
+
+    private static async Task<T> RoundTripAsync<T>(StartupBase startup, T settings, Action<IServiceCollection> configureServices = null)
         where T : class, new()
     {
         var source = new SiteSettings();
@@ -210,6 +237,7 @@ public sealed class SiteSettingsPortabilityTests
 
         services.AddSingleton(siteService.Object);
         startup.ConfigureServices(services);
+        configureServices?.Invoke(services);
 
         await using var provider = services.BuildServiceProvider();
 

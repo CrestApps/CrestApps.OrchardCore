@@ -142,12 +142,12 @@ public sealed class LearningSiteFixture : IAsyncLifetime
                 new JsonObject
                 {
                     ["name"] = "feature",
-                    ["enable"] = new JsonArray("CrestApps.OrchardCore.StorefrontTheme"),
+                    ["enable"] = new JsonArray("CrestApps.OrchardCore.CrestAppsTheme"),
                 },
                 new JsonObject
                 {
                     ["name"] = "Themes",
-                    ["Site"] = "CrestApps.OrchardCore.StorefrontTheme",
+                    ["Site"] = "CrestApps.OrchardCore.CrestAppsTheme",
                 },
                 // The OpenID server with the token endpoint for client credentials (the LRS and the LTI services) and
                 // the authorization endpoint, and token validation on this tenant for the Api scheme.

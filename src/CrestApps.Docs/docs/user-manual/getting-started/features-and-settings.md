@@ -116,6 +116,7 @@ Find the feature by the name shown in **Tools** → **Features**. The [feature r
 | **User Display Name**, **User Avatar** | Full names and pictures for users. | [Users](../administration/users.md) |
 | **Enhanced Roles** | A role picker for content items. | [Roles](../administration/roles.md) |
 | **Time Zones** | Friendly time zone names. | [Time zones](../administration/time-zones.md) |
+| **CrestApps Theme** (under **Design** → **Themes**) | The look of the public site, with color schemes and your logo. Set it up with the **Schemes** and **Settings** buttons on its card. | [Site theme](../administration/site-theme.md) |
 | **Email Code Sign In** | Sign in with a code sent by email instead of a password. | [Users](../administration/users.md) |
 | **Wizard** | Ask visitors for information one step at a time, and let them resume. | [Wizard](../../modules/wizard.md) |
 | **CrestApps Recipes** | Descriptions for recipes, and a JSON editor that suggests steps and checks a pasted recipe. | [CrestApps Recipes](../../modules/recipes.md) |

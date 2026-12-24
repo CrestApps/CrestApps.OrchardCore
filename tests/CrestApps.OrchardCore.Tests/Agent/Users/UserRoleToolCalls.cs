@@ -41,11 +41,11 @@ internal static class UserRoleToolCalls
         {
             ListUsersTool.TheName => (new ListUsersTool(), []),
             GetUserTool.TheName => (new GetUserTool(), new() { ["userId"] = "user-jane" }),
-            SaveUserTool.TheName => (new SaveUserTool(), new() { ["userId"] = "user-jane", ["email"] = "jane.doe@contoso.com" }),
+            SaveUserTool.TheName => (new SaveUserTool(), new() { ["userId"] = "user-jane", ["currentUserName"] = "jane", ["email"] = "jane.doe@contoso.com" }),
             SetUserRolesTool.TheName => (new SetUserRolesTool(), new() { ["userId"] = "user-jane", ["userName"] = "jane", ["add"] = new[] { "Author" }, ["remove"] = new[] { "Editor" } }),
             SetUserAccountStateTool.TheName => (new SetUserAccountStateTool(), new() { ["userIds"] = new[] { "user-jane" }, ["userNames"] = new[] { "jane" }, ["action"] = SetUserAccountStateTool.UnlockAction }),
             DeleteUserTool.TheName => (new DeleteUserTool(), new() { ["userId"] = "user-jane", ["userName"] = "jane" }),
-            ResetUserSignInFactorsTool.TheName => (new ResetUserSignInFactorsTool(), new() { ["userId"] = "user-jane", ["factors"] = new[] { ResetUserSignInFactorsTool.TwoFactorFactor } }),
+            ResetUserSignInFactorsTool.TheName => (new ResetUserSignInFactorsTool(), new() { ["userId"] = "user-jane", ["userName"] = "jane", ["factors"] = new[] { ResetUserSignInFactorsTool.TwoFactorFactor } }),
             ExplainUserAccessTool.TheName => (new ExplainUserAccessTool(), new() { ["userId"] = "user-jane", ["permission"] = "EditContent" }),
             ListRolesTool.TheName => (new ListRolesTool(), []),
             GetRoleDetailsTool.TheName => (new GetRoleDetailsTool(), new() { ["roleName"] = "Editor" }),
