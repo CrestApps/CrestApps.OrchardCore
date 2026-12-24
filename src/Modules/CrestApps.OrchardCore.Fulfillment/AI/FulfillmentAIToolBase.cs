@@ -4,6 +4,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using CrestApps.Core.Security;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Fulfillment.Core.Models;
 using CrestApps.OrchardCore.Fulfillment.Services;
 using CrestApps.OrchardCore.Orders.Core.Models;
@@ -47,8 +48,7 @@ internal abstract class FulfillmentAIToolBase : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var user = services.GetService<IUserAccessor>()?.User;
-        var caller = user?.Identity?.IsAuthenticated == true ? user : null;
+        var caller = AIToolCallerPrincipal.GetSignedIn(services);
 
         _argumentNames ??= GetArgumentNames(JsonSchema);
 

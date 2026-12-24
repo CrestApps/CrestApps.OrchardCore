@@ -1,7 +1,10 @@
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Security;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
+using CrestApps.OrchardCore.Tests.AI.Access;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
@@ -55,12 +58,14 @@ internal static class AgentToolTestContext
 
         var services = new ServiceCollection();
 
+        services.AddLogging();
         services.AddSingleton(httpContextAccessor.Object);
         services.AddSingleton<IUserAccessor>(provider => new UserAccessor(provider.GetRequiredService<IHttpContextAccessor>()));
         services.AddSingleton(new FakeAuthorizationService(authorize ?? ((_, _) => true)));
         services.AddSingleton<IAuthorizationService>(provider => provider.GetRequiredService<FakeAuthorizationService>());
         services.AddSingleton(Options.Create(new DocumentJsonSerializerOptions()));
         services.AddSingleton(CreateLocalClock());
+        services.AddScoped<AIServiceIdentityRecordLock>();
 
         return services;
     }
@@ -78,6 +83,35 @@ internal static class AgentToolTestContext
         {
             Services = services,
         }, TestContext.Current.CancellationToken);
+
+        return result?.ToString();
+    }
+
+    /// <summary>
+    /// Calls a tool as a chat does: the rule the tool declares decides first, and the record it hands over reaches the
+    /// tool. Use it for a tool that works on what its policy found.
+    /// </summary>
+    /// <param name="tool">The tool.</param>
+    /// <param name="services">The services of the tool call.</param>
+    /// <param name="arguments">The arguments of the tool call.</param>
+    /// <returns>The result of the tool, or why the call was refused.</returns>
+    public static async Task<string> InvokeCheckedAsync(AIFunction tool, IServiceProvider services, Dictionary<string, object> arguments = null)
+    {
+        var decision = await AIToolAccessTestServices.DecideAsync(tool.Name, services, arguments);
+
+        if (!decision.IsAllowed)
+        {
+            return decision.Reason ?? "The call was refused.";
+        }
+
+        var callArguments = new AIFunctionArguments(arguments ?? [])
+        {
+            Services = services,
+        };
+
+        callArguments.SetAuthorizedRecord(decision.Record);
+
+        var result = await tool.InvokeAsync(callArguments, TestContext.Current.CancellationToken);
 
         return result?.ToString();
     }

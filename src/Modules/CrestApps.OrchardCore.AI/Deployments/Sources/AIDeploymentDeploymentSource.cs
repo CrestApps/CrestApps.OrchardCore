@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.Services;
-using CrestApps.OrchardCore.AI.Core.Extensions;
+using CrestApps.OrchardCore.AI.Core.Recipes;
 using CrestApps.OrchardCore.AI.Deployments.Steps;
 using CrestApps.OrchardCore.Core.Deployments;
 
@@ -45,12 +45,8 @@ internal sealed class AIDeploymentDeploymentSource : CatalogDeploymentSourceBase
         var properties = JsonSerializer.SerializeToNode(entry.Properties)?.AsObject();
         properties?.Remove(nameof(AIDeploymentPricing));
 
-        // The protected API key stays behind: only the site that stored it can read it, and on another one it would replace
-        // the key, or the secret, the deployment has there.
-        foreach (var name in properties?.Select(property => property.Key).Where(name => string.Equals(name, AIDeploymentSecretExtensions.ApiKeyProperty, StringComparison.OrdinalIgnoreCase)).ToArray() ?? [])
-        {
-            properties.Remove(name);
-        }
+        // A deployment with an address of its own keeps its key there. It never leaves the site, not even encrypted.
+        IngestionSourceSecrets.Remove(properties);
 
         var deploymentInfo = new JsonObject()
         {

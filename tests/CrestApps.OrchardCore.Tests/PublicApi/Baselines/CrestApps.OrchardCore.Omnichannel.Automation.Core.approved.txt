@@ -33,6 +33,11 @@ namespace CrestApps.OrchardCore.Omnichannel.Automation
                     YesSql.ISession session,
                     OrchardCore.Modules.IClock clock,
                     Microsoft.Extensions.Options.IOptions<OrchardCore.Json.DocumentJsonSerializerOptions> jsonSerializerOptions,
+                    CrestApps.Core.AI.Tooling.IToolRegistry toolRegistry,
+                    CrestApps.Core.AI.Tooling.IAIToolAccessGate accessGate,
+                    Microsoft.Extensions.Options.IOptions<CrestApps.Core.AI.Tooling.AIToolDefinitionOptions> toolDefinitions,
+                    CrestApps.OrchardCore.Omnichannel.Core.Services.IOmnichannelConversationContextFactory conversationContextFactory,
+                    CrestApps.Core.Security.IUserAccessor userAccessor,
                     Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Omnichannel.Automation.AutomatedConversationHandler> logger,
                     Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Omnichannel.Automation.AutomatedConversationHandler> stringLocalizer) { }
         public System.Threading.Tasks.Task HandleAsync(CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelEvent omnichannelEvent, System.Threading.CancellationToken cancellationToken = default) { }
@@ -40,7 +45,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Automation
     }
     public sealed class AutomatedConversationProcessor : CrestApps.OrchardCore.Omnichannel.Core.IOmnichannelProcessor
     {
-        public AutomatedConversationProcessor(CrestApps.OrchardCore.Omnichannel.Automation.IAutomatedMessagingChannel automatedChannel, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels.IMessagingChannelResolver channelResolver, CrestApps.Core.AI.Chat.IAIChatSessionManager chatSessionManager, CrestApps.Core.AI.IAIChatSessionPromptStore promptStore, CrestApps.Core.AI.Profiles.IAIProfileManager profileManager, CrestApps.Core.Services.ICatalog<CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelCampaign> campaignCatalog, CrestApps.OrchardCore.Omnichannel.Core.Services.ISubjectFlowSettingsService subjectFlowSettingsService, CrestApps.OrchardCore.Omnichannel.Core.Services.IOmnichannelChannelEndpointManager endpointManager, OrchardCore.Liquid.ILiquidTemplateManager liquidTemplateManager, OrchardCore.ContentManagement.IContentManager contentManager, CrestApps.OrchardCore.Omnichannel.Core.Services.IContactOptOutResolver optOutResolver, OrchardCore.Modules.IClock clock, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Omnichannel.Automation.AutomatedConversationProcessor> logger) { }
+        public AutomatedConversationProcessor(CrestApps.OrchardCore.Omnichannel.Automation.IAutomatedMessagingChannel automatedChannel, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels.IMessagingChannelResolver channelResolver, CrestApps.Core.AI.Chat.IAIChatSessionManager chatSessionManager, CrestApps.Core.AI.IAIChatSessionPromptStore promptStore, CrestApps.Core.AI.Profiles.IAIProfileManager profileManager, CrestApps.Core.Services.ICatalog<CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelCampaign> campaignCatalog, CrestApps.OrchardCore.Omnichannel.Core.Services.ISubjectFlowSettingsService subjectFlowSettingsService, CrestApps.OrchardCore.Omnichannel.Core.Services.IOmnichannelChannelEndpointManager endpointManager, CrestApps.OrchardCore.AI.Core.Services.IAIProfileTextRenderer textRenderer, OrchardCore.ContentManagement.IContentManager contentManager, CrestApps.OrchardCore.Omnichannel.Core.Services.IContactOptOutResolver optOutResolver, OrchardCore.Modules.IClock clock, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Omnichannel.Automation.AutomatedConversationProcessor> logger) { }
         public string Channel { get; }
         public System.Threading.Tasks.Task StartAsync(CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelActivity activity, System.Threading.CancellationToken cancellationToken) { }
     }

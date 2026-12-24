@@ -59,7 +59,7 @@ A full page (an MVC view or Razor page) gets the WebMCP scripts when all of thes
 
 Everyone else gets nothing, unless [storefront tools](#storefront-tools) are on.
 
-The page then gets, in order: the polyfill, CrestApps.Core's `webmcp.js` (resource `CrestAppsWebMcp`), the page tools (unless **Add page tools** is off), and the scripts other modules add. `webmcp.js` lists the tools the user may call and registers each with `document.modelContext.registerTool()`. A tool is listed when it is selectable, the settings allow it (by **Expose all tools** or the selection), and the user may [pick it](../tools.md#who-may-pick-a-tool). The server checks the same rules again on every call.
+The page then gets, in order: the polyfill, CrestApps.Core's `webmcp.js` (resource `CrestAppsWebMcp`), the page tools (unless **Add page tools** is off), and the scripts other modules add. `webmcp.js` lists the tools the user may call and registers each with `document.modelContext.registerTool()`. A tool is listed when it is selectable, the settings allow it (by **Expose all tools except destructive and security ones** or the selection), it requires no approval, and the user may [pick it](../tools.md#who-may-pick-a-tool). A tool instance is treated exactly like a code tool: the settings decide whether it is exposed, and its own [Who may use it](../tool-instances.md#who-may-use-an-instance) rule decides which users see and call it. A tool or instance that requires approval is never given to the browser, because nobody can approve its call, so the settings' pickers don't list it either. The server checks the same rules again on every call.
 
 ### Endpoints
 
@@ -148,14 +148,14 @@ OrchardCore__CrestApps__AI__WebMcp__EnableOnFrontEndPages=false
 OrchardCore__CrestApps__AI__WebMcp__Tools__0=listTimeZones
 ```
 
-Saving the WebMCP settings cards (**Availability** and **Exposed tools**) releases the tenant, so the new selection takes effect on the next request. While **Expose all tools** is checked, the card hides the tool lists, because they are ignored.
+Saving the WebMCP settings cards (**Availability** and **Exposed tools**) releases the tenant, so the new selection takes effect on the next request. **Expose all tools except destructive and security ones** (`ExposeAllTools`) exposes every selectable (non-hidden) tool and tool instance except **Destructive** and **Security** ones, and never one that requires approval. While it is checked, the card hides the tool lists, because they are ignored. Only a user with **Access any AI tool** (`AccessAnyAITool`) can change it. A tool someone with more access selected stays selected and is shown greyed out.
 
 ## Storefront tools
 
 A shop's visitors usually aren't signed in. **Offer storefront tools to visitors** (`EnableStorefrontTools`, off by default) gives their browser agents a small set of tools on the site's front-end pages. It gives them only the tools that are both:
 
 - **marked safe for anyone** by the module that registers them, and
-- **selected** on the **Exposed tools** card (or offered by **Expose all tools**).
+- **selected** on the **Exposed tools** card (or offered by **Expose all tools except destructive and security ones**).
 
 Tool instances, unmarked tools and the page tools are never given. Admin pages never get storefront tools.
 
@@ -166,7 +166,7 @@ Who gets them: visitors who are not signed in, and signed-in users who don't get
 | `GET /api/ai/webmcp/storefront/tools` | Lists the storefront tools. | `404` while the setting is off |
 | `POST /api/ai/webmcp/storefront/tools/{name}/invoke` | Calls one, with the antiforgery token. | `404` while the setting is off or when the tool isn't a storefront tool, `400` as for the site tools |
 
-The server checks the setting, the mark and the selection on every list and every call, so a direct call can't reach any other tool. Tools run as the caller: a guest, or the signed-in user. No permission is checked, because the tool declares that anyone may run it.
+The server checks the setting, the mark and the selection on every list and every call, and asks the AI tool access gate whether it may offer the tool to a visitor, so a direct call can't reach any other tool and the gate stays the one place that decides. Tools run as the caller: a guest, or the signed-in user. No permission is checked, because the tool declares that anyone may run it.
 
 When Orchard Core's **Rate limits** feature is on, each visitor (by IP address) may call the storefront endpoints 60 times a minute (`WebMcpConstants.StorefrontRequestsPerMinute`, rate-limit group `webmcp-storefront`). Turn it on for public sites.
 
@@ -193,7 +193,7 @@ Do this only when anyone may run the tool: it reads public data or acts on the c
 WebMCP lets each page expose its own tools, not only the tools every page gets. The **WebMCP tools** content part (`WebMcpPart`) does that for content items. It is available when Orchard Core's **Contents** feature is enabled.
 
 1. Attach **WebMCP tools** to a content type (**Content Definition** → **Content Types** → **Edit** → **Add Parts**).
-2. When creating or editing a content item of that type, pick the tools its page exposes. The list shows only the selectable tools and tool instances the editor may [pick](../tools.md#who-may-pick-a-tool); tools another editor picked that the current editor may not use stay selected.
+2. When creating or editing a content item of that type, pick the tools its page exposes. The list shows only the selectable tools and tool instances the editor may [pick](../tools.md#who-may-pick-a-tool), and leaves out the ones that require approval; tools another editor picked that the current editor may not use stay selected.
 3. On the content item's page (its **Detail** display), signed-in users with **Use WebMCP tools in the browser** get those tools, registered with `document.modelContext.registerTool()` like the site tools. Each call goes to the item's own endpoints:
 
 | Method and route | What it does |

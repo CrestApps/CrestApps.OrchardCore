@@ -2,35 +2,35 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
-    <OrchardCoreVersion>4.0.0-preview-19272</OrchardCoreVersion>
-    <CrestAppsCoreVersion>2.0.0-preview.422</CrestAppsCoreVersion>
-    <ModelContextProtocolVersion>2.4.0</ModelContextProtocolVersion>
+    <OrchardCoreVersion>4.0.0-preview-19273</OrchardCoreVersion>
+    <CrestAppsCoreVersion>2.0.0-preview.427</CrestAppsCoreVersion>
+    <ModelContextProtocolVersion>2.5.0</ModelContextProtocolVersion>
   </PropertyGroup>
   <ItemGroup>
     <!-- Miscellaneous Packages -->
     <PackageVersion Include="BouncyCastle.Cryptography" Version="2.7.0" />
-    <PackageVersion Include="CrestApps.AgentSkills.Mcp.OrchardCore" Version="1.4.1" />
+    <PackageVersion Include="CrestApps.AgentSkills.Mcp.OrchardCore" Version="1.4.3" />
     <PackageVersion Include="DocumentFormat.OpenXml" Version="3.5.1" />
     <PackageVersion Include="Elastic.Clients.Elasticsearch" Version="[8.19.30,9.0.0)" />
     <PackageVersion Include="Fluid.Core" Version="3.0.1" />
     <PackageVersion Include="Google.OrTools" Version="9.15.6755" />
-    <PackageVersion Include="libphonenumber-csharp" Version="9.0.45" />
-    <PackageVersion Include="JsonSchema.Net" Version="9.7.1" />
+    <PackageVersion Include="libphonenumber-csharp" Version="9.0.46" />
+    <PackageVersion Include="JsonSchema.Net" Version="9.7.3" />
     <PackageVersion Include="Lucene.Net.Analysis.Common" Version="4.8.0-beta00018" />
-    <PackageVersion Include="MailKit" Version="5.1.1" />
-    <PackageVersion Include="Markdig" Version="1.6.0" />
-    <PackageVersion Include="Microsoft.Data.SqlClient" Version="7.1.2" />
-    <PackageVersion Include="MimeKit" Version="5.1.1" />
+    <PackageVersion Include="MailKit" Version="5.2.0" />
+    <PackageVersion Include="Markdig" Version="1.8.0" />
+    <PackageVersion Include="Microsoft.Data.SqlClient" Version="8.0.0" />
+    <PackageVersion Include="MimeKit" Version="5.2.0" />
     <PackageVersion Include="NodaTime" Version="3.3.7" />
-    <PackageVersion Include="NLayer" Version="3.0.1" />
+    <PackageVersion Include="NLayer" Version="3.1.1" />
     <PackageVersion Include="NLog" Version="6.2.2" />
     <PackageVersion Include="NLog.Web.AspNetCore" Version="6.3.0" />
-    <PackageVersion Include="Npgsql" Version="10.0.3" />
-    <PackageVersion Include="NuGet.Versioning" Version="8.0.0" />
-    <PackageVersion Include="OllamaSharp" Version="5.5.2" />
+    <PackageVersion Include="Npgsql" Version="11.0.0" />
+    <PackageVersion Include="NuGet.Versioning" Version="8.0.1" />
+    <PackageVersion Include="OllamaSharp" Version="5.5.7" />
     <PackageVersion Include="PdfPig" Version="0.1.16" />
-    <PackageVersion Include="QRCoder" Version="1.9.0" />
-    <PackageVersion Include="Stripe.net" Version="53.2.0" />
+    <PackageVersion Include="QRCoder" Version="1.10.0" />
+    <PackageVersion Include="Stripe.net" Version="53.3.0" />
     <PackageVersion Include="ZString" Version="2.6.0" />
     <PackageVersion Include="YesSql.Abstractions" Version="6.3.0" />
     <PackageVersion Include="YesSql.Core" Version="6.3.0" />
@@ -91,6 +91,7 @@
     <PackageVersion Include="OrchardCore.Module.Targets" Version="$(OrchardCoreVersion)" />
     <PackageVersion Include="OrchardCore.Rules.Core" Version="$(OrchardCoreVersion)" />
     <PackageVersion Include="OrchardCore.Theme.Targets" Version="$(OrchardCoreVersion)" />
+    <PackageVersion Include="OrchardCore.Themes" Version="$(OrchardCoreVersion)" />
     <PackageVersion Include="OrchardCore.Media.Azure" Version="$(OrchardCoreVersion)" />
     <PackageVersion Include="OrchardCore.Mvc.Core" Version="$(OrchardCoreVersion)" />
     <PackageVersion Include="OrchardCore.OpenTelemetry" Version="$(OrchardCoreVersion)" />
@@ -194,7 +195,7 @@
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="11.0.1" />
     <PackageVersion Include="Microsoft.AspNetCore.SignalR.Client" Version="11.0.1" />
     <PackageVersion Include="Microsoft.AspNetCore.SignalR.StackExchangeRedis" Version="11.0.1" />
-    <PackageVersion Include="Microsoft.Azure.SignalR" Version="1.34.1" />
+    <PackageVersion Include="Microsoft.Azure.SignalR" Version="1.34.2" />
     <PackageVersion Include="Microsoft.Extensions.Compliance.Abstractions" Version="11.1.0" />
     <PackageVersion Include="Microsoft.Extensions.Compliance.Redaction" Version="11.1.0" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.1" />
@@ -212,12 +213,12 @@
   <ItemGroup>
     <!-- Testing Packages -->
     <PackageVersion Include="Moq" Version="4.21.0" />
-    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
-    <PackageVersion Include="Microsoft.Playwright" Version="1.65.1" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.13.0" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageVersion Include="Microsoft.Playwright" Version="1.66.1" />
     <PackageVersion Include="PublicApiGenerator" Version="11.5.4" />
-    <PackageVersion Include="xunit.v3" Version="4.0.3" />
-    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
   </ItemGroup>
   <ItemGroup>
     <!-- Benchmark Packages -->
@@ -225,12 +226,12 @@
   </ItemGroup>
   <ItemGroup>
     <!-- Aspire Packages -->
-    <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.0" />
-    <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.0" />
+    <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.2" />
+    <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.2" />
     <PackageVersion Include="Aspire.Hosting.Elasticsearch" Version="13.3.0" />
-    <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="17.0.0" />
-    <PackageVersion Include="Aspire.Hosting.Redis" Version="17.0.0" />
-    <PackageVersion Include="CommunityToolkit.Aspire.Hosting.Ollama" Version="13.6.1" />
+    <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="17.0.2" />
+    <PackageVersion Include="Aspire.Hosting.Redis" Version="17.0.2" />
+    <PackageVersion Include="CommunityToolkit.Aspire.Hosting.Ollama" Version="17.0.0" />
   </ItemGroup>
   <ItemGroup>
     <!-- Transitive Packages -->

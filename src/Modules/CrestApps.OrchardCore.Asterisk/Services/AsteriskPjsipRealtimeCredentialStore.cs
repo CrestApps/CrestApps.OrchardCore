@@ -111,7 +111,7 @@ internal sealed class AsteriskPjsipRealtimeCredentialStore : IAsteriskPjsipRealt
             var stored = tenantSettings.StoredPjsipRealtimeConnectionString;
 
             // A connection string stored before it was encrypted is in clear text and is used as it is.
-            var connectionString = string.IsNullOrWhiteSpace(stored.SecretName) && !ProtectedSettingExtensions.IsProtectedValue(stored.ProtectedValue)
+            var connectionString = string.IsNullOrWhiteSpace(stored.SecretName) && !ProtectedSettingExtensions.IsProtectedSetting(stored.ProtectedValue)
                 ? stored.ProtectedValue
                 : await _serviceProvider.ReadSecretAsync(AsteriskConstants.ProtectorName, stored, logger: null);
 

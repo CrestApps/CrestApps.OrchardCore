@@ -1,0 +1,90 @@
+{
+  "name": "ThemeSchemes",
+  "displayName": "Color schemes of the site theme",
+  "description": "Adds the built-in color schemes of front-end themes.",
+  "steps": [
+    {
+      "name": "ThemeSchemes",
+      "Schemes": [
+        {
+          "Name": "Gray",
+          "Position": 0,
+          "IsDefault": true,
+          "Primary": "#0d6efd",
+          "Deep": "#212529",
+          "Ink": "#212529",
+          "Accent": "#6ea8fe",
+          "Hue": 210,
+          "Saturation": 0.12,
+          "Page": "#ffffff"
+        },
+        {
+          "Name": "Blue",
+          "Position": 1,
+          "IsDefault": false,
+          "Primary": "#2a81bb",
+          "Deep": "#144c71",
+          "Ink": "#081b26",
+          "Accent": "#5aa4ef",
+          "Hue": 209,
+          "Saturation": 1
+        },
+        {
+          "Name": "Ocean",
+          "Position": 2,
+          "IsDefault": false,
+          "Primary": "#12868b",
+          "Deep": "#0d4a52",
+          "Ink": "#062227",
+          "Accent": "#4fd1c5",
+          "Hue": 187,
+          "Saturation": 0.9
+        },
+        {
+          "Name": "Forest",
+          "Position": 3,
+          "IsDefault": false,
+          "Primary": "#2f855a",
+          "Deep": "#1c4a36",
+          "Ink": "#0b2018",
+          "Accent": "#68d391",
+          "Hue": 150,
+          "Saturation": 0.7
+        },
+        {
+          "Name": "Plum",
+          "Position": 4,
+          "IsDefault": false,
+          "Primary": "#7b4fc0",
+          "Deep": "#3d2a66",
+          "Ink": "#170f2b",
+          "Accent": "#b794f4",
+          "Hue": 262,
+          "Saturation": 0.7
+        },
+        {
+          "Name": "Sunset",
+          "Position": 5,
+          "IsDefault": false,
+          "Primary": "#c2551f",
+          "Deep": "#5c2a1c",
+          "Ink": "#24100b",
+          "Accent": "#f6ad55",
+          "Hue": 18,
+          "Saturation": 0.6
+        },
+        {
+          "Name": "Graphite",
+          "Position": 6,
+          "IsDefault": false,
+          "Primary": "#4b6584",
+          "Deep": "#2d3540",
+          "Ink": "#121519",
+          "Accent": "#94a8bf",
+          "Hue": 213,
+          "Saturation": 0.2
+        }
+      ]
+    }
+  ]
+}

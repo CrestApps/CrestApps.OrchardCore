@@ -47,7 +47,7 @@ internal sealed class SkillsDeploymentSource : DeploymentSourceBase<SkillsDeploy
 
         var node = new JsonObject
         {
-            ["name"] = step.Name,
+            ["name"] = SkillsDeploymentStep.Name,
             ["Certifications"] = new JsonArray([.. certifications.Select(certification => Serialize(certification))]),
             ["Skills"] = new JsonArray([.. skills.Select(skill =>
             {

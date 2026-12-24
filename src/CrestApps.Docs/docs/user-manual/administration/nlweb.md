@@ -73,7 +73,7 @@ This part of the video exposes the tool, offers it to a profile and asks the cha
 
 The **Ask the site (NLWeb)** tool exists while the **Orchard Core AI Agent** feature is on. It is in the **Content Management** group of the tool lists.
 
-AI assistants that connect to the site with MCP can use NLWeb through it: open **Settings** → **Artificial intelligence**, find the **Exposed tools** card, and tick **Ask the site (NLWeb)** (leave **Expose all tools** unticked to choose tools one by one). You can also offer it to the site's own AI chat: edit an AI profile, open the **Capabilities** tab, and tick it under **Tools**. The tool answers as the person or app that uses it, so it only finds content that person may see.
+AI assistants that connect to the site with MCP can use NLWeb through it: open **Settings** → **Artificial intelligence**, find the **Exposed tools** card, and tick **Ask the site (NLWeb)** (leave **Expose all tools except destructive and security ones** unticked to choose tools one by one). You can also offer it to the site's own AI chat: edit an AI profile, open the **Capabilities** tab, and tick it under **Tools**. The tool answers as the person or app that uses it, so it only finds content that person may see.
 
 ## Who can ask
 This part of the video shows the two permissions and turns on Rate Limits.

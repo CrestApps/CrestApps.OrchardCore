@@ -142,6 +142,16 @@ public class ConnectionAuthFieldsViewModel
     public bool HasOAuth2ClientCertificatePassword { get; set; }
 
     /// <summary>
+    /// Gets a value indicating whether a credential is stored that is sent to the token endpoint.
+    /// </summary>
+    public bool HasOAuth2Credential => HasOAuth2ClientSecret || HasOAuth2PrivateKey || HasOAuth2ClientCertificate || HasOAuth2ClientCertificatePassword;
+
+    /// <summary>
+    /// Gets a value indicating whether a credential is stored, which must be entered again when the server changes.
+    /// </summary>
+    public bool HasCredential => HasApiKey || HasBasicPassword || HasOAuth2Credential;
+
+    /// <summary>
     /// Gets or sets whether to remove the stored password of the client certificate, or the reference to the secret that holds it.
     /// </summary>
     public bool RemoveOAuth2ClientCertificatePassword { get; set; }

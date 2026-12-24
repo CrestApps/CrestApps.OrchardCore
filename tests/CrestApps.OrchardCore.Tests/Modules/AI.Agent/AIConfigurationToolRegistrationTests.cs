@@ -23,7 +23,7 @@ public sealed class AIConfigurationToolRegistrationTests
     public static TheoryData<string, bool> Tools => new()
     {
         { ListAIToolsTool.TheName, false },
-        { SaveAIProfileTool.TheName, false },
+        { SaveAIProfileTool.TheName, true },
         { SetAIProfileCapabilitiesTool.TheName, true },
         { DeleteAIProfileTool.TheName, true },
         { DiagnoseAIProfileTool.TheName, false },
@@ -31,10 +31,10 @@ public sealed class AIConfigurationToolRegistrationTests
         { RestoreAIProfileVersionTool.TheName, true },
         { TestAIProfileTool.TheName, true },
         { ListAIProfileTemplatesTool.TheName, false },
-        { SaveAIProfileTemplateTool.TheName, false },
+        { SaveAIProfileTemplateTool.TheName, true },
         { DeleteAIProfileTemplateTool.TheName, true },
         { ListAIPersonasTool.TheName, false },
-        { SaveAIPersonaTool.TheName, false },
+        { SaveAIPersonaTool.TheName, true },
         { DeleteAIPersonaTool.TheName, true },
         { ListAIToolInstancesTool.TheName, false },
         { SaveAIToolInstanceTool.TheName, true },

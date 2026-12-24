@@ -19,7 +19,7 @@ public class SftpConnectionFieldsViewModel
     public int? Port { get; set; }
 
     /// <summary>
-    /// Gets or sets the fingerprint of the server's host key, or several separated by commas.
+    /// Gets or sets the fingerprint the server's host key must have, such as <c>SHA256:...</c>, or several separated by commas.
     /// </summary>
     public string HostKeyFingerprint { get; set; }
 

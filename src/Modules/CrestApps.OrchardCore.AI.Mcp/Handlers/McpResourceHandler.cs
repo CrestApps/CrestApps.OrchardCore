@@ -5,6 +5,7 @@ using CrestApps.Core;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Models;
+using CrestApps.Core.Services;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Recipes;
@@ -23,6 +24,7 @@ namespace CrestApps.OrchardCore.AI.Mcp.Handlers;
 
 internal sealed class McpResourceHandler : CatalogEntryAuditHandlerBase<McpResource>
 {
+    private readonly ICatalog<McpResource> _resources;
     private readonly IDataProtectionProvider _dataProtectionProvider;
     private readonly McpResourceSecretOptions _secretOptions;
     private readonly ILogger _logger;
@@ -32,6 +34,7 @@ internal sealed class McpResourceHandler : CatalogEntryAuditHandlerBase<McpResou
     /// <summary>
     /// Initializes a new instance of the <see cref="McpResourceHandler"/> class.
     /// </summary>
+    /// <param name="resources">The resources.</param>
     /// <param name="httpContextAccessor">The http context accessor.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="dataProtectionProvider">The data protection provider.</param>
@@ -39,6 +42,7 @@ internal sealed class McpResourceHandler : CatalogEntryAuditHandlerBase<McpResou
     /// <param name="logger">The logger.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public McpResourceHandler(
+        ICatalog<McpResource> resources,
         IHttpContextAccessor httpContextAccessor,
         IClock clock,
         IDataProtectionProvider dataProtectionProvider,
@@ -47,6 +51,7 @@ internal sealed class McpResourceHandler : CatalogEntryAuditHandlerBase<McpResou
         IStringLocalizer<McpResourceHandler> stringLocalizer)
         : base(httpContextAccessor, clock)
     {
+        _resources = resources;
         _dataProtectionProvider = dataProtectionProvider;
         _secretOptions = secretOptions.Value;
         _logger = logger;
@@ -74,7 +79,7 @@ internal sealed class McpResourceHandler : CatalogEntryAuditHandlerBase<McpResou
         return PopulateAsync(context.Model, context.Data, false);
     }
 
-    public override Task ValidatingAsync(ValidatingContext<McpResource> context, CancellationToken cancellationToken = default)
+    public override async Task ValidatingAsync(ValidatingContext<McpResource> context, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrEmpty(context.Model.Source))
         {
@@ -96,7 +101,17 @@ internal sealed class McpResourceHandler : CatalogEntryAuditHandlerBase<McpResou
             context.Result.Fail(new ValidationResult(S["Name is required."], ["Resource.Name"]));
         }
 
-        return Task.CompletedTask;
+        // The MCP settings list the exposed resources by id, so a resource named after another one's id would be exposed
+        // with it by someone who may not change those settings.
+        if (await McpResourceIds.IsAnotherResourceIdAsync(_resources, context.Model, context.Model.Resource?.Name, cancellationToken))
+        {
+            context.Result.Fail(new ValidationResult(S["The name can't be the id of a resource."], ["Resource.Name"]));
+        }
+
+        if (await McpResourceIds.IsAnotherResourceIdAsync(_resources, context.Model, context.Model.Resource?.Uri, cancellationToken))
+        {
+            context.Result.Fail(new ValidationResult(S["The URI can't be the id of a resource."], ["Resource.Uri"]));
+        }
     }
 
     private Task PopulateAsync(McpResource entry, JsonNode data, bool isNew)
@@ -163,6 +178,9 @@ internal sealed class McpResourceHandler : CatalogEntryAuditHandlerBase<McpResou
             PopulateProperties(entry, properties);
         }
 
+        // Who may list and read the resource comes with recipes and deployments too.
+        McpPromptHandler.PopulateAccess(entry, data);
+
         return Task.CompletedTask;
     }
 
@@ -170,6 +188,8 @@ internal sealed class McpResourceHandler : CatalogEntryAuditHandlerBase<McpResou
     {
         // Copies, matched ignoring case as the properties are, that the other handlers of the data never see.
         var incoming = Copy(properties);
+        // PopulateAccess takes the access rule, and only a whole one.
+        incoming.Remove(nameof(McpCapabilityAccessMetadata));
         var stored = Copy(JsonSerializer.SerializeToNode(entry.Properties, ExtensibleEntityExtensions.JsonSerializerOptions) as JsonObject);
 
         // The names of secrets sit under the names of their credentials, and are not values to protect.

@@ -1,11 +1,9 @@
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.OrchardCore.AI.Mcp.Models;
 using CrestApps.OrchardCore.AI.Mcp.Services;
-using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging;
 using OrchardCore.Environment.Shell.Configuration;
 
 namespace CrestApps.OrchardCore.Tests.Mcp;
@@ -45,6 +43,40 @@ public sealed class McpServerOptionsConfigurationTests
     }
 
     [Fact]
+    public void Configure_AppliesThePickedPromptsResourcesHostsAndOrigins()
+    {
+        var settings = new McpServerSettings
+        {
+            ExposeAllPrompts = true,
+            Prompts = ["summarize"],
+            ExposeAllResources = false,
+            Resources = ["resource-1"],
+            AllowedHosts = ["example.com"],
+            AllowedOrigins = ["https://app.example.com"],
+        };
+
+        var options = Configure(settings, []);
+
+        Assert.True(options.ExposeAllPrompts);
+        Assert.Equal(["summarize"], options.Prompts);
+        Assert.False(options.ExposeAllResources);
+        Assert.Equal(["resource-1"], options.Resources);
+        Assert.Equal(["example.com"], options.AllowedHosts);
+        Assert.Equal(["https://app.example.com"], options.AllowedOrigins);
+    }
+
+    [Fact]
+    public void Configure_ExposesNoPromptsOrResourcesByDefault()
+    {
+        var options = Configure(new McpServerSettings(), []);
+
+        Assert.False(options.ExposeAllPrompts);
+        Assert.Empty(options.Prompts);
+        Assert.False(options.ExposeAllResources);
+        Assert.Empty(options.Resources);
+    }
+
+    [Fact]
     public void Configure_AppliesExposeAllToolsFromSettings()
     {
         var settings = new McpServerSettings
@@ -80,6 +112,21 @@ public sealed class McpServerOptionsConfigurationTests
     }
 
     [Fact]
+    public void Configure_DoesNotCopyTheStoredKey_ButKeepsAKeyFromTheShellConfiguration()
+    {
+        // The site keeps only the hash of its key, which the authentication handler reads; the options carry only a
+        // key from the shell configuration, compared as given.
+        var stored = Configure(new McpServerSettings { ApiKey = "stored-key" }, []);
+        var configured = Configure(new McpServerSettings { ApiKey = "stored-key" }, new Dictionary<string, string>
+        {
+            ["CrestApps:AI:McpServer:ApiKey"] = "configured-key",
+        });
+
+        Assert.Null(stored.ApiKey);
+        Assert.Equal("configured-key", configured.ApiKey);
+    }
+
+    [Fact]
     public void Configure_ShellConfigurationOverridesStoredSettings()
     {
         var settings = new McpServerSettings
@@ -96,46 +143,32 @@ public sealed class McpServerOptionsConfigurationTests
     }
 
     [Fact]
-    public void Configure_ReadsTheEncryptedApiKey()
+    public void Configure_WarnsAboutAShortKeyInTheShellConfiguration_AndStillUsesIt()
     {
-        var dataProtectionProvider = new EphemeralDataProtectionProvider();
+        // Arrange
+        var logger = new global::CrestApps.OrchardCore.Tests.Telephony.Doubles.RecordingLogger<McpServerOptionsConfiguration>();
+        var longKey = new string('k', McpServerApiKeys.MinimumLength);
 
-        var options = Configure(new McpServerSettings { ApiKey = dataProtectionProvider.ProtectSetting(McpServerSettings.ProtectionPurpose, "the-key") }, [], dataProtectionProvider);
+        // Act
+        var options = Configure(new McpServerSettings(), new Dictionary<string, string> { ["CrestApps:AI:McpServer:ApiKey"] = "short-key" }, logger);
+        Configure(new McpServerSettings(), new Dictionary<string, string> { ["CrestApps:AI:McpServer:ApiKey"] = longKey }, logger);
 
-        Assert.Equal("the-key", options.ApiKey);
-    }
-
-    // The encrypted text is stored where others may read it, so it must never work as the key.
-    [Fact]
-    public void Configure_WhenTheEncryptedApiKeyCannotBeRead_HasNoKey()
-    {
-        var encrypted = new EphemeralDataProtectionProvider().ProtectSetting(McpServerSettings.ProtectionPurpose, "the-key");
-
-        Assert.Null(Configure(new McpServerSettings { ApiKey = encrypted }, []).ApiKey);
-    }
-
-    [Fact]
-    public void Configure_UsesAnApiKeyInClearTextAsItIs()
-    {
-        Assert.Equal("clear-text-key", Configure(new McpServerSettings { ApiKey = "clear-text-key" }, []).ApiKey);
+        // Assert
+        Assert.Equal("short-key", options.ApiKey);
+        Assert.Single(logger.Entries, entry => entry.Level == LogLevel.Warning);
     }
 
     // The options are kept until the settings are saved: a key in them would outlive a change of the secret.
     [Fact]
     public void Configure_LeavesAKeyKeptInASecretToTheAuthenticationHandler()
     {
-        var dataProtectionProvider = new EphemeralDataProtectionProvider();
-        var settings = new McpServerSettings
-        {
-            ApiKey = dataProtectionProvider.ProtectSetting(McpServerSettings.ProtectionPurpose, "old-key"),
-            ApiKeySecretName = "McpServer.ApiKey",
-        };
+        var settings = new McpServerSettings { ApiKeySecretName = "McpServer.ApiKey" };
 
-        Assert.Null(Configure(settings, [], dataProtectionProvider).ApiKey);
-        Assert.Equal("configured-key", Configure(settings, new Dictionary<string, string> { ["CrestApps:AI:McpServer:ApiKey"] = "configured-key" }, dataProtectionProvider).ApiKey);
+        Assert.Null(Configure(settings, []).ApiKey);
+        Assert.Equal("configured-key", Configure(settings, new Dictionary<string, string> { ["CrestApps:AI:McpServer:ApiKey"] = "configured-key" }).ApiKey);
     }
 
-    private static McpServerOptions Configure(McpServerSettings settings, Dictionary<string, string> configurationValues, IDataProtectionProvider dataProtectionProvider = null)
+    private static McpServerOptions Configure(McpServerSettings settings, Dictionary<string, string> configurationValues, ILogger<McpServerOptionsConfiguration> logger = null)
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(configurationValues)
@@ -146,8 +179,7 @@ public sealed class McpServerOptionsConfigurationTests
         new McpServerOptionsConfiguration(
             SiteServiceFactory.Create(settings),
             new MockShellConfiguration(configuration),
-            dataProtectionProvider ?? new EphemeralDataProtectionProvider(),
-            NullLogger<McpServerOptionsConfiguration>.Instance).Configure(options);
+            logger ?? new global::CrestApps.OrchardCore.Tests.Telephony.Doubles.RecordingLogger<McpServerOptionsConfiguration>()).Configure(options);
 
         return options;
     }

@@ -4,6 +4,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using CrestApps.Core.Security;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.ContentTransfer.Indexes;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -75,12 +76,7 @@ public abstract class ContentTransferAIToolBase : AIFunction
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        var user = services.GetService<IUserAccessor>()?.User
-            ?? services.GetService<IHttpContextAccessor>()?.HttpContext?.User;
-
-        return user?.Identity?.IsAuthenticated == true
-            ? user
-            : null;
+        return AIToolCallerPrincipal.GetSignedIn(services);
     }
 
     /// <summary>

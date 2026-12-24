@@ -27,6 +27,7 @@ public sealed class ClaudeSettingsDisplayDriver : SiteDisplayDriver<ClaudeSettin
     private static readonly LocalizationSource _authenticationSource = LocalizationSource.Create<ClaudeSettingsDisplayDriver>("Authentication");
 
     private const string ProtectorPurpose = "CrestApps.OrchardCore.AI.Chat.Claude.Settings";
+    internal const string DefaultBaseUrl = "https://api.anthropic.com";
 
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
@@ -95,27 +96,52 @@ public sealed class ClaudeSettingsDisplayDriver : SiteDisplayDriver<ClaudeSettin
 
     public override async Task<IDisplayResult> UpdateAsync(ISite site, ClaudeSettings settings, UpdateEditorContext context)
     {
+        // The page is shared with other AI settings. The fields weren't shown to someone who may not change them, so saving
+        // the page would clear them.
+        if (!await _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, ClaudePermissionProvider.ManageClaudeSettings))
+        {
+            return null;
+        }
+
         var model = new ClaudeSettingsViewModel();
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
+        var currentBaseUrl = string.IsNullOrWhiteSpace(settings.BaseUrl) ? DefaultBaseUrl : settings.BaseUrl;
+
         settings.AuthenticationType = model.AuthenticationType;
-        settings.BaseUrl = string.IsNullOrWhiteSpace(model.BaseUrl) ? "https://api.anthropic.com" : model.BaseUrl.Trim();
+        settings.BaseUrl = string.IsNullOrWhiteSpace(model.BaseUrl) ? DefaultBaseUrl : model.BaseUrl.Trim();
         settings.DefaultModel = model.DefaultModel?.Trim();
+
+        // The editor never shows the stored key, so whoever changes the address may not know it. Moving to another server
+        // must not hand the key to that server.
+        var moved = !CredentialDestination.IsSameServer(currentBaseUrl, settings.BaseUrl);
+        var secretSettings = site.GetOrCreate<ClaudeSecretSettings>();
 
         if (settings.AuthenticationType == ClaudeAuthenticationType.ApiKey)
         {
-            var secretSettings = site.GetOrCreate<ClaudeSecretSettings>();
-            var apiKey = await _serviceProvider.ApplySecretAsync(ProtectorPurpose, new StoredSecret(settings.ProtectedApiKey, secretSettings.ApiKeySecretName), model.ApiKey, context.Updater.ModelState, $"{Prefix}.{nameof(model.ApiKey)}");
+            var apiKey = await CredentialEditor.ApplySecretAsync(
+                context,
+                _serviceProvider,
+                ProtectorPurpose,
+                new StoredSecret(settings.ProtectedApiKey, secretSettings.ApiKeySecretName),
+                model.ApiKey,
+                moved,
+                Prefix,
+                nameof(model.ApiKey),
+                S,
+                S["API key is required."]);
 
             settings.ProtectedApiKey = apiKey.ProtectedValue;
             secretSettings.ApiKeySecretName = apiKey.SecretName;
             site.Put(secretSettings);
-
-            if (!apiKey.IsSet)
-            {
-                context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["API key is required."]);
-            }
+        }
+        else if (moved)
+        {
+            // No key is used now, but turning the API key back on later must not send the old one to the new server.
+            settings.ProtectedApiKey = null;
+            secretSettings.ApiKeySecretName = null;
+            site.Put(secretSettings);
         }
 
         return await EditAsync(site, settings, context);

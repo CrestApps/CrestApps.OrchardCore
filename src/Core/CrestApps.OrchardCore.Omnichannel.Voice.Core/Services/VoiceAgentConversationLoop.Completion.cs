@@ -13,6 +13,7 @@ using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Conversations;
+using CrestApps.OrchardCore.AI.Core.Extensions;
 using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
@@ -98,8 +99,9 @@ public sealed partial class VoiceAgentConversationLoop
         var conversation = await _conversationContextFactory.CreateAsync(activity, session, profile, cancellationToken);
         using var conversationScope = AIConversationScope.Begin(conversation);
 
-        // The tools run for the person on the line, whatever started this turn.
-        _userAccessor.SetVisitor();
+        // The tools run for the person on the line, whatever started this turn, and are audited as a voice call's.
+        using var visitorScope = _userAccessor.BeginVisitorScope();
+        using var callPath = AIToolCallPath.Begin(AIToolCallPath.Voice);
 
         using var invocationScope = AIInvocationScope.Begin();
         invocationScope.Context.ToolExecutionContext = new AIToolExecutionContext(profile);
@@ -141,8 +143,22 @@ public sealed partial class VoiceAgentConversationLoop
             _sessionTracker.TurnBasedAnswer(activity.ItemId, lineUtc, (int)modelTime.ElapsedMilliseconds);
         }
 
-        var reply = completion?.Messages?.FirstOrDefault()?.Text;
+        var reply = completion.GetAnswerText();
         var handoffRequested = handoffService is not null && _handoffTurn.HandoffRequested;
+
+        // A call being handed to a person is not a call that is over, whatever the model asked for alongside it.
+        var endCallRequested = _endCallTurn.EndCallRequested && !handoffRequested;
+
+        // The two tools the model may speak beside, instead of after the result: it says goodbye and then ends the call,
+        // or tells the caller who it is connecting them to.
+        if (endCallRequested)
+        {
+            reply = GetClosingLine(completion, reply);
+        }
+        else if (handoffRequested && string.IsNullOrWhiteSpace(reply))
+        {
+            reply = GetTextBesideCall(completion, OmnichannelHandoffHelper.TransferToAgentToolName);
+        }
 
         // A reply the guardrails refuse is replaced before it is stored or spoken. What the model decided to do
         // (hand over, hang up) stands; only its words change.
@@ -157,11 +173,56 @@ public sealed partial class VoiceAgentConversationLoop
             }
         }
 
-        // A call being handed to a person is not a call that is over, whatever the model asked for alongside it.
-        var endCallRequested = _endCallTurn.EndCallRequested && !handoffRequested;
-
         return (reply, handoffRequested, _handoffTurn.Reason, endCallRequested);
     }
+
+    /// <summary>
+    /// What the caller hears last on a call the model ended: what it said before the call to the end-call tool, what it
+    /// said after it, or both.
+    /// </summary>
+    /// <remarks>
+    /// The tool's result asks for a goodbye, so a model that already said one often says a second, shorter one. The first
+    /// is kept, because it holds what the caller needs, such as when they will be called back. A line that was not a
+    /// goodbye, such as a voicemail message, is said together with the goodbye that follows it.
+    /// </remarks>
+    /// <param name="completion">The completion whose model ended the call.</param>
+    /// <param name="answer">What the model said after the tool's result, if anything.</param>
+    private static string GetClosingLine(ChatResponse completion, string answer)
+    {
+        // A model can also say goodbye beside another tool, such as the one that books a callback, and then end the call
+        // without a word.
+        var before = GetTextBesideCall(completion, EndCallTool.ToolName) ??
+            completion?.Messages
+                .Where(message => message.Role == ChatRole.Assistant)
+                .Select(message => message.Text)
+                .LastOrDefault(text => text != answer && VoiceGoodbye.SoundsLikeOne(text));
+
+        if (before is null)
+        {
+            return answer;
+        }
+
+        if (string.IsNullOrWhiteSpace(answer) || VoiceGoodbye.SoundsLikeOne(before))
+        {
+            return before;
+        }
+
+        // The model repeated the line and added its goodbye.
+        return answer.Contains(before.Trim(), StringComparison.OrdinalIgnoreCase)
+            ? answer
+            : $"{before.TrimEnd()} {answer.TrimStart()}";
+    }
+
+    /// <summary>
+    /// The last line the model said in a message that called the tool, or <see langword="null"/> when it said none there.
+    /// </summary>
+    /// <param name="completion">The completion whose model called the tool.</param>
+    /// <param name="toolName">The name of the tool.</param>
+    private static string GetTextBesideCall(ChatResponse completion, string toolName)
+        => completion?.Messages
+            .Where(message => message.Contents.OfType<FunctionCallContent>().Any(call => call.Name == toolName))
+            .Select(message => message.Text)
+            .LastOrDefault(text => !string.IsNullOrWhiteSpace(text));
 
     /// <summary>
     /// The name of the person being called, or <see langword="null"/> when the contact has none.

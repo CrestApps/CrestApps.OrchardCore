@@ -147,7 +147,7 @@ public sealed class ImportedSecretProtectionHandler<T> : CatalogEntryHandlerBase
             if (!_options.DataProtectionPurposes.TryGetValue(metadataName, out var purpose))
             {
                 // One already protected is most often the record's own, which a recipe step copies into the data and which stays.
-                if (!ProtectedSettingExtensions.IsProtectedValue(value))
+                if (!ProtectedSettingExtensions.IsProtectedSetting(value))
                 {
                     LogNotStored(model, data, metadataName, name, "no enabled feature protects it");
                 }
@@ -159,7 +159,7 @@ public sealed class ImportedSecretProtectionHandler<T> : CatalogEntryHandlerBase
 
             // One already protected is stored as it is, even when it can't be read: protected again, it would be sent to
             // the server as the secret.
-            metadata[name] = ProtectedSettingExtensions.IsProtectedValue(value) ? value : protector.Protect(value.Trim());
+            metadata[name] = ProtectedSettingExtensions.IsProtectedSetting(value) ? value : protector.Protect(value.Trim());
         }
     }
 

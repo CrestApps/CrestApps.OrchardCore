@@ -57,7 +57,7 @@ public sealed class AIToolsStartup : StartupBase
             .WithTitle(S["Create calendar event"])
             .WithDescription(S["Adds an event to one of the user's calendars."])
             .WithCategory(S["Calendar"])
-            .AsWrite()
+            .AsExternal()
             .RequirePermission(CalendarPermissions.AccessCalendars)
             .Selectable();
 
@@ -65,7 +65,7 @@ public sealed class AIToolsStartup : StartupBase
             .WithTitle(S["Move calendar event"])
             .WithDescription(S["Moves an event to another time."])
             .WithCategory(S["Calendar"])
-            .AsWrite()
+            .AsExternal()
             .RequirePermission(CalendarPermissions.AccessCalendars)
             .Selectable();
 
@@ -73,7 +73,7 @@ public sealed class AIToolsStartup : StartupBase
             .WithTitle(S["Cancel calendar event"])
             .WithDescription(S["Cancels an event."])
             .WithCategory(S["Calendar"])
-            .AsWrite()
+            .AsExternal()
             .RequirePermission(CalendarPermissions.AccessCalendars)
             .Selectable();
     }
@@ -146,7 +146,7 @@ public sealed class CalendarManagementAIToolsStartup : StartupBase
             .WithCategory(S["Calendar"])
             .RequirePermission(CalendarPermissions.AccessCalendars)
             .Selectable()
-            .AsWrite()
+            .AsExternal()
             .RequireApproval();
 
         services.AddCoreAITool<DeleteCalendarEventTool>(DeleteCalendarEventTool.ToolName)
