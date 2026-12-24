@@ -42,7 +42,8 @@ public sealed class CreditNote : InvoicingDocument
     public decimal AmountApplied { get; set; }
 
     /// <summary>
-    /// Gets or sets the amount given back to the customer.
+    /// Gets or sets the amount given back to the customer. A draft has one when its refund stopped part way: issuing it
+    /// again refunds only the rest.
     /// </summary>
     public decimal AmountRefunded { get; set; }
 
