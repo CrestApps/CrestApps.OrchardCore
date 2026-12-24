@@ -3,10 +3,6 @@
 ** Edit its sources under Assets/ and rebuild; see Assets.json for the files it is built from.
 */
 (function() {
-	// src/Modules/CrestApps.OrchardCore.Resources/Assets/js/browser/html.js
-	function escapeHtml(value) {
-		return String(value === void 0 || value === null ? "" : value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-	}
 	// src/Modules/CrestApps.OrchardCore.Resources/Assets/js/browser/confirm.js
 	function hostWindow() {
 		return typeof window !== "undefined" ? window : {};
@@ -16,10 +12,10 @@
 	}
 	function dialogOptions(title, message, options, callback) {
 		const dialog = { callback };
-		if (hasValue(title)) dialog.title = escapeHtml(title);
-		if (hasValue(message)) dialog.message = escapeHtml(message);
-		if (hasValue(options.okText)) dialog.okText = escapeHtml(options.okText);
-		if (hasValue(options.cancelText)) dialog.cancelText = escapeHtml(options.cancelText);
+		if (hasValue(title)) dialog.title = title;
+		if (hasValue(message)) dialog.message = message;
+		if (hasValue(options.okText)) dialog.okText = options.okText;
+		if (hasValue(options.cancelText)) dialog.cancelText = options.cancelText;
 		return dialog;
 	}
 	function confirmAction(title, message, options = {}) {
