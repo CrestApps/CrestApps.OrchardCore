@@ -158,5 +158,5 @@ public sealed class QuotesStartup : StartupBase
 {
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
-        => services.AddPsaPortalSection(PsaPortalConstants.Sections.Quotes, LocalizationSource.Create<QuotesStartup>("Quotes"), LocalizationSource.Create<QuotesStartup>("Quotes sent to your organization: read them, accept and sign them, or decline them."), "fa-solid fa-file-contract", "~/my-estimates", position: 90, administratorsOnly: true, accountMenuPosition: "44");
+        => services.AddPsaPortalSection(PsaPortalConstants.Sections.Quotes, LocalizationSource.Create<QuotesStartup>("Quotes"), LocalizationSource.Create<QuotesStartup>("Quotes sent to your organization: read them, accept and sign them, or decline them."), "fa-solid fa-file-contract", "~/my-estimates", position: 90, administratorsOnly: true);
 }

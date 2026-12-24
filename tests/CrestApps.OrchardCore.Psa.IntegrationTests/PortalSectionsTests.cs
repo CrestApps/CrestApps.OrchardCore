@@ -144,14 +144,17 @@ public sealed class PortalSectionsTests
         Assert.Contains("/portal\"", accountPage.Body, StringComparison.Ordinal);
         Assert.Contains("/account/agreements\"", accountPage.Body, StringComparison.Ordinal);
         Assert.Contains("/account/projects\"", accountPage.Body, StringComparison.Ordinal);
-        Assert.Contains("/my-estimates\"", accountPage.Body, StringComparison.Ordinal);
+        Assert.Contains("/portal/approvals\"", accountPage.Body, StringComparison.Ordinal);
+
+        // Invoicing puts the estimates in the account itself, so the portal's Quotes section doesn't list them again.
+        Assert.Equal(accountPage.Body.Split("/account/agreements\"").Length, accountPage.Body.Split("/my-estimates\"").Length);
 
         var portalPage = await GetAsync(tenant, "ann", "portal");
         Assert.True(portalPage.Status == HttpStatusCode.OK, $"portal answered {portalPage.Status} {portalPage.Location}");
         Assert.Contains("/account\"", portalPage.Body, StringComparison.Ordinal);
 
         // A plain member's account lists no administrators' section.
-        Assert.DoesNotContain("/my-estimates\"", (await GetAsync(tenant, "cam", "account")).Body, StringComparison.Ordinal);
+        Assert.DoesNotContain("/portal/approvals\"", (await GetAsync(tenant, "cam", "account")).Body, StringComparison.Ordinal);
 
         // Guessing Fabrikam's ids finds nothing.
         Assert.Equal(HttpStatusCode.NotFound, (await GetAsync(tenant, "ann", $"account/agreements/{b.AgreementId}")).Status);

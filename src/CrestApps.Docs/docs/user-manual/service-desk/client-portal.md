@@ -36,7 +36,7 @@ Customers never see your prices on agreements, your costs, a project's budget or
 
 ## The portal and the customer's account
 
-The portal and the customer's account (**Account** in the user menu, `/account`) lead to the same pages. The portal's last tile, **Your account**, opens the account, with the customer's notifications and invoices. The account's menu starts with **Client portal**, which opens the portal, and lists **Help center**, **Agreements** and **Projects** next to **Requests** and **Invoices**; a portal administrator also finds **Approvals**, **Account members** and **Quotes** there.
+The portal and the customer's account (**Account** in the user menu, `/account`) lead to the same pages. The portal's last tile, **Your account**, opens the account, with the customer's notifications and invoices. The account's menu starts with **Client portal**, which opens the portal, and lists **Help center**, **Agreements** and **Projects** next to **Requests**, **Invoices** and **Estimates** (the quotes, listed for a portal administrator); a portal administrator also finds **Approvals** and **Account members** there.
 
 In the user menu on your site's pages, **Profile** opens a person's profile in the admin, so it shows only to people who may open the admin. A customer uses **Account** instead.
 
