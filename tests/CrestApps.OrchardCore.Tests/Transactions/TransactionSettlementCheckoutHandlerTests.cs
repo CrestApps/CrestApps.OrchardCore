@@ -776,14 +776,15 @@ public sealed class TransactionSettlementCheckoutHandlerTests
         var issues = new List<PaymentIssue>();
         var handler = CreateHandler(store, attempts, discountProvider: null, issues);
 
-        // Act
+        // Act: the completion runs twice, as it does when it is repeated after a failure.
+        await handler.CompletedAsync(new CheckoutFlowCompletedContext(new CheckoutFlow(CreateSettlementSession(transaction, "settlement-2"))));
         await handler.CompletedAsync(new CheckoutFlowCompletedContext(new CheckoutFlow(CreateSettlementSession(transaction, "settlement-2"))));
 
-        // Assert
+        // Assert: reported once, on the transaction that owed nothing.
         var issue = Assert.Single(issues);
 
         Assert.Equal(108m, issue.Amount);
-        Assert.Equal("settlement-2", issue.ReferenceId);
+        Assert.Equal(transaction.ItemId, issue.ReferenceId);
     }
 
     [Fact]

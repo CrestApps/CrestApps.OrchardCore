@@ -226,21 +226,6 @@ public sealed class TransactionSettlementCheckoutHandler : CheckoutHandlerBase
             return;
         }
 
-        if (transaction.Status == TransactionStatus.Paid)
-        {
-            // Paid by another checkout meanwhile: what this one collected isn't owed by anyone, so the store must see it.
-            var collected = (await GetCollectingAttemptsAsync(session))
-                .Where(attempt => attempt.State == PaymentAttemptState.Succeeded)
-                .ToList();
-
-            if (collected.Count > 0 && !transaction.Events.Any(evt => evt.Type == TransactionEventType.PaymentRecorded && collected.Any(attempt => string.Equals(attempt.ItemId, evt.PaymentAttemptId, StringComparison.Ordinal))))
-            {
-                await RecordUnappliedAsync(session, collected[0], collected.Sum(attempt => attempt.ConfirmedAmount + attempt.ConfirmedTaxAmount), transaction.Currency);
-            }
-
-            return;
-        }
-
         // A promise to pay later collects nothing. Counting it would mark the balance paid with no money received,
         // so only attempts from providers that collect money settle the transaction.
         var attempts = await GetCollectingAttemptsAsync(session);
