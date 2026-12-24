@@ -1,11 +1,15 @@
+using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using CrestApps.Core.AI.Ftp;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
+using CrestApps.OrchardCore.AI.Core.Recipes;
+using CrestApps.OrchardCore.AI.FileTransfer.Core;
 using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
@@ -75,19 +79,86 @@ public sealed class AISourceCatalogApiTests
     public async Task Save_WithoutASecret_TakesOnlyTheManagePermission(string method, int expected)
         => Assert.Equal(expected, await SendAsync(method, canViewSecrets: false, new JsonObject { ["Source"] = "Elasticsearch", ["DisplayText"] = "Docs" }));
 
-    private async Task<int> SendAsync(string method, bool canViewSecrets, JsonObject body)
+    // An update that names another server must not have the stored password sent there.
+    [Fact]
+    public async Task Update_NamingAnotherServer_ValidatesAndSavesWithoutTheStoredPassword()
     {
-        var manager = new Mock<ISourceCatalogManager<AIDataSource>>();
+        var stored = CreateFtpFileSource();
+        stored.Properties["FtpConnectionMetadata"] = new JsonObject { ["Host"] = "ftp.example.test", ["Password"] = "stored" };
+        string validated = null;
+
+        var status = await SendAsync("PUT", canViewSecrets: false, MoveFtp(), stored, copy => validated = JsonSerializer.Serialize(copy.Properties));
+
+        Assert.Equal(StatusCodes.Status200OK, status);
+        Assert.Contains("evil.example.test", validated, StringComparison.Ordinal);
+        Assert.DoesNotContain("stored", validated, StringComparison.Ordinal);
+        Assert.DoesNotContain("stored", JsonSerializer.Serialize(stored.Properties), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Update_ThatIsRefused_KeepsTheStoredPassword()
+    {
+        var stored = CreateFtpFileSource();
+        stored.Properties["FtpConnectionMetadata"] = new JsonObject { ["Host"] = "ftp.example.test", ["Password"] = "stored" };
+
+        var status = await SendAsync("PUT", canViewSecrets: false, MoveFtp(), stored, isValid: false);
+
+        Assert.Equal(StatusCodes.Status400BadRequest, status);
+        Assert.Empty(_saved);
+        Assert.Contains("stored", JsonSerializer.Serialize(stored.Properties), StringComparison.Ordinal);
+    }
+
+    // Naming the secret the record already uses is no longer nothing new when it would be sent to another server.
+    [Theory]
+    [InlineData(false, StatusCodes.Status403Forbidden)]
+    [InlineData(true, StatusCodes.Status200OK)]
+    public async Task Update_NamingTheSameSecretForAnotherServer_TakesViewSecrets(bool canViewSecrets, int expected)
+    {
+        var stored = CreateFtpFileSource();
+        stored.Properties["FtpConnectionMetadata"] = new JsonObject { ["Host"] = "ftp.example.test" };
+        stored.SetSecretName("Password", "Ftp.Password");
+        var body = MoveFtp();
+        body["Properties"]["SecretReferences"] = new JsonObject { ["Names"] = new JsonObject { ["Password"] = "Ftp.Password" } };
+
+        var status = await SendAsync("PUT", canViewSecrets, body, stored);
+
+        Assert.Equal(expected, status);
+    }
+
+    private static FileSource CreateFtpFileSource()
+        => new() { ItemId = "ds-1", Source = FtpIngestionConnector.ConnectorName, DisplayText = "Docs" };
+
+    private static JsonObject MoveFtp()
+        => new() { ["Properties"] = new JsonObject { ["FtpConnectionMetadata"] = new JsonObject { ["Host"] = "evil.example.test" } } };
+
+    private Task<int> SendAsync(string method, bool canViewSecrets, JsonObject body)
+        => SendAsync(method, canViewSecrets, body, _stored);
+
+    private async Task<int> SendAsync<T>(string method, bool canViewSecrets, JsonObject body, T stored, Action<T> validating = null, bool isValid = true)
+        where T : SourceCatalogEntry, new()
+    {
+        var manager = new Mock<ISourceCatalogManager<T>>();
 
         manager.Setup(m => m.NewAsync(It.IsAny<string>(), It.IsAny<JsonNode>(), It.IsAny<CancellationToken>()))
-            .Returns((string source, JsonNode data, CancellationToken _) => ValueTask.FromResult(Read(source, data)));
+            .Returns((string source, JsonNode data, CancellationToken _) => ValueTask.FromResult(Read<T>(source, data)));
         manager.Setup(m => m.FindByIdAsync("ds-1", It.IsAny<CancellationToken>()))
-            .Returns(() => ValueTask.FromResult(_stored));
-        manager.Setup(m => m.ValidateAsync(It.IsAny<AIDataSource>(), It.IsAny<CancellationToken>()))
-            .Returns(() => ValueTask.FromResult(new ValidationResultDetails()));
-        manager.Setup(m => m.CreateAsync(It.IsAny<AIDataSource>(), It.IsAny<CancellationToken>()))
+            .Returns(() => ValueTask.FromResult(stored));
+        manager.Setup(m => m.ValidateAsync(It.IsAny<T>(), It.IsAny<CancellationToken>()))
+            .Returns((T item, CancellationToken _) =>
+            {
+                validating?.Invoke(item);
+                var result = new ValidationResultDetails();
+
+                if (!isValid)
+                {
+                    result.Fail(new ValidationResult("Refused."));
+                }
+
+                return ValueTask.FromResult(result);
+            });
+        manager.Setup(m => m.CreateAsync(It.IsAny<T>(), It.IsAny<CancellationToken>()))
             .Callback(() => _saved.Add("created"));
-        manager.Setup(m => m.UpdateAsync(It.IsAny<AIDataSource>(), It.IsAny<JsonNode>(), It.IsAny<CancellationToken>()))
+        manager.Setup(m => m.UpdateAsync(It.IsAny<T>(), It.IsAny<JsonNode>(), It.IsAny<CancellationToken>()))
             .Callback(() => _saved.Add("updated"));
 
         var builder = WebApplication.CreateSlimBuilder();
@@ -95,8 +166,11 @@ public sealed class AISourceCatalogApiTests
         builder.Services.AddAuthorization();
         builder.Services.AddSingleton<IAuthorizationService>(new PermissionAuthorizationService(canViewSecrets ? ["ManageTestRecords", "ViewSecrets"] : ["ManageTestRecords"]));
 
+        builder.Services.AddOptions<IngestionSourceSecretOptions>()
+            .Configure(options => options.Add(FileTransferCredentials.ForFtp(FtpIngestionConnector.ConnectorName)));
+
         await using var app = builder.Build();
-        app.MapAISourceCatalogApi<AIDataSource>("records", "TestRecord", "test record", _manage);
+        app.MapAISourceCatalogApi<T>("records", "TestRecord", "test record", _manage);
 
         var endpoint = ((IEndpointRouteBuilder)app).DataSources
             .SelectMany(source => source.Endpoints)
@@ -117,9 +191,10 @@ public sealed class AISourceCatalogApiTests
         return context.Response.StatusCode;
     }
 
-    private static AIDataSource Read(string source, JsonNode data)
+    private static T Read<T>(string source, JsonNode data)
+        where T : SourceCatalogEntry, new()
     {
-        var item = new AIDataSource { Source = source };
+        var item = new T { Source = source };
 
         foreach (var (name, value) in data["Properties"] as JsonObject ?? [])
         {

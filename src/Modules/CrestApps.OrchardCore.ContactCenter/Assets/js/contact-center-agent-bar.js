@@ -21,7 +21,7 @@ import { acceptedOfferActivityToOpen, activityToAutoOpen, autoOpenWorkKey, isOff
     var escapeHtml = (window.telephonyClient && window.telephonyClient.escapeHtml) || function (value) {
         var div = document.createElement('div');
         div.textContent = value == null ? '' : String(value);
-        return div.innerHTML;
+        return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     };
 
     // No local fallback: a second implementation only ever disagrees with this one, and the one here did - it

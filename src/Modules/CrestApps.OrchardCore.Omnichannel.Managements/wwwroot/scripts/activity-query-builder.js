@@ -198,7 +198,7 @@
 		function escapeHtml(text) {
 			var div = document.createElement("div");
 			div.appendChild(document.createTextNode(text));
-			return div.innerHTML;
+			return div.innerHTML.replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 		}
 		return { initialize };
 	})();

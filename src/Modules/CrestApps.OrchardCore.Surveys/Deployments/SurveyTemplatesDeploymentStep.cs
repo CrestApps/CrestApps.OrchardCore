@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using OrchardCore.Deployment;
 using OrchardCore.Localization;
 
@@ -7,13 +6,13 @@ namespace CrestApps.OrchardCore.Surveys.Deployments;
 /// <summary>
 /// Exports survey templates.
 /// </summary>
-public sealed class SurveyTemplatesDeploymentStep : DeploymentStep
+public sealed class SurveyTemplatesDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<SurveyTemplatesDeploymentStep>("Surveys");
     private static readonly LocalizationSource _title = LocalizationSource.Create<SurveyTemplatesDeploymentStep>("Survey templates");
 
     /// <inheritdoc />
-    public override string Name => nameof(SurveyTemplatesDeploymentStep);
+    public static string Name => nameof(SurveyTemplatesDeploymentStep);
 
     /// <summary>
     /// Gets or sets whether every template is exported.
@@ -26,10 +25,8 @@ public sealed class SurveyTemplatesDeploymentStep : DeploymentStep
     public string[] TemplateNames { get; set; } = [];
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }

@@ -74,11 +74,11 @@ internal sealed class SseMcpConnectionDisplayDriver : ConnectionAuthDisplayDrive
 
         var metadata = connection.GetOrCreate<SseMcpConnectionMetadata>();
 
-        metadata.Endpoint = endpoint;
-
-        await ApplyAuthFieldsAsync(context, model, connection, metadata);
-
-        connection.Put(metadata);
+        if (await ApplyAuthFieldsAsync(context, model, connection, metadata, metadata.Endpoint?.ToString(), endpoint?.ToString()))
+        {
+            metadata.Endpoint = endpoint;
+            connection.Put(metadata);
+        }
 
         return Edit(connection, context);
     }

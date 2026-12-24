@@ -16,7 +16,7 @@ namespace CrestApps.OrchardCore.AI.FileTransfer.Core.Drivers;
 /// The base of a driver that edits an SFTP connection stored as <see cref="SftpConnectionMetadata"/>, such as an SFTP
 /// file source or an SFTP MCP resource. Both editors validate the connection the same way: a host, its host key fingerprint
 /// and a username are required, ports are valid ports, and a password or a private key is stored. Secrets are protected,
-/// never shown, and kept when left blank.
+/// never shown, and kept when left blank as long as the server and its proxy stay the same.
 /// </summary>
 /// <typeparam name="TModel">The record type the driver edits.</typeparam>
 public abstract class SftpConnectionDisplayDriverBase<TModel> : DisplayDriver<TModel>
@@ -87,7 +87,7 @@ public abstract class SftpConnectionDisplayDriverBase<TModel> : DisplayDriver<TM
     /// <param name="context">The editor update context the validation errors are added to.</param>
     /// <param name="model">The posted editor model.</param>
     /// <param name="record">The record, which holds the names of the secrets the connection uses.</param>
-    /// <param name="existing">The stored connection, whose secrets are kept when none is posted.</param>
+    /// <param name="existing">The stored connection, whose secrets are kept when none is posted and their server stays the same.</param>
     /// <returns>The connection to store.</returns>
     protected async Task<SftpConnectionMetadata> ApplyConnectionFieldsAsync(UpdateEditorContext context, SftpConnectionFieldsViewModel model, TModel record, SftpConnectionMetadata existing)
     {
@@ -121,39 +121,88 @@ public abstract class SftpConnectionDisplayDriverBase<TModel> : DisplayDriver<TM
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.ProxyPort), S["The proxy port must be between 1 and 65535."]);
         }
 
-        var password = await ApplySecretAsync(context, record.GetStoredSecret(nameof(existing.Password), existing?.Password), model.Password, nameof(model.Password), model.RemovePassword);
-        var passphrase = await ApplySecretAsync(context, record.GetStoredSecret(nameof(existing.Passphrase), existing?.Passphrase), model.Passphrase, nameof(model.Passphrase), model.RemovePassphrase);
-        var proxyPassword = await ApplySecretAsync(context, record.GetStoredSecret(nameof(existing.ProxyPassword), existing?.ProxyPassword), model.ProxyPassword, nameof(model.ProxyPassword), model.RemoveProxyPassword);
-
-        record.SetSecretName(nameof(existing.Password), password.SecretName);
-        record.SetSecretName(nameof(existing.Passphrase), passphrase.SecretName);
-        record.SetSecretName(nameof(existing.ProxyPassword), proxyPassword.SecretName);
-
         var connection = new SftpConnectionMetadata
         {
             Host = model.Host?.Trim(),
             Port = model.Port,
             HostKeyFingerprint = FileTransferFields.Trimmed(model.HostKeyFingerprint),
             Username = FileTransferFields.Trimmed(model.Username),
-            Password = password.ProtectedValue,
-            // A key in PEM format keeps its line breaks, which the single-line editor of a secret would drop.
-            PrivateKey = _serviceProvider.GetRequiredService<IDataProtectionProvider>().ApplySecret(SftpResourceConstants.DataProtectionPurpose, existing?.PrivateKey, model.PrivateKey),
-            Passphrase = passphrase.ProtectedValue,
             ProxyType = FileTransferFields.Trimmed(model.ProxyType),
             ProxyHost = FileTransferFields.Trimmed(model.ProxyHost),
             ProxyPort = model.ProxyPort,
             ProxyUsername = FileTransferFields.Trimmed(model.ProxyUsername),
-            ProxyPassword = proxyPassword.ProtectedValue,
             ConnectionTimeout = model.ConnectionTimeout,
             KeepAliveInterval = model.KeepAliveInterval,
         };
 
-        if (!password.IsSet && !ProtectedSettingExtensions.HasSecret(connection.PrivateKey))
+        // The stored credentials were entered for the stored server and proxy, so they are not kept for others.
+        var sameServer = FileTransferCredentials.IsSameServer(existing, connection, nameof(connection.Password));
+        var sameProxy = FileTransferCredentials.IsSameServer(existing, connection, nameof(connection.ProxyPassword));
+        var storedPassword = record.GetStoredSecret(nameof(connection.Password), existing?.Password);
+        var storedPassphrase = record.GetStoredSecret(nameof(connection.Passphrase), existing?.Passphrase);
+        var storedProxyPassword = record.GetStoredSecret(nameof(connection.ProxyPassword), existing?.ProxyPassword);
+        var storedPrivateKey = existing?.PrivateKey;
+
+        var password = await ApplySecretAsync(context, sameServer ? storedPassword : default, model.Password, nameof(model.Password), model.RemovePassword);
+        var passphrase = await ApplySecretAsync(context, sameServer ? storedPassphrase : default, model.Passphrase, nameof(model.Passphrase), model.RemovePassphrase);
+        var proxyPassword = await ApplySecretAsync(context, sameProxy ? storedProxyPassword : default, model.ProxyPassword, nameof(model.ProxyPassword), model.RemoveProxyPassword);
+
+        // A key in PEM format keeps its line breaks, which the single-line editor of a secret would drop.
+        var privateKey = _serviceProvider.GetRequiredService<IDataProtectionProvider>().ApplySecret(SftpResourceConstants.DataProtectionPurpose, sameServer ? storedPrivateKey : null, model.PrivateKey);
+        var hasPrivateKey = ProtectedSettingExtensions.HasSecret(privateKey);
+        var refused = false;
+
+        if (!password.IsSet && !hasPrivateKey)
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Password), S["Provide a password or a private key."]);
+            refused = !sameServer && (storedPassword.IsSet || ProtectedSettingExtensions.HasSecret(storedPrivateKey));
+
+            // A missing host has its own error, and is no other server.
+            if (!refused || connection.Host is { Length: > 0 })
+            {
+                AddError(context, nameof(model.Password), refused
+                    ? S["The server or its proxy changed. Enter the password or the private key for this server."]
+                    : S["Provide a password or a private key."]);
+            }
         }
 
+        // A new key without its passphrase would be saved and never work. A login with a password needs none.
+        if (!sameServer && hasPrivateKey && storedPassphrase.IsSet && !passphrase.IsSet && !model.RemovePassphrase)
+        {
+            AddError(context, nameof(model.Passphrase), S["The server or its proxy changed. Enter the passphrase of the private key, or remove the saved one."]);
+            refused = true;
+        }
+
+        if (!sameProxy && FileTransferCredentials.UsesProxy(connection) && storedProxyPassword.IsSet && !proxyPassword.IsSet && !model.RemoveProxyPassword)
+        {
+            AddError(context, nameof(model.ProxyPassword), S["The proxy changed. Enter the password for this proxy, or remove the saved one."]);
+            refused = true;
+        }
+
+        if (refused)
+        {
+            // Nothing is saved, and the record still says which credentials are stored, so the editor offers to remove them.
+            return existing;
+        }
+
+        record.SetSecretName(nameof(connection.Password), password.SecretName);
+        record.SetSecretName(nameof(connection.Passphrase), passphrase.SecretName);
+        record.SetSecretName(nameof(connection.ProxyPassword), proxyPassword.SecretName);
+
+        connection.Password = password.ProtectedValue;
+        connection.PrivateKey = privateKey;
+        connection.Passphrase = passphrase.ProtectedValue;
+        connection.ProxyPassword = proxyPassword.ProtectedValue;
+
         return connection;
+    }
+
+    // A secret the person may not choose has its own error, which says what to do.
+    private void AddError(UpdateEditorContext context, string fieldName, LocalizedString message)
+    {
+        if (!FileTransferFields.HasErrors(context, $"{Prefix}.{fieldName}"))
+        {
+            context.Updater.ModelState.AddModelError(Prefix, fieldName, message);
+        }
     }
 
     private Task<StoredSecret> ApplySecretAsync(UpdateEditorContext context, StoredSecret existing, SecretInputViewModel posted, string fieldName, bool remove)

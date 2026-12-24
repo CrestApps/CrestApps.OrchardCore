@@ -102,6 +102,8 @@ For advanced scenarios, provide a JSON object of HTTP header key-value pairs. Us
 All sensitive credentials (API keys, passwords, client secrets, private keys, client certificates) are **encrypted at rest** using ASP.NET Core Data Protection and are **never included** in deployment exports.
 :::
 
+A stored credential belongs to the server it was entered for. When you change the scheme, host or port of the endpoint, the page asks for it again. A change of the **Token endpoint** does the same for the OAuth 2.0 credentials. Another path on the same server keeps them. To use the same Orchard Core secret for another server, you need the **View secrets** permission.
+
 ### SSE Recipe-Based Setup
 
 You can also configure the SSE connection programmatically using a recipe:

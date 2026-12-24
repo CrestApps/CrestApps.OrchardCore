@@ -1,4 +1,6 @@
 using System.Text.Json.Nodes;
+using CrestApps.OrchardCore.Ach;
+using CrestApps.OrchardCore.PlaywrightTests.Banking;
 using CrestApps.OrchardCore.PlaywrightTests.FollowUps;
 using CrestApps.OrchardCore.PlaywrightTests.Infrastructure;
 using CrestApps.OrchardCore.Testing;
@@ -54,6 +56,10 @@ public sealed class SiteFixture : IAsyncLifetime
         "CrestApps.OrchardCore.FollowUps",
         "CrestApps.OrchardCore.Signatures",
         "CrestApps.OrchardCore.Waivers.SigningLinks",
+        "CrestApps.OrchardCore.AI.A2A",
+        "CrestApps.OrchardCore.AI.Mcp",
+        "CrestApps.OrchardCore.AI.Mcp.Resources.Ftp",
+        "CrestApps.OrchardCore.AI.Mcp.Resources.Sftp",
         SiteTheme,
     ];
 
@@ -64,6 +70,7 @@ public sealed class SiteFixture : IAsyncLifetime
     public static readonly Action<IServiceCollection>[] TenantServices =
     [
         services => services.AddJourneyFollowUps(),
+        services => services.AddAchFileTransport<JourneyBankConnection>(),
     ];
 
     // The Blank recipe sets no site theme, and a public page has no layout without one.

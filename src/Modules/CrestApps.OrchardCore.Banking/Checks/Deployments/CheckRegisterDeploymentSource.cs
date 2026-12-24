@@ -91,7 +91,7 @@ internal sealed class CheckRegisterDeploymentSource : DeploymentSourceBase<Check
 
         result.Steps.Add(new JsonObject
         {
-            ["name"] = step.Name,
+            ["name"] = CheckRegisterDeploymentStep.Name,
             [CheckRegisterRecipeStep.ChecksProperty] = checks,
         });
     }
