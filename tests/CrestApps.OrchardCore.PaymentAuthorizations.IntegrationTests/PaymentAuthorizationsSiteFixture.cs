@@ -74,12 +74,12 @@ public sealed class PaymentAuthorizationsSiteFixture : IAsyncLifetime
             new JsonObject
             {
                 ["name"] = "feature",
-                ["enable"] = new JsonArray("CrestApps.OrchardCore.StorefrontTheme"),
+                ["enable"] = new JsonArray("CrestApps.OrchardCore.CrestAppsTheme"),
             },
             new JsonObject
             {
                 ["name"] = "Themes",
-                ["Site"] = "CrestApps.OrchardCore.StorefrontTheme",
+                ["Site"] = "CrestApps.OrchardCore.CrestAppsTheme",
             });
     }
 

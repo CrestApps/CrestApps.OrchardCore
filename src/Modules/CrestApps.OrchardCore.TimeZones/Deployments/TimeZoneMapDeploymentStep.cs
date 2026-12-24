@@ -6,21 +6,19 @@ namespace CrestApps.OrchardCore.TimeZones.Deployments;
 /// <summary>
 /// Represents a deployment step that exports time zone maps.
 /// </summary>
-public sealed class TimeZoneMapDeploymentStep : DeploymentStep
+public sealed class TimeZoneMapDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<TimeZoneMapDeploymentStep>("Infrastructure");
     private static readonly LocalizationSource _title = LocalizationSource.Create<TimeZoneMapDeploymentStep>("Time zone maps");
 
     /// <inheritdoc />
-    public override string Name => TimeZonesConstants.Recipes.TimeZoneMaps;
+    public static string Name => TimeZonesConstants.Recipes.TimeZoneMaps;
 
     /// <inheritdoc />
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 
     /// <summary>
     /// Gets or sets a value indicating whether all maps should be exported.

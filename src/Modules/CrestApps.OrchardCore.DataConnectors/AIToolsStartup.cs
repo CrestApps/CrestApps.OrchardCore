@@ -51,7 +51,7 @@ public sealed class AIToolsStartup : StartupBase
             .WithTitle(S["Test data connection"])
             .WithDescription(S["Checks that a saved connection reaches its system and returns success or the error message. Use it after saving a connection or when a data set stops refreshing."])
             .WithCategory(S["Data connectors"])
-            .AsRead()
+            .AsExternal()
             .RequirePermission(DataConnectorPermissions.ManageDataConnections)
             .Selectable();
 
@@ -99,7 +99,7 @@ public sealed class AIToolsStartup : StartupBase
             .WithTitle(S["Refresh connected data set"])
             .WithDescription(S["Starts a refresh of an imported data set in the background and returns immediately. Only imported data sets are refreshed; a live one is read from its source every time."])
             .WithCategory(S["Data connectors"])
-            .AsWrite()
+            .AsExternal()
             .RequirePermission(DataConnectorPermissions.RefreshConnectedDataSets)
             .Selectable();
 

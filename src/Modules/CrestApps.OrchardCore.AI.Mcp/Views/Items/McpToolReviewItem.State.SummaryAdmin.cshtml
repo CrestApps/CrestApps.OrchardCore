@@ -1,0 +1,51 @@
+@using CrestApps.Core.AI.Mcp.Models
+@using OrchardCore.DisplayManagement.Views
+
+@model ShapeViewModel<McpToolReviewItem>
+
+@if (Model.Value.IsUnknown)
+{
+    <span class="badge ta-badge bg-light-subtle text-body-emphasis border fw-normal" data-bs-toggle="tooltip" title="@T["Accepted before; the server did not answer, so whether it still lists this tool is not known. Revoke stops offering it; accepting it changes nothing."]">
+        <i class="fa-solid fa-circle-question text-secondary me-1" aria-hidden="true"></i>@T["Unknown"]
+    </span>
+}
+else
+{
+    switch (Model.Value.Change.State)
+    {
+        case McpToolPinState.New:
+            <span class="badge ta-badge bg-info-subtle fw-normal" data-bs-toggle="tooltip" title="@T["Listed by the server and never accepted: not offered until it is accepted."]">
+                <i class="fa-solid fa-circle-plus text-secondary me-1" aria-hidden="true"></i>@T["New"]
+            </span>
+            break;
+        case McpToolPinState.Changed:
+            <span class="badge ta-badge bg-warning-subtle fw-normal" data-bs-toggle="tooltip" title="@T["Its description or input changed since it was accepted: not offered until it is accepted again."]">
+                <i class="fa-solid fa-triangle-exclamation text-secondary me-1" aria-hidden="true"></i>@T["Changed"]
+            </span>
+            break;
+        case McpToolPinState.Removed:
+            <span class="badge ta-badge bg-secondary-subtle fw-normal" data-bs-toggle="tooltip" title="@T["Accepted before, no longer listed by the server. Accept to forget it."]">
+                <i class="fa-solid fa-circle-minus text-secondary me-1" aria-hidden="true"></i>@T["Removed"]
+            </span>
+            break;
+        default:
+            <span class="badge ta-badge bg-success-subtle fw-normal" data-bs-toggle="tooltip" title="@T["Listed as it was accepted: offered to the AI under its access rule."]">
+                <i class="fa-solid fa-circle-check text-secondary me-1" aria-hidden="true"></i>@T["Accepted"]
+            </span>
+            break;
+    }
+}
+
+@switch (Model.Value.NotOffered)
+{
+    case McpToolNotOfferedReason.HiddenSchemaText:
+        <span class="badge ta-badge bg-danger-subtle fw-normal" data-bs-toggle="tooltip" title="@T["A name, value or pattern in its input schema has characters a person cannot see, so it is never offered to the AI, even when accepted."]">
+            <i class="fa-solid fa-eye-slash text-secondary me-1" aria-hidden="true"></i>@T["Will not be offered"]
+        </span>
+        break;
+    case McpToolNotOfferedReason.TooManyTools:
+        <span class="badge ta-badge bg-danger-subtle fw-normal" data-bs-toggle="tooltip" title="@T["The server lists too many tools, so none of them is offered to the AI, even when accepted."]">
+            <i class="fa-solid fa-eye-slash text-secondary me-1" aria-hidden="true"></i>@T["Will not be offered"]
+        </span>
+        break;
+}

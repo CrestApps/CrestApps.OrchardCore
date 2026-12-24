@@ -30,13 +30,14 @@ public sealed class AIToolAccessPolicyTests
     }
 
     [Fact]
-    public void RequireSignedInUser_AsksForASignedInUser()
+    public void RequireSignedInUser_AsksForASignedInPerson()
     {
-        // Act
+        // Act: CrestApps.Core's rule, which Orchard Core's gate refuses to API keys, applications and service identities.
         var rule = Register(builder => builder.RequireSignedInUser()).AccessRule;
 
         // Assert
-        Assert.Same(SignedInUserRequirement.Instance, rule.Requirement);
+        Assert.True(rule.RequiresSignedInUser);
+        Assert.Null(rule.Requirement);
     }
 
     [Theory]

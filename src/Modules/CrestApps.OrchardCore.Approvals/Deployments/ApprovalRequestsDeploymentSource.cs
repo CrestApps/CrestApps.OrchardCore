@@ -84,7 +84,7 @@ internal sealed class ApprovalRequestsDeploymentSource : DeploymentSourceBase<Ap
 
         result.Steps.Add(new JsonObject
         {
-            ["name"] = step.Name,
+            ["name"] = ApprovalRequestsDeploymentStep.Name,
             [ApprovalRequestsRecipeStep.RequestsProperty] = requests,
         });
     }

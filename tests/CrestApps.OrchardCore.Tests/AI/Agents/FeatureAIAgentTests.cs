@@ -2,12 +2,14 @@ using System.Security.Claims;
 using CrestApps.Core;
 using CrestApps.Core.AI.Agents;
 using CrestApps.Core.AI.Models;
+using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Services;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Handlers;
 using CrestApps.OrchardCore.AI.Handlers;
 using CrestApps.OrchardCore.AI.Services;
+using CrestApps.OrchardCore.Tests.AI.Access;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -172,7 +174,7 @@ public sealed class FeatureAIAgentTests
     public async Task AChat_OffersOnlyTheAgentsThePersonMayUse()
     {
         // Arrange
-        var handler = CreateAccessHandler(new DefaultHttpContext(), allowed: ["inventory-agent"]);
+        var handler = CreateAccessHandler(SignedIn(), allowed: ["inventory-agent"]);
         var context = CreateBuiltContext("inventory-agent", "content-agent");
 
         // Act
@@ -186,7 +188,7 @@ public sealed class FeatureAIAgentTests
     public async Task AChatOfAPersonWithNoAgentPermission_GetsNoAgents()
     {
         // Arrange
-        var handler = CreateAccessHandler(new DefaultHttpContext(), allowed: []);
+        var handler = CreateAccessHandler(SignedIn(), allowed: []);
         var context = CreateBuiltContext("inventory-agent", "content-agent");
 
         // Act
@@ -197,17 +199,17 @@ public sealed class FeatureAIAgentTests
     }
 
     [Fact]
-    public async Task ARunWithoutAWebRequest_KeepsTheAgentsItsProfileNames()
+    public async Task ARunWithNoCaller_IsAVisitor_AndKeepsNoAgentThatNeedsAPermission()
     {
-        // Arrange
-        var handler = CreateAccessHandler(httpContext: null, allowed: []);
+        // Arrange: a background run used to keep every agent its profile names.
+        var handler = CreateAccessHandler(user: null, allowed: []);
         var context = CreateBuiltContext("inventory-agent", "content-agent");
 
         // Act
         await handler.BuiltAsync(context);
 
         // Assert
-        Assert.Equal(["inventory-agent", "content-agent"], context.Context.AgentNames);
+        Assert.Empty(context.Context.AgentNames);
     }
 
     [Fact]
@@ -219,8 +221,8 @@ public sealed class FeatureAIAgentTests
             .Setup(service => service.AuthorizeAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<object>(), It.IsAny<IEnumerable<IAuthorizationRequirement>>()))
             .ThrowsAsync(new InvalidOperationException("The role store is down."));
         var handler = new AIAgentAccessCompletionContextBuilderHandler(
-            new HttpContextAccessor { HttpContext = new DefaultHttpContext() },
-            authorization.Object,
+            AgentGateTestServices.Create(SignedIn(), authorization.Object),
+            CreateAgentProfiles(),
             NullLogger<AIAgentAccessCompletionContextBuilderHandler>.Instance);
         var context = CreateBuiltContext("inventory-agent");
 
@@ -292,22 +294,27 @@ public sealed class FeatureAIAgentTests
             NullLogger<CodeDefinedAIAgentProvider>.Instance);
     }
 
-    private static AIAgentAccessCompletionContextBuilderHandler CreateAccessHandler(HttpContext httpContext, string[] allowed)
+    private static AIAgentAccessCompletionContextBuilderHandler CreateAccessHandler(ClaimsPrincipal user, string[] allowed)
     {
-        var authorization = new Mock<IAuthorizationService>();
-        authorization
-            .Setup(service => service.AuthorizeAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<object>(), It.IsAny<IEnumerable<IAuthorizationRequirement>>()))
-            .ReturnsAsync((ClaimsPrincipal _, object resource, IEnumerable<IAuthorizationRequirement> requirements) =>
-                requirements.OfType<PermissionRequirement>().All(requirement => requirement.Permission == AIPermissions.AccessAIAgent) &&
-                resource is string name && allowed.Contains(name)
-                    ? AuthorizationResult.Success()
-                    : AuthorizationResult.Failed());
-
         return new AIAgentAccessCompletionContextBuilderHandler(
-            new HttpContextAccessor { HttpContext = httpContext },
-            authorization.Object,
+            AgentGateTestServices.ForUser(user, allowed),
+            CreateAgentProfiles(),
             NullLogger<AIAgentAccessCompletionContextBuilderHandler>.Instance);
     }
+
+    // Both agents keep their default rule, so each needs its own permission.
+    private static IAIProfileManager CreateAgentProfiles()
+    {
+        var profiles = new Mock<IAIProfileManager>();
+        profiles
+            .Setup(manager => manager.FindByNameAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns((string name, CancellationToken _) => ValueTask.FromResult(new AIProfile { ItemId = name + "-id", Name = name, Type = AIProfileType.Agent }));
+
+        return profiles.Object;
+    }
+
+    private static ClaimsPrincipal SignedIn()
+        => new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "user1"), new Claim(ClaimTypes.Name, "user1")], "Identity.Application"));
 
     private static AICompletionContextBuiltContext CreateBuiltContext(params string[] agentNames)
     {

@@ -8,19 +8,17 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Deployments;
 /// Exports the email suppression list as an <c>EmailSuppressions</c> recipe step, so another site stops sending to the
 /// same addresses. The addresses are personal data.
 /// </summary>
-public sealed class EmailSuppressionsDeploymentStep : DeploymentStep
+public sealed class EmailSuppressionsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<EmailSuppressionsDeploymentStep>("Omnichannel");
     private static readonly LocalizationSource _title = LocalizationSource.Create<EmailSuppressionsDeploymentStep>("Email suppression list");
 
     /// <inheritdoc/>
-    public override string Name => EmailSuppressionsStep.StepKey;
+    public static string Name => EmailSuppressionsStep.StepKey;
 
     /// <inheritdoc/>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }

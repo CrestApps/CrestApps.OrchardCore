@@ -6,12 +6,12 @@ using CrestApps.Core.AI.Completions;
 using CrestApps.Core.AI.Exceptions;
 using CrestApps.Core.AI.Models;
 using CrestApps.OrchardCore.AI.Chat.Hubs;
+using CrestApps.OrchardCore.AI.Core.Services;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
-using OrchardCore.Liquid;
 
 namespace CrestApps.OrchardCore.Tests.Modules.AI.Chat;
 
@@ -49,7 +49,7 @@ public sealed class AIChatHubGeneratedPromptSessionStartTests
         var services = new ServiceCollection()
             .AddSingleton(new Mock<IAIChatSessionManager>().Object)
             .AddSingleton(new Mock<IAIChatSessionPromptStore>().Object)
-            .AddSingleton(new Mock<ILiquidTemplateManager>().Object)
+            .AddSingleton(new Mock<IAIProfileTextRenderer>().Object)
             .AddSingleton(new Mock<IAICompletionContextBuilder>().Object)
             .AddSingleton(new Mock<IAICompletionService>().Object)
             .BuildServiceProvider();

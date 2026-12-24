@@ -87,7 +87,16 @@ public sealed class SendEmailTool : AIFunction
             return "No EmailService is registered. Can't send emails using this tool.";
         }
 
-        if (!arguments.TryGetFirstString("to", out var to))
+        // A caller without the permission writes only to the customer of an e-mail conversation (none opens one yet), and
+        // sends no copies.
+        var recipients = await SendEmailRecipientRule.Instance.DecideAsync(arguments.Services, arguments);
+
+        if (!recipients.IsAllowed)
+        {
+            return ConversationRecipientRule.Refusal;
+        }
+
+        if (!arguments.TryGetFirstString("to", out var to) && recipients.OnlyTo is null)
         {
             logger.LogWarning("AI tool '{ToolName}' missing required argument '{ArgumentName}'.", Name, "to");
 
@@ -114,14 +123,21 @@ public sealed class SendEmailTool : AIFunction
             HtmlBody = body,
         };
 
-        if (arguments.TryGetFirstString("cc", out var cc))
+        if (recipients.OnlyTo is not null)
         {
-            message.Cc = cc;
+            message.To = recipients.OnlyTo;
         }
-
-        if (arguments.TryGetFirstString("bcc", out var bcc))
+        else
         {
-            message.Bcc = bcc;
+            if (arguments.TryGetFirstString("cc", out var cc))
+            {
+                message.Cc = cc;
+            }
+
+            if (arguments.TryGetFirstString("bcc", out var bcc))
+            {
+                message.Bcc = bcc;
+            }
         }
 
         var result = await emailService.SendAsync(message, cancellationToken: cancellationToken);

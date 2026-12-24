@@ -112,7 +112,7 @@ The `WebCrawlers` recipe step creates or updates web crawlers. A crawler is matc
 }
 ```
 
-The **Web crawlers** deployment step (Artificial Intelligence category) exports every crawler with its strategy settings in `Properties`. Secrets in those settings are never exported, and a recipe that leaves one out keeps the stored one.
+The **Web crawlers** deployment step (Artificial Intelligence category) exports every crawler with its strategy settings in `Properties`. Secrets in those settings are never exported, and a recipe that leaves one out keeps the stored one, unless it moves the crawler to another server.
 
 ## Permissions
 

@@ -1,4 +1,3 @@
-using System.Data.Common;
 using CrestApps.Core;
 using CrestApps.Core.AI;
 using CrestApps.Core.AI.Chat;
@@ -9,6 +8,8 @@ using CrestApps.Core.AI.Handlers;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Resilience;
+using CrestApps.Core.AI.Tooling;
+using CrestApps.Core.Security;
 using CrestApps.Core.Support;
 using CrestApps.Core.Templates.Services;
 using CrestApps.OrchardCore.AI.Core;
@@ -74,6 +75,11 @@ public sealed partial class AutomatedConversationHandler : IOmnichannelEventHand
     private readonly ILocalLock _localLock;
     private readonly ISession _session;
     private readonly IClock _clock;
+    private readonly IToolRegistry _toolRegistry;
+    private readonly IAIToolAccessGate _accessGate;
+    private readonly AIToolDefinitionOptions _toolDefinitions;
+    private readonly IOmnichannelConversationContextFactory _conversationContextFactory;
+    private readonly IUserAccessor _userAccessor;
     private readonly DocumentJsonSerializerOptions _jsonSerializerOptions;
     private readonly ILogger _logger;
     private readonly IStringLocalizer S;
@@ -103,6 +109,11 @@ public sealed partial class AutomatedConversationHandler : IOmnichannelEventHand
     /// <param name="session">The session.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="jsonSerializerOptions">The document serializer options.</param>
+    /// <param name="toolRegistry">The tool registry, which supplies the profile's tools for each reply.</param>
+    /// <param name="accessGate">Decides which of the profile's tools a customer, who is not signed in, is offered.</param>
+    /// <param name="toolDefinitions">The registered tools, which hold the rule of the transfer tool.</param>
+    /// <param name="conversationContextFactory">Describes the thread as a conversation for the system message and the tools.</param>
+    /// <param name="userAccessor">Makes the customer the caller the tools run for.</param>
     /// <param name="logger">The logger.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public AutomatedConversationHandler(
@@ -128,6 +139,11 @@ public sealed partial class AutomatedConversationHandler : IOmnichannelEventHand
         ISession session,
         IClock clock,
         IOptions<DocumentJsonSerializerOptions> jsonSerializerOptions,
+        IToolRegistry toolRegistry,
+        IAIToolAccessGate accessGate,
+        IOptions<AIToolDefinitionOptions> toolDefinitions,
+        IOmnichannelConversationContextFactory conversationContextFactory,
+        IUserAccessor userAccessor,
         ILogger<AutomatedConversationHandler> logger,
         IStringLocalizer<AutomatedConversationHandler> stringLocalizer)
     {
@@ -153,6 +169,11 @@ public sealed partial class AutomatedConversationHandler : IOmnichannelEventHand
         _session = session;
         _clock = clock;
         _jsonSerializerOptions = jsonSerializerOptions.Value;
+        _toolRegistry = toolRegistry;
+        _accessGate = accessGate;
+        _toolDefinitions = toolDefinitions.Value;
+        _conversationContextFactory = conversationContextFactory;
+        _userAccessor = userAccessor;
         _logger = logger;
         S = stringLocalizer;
     }
@@ -604,93 +625,6 @@ public sealed partial class AutomatedConversationHandler : IOmnichannelEventHand
         return outcome;
     }
 
-    private async Task<string> ComposeAsync(
-        AutomatedConversationTurn turn,
-        List<ChatMessage> transcript,
-        bool handoffAvailable,
-        AutomatedTurnOutcome outcome,
-        CancellationToken generationToken,
-        CancellationToken cancellationToken)
-    {
-        string reply;
-
-        try
-        {
-            // Anyone can write to the address, so the customer's message is untrusted input and the profile's own tools are
-            // never offered to an automated reply (nothing attaches them on this path). Function calling stays on only for
-            // the transfer tool attached below, when a person is available; it can do no more than hand the customer over.
-            var context = await _completionContextBuilder.BuildAsync(turn.Profile, builder => builder.DisableTools = !handoffAvailable, generationToken);
-            context.AdditionalProperties["Session"] = turn.ChatSession;
-
-            // The subject the customer wrote under says what the conversation is about, on a channel that has one. It is the
-            // customer's own words, so it goes in their turn, never in an instruction to the model.
-            AutomatedConversationTranscript.PrefixSubject(transcript, turn.ReplyTo?.GetSubject());
-
-            // When a person is available, the transfer tool is offered for this turn, with guidance on when to use it. The
-            // guidance is a leading system message, so it never reaches the should-respond judgement.
-            if (handoffAvailable)
-            {
-                AttachTransferToAgentTool(context);
-
-                var instructions = OmnichannelHandoffHelper.BuildHandoffInstructions(turn.FlowSettings);
-
-                if (!string.IsNullOrEmpty(instructions))
-                {
-                    transcript.Insert(0, new ChatMessage(ChatRole.System, instructions));
-                }
-            }
-
-            var deployment = await _deploymentManager.ResolveSlotAsync(AIDeploymentSlotNames.Chat, deploymentName: context.ChatDeploymentName, cancellationToken: generationToken)
-                ?? throw new InvalidOperationException($"Unable to resolve a chat deployment for AI profile '{turn.Profile.ItemId}'.");
-
-            _handoffTurn.Reset();
-
-            using var usageScope = AIUsageScope.Begin(contextType: turn.Channel.UsageCategory);
-            var completion = await _completionService.CompleteAsync(deployment, transcript, context, generationToken);
-
-            reply = completion?.Messages?.FirstOrDefault()?.Text;
-            outcome.HandoffRequested = handoffAvailable && _handoffTurn.HandoffRequested;
-            outcome.HandoffReason = outcome.HandoffRequested ? _handoffTurn.Reason : null;
-        }
-        catch (Exception ex) when (generationToken.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
-        {
-            // A newer message superseded this turn mid-generation. The AI client may wrap the cancellation in its own
-            // exception, so the token decides, not the exception type.
-            throw new OperationCanceledException("The automated reply was superseded by a newer message.", ex, generationToken);
-        }
-        catch (Exception ex) when (ex is not DbException)
-        {
-            // A database failure is not swallowed: it cancels the session, and a recovery pass driving more turns in this
-            // scope must stop rather than send replies it can no longer record.
-            _logger.LogError(ex, "The AI completion failed for Activity {ActivityId} with AI profile {ProfileId}.", turn.Activity.ItemId.SanitizeLogValue(), turn.Profile.ItemId.SanitizeLogValue());
-
-            return null;
-        }
-
-        if (string.IsNullOrWhiteSpace(reply))
-        {
-            _logger.LogWarning("The AI completion returned no content for Activity {ActivityId}.", turn.Activity.ItemId.SanitizeLogValue());
-
-            return null;
-        }
-
-        if (reply.Contains(HangupMarker, StringComparison.Ordinal))
-        {
-            outcome.HangupRequested = true;
-            reply = reply.Replace(HangupMarker, string.Empty, StringComparison.Ordinal).Trim();
-        }
-
-        // The model ended with only a marker: the neutral bridge line for a handoff, or a neutral sign-off.
-        if (string.IsNullOrWhiteSpace(reply))
-        {
-            reply = outcome.HandoffRequested
-                ? S["Thanks! I'm connecting you with a specialist who will continue from here."].Value
-                : S["Thanks for your time. Goodbye."].Value;
-        }
-
-        return reply;
-    }
-
     private async Task<bool> StartConversationAsync(OmnichannelMessage message, OmnichannelChannelEndpoint endpoint, CancellationToken cancellationToken)
     {
         foreach (var starter in _conversationStarters)
@@ -757,22 +691,6 @@ public sealed partial class AutomatedConversationHandler : IOmnichannelEventHand
         {
             _logger.LogInformation("The contact of Activity {ActivityId} opted out of {Channel}; the automated conversation was cancelled.", activity.ItemId.SanitizeLogValue(), channel.Channel);
         }
-    }
-
-    // The transfer tool is attached to this one completion as a scoped system tool, because the automated conversation
-    // calls the completion service directly and the profile's tool list skips system tools.
-    private static void AttachTransferToAgentTool(AICompletionContext context)
-    {
-        var entry = new ToolRegistryEntry
-        {
-            Id = OmnichannelHandoffHelper.TransferToAgentToolName,
-            Name = OmnichannelHandoffHelper.TransferToAgentToolName,
-            Description = "Transfers the current conversation to a live human agent.",
-            Source = ToolRegistryEntrySource.System,
-            CreateAsync = serviceProvider => ValueTask.FromResult(serviceProvider.GetKeyedService<AITool>(OmnichannelHandoffHelper.TransferToAgentToolName)),
-        };
-
-        context.AdditionalProperties[FunctionInvocationAICompletionServiceHandler.ScopedEntriesKey] = new List<ToolRegistryEntry> { entry };
     }
 
     // A conversation an entry point's AI agent started can have no subject, and a message from an unknown sender no contact.

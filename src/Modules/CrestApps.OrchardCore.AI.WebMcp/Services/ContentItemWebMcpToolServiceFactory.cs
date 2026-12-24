@@ -8,14 +8,13 @@ namespace CrestApps.OrchardCore.AI.WebMcp.Services;
 
 /// <summary>
 /// Creates the WebMCP tool service of one content item: CrestApps.Core's <see cref="DefaultWebMcpToolService"/>,
-/// limited to the tools the item's <see cref="Models.WebMcpPart"/> lists. It still checks that each tool is selectable
-/// and that the user may use it.
+/// limited to the tools the item's <see cref="Models.WebMcpPart"/> lists. It still checks that each tool is selectable,
+/// and the access gate decides which of them the user may use.
 /// </summary>
 internal sealed class ContentItemWebMcpToolServiceFactory
 {
     private readonly IServiceProvider _serviceProvider;
     private readonly IOptions<AIToolDefinitionOptions> _toolDefinitions;
-    private readonly IAIToolAccessEvaluator _toolAccessEvaluator;
     private readonly ILogger<DefaultWebMcpToolService> _logger;
 
     /// <summary>
@@ -23,17 +22,14 @@ internal sealed class ContentItemWebMcpToolServiceFactory
     /// </summary>
     /// <param name="serviceProvider">The request's service provider, which creates the tools.</param>
     /// <param name="toolDefinitions">The registered AI tool definitions.</param>
-    /// <param name="toolAccessEvaluator">The evaluator of the per-tool permission.</param>
     /// <param name="logger">The logger.</param>
     public ContentItemWebMcpToolServiceFactory(
         IServiceProvider serviceProvider,
         IOptions<AIToolDefinitionOptions> toolDefinitions,
-        IAIToolAccessEvaluator toolAccessEvaluator,
         ILogger<DefaultWebMcpToolService> logger)
     {
         _serviceProvider = serviceProvider;
         _toolDefinitions = toolDefinitions;
-        _toolAccessEvaluator = toolAccessEvaluator;
         _logger = logger;
     }
 
@@ -54,7 +50,6 @@ internal sealed class ContentItemWebMcpToolServiceFactory
             _serviceProvider,
             _toolDefinitions,
             new FixedOptionsMonitor<WebMcpOptions>(options),
-            _toolAccessEvaluator,
             _logger);
     }
 }

@@ -19,23 +19,21 @@ namespace CrestApps.OrchardCore.Accounts.Deployments;
 /// Exports every account, with all of its parts, and optionally the records the accounts hold, as an <c>Accounts</c>
 /// recipe step.
 /// </summary>
-public sealed class AccountsDeploymentStep : DeploymentStep
+public sealed class AccountsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<AccountsDeploymentStep>("Content");
     private static readonly LocalizationSource _title = LocalizationSource.Create<AccountsDeploymentStep>("Accounts");
 
-    public override string Name => nameof(AccountsDeploymentStep);
+    public static string Name => nameof(AccountsDeploymentStep);
 
     /// <summary>
     /// Gets or sets whether the records the accounts hold, such as their contacts and opportunities, are exported too.
     /// </summary>
     public bool IncludeRecords { get; set; } = true;
 
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 internal sealed class AccountsDeploymentSource : DeploymentSourceBase<AccountsDeploymentStep>

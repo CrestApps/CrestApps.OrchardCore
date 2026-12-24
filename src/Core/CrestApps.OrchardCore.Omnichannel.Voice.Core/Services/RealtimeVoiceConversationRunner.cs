@@ -5,6 +5,7 @@ using CrestApps.Core.AI.Handlers;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Orchestration;
 using CrestApps.Core.AI.Realtime;
+using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Security;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.AI.Core.Conversations;
@@ -319,8 +320,9 @@ public sealed partial class RealtimeVoiceConversationRunner : IRealtimeVoiceConv
             ? new AIConversationContext { Channel = AIConversationChannels.Phone, Session = context.Session, Profile = context.Profile }
             : await _conversationContextFactory.CreateAsync(context.Activity, context.Session, context.Profile, cancellationToken));
 
-        // The tools run for the person on the line, whatever started the call.
-        _userAccessor.SetVisitor();
+        // The tools run for the person on the line, whatever started the call, and are audited as a voice call's.
+        using var visitorScope = _userAccessor.BeginVisitorScope();
+        using var callPath = AIToolCallPath.Begin(AIToolCallPath.Voice);
 
         // Which call this is, from the call itself, for the tools the profile gives the session.
         PutCallIdentity(AIInvocationScope.Current?.Items, context.Activity);

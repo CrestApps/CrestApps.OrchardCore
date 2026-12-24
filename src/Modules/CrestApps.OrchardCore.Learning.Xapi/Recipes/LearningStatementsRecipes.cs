@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Learning.Core.Services;
 using CrestApps.OrchardCore.Learning.Services;
 using CrestApps.OrchardCore.Learning.Xapi.Core.Services;
@@ -78,21 +77,19 @@ internal sealed class LearningStatementsRecipeStep : NamedRecipeStepHandler
 /// Exports the statements of the Learning Record Store as learner records: the step is opt-in and needs the Export
 /// learner records permission. The content of attachments stays in the site's protected file area.
 /// </summary>
-public sealed class LearningStatementsDeploymentStep : DeploymentStep
+public sealed class LearningStatementsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<LearningStatementsDeploymentStep>("Learning");
     private static readonly LocalizationSource _title = LocalizationSource.Create<LearningStatementsDeploymentStep>("Learning statements (learner records)");
 
     /// <inheritdoc />
-    public override string Name => XapiConstants.StatementsRecipeStep;
+    public static string Name => XapiConstants.StatementsRecipeStep;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 /// <summary>
@@ -160,13 +157,13 @@ internal sealed class LearningStatementsDeploymentSource : DeploymentSourceBase<
 
         result.Steps.Add(new JsonObject
         {
-            ["name"] = step.Name,
+            ["name"] = LearningStatementsDeploymentStep.Name,
             ["Statements"] = rows,
         });
 
         foreach (var observer in _exportObservers)
         {
-            await observer.ExportedAsync(step.Name, rows.Count, user?.FindFirstValue(ClaimTypes.NameIdentifier), null);
+            await observer.ExportedAsync(LearningStatementsDeploymentStep.Name, rows.Count, user?.FindFirstValue(ClaimTypes.NameIdentifier), null);
         }
     }
 }

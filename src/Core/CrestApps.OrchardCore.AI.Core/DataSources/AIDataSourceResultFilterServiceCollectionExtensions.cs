@@ -1,4 +1,5 @@
 using CrestApps.Core.Infrastructure.Indexing.DataSources;
+using CrestApps.Core.Security;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -77,7 +78,8 @@ public static class AIDataSourceResultFilterServiceCollectionExtensions
                 inner,
                 serviceProvider.GetServices<IAIDataSourceResultFilter>(),
                 serviceProvider.GetService<IHttpContextAccessor>(),
-                serviceProvider.GetService<IOptions<AIDataSourceResultFilterOptions>>()?.Value);
+                serviceProvider.GetService<IOptions<AIDataSourceResultFilterOptions>>()?.Value,
+                serviceProvider.GetService<IUserAccessor>());
         }
     }
 }

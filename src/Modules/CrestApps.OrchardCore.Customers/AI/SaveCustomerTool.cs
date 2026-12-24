@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core;
+using CrestApps.OrchardCore.Consent;
 using CrestApps.OrchardCore.Customers.Core.Models;
 using CrestApps.OrchardCore.Customers.Core.Services;
 using CrestApps.OrchardCore.Customers.Services;
@@ -8,6 +9,7 @@ using CrestApps.OrchardCore.Customers.ViewModels;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
+using YesSql;
 
 namespace CrestApps.OrchardCore.Customers.AI;
 
@@ -85,7 +87,7 @@ internal sealed class SaveCustomerTool : CustomersAIToolBase
         },
         "acceptsMarketing": {
           "type": "boolean",
-          "description": "Whether the customer agreed to receive marketing. Order and payment messages are always sent."
+          "description": "Whether the customer agreed to receive marketing. A change is recorded as their consent, so false also stops marketing to their email address and true lifts that stop. Order and payment messages are always sent."
         }
       },
       "required": [],
@@ -192,15 +194,28 @@ internal sealed class SaveCustomerTool : CustomersAIToolBase
             return $"Nothing was saved: {string.Join(" ", problems)}";
         }
 
-        CustomerEditorRules.Apply(model, customer, now);
-
         if (created)
         {
+            // A new customer's first choice, with nothing to withdraw, as on the customer form.
+            CustomerEditorRules.Apply(model, customer, now);
+
             await services.GetRequiredService<ICustomerStore>().CreateAsync(customer, cancellationToken);
         }
-        else if (await SaveCustomerAsync(services, customer, cancellationToken) is { } saveError)
+        else
         {
-            return saveError;
+            try
+            {
+                await CustomerEditorRules.ApplyChangesAsync(model, customer, now, services.GetRequiredService<IConsentService>(), cancellationToken);
+            }
+            catch (ConcurrencyException)
+            {
+                return ConcurrentChangeMessage;
+            }
+
+            if (await SaveCustomerAsync(services, customer, cancellationToken) is { } saveError)
+            {
+                return saveError;
+            }
         }
 
         return Json(new

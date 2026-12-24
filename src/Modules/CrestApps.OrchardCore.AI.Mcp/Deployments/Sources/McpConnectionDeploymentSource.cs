@@ -1,6 +1,5 @@
 ﻿using System.Text.Json;
 using System.Text.Json.Nodes;
-using CrestApps.Core.AI.Mcp;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Mcp.Deployments.Steps;
@@ -9,7 +8,8 @@ using CrestApps.OrchardCore.Core.Deployments;
 namespace CrestApps.OrchardCore.AI.Mcp.Deployments.Sources;
 
 /// <summary>
-/// Writes the selected MCP client connections to a deployment plan, with the credentials of SSE connections blanked.
+/// Writes the selected MCP client connections to a deployment plan, with their credentials blanked. A
+/// header or an environment variable often holds a token, so only its name is written.
 /// </summary>
 internal sealed class McpConnectionDeploymentSource : CatalogDeploymentSourceBase<McpConnectionDeploymentStep, McpConnection>
 {
@@ -45,33 +45,31 @@ internal sealed class McpConnectionDeploymentSource : CatalogDeploymentSourceBas
 
         var properties = JsonSerializer.SerializeToNode(entry.Properties)?.AsObject() ?? new JsonObject();
 
-        SanitizeSensitiveData(entry, properties);
+        SanitizeSensitiveData(properties);
 
         deploymentInfo["Properties"] = properties;
 
         return deploymentInfo;
     }
 
-    private static void SanitizeSensitiveData(McpConnection connection, JsonObject properties)
+    private static void SanitizeSensitiveData(JsonObject properties)
     {
-        if (!string.Equals(connection.Source, McpConstants.TransportTypes.Sse, StringComparison.Ordinal))
+        if (properties[nameof(SseMcpConnectionMetadata)] is JsonObject remote)
         {
-            return;
+            // Clear all sensitive fields to prevent accidental credential exposure.
+            remote[nameof(SseMcpConnectionMetadata.ApiKey)] = string.Empty;
+            remote[nameof(SseMcpConnectionMetadata.BasicPassword)] = string.Empty;
+            remote[nameof(SseMcpConnectionMetadata.OAuth2ClientSecret)] = string.Empty;
+            remote[nameof(SseMcpConnectionMetadata.OAuth2PrivateKey)] = string.Empty;
+            remote[nameof(SseMcpConnectionMetadata.OAuth2ClientCertificate)] = string.Empty;
+            remote[nameof(SseMcpConnectionMetadata.OAuth2ClientCertificatePassword)] = string.Empty;
+
+            DeploymentSecrets.BlankValues(remote, nameof(SseMcpConnectionMetadata.AdditionalHeaders));
         }
 
-        var metadataNode = properties[nameof(SseMcpConnectionMetadata)]?.AsObject();
-
-        if (metadataNode == null)
+        if (properties[nameof(StdioMcpConnectionMetadata)] is JsonObject local)
         {
-            return;
+            DeploymentSecrets.BlankValues(local, nameof(StdioMcpConnectionMetadata.EnvironmentVariables));
         }
-
-        // Clear all sensitive fields to prevent accidental credential exposure.
-        metadataNode[nameof(SseMcpConnectionMetadata.ApiKey)] = string.Empty;
-        metadataNode[nameof(SseMcpConnectionMetadata.BasicPassword)] = string.Empty;
-        metadataNode[nameof(SseMcpConnectionMetadata.OAuth2ClientSecret)] = string.Empty;
-        metadataNode[nameof(SseMcpConnectionMetadata.OAuth2PrivateKey)] = string.Empty;
-        metadataNode[nameof(SseMcpConnectionMetadata.OAuth2ClientCertificate)] = string.Empty;
-        metadataNode[nameof(SseMcpConnectionMetadata.OAuth2ClientCertificatePassword)] = string.Empty;
     }
 }

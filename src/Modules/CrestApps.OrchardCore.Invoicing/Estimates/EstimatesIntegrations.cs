@@ -1,7 +1,6 @@
 using CrestApps.OrchardCore.Core.Deployments;
 using System.Globalization;
 using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Commerce;
 using CrestApps.OrchardCore.Core.Recipes;
 using CrestApps.OrchardCore.Diagnostics;
@@ -399,7 +398,7 @@ internal sealed class EstimateSectionConvertedEventSchema : WorkflowActivitySche
 /// <summary>
 /// Exports every estimate.
 /// </summary>
-public sealed class EstimatesDeploymentStep : DeploymentStep
+public sealed class EstimatesDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     public const string StepName = "Estimates";
 
@@ -408,13 +407,11 @@ public sealed class EstimatesDeploymentStep : DeploymentStep
     private static readonly LocalizationSource _category = LocalizationSource.Create<EstimatesDeploymentStep>("Commerce");
     private static readonly LocalizationSource _title = LocalizationSource.Create<EstimatesDeploymentStep>("Estimates");
 
-    public override string Name => StepName;
+    public static string Name => StepName;
 
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 internal sealed class EstimatesDeploymentSource : CrestApps.OrchardCore.Core.Deployments.CatalogDeploymentSourceBase<EstimatesDeploymentStep, Estimate>

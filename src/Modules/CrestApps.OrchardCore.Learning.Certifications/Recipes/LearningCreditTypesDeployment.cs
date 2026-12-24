@@ -1,6 +1,5 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Learning.Certifications.Services;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Deployment;
 using Json.Schema;
@@ -15,21 +14,19 @@ namespace CrestApps.OrchardCore.Learning.Certifications.Recipes;
 /// <summary>
 /// Exports every education credit type; credits people earned are learner records and are not exported.
 /// </summary>
-public sealed class LearningCreditTypesDeploymentStep : DeploymentStep
+public sealed class LearningCreditTypesDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<LearningCreditTypesDeploymentStep>("Learning");
     private static readonly LocalizationSource _title = LocalizationSource.Create<LearningCreditTypesDeploymentStep>("Education credit types");
 
     /// <inheritdoc/>
-    public override string Name => CertificationsConstants.CreditTypesRecipeStepName;
+    public static string Name => CertificationsConstants.CreditTypesRecipeStepName;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 internal sealed class LearningCreditTypesDeploymentSource : DeploymentSourceBase<LearningCreditTypesDeploymentStep>
@@ -52,7 +49,7 @@ internal sealed class LearningCreditTypesDeploymentSource : DeploymentSourceBase
 
         result.Steps.Add(new JsonObject
         {
-            ["name"] = step.Name,
+            ["name"] = LearningCreditTypesDeploymentStep.Name,
             ["CreditTypes"] = rows,
         });
     }

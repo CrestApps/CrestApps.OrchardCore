@@ -289,7 +289,7 @@ public sealed class AIStartup : StartupBase
             .WithTitle(S["Configure content type Schema.org"])
             .WithDescription(S["Sets the schema.org type of a content type and maps its properties to the content type's fields."])
             .WithCategory(S["Search engine optimization"])
-            .AsWrite()
+            .AsSecurity()
             .RequirePermission(ContentTypesPermissions.EditContentTypes)
             .Selectable();
 

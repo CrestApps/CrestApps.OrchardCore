@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using OrchardCore.Deployment;
 using OrchardCore.Localization;
 
@@ -7,7 +6,7 @@ namespace CrestApps.OrchardCore.Surveys.Deployments;
 /// <summary>
 /// Exports survey accommodations.
 /// </summary>
-public sealed class SurveyOverridesDeploymentStep : DeploymentStep
+public sealed class SurveyOverridesDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<SurveyOverridesDeploymentStep>("Surveys");
     private static readonly LocalizationSource _title = LocalizationSource.Create<SurveyOverridesDeploymentStep>("Survey accommodations");
@@ -15,7 +14,7 @@ public sealed class SurveyOverridesDeploymentStep : DeploymentStep
     /// <summary>
     /// Gets the step name.
     /// </summary>
-    public override string Name => nameof(SurveyOverridesDeploymentStep);
+    public static string Name => nameof(SurveyOverridesDeploymentStep);
 
     /// <summary>
     /// Gets or sets whether the accommodations of every survey are exported.
@@ -28,10 +27,8 @@ public sealed class SurveyOverridesDeploymentStep : DeploymentStep
     public string[] SurveyNames { get; set; } = [];
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }

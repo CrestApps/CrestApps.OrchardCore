@@ -104,18 +104,20 @@ Both connectors share the remote folder fields:
 | **Files per listing** | host default | The most files one listing will take on. |
 
 **FTP** adds the host, port (21 when empty), username, password, encryption mode, data connection type, an
-*accept any certificate* switch, connect and read timeouts in milliseconds, and a retry count.
+*accept any certificate* switch, connect and read timeouts in seconds, and a retry count.
 
 **SFTP** adds the host, port, the [fingerprint of the server's host key](./mcp/sftp.md#host-key-fingerprint), username, and either a password or a private key with an optional passphrase,
 plus optional proxy settings, a connection timeout, and a keep-alive interval.
 
 A stored password, private key, or passphrase is never sent back to the editor. Leaving the field blank on
-save keeps the stored value; type a new one to replace it.
+save keeps the stored value; type a new one to replace it. A stored secret is used only for the server it was
+entered for, so changing the host or port asks for it again.
 
 A stored credential is only sent to the server it was entered for. When you change the host or the port, enter
-the password of the new server, or tick **Remove the saved password** if it needs none. For SFTP, enter the
-password or the private key again when you change the host, the port or the proxy, and the proxy password when
-you change the proxy. A credential kept in a [secret](../modules/credentials-and-secrets.md) stays selected,
+the password of the new server, or tick **Remove the saved password** if it needs none. For FTP, enter it again
+when you weaken the encryption or accept any certificate too. For SFTP, enter the password or the private key
+again when you change the host, the port, the host key fingerprint or the proxy, and the proxy password when you
+change the proxy. A credential kept in a [secret](../modules/credentials-and-secrets.md) stays selected,
 but you need the **View secrets** permission to save it for another server.
 
 Both feed the same ingestion pipeline as the local connector, so the shared fields above behave identically.
@@ -192,7 +194,7 @@ The `FileSources` recipe step creates or updates file sources. A file source is 
           "Enabled": true,
           "ReindexIntervalMinutes": 60,
           "Properties": {
-            "SftpConnectionMetadata": { "Host": "sftp.example.com", "HostKeyFingerprint": "SHA256:...", "Username": "reader" },
+            "SftpConnectionMetadata": { "Host": "sftp.example.com", "Username": "reader", "HostKeyFingerprint": "SHA256:..." },
             "RemoteFileSourceMetadata": { "RootPath": "/policies", "Recursive": true }
           }
         }
@@ -202,9 +204,11 @@ The `FileSources` recipe step creates or updates file sources. A file source is 
 }
 ```
 
-The **File sources** deployment step (Artificial Intelligence category) exports every file source. Passwords, private keys, passphrases, tokens and other secrets are never exported: they are protected with the keys of the site that stored them. When a recipe updates a file source and leaves a secret out, the stored secret is kept as long as the file source stays on the same server; after importing a new FTP or SFTP file source, open it and enter its password or key.
+The **File sources** deployment step (Artificial Intelligence category) exports every file source. Passwords, private keys, passphrases, tokens and other secrets are never exported: they are protected with the keys of the site that stored them. When a recipe updates a file source and leaves a secret out or blank, the stored secret is kept, unless the recipe also moves the source: to another host or port, to another connector, or, for SFTP, to a new host key or proxy, or for FTP, to weaker encryption. The stored secret and the name of its [secret](../modules/credentials-and-secrets.md) are then removed, because they are never sent to a new server, and a warning in the site's log names the source. The recipe can name the secret of the new server in `SecretReferences`. The [API](conversations-api.md) refuses such a change instead, until it brings the credential. When none of a connector's settings is an address, any change to them removes the credentials stored with them. A secret written in a recipe in clear text is protected when it is stored. After importing a new FTP or SFTP file source, open it and enter its password or key.
 
-A recipe that changes the host or the port of an FTP or SFTP file source, or the proxy of an SFTP one, removes the stored credentials and the names of their secrets, so they are never sent to another server. Each one removed is logged as a warning. It can name the [secrets](../modules/credentials-and-secrets.md) of the new server in `SecretReferences`; otherwise open the file source afterwards and enter its password or key. An SFTP file source left without a password or key is saved with its new address, and the step reports an error. The [API](conversations-api.md) works the same way, except that it refuses to save an SFTP file source without a password or key. When the feature of a connector is disabled, any change to its settings removes the credentials stored with them.
+An SFTP connection needs `HostKeyFingerprint` in its `SftpConnectionMetadata`; without it every run fails. The optional `MaxFileBytes` (the most bytes read from one file, 100 MB when it is left out) of `SftpConnectionMetadata` and `FtpConnectionMetadata` is set by a recipe only, and saving the source in the admin keeps it.
+
+A recipe or a file sources API call may also carry a password or a key in clear text. It is encrypted before it is stored, for FTP and SFTP connections. A secret of a connection whose feature is not enabled is not stored, and the log says so.
 
 ## Related
 

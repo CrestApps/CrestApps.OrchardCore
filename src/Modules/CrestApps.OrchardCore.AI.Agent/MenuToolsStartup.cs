@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Agent.Menus;
 using CrestApps.OrchardCore.AI.Agent.Menus.Access;
 using Microsoft.Extensions.DependencyInjection;
@@ -42,6 +43,7 @@ public sealed class MenuToolsStartup : StartupBase
             .AsWrite()
             .RequirePolicy<EditMenuPolicy>()
             .Selectable();
+        services.Configure<AIToolApprovalOptions>(options => options.AskFirst(SaveMenuItemTool.TheName));
 
         services.AddCoreAITool<DeleteMenuItemTool>(DeleteMenuItemTool.TheName)
             .WithTitle(S["Delete menu item"])

@@ -1,4 +1,5 @@
-﻿using CrestApps.OrchardCore.Recipes.Core;
+﻿using CrestApps.OrchardCore.AI.Core.Recipes;
+using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Steps;
 using Json.Schema;
 
@@ -64,7 +65,9 @@ public sealed class McpPromptRecipeStep : IRecipeStep
                     .AdditionalProperties(true)).Description("The messages that make up the prompt's body, returned to the client when it asks for the prompt. When present, they replace the stored messages.")),
                 ("Properties", new JsonSchemaBuilder()
                     .Type(SchemaValueType.Object)
-                    .Description("Additional prompt metadata. No built-in MCP prompt metadata objects are currently exported here, but extra keys are allowed for future extensions.")
+                    .Description("Additional prompt metadata, grouped by metadata object name. Extra keys are allowed for future extensions.")
+                    .Properties(
+                        ("McpCapabilityAccessMetadata", AIToolAccessRecipeSchemas.BuildCallerSettingsSchema("Which clients of the MCP server may list and read the prompt. A prompt without it needs its own permission (AccessMcpPrompt_{ItemId}).")))
                     .AdditionalProperties(true)))
             .Required("Prompt")
             .AdditionalProperties(true);

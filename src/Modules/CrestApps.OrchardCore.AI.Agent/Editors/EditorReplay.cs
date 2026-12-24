@@ -97,8 +97,9 @@ internal static class EditorReplay
     /// <param name="changes">The changes, keyed by section and then by field.</param>
     /// <param name="normalized">The changes with the section and field names of the editor.</param>
     /// <param name="readTool">The tool that shows the fields, named in the errors, such as <c>getSiteSettings</c>.</param>
+    /// <param name="hasStoredSecrets">Whether the record is stored already, so its secrets must stay with their server.</param>
     /// <returns>The problems found, empty when the changes can be posted.</returns>
-    public static List<string> ValidateChanges(EditorModel editor, JsonObject changes, out Dictionary<string, JsonObject> normalized, string readTool)
+    public static List<string> ValidateChanges(EditorModel editor, JsonObject changes, out Dictionary<string, JsonObject> normalized, string readTool, bool hasStoredSecrets)
     {
         ArgumentNullException.ThrowIfNull(editor);
         ArgumentNullException.ThrowIfNull(changes);
@@ -130,6 +131,11 @@ internal static class EditorReplay
             ValidateFields(section.Name, section.Fields, fields, target, errors, readTool);
 
             normalized[section.Name] = target;
+
+            if (hasStoredSecrets && EditorSecretServers.FindMoved(section, target) is { Count: > 0 } moved)
+            {
+                errors.Add($"The section '{section.Name}' stores a password, key or token, which is sent to the server {string.Join(", ", moved)} names, so that is not changed from the chat. A person changes it on the admin page, where the secret can be entered again.");
+            }
         }
 
         return errors;

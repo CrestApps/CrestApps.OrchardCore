@@ -8,12 +8,15 @@ using CrestApps.Core.AI.Sftp;
 using CrestApps.Core.AI.WebCrawlers;
 using CrestApps.Core.AI.WebCrawlers.Strategies;
 using CrestApps.Core.Models;
+using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.AI.Core.Recipes;
 using CrestApps.OrchardCore.AI.FileSources.Deployments;
 using CrestApps.OrchardCore.AI.FileSources.Recipes;
 using CrestApps.OrchardCore.AI.WebCrawlers.Deployments;
 using CrestApps.OrchardCore.AI.WebCrawlers.Recipes;
 using CrestApps.OrchardCore.Core.Deployments;
+using CrestApps.OrchardCore.Core.Handlers;
 using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
@@ -21,8 +24,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
-using FtpFileSourceStartup = CrestApps.OrchardCore.AI.FileSources.Ftp.Startup;
-using SftpFileSourceStartup = CrestApps.OrchardCore.AI.FileSources.Sftp.Startup;
 
 namespace CrestApps.OrchardCore.Tests.Modules.AI.Recipes;
 
@@ -179,7 +180,7 @@ public sealed class IngestionSourceRecipeRoundTripTests
         // Assert
         Assert.Empty(errors);
         Assert.Equal("new.example.test", Metadata(stored, "FtpConnectionMetadata")["Host"].GetValue<string>());
-        Assert.False(Metadata(stored, "FtpConnectionMetadata").ContainsKey("Password"));
+        Assert.Null(Metadata(stored, "FtpConnectionMetadata")["Password"]);
         Assert.Equal("New.Password", stored.GetStoredSecret("Password", null).SecretName);
     }
 
@@ -188,7 +189,9 @@ public sealed class IngestionSourceRecipeRoundTripTests
     [InlineData("""{ "Host": "evil.example.test" }""", false, true)]
     [InlineData("""{ "Port": 2222 }""", false, true)]
     [InlineData("""{ "ProxyHost": "evil.example.test" }""", false, false)]
-    [InlineData("""{ "ProxyType": "None" }""", false, false)]
+    [InlineData("""{ "HostKeyFingerprint": "SHA256:other" }""", false, true)]
+    // Without the proxy the login goes straight to the server it was entered for.
+    [InlineData("""{ "ProxyType": "None" }""", true, true)]
     public async Task FileSources_AnSftpServerOrProxyThatChanges_LosesItsOwnCredentials(string settings, bool keepsLogin, bool keepsProxyPassword)
     {
         // Arrange
@@ -213,9 +216,9 @@ public sealed class IngestionSourceRecipeRoundTripTests
         // Assert
         var metadata = Metadata(stored, "SftpConnectionMetadata");
 
-        Assert.Equal(keepsLogin, metadata.ContainsKey("PrivateKey"));
-        Assert.Equal(keepsLogin, metadata.ContainsKey("Passphrase"));
-        Assert.Equal(keepsProxyPassword, metadata.ContainsKey("ProxyPassword"));
+        Assert.Equal(keepsLogin, metadata["PrivateKey"] is not null);
+        Assert.Equal(keepsLogin, metadata["Passphrase"] is not null);
+        Assert.Equal(keepsProxyPassword, metadata["ProxyPassword"] is not null);
     }
 
     // What the data brings for the new server is used, and an administrator has nothing to enter again.
@@ -260,7 +263,7 @@ public sealed class IngestionSourceRecipeRoundTripTests
 
         var warning = Assert.Single(logger.At(LogLevel.Warning));
 
-        Assert.Contains($"'{credential}'", warning, StringComparison.Ordinal);
+        Assert.Contains($"{metadataName}.{credential}", warning, StringComparison.Ordinal);
         Assert.Contains(SourceId, warning, StringComparison.Ordinal);
         Assert.DoesNotContain("stored-value", warning, StringComparison.Ordinal);
     }
@@ -283,24 +286,31 @@ public sealed class IngestionSourceRecipeRoundTripTests
         Assert.Null(stored.GetStoredSecret("Password", null).SecretName);
     }
 
-    // With its feature off, nothing says which settings are the address, so any change may be one.
+    // When no setting has the name of an address, any of them may be it.
     [Theory]
-    [InlineData("""{ "Address": "evil.example.test" }""", false)]
-    [InlineData("""{ "Address": "drop.example.test" }""", true)]
-    public async Task FileSources_SettingsNoFeatureDescribes_KeepTheirPasswordOnlyWhileTheyStayTheSame(string settings, bool kept)
+    [InlineData("""{ "Location": "evil.example.test" }""", false)]
+    [InlineData("""{ "Location": "drop.example.test" }""", true)]
+    public async Task FileSources_SettingsWithoutAnAddress_KeepTheirPasswordOnlyWhileTheyStayTheSame(string settings, bool kept)
     {
         // Arrange
         var target = new InMemorySourceManager<FileSource>();
+        var withSecret = new InMemorySourceManager<FileSource>();
         var stored = new FileSource { ItemId = SourceId, Source = "Drop", DisplayText = "Policies" };
+        var referencing = new FileSource { ItemId = SourceId, Source = "Drop", DisplayText = "Policies" };
 
-        stored.Properties["DropMetadata"] = new JsonObject { ["Address"] = "drop.example.test", ["Password"] = "stored" };
+        stored.Properties["DropMetadata"] = new JsonObject { ["Location"] = "drop.example.test", ["Password"] = "stored" };
+        referencing.Properties["DropMetadata"] = new JsonObject { ["Location"] = "drop.example.test" };
+        referencing.SetSecretName("Password", "Drop.Password");
         target.Entries.Add(stored);
+        withSecret.Entries.Add(referencing);
 
         // Act
         await RecipeRoundTrip.RunAsync(CreateStep(target), Recipe($$"""{ "DropMetadata": {{settings}} }""", "Drop"));
+        await RecipeRoundTrip.RunAsync(CreateStep(withSecret), Recipe($$"""{ "DropMetadata": {{settings}} }""", "Drop"));
 
         // Assert
-        Assert.Equal(kept, Metadata(stored, "DropMetadata").ContainsKey("Password"));
+        Assert.Equal(kept, Metadata(stored, "DropMetadata")["Password"] is not null);
+        Assert.Equal(kept, referencing.GetStoredSecret("Password", null).SecretName is not null);
     }
 
     // The first recipe moves the password to a secret; the second one only changes another setting. The old password must not
@@ -397,7 +407,7 @@ public sealed class IngestionSourceRecipeRoundTripTests
 
         var target = new InMemorySourceManager<WebCrawler>();
         var strategies = StrategyOptions();
-        var step = new WebCrawlersStep(target, strategies, SecretOptions(), NullLogger<WebCrawlersStep>.Instance, RecipeRoundTrip.Localizer<WebCrawlersStep>());
+        var step = new WebCrawlersStep(target, strategies, NullLogger<WebCrawlersStep>.Instance, RecipeRoundTrip.Localizer<WebCrawlersStep>());
 
         // Act
         var exported = await RecipeRoundTrip.ExportAsync(new WebCrawlersDeploymentSource(source, strategies), new WebCrawlersDeploymentStep());
@@ -417,6 +427,35 @@ public sealed class IngestionSourceRecipeRoundTripTests
         Assert.Equal("https://help.example.test/sitemap.xml", JsonSerializerNode(imported.Properties["SitemapWebCrawlerMetadata"])["SitemapUrl"].GetValue<string>());
     }
 
+    [Theory]
+    [InlineData("https://help.example.test/news/sitemap.xml", "kept")]
+    [InlineData("https://other.example.net/sitemap.xml", null)]
+    public async Task WebCrawlers_AnUpdateWithoutTheSecret_KeepsItOnlyOnTheSameServer(string address, string expected)
+    {
+        // Arrange
+        var target = new InMemorySourceManager<WebCrawler>();
+        var stored = new WebCrawler { ItemId = CrawlerId, Source = WebCrawlerConstants.Strategies.Sitemap, DisplayText = "Help center" };
+
+        stored.Properties["SitemapWebCrawlerMetadata"] = new JsonObject { ["SitemapUrl"] = "https://help.example.test/sitemap.xml", ["AccessToken"] = "kept" };
+        target.Entries.Add(stored);
+
+        var step = new WebCrawlersStep(target, StrategyOptions(), NullLogger<WebCrawlersStep>.Instance, RecipeRoundTrip.Localizer<WebCrawlersStep>());
+        var recipe = JsonNode.Parse($$"""
+            { "name": "WebCrawlers", "Crawlers": [ { "ItemId": "{{CrawlerId}}", "Properties": { "SitemapWebCrawlerMetadata": { "SitemapUrl": "{{address}}" } } } ] }
+            """).AsObject();
+
+        // Act
+        var errors = await RecipeRoundTrip.RunAsync(step, recipe);
+
+        // Assert
+        Assert.Empty(errors);
+
+        var metadata = JsonSerializerNode(Assert.Single(target.Entries).Properties["SitemapWebCrawlerMetadata"]);
+
+        Assert.Equal(address, metadata["SitemapUrl"].GetValue<string>());
+        Assert.Equal(expected, metadata["AccessToken"]?.GetValue<string>());
+    }
+
     [Fact]
     public async Task WebCrawlers_MatchACrawlerWithoutAnIdByNameAndStrategy()
     {
@@ -425,7 +464,7 @@ public sealed class IngestionSourceRecipeRoundTripTests
 
         target.Entries.Add(new WebCrawler { ItemId = CrawlerId, Source = WebCrawlerConstants.Strategies.Sitemap, DisplayText = "Help center" });
 
-        var step = new WebCrawlersStep(target, StrategyOptions(), SecretOptions(), NullLogger<WebCrawlersStep>.Instance, RecipeRoundTrip.Localizer<WebCrawlersStep>());
+        var step = new WebCrawlersStep(target, StrategyOptions(), NullLogger<WebCrawlersStep>.Instance, RecipeRoundTrip.Localizer<WebCrawlersStep>());
         var recipe = JsonNode.Parse($$"""
             { "name": "WebCrawlers", "Crawlers": [ { "Source": "{{WebCrawlerConstants.Strategies.Sitemap}}", "DisplayText": "help center", "ReindexIntervalMinutes": 30 } ] }
             """).AsObject();
@@ -457,12 +496,10 @@ public sealed class IngestionSourceRecipeRoundTripTests
         => CreateStep(target, NullLogger<FileSourcesStep>.Instance);
 
     private static FileSourcesStep CreateStep(InMemorySourceManager<FileSource> target, ILogger<FileSourcesStep> logger)
-        => new(target, ConnectorOptions(), SecretOptions(), logger, RecipeRoundTrip.Localizer<FileSourcesStep>());
+        => new(target, ConnectorOptions(), logger, RecipeRoundTrip.Localizer<FileSourcesStep>());
 
     private static FileSource AddFtp(InMemorySourceManager<FileSource> target, string password = "stored")
-    {
-        return Add(target, FtpIngestionConnector.ConnectorName, "FtpConnectionMetadata", new JsonObject { ["Host"] = "ftp.example.test", ["Password"] = password });
-    }
+        => Add(target, FtpIngestionConnector.ConnectorName, "FtpConnectionMetadata", new JsonObject { ["Host"] = "ftp.example.test", ["Password"] = password });
 
     private static FileSource Add(InMemorySourceManager<FileSource> target, string connector, string metadataName, JsonObject metadata)
     {
@@ -490,17 +527,6 @@ public sealed class IngestionSourceRecipeRoundTripTests
         return Options.Create(services.BuildServiceProvider().GetRequiredService<IOptions<IngestionConnectorOptions>>().Value);
     }
 
-    // As the FTP and SFTP features register them.
-    private static IOptions<IngestionSourceSecretOptions> SecretOptions()
-    {
-        var services = new ServiceCollection();
-
-        new FtpFileSourceStartup().ConfigureServices(services);
-        new SftpFileSourceStartup().ConfigureServices(services);
-
-        return services.BuildServiceProvider().GetRequiredService<IOptions<IngestionSourceSecretOptions>>();
-    }
-
     private static IOptions<WebCrawlerStrategyOptions> StrategyOptions()
     {
         var services = new ServiceCollection();
@@ -509,5 +535,69 @@ public sealed class IngestionSourceRecipeRoundTripTests
         services.AddCoreWebCrawlers();
 
         return Options.Create(services.BuildServiceProvider().GetRequiredService<IOptions<WebCrawlerStrategyOptions>>().Value);
+    }
+
+    /// <summary>
+    /// A source catalog manager kept in memory that applies JSON the way the catalog handlers do.
+    /// </summary>
+    private sealed class InMemorySourceManager<T> : ISourceCatalogManager<T>
+        where T : IngestionSource, new()
+    {
+        public List<T> Entries { get; } = [];
+
+        public ValueTask<T> FindByIdAsync(string id, CancellationToken cancellationToken = default)
+            => ValueTask.FromResult(Entries.FirstOrDefault(entry => entry.ItemId == id));
+
+        public ValueTask<IEnumerable<T>> GetAllAsync(CancellationToken cancellationToken = default)
+            => ValueTask.FromResult<IEnumerable<T>>(Entries.ToList());
+
+        public ValueTask<PageResult<T>> PageAsync<TQuery>(int page, int pageSize, TQuery context, CancellationToken cancellationToken = default)
+            where TQuery : QueryContext
+            => throw new NotSupportedException();
+
+        public ValueTask<bool> DeleteAsync(T model, CancellationToken cancellationToken = default)
+            => ValueTask.FromResult(Entries.Remove(model));
+
+        public ValueTask CreateAsync(T model, CancellationToken cancellationToken = default)
+        {
+            Entries.Add(model);
+
+            return ValueTask.CompletedTask;
+        }
+
+        // As CrestApps.Core does, what the data leaves out of the properties keeps its stored value, at every level, and the
+        // credentials are settled after that.
+        public async ValueTask UpdateAsync(T model, JsonNode data, CancellationToken cancellationToken = default)
+        {
+            var properties = JsonSerializerNode(model.Properties);
+
+            CatalogDeploymentSerializer.Populate(model, data);
+
+            if (data?[nameof(IngestionSource.Properties)] is JsonObject incoming)
+            {
+                model.Properties = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(AISourceCatalogApi.Merge(properties, incoming), CatalogDeploymentSerializer.Options);
+            }
+
+            await new ImportedCredentialHandler<T>().UpdatingAsync(new UpdatingContext<T>(model, data), cancellationToken);
+        }
+
+        public ValueTask<ValidationResultDetails> ValidateAsync(T model, CancellationToken cancellationToken = default)
+            => ValueTask.FromResult(new ValidationResultDetails());
+
+        public ValueTask<T> NewAsync(string source, JsonNode data, CancellationToken cancellationToken = default)
+        {
+            var entry = new T { Source = source };
+
+            CatalogDeploymentSerializer.Populate(entry, data);
+            entry.Source = source;
+
+            return ValueTask.FromResult(entry);
+        }
+
+        public ValueTask<IEnumerable<T>> GetAsync(string source, CancellationToken cancellationToken = default)
+            => ValueTask.FromResult<IEnumerable<T>>(Entries.Where(entry => entry.Source == source).ToList());
+
+        public ValueTask<IEnumerable<T>> FindBySourceAsync(string source, CancellationToken cancellationToken = default)
+            => GetAsync(source, cancellationToken);
     }
 }
