@@ -235,7 +235,7 @@ internal sealed class ContactCenterToolHost
         var result = await tool.InvokeAsync(Arguments(values), TestContext.Current.CancellationToken);
         var text = Assert.IsType<string>(result);
 
-        return JsonDocument.Parse(text).RootElement.Clone();
+        return JsonElement.Parse(text);
     }
 
     public static AgentProfile Agent(string id, string userName, AgentPresenceStatus presence = AgentPresenceStatus.Available, params string[] queueIds)
