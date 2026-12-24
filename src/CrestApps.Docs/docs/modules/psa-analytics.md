@@ -24,7 +24,7 @@ The formulas are those of plan section 19 and the golden fixture `tests/fixtures
 | Backlog aging | `Tickets.Tickets` | Open tickets by local days since they were opened: 0-1, 2-7, 8-30, 31+. |
 | First contact resolution, CSAT, reopen rate | `Tickets.Tickets` | Solved tickets with at most one reply before the solve; average rating and response rate; solved tickets reopened. |
 | Billable realization | Time entries, rates, `Invoicing.BillingReviewItems` | Amount billed for billable time over its value at standard rates. |
-| Effective hourly rate and agreement profitability | Time entries, invoice lines, `Expenses.ExpenseItems` | Revenue per hour worked; revenue less labor at cost rates, expenses and parts. Computed by the Agreements block's `AgreementProfitabilityCalculator`, the same one as the agreement's own profitability. |
+| Effective hourly rate and agreement profitability | Time entries, `Invoicing.BillingReviewItems`, `Invoicing.InvoiceLines`, `Expenses.ExpenseItems` | Revenue per hour worked; revenue less labor at cost rates, expenses and parts. Computed by the Agreements block's `AgreementProfitabilityCalculator`, the same one as the agreement's own profitability. |
 | Entitlement consumption | Time entries, `Agreements.AgreementBalances` | Minutes used over minutes granted, with the forecast day the hours run out at the pace so far. |
 | MRR, ARR and churn | `Agreements.AgreementRegister`, `Agreements.AgreementRecurringLines` | Monthly recurring revenue at the start and end, new and churned, ARR = 12 × MRR at the end. See [Recurring revenue](#recurring-revenue). |
 | Project margin and EAC | `Projects.Projects`, `Projects.ProjectTasks`, `Projects.ProjectBudgetLines` | Earned value (BAC × percent complete), CPI, EAC = BAC / CPI, ETC, VAC, forecast margin. |
@@ -51,6 +51,7 @@ A renewal (`ParentAgreementId` set) continues the agreement it renews: the renew
 All money is in one reporting currency: the base currency of [Exchange Rates](./exchange-rates.md) when that feature is on, else the currency most invoices, billable items and recurring lines are in.
 
 - An invoice is taken at the rate it was issued at (`TotalInBaseCurrency`), and its lines, payments and credits at that same rate. Drafts, invoices waiting for approval and void ones are left out.
+- An invoice line belongs to the agreement and project of the billable item it came from. A line [Agreement Billing](./agreements-invoicing.md) made belongs to its agreement, and a milestone's line also to the project of the task the milestone is due on. The rest of the total, such as tax, belongs to none.
 - A payment counts on the day it was recorded, a credit note on the day it was issued. Anything else that lowered what is due, such as an adjustment, counts on the invoice's issue day.
 - Billable items, expenses, budget lines and recurring lines in another currency are converted at the rate of their day (recurring lines and budgets at the period's last day).
 

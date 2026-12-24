@@ -252,7 +252,7 @@ A charge or hours on an invoice are billed: they aren't offered again, and bille
 
 ## Review and post billing
 
-**Commerce** → **Billing review** is where everything you will bill waits: agreement charges and overage, approved time, project milestones, rebillable expenses and charges entered by hand. Filter by customer, agreement, project, period, source or state, then for each item or for the ones you tick:
+**Commerce** → **Billing review** is where the work you will bill waits: approved time, rebillable expenses, charges from other modules and charges entered by hand. What an agreement bills itself (its recurring lines, the hours past the plan, milestones and top-ups) goes straight to its invoices: see [Agreement Billing](../administration/agreement-billing.md). Filter by customer, agreement, project, period, source or state, then for each item or for the ones you tick:
 
 - **Approve** it for the next posting.
 - **Adjust** the quantity, description or (with **Adjust billable rates**) the price, with a reason; the item keeps what it was before and after.
@@ -262,7 +262,7 @@ For the items you tick, choose the action from the list's **Actions** menu. **Ma
 
 Click **Post to invoices**, choose the day in **Post work up to**, and the approved items up to that day go on draft invoices: one per customer and currency, split further when the customer's billing profile says so (by agreement, by project or by subject). Posting again never bills an item twice. Before an invoice is issued, **Reverse** takes an item off it and back to the queue.
 
-When an agreement's overage and the same hours posted one by one would both bill the same time, billing review bills it once and marks the other non-billable with the reason.
+When a total for an agreement's overage and the same hours posted one by one would both bill the same time, billing review bills it once and marks the other non-billable with the reason.
 
 **Commerce** → **Billing posting rules** approves the items of a source you trust automatically, up to an amount, and can post them at once.
 

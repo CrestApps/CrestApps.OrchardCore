@@ -42,7 +42,7 @@ The site stays the system of record for billing; the package keeps the books.
   and **Accounting Mapping Changed** events, and the **Export to Accounting** and **Retry Accounting Sync** tasks.
 - With Data Pipelines on: the **Accounting Sync** data source, with the **Sync log** data set and, for people who may
   see amounts, **Sync log with amounts**.
-- Modules add prepaid revenue with `AddPrepaidRevenueSource<T>()` (Agreements does, for prepaid blocks and retainers)
+- Modules add prepaid revenue with `AddPrepaidRevenueSource<T>()` (Agreement Billing does, for prepaid blocks and retainers)
   and react to the sync with `AddAccountingSyncObserver<T>()`.
 
 See the [documentation](https://orchardcore.crestapps.com/docs/modules/accounting-sync).

@@ -4,7 +4,7 @@ STRIDE model of WP16-T01. Shared controls are in the [README](README.md#shared-c
 
 ## Scope
 
-Agreements (`CrestApps.OrchardCore.Agreements` with Agreements Billing), entitlement balances (hours, incidents, retainers), agreement usage from tickets and time, the account agreements tab and the portal's My Agreements, the agreement AI tool and data sets, and the entitlement migration step.
+Agreements (`CrestApps.OrchardCore.Agreements` with Agreement Billing, `CrestApps.OrchardCore.Agreements.Invoicing`), entitlement balances (hours, incidents, retainers), agreement usage from tickets and time, the account agreements tab and the portal's My Agreements, the agreement AI tool and data sets, and the entitlement migration step.
 
 ## Entry points
 
