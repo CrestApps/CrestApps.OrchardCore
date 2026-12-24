@@ -63,7 +63,7 @@ Sets up the model and the instructions right inside the task, without a profile.
 | Tab | What you set |
 | --- | --- |
 | **Content** | **Result property name**, **Prompt template**, **Orchestrator**, **Chat deployment**, **Utility deployment**, **System instructions**, reusable prompt templates (when AI Prompt Templates is on), and the tuning values **Max response tokens**, **Temperature**, **Top P**, **Frequency penalty** and **Presence penalty**. Leave a value on **Default** to use the site default. |
-| **Knowledge** | A data source to answer from, and documents to upload as the task's own knowledge (when those features are on). See [Knowledge](knowledge.md). |
+| **Knowledge** | A data source to answer from (when that feature is on). See [Knowledge](knowledge.md). Files uploaded here are stored, but a workflow task does not search them yet, so put what it needs in a data source. |
 | **Capabilities** | Tools, tool instances, MCP connections and agent connections the AI may use (when those features are on). See [Tools and agents](tools-and-agents.md). |
 
 ## Start a workflow from an AI chat
