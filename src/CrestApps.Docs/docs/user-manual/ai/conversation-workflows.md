@@ -183,6 +183,8 @@ The stages a conversation went through, the way out it left each by, and how lon
 
 The **AI Conversation Turn** event (under **AI conversations**) starts a workflow after each turn is saved, on every channel, while the conversation is still going on. What was said is in `Workflow.Input.Text`, and who said it in `Workflow.Input.Role` (`Customer` or `Assistant`). Choose **What the customer says** to run only on the customer's turns.
 
+In a website or admin chat the event runs when an answer is complete. A message the user sent while the assistant was still answering, and the messages of an answer the user stopped, are reported then, each one once and in the order they were said.
+
 For example, an **If/Else** on `{{ Workflow.Input.Text | downcase }}` containing *cancel* followed by **Notify** tells a supervisor, who can follow the call on the dashboard, message the AI or take the call over. These workflows run between turns, so keep them short: a slow one delays the AI's next reply.
 
 ## Act on a conversation after it ends
