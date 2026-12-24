@@ -136,6 +136,7 @@ public sealed class ConnectionAuthDisplayDriverBaseTests
         var metadata = new SseMcpConnectionMetadata
         {
             AuthenticationType = ClientAuthenticationType.OAuth2Mtls,
+            OAuth2TokenEndpoint = "https://login.example.com/token",
             OAuth2ClientCertificate = _dataProtectionProvider.CreateProtector(Purpose).Protect("certificate"),
         };
         var model = new ConnectionAuthFieldsViewModel
@@ -186,8 +187,8 @@ public sealed class ConnectionAuthDisplayDriverBaseTests
         {
         }
 
-        public Task ApplyAsync(UpdateEditorContext context, ConnectionAuthFieldsViewModel model, TModel connection, IConnectionAuthMetadata metadata)
-            => ApplyAuthFieldsAsync(context, model, connection, metadata);
+        public Task<bool> ApplyAsync(UpdateEditorContext context, ConnectionAuthFieldsViewModel model, TModel connection, IConnectionAuthMetadata metadata)
+            => ApplyAuthFieldsAsync(context, model, connection, metadata, "https://remote.example.com/", "https://remote.example.com/");
 
         public static ConnectionAuthFieldsViewModel Populate(TModel connection, IConnectionAuthMetadata metadata)
         {

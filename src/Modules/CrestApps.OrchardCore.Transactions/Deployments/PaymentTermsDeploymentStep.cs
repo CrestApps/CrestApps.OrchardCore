@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using OrchardCore.Deployment;
 using OrchardCore.Localization;
 
@@ -7,7 +6,7 @@ namespace CrestApps.OrchardCore.Transactions.Deployments;
 /// <summary>
 /// Exports every payment term.
 /// </summary>
-public sealed class PaymentTermsDeploymentStep : DeploymentStep
+public sealed class PaymentTermsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     /// <summary>
     /// The name of the step, the same in the deployment plan and in the recipe.
@@ -18,13 +17,11 @@ public sealed class PaymentTermsDeploymentStep : DeploymentStep
     private static readonly LocalizationSource _title = LocalizationSource.Create<PaymentTermsDeploymentStep>("Payment terms");
 
     /// <inheritdoc/>
-    public override string Name => StepName;
+    public static string Name => StepName;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }

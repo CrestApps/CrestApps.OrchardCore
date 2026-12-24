@@ -1,6 +1,5 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
 using CrestApps.Core;
 using CrestApps.OrchardCore.Core.Recipes;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Deployment;
@@ -126,21 +125,19 @@ internal sealed class WorkOrdersRecipeStep : NamedRecipeStepHandler
 /// Exports work order types, checklists and sub-statuses, and service agreements when asked. Service level policies are
 /// exported by the ServiceLevelPolicies step.
 /// </summary>
-public sealed class WorkOrdersDeploymentStep : DeploymentStep
+public sealed class WorkOrdersDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<WorkOrdersDeploymentStep>("Work");
     private static readonly LocalizationSource _title = LocalizationSource.Create<WorkOrdersDeploymentStep>("Work order settings");
 
     /// <inheritdoc/>
-    public override string Name => WorkOrdersRecipeStep.RecipeName;
+    public static string Name => WorkOrdersRecipeStep.RecipeName;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
     /// <summary>
     /// Gets or sets whether the agreements are exported too.
     /// </summary>
@@ -158,7 +155,7 @@ internal sealed class WorkOrdersDeploymentSource : DeploymentSourceBase<WorkOrde
 
     protected override async Task ProcessAsync(WorkOrdersDeploymentStep step, DeploymentPlanResult result)
     {
-        var node = new JsonObject { ["name"] = step.Name };
+        var node = new JsonObject { ["name"] = WorkOrdersDeploymentStep.Name };
 
         node["Checklists"] = CatalogRecipeSections.Export((await _services.GetRequiredService<WorkOrderSettingManager<ChecklistTemplate>>().GetAllAsync()));
         node["SubStatuses"] = CatalogRecipeSections.Export((await _services.GetRequiredService<WorkOrderSettingManager<WorkOrderSubStatus>>().GetAllAsync()));

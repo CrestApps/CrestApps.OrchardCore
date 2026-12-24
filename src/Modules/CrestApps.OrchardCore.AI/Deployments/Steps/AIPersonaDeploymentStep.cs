@@ -7,21 +7,19 @@ namespace CrestApps.OrchardCore.AI.Deployments.Steps;
 /// <summary>
 /// Exports AI personas.
 /// </summary>
-public sealed class AIPersonaDeploymentStep : DeploymentStep
+public sealed class AIPersonaDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<AIPersonaDeploymentStep>("Artificial intelligence");
     private static readonly LocalizationSource _title = LocalizationSource.Create<AIPersonaDeploymentStep>("AI personas");
 
     /// <inheritdoc />
-    public override string Name => AIPersonaStep.StepKey;
+    public static string Name => AIPersonaStep.StepKey;
 
     /// <inheritdoc />
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 
     /// <summary>
     /// Gets or sets a value indicating whether every saved persona is exported.

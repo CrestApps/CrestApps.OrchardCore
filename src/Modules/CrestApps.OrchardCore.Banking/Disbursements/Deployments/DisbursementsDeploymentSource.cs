@@ -90,7 +90,7 @@ internal sealed class DisbursementsDeploymentSource : DeploymentSourceBase<Disbu
 
         result.Steps.Add(new JsonObject
         {
-            ["name"] = step.Name,
+            ["name"] = DisbursementsDeploymentStep.Name,
             [DisbursementsRecipeStep.DisbursementsProperty] = disbursements,
         });
     }

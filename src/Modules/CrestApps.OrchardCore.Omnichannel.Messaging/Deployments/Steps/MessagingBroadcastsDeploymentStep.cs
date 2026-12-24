@@ -8,19 +8,17 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Deployments.Steps;
 /// Exports every messaging broadcast, without its delivery, as a <c>MessagingBroadcasts</c> recipe step. Broadcasts
 /// import as drafts, so a deployment never sends a message. Recipients are personal data.
 /// </summary>
-public sealed class MessagingBroadcastsDeploymentStep : DeploymentStep
+public sealed class MessagingBroadcastsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<MessagingBroadcastsDeploymentStep>("Omnichannel");
     private static readonly LocalizationSource _title = LocalizationSource.Create<MessagingBroadcastsDeploymentStep>("Messaging broadcasts");
 
     /// <inheritdoc/>
-    public override string Name => MessagingBroadcastsStep.StepKey;
+    public static string Name => MessagingBroadcastsStep.StepKey;
 
     /// <inheritdoc/>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }

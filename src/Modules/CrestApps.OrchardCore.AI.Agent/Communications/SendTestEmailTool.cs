@@ -6,10 +6,12 @@ using CrestApps.OrchardCore.AI.Core;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrchardCore.Email;
 using OrchardCore.Email.Services;
+using OrchardCore.Localization;
 using OrchardCore.Users;
 using MailMessage = OrchardCore.Email.MailMessage;
 
@@ -81,7 +83,7 @@ public sealed class SendTestEmailTool : AIFunction
         var caller = AIModuleTools.GetCaller(services);
 
         // The providers the Email Test page offers: the enabled ones, with the name each shows.
-        var resolver = services.GetRequiredService<IEmailProviderResolver>();
+        var localizerFactory = services.GetRequiredService<IStringLocalizerFactory>();
         var defaultProvider = services.GetService<IOptions<EmailOptions>>()?.Value.DefaultProviderName;
         var providers = new List<(string Name, string DisplayName)>();
 
@@ -89,7 +91,7 @@ public sealed class SendTestEmailTool : AIFunction
         {
             if (entry.Value.IsEnabled)
             {
-                providers.Add((entry.Key, (await resolver.GetAsync(entry.Key))?.DisplayName?.Value ?? entry.Key));
+                providers.Add((entry.Key, localizerFactory.Localize(entry.Value.DisplayName).Value));
             }
         }
 

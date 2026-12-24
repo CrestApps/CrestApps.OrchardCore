@@ -48,9 +48,7 @@ export function createSupervisorInterventions(options) {
         return strings[key] || fallback;
     }
 
-    function format(template) {
-        var args = Array.prototype.slice.call(arguments, 1);
-
+    function format(template, ...args) {
         return String(template).replace(/\{(\d+)\}/g, function (match, index) {
             return args[index] !== undefined ? args[index] : match;
         });

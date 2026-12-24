@@ -21,21 +21,19 @@ namespace CrestApps.OrchardCore.Payroll.Deployments;
 /// <summary>
 /// Exports garnishment orders. Case numbers and payee bank accounts are left out unless the step includes sensitive data.
 /// </summary>
-public sealed class GarnishmentsDeploymentStep : DeploymentStep
+public sealed class GarnishmentsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<GarnishmentsDeploymentStep>("Payroll");
     private static readonly LocalizationSource _title = LocalizationSource.Create<GarnishmentsDeploymentStep>("Garnishment orders");
 
     /// <inheritdoc />
-    public override string Name => PayrollConstants.GarnishmentsRecipeStepName;
+    public static string Name => PayrollConstants.GarnishmentsRecipeStepName;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 
     /// <summary>
     /// Gets or sets whether case numbers and payee bank accounts are written.

@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Recipes;
@@ -13,41 +12,37 @@ namespace CrestApps.OrchardCore.Payroll.Deployments;
 /// <summary>
 /// Exports the pay schedules.
 /// </summary>
-public sealed class PaySchedulesDeploymentStep : DeploymentStep
+public sealed class PaySchedulesDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<PaySchedulesDeploymentStep>("Payroll");
     private static readonly LocalizationSource _title = LocalizationSource.Create<PaySchedulesDeploymentStep>("Pay schedules");
 
     /// <inheritdoc />
-    public override string Name => PayrollConstants.PaySchedulesRecipeStepName;
+    public static string Name => PayrollConstants.PaySchedulesRecipeStepName;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 /// <summary>
 /// Exports the pay codes.
 /// </summary>
-public sealed class PayCodesDeploymentStep : DeploymentStep
+public sealed class PayCodesDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<PayCodesDeploymentStep>("Payroll");
     private static readonly LocalizationSource _title = LocalizationSource.Create<PayCodesDeploymentStep>("Pay codes");
 
     /// <inheritdoc />
-    public override string Name => PayrollConstants.PayCodesRecipeStepName;
+    public static string Name => PayrollConstants.PayCodesRecipeStepName;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 internal sealed class PaySchedulesDeploymentSource : CatalogDeploymentSource<PaySchedulesDeploymentStep, PaySchedule>

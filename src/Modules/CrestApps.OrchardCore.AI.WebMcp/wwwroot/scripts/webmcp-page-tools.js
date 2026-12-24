@@ -281,29 +281,42 @@
 		}
 		function listLinks(doc, loc) {
 			var skipped = selectors.ignored + ", " + selectors.unsearched;
-			var root = doc.querySelector(selectors.main) || doc.body;
+			var main = doc.querySelector(selectors.main);
+			var root = main || doc.body;
+			var menuNames = /* @__PURE__ */ new Map();
 			var seen = /* @__PURE__ */ new Set();
 			var links = [];
 			function add(link, record) {
 				var url = resolveSameOrigin(link.getAttribute("href"), loc);
 				var text = linkText(link);
 				if (url && text && !seen.has(url.href)) {
+					var menuName = menuNames.get(url.href);
 					seen.add(url.href);
-					links.push(record ? {
+					links.push(record && !menuName ? {
 						text,
 						record,
 						url: url.href
 					} : {
-						text,
+						text: menuName || text,
 						url: url.href
 					});
 				}
 			}
-			Array.prototype.forEach.call(doc.querySelectorAll(selectors.links), function(link) {
-				if (link.matches(selectors.contentLinks) && !link.matches(selectors.actionLink) && !link.closest(selectors.excluded)) add(link, "");
+			var menuLinks = Array.prototype.filter.call(doc.querySelectorAll(selectors.links), function(link) {
+				return link.matches(selectors.contentLinks) && !link.matches(selectors.actionLink) && !link.closest(selectors.excluded);
+			});
+			menuLinks.forEach(function(link) {
+				var url = resolveSameOrigin(link.getAttribute("href"), loc);
+				if (url && !menuNames.get(url.href)) menuNames.set(url.href, linkText(link));
 			});
 			Array.prototype.forEach.call(root ? root.querySelectorAll(selectors.contentLinks) : [], function(link) {
-				if (!link.matches(selectors.actionLink) && !link.closest(skipped)) add(link, recordName(link));
+				if (!link.matches(selectors.links) && !link.matches(selectors.actionLink) && !link.closest(skipped)) add(link, recordName(link));
+			});
+			menuLinks.forEach(function(link) {
+				if (main && main.contains(link)) add(link, "");
+			});
+			menuLinks.forEach(function(link) {
+				add(link, "");
 			});
 			return links;
 		}
@@ -1227,7 +1240,7 @@
 				{
 					name: "page_list_links",
 					title: "List page links",
-					description: "Lists the links on the page that stay on this site, with their text and address: the menus, and the links in what the page shows, such as the one that edits a record. A link in a row, card or list item has the name of its record (record), so you can tell the Edit link of one record from the next. Use it to find the page to open for a task. To open a record, filter by its name. When the page has more than 200 links, truncated is true: use filter to find the others.",
+					description: "Lists the links on the page that stay on this site, with their text and address: first the links in what the page shows, such as the one that edits a record, then the menus. A link in a row, card or list item has the name of its record (record), so you can tell the Edit link of one record from the next. Use it to find the page to open for a task. To open a record, filter by its name. When the page has more than 200 links, truncated is true: use filter to find the others.",
 					inputSchema: {
 						type: "object",
 						properties: { filter: {

@@ -28,6 +28,12 @@
 				detail: { row }
 			}));
 		};
+		const startPickers = (row) => {
+			if (window.CrestAppsItemSelector) window.CrestAppsItemSelector.initAll(row);
+			if (window.Selectpicker) row.querySelectorAll("select.selectpicker:not([data-item-selector])").forEach((select) => {
+				window.Selectpicker.getOrCreateInstance(select);
+			});
+		};
 		const add = (container) => {
 			const rows = ownFirst(container, "[data-repeater-rows]");
 			const template = ownFirst(container, "template[data-repeater-template]");
@@ -41,6 +47,7 @@
 			if (row) {
 				const first = row.querySelector(focusableSelector);
 				if (first) first.focus();
+				added.forEach(startPickers);
 				raise(container, "crestapps:repeater-added", row);
 			}
 			return row;

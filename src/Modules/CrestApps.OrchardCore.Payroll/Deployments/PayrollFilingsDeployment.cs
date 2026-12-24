@@ -22,21 +22,19 @@ namespace CrestApps.OrchardCore.Payroll.Deployments;
 /// <summary>
 /// Exports the tax deposits and filings of the employers the user may export.
 /// </summary>
-public sealed class PayrollFilingsDeploymentStep : DeploymentStep
+public sealed class PayrollFilingsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<PayrollFilingsDeploymentStep>("Payroll");
     private static readonly LocalizationSource _title = LocalizationSource.Create<PayrollFilingsDeploymentStep>("Tax deposits and filings");
 
     /// <inheritdoc />
-    public override string Name => PayrollConstants.FilingsRecipeStepName;
+    public static string Name => PayrollConstants.FilingsRecipeStepName;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 
     /// <summary>
     /// Gets or sets whether each filing's people (names, addresses and wage statements) are written; only for a user

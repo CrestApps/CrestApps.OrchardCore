@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using OrchardCore.Deployment;
 using OrchardCore.Localization;
 
@@ -7,19 +6,17 @@ namespace CrestApps.OrchardCore.BusinessHours.Deployments;
 /// <summary>
 /// Exports every business hours schedule.
 /// </summary>
-public sealed class BusinessHoursSchedulesDeploymentStep : DeploymentStep
+public sealed class BusinessHoursSchedulesDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<BusinessHoursSchedulesDeploymentStep>("Configuration");
     private static readonly LocalizationSource _title = LocalizationSource.Create<BusinessHoursSchedulesDeploymentStep>("Business hours schedules");
 
     /// <inheritdoc />
-    public override string Name => BusinessHoursConstants.RecipeStepName;
+    public static string Name => BusinessHoursConstants.RecipeStepName;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }

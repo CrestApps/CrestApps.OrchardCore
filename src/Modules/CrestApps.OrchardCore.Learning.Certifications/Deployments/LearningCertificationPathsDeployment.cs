@@ -1,6 +1,5 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Learning.Certifications.Recipes;
 using CrestApps.OrchardCore.Learning.Certifications.Services;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Deployment;
@@ -17,21 +16,19 @@ namespace CrestApps.OrchardCore.Learning.Certifications.Deployments;
 /// <summary>
 /// Exports every certification path, with the name of its certification so another site matches it by name.
 /// </summary>
-public sealed class LearningCertificationPathsDeploymentStep : DeploymentStep
+public sealed class LearningCertificationPathsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<LearningCertificationPathsDeploymentStep>("Learning");
     private static readonly LocalizationSource _title = LocalizationSource.Create<LearningCertificationPathsDeploymentStep>("Learning certification paths");
 
     /// <inheritdoc/>
-    public override string Name => CertificationsConstants.RecipeStepName;
+    public static string Name => CertificationsConstants.RecipeStepName;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 internal sealed class LearningCertificationPathsDeploymentSource : DeploymentSourceBase<LearningCertificationPathsDeploymentStep>
@@ -59,7 +56,7 @@ internal sealed class LearningCertificationPathsDeploymentSource : DeploymentSou
 
         result.Steps.Add(new JsonObject
         {
-            ["name"] = step.Name,
+            ["name"] = LearningCertificationPathsDeploymentStep.Name,
             ["Paths"] = rows,
         });
     }

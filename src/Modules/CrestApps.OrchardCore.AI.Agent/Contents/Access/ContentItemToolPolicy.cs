@@ -5,6 +5,8 @@ using CrestApps.OrchardCore.AI.Access;
 using Microsoft.AspNetCore.Authorization;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
+using OrchardCore.ContentManagement.Metadata.Models;
+using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.AI.Agent.Contents.Access;
 
@@ -70,5 +72,44 @@ internal abstract class ContentItemToolPolicy : AIToolRecordPolicy<ContentItem>
         return context.Arguments.TryGetFirstString("contentItemId", out var contentItemId)
             ? $"The user has no content item with the ID '{contentItemId}' that they may do this with. Use listContentItems to find the right one."
             : "The contentItemId argument is required.";
+    }
+
+    /// <summary>
+    /// Creates the item to check for a new one, as the Create page does: an item of the content type owned by the caller,
+    /// which has no content item ID yet.
+    /// </summary>
+    /// <param name="context">The call.</param>
+    /// <param name="contentType">The name of the content type.</param>
+    /// <returns>The content item, or <see langword="null"/> when there is no such content type.</returns>
+    protected async Task<ContentItem> CreateNewItemAsync(AIToolAccessContext context, string contentType)
+    {
+        var definition = string.IsNullOrEmpty(contentType)
+            ? null
+            : await ContentDefinitionManager.GetTypeDefinitionAsync(contentType);
+
+        return definition is null
+            ? null
+            : new ContentItem
+            {
+                ContentType = definition.Name,
+                Owner = context.User.FindFirstValue(ClaimTypes.NameIdentifier),
+            };
+    }
+
+    /// <summary>
+    /// Determines whether the caller may do something with an item nested in another one, as the editor of that item does:
+    /// the permission on the nested item is needed only when its content type is securable.
+    /// </summary>
+    /// <param name="context">The call.</param>
+    /// <param name="permission">The permission.</param>
+    /// <param name="nestedItem">The nested item, or <see langword="null"/> for a new one of a content type that does not exist, which the tools refuse.</param>
+    /// <returns><see langword="true"/> when the caller may do it.</returns>
+    protected async Task<bool> IsNestedItemAuthorizedAsync(AIToolAccessContext context, Permission permission, ContentItem nestedItem)
+    {
+        var definition = string.IsNullOrEmpty(nestedItem?.ContentType)
+            ? null
+            : await ContentDefinitionManager.GetTypeDefinitionAsync(nestedItem.ContentType);
+
+        return definition is null || !definition.IsSecurable() || await AuthorizationService.AuthorizeAsync(context.User, permission, nestedItem);
     }
 }

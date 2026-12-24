@@ -43,7 +43,7 @@ internal sealed class StockDeploymentSource : DeploymentSourceBase<StockDeployme
 
         result.Steps.Add(new JsonObject
         {
-            ["name"] = step.Name,
+            ["name"] = StockDeploymentStep.Name,
             ["Items"] = items,
         });
     }

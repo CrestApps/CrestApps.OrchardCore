@@ -1,6 +1,5 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Deployment;
 using Json.Schema;
 using Microsoft.Extensions.Localization;
@@ -14,21 +13,19 @@ namespace CrestApps.OrchardCore.Users.Audiences;
 /// <summary>
 /// Exports every audience administrators defined.
 /// </summary>
-public sealed class UserAudiencesDeploymentStep : DeploymentStep
+public sealed class UserAudiencesDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<UserAudiencesDeploymentStep>("Users");
     private static readonly LocalizationSource _title = LocalizationSource.Create<UserAudiencesDeploymentStep>("User audiences");
 
     /// <inheritdoc/>
-    public override string Name => UsersConstants.AudiencesRecipeStepName;
+    public static string Name => UsersConstants.AudiencesRecipeStepName;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 internal sealed class UserAudiencesDeploymentSource : DeploymentSourceBase<UserAudiencesDeploymentStep>
@@ -56,7 +53,7 @@ internal sealed class UserAudiencesDeploymentSource : DeploymentSourceBase<UserA
 
         result.Steps.Add(new JsonObject
         {
-            ["name"] = step.Name,
+            ["name"] = UserAudiencesDeploymentStep.Name,
             ["Audiences"] = rows,
         });
     }

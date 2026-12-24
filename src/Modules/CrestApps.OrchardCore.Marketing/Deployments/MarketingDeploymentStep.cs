@@ -6,19 +6,17 @@ namespace CrestApps.OrchardCore.Marketing.Deployments;
 /// <summary>
 /// Exports every marketing segment and campaign as a <c>MarketingSegments</c> and a <c>MarketingCampaigns</c> recipe step. Campaigns are exported without their delivery, and import as drafts.
 /// </summary>
-public sealed class MarketingDeploymentStep : DeploymentStep
+public sealed class MarketingDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<MarketingDeploymentStep>("Commerce");
     private static readonly LocalizationSource _title = LocalizationSource.Create<MarketingDeploymentStep>("Marketing segments and campaigns");
 
     /// <inheritdoc/>
-    public override string Name => nameof(MarketingDeploymentStep);
+    public static string Name => nameof(MarketingDeploymentStep);
 
     /// <inheritdoc/>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }

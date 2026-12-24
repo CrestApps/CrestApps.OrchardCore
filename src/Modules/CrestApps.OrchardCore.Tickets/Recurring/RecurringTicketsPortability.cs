@@ -1,6 +1,5 @@
 using System.Linq.Expressions;
 using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Core.Recipes;
@@ -93,21 +92,19 @@ internal sealed class RecurringTicketSchedulesRecipeStepSchema : RecipeStepSchem
 /// <summary>
 /// Exports every recurring ticket schedule.
 /// </summary>
-public sealed class RecurringTicketSchedulesDeploymentStep : DeploymentStep
+public sealed class RecurringTicketSchedulesDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<RecurringTicketSchedulesDeploymentStep>("Tickets");
     private static readonly LocalizationSource _title = LocalizationSource.Create<RecurringTicketSchedulesDeploymentStep>("Recurring tickets");
 
     /// <inheritdoc/>
-    public override string Name => TicketsConstants.RecipeSteps.RecurringSchedules;
+    public static string Name => TicketsConstants.RecipeSteps.RecurringSchedules;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 /// <summary>

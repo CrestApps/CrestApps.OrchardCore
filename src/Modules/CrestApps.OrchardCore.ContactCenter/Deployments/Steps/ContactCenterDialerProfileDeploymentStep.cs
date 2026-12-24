@@ -6,19 +6,17 @@ namespace CrestApps.OrchardCore.ContactCenter.Deployments.Steps;
 /// <summary>
 /// Represents a deployment step that exports Contact Center dialer profiles.
 /// </summary>
-public sealed class ContactCenterDialerProfileDeploymentStep : DeploymentStep
+public sealed class ContactCenterDialerProfileDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<ContactCenterDialerProfileDeploymentStep>("Contact center");
     private static readonly LocalizationSource _title = LocalizationSource.Create<ContactCenterDialerProfileDeploymentStep>("Contact center dialer profiles");
 
     /// <inheritdoc />
-    public override string Name => ContactCenterDeploymentSteps.DialerProfile;
+    public static string Name => ContactCenterDeploymentSteps.DialerProfile;
 
     /// <inheritdoc />
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }

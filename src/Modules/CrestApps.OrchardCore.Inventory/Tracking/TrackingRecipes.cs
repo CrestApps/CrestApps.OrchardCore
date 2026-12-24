@@ -1,5 +1,4 @@
 using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Core.Recipes;
@@ -90,21 +89,19 @@ internal sealed class TrackedUnitsDeploymentSource : CatalogDeploymentSource<Tra
 /// <summary>
 /// Exports every serial number and lot.
 /// </summary>
-public sealed class TrackedUnitsDeploymentStep : DeploymentStep
+public sealed class TrackedUnitsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<TrackedUnitsDeploymentStep>("Inventory");
     private static readonly LocalizationSource _title = LocalizationSource.Create<TrackedUnitsDeploymentStep>("Serial numbers and lots");
 
     /// <inheritdoc/>
-    public override string Name => InventoryConstants.TrackedUnitsRecipeStep;
+    public static string Name => InventoryConstants.TrackedUnitsRecipeStep;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 /// <summary>
@@ -268,7 +265,7 @@ internal sealed class StockHoldsDeploymentSource : DeploymentSourceBase<StockHol
 
         result.Steps.Add(new JsonObject
         {
-            ["name"] = step.Name,
+            ["name"] = StockHoldsDeploymentStep.Name,
             ["Holds"] = items,
         });
     }
@@ -277,21 +274,19 @@ internal sealed class StockHoldsDeploymentSource : DeploymentSourceBase<StockHol
 /// <summary>
 /// Exports the stock held for demands.
 /// </summary>
-public sealed class StockHoldsDeploymentStep : DeploymentStep
+public sealed class StockHoldsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<StockHoldsDeploymentStep>("Inventory");
     private static readonly LocalizationSource _title = LocalizationSource.Create<StockHoldsDeploymentStep>("Stock holds");
 
     /// <inheritdoc/>
-    public override string Name => InventoryConstants.StockHoldsRecipeStep;
+    public static string Name => InventoryConstants.StockHoldsRecipeStep;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 /// <summary>

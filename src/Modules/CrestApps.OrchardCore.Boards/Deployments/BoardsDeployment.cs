@@ -1,5 +1,4 @@
 using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Boards.Models;
 using CrestApps.OrchardCore.Boards.Recipes;
@@ -19,21 +18,19 @@ namespace CrestApps.OrchardCore.Boards.Deployments;
 /// <summary>
 /// Exports every board.
 /// </summary>
-public sealed class BoardsDeploymentStep : DeploymentStep
+public sealed class BoardsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<BoardsDeploymentStep>("Boards");
     private static readonly LocalizationSource _title = LocalizationSource.Create<BoardsDeploymentStep>("Boards");
 
     /// <inheritdoc/>
-    public override string Name => BoardsConstants.RecipeStepName;
+    public static string Name => BoardsConstants.RecipeStepName;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 /// <summary>

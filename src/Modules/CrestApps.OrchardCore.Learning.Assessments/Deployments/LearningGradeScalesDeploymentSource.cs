@@ -29,7 +29,7 @@ internal sealed class LearningGradeScalesDeploymentSource : DeploymentSourceBase
 
         result.Steps.Add(new JsonObject
         {
-            ["name"] = step.Name,
+            ["name"] = LearningGradeScalesDeploymentStep.Name,
             ["GradeScales"] = rows,
         });
     }

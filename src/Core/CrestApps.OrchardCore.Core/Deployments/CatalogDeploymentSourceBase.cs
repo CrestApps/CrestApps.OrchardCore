@@ -16,7 +16,7 @@ namespace CrestApps.OrchardCore.Core.Deployments;
 /// <typeparam name="TStep">The deployment step type.</typeparam>
 /// <typeparam name="TEntry">The catalog entry type.</typeparam>
 public abstract class CatalogDeploymentSourceBase<TStep, TEntry> : DeploymentSourceBase<TStep>
-    where TStep : DeploymentStep
+    where TStep : DeploymentStep, IDeploymentStepDescriptor
     where TEntry : CatalogItem
 {
     private readonly string _entriesName;
@@ -72,7 +72,7 @@ public abstract class CatalogDeploymentSourceBase<TStep, TEntry> : DeploymentSou
 
         result.Steps.Add(new JsonObject
         {
-            ["name"] = step.Name,
+            ["name"] = TStep.Name,
             [_entriesName] = data,
         });
     }

@@ -47,7 +47,7 @@ internal sealed class CurrencyDeploymentSource : DeploymentSourceBase<CurrencyDe
 
         result.Steps.Add(new JsonObject
         {
-            ["name"] = step.Name,
+            ["name"] = CurrencyDeploymentStep.Name,
             ["Currencies"] = currencyObjects,
         });
     }

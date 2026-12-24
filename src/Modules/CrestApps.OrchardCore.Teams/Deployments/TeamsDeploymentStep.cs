@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using OrchardCore.Deployment;
 using OrchardCore.Localization;
 
@@ -7,19 +6,17 @@ namespace CrestApps.OrchardCore.Teams.Deployments;
 /// <summary>
 /// Exports every team, with its parent by name.
 /// </summary>
-public sealed class TeamsDeploymentStep : DeploymentStep
+public sealed class TeamsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<TeamsDeploymentStep>("Organization");
     private static readonly LocalizationSource _title = LocalizationSource.Create<TeamsDeploymentStep>("Teams");
 
     /// <inheritdoc />
-    public override string Name => TeamsConstants.RecipeStepName;
+    public static string Name => TeamsConstants.RecipeStepName;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }

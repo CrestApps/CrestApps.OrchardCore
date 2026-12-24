@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,6 +10,7 @@ using OrchardCore;
 using OrchardCore.Email;
 using OrchardCore.Email.Services;
 using OrchardCore.Infrastructure;
+using OrchardCore.Localization;
 using OrchardCore.Sms;
 
 namespace CrestApps.OrchardCore.Tests.Agent.Communications;
@@ -94,14 +96,9 @@ internal sealed class TestMessageToolDoubles
     private void AddEmail(IServiceCollection services)
     {
         var providerOptions = new EmailProviderOptions();
-        providerOptions.TryAddProvider("SMTP", new EmailProviderTypeOptions(typeof(FakeEmailProvider)) { IsEnabled = true });
-        providerOptions.TryAddProvider("Azure", new EmailProviderTypeOptions(typeof(FakeEmailProvider)) { IsEnabled = true });
-        providerOptions.TryAddProvider("Disabled", new EmailProviderTypeOptions(typeof(FakeEmailProvider)));
-
-        var resolver = new Mock<IEmailProviderResolver>();
-        resolver
-            .Setup(r => r.GetAsync(It.IsAny<string>()))
-            .Returns((string name) => new ValueTask<IEmailProvider>(new FakeEmailProvider(name)));
+        providerOptions.TryAddProvider("SMTP", new EmailProviderTypeOptions(typeof(FakeEmailProvider), LocalizationSource.Create<FakeEmailProvider>("SMTP provider")) { IsEnabled = true });
+        providerOptions.TryAddProvider("Azure", new EmailProviderTypeOptions(typeof(FakeEmailProvider), LocalizationSource.Create<FakeEmailProvider>("Azure provider")) { IsEnabled = true });
+        providerOptions.TryAddProvider("Disabled", new EmailProviderTypeOptions(typeof(FakeEmailProvider), LocalizationSource.Create<FakeEmailProvider>("Disabled provider")));
 
         var emailService = new Mock<IEmailService>();
         emailService
@@ -122,8 +119,8 @@ internal sealed class TestMessageToolDoubles
 
         services.AddSingleton(Options.Create(providerOptions));
         services.AddSingleton(Options.Create(new EmailOptions { DefaultProviderName = DefaultEmailProvider }));
-        services.AddSingleton(resolver.Object);
         services.AddSingleton(emailService.Object);
+        services.AddSingleton<IStringLocalizerFactory>(new SourceTextLocalizerFactory());
     }
 
     private void AddSms(IServiceCollection services)
@@ -156,16 +153,6 @@ internal sealed class TestMessageToolDoubles
 
     private sealed class FakeEmailProvider : IEmailProvider
     {
-        private readonly string _name;
-
-        public FakeEmailProvider(string name)
-        {
-            _name = name;
-        }
-
-        public LocalizedString DisplayName
-            => new(_name, $"{_name} provider");
-
         public Task<Result> SendAsync(MailMessage message, CancellationToken cancellationToken = default)
             => Task.FromResult(Result.Success());
     }

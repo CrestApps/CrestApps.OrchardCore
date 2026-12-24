@@ -1,5 +1,4 @@
 using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Core.Recipes;
@@ -130,39 +129,35 @@ internal sealed class RmmAccountMappingsRecipeStepSchema : RecipeStepSchemaBase
 }
 
 /// <summary>Exports every RMM connection.</summary>
-public sealed class RmmConnectionsDeploymentStep : DeploymentStep
+public sealed class RmmConnectionsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<RmmConnectionsDeploymentStep>("Integrations");
     private static readonly LocalizationSource _title = LocalizationSource.Create<RmmConnectionsDeploymentStep>("RMM connections");
 
     /// <inheritdoc/>
-    public override string Name => RmmConstants.RecipeSteps.Connections;
+    public static string Name => RmmConstants.RecipeSteps.Connections;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 /// <summary>Exports every RMM account mapping.</summary>
-public sealed class RmmAccountMappingsDeploymentStep : DeploymentStep
+public sealed class RmmAccountMappingsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<RmmAccountMappingsDeploymentStep>("Integrations");
     private static readonly LocalizationSource _title = LocalizationSource.Create<RmmAccountMappingsDeploymentStep>("RMM account mappings");
 
     /// <inheritdoc/>
-    public override string Name => RmmConstants.RecipeSteps.AccountMappings;
+    public static string Name => RmmConstants.RecipeSteps.AccountMappings;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 internal sealed class RmmConnectionsDeploymentSource : CatalogDeploymentSource<RmmConnectionsDeploymentStep, RmmConnection>

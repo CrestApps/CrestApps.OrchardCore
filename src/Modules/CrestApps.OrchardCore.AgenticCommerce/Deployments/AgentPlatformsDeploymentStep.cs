@@ -6,7 +6,7 @@ namespace CrestApps.OrchardCore.AgenticCommerce.Deployments;
 /// <summary>
 /// Exports the AI agent platforms, without their credentials.
 /// </summary>
-public sealed class AgentPlatformsDeploymentStep : DeploymentStep
+public sealed class AgentPlatformsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     /// <summary>
     /// The step's name.
@@ -17,13 +17,11 @@ public sealed class AgentPlatformsDeploymentStep : DeploymentStep
     private static readonly LocalizationSource _title = LocalizationSource.Create<AgentPlatformsDeploymentStep>("AI agent platforms");
 
     /// <inheritdoc />
-    public override string Name => StepName;
+    public static string Name => StepName;
 
     /// <inheritdoc />
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }

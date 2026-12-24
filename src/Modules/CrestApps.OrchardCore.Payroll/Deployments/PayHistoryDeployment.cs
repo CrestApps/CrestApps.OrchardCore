@@ -23,18 +23,16 @@ namespace CrestApps.OrchardCore.Payroll.Deployments;
 /// An opt-in deployment step: the final pay statements of the employers the user may export, to import elsewhere as
 /// history.
 /// </summary>
-public sealed class PayHistoryDeploymentStep : DeploymentStep
+public sealed class PayHistoryDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<PayHistoryDeploymentStep>("Payroll");
     private static readonly LocalizationSource _title = LocalizationSource.Create<PayHistoryDeploymentStep>("Pay history");
 
-    public override string Name => PayrollConstants.PayHistoryRecipeStepName;
+    public static string Name => PayrollConstants.PayHistoryRecipeStepName;
 
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 internal sealed class PayHistoryDeploymentSource : DeploymentSourceBase<PayHistoryDeploymentStep>

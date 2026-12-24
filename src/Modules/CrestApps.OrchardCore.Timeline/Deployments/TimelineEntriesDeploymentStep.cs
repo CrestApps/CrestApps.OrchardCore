@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using OrchardCore.Deployment;
 using OrchardCore.Localization;
 
@@ -7,21 +6,19 @@ namespace CrestApps.OrchardCore.Timeline.Deployments;
 /// <summary>
 /// Exports the timeline entries of some kinds of records.
 /// </summary>
-public sealed class TimelineEntriesDeploymentStep : DeploymentStep
+public sealed class TimelineEntriesDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<TimelineEntriesDeploymentStep>("Content");
     private static readonly LocalizationSource _title = LocalizationSource.Create<TimelineEntriesDeploymentStep>("Timeline entries");
 
     /// <inheritdoc />
-    public override string Name => TimelineConstants.RecipeStepName;
+    public static string Name => TimelineConstants.RecipeStepName;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 
     /// <summary>
     /// Gets or sets the record kinds whose entries are exported, comma-separated, such as <c>WorkOrder,Order</c>.

@@ -1,6 +1,5 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
@@ -19,7 +18,7 @@ namespace CrestApps.OrchardCore.Invoicing.Deployments;
 /// <summary>
 /// Exports every invoice, drafts and issued, with everything it holds.
 /// </summary>
-public sealed class InvoicesDeploymentStep : DeploymentStep
+public sealed class InvoicesDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     /// <summary>
     /// The name of the step, the same in the deployment plan and in the recipe.
@@ -41,21 +40,19 @@ public sealed class InvoicesDeploymentStep : DeploymentStep
     public bool IncludeTransactions { get; set; } = true;
 
     /// <inheritdoc/>
-    public override string Name => StepName;
+    public static string Name => StepName;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 /// <summary>
 /// Exports every credit note, drafts and issued, with everything it holds.
 /// </summary>
-public sealed class CreditNotesDeploymentStep : DeploymentStep
+public sealed class CreditNotesDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     /// <summary>
     /// The name of the step, the same in the deployment plan and in the recipe.
@@ -71,15 +68,13 @@ public sealed class CreditNotesDeploymentStep : DeploymentStep
     private static readonly LocalizationSource _title = LocalizationSource.Create<CreditNotesDeploymentStep>("Credit notes");
 
     /// <inheritdoc/>
-    public override string Name => StepName;
+    public static string Name => StepName;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 /// <summary>

@@ -14,7 +14,7 @@ namespace CrestApps.OrchardCore.AI.Core.Recipes;
 /// <typeparam name="TStep">The deployment step type.</typeparam>
 /// <typeparam name="TSource">The ingestion source type.</typeparam>
 public abstract class IngestionSourceDeploymentSource<TStep, TSource> : CatalogDeploymentSourceBase<TStep, TSource>
-    where TStep : DeploymentStep
+    where TStep : DeploymentStep, IDeploymentStepDescriptor
     where TSource : IngestionSource
 {
     private readonly IReadCatalogManager<TSource> _manager;

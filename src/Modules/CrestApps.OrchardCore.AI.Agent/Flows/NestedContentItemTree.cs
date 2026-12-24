@@ -382,7 +382,9 @@ internal static class NestedContentItemTree
     /// Reads the zones of a widgets list part from its settings. The settings class is in the Widgets module, so the
     /// stored JSON is read by name.
     /// </summary>
-    private static IEnumerable<string> GetZones(ContentTypePartDefinition typePart)
+    /// <param name="typePart">The part of the content type.</param>
+    /// <returns>The names of the zones.</returns>
+    public static IEnumerable<string> GetZones(ContentTypePartDefinition typePart)
     {
         if (typePart.Settings?["WidgetsListPartSettings"]?["Zones"] is not JsonArray zones)
         {

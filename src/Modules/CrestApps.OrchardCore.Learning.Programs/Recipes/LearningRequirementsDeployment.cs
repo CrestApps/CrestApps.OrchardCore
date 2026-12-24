@@ -1,6 +1,5 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Learning.Programs.Services;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Deployment;
 using Json.Schema;
@@ -15,21 +14,19 @@ namespace CrestApps.OrchardCore.Learning.Programs.Recipes;
 /// <summary>
 /// Exports every required learning rule; the states of people are learner records and are not exported.
 /// </summary>
-public sealed class LearningRequirementsDeploymentStep : DeploymentStep
+public sealed class LearningRequirementsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<LearningRequirementsDeploymentStep>("Learning");
     private static readonly LocalizationSource _title = LocalizationSource.Create<LearningRequirementsDeploymentStep>("Required learning");
 
     /// <inheritdoc/>
-    public override string Name => ProgramsConstants.RecipeStepName;
+    public static string Name => ProgramsConstants.RecipeStepName;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 internal sealed class LearningRequirementsDeploymentSource : DeploymentSourceBase<LearningRequirementsDeploymentStep>
@@ -56,7 +53,7 @@ internal sealed class LearningRequirementsDeploymentSource : DeploymentSourceBas
 
         result.Steps.Add(new JsonObject
         {
-            ["name"] = step.Name,
+            ["name"] = LearningRequirementsDeploymentStep.Name,
             ["Requirements"] = rows,
         });
     }

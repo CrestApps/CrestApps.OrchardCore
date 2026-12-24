@@ -59,7 +59,7 @@ internal sealed class EmailSuppressionsDeploymentSource : DeploymentSourceBase<E
 
         result.Steps.Add(new JsonObject
         {
-            ["name"] = step.Name,
+            ["name"] = EmailSuppressionsDeploymentStep.Name,
             [EmailSuppressionsStep.EntriesName] = entries,
         });
     }

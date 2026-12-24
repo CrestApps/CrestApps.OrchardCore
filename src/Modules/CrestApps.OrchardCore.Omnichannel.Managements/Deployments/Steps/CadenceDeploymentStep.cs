@@ -6,19 +6,17 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.Deployments.Steps;
 /// <summary>
 /// Represents a deployment step that exports Omnichannel re-engagement cadences.
 /// </summary>
-public sealed class CadenceDeploymentStep : DeploymentStep
+public sealed class CadenceDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<CadenceDeploymentStep>("Omnichannel");
     private static readonly LocalizationSource _title = LocalizationSource.Create<CadenceDeploymentStep>("Omnichannel cadences");
 
     /// <inheritdoc />
-    public override string Name => OmnichannelDeploymentSteps.Cadence;
+    public static string Name => OmnichannelDeploymentSteps.Cadence;
 
     /// <inheritdoc />
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }

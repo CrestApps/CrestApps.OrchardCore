@@ -12,21 +12,19 @@ namespace CrestApps.OrchardCore.Shipping.Deployments;
 /// <summary>
 /// Exports every shipping zone with its methods.
 /// </summary>
-public sealed class ShippingZonesDeploymentStep : DeploymentStep
+public sealed class ShippingZonesDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<ShippingZonesDeploymentStep>("Commerce");
     private static readonly LocalizationSource _title = LocalizationSource.Create<ShippingZonesDeploymentStep>("Shipping zones");
 
     /// <inheritdoc />
-    public override string Name => ShippingConstants.ZonesRecipeStep;
+    public static string Name => ShippingConstants.ZonesRecipeStep;
 
     /// <inheritdoc />
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 internal sealed class ShippingZonesDeploymentSource : NamedCatalogDeploymentSource<ShippingZonesDeploymentStep, ShippingZone>

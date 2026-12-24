@@ -1,4 +1,3 @@
-using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Psa.Models;
 using CrestApps.OrchardCore.Psa.ViewModels;
 using Microsoft.AspNetCore.Authorization;
@@ -51,8 +50,7 @@ internal sealed class PsaSettingsDisplayDriver : SiteDisplayDriver<PsaSettings>
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        // The periods the editor offers.
-        if (model.TimeApprovalPeriod is PayFrequency.Weekly or PayFrequency.Biweekly or PayFrequency.SemiMonthly or PayFrequency.Monthly)
+        if (PsaSettings.OfferedPeriods.Contains(model.TimeApprovalPeriod))
         {
             settings.TimeApprovalPeriod = model.TimeApprovalPeriod;
         }

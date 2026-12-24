@@ -1,5 +1,4 @@
 using CrestApps.OrchardCore.Core.Deployments;
-using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Deployment;
 using CrestApps.OrchardCore.Transactions.Core;
@@ -44,21 +43,19 @@ internal sealed class TransactionLedgerRecipeStep : NamedRecipeStepHandler
 /// <summary>
 /// Exports the whole ledger: every transaction with its timeline, and the payment attempts, refunds and payment issues.
 /// </summary>
-public sealed class TransactionsDeploymentStep : DeploymentStep
+public sealed class TransactionsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<TransactionsDeploymentStep>("Commerce");
     private static readonly LocalizationSource _title = LocalizationSource.Create<TransactionsDeploymentStep>("Transactions");
 
     /// <inheritdoc/>
-    public override string Name => TransactionLedgerStep.Name;
+    public static string Name => TransactionLedgerStep.Name;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 internal sealed class TransactionsDeploymentSource : DeploymentSourceBase<TransactionsDeploymentStep>

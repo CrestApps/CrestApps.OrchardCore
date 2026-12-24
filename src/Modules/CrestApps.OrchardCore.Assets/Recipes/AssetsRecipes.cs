@@ -1,5 +1,4 @@
 using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Assets.Core.Services;
 using CrestApps.OrchardCore.Assets.Models;
 using CrestApps.OrchardCore.Core.Recipes;
@@ -44,21 +43,19 @@ internal sealed class AssetsRecipeStep : NamedRecipeStepHandler
 /// <summary>
 /// Exports every asset type, and every asset with its owner, place and parent.
 /// </summary>
-public sealed class AssetsDeploymentStep : DeploymentStep
+public sealed class AssetsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<AssetsDeploymentStep>("Asset");
     private static readonly LocalizationSource _title = LocalizationSource.Create<AssetsDeploymentStep>("Asset types and assets");
 
     /// <inheritdoc/>
-    public override string Name => AssetsRecipeStep.RecipeName;
+    public static string Name => AssetsRecipeStep.RecipeName;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
     /// <summary>
     /// Gets or sets whether the assets are exported too.
     /// </summary>
@@ -76,7 +73,7 @@ internal sealed class AssetsDeploymentSource : DeploymentSourceBase<AssetsDeploy
 
     protected override async Task ProcessAsync(AssetsDeploymentStep step, DeploymentPlanResult result)
     {
-        var node = new JsonObject { ["name"] = step.Name };
+        var node = new JsonObject { ["name"] = AssetsDeploymentStep.Name };
 
         node["Types"] = CatalogRecipeSections.Export((await _services.GetRequiredService<AssetTypeManager>().GetAllAsync()));
         if (step.IncludeAssets)

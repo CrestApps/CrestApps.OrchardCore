@@ -104,7 +104,7 @@ internal sealed class BankAccountsDeploymentSource : DeploymentSourceBase<BankAc
 
         result.Steps.Add(new JsonObject
         {
-            ["name"] = step.Name,
+            ["name"] = BankAccountsDeploymentStep.Name,
             [BankAccountsRecipeStep.AccountsProperty] = accounts,
         });
     }

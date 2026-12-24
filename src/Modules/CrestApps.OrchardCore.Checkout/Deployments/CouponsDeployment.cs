@@ -12,21 +12,19 @@ namespace CrestApps.OrchardCore.Checkout.Deployments;
 /// <summary>
 /// Exports every coupon, without how often it was used.
 /// </summary>
-public sealed class CouponsDeploymentStep : DeploymentStep
+public sealed class CouponsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<CouponsDeploymentStep>("Commerce");
     private static readonly LocalizationSource _title = LocalizationSource.Create<CouponsDeploymentStep>("Coupons");
 
     /// <inheritdoc />
-    public override string Name => CheckoutConstants.CouponsRecipeStep;
+    public static string Name => CheckoutConstants.CouponsRecipeStep;
 
     /// <inheritdoc />
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 internal sealed class CouponsDeploymentSource : DeploymentSourceBase<CouponsDeploymentStep>
@@ -64,7 +62,7 @@ internal sealed class CouponsDeploymentSource : DeploymentSourceBase<CouponsDepl
 
         result.Steps.Add(new JsonObject
         {
-            ["name"] = step.Name,
+            ["name"] = CouponsDeploymentStep.Name,
             ["Coupons"] = coupons,
         });
     }

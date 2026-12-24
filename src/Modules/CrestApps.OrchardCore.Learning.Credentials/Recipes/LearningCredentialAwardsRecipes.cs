@@ -175,21 +175,19 @@ internal static class CredentialAwardsJson
 /// <summary>
 /// The deployment step that exports credential awards as learner records.
 /// </summary>
-public sealed class LearningCredentialAwardsDeploymentStep : DeploymentStep
+public sealed class LearningCredentialAwardsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<LearningCredentialAwardsDeploymentStep>("Learning");
     private static readonly LocalizationSource _title = LocalizationSource.Create<LearningCredentialAwardsDeploymentStep>("Credential awards (learner records)");
 
     /// <inheritdoc/>
-    public override string Name => CredentialsConstants.RecipeStepName;
+    public static string Name => CredentialsConstants.RecipeStepName;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 /// <summary>
@@ -264,13 +262,13 @@ internal sealed class LearningCredentialAwardsDeploymentSource : DeploymentSourc
 
         result.Steps.Add(new JsonObject
         {
-            ["name"] = step.Name,
+            ["name"] = LearningCredentialAwardsDeploymentStep.Name,
             ["Awards"] = rows,
         });
 
         foreach (var observer in _exportObservers)
         {
-            await observer.ExportedAsync(step.Name, rows.Count, user?.FindFirstValue(ClaimTypes.NameIdentifier), null);
+            await observer.ExportedAsync(LearningCredentialAwardsDeploymentStep.Name, rows.Count, user?.FindFirstValue(ClaimTypes.NameIdentifier), null);
         }
     }
 }

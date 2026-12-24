@@ -6,21 +6,19 @@ namespace CrestApps.OrchardCore.Calendars.Deployments;
 /// <summary>
 /// Exports calendars, and optionally their events, as a Calendars recipe step.
 /// </summary>
-public sealed class CalendarsDeploymentStep : DeploymentStep
+public sealed class CalendarsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<CalendarsDeploymentStep>("Calendar");
     private static readonly LocalizationSource _title = LocalizationSource.Create<CalendarsDeploymentStep>("Calendars");
 
     /// <inheritdoc />
-    public override string Name => CalendarsConstants.RecipeStepName;
+    public static string Name => CalendarsConstants.RecipeStepName;
 
     /// <inheritdoc />
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 
     /// <summary>
     /// Gets or sets whether the events are exported with their calendars.

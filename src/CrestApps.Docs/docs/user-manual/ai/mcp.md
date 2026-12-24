@@ -79,7 +79,7 @@ The **Authentication** list of a **Server-Sent Events** connection offers:
 | **OAuth 2.0 + mutual TLS (mTLS)** | The same, signing in with a **Client certificate (Base64 PFX)** and an optional **Certificate password**. |
 | **Custom headers (Advanced)** | The server asks for other headers, which you list under **Additional headers**. |
 
-Secrets are stored securely and never shown again. When you edit a connection, leave a secret field blank to keep the stored value.
+Secrets are stored securely and never shown again. When you edit a connection, leave a secret field blank to keep the stored value. When you change the scheme, host or port of the **Endpoint**, enter the credential again, because it was saved for the first server. The same goes for the **Token endpoint** of the OAuth 2.0 options.
 
 ## Give an assistant the tools
 

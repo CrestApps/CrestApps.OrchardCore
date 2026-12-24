@@ -141,18 +141,15 @@ public sealed class CreateOrUpdateContentTool : AIFunction
         var contentItemId = GetStringPropertyValue(inputNode, nameof(ContentItem.ContentItemId));
         var requestedContentType = GetStringPropertyValue(inputNode, nameof(ContentItem.ContentType));
 
-        // An existing item is looked up on its latest version first, and only then is its draft asked for: asking for a
+        // An existing item is looked up on its latest version. Its draft is asked for after every check, because asking for a
         // required draft already queues a new version to be saved.
         var existing = string.IsNullOrWhiteSpace(contentItemId)
             ? null
             : await contentManager.GetAsync(contentItemId, VersionOptions.Latest);
 
-        var contentItem = existing is null
-            ? null
-            : await contentManager.GetAsync(contentItemId, VersionOptions.DraftRequired);
-        var resolvedContentType = contentItem?.ContentType ?? requestedContentType;
+        var resolvedContentType = existing?.ContentType ?? requestedContentType;
 
-        if (contentItem is null)
+        if (existing is null)
         {
             if (string.IsNullOrEmpty(resolvedContentType))
             {
@@ -195,9 +192,39 @@ public sealed class CreateOrUpdateContentTool : AIFunction
                 cancellationToken);
         }
 
-        if (contentItem is null)
+        var contentItemPreparationService = arguments.Services.GetRequiredService<ContentItemPreparationService>();
+        var nestedItemError = await contentItemPreparationService.GetErrorAsync(contentDefinition, inputNode, cancellationToken);
+
+        if (nestedItemError is not null)
         {
-            var contentItemPreparationService = arguments.Services.GetRequiredService<ContentItemPreparationService>();
+            logger.LogWarning("AI tool '{ToolName}': The nested items cannot be saved: {Error}", TheName, nestedItemError);
+
+            return $"Nothing was saved: {nestedItemError}";
+        }
+
+        // The tools of one chat turn share a session, so what this one saves can't be taken back without what the others saved,
+        // before and after it. The result is validated on a copy first.
+        var copy = await contentItemPreparationService.PrepareCopyAsync(contentDefinition, inputNode, existing, cancellationToken);
+
+        if (existing is null)
+        {
+            await TrySetOwnerAsync(arguments, copy);
+        }
+
+        var operation = existing is null
+            ? "Unable to create the content item"
+            : "Unable to update the content item";
+        var error = await GetValidationErrorAsync(arguments.Services, contentDefinition, copy, operation, logger, cancellationToken);
+
+        if (error is not null)
+        {
+            return error;
+        }
+
+        ContentItem contentItem;
+
+        if (existing is null)
+        {
             contentItem = await contentItemPreparationService.PrepareAsync(
                 contentDefinition,
                 inputNode,
@@ -207,18 +234,12 @@ public sealed class CreateOrUpdateContentTool : AIFunction
             // so that contentItem.Owner is set correctly.
             await TrySetOwnerAsync(arguments, contentItem);
 
-            var result = await contentManager.ValidateAsync(contentItem);
+            // A handler can also complete the content item while it validates it.
+            error = await GetValidationErrorAsync(arguments.Services, contentDefinition, contentItem, operation, logger, cancellationToken);
 
-            if (!result.Succeeded)
+            if (error is not null)
             {
-                logger.LogWarning("AI tool '{ToolName}': Unable to create content item due to validation errors: {Errors}.", TheName, string.Join(", ", result.Errors.Select(x => x.ErrorMessage)));
-
-                return await CreateValidationFailureResponseAsync(
-                    payloadAssistanceService,
-                    contentDefinition,
-                    "Unable to create the content item",
-                    result.Errors.Select(x => x.ErrorMessage),
-                    cancellationToken);
+                return error;
             }
 
             await contentManager.CreateAsync(contentItem, VersionOptions.Draft);
@@ -226,27 +247,26 @@ public sealed class CreateOrUpdateContentTool : AIFunction
 
         else
         {
-            var contentItemPreparationService = arguments.Services.GetRequiredService<ContentItemPreparationService>();
             contentItem = await contentItemPreparationService.PrepareAsync(
                 contentDefinition,
                 inputNode,
-                contentItem,
+                await contentManager.GetAsync(contentItemId, VersionOptions.DraftRequired),
                 cancellationToken);
 
             await contentManager.UpdateAsync(contentItem);
 
-            var result = await contentManager.ValidateAsync(contentItem);
+            // The handlers of the update can still change the content item. Its draft is saved by now, so the message says so.
+            error = await GetValidationErrorAsync(
+                arguments.Services,
+                contentDefinition,
+                contentItem,
+                "The changes were saved as a draft, but the content item can't be published,",
+                logger,
+                cancellationToken);
 
-            if (!result.Succeeded)
+            if (error is not null)
             {
-                logger.LogWarning("AI tool '{ToolName}': Unable to update content item due to validation errors: {Errors}.", TheName, string.Join("; ", result.Errors.Select(x => x.ErrorMessage)));
-
-                return await CreateValidationFailureResponseAsync(
-                    payloadAssistanceService,
-                    contentDefinition,
-                    "Unable to update the content item",
-                    result.Errors.Select(x => x.ErrorMessage),
-                    cancellationToken);
+                return error;
             }
         }
 
@@ -394,18 +414,30 @@ public sealed class CreateOrUpdateContentTool : AIFunction
         """;
     }
 
-    private static async Task<string> CreateValidationFailureResponseAsync(
-        IContentItemPayloadAssistanceService payloadAssistanceService,
+    private static async Task<string> GetValidationErrorAsync(
+        IServiceProvider services,
         ContentTypeDefinition contentDefinition,
+        ContentItem contentItem,
         string operation,
-        IEnumerable<string> errors,
+        ILogger logger,
         CancellationToken cancellationToken)
     {
-        var guidance = await payloadAssistanceService.GetGuidanceAsync(contentDefinition, cancellationToken);
+        var result = await services.GetRequiredService<IContentManager>().ValidateAsync(contentItem);
+
+        if (result.Succeeded)
+        {
+            return null;
+        }
+
+        var errors = string.Join(", ", result.Errors.Select(error => error.ErrorMessage));
+
+        logger.LogWarning("AI tool '{ToolName}': {Operation} due to validation errors: {Errors}.", TheName, operation, errors);
+
+        var guidance = await services.GetRequiredService<IContentItemPayloadAssistanceService>().GetGuidanceAsync(contentDefinition, cancellationToken);
 
         return
         $"""
-        {operation} due to the following errors: {string.Join(", ", errors)}.
+        {operation} due to the following errors: {errors}.
 
         {ContentItemToolGuidance.EnsureNestedContentInstruction(guidance)}
         """;

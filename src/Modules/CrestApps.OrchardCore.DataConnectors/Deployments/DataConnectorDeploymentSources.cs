@@ -42,7 +42,7 @@ internal sealed class DataConnectionDeploymentSource : DeploymentSourceBase<Data
 
         result.Steps.Add(new JsonObject
         {
-            ["name"] = step.Name,
+            ["name"] = DataConnectionDeploymentStep.Name,
             [DataConnectionStep.EntriesMemberName] = connections,
         });
     }
@@ -106,7 +106,7 @@ internal sealed class ConnectedDataSetDeploymentSource : DeploymentSourceBase<Co
 
         result.Steps.Add(new JsonObject
         {
-            ["name"] = step.Name,
+            ["name"] = ConnectedDataSetDeploymentStep.Name,
             [ConnectedDataSetStep.EntriesMemberName] = dataSets,
         });
     }

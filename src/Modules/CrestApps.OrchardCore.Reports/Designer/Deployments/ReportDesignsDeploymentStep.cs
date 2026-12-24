@@ -24,21 +24,19 @@ namespace CrestApps.OrchardCore.Reports.Designer.Deployments;
 /// A deployment step that exports designed reports and views: every one of them, or the ones picked, with the report
 /// groups they are listed under. Share links are never exported, because a link's token cannot be recovered from what is stored and must not leave the site.
 /// </summary>
-public sealed class ReportDesignsDeploymentStep : DeploymentStep
+public sealed class ReportDesignsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<ReportDesignsDeploymentStep>("Reporting");
     private static readonly LocalizationSource _title = LocalizationSource.Create<ReportDesignsDeploymentStep>("Designed reports and views");
 
     /// <inheritdoc />
-    public override string Name => ReportDesignsRecipeStep.Name;
+    public static string Name => ReportDesignsRecipeStep.Name;
 
     /// <inheritdoc />
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 
     /// <summary>
     /// Gets or sets a value indicating whether every report and view is exported. It is on by default, so a plan saved
@@ -117,7 +115,7 @@ internal sealed class ReportDesignsDeploymentSource : DeploymentSourceBase<Repor
 
         result.Steps.Add(new JsonObject
         {
-            ["name"] = step.Name,
+            ["name"] = ReportDesignsDeploymentStep.Name,
             ["Groups"] = groupNodes,
             ["Views"] = viewNodes,
             ["Reports"] = reportNodes,

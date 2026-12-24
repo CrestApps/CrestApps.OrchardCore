@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Recipes;
@@ -13,21 +12,19 @@ namespace CrestApps.OrchardCore.Payroll.Deployments;
 /// <summary>
 /// Exports the employers.
 /// </summary>
-public sealed class EmployersDeploymentStep : DeploymentStep
+public sealed class EmployersDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<EmployersDeploymentStep>("Payroll");
     private static readonly LocalizationSource _title = LocalizationSource.Create<EmployersDeploymentStep>("Employers");
 
     /// <inheritdoc />
-    public override string Name => PayrollConstants.EmployersRecipeStepName;
+    public static string Name => PayrollConstants.EmployersRecipeStepName;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 internal sealed class EmployersDeploymentSource : CatalogDeploymentSource<EmployersDeploymentStep, Employer>

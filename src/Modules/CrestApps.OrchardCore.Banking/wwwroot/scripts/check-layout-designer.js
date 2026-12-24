@@ -8,10 +8,8 @@
 		"use strict";
 		var CHECK_WIDTH = 612;
 		var CHECK_HEIGHT = 264;
-		var CLEAR_BAND_TOP = CHECK_HEIGHT - 45;
-		var MICR_RIGHT_MARGIN = 22.5;
+		var CLEAR_BAND_TOP = 219;
 		var MICR_POSITION_WIDTH = 9;
-		var MICR_BASELINE_FROM_BOTTOM = 18;
 		var SAMPLE_MICR = "⑈001001⑈ ⑆021000021⑆         123456789⑈";
 		var SAMPLE_MICR_LEFT_POSITION = 52;
 		/**
@@ -89,7 +87,7 @@
 		* @returns {number}
 		*/
 		function micrLeftOf(position) {
-			return CHECK_WIDTH - MICR_RIGHT_MARGIN - position * MICR_POSITION_WIDTH;
+			return 589.5 - position * MICR_POSITION_WIDTH;
 		}
 		/** @type {any} */ globalThis.CrestAppsCheckDesigner = {
 			CHECK_WIDTH,
@@ -280,7 +278,7 @@
 					line = document.createElement("div");
 					line.className = "check-designer-micr";
 					line.setAttribute("aria-hidden", "true");
-					for (var i = 0; i < SAMPLE_MICR.length; i++) {
+					for (var i = 0; i < 39; i++) {
 						var character = document.createElement("span");
 						character.textContent = SAMPLE_MICR[i];
 						line.appendChild(character);
@@ -289,7 +287,7 @@
 				}
 				line.hidden = !(micr && micr.checked);
 				line.style.left = (micrLeftOf(SAMPLE_MICR_LEFT_POSITION) + dx) * factor + "px";
-				line.style.top = (CHECK_HEIGHT - MICR_BASELINE_FROM_BOTTOM - 10 + dy) * factor + "px";
+				line.style.top = (236 + dy) * factor + "px";
 				line.style.fontSize = 12 * factor + "px";
 				line.style.setProperty("--micr-position", MICR_POSITION_WIDTH * factor + "px");
 			}

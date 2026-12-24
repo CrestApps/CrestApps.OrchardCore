@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using OrchardCore.Deployment;
 using OrchardCore.Localization;
 
@@ -7,19 +6,17 @@ namespace CrestApps.OrchardCore.Tickets.Deployments;
 /// <summary>
 /// Exports every desk.
 /// </summary>
-public sealed class TicketDesksDeploymentStep : DeploymentStep
+public sealed class TicketDesksDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<TicketDesksDeploymentStep>("Tickets");
     private static readonly LocalizationSource _title = LocalizationSource.Create<TicketDesksDeploymentStep>("Desks");
 
     /// <inheritdoc/>
-    public override string Name => TicketsConstants.RecipeSteps.Desks;
+    public static string Name => TicketsConstants.RecipeSteps.Desks;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }

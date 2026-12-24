@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Projects.Models;
@@ -13,61 +12,55 @@ namespace CrestApps.OrchardCore.Projects.Deployments;
 /// <summary>
 /// Exports every project, with its phases, team, budget lines and baselines.
 /// </summary>
-public sealed class ProjectsDeploymentStep : DeploymentStep
+public sealed class ProjectsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<ProjectsDeploymentStep>("Projects");
     private static readonly LocalizationSource _title = LocalizationSource.Create<ProjectsDeploymentStep>("Projects");
 
     /// <inheritdoc/>
-    public override string Name => ProjectsConstants.RecipeSteps.Projects;
+    public static string Name => ProjectsConstants.RecipeSteps.Projects;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 /// <summary>
 /// Exports every project task and milestone.
 /// </summary>
-public sealed class ProjectTasksDeploymentStep : DeploymentStep
+public sealed class ProjectTasksDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<ProjectTasksDeploymentStep>("Projects");
     private static readonly LocalizationSource _title = LocalizationSource.Create<ProjectTasksDeploymentStep>("Project tasks");
 
     /// <inheritdoc/>
-    public override string Name => ProjectsConstants.RecipeSteps.ProjectTasks;
+    public static string Name => ProjectsConstants.RecipeSteps.ProjectTasks;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 /// <summary>
 /// Exports every project type.
 /// </summary>
-public sealed class ProjectTypesDeploymentStep : DeploymentStep
+public sealed class ProjectTypesDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<ProjectTypesDeploymentStep>("Projects");
     private static readonly LocalizationSource _title = LocalizationSource.Create<ProjectTypesDeploymentStep>("Project types");
 
     /// <inheritdoc/>
-    public override string Name => ProjectsConstants.RecipeSteps.ProjectTypes;
+    public static string Name => ProjectsConstants.RecipeSteps.ProjectTypes;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 /// <summary>
@@ -154,21 +147,19 @@ internal sealed class ProjectTypesDeploymentStepSchema : DeploymentStepSchemaDef
 /// <summary>
 /// Exports every change order.
 /// </summary>
-public sealed class ChangeOrdersDeploymentStep : DeploymentStep
+public sealed class ChangeOrdersDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<ChangeOrdersDeploymentStep>("Projects");
     private static readonly LocalizationSource _title = LocalizationSource.Create<ChangeOrdersDeploymentStep>("Change orders");
 
     /// <inheritdoc/>
-    public override string Name => ProjectsConstants.RecipeSteps.ChangeOrders;
+    public static string Name => ProjectsConstants.RecipeSteps.ChangeOrders;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 /// <summary>

@@ -169,6 +169,9 @@ public sealed class SaveNestedContentItemTool : AIFunction
                 }
 
                 TakeString(payload, nameof(ContentItem.ContentItemId));
+
+                // The owner decides who may change the nested item, so an update does not change it.
+                TakeString(payload, nameof(ContentItem.Owner));
                 payload[nameof(ContentItem.ContentType)] = nestedDefinition.Name;
 
                 error = await ValidatePayloadAsync(services, nestedDefinition, payload, cancellationToken);
@@ -177,12 +180,13 @@ public sealed class SaveNestedContentItemTool : AIFunction
                 {
                     return error;
                 }
-
-                nestedNode.Merge(payload, _replaceArrays);
             }
 
             target = entry.Container;
             newPosition = entry.Position;
+
+            var isFirst = false;
+            JsonObject sibling = null;
 
             var moves = hasPart || hasZone || hasParent || hasAfter;
 
@@ -213,20 +217,49 @@ public sealed class SaveNestedContentItemTool : AIFunction
                     }
                 }
 
-                var (first, sibling, siblingError) = FindSibling(target, nestedNode, hasAfter, afterId);
+                (isFirst, sibling, error) = FindSibling(target, nestedNode, hasAfter, afterId);
 
-                if (siblingError is not null)
+                if (error is not null)
                 {
-                    return siblingError;
+                    return error;
                 }
-
-                newPosition = ContentItemListTree.PlaceAfter(entry, nestedNode, target, first, sibling);
-                changedParts.Add(entry.Container.TopLevelPartName);
             }
 
             if (!updates && !moves)
             {
                 return "Nothing was saved: give contentItem to change the nested item, or afterId, part, zone or parentNestedContentItemId to move it.";
+            }
+
+            // Preparing the payload also changes the content items of their own that it names, so it comes after every check:
+            // a call that is refused changes nothing.
+            if (updates)
+            {
+                var title = ContentItemPreparationService.SettleTitle(
+                    nestedDefinition,
+                    payload,
+                    ContentItemPreparationService.GetTitle(nestedNode),
+                    NestedContentItemTree.GetString(nestedNode, nameof(ContentItem.DisplayText)));
+
+                await services.GetRequiredService<ContentItemPreparationService>().PrepareNestedItemsAsync(nestedDefinition, payload, nestedNode, cancellationToken);
+
+                nestedNode.Merge(payload, _replaceArrays);
+
+                // The content editor shows the display text as the title of a nested item.
+                if (title is not null)
+                {
+                    nestedNode[nameof(ContentItem.DisplayText)] = title;
+                }
+                else if (string.IsNullOrEmpty(NestedContentItemTree.GetString(nestedNode, nameof(ContentItem.DisplayText))) &&
+                    ContentItemPreparationService.GetTitle(nestedNode) is { } storedTitle)
+                {
+                    nestedNode[nameof(ContentItem.DisplayText)] = storedTitle;
+                }
+            }
+
+            if (moves)
+            {
+                newPosition = ContentItemListTree.PlaceAfter(entry, nestedNode, target, isFirst, sibling);
+                changedParts.Add(entry.Container.TopLevelPartName);
             }
 
             changedParts.Add(target.TopLevelPartName);
@@ -282,6 +315,15 @@ public sealed class SaveNestedContentItemTool : AIFunction
                 return error;
             }
 
+            // The item is not in the list yet, so there is none to compare the sibling with.
+            var (isFirst, sibling, siblingError) = FindSibling(target, null, hasAfter, afterId);
+
+            if (siblingError is not null)
+            {
+                return siblingError;
+            }
+
+            // As for an update, preparing the payload comes after every check.
             var nestedItem = await services.GetRequiredService<ContentItemPreparationService>().PrepareAsync(
                 nestedDefinition,
                 payload,
@@ -289,16 +331,9 @@ public sealed class SaveNestedContentItemTool : AIFunction
 
             nestedNode = NestedContentItemTree.ToJson(services, nestedItem);
 
-            var (first, sibling, siblingError) = FindSibling(target, nestedNode, hasAfter, afterId);
-
-            if (siblingError is not null)
-            {
-                return siblingError;
-            }
-
             AddMetadata(target, nestedNode);
 
-            newPosition = ContentItemListTree.PlaceAfter(null, nestedNode, target, first, sibling);
+            newPosition = ContentItemListTree.PlaceAfter(null, nestedNode, target, isFirst, sibling);
             changedParts.Add(target.TopLevelPartName);
             action = "added";
         }
@@ -430,7 +465,16 @@ public sealed class SaveNestedContentItemTool : AIFunction
         shape.Remove(FlowMetadataName);
         shape.Remove(WidgetMetadataName);
 
-        return await ContentItemPayloadCheck.GetErrorAsync(services, definition, shape, "nested content item", "contentItem", cancellationToken);
+        var error = await ContentItemPayloadCheck.GetErrorAsync(services, definition, shape, "nested content item", "contentItem", cancellationToken);
+
+        if (error is not null)
+        {
+            return error;
+        }
+
+        error = await services.GetRequiredService<ContentItemPreparationService>().GetErrorAsync(definition, payload, cancellationToken);
+
+        return error is null ? null : $"Nothing was saved: {error}";
     }
 
     /// <summary>
@@ -467,22 +511,27 @@ public sealed class SaveNestedContentItemTool : AIFunction
     }
 
     /// <summary>
-    /// Removes a property from the payload, whatever its casing, and returns its text.
+    /// Removes a property from the payload, whatever its casing and also when it is there more than once, and returns the
+    /// text of the first one.
     /// </summary>
     private static string TakeString(JsonObject payload, string name)
     {
-        var key = payload
+        var keys = payload
             .Select(property => property.Key)
-            .FirstOrDefault(propertyName => string.Equals(propertyName, name, StringComparison.OrdinalIgnoreCase));
+            .Where(propertyName => string.Equals(propertyName, name, StringComparison.OrdinalIgnoreCase))
+            .ToList();
 
-        if (key is null)
+        if (keys.Count == 0)
         {
             return null;
         }
 
-        var value = NestedContentItemTree.GetString(payload, key);
+        var value = NestedContentItemTree.GetString(payload, keys[0]);
 
-        payload.Remove(key);
+        foreach (var key in keys)
+        {
+            payload.Remove(key);
+        }
 
         return value;
     }

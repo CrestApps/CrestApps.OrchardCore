@@ -2,7 +2,6 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using System.Text.Encodings.Web;
-using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Core.Controllers;
 using CrestApps.OrchardCore.Core.Deployments;
@@ -320,7 +319,7 @@ public sealed class UsageMeterDisplayDriver : DisplayDriver<UsageMeter>
 /// <summary>
 /// Exports every usage meter (not their usage).
 /// </summary>
-public sealed class UsageMetersDeploymentStep : DeploymentStep
+public sealed class UsageMetersDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     public const string StepName = "UsageMeters";
 
@@ -329,13 +328,11 @@ public sealed class UsageMetersDeploymentStep : DeploymentStep
     private static readonly LocalizationSource _category = LocalizationSource.Create<UsageMetersDeploymentStep>("Commerce");
     private static readonly LocalizationSource _title = LocalizationSource.Create<UsageMetersDeploymentStep>("Usage meters");
 
-    public override string Name => StepName;
+    public static string Name => StepName;
 
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 internal sealed class UsageMetersDeploymentSource : CatalogDeploymentSource<UsageMetersDeploymentStep, UsageMeter>

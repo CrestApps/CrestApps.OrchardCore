@@ -12,6 +12,7 @@ using CrestApps.OrchardCore.AI.A2A.Handlers;
 using CrestApps.OrchardCore.AI.A2A.Migrations;
 using CrestApps.OrchardCore.AI.A2A.Recipes;
 using CrestApps.OrchardCore.AI.A2A.Services;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Workflows;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Core.Handlers;
@@ -38,6 +39,11 @@ public sealed class Startup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
     {
+        // Ahead of the handlers that copy recipe data onto a connection, so it is protected before they read it.
+        services.AddImportedSecretProtection<A2AConnection>();
+        services.Configure<ImportedSecretOptions<A2AConnection>>(options
+            => options.DataProtectionPurposes[nameof(A2AConnectionMetadata)] = A2AConstants.DataProtectionPurpose);
+
         services.AddCoreAIA2AClient()
             .AddCoreAIA2AClientStoresYesSql()
             .AddDataMigration<A2AConnectionMigrations>();
@@ -48,7 +54,6 @@ public sealed class Startup : StartupBase
         services.AddNavigationProvider<A2AAdminMenu>();
         services.AddPermissionProvider<A2APermissionsProvider>();
         services.AddScoped<ICatalogEntryHandler<A2AConnection>, A2AConnectionHandler>();
-        services.AddScoped<ICatalogEntryHandler<A2AConnection>, A2AConnectionSettingsHandler>();
         services.AddScoped<ICatalogEntryHandler<A2AConnection>, ImportedCredentialHandler<A2AConnection>>();
         services.AddDisplayDriver<A2AConnection, A2AConnectionDisplayDriver>();
     }
