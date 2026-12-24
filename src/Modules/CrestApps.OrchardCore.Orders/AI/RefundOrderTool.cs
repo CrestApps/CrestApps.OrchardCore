@@ -214,6 +214,8 @@ internal sealed class RefundOrderTool : OrderRefundAIToolBase
                 recordSaved = movedMoney ? saved : (bool?)null,
                 message = !saved
                     ? $"The payment provider may already have given back {Format(result.Refunded, order.Currency)}, but the order's record of the refund was not saved because the order changed at the same moment. Do not retry; check the order's page and the Refunds page."
+                    : result.Refunded > 0m && result.Errors.Count > 0
+                        ? $"Only {Format(result.Refunded, order.Currency)} of {Format(amount, order.Currency)} was refunded on order {order.OrderNumber}; errors says why the refund stopped. This previewToken and idempotency key are used up: to refund the rest, call previewRefund for a new token and use a new key."
                     : result.Refunded > 0m
                         ? $"Refunded {Format(result.Refunded, order.Currency)} on order {order.OrderNumber}."
                         : result.Messages.Count > 0
@@ -274,7 +276,7 @@ internal sealed class RefundOrderTool : OrderRefundAIToolBase
 
         if (problems.Count > 0)
         {
-            // As the Returns page: a refused step keeps nothing of it.
+            // As the Returns page: a refused step keeps nothing of it but what the service committed of a partial refund.
             await services.GetRequiredService<YesSqlSession>().CancelAsync();
             CloseSession(services);
 
@@ -285,11 +287,15 @@ internal sealed class RefundOrderTool : OrderRefundAIToolBase
                 returnId = orderReturn.ItemId,
                 returnNumber = orderReturn.Number,
                 errors = problems,
-                message = "The return was not refunded or closed; read the errors. Check the Refunds page before trying again, with a new previewToken from previewRefund and a new key.",
+                message = "The refund stopped and the return was not closed; read the errors, which say what was refunded before it stopped, if anything. Check the Refunds page before trying again, with a new previewToken from previewRefund and a new key.",
             }), Keep: true);
         }
 
         var saved = await SaveAsync(services, cancellationToken);
+
+        // The service records the refund on the return as it is now, not on the copy read before it.
+        orderReturn = await services.GetRequiredService<IOrderReturnStore>().FindByIdAsync(orderReturn.ItemId, cancellationToken) ?? orderReturn;
+
         var recorded = orderReturn.RefundedAmount - before;
 
         return new IdempotentOperationAnswer(Json(new

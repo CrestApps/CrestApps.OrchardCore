@@ -23,12 +23,15 @@ namespace CrestApps.OrchardCore.Invoicing.Core.Services;
 /// <summary>
 /// Drafts and issues credit notes under the lock of the invoice they credit. Issuing one numbers it and, as its
 /// disposition says, lowers what the invoice's transaction owes with a credit adjustment naming the credit note, refunds
-/// what was paid, or keeps the amount as the payer's customer credit, keyed by the credit note so it is kept once.
+/// what was paid, or keeps the amount as the payer's customer credit, keyed by the credit note so it is kept once. What a
+/// refund gave back is kept on the draft as soon as it did, so one that stops part way is finished and never repeated.
 /// </summary>
 public sealed class DefaultCreditNoteCommandService : ICreditNoteCommandService
 {
     private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan _lockExpiration = TimeSpan.FromMinutes(2);
+
+    private const int MaxAttempts = 5;
 
     private readonly IInvoiceStore _invoices;
     private readonly ICreditNoteStore _creditNotes;
@@ -280,6 +283,7 @@ public sealed class DefaultCreditNoteCommandService : ICreditNoteCommandService
         }
 
         var total = creditNote.Totals.Total;
+        var toGive = CreditNoteRules.GetAmountToGive(creditNote);
         var currency = creditNote.Currency;
         var transaction = string.IsNullOrEmpty(invoice.TransactionId) ? null : await _transactions.FindByIdAsync(invoice.TransactionId, cancellationToken);
         var limit = CreditNoteRules.GetDispositionLimit(creditNote.Disposition, transaction);
@@ -290,14 +294,39 @@ public sealed class DefaultCreditNoteCommandService : ICreditNoteCommandService
             case CreditNoteDisposition.ReduceBalance when limit < total:
                 return result.Fail(S["Only {0} is still owed on this invoice, so the credit note can't lower the balance by {1}. Refund it or keep it as the customer's credit instead.", Money(limit.Value, currency), Money(total, currency)]);
 
-            case CreditNoteDisposition.Refund when limit < total:
-                return result.Fail(S["Only {0} was paid on this invoice, so {1} can't be refunded.", Money(limit.Value, currency), Money(total, currency)]);
+            case CreditNoteDisposition.Refund when limit < toGive:
+                return result.Fail(S["Only {0} was paid on this invoice, so {1} can't be refunded.", Money(limit.Value, currency), Money(toGive, currency)]);
 
             case CreditNoteDisposition.RefundedElsewhere when limit < total:
                 return result.Fail(S["Only {0} was paid on this invoice, so a refund of {1} made elsewhere can't be recorded against it.", Money(limit.Value, currency), Money(total, currency)]);
 
             case CreditNoteDisposition.CustomerCredit when _serviceProvider.GetService<ICustomerCreditService>() is not { } credit || !credit.CanHold(invoice.BillTo?.Party ?? default):
                 return result.Fail(S["The customer can't hold credit (the 'Store credit' feature is off, or the invoice is billed to someone without an account). Choose another way to credit it."]);
+        }
+
+        // A refund is saved as it is made, so the number is taken after it: a credit note whose refund stops takes none.
+        if (creditNote.Disposition == CreditNoteDisposition.Refund)
+        {
+            if (!await RefundAsync(creditNote, invoice, toGive, result))
+            {
+                return result;
+            }
+
+            // Making it saved the session, so both are read again before they are changed.
+            creditNote = await _creditNotes.FindByIdAsync(creditNoteId, CancellationToken.None);
+            invoice = await _invoices.FindByIdAsync(found.InvoiceId, CancellationToken.None);
+
+            result.CreditNote = creditNote;
+            result.Invoice = invoice;
+
+            await InvoiceCalculation.ApplyAsync(_calculator, creditNote, await GetSettingsAsync(), issueDate, CancellationToken.None);
+
+            if (creditNote.Disposition != CreditNoteDisposition.Refund || creditNote.Totals.Total != total || creditNote.AmountRefunded != total)
+            {
+                await _session.CancelAsync();
+
+                return result.Fail(ChangedWhileRefunded());
+            }
         }
 
         var number = await UnusedDocumentNumbers.NextAsync(
@@ -384,8 +413,108 @@ public sealed class DefaultCreditNoteCommandService : ICreditNoteCommandService
         return result;
     }
 
-    // Lowers the balance, refunds or keeps customer credit. Each is keyed by the credit note (the adjustment names it, the
-    // credit change carries its reference), so a retry never moves the money twice.
+    // Gives back through the payment provider what the credit note still has to give, and keeps what went back on the draft
+    // at once. Returns whether all of it did.
+    private async Task<bool> RefundAsync(CreditNote creditNote, Invoice invoice, decimal toGive, CreditNoteCommandResult result)
+    {
+        if (toGive <= 0m)
+        {
+            // An earlier attempt gave everything back, and only the credit note was left to issue.
+            return true;
+        }
+
+        var currency = creditNote.Currency;
+        var reason = string.IsNullOrWhiteSpace(creditNote.Reason)
+            ? S["Credit note for invoice {0}", invoice.Number].Value
+            : S["Credit note for invoice {0}: {1}", invoice.Number, creditNote.Reason].Value;
+
+        // Whoever asked may be gone by now: money that went back is recorded all the same.
+        var refunded = await _transactionCommands.RefundAsync(invoice.TransactionId, toGive, reason, CancellationToken.None);
+
+        Copy(refunded.Errors, result);
+
+        // One of the invoice's payments may have been refunded before another one failed.
+        var given = refunded.Succeeded
+            ? toGive
+            : CurrencyScale.Round(refunded.Refunds
+                .Where(refund => refund.Status is not (RefundStatus.Failed or RefundStatus.Canceled))
+                .Sum(refund => refund.RefundGrossAmount), currency);
+
+        var saved = true;
+
+        if (given > 0m)
+        {
+            try
+            {
+                await _session.SaveChangesAsync(CancellationToken.None);
+            }
+            catch (ConcurrencyException ex)
+            {
+                // What went back is kept in a unit of work of its own, so only the credit note can't be issued now.
+                _logger.LogWarning(ex, "Credit note '{CreditNoteId}' or its invoice was changed while it was being refunded.", creditNote.ItemId);
+
+                saved = false;
+            }
+
+            await KeepRefundedAsync(creditNote.ItemId, given);
+
+            creditNote.AmountRefunded += given;
+        }
+
+        if (refunded.Succeeded && saved)
+        {
+            return true;
+        }
+
+        if (refunded.Succeeded)
+        {
+            result.Fail(ChangedWhileRefunded());
+        }
+        else if (given > 0m)
+        {
+            result.Fail(S["{0} went back before the refund stopped, and is kept on the draft. Issue it again to refund the other {1}.", Money(given, currency), Money(toGive - given, currency)]);
+        }
+
+        await _session.CancelAsync();
+
+        return false;
+    }
+
+    private string ChangedWhileRefunded()
+        => S["The credit note was changed while it was being refunded. What went back is kept on it: check it, then issue it again."];
+
+    // Adds what went back to the draft in a unit of work of its own, on what anyone else saved meanwhile: losing it would
+    // refund the same amount again.
+    private async Task KeepRefundedAsync(string creditNoteId, decimal given)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            await using var scope = _serviceProvider.CreateAsyncScope();
+
+            var creditNotes = scope.ServiceProvider.GetRequiredService<ICreditNoteStore>();
+            var creditNote = await creditNotes.FindByIdAsync(creditNoteId, CancellationToken.None);
+
+            creditNote.AmountRefunded += given;
+            creditNote.ModifiedUtc = _clock.UtcNow;
+
+            AddHistory(creditNote, DocumentEventKinds.Refunded, S["{0} refunded.", Money(given, creditNote.Currency)].Value, given);
+
+            try
+            {
+                await creditNotes.UpdateAsync(creditNote, CancellationToken.None);
+                await scope.ServiceProvider.GetRequiredService<ISession>().SaveChangesAsync(CancellationToken.None);
+
+                return;
+            }
+            catch (ConcurrencyException) when (attempt < MaxAttempts)
+            {
+                // Someone saved the draft first: it is read again.
+            }
+        }
+    }
+
+    // Lowers the balance or keeps customer credit. Each is keyed by the credit note (the adjustment names it, the credit
+    // change carries its reference), so a retry never moves the money twice. A refund was made before.
     private async Task<bool> MoveMoneyAsync(CreditNote creditNote, Invoice invoice, decimal total, CreditNoteCommandResult result, CancellationToken cancellationToken)
     {
         var reason = string.IsNullOrWhiteSpace(creditNote.Reason)
@@ -411,12 +540,7 @@ public sealed class DefaultCreditNoteCommandService : ICreditNoteCommandService
                 return adjusted.Succeeded;
 
             case CreditNoteDisposition.Refund:
-                var refunded = await _transactionCommands.RefundAsync(invoice.TransactionId, total, reason, cancellationToken);
-
-                Copy(refunded.Errors, result);
-                creditNote.AmountRefunded = refunded.Succeeded ? total : 0m;
-
-                return refunded.Succeeded;
+                return true;
 
             case CreditNoteDisposition.RefundedElsewhere:
                 // The money already went back (the order's own refund, recorded on the ledger): nothing more moves.
@@ -479,6 +603,8 @@ public sealed class DefaultCreditNoteCommandService : ICreditNoteCommandService
             CreditNoteRules.UnknownLine => S["A line of the credit note credits a line that is not on invoice {0}.", invoice.Number],
             CreditNoteRules.LineExceeded => S["\"{0}\" can be credited by {1} at most.", lineName, Money(error.Allowed ?? 0m, creditNote.Currency)],
             CreditNoteRules.TotalExceeded => S["Invoice {0} can be credited by {1} at most.", invoice.Number, Money(error.Allowed ?? 0m, creditNote.Currency)],
+            CreditNoteRules.RefundStarted => S["{0} of this credit note was already refunded, so the rest can only be refunded too.", Money(error.Allowed ?? 0m, creditNote.Currency)],
+            CreditNoteRules.LessThanRefunded => S["{0} was already refunded for this credit note, so it can't be issued for less.", Money(error.Allowed ?? 0m, creditNote.Currency)],
             _ => error.Code,
         };
     }

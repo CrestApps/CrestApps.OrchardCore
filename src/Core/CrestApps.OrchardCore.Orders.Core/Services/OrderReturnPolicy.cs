@@ -45,6 +45,23 @@ public static class OrderReturnPolicy
         => orderReturn.Lines.Sum(line => line.UnitPrice * line.Quantity);
 
     /// <summary>
+    /// Gets the refund to suggest for a return: what its items were paid, less what was already refunded for it, up to
+    /// what the order can still refund.
+    /// </summary>
+    /// <param name="orderReturn">The return.</param>
+    /// <param name="refundable">What can still be refunded for the return's order.</param>
+    public static decimal GetSuggestedRefund(OrderReturn orderReturn, decimal refundable)
+        => Math.Min(refundable, Math.Max(0m, GetItemsValue(orderReturn) - orderReturn.RefundedAmount));
+
+    /// <summary>
+    /// Returns whether the store can still decline a return: one it hasn't received, and that nothing was refunded for.
+    /// A declined return frees its items to be returned again, so money that went back for them would go back twice.
+    /// </summary>
+    /// <param name="orderReturn">The return.</param>
+    public static bool CanDecline(OrderReturn orderReturn)
+        => orderReturn.Status is OrderReturnStatus.Requested or OrderReturnStatus.Approved && orderReturn.RefundedAmount <= 0m;
+
+    /// <summary>
     /// Gets what one unit of an order line was paid, add-ons and line discounts included, rounded to the currency's
     /// precision.
     /// </summary>

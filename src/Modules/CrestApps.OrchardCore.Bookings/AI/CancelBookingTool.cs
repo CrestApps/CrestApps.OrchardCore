@@ -196,9 +196,12 @@ internal sealed class CancelBookingTool : BookingsAIToolBase
                 timesCanceled = canceling.Count,
                 refunded,
                 currency = booking.Currency,
+                refundErrors = errors.Count > 0 ? errors : null,
                 recordSaved = saveError is null,
                 message = saveError is not null
                     ? $"The refund may already have been given back ({Format(refunded, booking.Currency)}), but the booking's cancellation was not saved because it changed at the same moment. Do not retry; check the booking's page and its order."
+                    : errors.Count > 0
+                        ? $"Booking '{booking.Title}' was canceled, but only {Format(refunded, booking.Currency)} of {Format(amount.Value, booking.Currency)} was refunded through its order; refundErrors says why the refund stopped. The dates were freed, any balance owed was let go of, and the buyer was emailed. Refund the rest from the order."
                     : refunded > 0m
                         ? $"Booking '{booking.Title}' was canceled and {Format(refunded, booking.Currency)} was refunded through its order. The dates were freed, any balance owed was let go of, and the buyer was emailed."
                         : $"Booking '{booking.Title}' was canceled without a refund. The dates were freed, any balance owed was let go of, and the buyer was emailed.",

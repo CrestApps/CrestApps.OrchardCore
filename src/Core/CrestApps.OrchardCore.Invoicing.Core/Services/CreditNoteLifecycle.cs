@@ -25,7 +25,7 @@ public static class CreditNoteLifecycle
         => _transitions.CanMove(from, to);
 
     /// <summary>
-    /// Returns whether a credit note may still be changed or deleted: only while it is a draft.
+    /// Returns whether a credit note may still be changed: only while it is a draft.
     /// </summary>
     /// <param name="creditNote">The credit note.</param>
     /// <returns><see langword="true"/> for a draft.</returns>
@@ -35,6 +35,14 @@ public static class CreditNoteLifecycle
 
         return creditNote.Status == CreditNoteStatus.Draft;
     }
+
+    /// <summary>
+    /// Returns whether a credit note may be deleted: only a draft nothing was refunded for.
+    /// </summary>
+    /// <param name="creditNote">The credit note.</param>
+    /// <returns><see langword="true"/> when it may be deleted.</returns>
+    public static bool CanDelete(CreditNote creditNote)
+        => CanEdit(creditNote) && creditNote.AmountRefunded <= 0m;
 
     /// <summary>
     /// Returns whether an issued credit note may be voided: only while no money was given back for it.
