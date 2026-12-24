@@ -39,6 +39,11 @@ const sourceRoot = join(repositoryRoot, 'src');
 // ChatInteractionAgents, #1334), BookingPicker (#1505), MailingListMembers/Index, MailingListSignupPart and
 // CampaignsAdmin/Edit (#1369), RequiredCertificationDue.Edit (#1499), StaffMemberPay.Edit and StaffMemberPerson.Edit
 // (#1414), UserAudiences/Edit (#1518), and MyWaivers/Sign and WaiverSignaturesFilters (#1500).
+// Existing debt from main's #1578-#1703, baselined when PR #1319 merged main; lower or remove these as the scripts move to
+// Assets/js: the AI tool pickers, A2AHostSettings and the MCP server's settings (#1589, #1635), the prompt pickers (#1589,
+// #1682), the AI crawler and SEO pages (#1609), _AgreementRepeaterScript (#1648), Sign/Index, SignatureDocument and the
+// signature request filters (#1650), the ACH filters (#1651), ChildTenantOwner.Edit (#1652), the payment authorization
+// views (#1654), the bank debit views (#1664), and Proposal/Index (#1666).
 const baselinePath = join(__dirname, 'inline-scripts-ratchet.baseline.json');
 
 // A <script> element with its attributes and body. Razor writes these as plain HTML, so a regular expression is enough.
