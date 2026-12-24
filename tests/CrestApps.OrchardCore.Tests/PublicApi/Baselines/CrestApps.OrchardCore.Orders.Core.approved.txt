@@ -933,8 +933,10 @@ namespace CrestApps.OrchardCore.Orders.Core.Services
     }
     public static class OrderReturnPolicy
     {
+        public static bool CanDecline(CrestApps.OrchardCore.Orders.Core.Models.OrderReturn orderReturn) { }
         public static decimal GetItemsValue(CrestApps.OrchardCore.Orders.Core.Models.OrderReturn orderReturn) { }
         public static System.Collections.Generic.IReadOnlyDictionary<string, int> GetReturnable(CrestApps.OrchardCore.Orders.Core.Models.Order order, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Orders.Core.Models.OrderReturn> returns) { }
+        public static decimal GetSuggestedRefund(CrestApps.OrchardCore.Orders.Core.Models.OrderReturn orderReturn, decimal refundable) { }
         public static bool IsOpen(CrestApps.OrchardCore.Orders.Core.Models.Order order, CrestApps.OrchardCore.Orders.Core.Models.ReturnSettings settings, System.DateTime utcNow) { }
         public static decimal UnitPriceOf(CrestApps.OrchardCore.Orders.Core.Models.OrderLine line, string currency = null) { }
     }
