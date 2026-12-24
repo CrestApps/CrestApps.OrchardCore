@@ -67,6 +67,17 @@ public sealed class ProposalJourneyTests
         await Assertions.Expect(admin.Page.GetByLabel("Send as a proposal to sign online", new() { Exact = true })).ToBeCheckedAsync();
         await Assertions.Expect(admin.Page.GetByLabel("Term in months", new() { Exact = true })).ToHaveValueAsync("12");
 
+        // DIAG
+        {
+            var visible = await admin.Page.Locator("select[name$='.Frequency']:visible").CountAsync();
+            var info = await admin.Page.EvaluateAsync<string>("() => JSON.stringify({ url: location.href, ready: document.readyState, script: !!window.CrestAppsDocumentLines, scripts: [...document.scripts].map(s => s.src).filter(s => s.includes('nvoic')), rows: [...document.querySelectorAll('[data-line-row]')].map(r => ({ k: r.querySelector('[data-line-field=kind]')?.value, sel: [...(r.querySelector('[data-line-field=kind]')?.options ?? [])].filter(o => o.defaultSelected).map(o => o.value), n: r.querySelector('[data-line-field=name]')?.value, f: [...r.querySelectorAll('[data-line-for-kinds]')].map(e => e.getAttribute('data-line-for-kinds') + ':' + e.hidden), box: r.getBoundingClientRect().height })), cards: [...document.querySelectorAll('.card')].map(c => c.innerText.slice(0, 40) + '|' + c.getBoundingClientRect().height) })");
+            if (visible != 1)
+            {
+                var raw = await admin.Page.EvaluateAsync<string>("async () => { const t = await (await fetch(location.href)).text(); const d = new DOMParser().parseFromString(t, 'text/html'); return JSON.stringify([...d.querySelectorAll('[data-line-row]')].map(r => r.outerHTML.replace(/\\s+/g, ' ').slice(0, 2500))); }");
+                Assert.Fail("DIAG " + info + "\nPROBLEMS " + string.Join("\n", admin.Problems) + "\nDOM " + await admin.Page.EvaluateAsync<string>("() => document.querySelector('[data-document-lines]')?.outerHTML.replace(/\\s+/g, ' ').slice(0, 9000)") + "\nREFETCHED " + raw);
+            }
+        }
+
         // Only the recurring line says how often it is billed, and it isn't in the one-time total.
         await Assertions.Expect(admin.Page.Locator("select[name$='.Frequency']:visible")).ToHaveCountAsync(1);
         await Assertions.Expect(admin.Page.Locator("[data-lines-total]")).ToContainTextAsync("500.00");
