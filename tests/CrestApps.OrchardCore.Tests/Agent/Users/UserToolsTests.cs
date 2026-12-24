@@ -283,6 +283,7 @@ public sealed class UserToolsTests
         var result = await AgentToolTestContext.InvokeAsync(new SaveUserTool(), services, new()
         {
             ["userId"] = "user-jane",
+            ["currentUserName"] = "jane",
             ["userName"] = "jane.doe",
             ["email"] = "jane.doe@contoso.com",
             ["phoneNumber"] = "",
@@ -323,6 +324,64 @@ public sealed class UserToolsTests
         harness.VerifyNothingChanged();
     }
 
+    [Fact]
+    public async Task SaveUser_WhenTheCurrentUserNameDiffersOnlyInCaseAndSpaces_SavesTheUser()
+    {
+        // Arrange
+        var harness = new UserRoleToolHarness();
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveUserTool(), services, new()
+        {
+            ["userId"] = "user-jane",
+            ["currentUserName"] = " Jane ",
+            ["email"] = "jane.doe@contoso.com",
+        });
+
+        // Assert: the name is only checked, so the stored one keeps its spelling.
+        Assert.True(AgentToolTestContext.ReadJson(result).GetProperty("saved").GetBoolean());
+        Assert.Equal("jane.doe@contoso.com", harness.Jane.Email);
+        Assert.Equal("jane", harness.Jane.UserName);
+    }
+
+    [Theory]
+    [InlineData(null, "jane.doe")]
+    [InlineData(" ", "jane.doe")]
+    [InlineData("sam", "jane.doe")]
+    [InlineData("jane.doe", "jane.doe")]
+    [InlineData(null, "jane")]
+    public async Task SaveUser_WhenTheCurrentUserNameIsMissingOrDoesNotMatchTheId_Refuses(string currentUserName, string userName)
+    {
+        // Arrange
+        var harness = new UserRoleToolHarness();
+
+        using var services = harness.Build();
+
+        var arguments = new Dictionary<string, object>
+        {
+            ["userId"] = "user-jane",
+            ["userName"] = userName,
+            ["email"] = "new@contoso.com",
+        };
+
+        if (currentUserName is not null)
+        {
+            arguments["currentUserName"] = currentUserName;
+        }
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveUserTool(), services, arguments);
+
+        // Assert
+        Assert.StartsWith("Nothing was saved: currentUserName does not match the user with this ID", result, StringComparison.Ordinal);
+        Assert.DoesNotContain("jane", result, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("jane", harness.Jane.UserName);
+        Assert.Equal("jane@contoso.com", harness.Jane.Email);
+        harness.VerifyNothingChanged();
+    }
+
     [Theory]
     [InlineData("userName", "jane.doe", "user name")]
     [InlineData("email", "jane.doe@contoso.com", "email address")]
@@ -346,6 +405,7 @@ public sealed class UserToolsTests
         var result = await AgentToolTestContext.InvokeAsync(new SaveUserTool(), services, new()
         {
             ["userId"] = "user-jane",
+            ["currentUserName"] = "jane",
             [argument] = value,
         });
 
@@ -369,6 +429,7 @@ public sealed class UserToolsTests
         var result = await AgentToolTestContext.InvokeAsync(new SaveUserTool(), services, new()
         {
             ["userId"] = "user-jane",
+            ["currentUserName"] = "jane",
             ["phoneNumber"] = "call me",
         });
 
@@ -390,6 +451,7 @@ public sealed class UserToolsTests
         var result = await AgentToolTestContext.InvokeAsync(new SaveUserTool(), services, new()
         {
             ["userId"] = "user-jane",
+            ["currentUserName"] = "jane",
             ["userName"] = "sam",
             ["email"] = "jane.doe@contoso.com",
         });
@@ -414,6 +476,7 @@ public sealed class UserToolsTests
         var result = await AgentToolTestContext.InvokeAsync(new SaveUserTool(), services, new()
         {
             ["userId"] = AgentToolTestContext.UserId,
+            ["currentUserName"] = AgentToolTestContext.UserName,
             ["email"] = "new@contoso.com",
         });
 

@@ -135,6 +135,14 @@ public interface IAIQACohortStore : ICatalog<AIQACohort>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The cohorts.</returns>
     Task<IReadOnlyList<AIQACohort>> ListEnabledAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Saves how far a pass came, unless the cohort was changed since it was loaded: saving the session then throws a
+    /// <see cref="ConcurrencyException"/>.
+    /// </summary>
+    /// <param name="cohort">The cohort, loaded in this session.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    Task SaveProgressAsync(AIQACohort cohort, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -160,6 +168,14 @@ public sealed class AIQACohortStore : DocumentCatalog<AIQACohort, AIQACohortInde
             .ListAsync(cancellationToken);
 
         return cohorts.ToList();
+    }
+
+    /// <inheritdoc/>
+    public async Task SaveProgressAsync(AIQACohort cohort, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(cohort);
+
+        await Session.SaveAsync(cohort, checkConcurrency: true, CollectionName, cancellationToken);
     }
 }
 

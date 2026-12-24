@@ -1,6 +1,10 @@
 using System.Security.Claims;
 using CrestApps.Core.AI.A2A.Models;
 using CrestApps.OrchardCore.AI.A2A.Handlers;
+using CrestApps.OrchardCore.AI.A2A.Models;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
+using CrestApps.OrchardCore.Tests.AI.ServiceIdentity;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -252,11 +256,42 @@ public sealed class A2AApiKeyAuthenticationHandlerTests
         Assert.Equal(A2AApiKeyAuthenticationDefaults.AuthenticationScheme, result.Ticket.AuthenticationScheme);
     }
 
+    [Fact]
+    public async Task ApiKeyMode_TheKeyActsAsAVisitor_UnlessTheSettingsMapItToARole()
+    {
+        var hostOptions = new A2AHostOptions { AuthenticationType = A2AHostAuthenticationType.ApiKey, ApiKey = ValidApiKey };
+
+        var visitor = await AuthenticateAsync(hostOptions, $"Bearer {ValidApiKey}");
+
+        Assert.True(visitor.Succeeded);
+        Assert.Equal("Anonymous", AIServiceIdentityPrincipals.GetGrantingRole(visitor.Principal));
+
+        var mapped = await AuthenticateAsync(
+            hostOptions,
+            $"Bearer {ValidApiKey}",
+            new A2AHostSettings { KeyRoleName = "Notifier" },
+            AIServiceIdentityTests.CreateServices());
+
+        Assert.True(mapped.Succeeded);
+        Assert.Equal("Notifier", AIServiceIdentityPrincipals.GetGrantingRole(mapped.Principal));
+
+        // A role that may not be used, such as the Administrator role, leaves the key a visitor.
+        var administrator = await AuthenticateAsync(
+            hostOptions,
+            $"Bearer {ValidApiKey}",
+            new A2AHostSettings { KeyRoleName = "Administrator" },
+            AIServiceIdentityTests.CreateServices());
+
+        Assert.Equal("Anonymous", AIServiceIdentityPrincipals.GetGrantingRole(administrator.Principal));
+    }
+
     private static async Task<AuthenticateResult> AuthenticateAsync(
         A2AHostOptions hostOptions,
-        string authorizationHeader)
+        string authorizationHeader,
+        A2AHostSettings settings = null,
+        IServiceProvider services = null)
     {
-        var httpContext = new DefaultHttpContext();
+        var httpContext = new DefaultHttpContext { RequestServices = services };
 
         if (authorizationHeader != null)
         {
@@ -274,6 +309,7 @@ public sealed class A2AApiKeyAuthenticationHandlerTests
         var handler = new A2AApiKeyAuthenticationHandler(
             authOptionsMonitor,
             hostOptionsMonitor,
+            SiteServiceFactory.Create(settings ?? new A2AHostSettings()),
             NullLoggerFactory.Instance,
             System.Text.Encodings.Web.UrlEncoder.Default);
 

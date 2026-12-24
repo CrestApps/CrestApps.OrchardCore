@@ -509,29 +509,9 @@ public sealed class CustomersAdminController : Controller
             return View(await BuildEditorAsync(invalid));
         }
 
-        var marketingChanged = customer.AcceptsMarketing != model.AcceptsMarketing;
-
-        Apply(model, customer, _clock.UtcNow);
-
         try
         {
-            if (marketingChanged)
-            {
-                // Recorded through the consent service, so every place consent is kept hears it: the customer's
-                // AcceptsMarketing, and the opt-outs kept for the address (a tick here lifts the address's own
-                // "stop all marketing").
-                await _consentService.RecordAsync(ConsentChannels.Email, customer.Email, new ConsentChange
-                {
-                    OptedOut = !model.AcceptsMarketing,
-                    Purpose = ConsentPurposes.Marketing,
-                    Source = ConsentSource,
-                    ContactKind = ConsentContactKinds.Customer,
-                    ContactId = customer.ItemId,
-                }, HttpContext.RequestAborted);
-
-                customer.AcceptsMarketing = model.AcceptsMarketing;
-            }
-
+            await CustomerEditorRules.ApplyChangesAsync(model, customer, _clock.UtcNow, _consentService, HttpContext.RequestAborted);
             await _store.UpdateAsync(customer, HttpContext.RequestAborted);
         }
         catch (ConcurrencyException)

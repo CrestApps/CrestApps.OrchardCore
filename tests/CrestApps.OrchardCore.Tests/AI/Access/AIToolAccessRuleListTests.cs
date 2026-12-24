@@ -48,6 +48,16 @@ public sealed class AIToolAccessRuleListTests
     ];
 
     /// <summary>
+    /// The tools of this repository that send something outside the site (External) and that anyone may call, visitors
+    /// included, each with the reason it is safe. Approval is no protection here, because a visitor approves their own call.
+    /// Review what the tool can send, and to whom, for someone nobody knows before you add one.
+    /// </summary>
+    private static readonly Dictionary<string, string> _externalOpenToAnyone = new(StringComparer.Ordinal)
+    {
+        ["sendSmsMessage"] = "It checks whom it sends to itself: a caller with Send SMS with AI tools texts any number; anyone else, a visitor on a phone call or a text conversation included, only that conversation's customer, at the number the conversation has.",
+    };
+
+    /// <summary>
     /// Tools of CrestApps.Core that let anyone call them and that nobody can select. They show that the list of tools
     /// that count as safe for visitors is made with the framework's tools registered.
     /// </summary>
@@ -62,6 +72,76 @@ public sealed class AIToolAccessRuleListTests
         "save_user_memory",
         "search_documents",
     ];
+
+    /// <summary>
+    /// Tools whose kind was corrected: the calendar tools e-mail the attendees, the data connection tools call the
+    /// connected system, and the tenant and feature tools change what the site or a tenant can do.
+    /// </summary>
+    [Theory]
+    [InlineData("createCalendarEvent", AIToolKind.External)]
+    [InlineData("updateCalendarEvent", AIToolKind.External)]
+    [InlineData("moveCalendarEvent", AIToolKind.External)]
+    [InlineData("cancelCalendarEvent", AIToolKind.External)]
+    [InlineData("testDataConnection", AIToolKind.External)]
+    [InlineData("refreshConnectedDataSet", AIToolKind.External)]
+    [InlineData("createTenant", AIToolKind.Security)]
+    [InlineData("enableTenant", AIToolKind.Security)]
+    [InlineData("removeTenant", AIToolKind.Security)]
+    [InlineData("enableSiteFeature", AIToolKind.Security)]
+    public void TheTool_HasTheKindOfWhatItDoes(string toolName, AIToolKind kind)
+    {
+        // Act
+        Assert.True(AIAgentRosterTests.RegisteredTools.Tools.TryGetValue(toolName, out var tool), toolName);
+
+        // Assert
+        Assert.Equal(kind, tool.Kind);
+    }
+
+    /// <summary>
+    /// The tools that change what the model is told, what the site runs or how its content is built, are security tools: they
+    /// ask, and no service runs them.
+    /// </summary>
+    [Theory]
+    [InlineData("saveAIProfile")]
+    [InlineData("saveAIProfileTemplate")]
+    [InlineData("saveAIPersona")]
+    [InlineData("saveMcpPrompt")]
+    [InlineData("saveContentTypePart")]
+    [InlineData("saveContentPartField")]
+    [InlineData("configureContentTypeSchemaOrg")]
+    public void AToolThatChangesInstructionsOrContentTypes_IsASecurityTool(string toolName)
+    {
+        Assert.True(AIAgentRosterTests.RegisteredTools.TryGetTool(toolName, out var tool), toolName);
+        Assert.Equal(AIToolKind.Security, tool.Kind);
+        Assert.True(tool.RequiresApproval);
+    }
+
+    /// <summary>
+    /// The tools that write and whose result visitors see at once, because they can publish. They ask the person in the chat
+    /// first: text the model reads, such as a comment or a web page, can tell it to call one. Add a tool that publishes.
+    /// </summary>
+    [Fact]
+    public void AToolThatPublishes_AsksFirst()
+    {
+        // Act
+        var asking = AIAgentRosterTests.RegisteredApprovals.AskFirstTools.Order(StringComparer.Ordinal).ToArray();
+
+        // Assert
+        Assert.Equal(
+            [
+                "createOrUpdateContentItem",
+                "publishContentItem",
+                "saveMenuItem",
+                "saveNestedContentItem",
+                "saveProductVariants",
+                "saveTaxonomyTerm",
+                "scheduleContentItem",
+                "unpublishContentItem",
+                "updateProductPricing",
+            ],
+            asking);
+        Assert.All(asking, name => Assert.True(AIAgentRosterTests.RegisteredTools.TryGetTool(name, out var tool) && tool.Kind == AIToolKind.Write, name));
+    }
 
     [Fact]
     public void TheList_MatchesTheRegisteredTools()
@@ -154,6 +234,21 @@ public sealed class AIToolAccessRuleListTests
             $"These tools count as safe for visitors: {string.Join(", ", safe)}. Change {nameof(_safeForVisitors)} after checking what each new one does for a visitor.");
     }
 
+    [Fact]
+    public void AnExternalToolAnyoneMayCall_WasReviewed()
+    {
+        // Act
+        var open = GetOwnTools()
+            .Where(tool => tool.Kind == AIToolKind.External && tool.AccessRule?.IsAnonymousSafe == true)
+            .Select(tool => tool.Name)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+
+        // Assert
+        Assert.True(open.SequenceEqual(_externalOpenToAnyone.Keys.Order(StringComparer.Ordinal)),
+            $"These tools send something outside the site and anyone may call them: {string.Join(", ", open)}. A visitor approves their own call, so give such a tool a permission or a policy, or add it to {nameof(_externalOpenToAnyone)} with the reason it can't be misused.");
+    }
+
     private static IEnumerable<AIToolDefinitionEntry> GetOwnTools()
     {
         return AIAgentRosterTests.RegisteredTools.Tools.Values
@@ -188,6 +283,7 @@ public sealed class AIToolAccessRuleListTests
             { Requirement: PermissionRequirement requirement } => $"Permission `{requirement.Permission.Name}`",
             { Requirement: SignedInUserRequirement } => "Any signed-in user",
             { Requirement: { } requirement } => requirement.GetType().Name,
+            { RequiresSignedInUser: true } => "Any signed-in user",
             _ => $"Policy `{rule.PolicyType.Name}`",
         };
     }

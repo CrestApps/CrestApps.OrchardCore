@@ -62,6 +62,10 @@
 		function isOneTime(kind) {
 			return hasAmount(kind) && kind !== "Recurring";
 		}
+		var narrowWidth = 52;
+		function isNarrow(width, rootFontSize) {
+			return width > 0 && width <= narrowWidth * rootFontSize;
+		}
 		globalThis.CrestAppsDocumentLines = {
 			parseAmount,
 			lineAmount,
@@ -70,7 +74,8 @@
 			renumber,
 			move,
 			hasAmount,
-			isOneTime
+			isOneTime,
+			isNarrow
 		};
 		if (typeof document === "undefined" || !document.querySelectorAll) return;
 		function setUp(editor) {
@@ -309,8 +314,13 @@
 					}
 				} else if (row && button.matches("[data-line-product-id]")) pick(row, button.getAttribute("data-line-product-id"));
 			});
+			function fit() {
+				editor.classList.toggle("document-lines-narrow", isNarrow(editor.clientWidth, parseFloat(getComputedStyle(document.documentElement).fontSize) || 16));
+			}
 			rows().forEach(showKind);
 			update();
+			fit();
+			if (typeof ResizeObserver === "function") new ResizeObserver(fit).observe(editor);
 		}
 		function start() {
 			document.querySelectorAll("[data-document-lines]").forEach(setUp);

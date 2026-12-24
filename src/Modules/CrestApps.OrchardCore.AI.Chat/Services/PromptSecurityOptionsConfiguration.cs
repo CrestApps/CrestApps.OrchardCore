@@ -23,7 +23,10 @@ internal sealed class PromptSecurityOptionsConfiguration : IConfigureOptions<Pro
     /// <param name="options">The options.</param>
     public void Configure(PromptSecurityOptions options)
     {
-        var settings = _siteService.GetSettings<PromptSecurityOptions>();
+        var site = _siteService.GetSiteSettings();
+        var settings = site.GetOrCreate<PromptSecurityOptions>();
+
+        PromptSecurityTiers.UseSaved(site, settings);
 
         options.MaxPromptLength = settings.MaxPromptLength;
         options.EnableInjectionDetection = settings.EnableInjectionDetection;

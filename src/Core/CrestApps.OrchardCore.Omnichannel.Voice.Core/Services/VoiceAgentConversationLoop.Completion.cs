@@ -99,8 +99,9 @@ public sealed partial class VoiceAgentConversationLoop
         var conversation = await _conversationContextFactory.CreateAsync(activity, session, profile, cancellationToken);
         using var conversationScope = AIConversationScope.Begin(conversation);
 
-        // The tools run for the person on the line, whatever started this turn.
-        _userAccessor.SetVisitor();
+        // The tools run for the person on the line, whatever started this turn, and are audited as a voice call's.
+        using var visitorScope = _userAccessor.BeginVisitorScope();
+        using var callPath = AIToolCallPath.Begin(AIToolCallPath.Voice);
 
         using var invocationScope = AIInvocationScope.Begin();
         invocationScope.Context.ToolExecutionContext = new AIToolExecutionContext(profile);

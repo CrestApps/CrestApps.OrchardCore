@@ -1,11 +1,11 @@
 using System.Globalization;
 using CrestApps.Core.Models;
 using CrestApps.Core.Security;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Records;
 using CrestApps.OrchardCore.Teams.Services;
 using CrestApps.OrchardCore.Workforce.Models;
 using CrestApps.OrchardCore.Workforce.Services;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
@@ -405,11 +405,8 @@ internal static class WorkforceRecordKinds
 
     private static async Task<WorkforceScope> ScopeAsync(IServiceProvider services, CancellationToken cancellationToken)
     {
-        // The record tools have already refused a caller who is not signed in; the caller is read the same way.
-        var published = services.GetService<IUserAccessor>()?.User;
-        var user = published?.Identity?.IsAuthenticated == true
-            ? published
-            : services.GetService<IHttpContextAccessor>()?.HttpContext?.User;
+        // The caller the chat hubs and channels publish through IUserAccessor, or the request's user.
+        var user = AIToolCallerPrincipal.GetSignedIn(services);
 
         if (user?.Identity?.IsAuthenticated != true)
         {

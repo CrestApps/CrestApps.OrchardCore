@@ -92,6 +92,27 @@ public sealed partial class ProfileTemplateDisplayDriverTests
         Assert.Empty(shared);
     }
 
+    /// <summary>
+    /// The profiles made from the template take its instructions, so a filter that isn't available is named on the field.
+    /// </summary>
+    [Fact]
+    public async Task UpdateEditorAsync_WhenTheInstructionsUseAnUnknownFilter_NamesItOnTheField()
+    {
+        // Arrange
+        var context = BoundFormUpdateModel.CreateContext(("AIProfileTemplate.SystemMessage", "Help {{ User.UserName | markdownify }}."));
+        IDisplayDriver<AIProfileTemplate> driver = new ProfileTemplateDisplayDriver(
+            Options.Create(new OrchestratorOptions()),
+            Mock.Of<IChatResponseHandlerResolver>(),
+            new PassThroughStringLocalizer<ProfileTemplateDisplayDriver>());
+
+        // Act
+        await driver.UpdateEditorAsync(CreateTemplate(), context);
+
+        // Assert
+        var error = Assert.Single(context.Updater.ModelState["AIProfileTemplate.SystemMessage"].Errors);
+        Assert.Contains("markdownify", error.ErrorMessage, StringComparison.Ordinal);
+    }
+
     private static AIProfileTemplate CreateTemplate()
         => new()
         {

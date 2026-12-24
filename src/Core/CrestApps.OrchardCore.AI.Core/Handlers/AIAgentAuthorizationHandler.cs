@@ -2,6 +2,7 @@ using CrestApps.Core.AI.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Security;
+using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.AI.Core.Handlers;
 
@@ -32,14 +33,9 @@ internal sealed class AIAgentAuthorizationHandler : AuthorizationHandler<Permiss
             return;
         }
 
-        var agentName = context.Resource switch
-        {
-            string name => name,
-            AIProfile profile => profile.Name,
-            _ => null,
-        };
+        var permission = GetOwnPermission(context.Resource);
 
-        if (string.IsNullOrEmpty(agentName))
+        if (permission is null)
         {
             return;
         }
@@ -47,9 +43,21 @@ internal sealed class AIAgentAuthorizationHandler : AuthorizationHandler<Permiss
         // Resolved lazily: the authorization service depends on every handler, this one included.
         _authorizationService ??= _serviceProvider.GetRequiredService<IAuthorizationService>();
 
-        if (await _authorizationService.AuthorizeAsync(context.User, AIPermissions.CreateAIAgentPermission(agentName)))
+        if (await _authorizationService.AuthorizeAsync(context.User, permission))
         {
             context.Succeed(requirement);
         }
+    }
+
+    /// <summary>
+    /// Gets the permission of an agent's own.
+    /// </summary>
+    /// <param name="resource">The agent, or its name.</param>
+    /// <returns>The permission, or <see langword="null"/> when the resource names none.</returns>
+    internal static Permission GetOwnPermission(object resource)
+    {
+        var name = resource is AIProfile profile ? profile.Name : resource as string;
+
+        return string.IsNullOrEmpty(name) ? null : AIPermissions.CreateAIAgentPermission(name);
     }
 }

@@ -1,27 +1,29 @@
 using System.Security.Claims;
 using CrestApps.Core.AI.Tooling;
 using Microsoft.AspNetCore.Authorization;
+using OrchardCore.Security;
 using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.AI.Access;
 
 /// <summary>
 /// The base of an <see cref="IAIToolAccessPolicy"/> that checks an Orchard Core permission. It names the permission, so
-/// the lists that offer tools (on a profile, a chat interaction, the MCP server) can tell who may pick the tool without a
-/// call to check.
+/// CrestApps.Core's access gate offers the tool to every caller who holds it without a record (people and AI service
+/// identities alike), and the editors can tell who may pick the tool without a call to check.
 /// </summary>
 /// <remarks>
-/// Derive from <see cref="AIToolRecordPolicy{TRecord}"/> when the permission is checked on one record.
+/// Derive from <see cref="AIToolRecordPolicy{TRecord}"/> when the permission is checked on one record. A visitor is
+/// refused before the policy runs unless <see cref="AIToolPermissionPolicyBase.DecidesForVisitors"/> is overridden.
 /// </remarks>
-public abstract class AIToolPermissionPolicy : IAIToolAccessPolicy
+public abstract class AIToolPermissionPolicy : AIToolPermissionPolicyBase
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="AIToolPermissionPolicy"/> class.
     /// </summary>
     /// <param name="authorizationService">The authorization service.</param>
     protected AIToolPermissionPolicy(IAuthorizationService authorizationService)
+        : base(authorizationService)
     {
-        AuthorizationService = authorizationService;
     }
 
     /// <summary>
@@ -30,9 +32,9 @@ public abstract class AIToolPermissionPolicy : IAIToolAccessPolicy
     public abstract Permission Permission { get; }
 
     /// <summary>
-    /// Gets the authorization service.
+    /// Gets the requirement of <see cref="Permission"/>.
     /// </summary>
-    protected IAuthorizationService AuthorizationService { get; }
+    public override IAuthorizationRequirement Requirement => new PermissionRequirement(Permission);
 
     /// <summary>
     /// Determines whether a user may pick the tool, before there is a call. The default asks for <see cref="Permission"/>
@@ -46,10 +48,16 @@ public abstract class AIToolPermissionPolicy : IAIToolAccessPolicy
     }
 
     /// <summary>
-    /// Decides whether the call may run.
+    /// Determines whether the gate may offer the tool to the caller: <see cref="CanOfferAsync(ClaimsPrincipal)"/> for the
+    /// caller's principal.
     /// </summary>
-    /// <param name="context">The call.</param>
+    /// <param name="context">The tool and the caller.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The decision.</returns>
-    public abstract ValueTask<AIToolAccessDecision> AuthorizeAsync(AIToolAccessContext context, CancellationToken cancellationToken = default);
+    /// <returns><see langword="true"/> when the tool may be offered.</returns>
+    public sealed override async ValueTask<bool> CanOfferAsync(AIToolOfferContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        return await CanOfferAsync(context.User);
+    }
 }

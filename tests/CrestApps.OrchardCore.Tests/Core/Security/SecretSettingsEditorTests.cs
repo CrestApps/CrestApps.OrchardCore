@@ -35,6 +35,7 @@ using CrestApps.OrchardCore.Telnyx.Drivers;
 using CrestApps.OrchardCore.Telnyx.Models;
 using CrestApps.OrchardCore.Telnyx.Services;
 using CrestApps.OrchardCore.Telnyx.ViewModels;
+using CrestApps.OrchardCore.Tests.DataConnectors.AI;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Framework.Mvc;
 using CrestApps.OrchardCore.Tests.SigningKeys;
@@ -367,9 +368,10 @@ public sealed class SecretSettingsEditorTests
                 BearerToken = posted,
             });
 
+            var connectors = new SingleConnectorManager(new HttpApiDataConnector(httpClient: null, authenticator: null, fileFormatManager: null));
             var editor = new DataConnectionEditor(Mock.Of<IDataConnectionStore>(), new PassThroughStringLocalizer<DataConnectionEditor>());
 
-            await new HttpConnectionDisplayDriver(SecretManager, editor, new PassThroughStringLocalizer<HttpConnectionDisplayDriver>()).UpdateAsync(_connection, context);
+            await new HttpConnectionDisplayDriver(connectors, SecretManager, editor, new PassThroughStringLocalizer<HttpConnectionDisplayDriver>()).UpdateAsync(_connection, context);
 
             return context.Updater.ModelState;
         }

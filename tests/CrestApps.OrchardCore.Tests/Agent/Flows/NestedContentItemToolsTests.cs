@@ -56,6 +56,28 @@ public sealed class NestedContentItemToolsTests
         Assert.Equal(1, items[1].GetProperty("position").GetInt32());
     }
 
+    [Theory]
+    [InlineData("""{ "ContentType": "Quote", "LiquidPart": { "Liquid": "{{ 1 }}" } }""", "LiquidPart")]
+    [InlineData("""{ "ContentType": "Quote", "QuotePart": { "Text": "a", "text": "b" } }""", "text")]
+    public async Task SaveNestedContentItem_WithContentItsTypeHasNoPlaceFor_SavesNothing(string payload, string named)
+    {
+        // Arrange
+        var harness = new Harness();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveNestedContentItemTool(), harness.Services, new()
+        {
+            ["contentItemId"] = "page-1",
+            ["contentItem"] = JsonNode.Parse(payload),
+        });
+
+        // Assert
+        Assert.StartsWith("Nothing was saved", result, StringComparison.Ordinal);
+        Assert.Contains($"'{named}'", result, StringComparison.Ordinal);
+        Assert.Equal(2, harness.Widgets.Count);
+        harness.ContentManager.Verify(manager => manager.UpdateAsync(It.IsAny<ContentItem>()), Times.Never);
+    }
+
     [Fact]
     public async Task SaveNestedContentItem_ForANewWidget_InsertsItAfterTheGivenSiblingAndLeavesTheRestOfThePage()
     {
@@ -355,6 +377,23 @@ public sealed class NestedContentItemToolsTests
     }
 
     [Fact]
+    public async Task TheContentOfTheCall_CountsForThePermissionOnThePage()
+    {
+        // Arrange: as Orchard Core's rule for Liquid, which refuses the page by the types of the items nested in it.
+        var harness = new Harness(authorize: (_, resource) =>
+            resource is not ContentItem { ContentType: "Page" } page ||
+            !((JsonObject)page.Content).ToJsonString().Contains("\"ContentType\":\"Article\"", StringComparison.Ordinal));
+
+        // Act
+        var paragraph = await AIToolAccessTestServices.DecideAsync(SaveNestedContentItemTool.TheName, harness.Services, new() { ["contentItemId"] = "page-1", ["contentItem"] = """{ "ContentType": "Paragraph" }""" });
+        var article = await AIToolAccessTestServices.DecideAsync(SaveNestedContentItemTool.TheName, harness.Services, new() { ["contentItemId"] = "page-1", ["contentItem"] = """{ "contentType": "Article" }""" });
+
+        // Assert
+        Assert.True(paragraph.IsAllowed);
+        Assert.False(article.IsAllowed);
+    }
+
+    [Fact]
     public async Task SaveNestedContentItem_ForAnExistingNestedItem_KeepsItsOwnerAndTheItemsNestedInIt()
     {
         // Arrange
@@ -430,6 +469,7 @@ public sealed class NestedContentItemToolsTests
         // Act
         var addQuote = await AIToolAccessTestServices.DecideAsync(SaveNestedContentItemTool.TheName, harness.Services, new() { ["contentItemId"] = "page-1", ["contentItem"] = """{ "ContentType": "Quote" }""" });
         var addParagraph = await AIToolAccessTestServices.DecideAsync(SaveNestedContentItemTool.TheName, harness.Services, new() { ["contentItemId"] = "page-1", ["contentItem"] = """{ "contentType": "Paragraph" }""" });
+        var addQuoteInside = await AIToolAccessTestServices.DecideAsync(SaveNestedContentItemTool.TheName, harness.Services, new() { ["contentItemId"] = "page-1", ["contentItem"] = """{ "ContentType": "Section", "Columns": { "ContentItems": [ { "contentType": "Quote" } ] } }""" });
         var removeSection = await AIToolAccessTestServices.DecideAsync(RemoveNestedContentItemTool.TheName, harness.Services, new() { ["contentItemId"] = "page-1", ["nestedContentItemId"] = "section-1" });
         var editSection = await AIToolAccessTestServices.DecideAsync(SaveNestedContentItemTool.TheName, harness.Services, new() { ["contentItemId"] = "page-1", ["nestedContentItemId"] = "section-1" });
         var removeParagraph = await AIToolAccessTestServices.DecideAsync(RemoveNestedContentItemTool.TheName, harness.Services, new() { ["contentItemId"] = "page-1", ["nestedContentItemId"] = "widget-1" });
@@ -437,6 +477,7 @@ public sealed class NestedContentItemToolsTests
         // Assert
         Assert.False(addQuote.IsAllowed);
         Assert.True(addParagraph.IsAllowed);
+        Assert.False(addQuoteInside.IsAllowed);
         Assert.False(removeSection.IsAllowed);
         Assert.True(editSection.IsAllowed);
         Assert.True(removeParagraph.IsAllowed);

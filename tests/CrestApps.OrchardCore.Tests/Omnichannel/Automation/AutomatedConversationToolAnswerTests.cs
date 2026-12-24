@@ -6,6 +6,8 @@ using CrestApps.Core.AI.Completions;
 using CrestApps.Core.AI.Deployments;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
+using CrestApps.Core.AI.Tooling;
+using CrestApps.Core.Security;
 using CrestApps.Core.Templates.Services;
 using CrestApps.OrchardCore.Omnichannel.Automation;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
@@ -290,6 +292,11 @@ public sealed class AutomatedConversationToolAnswerTests
                 Mock.Of<ISession>(),
                 new StubClock(Now),
                 Options.Create(jsonOptions),
+                Mock.Of<IToolRegistry>(),
+                ChannelToolTestServices.CreateGate(),
+                ChannelToolTestServices.CreateToolDefinitions(),
+                Mock.Of<IOmnichannelConversationContextFactory>(),
+                Mock.Of<IUserAccessor>(),
                 NullLogger<AutomatedConversationHandler>.Instance,
                 new PassThroughStringLocalizer<AutomatedConversationHandler>());
         }

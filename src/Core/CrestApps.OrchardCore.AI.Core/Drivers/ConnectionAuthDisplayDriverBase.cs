@@ -16,7 +16,8 @@ namespace CrestApps.OrchardCore.AI.Core.Drivers;
 /// The base of an editor for a remote connection that authenticates with <see cref="IConnectionAuthMetadata"/>, such as
 /// an A2A agent or an SSE MCP server. It fills the authentication fields from the stored metadata and applies what the
 /// form posted: only the fields of the chosen authentication type are kept, each secret is protected and a blank secret
-/// keeps the stored one.
+/// keeps the stored one, unless the connection moves to another server: a stored secret is never sent to a server it was
+/// not entered for.
 /// </summary>
 /// <typeparam name="TModel">The connection type the driver edits.</typeparam>
 public abstract class ConnectionAuthDisplayDriverBase<TModel> : DisplayDriver<TModel>
@@ -165,7 +166,9 @@ public abstract class ConnectionAuthDisplayDriverBase<TModel> : DisplayDriver<TM
         var certificate = default(StoredSecret);
         var certificatePassword = default(StoredSecret);
 
-        var moved = ConnectionAuthCredentials.GetMoved(storedEndpoint, endpoint, metadata.OAuth2TokenEndpoint, model.OAuth2TokenEndpoint);
+        // The editor never shows a stored secret, so whoever moves the connection may not know it. Moving it must not
+        // hand the secret to the new server.
+        var moved = ConnectionAuthCredentials.GetMoved(metadata.AuthenticationType, storedEndpoint, endpoint, metadata.OAuth2TokenEndpoint, model.OAuth2TokenEndpoint);
         var mustEnterAgain = false;
 
         switch (model.AuthenticationType)
@@ -269,7 +272,7 @@ public abstract class ConnectionAuthDisplayDriverBase<TModel> : DisplayDriver<TM
         {
             mustEnterAgain = true;
 
-            var endpointMoved = RemoteServerAddress.IsMove(storedEndpoint, endpoint);
+            var endpointMoved = CredentialDestination.IsAnotherServer(storedEndpoint, endpoint);
 
             // An address that is not valid has its own error, and so has a secret the person may not choose.
             if (!Uri.TryCreate(endpointMoved ? endpoint : model.OAuth2TokenEndpoint, UriKind.Absolute, out _) ||

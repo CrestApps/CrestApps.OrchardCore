@@ -1,6 +1,7 @@
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.OrchardCore.AI.Agent.Profiles;
+using CrestApps.OrchardCore.AI.Core.Services;
 using Moq;
 
 namespace CrestApps.OrchardCore.Tests.AI.Agents;
@@ -21,7 +22,7 @@ public sealed class AIProfileAgentLookupTests
         profileManager.Setup(manager => manager.GetAsync(AIProfileType.Agent, It.IsAny<CancellationToken>())).ReturnsAsync([featureAgent]);
 
         // Act
-        var found = await AIProfileToolSupport.FindProfileOrAgentByNameAsync(profileManager.Object, "Content-Agent", TestContext.Current.CancellationToken);
+        var found = await profileManager.Object.FindProfileOrAgentByNameAsync("Content-Agent", TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Same(featureAgent, found);
@@ -36,7 +37,7 @@ public sealed class AIProfileAgentLookupTests
         profileManager.Setup(manager => manager.FindByNameAsync("content-agent", It.IsAny<CancellationToken>())).ReturnsAsync(stored);
 
         // Act
-        var found = await AIProfileToolSupport.FindProfileOrAgentByNameAsync(profileManager.Object, "content-agent", TestContext.Current.CancellationToken);
+        var found = await profileManager.Object.FindProfileOrAgentByNameAsync("content-agent", TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Same(stored, found);
@@ -52,7 +53,7 @@ public sealed class AIProfileAgentLookupTests
         profileManager.Setup(manager => manager.GetAsync(AIProfileType.Agent, It.IsAny<CancellationToken>())).ReturnsAsync([]);
 
         // Act
-        var found = await AIProfileToolSupport.FindProfileOrAgentByNameAsync(profileManager.Object, "missing-agent", TestContext.Current.CancellationToken);
+        var found = await profileManager.Object.FindProfileOrAgentByNameAsync("missing-agent", TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Null(found);

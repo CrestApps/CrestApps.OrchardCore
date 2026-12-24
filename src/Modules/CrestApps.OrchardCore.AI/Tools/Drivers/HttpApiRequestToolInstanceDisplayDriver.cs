@@ -2,6 +2,7 @@ using System.Text.Json;
 using CrestApps.Core;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.AI.Tooling.Instances;
+using CrestApps.OrchardCore.AI.Core.Handlers;
 using CrestApps.OrchardCore.AI.ViewModels;
 using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -89,6 +90,18 @@ internal sealed class HttpApiRequestToolInstanceDisplayDriver : DisplayDriver<AI
         }
 
         var existing = instance.GetOrCreate<HttpApiRequestToolSettings>();
+
+        // The editor never shows a stored credential, so whoever changes the address may not know it. Moving the tool to
+        // another server must not hand the credential to that server.
+        var moved = ToolInstanceCredentialServers.HasMoved(existing, model.BaseUrl, model.AuthenticationType, model.TokenEndpoint);
+        var passwordMoved = ToolInstanceCredentialServers.HasPasswordMoved(existing, model.BaseUrl, model.AuthenticationType, model.TokenEndpoint);
+
+        if (ToolInstanceCredentialServers.HaveParametersMoved(existing, model.BaseUrl))
+        {
+            // The parameters' own editor runs after this one. A secret it finds no value for has to be entered again.
+            ToolInstanceCredentialServers.RemoveSecretParameters(instance);
+        }
+
         var settings = new HttpApiRequestToolSettings
         {
             BaseUrl = model.BaseUrl?.Trim(),
@@ -115,7 +128,7 @@ internal sealed class HttpApiRequestToolInstanceDisplayDriver : DisplayDriver<AI
                 settings.ApiKeyHeaderName = string.IsNullOrWhiteSpace(model.ApiKeyHeaderName)
                     ? "X-Api-Key"
                     : model.ApiKeyHeaderName.Trim();
-                apiKey = await ApplySecretAsync(context, instance.GetStoredSecret(nameof(existing.ApiKey), existing.ApiKey), model.ApiKey, nameof(model.ApiKey));
+                apiKey = await ApplySecretAsync(context, moved, instance.GetStoredSecret(nameof(existing.ApiKey), existing.ApiKey), model.ApiKey, nameof(model.ApiKey));
 
                 if (!apiKey.IsSet)
                 {
@@ -124,7 +137,7 @@ internal sealed class HttpApiRequestToolInstanceDisplayDriver : DisplayDriver<AI
 
                 break;
             case HttpApiRequestAuthenticationType.Bearer:
-                bearerToken = await ApplySecretAsync(context, instance.GetStoredSecret(nameof(existing.BearerToken), existing.BearerToken), model.BearerToken, nameof(model.BearerToken));
+                bearerToken = await ApplySecretAsync(context, moved, instance.GetStoredSecret(nameof(existing.BearerToken), existing.BearerToken), model.BearerToken, nameof(model.BearerToken));
 
                 if (!bearerToken.IsSet)
                 {
@@ -134,7 +147,7 @@ internal sealed class HttpApiRequestToolInstanceDisplayDriver : DisplayDriver<AI
                 break;
             case HttpApiRequestAuthenticationType.Basic:
                 settings.Username = model.Username?.Trim();
-                password = await ApplySecretAsync(context, existingPassword, model.Password, nameof(model.Password), model.RemovePassword);
+                password = await ApplySecretAsync(context, passwordMoved, existingPassword, model.Password, nameof(model.Password), model.RemovePassword);
 
                 if (string.IsNullOrEmpty(settings.Username))
                 {
@@ -150,9 +163,9 @@ internal sealed class HttpApiRequestToolInstanceDisplayDriver : DisplayDriver<AI
             case HttpApiRequestAuthenticationType.OAuth2:
                 settings.TokenEndpoint = model.TokenEndpoint?.Trim();
                 settings.ClientId = model.ClientId?.Trim();
-                clientSecret = await ApplySecretAsync(context, existingClientSecret, model.ClientSecret, nameof(model.ClientSecret), model.RemoveClientSecret);
+                clientSecret = await ApplySecretAsync(context, moved, existingClientSecret, model.ClientSecret, nameof(model.ClientSecret), model.RemoveClientSecret);
                 settings.Username = model.Username?.Trim();
-                password = await ApplySecretAsync(context, existingPassword, model.Password, nameof(model.Password), model.RemovePassword);
+                password = await ApplySecretAsync(context, passwordMoved, existingPassword, model.Password, nameof(model.Password), model.RemovePassword);
                 settings.Scope = model.Scope?.Trim();
 
                 if (string.IsNullOrEmpty(settings.TokenEndpoint))
@@ -191,8 +204,8 @@ internal sealed class HttpApiRequestToolInstanceDisplayDriver : DisplayDriver<AI
     private static bool IsHttpApiRequestSource(AIToolInstance instance)
         => string.Equals(instance.Source, HttpApiRequestToolConstants.SourceName, StringComparison.OrdinalIgnoreCase);
 
-    private Task<StoredSecret> ApplySecretAsync(UpdateEditorContext context, StoredSecret existing, SecretInputViewModel posted, string fieldName, bool remove = false)
-        => _serviceProvider.ApplySecretAsync(HttpApiRequestToolConstants.DataProtectionPurpose, existing, posted, context.Updater.ModelState, $"{Prefix}.{fieldName}", remove);
+    private Task<StoredSecret> ApplySecretAsync(UpdateEditorContext context, bool moved, StoredSecret existing, SecretInputViewModel posted, string fieldName, bool remove = false)
+        => CredentialEditor.ApplySecretAsync(context, _serviceProvider, HttpApiRequestToolConstants.DataProtectionPurpose, existing, posted, moved, Prefix, fieldName, S, remove: remove);
 
     private static string SerializeHeaders(Dictionary<string, string> headers)
     {

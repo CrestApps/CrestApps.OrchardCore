@@ -63,7 +63,8 @@ public sealed class AIToolInstanceRecipeStep : IRecipeStep
                 ("WebsiteSearchToolSettings", BuildWebsiteSearchSettingsSchema().Description("Settings for the built-in live website search source.")),
                 ("DataSourceSearchToolSettings", BuildDataSourceSearchSettingsSchema().Description("Settings for the built-in AI data source vector search source.")),
                 ("AIToolInstanceParametersMetadata", BuildParametersMetadataSchema().Description("User-declared parameters for sources that opt into parameter support.")),
-                ("SecretReferences", AIConnectionMetadataSchemaBuilders.BuildSecretReferencesSchema("ApiKey", "BearerToken", "Password", "ClientSecret")))
+                ("SecretReferences", AIConnectionMetadataSchemaBuilders.BuildSecretReferencesSchema("ApiKey", "BearerToken", "Password", "ClientSecret")),
+                ("AIToolInstanceAccessMetadata", AIToolAccessRecipeSchemas.BuildToolInstanceAccessSchema()))
             .AdditionalProperties(true)
             .Description("Source-specific tool instance settings, grouped by settings object name. Secrets entered in the admin are stored encrypted; exported plans leave them blank.");
 

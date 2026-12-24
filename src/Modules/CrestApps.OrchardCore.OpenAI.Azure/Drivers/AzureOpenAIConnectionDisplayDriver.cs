@@ -81,6 +81,7 @@ internal sealed class AzureOpenAIConnectionDisplayDriver : DisplayDriver<AIProvi
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
         var metadata = connection.GetOrCreate<AzureConnectionMetadata>();
+        var currentAddress = metadata.Endpoint?.ToString();
 
         if (model.Endpoint is null || !Uri.TryCreate(model.Endpoint, UriKind.Absolute, out var uri))
         {
@@ -96,17 +97,30 @@ internal sealed class AzureOpenAIConnectionDisplayDriver : DisplayDriver<AIProvi
         var trimmedIdentityId = model.IdentityId?.Trim();
         metadata.IdentityId = string.IsNullOrEmpty(trimmedIdentityId) ? null : trimmedIdentityId;
 
+        // The editor never shows the stored key, so whoever changes the address may not know it. Moving the connection to
+        // another server must not hand the key to that server.
+        var moved = !CredentialDestination.IsSameServer(currentAddress, metadata.Endpoint?.ToString());
         var apiKey = connection.GetStoredSecret(nameof(metadata.ApiKey), metadata.ApiKey);
 
         // The key is only on screen, and only checked, for the authentication type that uses it.
         if (model.AuthenticationType == AzureAuthenticationType.ApiKey)
         {
-            apiKey = await _serviceProvider.ApplySecretAsync(AIConstants.ConnectionProtectorName, apiKey, model.ApiKey, context.Updater.ModelState, $"{Prefix}.{nameof(model.ApiKey)}");
+            apiKey = await CredentialEditor.ApplySecretAsync(
+                context,
+                _serviceProvider,
+                AIConstants.ConnectionProtectorName,
+                apiKey,
+                model.ApiKey,
+                moved,
+                Prefix,
+                nameof(model.ApiKey),
+                S,
+                S["API key is required field."]);
         }
-
-        if (model.AuthenticationType == AzureAuthenticationType.ApiKey && !apiKey.IsSet)
+        else if (moved)
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["API key is required field."]);
+            // No key is used now, so the one of the previous server is dropped without asking for it.
+            apiKey = default;
         }
 
         metadata.ApiKey = apiKey.ProtectedValue;

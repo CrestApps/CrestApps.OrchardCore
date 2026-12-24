@@ -5,6 +5,7 @@ using CrestApps.Core.AI.Ftp.Models;
 using CrestApps.Core.AI.Sftp;
 using CrestApps.Core.AI.Sftp.Models;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Recipes;
 
 namespace CrestApps.OrchardCore.AI.FileTransfer.Core;
 
@@ -29,7 +30,8 @@ public static class FileTransferCredentials
         => new(source, typeof(SftpConnectionMetadata), nameof(SftpConnectionMetadata.Host), SftpResourceConstants.DataProtectionPurpose, IsSameSftpServer);
 
     /// <summary>
-    /// Determines whether two FTP connections send the password to the same server.
+    /// Determines whether a changed FTP connection sends the stored password to the server it was entered for, and at least
+    /// as protected as before.
     /// </summary>
     /// <param name="stored">The stored connection.</param>
     /// <param name="next">The connection that replaces it.</param>
@@ -37,7 +39,8 @@ public static class FileTransferCredentials
         => IsSameFtpServer(Serialize(stored), Serialize(next), nameof(FtpConnectionMetadata.Password));
 
     /// <summary>
-    /// Determines whether two SFTP connections send a credential to the same server.
+    /// Determines whether a changed SFTP connection sends a stored credential to the server it was entered for: the same
+    /// address, with no other host key and through no other proxy.
     /// </summary>
     /// <param name="stored">The stored connection.</param>
     /// <param name="next">The connection that replaces it.</param>
@@ -45,44 +48,16 @@ public static class FileTransferCredentials
     public static bool IsSameServer(SftpConnectionMetadata stored, SftpConnectionMetadata next, string credential)
         => IsSameSftpServer(Serialize(stored), Serialize(next), credential);
 
-    /// <summary>
-    /// Determines whether an SFTP connection goes through a proxy.
-    /// </summary>
-    /// <param name="connection">The connection.</param>
-    public static bool UsesProxy(SftpConnectionMetadata connection)
-        => GetProxyType(Serialize(connection)) is not null;
-
     private static bool IsSameFtpServer(JsonObject stored, JsonObject next, string credential)
-        => RemoteConnectionCredentials.IsSameAddress(stored, next, nameof(FtpConnectionMetadata.Host), nameof(FtpConnectionMetadata.Port), defaultPort: 21);
+        => !IngestionSourceCredentials.HasMoved(nameof(FtpConnectionMetadata), stored, next);
 
+    // A proxy password goes to the proxy, everything else to the server.
     private static bool IsSameSftpServer(JsonObject stored, JsonObject next, string credential)
-    {
-        var sameProxy = IsSameProxy(stored, next);
-
-        if (string.Equals(credential, nameof(SftpConnectionMetadata.ProxyPassword), StringComparison.OrdinalIgnoreCase))
-        {
-            return sameProxy;
-        }
-
-        // Through another proxy, another server can answer at the same address. The host key would tell them apart, but an
-        // earlier change may have replaced it.
-        return sameProxy &&
-            RemoteConnectionCredentials.IsSameAddress(stored, next, nameof(SftpConnectionMetadata.Host), nameof(SftpConnectionMetadata.Port), defaultPort: 22);
-    }
-
-    private static bool IsSameProxy(JsonObject stored, JsonObject next)
-    {
-        var storedType = GetProxyType(stored);
-
-        return string.Equals(storedType, GetProxyType(next), StringComparison.OrdinalIgnoreCase) &&
-            (storedType is null || RemoteConnectionCredentials.IsSameAddress(stored, next, nameof(SftpConnectionMetadata.ProxyHost), nameof(SftpConnectionMetadata.ProxyPort), defaultPort: null));
-    }
-
-    // No proxy is written as "None" or left out.
-    private static string GetProxyType(JsonObject connection)
-        => RemoteConnectionCredentials.GetText(connection, nameof(SftpConnectionMetadata.ProxyType)) is { } type && !string.Equals(type, "None", StringComparison.OrdinalIgnoreCase)
-            ? type
-            : null;
+        => !IngestionSourceCredentials.HasMoved(
+            nameof(SftpConnectionMetadata),
+            stored,
+            next,
+            proxy: string.Equals(credential, nameof(SftpConnectionMetadata.ProxyPassword), StringComparison.OrdinalIgnoreCase));
 
     private static JsonObject Serialize<TConnection>(TConnection connection)
         => JsonSerializer.SerializeToNode(connection) as JsonObject ?? [];

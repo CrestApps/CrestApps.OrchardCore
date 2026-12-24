@@ -26,6 +26,7 @@ using OrchardCore.Contents;
 using OrchardCore.Deployment;
 using OrchardCore.Modules;
 using OrchardCore.Roles;
+using OrchardCore.Security.Permissions;
 using OrchardCore.Users;
 using OrchardCore.Workflows;
 
@@ -202,7 +203,7 @@ public sealed class TenantsStartup : StartupBase
             .WithTitle(S["Create tenant"])
             .WithDescription(S["Creates a new tenant in the Orchard Core application."])
             .WithCategory(S["Tenants management"])
-            .AsWrite()
+            .AsSecurity()
             .RequirePermission(OrchardCorePermissions.ManageTenants)
             .Selectable();
 
@@ -226,7 +227,7 @@ public sealed class TenantsStartup : StartupBase
             .WithTitle(S["Enable tenant"])
             .WithDescription(S["Enables a tenant that is currently disabled."])
             .WithCategory(S["Tenants management"])
-            .AsWrite()
+            .AsSecurity()
             .RequirePermission(OrchardCorePermissions.ManageTenants)
             .Selectable();
 
@@ -242,7 +243,7 @@ public sealed class TenantsStartup : StartupBase
             .WithTitle(S["Remove tenant"])
             .WithDescription(S["Removes an existing tenant that can be safely deleted."])
             .WithCategory(S["Tenants management"])
-            .AsDestructive()
+            .AsSecurity()
             .RequirePermission(OrchardCorePermissions.ManageTenants)
             .Selectable();
 
@@ -309,6 +310,7 @@ public sealed class ContentsStartup : StartupBase
             .AsWrite()
             .RequirePolicy<PublishContentItemDraftPolicy>()
             .Selectable();
+        services.Configure<AIToolApprovalOptions>(options => options.AskFirst(PublishContentTool.TheName));
 
         services.AddCoreAITool<UnpublishContentTool>(UnpublishContentTool.TheName)
             .WithTitle(S["Unpublish content item"])
@@ -317,6 +319,7 @@ public sealed class ContentsStartup : StartupBase
             .AsWrite()
             .RequirePolicy<PublishContentItemPolicy>()
             .Selectable();
+        services.Configure<AIToolApprovalOptions>(options => options.AskFirst(UnpublishContentTool.TheName));
 
         services.AddCoreAITool<GetContentTool>(GetContentTool.TheName)
             .WithTitle(S["Retrieve content item"])
@@ -350,6 +353,7 @@ public sealed class ContentsStartup : StartupBase
             .AsWrite()
             .RequirePolicy<SaveContentItemPolicy>()
             .Selectable();
+        services.Configure<AIToolApprovalOptions>(options => options.AskFirst(CreateOrUpdateContentTool.TheName));
 
         services.AddCoreAITool<GetContentItemLinkTool>(GetContentItemLinkTool.TheName)
             .WithTitle(S["Retrieve a link for a content item"])
@@ -532,7 +536,7 @@ public sealed class FeaturesStartup : StartupBase
             .WithTitle(S["Enable site feature"])
             .WithDescription(S["Enable site features."])
             .WithCategory(S["Features management"])
-            .AsWrite()
+            .AsSecurity()
             .RequirePermission(OrchardCorePermissions.ManageFeatures)
             .Selectable();
 
@@ -586,8 +590,10 @@ public sealed class NotificationsStartup : StartupBase
             .WithDescription(S["Sends a notification message to a user."])
             .WithCategory(S["Communications"])
             .AsExternal()
-            .AnonymousSafe()
+            .RequirePermission(CommunicationToolPermissions.SendNotifications)
             .Selectable();
+
+        services.AddPermissionProvider<SendNotificationToolPermissionProvider>();
     }
 }
 
@@ -610,13 +616,18 @@ public sealed class EmailStartup : StartupBase
 
     public override void ConfigureServices(IServiceCollection services)
     {
+        // The policy decides whom a call may send to (ConversationRecipientRule) before a person is asked to approve it: the
+        // permission sends anywhere, anyone else only to the customer of an e-mail conversation. No channel opens an e-mail
+        // conversation yet, so without the permission the tool is not offered today.
         services.AddCoreAITool<SendEmailTool>(SendEmailTool.TheName)
             .WithTitle(S["Send emails"])
             .WithDescription(S["Sends an email using the configured email provider."])
             .WithCategory(S["Communications"])
             .AsExternal()
-            .AnonymousSafe()
+            .RequirePolicy<SendEmailPolicy>()
             .Selectable();
+
+        services.AddPermissionProvider<SendEmailToolPermissionProvider>();
     }
 }
 
@@ -639,6 +650,11 @@ public sealed class SmsStartup : StartupBase
 
     public override void ConfigureServices(IServiceCollection services)
     {
+        // Anyone may call it, visitors on a phone call or a text conversation included, and the tool checks whom it may send to
+        // itself (ConversationRecipientRule): the permission sends anywhere, anyone else only to the customer of the
+        // conversation, at the number the channel reports. The rule stays in the tool: the decision
+        // hands the tool the only address it may use, which an offer, made before there is a recipient, can't know. The tool is External, so it
+        // asks for approval, except where it can only write back to the customer of the call or text conversation: nobody is there to ask.
         services.AddCoreAITool<SendSmsTool>(SendSmsTool.TheName)
             .WithTitle(S["Send SMS message"])
             .WithDescription(S["Sends a SMS message to a user."])
@@ -646,6 +662,10 @@ public sealed class SmsStartup : StartupBase
             .AsExternal()
             .AnonymousSafe()
             .Selectable();
+
+        services.Configure<AIToolApprovalOptions>(options => options.RunWithoutAskingWhen(SendSmsTool.TheName, SendSmsRecipientRule.Instance.SendsOnlyToCustomerAsync));
+
+        services.AddPermissionProvider<SendSmsToolPermissionProvider>();
     }
 }
 

@@ -1,32 +1,24 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using CrestApps.Core.AI.Tooling;
 using Microsoft.Extensions.Localization;
-using Microsoft.Extensions.Options;
 
 namespace CrestApps.OrchardCore.AI.Chat.Services;
 
 /// <summary>
 /// Serializes the configuration of a chat surface for <c>ai-chat.js</c> with the AG-UI texts in the user's language: the
-/// approval buttons, what a call changes, the tool states, the page context labels, and a friendly name for every tool,
-/// so the tool cards show "Delete content item" rather than <c>deleteContent</c>.
+/// approval prompt, the tool cards, and a friendly name for every page tool. The page names no other tool; the chat hub
+/// sends the title of one with its call, when the caller may use it.
 /// </summary>
 public sealed class AIChatUIConfiguration
 {
-    private readonly AIToolDefinitionOptions _toolDefinitions;
-
     internal readonly IStringLocalizer S;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AIChatUIConfiguration"/> class.
     /// </summary>
-    /// <param name="toolDefinitions">The registered AI tools.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
-    public AIChatUIConfiguration(
-        IOptions<AIToolDefinitionOptions> toolDefinitions,
-        IStringLocalizer<AIChatUIConfiguration> stringLocalizer)
+    public AIChatUIConfiguration(IStringLocalizer<AIChatUIConfiguration> stringLocalizer)
     {
-        _toolDefinitions = toolDefinitions.Value;
         S = stringLocalizer;
     }
 
@@ -120,7 +112,7 @@ public sealed class AIChatUIConfiguration
 
     private JsonObject GetToolLabels()
     {
-        var labels = new JsonObject
+        return new JsonObject
         {
             ["page_get_info"] = S["Reading the page"].Value,
             ["page_read_content"] = S["Reading the page's content"].Value,
@@ -135,16 +127,6 @@ public sealed class AIChatUIConfiguration
             ["page_clear_highlights"] = S["Clearing the highlights"].Value,
             ["update_shared_state"] = S["Updating what you share"].Value,
         };
-
-        foreach (var (name, tool) in _toolDefinitions.Tools)
-        {
-            if (!string.IsNullOrWhiteSpace(tool.Title) && !labels.ContainsKey(name))
-            {
-                labels[name] = tool.Title;
-            }
-        }
-
-        return labels;
     }
 
     private static void Set(JsonObject config, string name, LocalizedString value)

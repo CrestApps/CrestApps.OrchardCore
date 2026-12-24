@@ -9,6 +9,7 @@ using CrestApps.Core.AI.Profiles;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.AI.Core.Models;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using CrestApps.OrchardCore.AI.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -246,24 +247,16 @@ public sealed class SaveAIProfileTool : AIFunction
             return "Nothing was saved: a new profile needs a title.";
         }
 
-        if (await AIProfileToolSupport.FindProfileOrAgentByNameAsync(profileManager, name, cancellationToken) is not null)
+        if (await profileManager.FindProfileOrAgentByNameAsync(name, cancellationToken) is not null)
         {
             return $"Nothing was saved: another profile is named '{name}'. Pick another technical name, or update that profile by its ID.";
         }
 
-        changes[nameof(AIProfile.Name)] = name;
-        changes.TryAdd(nameof(AIProfile.Type), nameof(AIProfileType.Chat));
-
-        var profile = await profileManager.NewAsync(changes, cancellationToken);
+        var profile = await NewAsync(profileManager, name, changes, selections, cancellationToken);
 
         if (profile is null)
         {
             return "Nothing was saved: the profile manager could not create a new profile.";
-        }
-
-        if (selections is not null)
-        {
-            ApplyPromptTemplates(profile, selections);
         }
 
         var validation = await profileManager.ValidateAsync(profile, cancellationToken);
@@ -332,6 +325,8 @@ public sealed class SaveAIProfileTool : AIFunction
             return "Nothing was saved: a new profile could not be made from the template.";
         }
 
+        await AIServiceIdentityTemplates.KeepOnlyChoosableRoleAsync(services, profile, AIModuleTools.GetCaller(services));
+
         profile.Name = name?.Trim();
         profile.DisplayText = title?.Trim();
 
@@ -351,7 +346,7 @@ public sealed class SaveAIProfileTool : AIFunction
             return "Nothing was saved: a new profile needs a title.";
         }
 
-        if (await AIProfileToolSupport.FindProfileOrAgentByNameAsync(profileManager, profile.Name, cancellationToken) is not null)
+        if (await profileManager.FindProfileOrAgentByNameAsync(profile.Name, cancellationToken) is not null)
         {
             return $"Nothing was saved: another profile is named '{profile.Name}'. Pick another technical name.";
         }
@@ -392,6 +387,7 @@ public sealed class SaveAIProfileTool : AIFunction
             templateId = template.ItemId,
             toolNames = capabilities.ToolNames.Order(StringComparer.OrdinalIgnoreCase).ToArray(),
             agentNames = capabilities.AgentNames.Order(StringComparer.OrdinalIgnoreCase).ToArray(),
+            leftOut = AIProfileTemplateProfileFactory.GetLeftOut(profile, template),
             editPath = AIProfileToolSupport.GetProfileEditPath(services, profile.ItemId),
         });
     }
@@ -437,15 +433,7 @@ public sealed class SaveAIProfileTool : AIFunction
         }
 
         // Validate a merged copy first: the manager saves as it updates.
-        var current = JsonSerializer.SerializeToNode(profile) as JsonObject ?? [];
-        var copy = await profileManager.NewAsync(AISourceCatalogApi.Merge(current, (JsonObject)changes.DeepClone()), cancellationToken);
-        copy.ItemId = profile.ItemId;
-        copy.Name = profile.Name;
-
-        if (selections is not null)
-        {
-            ApplyPromptTemplates(copy, selections);
-        }
+        var copy = await MergeAsync(profileManager, profile, changes, selections, cancellationToken);
 
         var validation = await profileManager.ValidateAsync(copy, cancellationToken);
 
@@ -482,6 +470,86 @@ public sealed class SaveAIProfileTool : AIFunction
             editPath,
             versionsPath = AIProfileToolSupport.GetProfileVersionsPath(services, profile.ItemId),
         });
+    }
+
+    /// <summary>
+    /// Works out what a call without a template would save, without saving anything, for the access rule to check.
+    /// </summary>
+    /// <param name="services">The services.</param>
+    /// <param name="arguments">The arguments of the call.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The profile before (<see langword="null"/> for a new one) and after; after is <see langword="null"/> when the tool will refuse the call.</returns>
+    internal static async Task<(AIProfile Before, AIProfile After)> PreviewAsync(IServiceProvider services, AIFunctionArguments arguments, CancellationToken cancellationToken)
+    {
+        var (changes, _, error) = ReadChanges(arguments);
+
+        if (error is not null || !AgentToolArguments.TryReadStrings(arguments, "promptTemplateIds", out var promptTemplateIds))
+        {
+            return (null, null);
+        }
+
+        var (selections, templateError) = await ResolvePromptTemplatesAsync(services, promptTemplateIds, cancellationToken);
+
+        if (templateError is not null)
+        {
+            return (null, null);
+        }
+
+        var profileManager = services.GetRequiredService<IAIProfileManager>();
+
+        if (arguments.TryGetFirstString("profileId", out var profileId) && !string.IsNullOrWhiteSpace(profileId))
+        {
+            var profile = await profileManager.FindByIdAsync(profileId.Trim(), cancellationToken);
+
+            return profile is null
+                ? (null, null)
+                : (profile, await MergeAsync(profileManager, profile, changes, selections, cancellationToken));
+        }
+
+        return arguments.TryGetFirstString("name", out var name) && !string.IsNullOrWhiteSpace(name)
+            ? (null, await NewAsync(profileManager, name.Trim(), changes, selections, cancellationToken))
+            : (null, null);
+    }
+
+    // The profile a change would save, as it reads once stored. Its ID and name never change.
+    private static async Task<AIProfile> MergeAsync(
+        IAIProfileManager profileManager,
+        AIProfile profile,
+        JsonObject changes,
+        List<PromptTemplateSelectionEntry> selections,
+        CancellationToken cancellationToken)
+    {
+        var current = JsonSerializer.SerializeToNode(profile) as JsonObject ?? [];
+        var copy = await profileManager.NewAsync(AISourceCatalogApi.Merge(current, (JsonObject)changes.DeepClone()), cancellationToken);
+        copy.ItemId = profile.ItemId;
+        copy.Name = profile.Name;
+
+        if (selections is not null)
+        {
+            ApplyPromptTemplates(copy, selections);
+        }
+
+        return AISourceCatalogApi.AsStored(copy);
+    }
+
+    private static async Task<AIProfile> NewAsync(
+        IAIProfileManager profileManager,
+        string name,
+        JsonObject changes,
+        List<PromptTemplateSelectionEntry> selections,
+        CancellationToken cancellationToken)
+    {
+        changes[nameof(AIProfile.Name)] = name;
+        changes.TryAdd(nameof(AIProfile.Type), nameof(AIProfileType.Chat));
+
+        var profile = await profileManager.NewAsync(changes, cancellationToken);
+
+        if (profile is not null && selections is not null)
+        {
+            ApplyPromptTemplates(profile, selections);
+        }
+
+        return profile;
     }
 
     private static (JsonObject Changes, List<string> ChangedFields, string Error) ReadChanges(AIFunctionArguments arguments)

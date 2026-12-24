@@ -3,6 +3,8 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Agent.Profiles;
+using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Settings;
@@ -78,6 +80,8 @@ public sealed class DeleteAIDeploymentTool : AIFunction
         var protectedModels = await AIConfigurationGuard.GetProtectedModelsAsync(services, cancellationToken);
         var slotDefaults = AIModelToolSupport.GetSlotDefaults(await services.GetRequiredService<ISiteService>().GetSettingsAsync<DefaultAIDeploymentSettings>()).ToList();
         var profiles = (await services.GetRequiredService<IAIProfileManager>().GetAllAsync(cancellationToken)).ToList();
+        var recordLock = services.GetRequiredService<AIServiceIdentityRecordLock>();
+        var caller = AIModuleTools.GetCaller(services);
         var deleted = new List<object>();
         var skipped = new List<object>();
 
@@ -116,6 +120,15 @@ public sealed class DeleteAIDeploymentTool : AIFunction
                     name = deployment.Name,
                     reason = $"The deployment is the site's default for {string.Join(", ", defaultFor)}. Pick another default on Settings → Artificial Intelligence first.",
                 });
+
+                continue;
+            }
+
+            var locking = await recordLock.GetLockingWorkAsync(AIServiceIdentityRecord.From(deployment), after: null, caller, cancellationToken);
+
+            if (locking.Count > 0)
+            {
+                skipped.Add(new { id = deployment.ItemId, name = deployment.Name, reason = AIServiceIdentityRecordLock.GetMessage(locking) });
 
                 continue;
             }

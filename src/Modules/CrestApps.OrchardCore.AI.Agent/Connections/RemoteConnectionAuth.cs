@@ -192,9 +192,7 @@ internal static class RemoteConnectionAuth
     /// <param name="newAddress">The new address.</param>
     /// <returns><see langword="true"/> when a credential is stored and the host, scheme or port changes.</returns>
     public static bool MovesCredentials(IConnectionAuthMetadata metadata, SecretReferences secrets, string currentAddress, string newAddress)
-    {
-        return HasCredential(metadata, secrets) && !RemoteServerAddress.IsSameServer(currentAddress, newAddress);
-    }
+        => HasCredential(metadata, secrets) && CredentialDestination.IsAnotherServer(currentAddress, newAddress);
 
     /// <summary>
     /// Applies the authentication arguments of a save tool onto a copy of the stored authentication.

@@ -54,15 +54,21 @@ public sealed class SmsOmnichannelEventHandlerTests
         var startedByStaff = new ReplyHarness(new ClaimsPrincipal(new ClaimsIdentity("test")));
         var startedByABackgroundTask = new ReplyHarness(requestUser: null);
 
+        // A tool a caller who is not signed in may not call, such as one that needs a staff permission, is not offered
+        // to a texter at all.
+        var withAToolVisitorsMayNotCall = new ReplyHarness(requestUser: null, visitorMayCallTheTool: false);
+
         // Act
-        // The handler waits ten seconds before it answers, as a person would, so the two replies are made side by side.
+        // The handler waits ten seconds before it answers, as a person would, so the replies are made side by side.
         await Task.WhenAll(
             startedByStaff.AnswerTextAsync(TestContext.Current.CancellationToken),
-            startedByABackgroundTask.AnswerTextAsync(TestContext.Current.CancellationToken));
+            startedByABackgroundTask.AnswerTextAsync(TestContext.Current.CancellationToken),
+            withAToolVisitorsMayNotCall.AnswerTextAsync(TestContext.Current.CancellationToken));
 
         // Assert
         AssertTheToolRanForAVisitor(startedByStaff, "a staff member's request");
         AssertTheToolRanForAVisitor(startedByABackgroundTask, "a background task");
+        Assert.Empty(withAToolVisitorsMayNotCall.Callers);
     }
 
     /// <summary>
@@ -218,10 +224,11 @@ public sealed class SmsOmnichannelEventHandlerTests
         /// Initializes a new instance of the <see cref="ReplyHarness"/> class.
         /// </summary>
         /// <param name="requestUser">The user whose request starts the reply, or <see langword="null"/> when no request does.</param>
-        public ReplyHarness(ClaimsPrincipal requestUser)
+        /// <param name="visitorMayCallTheTool">Whether a caller who is not signed in may call the profile's tool.</param>
+        public ReplyHarness(ClaimsPrincipal requestUser, bool visitorMayCallTheTool = true)
         {
             _requestUser = requestUser;
-            _handler = CreateHandler(new UserAccessor(_httpContextAccessor));
+            _handler = CreateHandler(new UserAccessor(_httpContextAccessor), visitorMayCallTheTool);
         }
 
         /// <summary>
@@ -294,7 +301,7 @@ public sealed class SmsOmnichannelEventHandlerTests
                 cancellationToken);
         }
 
-        private SmsOmnichannelEventHandler CreateHandler(UserAccessor userAccessor)
+        private SmsOmnichannelEventHandler CreateHandler(UserAccessor userAccessor, bool visitorMayCallTheTool)
         {
             var profile = new AIProfile { ItemId = "profile-1", Type = AIProfileType.Chat };
             var chatSession = new AIChatSession { SessionId = "session-1", ProfileId = profile.ItemId };
@@ -381,6 +388,13 @@ public sealed class SmsOmnichannelEventHandlerTests
                         Id = CallerRecordingTool.ToolName,
                         Name = CallerRecordingTool.ToolName,
                         Source = ToolRegistryEntrySource.Local,
+
+                        // Only a visitor is ever asked about: the texter is not signed in.
+                        AccessSubject = AIToolAccessSubject.Create(
+                            AIToolAccessSubjectType.CodeTool,
+                            CallerRecordingTool.ToolName,
+                            null,
+                            visitorMayCallTheTool ? AIToolAccessRule.AnonymousSafe : AIToolAccessRule.SignedInUser),
                         CreateAsync = _ => ValueTask.FromResult<AITool>(new CallerRecordingTool(Callers)),
                     },
                     Lookup.ToEntry(),
@@ -461,6 +475,8 @@ public sealed class SmsOmnichannelEventHandlerTests
                 Options.Create(new DocumentJsonSerializerOptions()),
                 RedactorProviderFactory.Create(),
                 toolRegistry.Object,
+                CrestApps.OrchardCore.Tests.Omnichannel.ChannelToolTestServices.CreateGate(),
+                CrestApps.OrchardCore.Tests.Omnichannel.ChannelToolTestServices.CreateToolDefinitions(),
                 new OmnichannelConversationContextFactory(Mock.Of<IContentManager>(), Mock.Of<ICatalog<OmnichannelCampaign>>(), Mock.Of<IOmnichannelChannelEndpointStore>()),
                 Mock.Of<IAIConversationTurnNotifier>(),
                 userAccessor,

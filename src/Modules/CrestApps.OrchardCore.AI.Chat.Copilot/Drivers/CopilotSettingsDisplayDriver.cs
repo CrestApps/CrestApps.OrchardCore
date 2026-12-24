@@ -118,6 +118,13 @@ public sealed class CopilotSettingsDisplayDriver : SiteDisplayDriver<CopilotSett
 
     public override async Task<IDisplayResult> UpdateAsync(ISite site, CopilotSettings settings, UpdateEditorContext context)
     {
+        // The page is shared with other AI settings. The fields weren't shown to someone who may not change them, so saving
+        // the page would clear them.
+        if (!await _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, CopilotPermissionProvider.ManageCopilotSettings))
+        {
+            return null;
+        }
+
         var model = new CopilotSettingsViewModel();
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
@@ -150,6 +157,8 @@ public sealed class CopilotSettingsDisplayDriver : SiteDisplayDriver<CopilotSett
         else if (settings.AuthenticationType == CopilotAuthenticationType.ApiKey)
         {
             // BYOK (API Key) validation
+            var currentBaseUrl = settings.BaseUrl;
+
             settings.ProviderType = model.ProviderType;
             settings.BaseUrl = model.BaseUrl;
             settings.WireApi = model.WireApi;
@@ -171,22 +180,32 @@ public sealed class CopilotSettingsDisplayDriver : SiteDisplayDriver<CopilotSett
                 context.Updater.ModelState.AddModelError(Prefix, nameof(model.DefaultModel), S["Default model is required."]);
             }
 
-            var apiKey = await _serviceProvider.ApplySecretAsync(ProtectorPurpose, new StoredSecret(settings.ProtectedApiKey, secretSettings.ApiKeySecretName), model.ApiKey, context.Updater.ModelState, $"{Prefix}.{nameof(model.ApiKey)}", model.RemoveApiKey);
+            var isAzure = string.Equals(settings.ProviderType, "azure", StringComparison.OrdinalIgnoreCase);
+
+            // The editor never shows the stored key, so whoever changes the address may not know it. Moving to another
+            // server must not hand the key to that server.
+            var moved = !string.IsNullOrWhiteSpace(settings.BaseUrl) && !CredentialDestination.IsSameServer(currentBaseUrl, settings.BaseUrl);
+
+            var apiKey = await CredentialEditor.ApplySecretAsync(
+                context,
+                _serviceProvider,
+                ProtectorPurpose,
+                new StoredSecret(settings.ProtectedApiKey, secretSettings.ApiKeySecretName),
+                model.ApiKey,
+                moved,
+                Prefix,
+                nameof(model.ApiKey),
+                S,
+                isAzure ? S["API key is required for Azure provider."] : null,
+                model.RemoveApiKey);
 
             settings.ProtectedApiKey = apiKey.ProtectedValue;
             secretSettings.ApiKeySecretName = apiKey.SecretName;
             site.Put(secretSettings);
 
-            if (string.Equals(settings.ProviderType, "azure", StringComparison.OrdinalIgnoreCase)
-                && string.IsNullOrWhiteSpace(settings.AzureApiVersion))
+            if (isAzure && string.IsNullOrWhiteSpace(settings.AzureApiVersion))
             {
                 context.Updater.ModelState.AddModelError(Prefix, nameof(model.AzureApiVersion), S["Azure API version is required for Azure provider."]);
-            }
-
-            if (string.Equals(settings.ProviderType, "azure", StringComparison.OrdinalIgnoreCase)
-                && !apiKey.IsSet)
-            {
-                context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["API key is required for Azure provider."]);
             }
         }
 

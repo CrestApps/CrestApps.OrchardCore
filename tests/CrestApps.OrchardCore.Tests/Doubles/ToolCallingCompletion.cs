@@ -163,7 +163,7 @@ internal sealed class LookupTool : AIFunction
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <summary>
-    /// Describes the tool as the registry does for a profile that selects it.
+    /// Describes the tool as the registry does for a profile that selects it: one that a customer may call.
     /// </summary>
     /// <returns>The registry entry.</returns>
     public ToolRegistryEntry ToEntry()
@@ -172,6 +172,10 @@ internal sealed class LookupTool : AIFunction
             Id = ToolName,
             Name = ToolName,
             Source = ToolRegistryEntrySource.Local,
+            Kind = AIToolKind.Read,
+
+            // The customer is not signed in, so only a tool marked safe for that is offered to them.
+            AccessSubject = AIToolAccessSubject.Create(AIToolAccessSubjectType.CodeTool, ToolName, null, AIToolAccessRule.AnonymousSafe, AIToolKind.Read),
             CreateAsync = _ => ValueTask.FromResult<AITool>(this),
         };
 

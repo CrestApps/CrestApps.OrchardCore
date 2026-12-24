@@ -52,7 +52,7 @@ Rules: a page tool that submits a form or saves anything carries `consequentialH
 
 ## Server-side rules that must hold
 
-- Every list and call checks: signed-in user, `WebMcpPermissionsProvider.UseWebMcpTools` (through `PermissionWebMcpAccessEvaluator`), the WebMCP allow-list (or `ExposeAllTools`), and `IAIToolAccessEvaluator` for the tool. Calls also validate the antiforgery token.
+- Every list and call checks: signed-in user, `WebMcpPermissionsProvider.UseWebMcpTools` (through `PermissionWebMcpAccessEvaluator`), the WebMCP allow-list (or `ExposeAllTools`), and `IAIToolAccessEvaluator` for the tool. A tool instance is offered only when its own rule says so too (`AIToolInstanceAccessMetadata.ExposeToWebMcp`, the **Expose to WebMCP** box of its **Who may use it** card). Calls also validate the antiforgery token.
 - A tool the user cannot call answers `NotFound`, never a different error.
 - A tool failure answers a generic message; details go to the log.
 - Page tools reach the AI chat only for messages sent from the same chat connection, and only when the profile's `WebMcpProfileSettings.AllowPageTools` is on (`AllowConsequentialPageTools` too for consequential tools).
