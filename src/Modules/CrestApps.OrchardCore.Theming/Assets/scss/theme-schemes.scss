@@ -21,13 +21,9 @@
     justify-content: space-between;
 }
 
-// The buttons on a theme's card in Design › Themes. The width of a card depends on the columns of the page and on the admin
-// menu, so a narrow card, and not a narrow screen, leaves their text out.
-.theme-card .card-footer {
-    container-type: inline-size;
-}
-
-@container (max-width: 25rem) {
+// The buttons on a theme's card in Design › Themes: a card with no room for their text shows their icons only. The list has
+// one column on a phone, two from 768px and three from 992px, beside the admin menu.
+@media (max-width: 479.98px), (min-width: 768px) and (max-width: 1519.98px) {
     .cs-theme-card-label {
         display: none;
     }
