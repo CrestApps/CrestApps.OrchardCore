@@ -78,6 +78,7 @@ public sealed class Startup : StartupBase
         services.AddDeployment<MembershipsDeploymentSource, MembershipsDeploymentStep, SummaryDeploymentStepDisplayDriver<MembershipsDeploymentStep>>();
         services.AddDeploymentStepSchema<MembershipsDeploymentStepSchema>();
         services.AddScoped<IContentSchemaDefinition, MembershipPartSchemaDefinition>();
+        services.AddScoped<ISiteSettingsSchemaDefinition, MembershipSettingsSchema>();
     }
 }
 
