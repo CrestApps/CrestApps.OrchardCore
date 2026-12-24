@@ -14,8 +14,7 @@ namespace CrestApps.OrchardCore.AI.Agent.Users;
 
 /// <summary>
 /// Updates the user name, email and phone number of a user, the way the Edit page of the Users admin area does: the
-/// same permission on the user, the same site settings that lock a field, the same phone number check, and the user
-/// manager to validate and store. It takes no password and no role, and it does not create a user.
+/// same site settings that lock a field, the same phone number check, and the user manager to validate and store. It takes no password and no role, and it does not create a user.
 /// </summary>
 public sealed class SaveUserTool : AIFunction
 {
@@ -33,6 +32,10 @@ public sealed class SaveUserTool : AIFunction
           "type": "string",
           "description": "The ID of the user to update, from listUsers or getUser."
         },
+        "currentUserName": {
+          "type": "string",
+          "description": "The user name the user has now, exactly as getUser returns it. It is checked against the ID so the wrong user is not changed, and it shows the person who approves whose account changes. It changes nothing itself: give a new user name in userName."
+        },
         "userName": {
           "type": "string",
           "description": "The new user name. Leave it out to keep the user name. The site can lock user names in Settings > Security > User Login."
@@ -47,7 +50,8 @@ public sealed class SaveUserTool : AIFunction
         }
       },
       "required": [
-        "userId"
+        "userId",
+        "currentUserName"
       ],
       "additionalProperties": false
     }
@@ -75,23 +79,26 @@ public sealed class SaveUserTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var caller = AgentToolAuthorization.GetCaller(services);
-
-        if (caller is null)
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
+        var caller = AIModuleTools.GetCaller(services);
 
         if (!arguments.TryGetFirstString("userId", out var userId))
         {
             return "Nothing was saved: give the userId of the user to update. This tool does not create a user: a person creates one, with a password, on the Users page (Access Control > Users > Add User).";
         }
 
-        var (user, error) = await UserToolAccess.FindAsync(services, userId, UsersPermissions.EditUsers);
+        var (user, error) = await UserToolAccess.FindAsync(services, userId);
 
         if (error is not null)
         {
             return error;
+        }
+
+        // Checked before anything else about the user is said, so an answer tells nothing about a user the call does not name.
+        arguments.TryGetFirstString("currentUserName", out var currentUserName);
+
+        if (!UserToolAccess.HasUserName(user, currentUserName))
+        {
+            return "Nothing was saved: currentUserName does not match the user with this ID. Read the user with getUser and give the user name it has now; userName is only for a new user name.";
         }
 
         var hasUserName = arguments.TryGetFirstString("userName", out var userName);
@@ -123,12 +130,6 @@ public sealed class SaveUserTool : AIFunction
         }
 
         var isOwnAccount = UserToolAccess.IsCaller(caller, user);
-
-        // As on the Edit page, a person changes their own user information only with the permission for it.
-        if (isOwnAccount && !await AgentToolAuthorization.IsAuthorizedAsync(services, UsersPermissions.EditOwnUser))
-        {
-            return "Nothing was saved: you are not allowed to change your own user information.";
-        }
 
         // The Edit page shows a locked field as read-only, to administrators too. A locked field is refused, not skipped.
         var loginSettings = await services.GetRequiredService<ISiteService>().GetSettingsAsync<LoginSettings>();

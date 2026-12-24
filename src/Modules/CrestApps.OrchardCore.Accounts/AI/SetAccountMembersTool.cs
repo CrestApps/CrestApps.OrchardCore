@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Accounts.Models;
 using CrestApps.OrchardCore.Accounts.Services;
@@ -6,16 +5,14 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
-using OrchardCore.Contents;
 using OrchardCore.Users;
 
 namespace CrestApps.OrchardCore.Accounts.AI;
 
 /// <summary>
-/// Replaces the users who sign in for an account with the members editor's rules (<see cref="AccountMemberRules"/>):
+/// Replaces the users who sign in for an account with the rules of account membership (<see cref="AccountMemberRules"/>):
 /// each user must exist and may belong to one account only, and nothing changes when one does not qualify. Saving an
-/// account through the content tools skips those rules, which live in the members editor. It needs
-/// <c>ManageAccountMembers</c>, which the members editor needs, and <c>EditContent</c> on the account.
+/// account through the content tools skips those rules.
 /// </summary>
 internal sealed class SetAccountMembersTool : AccountsAIToolBase
 {
@@ -73,23 +70,13 @@ internal sealed class SetAccountMembersTool : AccountsAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
-        if (!await IsAuthorizedAsync(services, caller, AccountsPermissions.ManageAccountMembers))
-        {
-            return NotAllowedMessage;
-        }
-
         var (account, error) = await LoadAccountAsync(services, ReadString(arguments, "contentItemId"), AccountsConstants.ContentParts.Members);
 
         if (account is null)
         {
             return error;
-        }
-
-        if (!await IsAuthorizedAsync(services, caller, CommonPermissions.EditContent, account))
-        {
-            return NotAllowedMessage;
         }
 
         if (ReadJson(arguments, "members") is not { ValueKind: JsonValueKind.Array } membersJson)
@@ -141,7 +128,7 @@ internal sealed class SetAccountMembersTool : AccountsAIToolBase
         }
 
         var previous = (part.Members ?? []).Select(member => member.UserId).ToHashSet(StringComparer.Ordinal);
-        var (item, published, saveError) = await SaveAccountAsync(services, caller, account, ReadBool(arguments, "saveAsDraft") == true, version =>
+        var (item, published, saveError) = await SaveAccountAsync(services, account, ReadBool(arguments, "saveAsDraft") == true, version =>
             version.Alter<AccountMembersPart>(stored => stored.Members = resolution.Members));
 
         if (item is null)

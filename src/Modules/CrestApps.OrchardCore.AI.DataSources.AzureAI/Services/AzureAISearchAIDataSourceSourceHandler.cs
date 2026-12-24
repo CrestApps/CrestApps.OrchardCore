@@ -15,17 +15,17 @@ using CrestApps.Core.Models;
 using CrestApps.OrchardCore.AI.Core.Extensions;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.DataConnectors;
 using CrestApps.OrchardCore.DataConnectors.Http;
 using CrestApps.OrchardCore.DataConnectors.Models;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging;
 
 namespace CrestApps.OrchardCore.AI.DataSources.AzureAI.Services;
 
 internal sealed class AzureAISearchAIDataSourceSourceHandler : IAIDataSourceSourceHandler
 {
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly ILogger<AzureAISearchAIDataSourceSourceHandler> _logger;
     private readonly IDataConnectionResolver _dataConnectionResolver;
     private readonly IAIEndpointPolicy _endpointPolicy;
@@ -36,7 +36,7 @@ internal sealed class AzureAISearchAIDataSourceSourceHandler : IAIDataSourceSour
     /// <summary>
     /// Initializes a new instance of the <see cref="AzureAISearchAIDataSourceSourceHandler"/> class.
     /// </summary>
-    /// <param name="dataProtectionProvider">The data protection provider.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="logger">The logger.</param>
     /// <param name="dataConnectionResolver">Resolves the data connection a data source may reference; <see langword="null"/> while the Data Connectors feature is off.</param>
     /// <param name="endpointPolicy">The policy that keeps the search endpoint off the site's own network; <see langword="null"/> refuses every private address.</param>
@@ -44,7 +44,7 @@ internal sealed class AzureAISearchAIDataSourceSourceHandler : IAIDataSourceSour
     /// <param name="egressTransport">The guard the search requests connect through; <see langword="null"/> refuses every private address.</param>
     /// <param name="httpClientFactory">Gives the data connectors' shared client, which a data connection's requests go through.</param>
     public AzureAISearchAIDataSourceSourceHandler(
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         ILogger<AzureAISearchAIDataSourceSourceHandler> logger,
         IDataConnectionResolver dataConnectionResolver = null,
         IAIEndpointPolicy endpointPolicy = null,
@@ -54,7 +54,7 @@ internal sealed class AzureAISearchAIDataSourceSourceHandler : IAIDataSourceSour
     {
         _egressTransport = egressTransport ?? AIEgressTransport.Strict;
         _httpClientFactory = httpClientFactory;
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _logger = logger;
         _dataConnectionResolver = dataConnectionResolver;
         _endpointPolicy = endpointPolicy;
@@ -125,7 +125,7 @@ internal sealed class AzureAISearchAIDataSourceSourceHandler : IAIDataSourceSour
         }
 
         if (string.Equals(metadata.GetAuthenticationType(), AzureAISearchSourceMetadata.ApiKeyAuthenticationType, StringComparison.OrdinalIgnoreCase) &&
-            string.IsNullOrWhiteSpace(metadata.ApiKey))
+            !dataSource.GetStoredSecret(nameof(metadata.ApiKey), metadata.ApiKey).IsSet)
         {
             result.Fail(new ValidationResult("Azure AI Search API key is required.", [nameof(AzureAISearchSourceMetadata.ApiKey)]));
         }
@@ -284,8 +284,7 @@ internal sealed class AzureAISearchAIDataSourceSourceHandler : IAIDataSourceSour
 
         if (string.Equals(authenticationType, AzureAISearchSourceMetadata.ApiKeyAuthenticationType, StringComparison.OrdinalIgnoreCase))
         {
-            var protector = _dataProtectionProvider.CreateProtector(AIDataSourceProtectionConstants.SourceSecretPurpose);
-            var apiKey = DataProtectionHelper.Unprotect(protector, metadata.ApiKey, _logger, "Failed to unprotect AI data source field '{FieldName}' for data source '{DataSourceId}'.", nameof(AzureAISearchSourceMetadata.ApiKey), dataSource.ItemId);
+            var apiKey = await dataSource.ReadCredentialAsync(_serviceProvider, nameof(metadata.ApiKey), metadata.ApiKey, _logger);
 
             return new SearchClient(endpoint, metadata.IndexName, new AzureKeyCredential(apiKey), EndpointOptions());
         }

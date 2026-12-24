@@ -5,7 +5,6 @@ using CrestApps.OrchardCore.AI.Agent.ChatSessions;
 using CrestApps.OrchardCore.AI.Agent.Connections;
 using CrestApps.OrchardCore.AI.Agent.McpServer;
 using CrestApps.OrchardCore.AI.Agent.Memory;
-using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using Microsoft.Extensions.AI;
 using ModelContextProtocol.Protocol;
@@ -13,40 +12,57 @@ using ModelContextProtocol.Protocol;
 namespace CrestApps.OrchardCore.Tests.Agent.AIOperations;
 
 /// <summary>
-/// Every API key, conversation, memory, MCP and A2A tool acts for the person in the chat: it
-/// refuses a caller who is not signed in and a caller who lacks the permission the matching admin page asks for, and
-/// changes nothing then.
+/// The API key, conversation, memory, MCP and A2A tools check no permission: whoever can chat with the profile may run
+/// them, a visitor who is not signed in and a signed-in caller who holds no permission alike. Only the tools that work
+/// on the caller's own data need a signed-in caller, and they say so without speaking of permissions.
 /// </summary>
 public sealed class AIOperationsToolCallerTests
 {
-    public static TheoryData<string, string> Tools => new()
+    public static TheoryData<string> Tools => new()
     {
-        { ListAIApiKeysTool.TheName, "ManageAIApiKeys" },
-        { SaveAIApiKeyTool.TheName, "ManageAIApiKeys" },
-        { DeleteAIApiKeyTool.TheName, "ManageAIApiKeys" },
-        { DeleteAIConversationTool.TheName, "DeleteChatSession" },
-        { ListMcpConnectionsTool.TheName, "ManageMcpConnections" },
-        { SaveMcpConnectionTool.TheName, "ManageMcpConnections" },
-        { DeleteMcpConnectionTool.TheName, "ManageMcpConnections" },
-        { ListMcpPromptsTool.TheName, "ManageMcpPrompts" },
-        { SaveMcpPromptTool.TheName, "ManageMcpPrompts" },
-        { DeleteMcpPromptTool.TheName, "ManageMcpPrompts" },
-        { ListMcpResourcesTool.TheName, "ManageMcpResources" },
-        { SaveMcpResourceTool.TheName, "ManageMcpResources" },
-        { DeleteMcpResourceTool.TheName, "ManageMcpResources" },
-        { ListA2AConnectionsTool.TheName, "ManageA2AConnections" },
-        { SaveA2AConnectionTool.TheName, "ManageA2AConnections" },
-        { DeleteA2AConnectionTool.TheName, "ManageA2AConnections" },
-        { ClearAIUserMemoryTool.TheName, "ClearAIMemory" },
+        ListAIApiKeysTool.TheName,
+        SaveAIApiKeyTool.TheName,
+        DeleteAIApiKeyTool.TheName,
+        DeleteAIConversationTool.TheName,
+        ListMcpConnectionsTool.TheName,
+        SaveMcpConnectionTool.TheName,
+        DeleteMcpConnectionTool.TheName,
+        ListMcpPromptsTool.TheName,
+        SaveMcpPromptTool.TheName,
+        DeleteMcpPromptTool.TheName,
+        ListMcpResourcesTool.TheName,
+        SaveMcpResourceTool.TheName,
+        DeleteMcpResourceTool.TheName,
+        ListA2AConnectionsTool.TheName,
+        SaveA2AConnectionTool.TheName,
+        DeleteA2AConnectionTool.TheName,
+        ClearAIUserMemoryTool.TheName,
+    };
+
+    public static TheoryData<string> AnonymousTools => new()
+    {
+        ListAIApiKeysTool.TheName,
+        SaveAIApiKeyTool.TheName,
+        DeleteAIApiKeyTool.TheName,
+        ListMcpConnectionsTool.TheName,
+        SaveMcpConnectionTool.TheName,
+        DeleteMcpConnectionTool.TheName,
+        ListMcpPromptsTool.TheName,
+        SaveMcpPromptTool.TheName,
+        DeleteMcpPromptTool.TheName,
+        ListMcpResourcesTool.TheName,
+        SaveMcpResourceTool.TheName,
+        DeleteMcpResourceTool.TheName,
+        ListA2AConnectionsTool.TheName,
+        SaveA2AConnectionTool.TheName,
+        DeleteA2AConnectionTool.TheName,
     };
 
     [Theory]
-    [MemberData(nameof(Tools))]
-    public async Task InvokeAsync_WhenNobodyIsSignedIn_RefusesWithoutAnyCheck(string toolName, string permission)
+    [MemberData(nameof(AnonymousTools))]
+    public async Task InvokeAsync_WhenNobodyIsSignedIn_RunsWithoutAnyPermissionCheck(string toolName)
     {
         // Arrange
-        _ = permission;
-
         var harness = CreateHarness();
         harness.SignedIn = false;
 
@@ -57,14 +73,35 @@ public sealed class AIOperationsToolCallerTests
         var result = await AgentToolTestContext.InvokeAsync(tool, services, arguments);
 
         // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
+        Assert.False(string.IsNullOrEmpty(result));
+        Assert.DoesNotContain("not allowed", result, StringComparison.OrdinalIgnoreCase);
         Assert.Empty(harness.Checks);
+    }
+
+    [Theory]
+    [InlineData(DeleteAIConversationTool.TheName)]
+    [InlineData(ClearAIUserMemoryTool.TheName)]
+    public async Task InvokeAsync_WhenTheToolWorksOnTheCallersOwnDataAndNobodyIsSignedIn_SaysSoAndChangesNothing(string toolName)
+    {
+        // Arrange
+        var harness = CreateHarness();
+        harness.SignedIn = false;
+
+        using var services = harness.Build();
+        var (tool, arguments) = Create(toolName);
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(tool, services, arguments);
+
+        // Assert
+        Assert.Contains("nobody is signed in", result, StringComparison.Ordinal);
+        Assert.DoesNotContain("not allowed", result, StringComparison.OrdinalIgnoreCase);
         AssertNothingChanged(harness);
     }
 
     [Theory]
     [MemberData(nameof(Tools))]
-    public async Task InvokeAsync_WhenTheCallerLacksThePermissionOfTheAdminPage_Refuses(string toolName, string permission)
+    public async Task InvokeAsync_WhenTheCallerHoldsNoPermission_RunsWithoutAnyPermissionCheck(string toolName)
     {
         // Arrange
         var harness = CreateHarness();
@@ -77,9 +114,26 @@ public sealed class AIOperationsToolCallerTests
         var result = await AgentToolTestContext.InvokeAsync(tool, services, arguments);
 
         // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Equal(permission, harness.Checks[0]);
-        AssertNothingChanged(harness);
+        Assert.False(string.IsNullOrEmpty(result));
+        Assert.DoesNotContain("not allowed", result, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(harness.Checks);
+    }
+
+    [Fact]
+    public async Task DeleteMcpConnection_WhenNobodyIsSignedIn_DeletesTheConnection()
+    {
+        // Arrange
+        var harness = CreateHarness();
+        harness.SignedIn = false;
+
+        using var services = harness.Build();
+        var (tool, arguments) = Create(DeleteMcpConnectionTool.TheName);
+
+        // Act
+        await AgentToolTestContext.InvokeAsync(tool, services, arguments);
+
+        // Assert
+        Assert.NotEmpty(harness.Deleted);
     }
 
     private static AIOperationsToolHarness CreateHarness()

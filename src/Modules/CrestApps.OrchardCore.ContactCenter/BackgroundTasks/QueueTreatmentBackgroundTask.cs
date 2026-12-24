@@ -25,7 +25,7 @@ namespace CrestApps.OrchardCore.ContactCenter.BackgroundTasks;
 /// </para>
 /// </remarks>
 [BackgroundTask(
-    Title = "Contact Center Queue Treatment",
+    Title = "Contact center queue treatment",
     Schedule = "* * * * *",
     Description = "Plays queue announcements and callback offers to waiting callers, overflows callers whose tier is due, and applies the maximum-wait action to callers who have waited past it.",
     LockTimeout = 5_000,

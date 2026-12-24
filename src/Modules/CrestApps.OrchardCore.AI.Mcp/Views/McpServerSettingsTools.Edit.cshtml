@@ -5,11 +5,23 @@
 <div class="ocat-wrapper">
     <div class="ocat-end-offset">
         <div class="form-check">
-            <input type="checkbox" class="form-check-input" asp-for="ExposeAllTools" id="mcpServerExposeAllTools" />
-            <label class="form-check-label" asp-for="ExposeAllTools">
-                @T["Expose all tools"]
+            @if (Model.CanExposeAllTools)
+            {
+                <input type="checkbox" class="form-check-input" asp-for="ExposeAllTools" id="mcpServerExposeAllTools" />
+            }
+            else
+            {
+                @* Not posted: only a user who may pick every tool can change it. *@
+                <input type="checkbox" class="form-check-input" id="mcpServerExposeAllTools" checked="@Model.ExposeAllTools" disabled />
+            }
+            <label class="form-check-label" for="mcpServerExposeAllTools">
+                @T["Expose all tools except destructive and security ones"]
             </label>
-            <span class="hint dashed">@T["When enabled, every non-hidden tool and configured tool instance is exposed to MCP clients and the selection below is ignored. Leave disabled to expose only the tools you select."]</span>
+            <span class="hint dashed">@T["When enabled, every non-hidden tool and tool instance is exposed to MCP clients, except destructive and security ones, and the selection below is ignored. Tools that need an approval are never exposed and aren't listed, because nobody can approve an MCP client's call. Leave disabled to expose only the tools you select."]</span>
+            @if (!Model.CanExposeAllTools)
+            {
+                <span class="hint dashed">@T["Only a user with the Access any AI tool permission can change this."]</span>
+            }
         </div>
     </div>
 </div>
@@ -19,10 +31,11 @@
         const exposeAllTools = document.getElementById('mcpServerExposeAllTools');
 
         if (exposeAllTools) {
-            const toolSelectors = [
-                document.querySelector('.tool-groups-container')?.closest('.ocat-wrapper'),
-                document.querySelector('[id^="tool-instance-"]')?.closest('.ocat-wrapper'),
-            ].filter(Boolean);
+            // Other cards on the settings page, such as WebMCP, show the same lists. The lists of this card post their
+            // fields under this card's own prefix.
+            const prefix = '@Html.NameFor(m => m.ExposeAllTools)'.replace(/ExposeAllTools$/, '');
+            const toolSelectors = [...document.querySelectorAll('.tool-picker, .tool-instance-picker')]
+                .filter(section => [...section.querySelectorAll('input[name]')].some(input => input.name.startsWith(prefix)));
 
             function toggleToolSelectors() {
                 toolSelectors.forEach(section => section.classList.toggle('d-none', exposeAllTools.checked));

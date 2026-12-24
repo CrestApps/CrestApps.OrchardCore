@@ -235,7 +235,7 @@ public sealed class CardDeclinePaymentEventHandler : PaymentEventBase
 
             try
             {
-                var canceled = await provider.CancelAsync(new CancelPaymentContext { Session = session, Attempt = attempt, Reason = reason, OnlyIfUnpaid = true }, cancellationToken);
+                var canceled = await provider.CancelAsync(new CancelPaymentContext { Session = session, Attempt = attempt, Reason = reason, VoidOnly = true, OnlyIfUnpaid = true }, cancellationToken);
 
                 if (!canceled.Succeeded)
                 {

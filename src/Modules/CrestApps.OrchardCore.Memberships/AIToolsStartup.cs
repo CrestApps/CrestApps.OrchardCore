@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Memberships.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -32,6 +33,8 @@ public sealed class AIToolsStartup : StartupBase
             .WithTitle(S["List memberships"])
             .WithDescription(S["Lists memberships with optional member search, status and paging: member, product, roles, start and end dates, orders. Use it to see who is a member or to find a membership's ID."])
             .WithCategory(S["Memberships"])
+            .AsRead()
+            .RequirePermission(MembershipsPermissions.ManageMemberships)
             .Selectable();
 
         services.AddCoreAITool<EndMembershipTool>(EndMembershipTool.TheName)
@@ -39,6 +42,7 @@ public sealed class AIToolsStartup : StartupBase
             .WithDescription(S["Ends an active membership now and removes the member from the roles it added. Refunds nothing and cannot be undone from the admin; the member must buy again."])
             .WithCategory(S["Memberships"])
             .AsDestructive()
+            .RequirePermission(MembershipsPermissions.ManageMemberships)
             .Selectable();
     }
 }

@@ -39,7 +39,7 @@ public sealed class MediaGenerateImageToolTests
     {
         using var provider = ConfigureMediaStartup(new Dictionary<string, string>());
 
-        Assert.IsType<GenerateImageTool>(provider.GetRequiredKeyedService<AITool>(GenerateImageTool.TheName));
+        Assert.NotNull(provider.GetRequiredKeyedService<AITool>(GenerateImageTool.TheName).GetService<GenerateImageTool>());
         Assert.Equal(typeof(GenerateImageTool), provider.GetRequiredService<IOptions<AIToolDefinitionOptions>>().Value.Tools[GenerateImageTool.TheName].ToolType);
         Assert.DoesNotContain(provider.GetServices<IBackgroundTask>(), task => task is GeneratedImageRetentionBackgroundTask);
     }
@@ -53,8 +53,13 @@ public sealed class MediaGenerateImageToolTests
             ["CrestApps_AI:GeneratedImages:RetentionDays"] = "7",
         });
 
-        Assert.IsType<MediaGenerateImageTool>(provider.GetRequiredKeyedService<AITool>(GenerateImageTool.TheName));
-        Assert.Equal(typeof(MediaGenerateImageTool), provider.GetRequiredService<IOptions<AIToolDefinitionOptions>>().Value.Tools[GenerateImageTool.TheName].ToolType);
+        Assert.NotNull(provider.GetRequiredKeyedService<AITool>(GenerateImageTool.TheName).GetService<MediaGenerateImageTool>());
+
+        // Whoever may call the package's tool may call this one: a tool without a rule never runs.
+        var definition = provider.GetRequiredService<IOptions<AIToolDefinitionOptions>>().Value.Tools[GenerateImageTool.TheName];
+        Assert.Equal(typeof(MediaGenerateImageTool), definition.ToolType);
+        Assert.True(definition.AccessRule?.IsAnonymousSafe);
+
         Assert.Contains(provider.GetServices<IBackgroundTask>(), task => task is GeneratedImageRetentionBackgroundTask);
         Assert.Equal(7, provider.GetRequiredService<IOptions<GeneratedImageMediaOptions>>().Value.RetentionDays);
 

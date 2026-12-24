@@ -2,7 +2,10 @@ using CrestApps.OrchardCore.Invoicing;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Taxation.Models;
+using CrestApps.OrchardCore.Transactions.Models;
+using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
 
 namespace CrestApps.OrchardCore.Tests.Invoicing;
 
@@ -100,6 +103,33 @@ public sealed class LateFeeTests
         {
             Assert.Empty(await DebitNotesAsync(harness, invoice.ItemId));
         }
+    }
+
+    [Fact]
+    public async Task NoFee_WhileThePaymentIsBeingProcessed_AndItIsChargedWhenThatPaymentFails()
+    {
+        // Arrange: the invoice is late, and its payment is on its way.
+        var paymentsInFlight = new Mock<IPaymentsInFlight>();
+        await using var harness = await InvoicingTestHarness.CreateAsync(configureServices: services => services.AddSingleton(paymentsInFlight.Object));
+        await AddPolicyAsync(harness, policy =>
+        {
+            policy.Kind = LateFeeKind.Flat;
+            policy.Amount = 25m;
+        });
+        var invoice = await IssueOverdueAsync(harness, daysLate: 10);
+        paymentsInFlight
+            .Setup(payments => payments.FindAsync(invoice.TransactionId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new PaymentAttempt { ItemId = "attempt-1" });
+
+        // Act
+        var whileProcessing = await SweepAsync(harness);
+        paymentsInFlight
+            .Setup(payments => payments.FindAsync(invoice.TransactionId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((PaymentAttempt)null);
+        var afterItFailed = await SweepAsync(harness);
+
+        // Assert
+        Assert.Equal((0, 1), (whileProcessing, afterItFailed));
     }
 
     private static Task<int> SweepAsync(InvoicingTestHarness harness)

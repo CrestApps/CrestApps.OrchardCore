@@ -1,7 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -12,7 +11,8 @@ namespace CrestApps.OrchardCore.AI.Agent.Media;
 
 /// <summary>
 /// Moves, renames or copies media files through the media store, with the checks of the Media Library. Every file is
-/// checked before the first one is moved or copied, so a refused call changes nothing.
+/// checked before the first one is moved or copied, so a refused call changes nothing. Its registration says who may
+/// call it.
 /// </summary>
 internal sealed class MoveMediaFilesTool : AIFunction
 {
@@ -101,11 +101,6 @@ internal sealed class MoveMediaFilesTool : AIFunction
 
         var services = arguments.Services;
 
-        if (!await MediaToolSupport.CanManageMediaAsync(services))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         var action = arguments.TryGetFirstString("action", out var givenAction)
             ? givenAction.Trim().ToLowerInvariant()
             : MoveAction;
@@ -154,18 +149,7 @@ internal sealed class MoveMediaFilesTool : AIFunction
             changes.Add((path, newPath));
         }
 
-        // The Media Library checks the folder permission on the old and on the new path of every file, for a move and
-        // for a copy.
-        foreach (var (path, newPath) in changes)
-        {
-            if (!await MediaToolSupport.CanManagePathAsync(services, path) || !await MediaToolSupport.CanManagePathAsync(services, newPath))
-            {
-                return AIToolCallerAuthorization.NotAllowedMessage;
-            }
-        }
-
         var mediaOptions = services.GetRequiredService<IOptions<MediaOptions>>().Value;
-        var canUploadRestrictedMedia = await MediaToolSupport.CanUploadRestrictedMediaAsync(services);
         var problems = new List<string>();
         var targets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -183,7 +167,7 @@ internal sealed class MoveMediaFilesTool : AIFunction
             {
                 problems.Add($"More than one file goes to '{newPath}'.");
             }
-            else if (await MediaToolSupport.CheckNewFilePathAsync(mediaFileStore, mediaOptions, newPath, canUploadRestrictedMedia) is { } problem)
+            else if (await MediaToolSupport.CheckNewFilePathAsync(mediaFileStore, mediaOptions, newPath) is { } problem)
             {
                 problems.Add(problem);
             }

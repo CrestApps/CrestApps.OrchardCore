@@ -1,6 +1,6 @@
 using System.Security.Claims;
 using CrestApps.Core.Security;
-using CrestApps.OrchardCore.Core.Security;
+using CrestApps.OrchardCore.AI.Access;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
@@ -32,7 +32,7 @@ namespace CrestApps.OrchardCore.Core.Handlers;
 /// <para>
 /// A save with no signed-in user (setup, a background task, a remote deployment) is trusted, as its content comes from
 /// whoever configured it. A chat that goes on without its request still has its caller
-/// (<see cref="ToolCallerIdentity"/>).
+/// (<see cref="AIToolCallerPrincipal"/>).
 /// </para>
 /// </remarks>
 /// <typeparam name="TPart">The part that holds the value.</typeparam>
@@ -171,7 +171,7 @@ public abstract class ProtectedPartHandlerBase<TPart, TValue> : ContentHandlerBa
     /// Returns the signed-in user the save is made for, or <see langword="null"/> when the site makes it itself.
     /// </summary>
     protected ClaimsPrincipal GetSignedInUser()
-        => ToolCallerIdentity.GetCaller(_userAccessors, _httpContextAccessor) is { Identity.IsAuthenticated: true } user ? user : null;
+        => AIToolCallerPrincipal.Get(_userAccessors, _httpContextAccessor) is { Identity.IsAuthenticated: true } user ? user : null;
 
     // Stored data that can't be read counts as none, so whoever saves the item needs the right to choose the value.
     private TValue ReadStored(ContentItem contentItem)

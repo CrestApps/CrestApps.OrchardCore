@@ -20,8 +20,9 @@ using OrchardCore.Security.Services;
 namespace CrestApps.OrchardCore.Tests.Calendars;
 
 /// <summary>
-/// The calendar administration, event, category and feed address AI tools ask what the calendar pages ask, run the
-/// pages' rules, and never return a feed token, a subscription address or an answer token.
+/// The calendar administration, event, category and feed address AI tools check no permission of their own: they work
+/// on the signed-in person's calendars and the calendars shared with them, run the pages' rules, and never return a feed
+/// token, a subscription address or an answer token.
 /// </summary>
 public sealed class CalendarManagementAIToolTests
 {
@@ -48,7 +49,7 @@ public sealed class CalendarManagementAIToolTests
 
     [Theory]
     [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesSomeoneWhoIsNotSignedIn_OrMayNotUseCalendars(string toolName)
+    public async Task Tool_SaysNobodyIsSignedIn_WhenThereIsNoUser(string toolName)
     {
         // Arrange
         await using var harness = await CreateAsync();
@@ -57,12 +58,10 @@ public sealed class CalendarManagementAIToolTests
 
         // Act
         var anonymous = await InvokeAsync(harness, new ClaimsPrincipal(new ClaimsIdentity()), CalendarAIToolRegistrationTests.Create(toolName), arguments);
-        var stranger = await InvokeAsync(harness, CalendarTestHarness.User("stranger"), CalendarAIToolRegistrationTests.Create(toolName), arguments);
         var unchanged = await FindCalendarAsync(harness, calendar.ItemId);
 
         // Assert
-        Assert.Equal("The calendar can only be used by a signed-in person.", anonymous);
-        Assert.Equal("The user isn't allowed to use calendars.", stranger);
+        Assert.Equal(CalendarAIToolBase.NoSignedInUserMessage, anonymous);
         Assert.Equal("Projects", unchanged.Name);
     }
 
@@ -232,7 +231,7 @@ public sealed class CalendarManagementAIToolTests
     }
 
     [Fact]
-    public async Task GetCalendarEvent_NeedsTheRightToSeeIt_AndNeverReturnsAnAnswerToken()
+    public async Task GetCalendarEvent_ChecksNoPermission_AndNeverReturnsAnAnswerToken()
     {
         // Arrange
         await using var harness = await CreateAsync();
@@ -251,7 +250,8 @@ public sealed class CalendarManagementAIToolTests
         Assert.Equal("2026-11-04T10:00", json.GetProperty("start").GetString());
         Assert.Equal("jane@example.com", json.GetProperty("attendees")[0].GetProperty("email").GetString());
         Assert.DoesNotContain("answer-token", admin.ToString(), StringComparison.Ordinal);
-        Assert.Equal(GetCalendarEventTool.NotFound, john);
+        Assert.Equal("Test", Parse(john).GetProperty("title").GetString());
+        Assert.DoesNotContain("answer-token", john.ToString(), StringComparison.Ordinal);
         Assert.Equal(GetCalendarEventTool.NotFound, missing);
     }
 
@@ -356,27 +356,29 @@ public sealed class CalendarManagementAIToolTests
 
         // Act
         var own = Parse(await InvokeAsync(harness, john, new SaveCalendarCategoryTool(), new() { ["name"] = "Focus", ["color"] = "#FF0000" }));
-        var johnShares = await InvokeAsync(harness, john, new SaveCalendarCategoryTool(), new() { ["name"] = "Everyone", ["shared"] = true });
+        var johnShares = Parse(await InvokeAsync(harness, john, new SaveCalendarCategoryTool(), new() { ["name"] = "Everyone", ["shared"] = true }));
         var badColor = await InvokeAsync(harness, john, new SaveCalendarCategoryTool(), new() { ["name"] = "Blue", ["color"] = "blue" });
         var shared = Parse(await InvokeAsync(harness, Admin(), new SaveCalendarCategoryTool(), new() { ["name"] = "Holidays", ["shared"] = true }));
         var recolored = Parse(await InvokeAsync(harness, Admin(), new SaveCalendarCategoryTool(), new() { ["categoryId"] = shared.GetProperty("id").GetString(), ["color"] = "#00ff00" }));
         var johnDeletesShared = await InvokeAsync(harness, john, new DeleteCalendarCategoryTool(), new() { ["categoryId"] = shared.GetProperty("id").GetString() });
         var list = Parse(await InvokeAsync(harness, john, new ListCalendarCategoriesTool(), new() { ["pageSize"] = 1 }));
+        var janeDeletesJohns = await InvokeAsync(harness, CalendarTestHarness.User("jane", _access), new DeleteCalendarCategoryTool(), new() { ["categoryId"] = own.GetProperty("id").GetString() });
         var johnDeletesOwn = await InvokeAsync(harness, john, new DeleteCalendarCategoryTool(), new() { ["categoryId"] = own.GetProperty("id").GetString() });
         var afterDelete = Parse(await InvokeAsync(harness, john, new ListCalendarCategoriesTool(), []));
 
         // Assert
         Assert.Equal("#ff0000", own.GetProperty("color").GetString());
         Assert.False(own.GetProperty("shared").GetBoolean());
-        Assert.Equal("Only a calendar administrator can share a category with everyone.", johnShares);
+        Assert.True(johnShares.GetProperty("shared").GetBoolean());
         Assert.Equal("Choose a #rrggbb color, such as #1971c2.", badColor);
         Assert.True(recolored.GetProperty("shared").GetBoolean());
         Assert.Equal("#00ff00", recolored.GetProperty("color").GetString());
-        Assert.Equal("Only a calendar administrator can delete a shared category.", johnDeletesShared);
+        Assert.True(Parse(johnDeletesShared).GetProperty("deleted").GetBoolean());
         Assert.Equal(2, list.GetProperty("total").GetInt32());
         Assert.True(list.GetProperty("truncated").GetBoolean());
+        Assert.Equal("That category belongs to another user; only its owner can delete it.", janeDeletesJohns);
         Assert.True(Parse(johnDeletesOwn).GetProperty("deleted").GetBoolean());
-        Assert.Equal("Holidays", Assert.Single(afterDelete.GetProperty("items").EnumerateArray()).GetProperty("name").GetString());
+        Assert.Equal("Everyone", Assert.Single(afterDelete.GetProperty("items").EnumerateArray()).GetProperty("name").GetString());
     }
 
     [Fact]

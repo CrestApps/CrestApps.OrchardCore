@@ -164,7 +164,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Core
 }
 namespace CrestApps.OrchardCore.Omnichannel.Core.Indexes
 {
-    public sealed class CadenceIndex : CrestApps.Core.Data.YesSql.Indexes.CatalogItemIndex
+    public sealed class CadenceIndex : CrestApps.Core.Data.YesSql.Indexes.CatalogItemIndex, CrestApps.Core.Data.YesSql.IDisplayTextAwareIndex, YesSql.Indexes.IIndex
     {
         public CadenceIndex() { }
         public System.DateTime CreatedUtc { get; set; }
@@ -1424,9 +1424,13 @@ namespace CrestApps.OrchardCore.Omnichannel.Core.Models
         public string ConvertedFromLeadItemId { get; set; }
         public bool IsClosed { get; set; }
         public bool IsWon { get; set; }
+        public decimal? OneTimeAmount { get; set; }
         public OrchardCore.ContentFields.Fields.UserPickerField Owner { get; set; }
         public OrchardCore.ContentFields.Fields.ContentPickerField PrimaryContact { get; set; }
+        public string PrimaryQuoteId { get; set; }
         public int? Probability { get; set; }
+        public string QuoteCurrency { get; set; }
+        public decimal? RecurringAmount { get; set; }
         public OrchardCore.ContentFields.Fields.ContentPickerField Source { get; set; }
         public string StageId { get; set; }
     }
@@ -1616,6 +1620,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Core.Services
     {
         public ContactPartySource(YesSql.ISession session, OrchardCore.ContentManagement.IContentManager contentManager, CrestApps.OrchardCore.Omnichannel.Core.Services.IOmnichannelContactTypeProvider contactTypes, CrestApps.OrchardCore.Omnichannel.Core.Services.IContactMethodsAccessor contactMethods) { }
         public string Kind { get; }
+        public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string>> FindIdsByEmailAsync(string email, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<string, CrestApps.OrchardCore.Addresses.Models.ContactInfo>> GetContactInfoAsync(System.Collections.Generic.IReadOnlyCollection<string> ids, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<string, string>> GetNamesAsync(System.Collections.Generic.IReadOnlyCollection<string> ids, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Parties.Models.PartyOption>> SearchAsync(string query, int count, System.Threading.CancellationToken cancellationToken = default) { }

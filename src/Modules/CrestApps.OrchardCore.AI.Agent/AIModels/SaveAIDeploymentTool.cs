@@ -8,6 +8,7 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Agent.Profiles;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -100,11 +101,6 @@ public sealed class SaveAIDeploymentTool : AIFunction
 
         var services = arguments.Services;
 
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, AIPermissions.ManageAIDeployments))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         var manager = services.GetRequiredService<INamedSourceCatalogManager<AIDeployment>>();
         var aiOptions = services.GetRequiredService<IOptions<AIOptions>>().Value;
         arguments.TryGetFirstString("deploymentId", out var deploymentId);
@@ -188,6 +184,8 @@ public sealed class SaveAIDeploymentTool : AIFunction
             }
         }
 
+        var before = isNew ? null : AIServiceIdentityRecord.From(deployment);
+
         if (model is not null)
         {
             deployment.ModelName = model;
@@ -211,6 +209,13 @@ public sealed class SaveAIDeploymentTool : AIFunction
         if (!validation.Succeeded)
         {
             return $"Nothing was saved: {string.Join(" ", validation.Errors.Select(error => error.ErrorMessage))}";
+        }
+
+        var locking = await services.GetRequiredService<AIServiceIdentityRecordLock>().GetLockingWorkAsync(before, AIServiceIdentityRecord.From(deployment), AIModuleTools.GetCaller(services), cancellationToken);
+
+        if (locking.Count > 0)
+        {
+            return $"Nothing was saved: {AIServiceIdentityRecordLock.GetMessage(locking)}";
         }
 
         if (isNew)

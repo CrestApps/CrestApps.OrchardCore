@@ -23,7 +23,7 @@
         }
         else
         {
-            <input type="text" class="form-control" value="@Model.UserName" readonly />
+            <input type="text" class="form-control" value="@Model.UserName" readonly aria-label="@T["Person"]" />
             <input type="hidden" asp-for="UserId" />
         }
         <span asp-validation-for="UserId" class="text-danger"></span>

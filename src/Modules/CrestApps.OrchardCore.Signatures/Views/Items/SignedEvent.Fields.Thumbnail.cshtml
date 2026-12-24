@@ -1,0 +1,7 @@
+@using CrestApps.OrchardCore.Signatures.Workflows
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<SignedEvent>
+
+<h4 class="card-title"><i class="fa-solid fa-signature" aria-hidden="true"></i> @T["Document Signed"]</h4>
+<p>@T["Starts when a person signs a document. The input holds SignatureRequestId, OwnerKind, OwnerId, DocumentTitle, SignerName, SignerEmail and Status."]</p>

@@ -3,7 +3,6 @@ using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Agent;
 using CrestApps.OrchardCore.AI.Agent.RecordTools;
-using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Records;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,8 +12,8 @@ using static CrestApps.OrchardCore.Tests.Agent.Records.RecordToolHarness;
 namespace CrestApps.OrchardCore.Tests.Agent.Records;
 
 /// <summary>
-/// The generic record tools work on any kind a module registers: they check the kind's permissions for the signed-in
-/// caller, list and read only the fields the kind allow-lists, write by replaying the record's admin editor through the
+/// The generic record tools work on any kind a module registers, for any caller of the chat (they check no permission),
+/// list and read only the fields the kind allow-lists, write by replaying the record's admin editor through the
 /// real display manager and MVC model binding (so the driver's normalization and validation run, then the record's
 /// rules), return the field schema with every validation error, check without saving on a dry run, never return or
 /// accept a secret, and keep a record that is still in use.
@@ -31,7 +30,7 @@ public sealed class RecordToolsTests
 
     [Theory]
     [MemberData(nameof(ToolNames))]
-    public async Task EveryTool_RefusesACallerWhoIsNotSignedIn(string toolName)
+    public async Task EveryTool_RunsForACallerWhoIsNotSignedIn(string toolName)
     {
         // Arrange
         var harness = new RecordToolHarness
@@ -45,20 +44,19 @@ public sealed class RecordToolsTests
         var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName, services), services, CreateArguments(toolName));
 
         // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Empty(harness.Records.Created);
-        Assert.Empty(harness.Records.Updated);
-        Assert.Empty(harness.Records.Deleted);
+        Assert.False(string.IsNullOrEmpty(result));
+        Assert.DoesNotContain("not allowed", result, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("There is no record kind", result, StringComparison.Ordinal);
     }
 
     [Theory]
     [MemberData(nameof(ToolNames))]
-    public async Task EveryTool_RefusesACallerWithoutTheReadPermission(string toolName)
+    public async Task EveryTool_RunsForACallerWhoHoldsNoPermission(string toolName)
     {
         // Arrange
         var harness = new RecordToolHarness
         {
-            Authorize = (permission, _) => permission.Name != ViewRecords.Name,
+            Authorize = (_, _) => false,
         };
 
         using var services = harness.Build();
@@ -67,37 +65,32 @@ public sealed class RecordToolsTests
         var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName, services), services, CreateArguments(toolName));
 
         // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Empty(harness.Records.Updated);
-        Assert.Empty(harness.Records.Deleted);
+        Assert.False(string.IsNullOrEmpty(result));
+        Assert.DoesNotContain("not allowed", result, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("There is no record kind", result, StringComparison.Ordinal);
     }
 
-    [Theory]
-    [InlineData("saveRecord")]
-    [InlineData("deleteRecord")]
-    public async Task AWriteTool_RefusesACallerWhoCanOnlyRead(string toolName)
+    [Fact]
+    public async Task DeleteRecord_WhenNobodyIsSignedIn_DeletesTheRecord()
     {
         // Arrange
         var harness = new RecordToolHarness
         {
-            Authorize = (permission, _) => permission.Name != ManageRecords.Name,
+            SignedIn = false,
         };
 
         using var services = harness.Build();
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName, services), services, CreateArguments(toolName));
+        await AgentToolTestContext.InvokeAsync(CreateTool(DeleteRecordTool.TheName, services), services, CreateArguments(DeleteRecordTool.TheName));
 
         // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Empty(harness.Records.Updated);
-        Assert.Empty(harness.Records.Deleted);
-        Assert.Equal(1, harness.Records.Find("record-1").Limit);
+        Assert.Single(harness.Records.Deleted);
     }
 
     [Theory]
     [MemberData(nameof(ToolNames))]
-    public async Task EveryTool_ForAnUnknownKind_ListsTheKindsTheCallerCanUse(string toolName)
+    public async Task EveryTool_ForAnUnknownKind_ListsTheKinds(string toolName)
     {
         // Arrange
         var harness = new RecordToolHarness();

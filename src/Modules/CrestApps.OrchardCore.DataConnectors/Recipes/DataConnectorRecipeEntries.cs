@@ -108,6 +108,12 @@ internal sealed class DataConnectionRecipeEntry
     /// </summary>
     public Dictionary<string, string> Secrets { get; set; }
 
+    /// <summary>
+    /// Gets or sets the names of the Orchard Core secrets that hold the connection's secrets, keyed like
+    /// <see cref="Secrets"/>. A name is no secret, so a plan exports it.
+    /// </summary>
+    public Dictionary<string, string> SecretNames { get; set; }
+
     public DateTime? CreatedUtc { get; set; }
 
     public DateTime? ModifiedUtc { get; set; }

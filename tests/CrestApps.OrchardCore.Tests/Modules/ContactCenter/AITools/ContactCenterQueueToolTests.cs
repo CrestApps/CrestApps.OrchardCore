@@ -164,22 +164,22 @@ public sealed class ContactCenterQueueToolTests
     }
 
     [Fact]
-    public async Task DeleteRecord_ChecksThePermissionOfTheKind()
+    public async Task DeleteRecord_DeletesACalendar_ForACallerWithNoPermission()
     {
         // Arrange
         _harness.AddCalendar("calendar-1", "Support");
-        var services = _harness.Build(authorize: (permission, _) => permission.Name == ContactCenterPermissions.ManageQueues.Name);
+        var services = _harness.Build(authorize: (_, _) => false);
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(new DeleteContactCenterRecordTool(), services, new()
+        var json = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new DeleteContactCenterRecordTool(), services, new()
         {
             ["kind"] = "businessHoursCalendar",
             ["id"] = "calendar-1",
-        });
+        }));
 
         // Assert
-        Assert.Equal(ContactCenterSetupToolBase.NotAllowedMessage, result);
-        Assert.Single(_harness.Calendars.Entries);
+        Assert.True(json.GetProperty("deleted").GetBoolean());
+        Assert.Empty(_harness.Calendars.Entries);
     }
 
     [Fact]

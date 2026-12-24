@@ -45,7 +45,8 @@ public interface IBillableSource
 public interface IBillingService
 {
     /// <summary>
-    /// Lists what a source has unbilled for the query.
+    /// Lists what a source has unbilled for the query, but not what is paid for in another way
+    /// (<see cref="IBillableCoverage"/>).
     /// </summary>
     Task<IReadOnlyList<BillableCandidate>> ListUnbilledAsync(string source, BillableQuery query, CancellationToken cancellationToken = default);
 

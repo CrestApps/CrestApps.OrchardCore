@@ -10,7 +10,7 @@ internal sealed class DeleteAIDeploymentDeploymentSource : DeploymentSourceBase<
     {
         var payload = new JsonObject
         {
-            ["name"] = step.Name,
+            ["name"] = DeleteAIDeploymentDeploymentStep.Name,
         };
 
         if (!step.IncludeAll)

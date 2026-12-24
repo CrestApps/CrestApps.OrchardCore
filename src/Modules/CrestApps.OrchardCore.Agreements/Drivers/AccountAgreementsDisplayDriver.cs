@@ -1,6 +1,6 @@
 using CrestApps.OrchardCore.Accounts;
 using CrestApps.OrchardCore.Accounts.Models;
-using CrestApps.OrchardCore.Agreements.Core.Indexes;
+using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Agreements.ViewModels;
@@ -11,7 +11,6 @@ using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
-using YesSql;
 using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Agreements.Drivers;
@@ -27,6 +26,7 @@ internal sealed class AccountAgreementsDisplayDriver : ContentDisplayDriver
     private readonly IAgreementManager _agreements;
     private readonly IAgreementBalanceService _balances;
     private readonly IAuthorizationService _authorizationService;
+    private readonly IAgreementAccessService _access;
     private readonly IHttpContextAccessor _httpContextAccessor;
 
     public AccountAgreementsDisplayDriver(
@@ -34,12 +34,14 @@ internal sealed class AccountAgreementsDisplayDriver : ContentDisplayDriver
         IAgreementManager agreements,
         IAgreementBalanceService balances,
         IAuthorizationService authorizationService,
+        IAgreementAccessService access,
         IHttpContextAccessor httpContextAccessor)
     {
         _session = session;
         _agreements = agreements;
         _balances = balances;
         _authorizationService = authorizationService;
+        _access = access;
         _httpContextAccessor = httpContextAccessor;
     }
 
@@ -50,7 +52,10 @@ internal sealed class AccountAgreementsDisplayDriver : ContentDisplayDriver
     {
         var user = _httpContextAccessor.HttpContext?.User;
 
-        if (context.DisplayType != OrchardCoreConstants.DisplayType.DetailAdmin || !await _authorizationService.AuthorizeAsync(user, AgreementsPermissions.ViewAgreements))
+        // The tab shows only on the page of an account whose agreements the user may see (plan 16.2).
+        if (context.DisplayType != OrchardCoreConstants.DisplayType.DetailAdmin
+            || await _access.GetScopeAsync(user, _httpContextAccessor.HttpContext?.RequestAborted ?? default) is not { } scope
+            || !scope.Includes(contentItem.ContentItemId))
         {
             return null;
         }
@@ -61,12 +66,7 @@ internal sealed class AccountAgreementsDisplayDriver : ContentDisplayDriver
         {
             var cancellationToken = _httpContextAccessor.HttpContext?.RequestAborted ?? default;
             var accountId = contentItem.ContentItemId;
-            var ids = (await _session.QueryIndex<AgreementIndex>(index => index.AccountId == accountId, collection: AgreementsConstants.CollectionName)
-                .OrderByDescending(index => index.Number)
-                .Take(MaxRows)
-                .ListAsync(cancellationToken))
-                .Select(index => index.ItemId)
-                .ToList();
+            var ids = await AccountAgreementQuery.ListIdsAsync(_session, accountId, MaxRows, cancellationToken);
             var rows = new List<(Agreement, AgreementBalance)>();
 
             foreach (var id in ids)

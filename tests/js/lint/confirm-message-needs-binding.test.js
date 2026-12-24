@@ -58,6 +58,18 @@ describe('a declared confirmation message', () => {
         expect(unbound).toEqual([]);
     });
 
+    // After its question the dialog submits the form of a button to the address of the form, never to the button's own:
+    // "Send to the bank" reloaded the page and sent nothing, and "Delete" saved. A link with both words posts to its own;
+    // a button with both does nothing at all.
+    it('is not on a button of a form that has an address of its own', () => {
+        const buttons = all.flatMap(({ name, text }) => [...tags(text)]
+            .filter(({ tag }) => /^<(?:button|input)\b/.test(tag) && /\sdata-url-af="[^"]*\bRemoveUrl\b/.test(tag))
+            .filter(({ tag }) => /\s(?:formaction|asp-action|asp-controller|asp-page|asp-route[\w-]*)=|\sdata-url-af="[^"]*\bUnsafeUrl\b/.test(tag))
+            .map(({ tag, index }) => `${name}:${text.slice(0, index).split('\n').length}: ${tag.replace(/\s+/g, ' ').slice(0, 120)}`));
+
+        expect(buttons).toEqual([]);
+    });
+
     // Final security review (low): the admin theme writes data-title and data-message into its dialog as markup, so a
     // record's name filled into either (a child tenant's, by whoever may name one) ran as script in the session of the
     // administrator who clicked. A question with a value in it goes in data-confirm (and data-confirm-title), which the

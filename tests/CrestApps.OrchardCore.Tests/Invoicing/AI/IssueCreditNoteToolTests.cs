@@ -1,6 +1,5 @@
 using System.Text.Json;
 using CrestApps.OrchardCore.Invoicing.AI;
-using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,27 +8,12 @@ namespace CrestApps.OrchardCore.Tests.Invoicing.AI;
 
 /// <summary>
 /// <c>issueCreditNote</c> issues only the draft <c>previewCreditNote</c> prepared, with the preview's token, total,
-/// currency and disposition: it is refused without the permission, without the token, with other amounts, and after the
+/// currency and disposition: it is refused without the token, with other amounts, and after the
 /// draft was changed on its page; issued, it lowers what the ledger has owed, and the token works once.
 /// </summary>
 public sealed class IssueCreditNoteToolTests
 {
     private readonly InvoicingCreditToolContext _context = new();
-
-    [Fact]
-    public async Task Issue_IsRefused_WithoutThePermission()
-    {
-        // Arrange
-        await using var harness = await InvoicingTestHarness.CreateAsync();
-        var (_, preview) = await PreviewAsync(harness);
-
-        // Act
-        var answer = await _context.InvokeAsync(harness, new IssueCreditNoteTool(), Issue(preview), InvoicingCreditToolContext.AllBut(InvoicingPermissions.ManageCreditNotes));
-
-        // Assert
-        Assert.Contains("not allowed", answer, StringComparison.Ordinal);
-        Assert.Equal(CreditNoteStatus.Draft, (await FindAsync(harness, preview.CreditNoteId)).Status);
-    }
 
     [Fact]
     public async Task Issue_WithoutTheToken_OrWithAnotherTotal_IsRefused()

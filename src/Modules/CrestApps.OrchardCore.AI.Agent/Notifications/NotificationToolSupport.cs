@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CrestApps.OrchardCore.AI.Core;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,6 +16,11 @@ namespace CrestApps.OrchardCore.AI.Agent.Notifications;
 internal static class NotificationToolSupport
 {
     /// <summary>
+    /// The sentence a tool returns when nobody is signed in to the chat.
+    /// </summary>
+    public const string NoSignedInUserMessage = "Nothing was done: this works on the signed-in user's own notifications, and nobody is signed in to this chat.";
+
+    /// <summary>
     /// The largest number of notifications one call of a tool that takes a list acts on.
     /// </summary>
     public const int MaxNotifications = 50;
@@ -26,7 +32,7 @@ internal static class NotificationToolSupport
     /// <returns>The user ID, or <see langword="null"/> when nobody is signed in.</returns>
     public static string GetCallerId(IServiceProvider services)
     {
-        var callerId = AgentToolAuthorization.GetCaller(services)?.FindFirstValue(ClaimTypes.NameIdentifier);
+        var callerId = AIModuleTools.GetCaller(services)?.FindFirstValue(ClaimTypes.NameIdentifier);
 
         return string.IsNullOrEmpty(callerId)
             ? null

@@ -181,6 +181,7 @@ window.activityQueryBuilder = (function () {
         const select = document.createElement('select');
         select.className = 'form-select form-select-sm';
         select.name = field.inputName;
+        select.setAttribute('aria-label', field.label);
 
         if (field.options) {
             for (const opt of field.options) {
@@ -238,6 +239,7 @@ window.activityQueryBuilder = (function () {
         input.type = 'text';
         input.className = 'form-control form-control-sm';
         input.name = field.inputName;
+        input.setAttribute('aria-label', field.label);
         input.placeholder = field.placeholder || 'Select date...';
 
         if (presetValue) {
@@ -271,6 +273,7 @@ window.activityQueryBuilder = (function () {
         input.type = 'text';
         input.className = 'form-control form-control-sm';
         input.name = field.inputName;
+        input.setAttribute('aria-label', field.label);
         input.placeholder = field.placeholder || '';
 
         if (presetValue) {

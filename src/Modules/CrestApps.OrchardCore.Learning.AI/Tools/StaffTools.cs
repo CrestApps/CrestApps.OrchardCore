@@ -3,12 +3,11 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Learning.AI.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Learning.AI.Tools;
 
 /// <summary>
-/// Lists the learners whose course is overdue, within the caller's scope.
+/// Lists the learners whose course is overdue.
 /// </summary>
 public sealed class OverdueLearnersTool : LearningAIToolBase
 {
@@ -26,21 +25,18 @@ public sealed class OverdueLearnersTool : LearningAIToolBase
     public override string Name => LearningAIConstants.Tools.OverdueLearners;
 
     /// <inheritdoc />
-    public override string Description => "Lists the learners whose course is past its due date and not completed, soonest due first, with the course, the due date and the progress. Only learners the signed-in person may see are listed: everyone with View learner records, the learners of the courses the person teaches, or the people the person manages. It never lists answers or grades.";
+    public override string Description => "Lists the learners whose course is past its due date and not completed, soonest due first, with the course, the due date and the progress. It never lists answers or grades.";
 
     /// <inheritdoc />
     public override JsonElement JsonSchema => _schema;
 
     /// <inheritdoc />
-    protected override Permission Permission => null;
-
-    /// <inheritdoc />
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
-        => StaffList.Write(await services.GetRequiredService<LearnerRecordsLister>().ListAsync(user, LearnerRecordsListKind.Overdue, 0, ReadInt(arguments, "take") ?? 20, cancellationToken));
+        => StaffList.Write(await services.GetRequiredService<LearnerRecordsLister>().ListAsync(LearnerRecordsListKind.Overdue, 0, ReadInt(arguments, "take") ?? 20, cancellationToken));
 }
 
 /// <summary>
-/// Lists the learners whose access to a course ends soon, within the caller's scope.
+/// Lists the learners whose access to a course ends soon.
 /// </summary>
 public sealed class ExpiringLearnersTool : LearningAIToolBase
 {
@@ -59,31 +55,23 @@ public sealed class ExpiringLearnersTool : LearningAIToolBase
     public override string Name => LearningAIConstants.Tools.ExpiringLearners;
 
     /// <inheritdoc />
-    public override string Description => "Lists the learners whose access to a course they are still working on ends within the coming days, soonest first, with the course, when access ends and the progress. Only learners the signed-in person may see are listed: everyone with View learner records, the learners of the courses the person teaches, or the people the person manages.";
+    public override string Description => "Lists the learners whose access to a course they are still working on ends within the coming days, soonest first, with the course, when access ends and the progress.";
 
     /// <inheritdoc />
     public override JsonElement JsonSchema => _schema;
 
     /// <inheritdoc />
-    protected override Permission Permission => null;
-
-    /// <inheritdoc />
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
-        => StaffList.Write(await services.GetRequiredService<LearnerRecordsLister>().ListAsync(user, LearnerRecordsListKind.ExpiringSoon, ReadInt(arguments, "days") ?? 14, ReadInt(arguments, "take") ?? 20, cancellationToken));
+        => StaffList.Write(await services.GetRequiredService<LearnerRecordsLister>().ListAsync(LearnerRecordsListKind.ExpiringSoon, ReadInt(arguments, "days") ?? 14, ReadInt(arguments, "take") ?? 20, cancellationToken));
 }
 
 internal static class StaffList
 {
     public static object Write(LearnerRecordsList list)
     {
-        if (!list.Allowed)
-        {
-            return "The user isn't allowed to see other learners' records: it needs View learner records, a course the user teaches, or people the user manages.";
-        }
-
         if (list.Rows.Count == 0)
         {
-            return "No learner within the user's scope is on this list.";
+            return "No learner is on this list.";
         }
 
         return JsonSerializer.Serialize(new

@@ -95,6 +95,9 @@ each label beside its field through those classes alone. A field never sets its 
   `flex-grow-0` in an input group, and `flex-wrap` on its `d-flex` row so it wraps at phone width.
 - A field in a table cell fills its cell; give its column header `text-nowrap` so the column keeps the header's width.
   `w-auto` there gives a number or text box the browser's default width (about 170px) and widens the table.
+- Give every field a name: `asp-for` on both the label and the field, `for` and `id` when the field has an id of its own or
+  its row is repeated, or `aria-label="@T["..."]"` when the page shows the name another way, such as a table's column header.
+  A placeholder doesn't count. Show a value that can't change as one `<input asp-for="..." readonly />`.
 - Label a group of controls (checkboxes, one input per weekday) with `<span class="ocat-label" id="...">` and put
   `role="group" aria-labelledby="..."` (`role="radiogroup"` for radio buttons) on its `ocat-wrapper`. The group's own inputs may share a line inside
   `ocat-end`; separate fields never do.
@@ -198,6 +201,8 @@ The bar is for the page's own form. These keep their buttons where they are:
 - Open the page in the admin: the buttons sit in the bar at the bottom, and the last field scrolls clear of it.
   Switch **Actions layout** to **Menu** and check that the secondary buttons move into the ellipsis menu. Check a
   phone-width window too.
+- Never put `data-url-af="RemoveUrl"` on a button with a `formaction` or `asp-action` of its own: after the question the dialog posts the form to the form's address, so Delete saves. Use a link that posts to its own address: `<a role="button" asp-action="Delete" asp-route-id="..." data-url-af="RemoveUrl UnsafeUrl" data-title="..." data-message="...">`. Pass names as they are (`@T["Delete {0}?", name]`).
+- Never put `@T["..."]` inside a quoted string of a script: an apostrophe, in English or in a translation, ends the string and stops the whole script. Write `@Json.Serialize(T["..."].Value)`, which is a complete string; fill in arguments with `.replace('{0}', () => value)`, because `.Value` drops them.
 - Submit each button, including `formaction` ones and those that a script confirms first.
 
 ## Reference

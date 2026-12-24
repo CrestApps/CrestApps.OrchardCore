@@ -12,6 +12,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.Entities;
 using OrchardCore.Modules;
+using OrchardCore.Secrets;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Tests.AgenticCommerce;
@@ -40,7 +41,7 @@ public sealed class AgentFeedSftpHostKeyTests
             siteService.Object,
             (OpenAIProductFeedService)RuntimeHelpers.GetUninitializedObject(typeof(OpenAIProductFeedService)),
             new InMemoryDocumentManager<AgentFeedStatusDocument>(),
-            new EphemeralDataProtectionProvider(),
+            SecretServices.Create(new EphemeralDataProtectionProvider()),
             Mock.Of<IClock>(clock => clock.UtcNow == new DateTime(2026, 11, 11, 12, 0, 0, DateTimeKind.Utc)),
             NullLogger<AgentFeedSftpPusher>.Instance);
 
@@ -67,6 +68,7 @@ public sealed class AgentFeedSftpHostKeyTests
             Mock.Of<IProductFeedService>(),
             new InMemoryDocumentManager<AgentFeedStatusDocument>(),
             new EphemeralDataProtectionProvider(),
+            SecretServices.Create(new EphemeralDataProtectionProvider()),
             Mock.Of<IHostEnvironment>(),
             new PassThroughLocalizer());
         var settings = new AgentFeedSettings();
@@ -75,7 +77,7 @@ public sealed class AgentFeedSftpHostKeyTests
             SftpEnabled = true,
             SftpHost = "sftp.example.test",
             SftpUsername = "feeds",
-            SftpPassword = "secret",
+            SftpPassword = new SecretInputViewModel { Value = "secret" },
         });
 
         // Act
@@ -183,7 +185,7 @@ public sealed class AgentFeedSftpHostKeyTests
             SftpEnabled = true,
             SftpHost = "sftp.example.test",
             SftpUsername = "feeds",
-            SftpPassword = "secret",
+            SftpPassword = new SecretInputViewModel { Value = "secret" },
             SftpHostKeyFingerprint = fingerprint,
         });
 
@@ -208,6 +210,7 @@ public sealed class AgentFeedSftpHostKeyTests
             Mock.Of<IProductFeedService>(),
             new InMemoryDocumentManager<AgentFeedStatusDocument>(),
             protection,
+            SecretServices.Create(protection),
             Mock.Of<IHostEnvironment>(),
             new PassThroughLocalizer());
     }

@@ -2,7 +2,7 @@
 sidebar_label: "CRM: leads, accounts, opportunities"
 sidebar_position: 5
 title: Omnichannel CRM — leads, accounts and opportunities
-description: How the Omnichannel CRM feature models leads, accounts and opportunities with parts on ordinary content types, how conversion works, and the extension points for modules.
+description: "How the CRM models leads, accounts and opportunities with parts on content types, how conversion works and how modules extend it."
 user_manual:
   - user-manual/leads-accounts-opportunities
   - user-manual/contacts
@@ -74,6 +74,12 @@ Holds stage, open/closed/won flags, probability, amount, close date, owner, sour
 | Setting | Purpose |
 | --- | --- |
 | **Stages** (`StageIds`) | The stages this opportunity type uses, from the Opportunity Stage catalog. Empty means every stage. |
+
+### Quotes
+
+With **Invoicing Estimates** on, an opportunity has **Quotes**: a card in its editor with its estimates and **Create quote**, which needs **Manage estimates** and edit access to the opportunity. The quote is an estimate for the opportunity's account that keeps the opportunity's id (`Estimate.OpportunityId`).
+
+The part keeps the amounts of the primary quote, the accepted one or else the newest one still open: `PrimaryQuoteId`, `OneTimeAmount`, `RecurringAmount` (a month) and `QuoteCurrency`. They follow every change of a quote on the published version; a draft keeps its own, and gets the amounts when it is published. The list of opportunities and the card show amounts and quotes only to people with **View invoices**. They are values of the part, so the content API and reports give them to whoever may read the content item.
 
 ### `AccountPart`
 
@@ -240,4 +246,4 @@ Listing and editing leads, accounts and opportunities uses the ordinary content 
 
 <YouTube video="omnichannel-accounts-opportunities" title="Video of the three CRM reports" start={227} end={265} />
 
-The feature adds **Lead funnel**, **Lead conversion by source and list** and **Opportunity pipeline** to the Reports area, in the **CRM & Campaigns** category. They read the lead and opportunity indexes, are filtered by date range only, and require **View Omnichannel reports** (`ViewOmnichannelReports`). See the [report catalog](../contact-center/report-catalog.md) for the other CRM reports.
+The feature adds **Lead funnel**, **Lead conversion by source and list** and **Opportunity pipeline** to the Reports area, in the **CRM and campaigns** category. They read the lead and opportunity indexes, are filtered by date range only, and require **View Omnichannel reports** (`ViewOmnichannelReports`). See the [report catalog](../contact-center/report-catalog.md) for the other CRM reports.

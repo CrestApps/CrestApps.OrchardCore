@@ -58,11 +58,6 @@ internal sealed class SetChildTenantFeaturesTool : TenantHierarchyAIToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        if (!await IsAuthorizedAsync(services, user, TenantHierarchyPermissions.ManageChildFeatures))
-        {
-            return NotAllowedMessage;
-        }
-
         var enable = ReadBool(arguments, "enable");
 
         if (enable is null)

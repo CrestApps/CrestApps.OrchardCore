@@ -1,6 +1,5 @@
 using System.Text.Json;
 using CrestApps.OrchardCore.Invoicing.AI;
-using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Parties.Models;
@@ -12,25 +11,12 @@ namespace CrestApps.OrchardCore.Tests.Invoicing.AI;
 
 /// <summary>
 /// <c>draftEstimate</c> saves a draft estimate through the editor of the New estimate page, with its lines, deposit and
-/// what accepting it invoices; it never sends it, refuses a caller without the permission, and refuses a customer that
+/// what accepting it invoices; it never sends it, and refuses a customer that
 /// does not exist.
 /// </summary>
 public sealed class DraftEstimateToolTests
 {
     private readonly InvoicingCreditToolContext _context = new();
-
-    [Fact]
-    public async Task Draft_IsRefused_WithoutThePermission()
-    {
-        // Arrange
-        await using var harness = await InvoicingTestHarness.CreateAsync();
-
-        // Act
-        var answer = await _context.InvokeAsync(harness, new DraftEstimateTool(), Training(), InvoicingCreditToolContext.AllBut(InvoicingPermissions.ManageEstimates));
-
-        // Assert
-        Assert.Contains("not allowed", answer, StringComparison.Ordinal);
-    }
 
     [Fact]
     public async Task Draft_SavesADraftWithItsLinesAndDeposit()
@@ -44,6 +30,7 @@ public sealed class DraftEstimateToolTests
         // Assert
         using var json = JsonDocument.Parse(answer);
         Assert.Equal(("draft", 60m), (json.RootElement.GetProperty("status").GetString(), json.RootElement.GetProperty("total").GetDecimal()));
+        Assert.StartsWith("Estimate drafted for USD 60.00.", json.RootElement.GetProperty("message").GetString(), StringComparison.Ordinal);
 
         var estimate = await harness.InScopeAsync(services => services.GetRequiredService<IEstimateStore>().FindByIdAsync(json.RootElement.GetProperty("id").GetString(), TestContext.Current.CancellationToken).AsTask());
         Assert.Equal((EstimateStatus.Draft, "USD", (decimal?)30m, EstimateConversion.Full), (estimate.Status, estimate.Currency, estimate.DepositPercent, estimate.OnAcceptance));

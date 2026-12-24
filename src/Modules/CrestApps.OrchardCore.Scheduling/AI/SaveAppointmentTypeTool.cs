@@ -8,7 +8,6 @@ using CrestApps.OrchardCore.Scheduling.ViewModels;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Scheduling.AI;
 
@@ -74,7 +73,7 @@ internal sealed class SaveAppointmentTypeTool : SchedulingAdminToolBase
         "capacity": { "type": "integer", "minimum": 1, "description": "How many customers one appointment takes; above 1 it is a group session." },
         "requiresConfirmation": { "type": "boolean", "description": "Whether a booking waits for staff to confirm it." },
         "holdMinutes": { "type": "integer", "minimum": 1, "maximum": 1440, "description": "How long a time is held while a customer books, in minutes." },
-        "allowSelfService": { "type": "boolean", "description": "Whether customers can book it themselves, on the booking page and through the customer AI tools." },
+        "allowSelfService": { "type": "boolean", "description": "Whether customers can book it themselves, on the public booking page and with the booking AI tools. Staff who manage appointments can book every enabled appointment type with those tools." },
         "location": { "type": "string", "description": "Where it takes place." },
         "color": { "type": "string", "description": "The color on the calendar, such as #0b7285." },
         "enabled": { "type": "boolean", "description": "Whether it can be booked." },
@@ -116,8 +115,6 @@ internal sealed class SaveAppointmentTypeTool : SchedulingAdminToolBase
     public override string Description => "Creates or updates an appointment type: name, slug, duration, slot interval, buffers, notice, horizon, daily and weekly limits, capacity, confirmation, hold time, self-service, location, color, enabled and the groups of resources it needs. A resource can be in only one group. Only the fields given change.";
 
     public override JsonElement JsonSchema => _schema;
-
-    protected override Permission Permission => SchedulingPermissions.ManageScheduling;
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {

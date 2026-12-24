@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using System.Text.Json;
-using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Services;
@@ -10,8 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.AI;
 
 /// <summary>
-/// Hands a conversation to another agent or to a queue with the workspace's transfer service, transfer targets and
-/// conversation check. Without a target it lists the people and queues the conversation can go to, as the workspace's
+/// Hands a conversation to another agent or to a queue with the workspace's transfer service and transfer targets. Without a target it lists the people and queues the conversation can go to, as the workspace's
 /// transfer picker does.
 /// </summary>
 internal sealed class TransferMessagingConversationTool : MessagingAIToolBase
@@ -75,7 +73,7 @@ internal sealed class TransferMessagingConversationTool : MessagingAIToolBase
             return "Nothing was transferred: targetType must be agent or queue.";
         }
 
-        var (conversation, refusal) = await MessagingConversationLookup.FindAsync(arguments, services, user, ConversationOperation.Transfer, cancellationToken);
+        var (conversation, refusal) = await MessagingConversationLookup.FindAsync(arguments, services, cancellationToken);
 
         if (refusal is not null)
         {
@@ -113,7 +111,7 @@ internal sealed class TransferMessagingConversationTool : MessagingAIToolBase
             return "Nothing was transferred: that person cannot work messaging conversations. Call without targetId to list who can.";
         }
 
-        var agent = await services.GetRequiredService<MessagingWorkspaceBuilder>().GetCurrentAgentAsync(user);
+        var agent = await GetCurrentAgentAsync(services, user);
         var result = await services.GetRequiredService<IMessagingConversationTransferService>().TransferAsync(new MessagingTransferRequest
         {
             ConversationId = conversation.ItemId,
@@ -121,7 +119,6 @@ internal sealed class TransferMessagingConversationTool : MessagingAIToolBase
             TargetId = targetId,
             Note = ReadString(arguments, "note"),
             ActingAgentId = agent?.ItemId,
-            Principal = user,
         }, cancellationToken);
 
         if (!result.Succeeded)

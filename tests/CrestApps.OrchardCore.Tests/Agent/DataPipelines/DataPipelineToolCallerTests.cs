@@ -1,33 +1,29 @@
 using CrestApps.OrchardCore.AI.Agent.DataPipelines;
 using CrestApps.OrchardCore.AI.Agent.SharedLinks;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.Tests.Agent.DataPipelines;
 
 /// <summary>
-/// Every data pipeline and shared link tool acts for the person in the chat: it refuses a caller who is not signed in
-/// without checking anything, and a caller who lacks the permission the matching admin page asks for, and it reads,
-/// revokes and deletes nothing when it refuses.
+/// Every data pipeline and shared link tool runs for whoever can chat with the profile: an anonymous visitor and a
+/// signed-in caller who holds no permission get the same work done as anybody else, since the tools check no permission
+/// themselves.
 /// </summary>
 public sealed class DataPipelineToolCallerTests
 {
-    public static TheoryData<string, string> Tools => new()
+    public static TheoryData<string> Tools => new()
     {
-        { ListDataPipelineStepTypesTool.TheName, "ViewDataPipelines" },
-        { ListSharedLinksTool.TheName, "ManageSharedLinks" },
-        { RevokeSharedLinkTool.TheName, "ManageSharedLinks" },
-        { DeleteSharedLinkTool.TheName, "ManageSharedLinks" },
+        ListDataPipelineStepTypesTool.TheName,
+        ListSharedLinksTool.TheName,
+        RevokeSharedLinkTool.TheName,
+        DeleteSharedLinkTool.TheName,
     };
 
     [Theory]
     [MemberData(nameof(Tools))]
-    public async Task InvokeAsync_WhenNobodyIsSignedIn_RefusesWithoutAnyCheck(string toolName, string permission)
+    public async Task InvokeAsync_WhenNobodyIsSignedIn_DoesTheWork(string toolName)
     {
         // Arrange
-        _ = permission;
-
         var harness = new DataPipelineToolHarness
         {
             SignedIn = false,
@@ -40,14 +36,12 @@ public sealed class DataPipelineToolCallerTests
         var result = await AgentToolTestContext.InvokeAsync(tool, services, arguments);
 
         // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
-        AssertNothingTouched(harness);
+        AssertWorkDone(toolName, harness, result);
     }
 
     [Theory]
     [MemberData(nameof(Tools))]
-    public async Task InvokeAsync_WhenTheCallerLacksThePermissionOfTheAdminPage_Refuses(string toolName, string permission)
+    public async Task InvokeAsync_WhenTheCallerHoldsNoPermission_DoesTheWork(string toolName)
     {
         // Arrange
         var harness = new DataPipelineToolHarness
@@ -62,18 +56,26 @@ public sealed class DataPipelineToolCallerTests
         var result = await AgentToolTestContext.InvokeAsync(tool, services, arguments);
 
         // Assert
-        var checks = services.GetRequiredService<FakeAuthorizationService>().Checks;
-
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Equal(permission, Assert.Single(checks).Permission);
-        AssertNothingTouched(harness);
+        AssertWorkDone(toolName, harness, result);
     }
 
-    private static void AssertNothingTouched(DataPipelineToolHarness harness)
+    private static void AssertWorkDone(string toolName, DataPipelineToolHarness harness, string result)
     {
-        Assert.Empty(harness.SharedLinks.Revoked);
-        Assert.Empty(harness.SharedLinks.Deleted);
-        Assert.Empty(harness.DataSource.Users);
+        switch (toolName)
+        {
+            case ListDataPipelineStepTypesTool.TheName:
+            case ListSharedLinksTool.TheName:
+                Assert.Equal(2, AgentToolTestContext.ReadJson(result).GetProperty("total").GetInt32());
+                break;
+            case RevokeSharedLinkTool.TheName:
+                Assert.Equal(["link-finance"], harness.SharedLinks.Revoked);
+                break;
+            case DeleteSharedLinkTool.TheName:
+                Assert.Equal(["link-finance"], harness.SharedLinks.Deleted);
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(toolName), toolName, null);
+        }
     }
 
     private static (AIFunction Tool, Dictionary<string, object> Arguments) Create(string toolName)

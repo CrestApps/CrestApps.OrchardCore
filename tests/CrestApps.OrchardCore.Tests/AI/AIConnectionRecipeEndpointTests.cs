@@ -169,6 +169,7 @@ public sealed class AIConnectionRecipeEndpointTests
     private static TStep CreateStep<TStep>(Action<IServiceCollection> configure)
     {
         var services = new ServiceCollection();
+        services.AddLogging();
         services.AddSingleton(typeof(IStringLocalizer<>), typeof(PassThroughStringLocalizer<>));
         services.AddSingleton<IAIEndpointPolicy>(EndpointPolicy());
         configure(services);

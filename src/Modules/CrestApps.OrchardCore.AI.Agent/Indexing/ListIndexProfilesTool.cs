@@ -1,6 +1,5 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -74,11 +73,6 @@ public sealed class ListIndexProfilesTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, IndexingPermissions.ManageIndexes))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         var indexProfileManager = services.GetRequiredService<IIndexProfileManager>();
         var (page, pageSize) = AgentToolResults.ReadPaging(arguments);

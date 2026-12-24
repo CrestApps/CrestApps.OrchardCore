@@ -1,6 +1,5 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.BackgroundTasks;
@@ -82,11 +81,6 @@ public sealed class ListBackgroundTasksTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, OrchardCorePermissions.ManageBackgroundTasks))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         arguments.TryGetFirstString("name", out var name);
         arguments.TryGetFirstString("search", out var search);

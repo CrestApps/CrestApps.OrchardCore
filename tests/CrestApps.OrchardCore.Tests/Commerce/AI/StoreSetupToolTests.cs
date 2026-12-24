@@ -11,8 +11,8 @@ using OrchardCore.Settings;
 namespace CrestApps.OrchardCore.Tests.Commerce.AI;
 
 /// <summary>
-/// The store setup tools need the Set up your store permission, list the steps as the guide page does, run a step's
-/// quick action only with the fields it declares, and record what was run or skipped in the guide's progress.
+/// The store setup tools check no permission, list the steps as the guide page does, run a step's quick action only with
+/// the fields it declares, and record what was run or skipped in the guide's progress.
 /// </summary>
 public sealed class StoreSetupToolTests
 {
@@ -26,40 +26,16 @@ public sealed class StoreSetupToolTests
     private readonly FakeStep _tax = new("tax", 30, isDone: false) { Url = "/Admin/tax" };
     private readonly FakeStep _roles = new("staff-roles", 90, isDone: null) { HasAction = true, IsOptional = true };
 
-    public static TheoryData<string> Tools => new()
-    {
-        GetStoreSetupGuideTool.TheName,
-        RunStoreSetupStepTool.TheName,
-    };
-
-    [Theory]
-    [MemberData(nameof(Tools))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName)
+    [Fact]
+    public async Task GetStoreSetupGuide_RunsForAnAnonymousCaller_AndForACallerHoldingNoPermission()
     {
         // Act
-        var result = await InvokeAsync(toolName, Build(signedIn: false), Arguments(toolName));
+        var anonymous = AgentToolTestContext.ReadJson(await InvokeAsync(GetStoreSetupGuideTool.TheName, Build(signedIn: false), []));
+        var denied = AgentToolTestContext.ReadJson(await InvokeAsync(GetStoreSetupGuideTool.TheName, Build(authorize: (_, _) => false), []));
 
         // Assert
-        Assert.Equal(CommerceAIToolBase.NotAllowedMessage, result);
-        Assert.Empty(_currency.Runs);
-        Assert.Empty(_progress.Skipped);
-    }
-
-    [Theory]
-    [MemberData(nameof(Tools))]
-    public async Task Tool_RefusesACallerWithoutSetUpStore(string toolName)
-    {
-        // Arrange
-        var services = Build(authorize: (permission, _) => permission.Name != CommercePermissions.SetUpStore.Name);
-
-        // Act
-        var result = await InvokeAsync(toolName, services, Arguments(toolName));
-
-        // Assert
-        Assert.Equal(CommerceAIToolBase.NotAllowedMessage, result);
-        Assert.Equal(CommercePermissions.SetUpStore.Name, Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks).Permission);
-        Assert.Empty(_currency.Runs);
-        Assert.Empty(_progress.Skipped);
+        Assert.Equal("currency", anonymous.GetProperty("current").GetString());
+        Assert.Equal("currency", denied.GetProperty("current").GetString());
     }
 
     [Fact]
@@ -214,9 +190,6 @@ public sealed class StoreSetupToolTests
             HasAction = true,
             Url = "/Admin/Settings/offline-payments",
         };
-
-    private static Dictionary<string, object> Arguments(string toolName)
-        => toolName == GetStoreSetupGuideTool.TheName ? [] : new() { ["step"] = "staff-roles" };
 
     private ServiceProvider Build(bool signedIn = true, Func<Permission, object, bool> authorize = null, IStoreSetupStep[] extraSteps = null)
     {

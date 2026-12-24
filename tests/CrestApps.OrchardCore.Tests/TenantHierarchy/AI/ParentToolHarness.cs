@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Utilities;
 using CrestApps.OrchardCore.TenantHierarchy;
@@ -15,6 +16,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore;
+using OrchardCore.AuditTrail.Services;
+using OrchardCore.AuditTrail.Services.Models;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Environment.Shell.Builders;
 using OrchardCore.Environment.Shell.Scope;
@@ -63,9 +66,79 @@ internal sealed class ParentToolHarness : IAsyncDisposable
 
     public Dictionary<string, ChildTenantRuntimeState> States { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>
+    /// Gets the version of the settings of each child tenant. Every change of its state gives it another one.
+    /// </summary>
+    public Dictionary<string, string> Versions { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets the entries whose tenant exists, but belongs to another parent now.
+    /// </summary>
+    public HashSet<string> MovedTenants { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets the entries whose next removal throws.
+    /// </summary>
+    public HashSet<string> ThrowingRemovals { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets the entries whose next suspension throws.
+    /// </summary>
+    public HashSet<string> ThrowingSuspensions { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets the hosts another tenant took.
+    /// </summary>
+    public HashSet<string> TakenHosts { get; } = new(StringComparer.Ordinal);
+
     public List<string> BrokerCalls { get; } = [];
 
     public List<ChildFeatureInfo> Features { get; } = [];
+
+    /// <summary>
+    /// Gets the kinds of record child tenants can belong to.
+    /// </summary>
+    public List<IRecordSource> RecordSources { get; } = [];
+
+    /// <summary>
+    /// Gets the events written to the audit trail, oldest first.
+    /// </summary>
+    public List<AuditTrailContext<HierarchyAuditEvent>> AuditEvents { get; } = [];
+
+    /// <summary>
+    /// Gets the keys of the locks another run holds, so taking one of them fails.
+    /// </summary>
+    public HashSet<string> HeldLocks { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets how long each lock was waited for, by its key.
+    /// </summary>
+    public Dictionary<string, TimeSpan> LockWaits { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets the entries whose tenant was written, although the entry does not name it.
+    /// </summary>
+    public HashSet<string> WrittenTenants { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets or sets why the next settings of a new child tenant are not written, or <see langword="null"/>.
+    /// </summary>
+    public string CreateError { get; set; }
+
+    /// <summary>
+    /// Gets or sets why the next setups fail, or <see langword="null"/> when they succeed.
+    /// </summary>
+    public string SetupError { get; set; }
+
+    /// <summary>
+    /// Gets or sets why the next removals fail, or <see langword="null"/> when they succeed.
+    /// </summary>
+    public string RemovalError { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the tenant of the next setups is still starting when the setup stops waiting.
+    /// </summary>
+    public bool IsSetupSlow { get; set; }
 
     public static async Task<ParentToolHarness> CreateAsync(Action<ParentTenantPolicy> configurePolicy = null)
     {
@@ -103,12 +176,14 @@ internal sealed class ParentToolHarness : IAsyncDisposable
 
             // Only the grant store and the clock are used to seed the default grant.
             var grantManager = new AccessGrantManager(new AccessGrantStore(setupSession), new ChildTenantEntryStore(setupSession), null, null, null, null, clock.Object, null);
-            var migration = new ParentTenantMigrations(grantManager)
+            var migration = new ParentTenantMigrations(grantManager, Mock.Of<ITenantHierarchyBroker>())
             {
                 SchemaBuilder = new SchemaBuilder(store.Configuration, transaction),
             };
 
             await migration.CreateAsync();
+            await migration.UpdateFrom1Async();
+            await migration.UpdateFrom2Async();
             await setupSession.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
@@ -132,7 +207,7 @@ internal sealed class ParentToolHarness : IAsyncDisposable
 
         await EntryStore.SaveAsync(entry);
         await EntryStore.SaveChangesAsync();
-        States[entry.EntryId] = state;
+        SetState(entry.EntryId, state);
 
         return entry;
     }
@@ -149,9 +224,15 @@ internal sealed class ParentToolHarness : IAsyncDisposable
         services.AddSingleton<ChildTenantEntryStore>();
         services.AddSingleton<AccessGrantStore>();
         services.AddSingleton<DelegatedAccessSessionStore>();
+        services.AddSingleton<DelegatedAccessCodeStore>();
+        services.AddSingleton<DelegatedAccessIssuer>();
         services.AddSingleton<HierarchyAuditLog>();
         services.AddSingleton<HierarchyLabelsProvider>();
+        services.AddSingleton<IRecordDirectory>(new RecordDirectory(RecordSources));
+        services.AddSingleton<ChildTenantOwnerService>();
         services.AddSingleton<ChildTenantManager>();
+        services.AddSingleton<ChildTenantAutomationService>();
+        services.AddSingleton(CreateAuditTrailManager());
         services.AddSingleton<AccessGrantManager>();
         services.AddSingleton<ChildDatabaseProvisioning>();
         services.AddSingleton<IChildTenantDatabaseProvisioner, FakeProvisioner>();
@@ -204,11 +285,38 @@ internal sealed class ParentToolHarness : IAsyncDisposable
             : new ChildTenantInfo
             {
                 Entry = entry,
-                State = States.TryGetValue(entry.EntryId, out var state)
+                State = string.IsNullOrEmpty(entry.TenantId)
+                    ? ChildTenantRuntimeState.ChangedByPlatform
+                    : States.TryGetValue(entry.EntryId, out var state)
                     ? state
                     : entry.Status == ChildTenantStatus.Ready ? ChildTenantRuntimeState.Running : ChildTenantRuntimeState.Uninitialized,
                 Address = $"https://{entry.Host}",
+                SettingsVersionId = Versions.GetValueOrDefault(entry.EntryId),
             };
+
+    /// <summary>
+    /// Changes an entry in a session of its own, as another request does, so this one has an older copy.
+    /// </summary>
+    public async Task ChangeInAnotherRequestAsync(string entryId, Action<ChildTenantEntry> change)
+    {
+        await EntryStore.SaveChangesAsync();
+
+        await using var session = _store.CreateSession();
+        var store = new ChildTenantEntryStore(session);
+        var entry = await store.FindByEntryIdAsync(entryId);
+        change(entry);
+        await store.SaveAsync(entry);
+        await store.SaveChangesAsync();
+    }
+
+    /// <summary>
+    /// Changes the state of a child tenant the way anybody does, such as a platform administrator.
+    /// </summary>
+    public void SetState(string entryId, ChildTenantRuntimeState state)
+    {
+        States[entryId] = state;
+        Versions[entryId] = Guid.NewGuid().ToString("N");
+    }
 
     private ITenantHierarchyBroker CreateBroker()
     {
@@ -218,16 +326,26 @@ internal sealed class ParentToolHarness : IAsyncDisposable
             .Returns(async () => (IReadOnlyList<ChildTenantInfo>)(await EntryStore.ListAsync()).Select(ToInfo).ToList());
         broker.Setup(value => value.GetChildAsync(It.IsAny<string>()))
             .Returns((string id) => GetChildAsync(id));
-        broker.Setup(value => value.IsHostInUseAsync(It.IsAny<string>()))
-            .ReturnsAsync((string host) => host.StartsWith("taken.", StringComparison.Ordinal));
+        broker.Setup(value => value.RefreshChildAsync(It.IsAny<string>()))
+            .Returns((string id) => GetChildAsync(id));
+        broker.Setup(value => value.LinkChildAsync(It.IsAny<string>()))
+            .Returns((string id) => LinkChildAsync(id));
+        broker.Setup(value => value.IsHostInUseAsync(It.IsAny<string>(), It.IsAny<string>()))
+            .ReturnsAsync((string host, string _) => host.StartsWith("taken.", StringComparison.Ordinal) || TakenHosts.Contains(host));
         broker.Setup(value => value.CreateChildSettingsAsync(It.IsAny<string>(), It.IsAny<ChildDatabaseProvisioningResult>()))
             .Returns(async (string id, ChildDatabaseProvisioningResult _) =>
             {
                 BrokerCalls.Add($"create:{id}");
+
+                if (CreateError is not null)
+                {
+                    return TenantHierarchyResult.Failure(CreateError);
+                }
+
                 var entry = await EntryStore.FindByEntryIdAsync(id);
                 entry.TenantId = $"tenant-{id}";
                 await EntryStore.SaveAsync(entry);
-                States[id] = ChildTenantRuntimeState.Uninitialized;
+                SetState(id, ChildTenantRuntimeState.Uninitialized);
 
                 return TenantHierarchyResult.Success;
             });
@@ -236,22 +354,60 @@ internal sealed class ParentToolHarness : IAsyncDisposable
             {
                 BrokerCalls.Add($"setup:{id}");
                 var entry = await EntryStore.FindByEntryIdAsync(id);
-                entry.Status = ChildTenantStatus.Ready;
+
+                if (SetupError is not null)
+                {
+                    // A site that runs is not given up: its entry stays as it is.
+                    if (States.GetValueOrDefault(id) != ChildTenantRuntimeState.Running)
+                    {
+                        entry.Status = ChildTenantStatus.Failed;
+                        entry.Error = SetupError;
+                        await EntryStore.SaveAsync(entry);
+                    }
+
+                    return TenantHierarchyResult.Failure(SetupError);
+                }
+
+                if (IsSetupSlow)
+                {
+                    SetState(id, ChildTenantRuntimeState.Running);
+
+                    return TenantHierarchyResult.Busy("Still starting.");
+                }
+
+                entry.IsSetupAccountOpen = false;
+
+                if (entry.Status is ChildTenantStatus.Provisioning or ChildTenantStatus.Failed)
+                {
+                    entry.Status = ChildTenantStatus.Ready;
+                }
+
                 await EntryStore.SaveAsync(entry);
-                States[id] = ChildTenantRuntimeState.Running;
+
+                // A site that is suspended stays suspended.
+                if (States.GetValueOrDefault(id) != ChildTenantRuntimeState.Suspended)
+                {
+                    SetState(id, ChildTenantRuntimeState.Running);
+                }
 
                 return TenantHierarchyResult.Success;
             });
         broker.Setup(value => value.UpdateChildSettingsAsync(It.IsAny<string>()))
             .ReturnsAsync((string id) => Record($"update:{id}"));
         broker.Setup(value => value.SuspendChildAsync(It.IsAny<string>()))
-            .ReturnsAsync((string id) => ChangeState(id, "suspend", ChildTenantRuntimeState.Running, ChildTenantRuntimeState.Suspended));
+            .ReturnsAsync((string id) => ThrowingSuspensions.Contains(id)
+                ? throw new InvalidOperationException("The settings could not be saved.")
+                : ChangeState(id, "suspend", ChildTenantRuntimeState.Running, ChildTenantRuntimeState.Suspended));
         broker.Setup(value => value.ResumeChildAsync(It.IsAny<string>()))
             .ReturnsAsync((string id) => ChangeState(id, "resume", ChildTenantRuntimeState.Suspended, ChildTenantRuntimeState.Running));
         broker.Setup(value => value.ReloadChildAsync(It.IsAny<string>()))
             .ReturnsAsync((string id) => Record($"reload:{id}"));
         broker.Setup(value => value.RemoveChildAsync(It.IsAny<string>()))
-            .ReturnsAsync((string id) => Record($"remove:{id}"));
+            .ReturnsAsync((string id) => ThrowingRemovals.Contains(id)
+                ? throw new InvalidOperationException("The database is not reachable. Password=hunter2")
+                : RemovalError is not null
+                ? TenantHierarchyResult.Failure(RemovalError)
+                : Record($"remove:{id}"));
         broker.Setup(value => value.GetChildFeaturesAsync(It.IsAny<string>()))
             .ReturnsAsync(() => Features);
         broker.Setup(value => value.SetChildFeaturesAsync(It.IsAny<string>(), It.IsAny<IEnumerable<string>>(), It.IsAny<bool>()))
@@ -264,6 +420,33 @@ internal sealed class ParentToolHarness : IAsyncDisposable
 
     private async Task<ChildTenantInfo> GetChildAsync(string id)
         => ToInfo(await EntryStore.FindByEntryIdAsync(id));
+
+    private async Task<ChildTenantLinkResult> LinkChildAsync(string id)
+    {
+        var entry = await EntryStore.FindByEntryIdAsync(id);
+
+        if (MovedTenants.Contains(id))
+        {
+            return ChildTenantLinkResult.Refused;
+        }
+
+        if (!string.IsNullOrEmpty(entry.TenantId))
+        {
+            return States.GetValueOrDefault(id) == ChildTenantRuntimeState.ChangedByPlatform
+                ? ChildTenantLinkResult.Missing
+                : ChildTenantLinkResult.Linked;
+        }
+
+        if (!WrittenTenants.Contains(id))
+        {
+            return ChildTenantLinkResult.Missing;
+        }
+
+        entry.TenantId = $"tenant-{id}";
+        await EntryStore.SaveAsync(entry);
+
+        return ChildTenantLinkResult.Linked;
+    }
 
     private TenantHierarchyResult Record(string call)
     {
@@ -279,18 +462,38 @@ internal sealed class ParentToolHarness : IAsyncDisposable
             return TenantHierarchyResult.Failure($"Cannot {call} the child tenant in its state.");
         }
 
-        States[id] = to;
+        SetState(id, to);
 
         return Record($"{call}:{id}");
     }
 
-    private static IDistributedLock CreateLock()
+    private IAuditTrailManager CreateAuditTrailManager()
+    {
+        var manager = new Mock<IAuditTrailManager>();
+
+        manager.Setup(value => value.RecordEventAsync(It.IsAny<AuditTrailContext<HierarchyAuditEvent>>()))
+            .Returns((AuditTrailContext<HierarchyAuditEvent> context) =>
+            {
+                AuditEvents.Add(context);
+
+                return Task.CompletedTask;
+            });
+
+        return manager.Object;
+    }
+
+    private IDistributedLock CreateLock()
     {
         var locker = new Mock<ILocker>();
         var distributedLock = new Mock<IDistributedLock>();
 
         distributedLock.Setup(value => value.TryAcquireLockAsync(It.IsAny<string>(), It.IsAny<TimeSpan>(), It.IsAny<TimeSpan?>()))
-            .ReturnsAsync((locker.Object, true));
+            .ReturnsAsync((string key, TimeSpan timeout, TimeSpan? _) =>
+            {
+                LockWaits[key] = timeout;
+
+                return HeldLocks.Contains(key) ? (null, false) : (locker.Object, true);
+            });
 
         return distributedLock.Object;
     }

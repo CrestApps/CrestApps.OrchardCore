@@ -18,6 +18,15 @@ The solution is a set of building blocks. Each module owns one concept (an accou
 
 Before you add a module, a record type, a settings page, a provider or a shared helper, read [`docs/engineering/building-blocks.md`](docs/engineering/building-blocks.md), the catalog of which building block owns which concept and how to extend it. [`docs/engineering/reusability-audit-2026-11.md`](docs/engineering/reusability-audit-2026-11.md) lists the duplicates that still exist and the plan to remove them: never copy a pattern that the audit lists as a duplicate, even though the code is in the repository.
 
+### Design priority: reuse and low maintenance over upfront cost
+
+When choosing between a design that is quicker to build now and one that is slower to build but gives smaller, reusable building blocks, choose the reusable one. A higher upfront development cost is acceptable; coupling, duplication and large modules are not.
+
+* Prefer several small building blocks, each owning one concept and reusable to solve many problems, over one large module that does many things. Split a concept out when it can serve more than one consumer, even if only one consumer exists today.
+* Do not couple two building blocks to save time. Connect them through contracts in `.Abstractions`, observers, provider interfaces, workflows or a small bridge feature, so either side can be used, replaced or tested without the other.
+* Do not take a shortcut (a hard-coded consumer, a copied helper, a private record that duplicates a building block's) because the proper extension point is more work. Add the extension point to the owner.
+* Judge a design by its cost over its life (maintenance, reuse, migrations, testing), not by its cost to deliver the first feature. Plans and pull requests that pick the cheaper design over the reusable one must say why.
+
 ### The reuse ladder
 
 Take the first step that works, and say in the pull request which step you took:
@@ -33,7 +42,7 @@ Take the first step that works, and say in the pull request which step you took:
 * Search before you build, by name and by meaning (for business hours, search "hours", "opening", "schedule", "availability", "holiday"). Check the catalog and `src/Targets/CrestApps.OrchardCore.Cms.Core.Targets`.
 * One concept, one owner. People are Users (`IDisplayNameProvider` for names), organizations are Accounts, groups are Teams, skills are Skills, addresses are Addresses, phones are PhoneNumbers, places and coordinates are Addresses + Geo, events and reminders are Calendars, business hours and holidays are Business Hours (`IOpenHoursService`, `HoursSchedule`), reports are Reports, bulk import is ContentTransfer, external systems are DataConnectors, flows are Wizard, child tenants are TenantHierarchy, selling anything is Carts → Checkout → Orders.
 * Use the shared value types instead of re-declaring their fields: `Address` (never `AddressLine1`/`City` properties or a one-string address), `PhoneNumber` normalized through `IPhoneNumberService` (never a raw phone string), `GeoPoint` (never latitude/longitude pairs), `Money` with `CurrencyScale` (never a hard-coded 2-decimal rounding or another currency table), `CalendarTime` for every wall-clock conversion (never `TimeZoneInfo.ConvertTimeToUtc`), `RecurrenceRule` for repeats, a `UserId` resolved through `IDisplayNameProvider` (never a copied user name that goes stale).
-* Use the shared platform helpers instead of copying them: CrestApps.Core catalogs with `CatalogEntryHandlerBase<T>` and `AuditedCatalogEntryHandlerBase` for created/owner/author stamping; `NamedCatalogRecipeStep`, `NamedCatalogDeploymentSource` and `CatalogDeploymentSerializer`; `ProtectedSettingExtensions` for secrets; `SignedTokenService` for signed links; `SiteUrlGenerator`; `SanitizeLogValue()`; `BackgroundWorkPacer` and `DistributedLockExtensions`; `IFinancialDocumentNumberGenerator` for gap-free numbers; Orchard's `ITimeZoneSelectListProvider` for time-zone pickers; Reports (`IReport`, `IndexedReportDataSet`, `IReportExportFormat`) for analytics pages and CSV/Excel exports; the provider webhook inbox (`IProviderWebhookInbox`) for inbound provider webhooks; `IContactOptOutResolver` for every do-not-contact decision.
+* Use the shared platform helpers instead of copying them: CrestApps.Core catalogs with `CatalogEntryHandlerBase<T>` and `AuditedCatalogEntryHandlerBase` for created/owner/author stamping; `NamedCatalogRecipeStep`, `NamedCatalogDeploymentSource` and `CatalogDeploymentSerializer`; `StoredSecret` with Orchard Core's `<secret-input>` for credentials a person enters, and `ProtectedSettingExtensions` for secrets the site makes; `SignedTokenService` for signed links; `SiteUrlGenerator`; `SanitizeLogValue()`; `BackgroundWorkPacer` and `DistributedLockExtensions`; `IFinancialDocumentNumberGenerator` for gap-free numbers; Orchard's `ITimeZoneSelectListProvider` for time-zone pickers; Reports (`IReport`, `IndexedReportDataSet`, `IReportExportFormat`) for analytics pages and CSV/Excel exports; the provider webhook inbox (`IProviderWebhookInbox`) for inbound provider webhooks; `IContactOptOutResolver` for every do-not-contact decision.
 * Make a building block extensible from day one: editors rendered through `IDisplayManager<TModel>` and display drivers (so other modules add fields with their own drivers), life-cycle handlers or observers, open string "kinds" instead of enums that list consumers, `AddXxx` registration helpers, and `Properties` for extension data.
 * A building block never names its consumers: no hard-coded tabs, enum values, feature IDs or types of the modules that build on it. Consumers register themselves.
 * When you extract or change a building block, migrate the existing copies in the same plan and update the catalog, so the solution never keeps two versions of a concept.
@@ -214,6 +223,7 @@ Every localized string (`S["..."]`, `T["..."]`, `H["..."]`, `LocalizationSource.
 * Leave placeholders (`{0}`), HTML and format strings as they are.
 * The casing is part of the localization key (`S["Add price list"]`), so change the literal and every test, Playwright selector and doc page that quotes it together. Docs quote labels exactly as they appear on screen, in bold: **Add price list**, not "Add Price List".
 * Feature and module names in a `Manifest.cs` (`Name = "..."`, `Category = "..."`) are names given to things and stay in Title Case; they are not localized strings.
+* Text that does not go through a localizer is UI text too, so it follows the same rules: a report category (`ReportsConstants.Categories`, shown as a second level item of the Reports menu), the `Title` of a `[BackgroundTask]`, and the title of an AI chat session that the code creates. Write "Billing and usage", never "Billing & Usage". `ReportCategoriesTests` checks the report categories.
 * `tests/js/lint/ui-text-uses-sentence-case.test.js` fails for a breadcrumb title, a breadcrumb item, a button label, a confirmation dialog title or button, a list column header or a card, tab or column name in a view or driver that has a capitalized common word after its first word. It skips sentences (text ending in `.`, `?` or `!`), anything with a comma, semicolon or colon (apart from `Name: {0}`), and labels longer than six words. Add a product or proper name to its `properNames` list when it is a real one.
 
 #### Showing Dates and Times (never UTC)
@@ -283,6 +293,13 @@ Every admin page that lists records follows one pattern, so all lists look alike
 Build admin UI the way Orchard Core builds it, and add a new concept only when Orchard Core has none.
 
 * Every field uses the `ocat-*` layout (`ocat-wrapper`, `ocat-label`, `ocat-end`, and `ocat-end-offset` for a checkbox): one label and field per line, stacked. No multi-column field grids.
+* Every field has a name that screen readers and the AI chat can read, so the chat can find, outline and fill it.
+  * Link the label to its field with `asp-for` on both. When the field has an `id` of its own, or the row is repeated or added by a script, link them with `for` and `id` instead, such as `for="@Html.IdFor(m => m.Rows[i].Name)"`.
+  * A field whose name shows another way (a table cell under its column header, the second box of an input group) gets `aria-label="@T["..."]"`. A placeholder is an example, not a name; only a search box over a list may rely on it.
+  * A picker of people, teams, records or schedules (`UserPicker`, `StaffPicker`, `TeamPicker`, `PartyPicker`, `RecordPicker`, `HoursSchedulePicker`) takes the id of the field it posts, so its label uses `asp-for` as usual. `ItemSelector` uses the `id` you pass; give it a `label` when nothing on the page labels it, such as in a table row.
+  * A value that can't change is one `<input asp-for="..." readonly />`, which posts its value, not a visible box beside a hidden field.
+  * A field made by a script gets the same: a linked label, or an `aria-label` with a localized text passed from the view.
+  * `tests/js/lint/form-fields-have-a-label.test.js` guards the views and the pickers.
 * A field never sets its own size: no `style="width|max-width|min-width: ..."` on an input, select, textarea or input group.
   * A short field (number, date, time, amount, code, or a select of a few short fixed choices) uses Orchard Core's limited row, `<div class="ocat-limited-wrapper">` > `ocat-label` + `<div class="ocat-limited">` holding the field, its validation and its hint.
   * Other fields fill `ocat-end`, including every multi-select and every select of record names (teams, workers, shifts, pay codes, bank accounts...), whose length the data decides.
@@ -310,6 +327,7 @@ YesSql 6.2 lets an index provider declare what its rows hold, and then runs simp
 * `ExclusiveToDocumentType()` on every `context.For<TIndex>()`. An index type of ours is produced by one provider, for one document type, so its counts can read the index table without joining `Document`. Never produce one index type from providers of two document types; split it into two index types.
 * `SingleRecordPerDocument()` as well when the map returns at most one row per document (a single `new TIndex { ... }` or `null`). Leave it out when the map returns a row per item of a list (phone numbers, attendees, queue memberships...): YesSql then still groups by document, and saving would throw. A query is only left ungrouped when every index it joins declares a single row, so this is what lets a page stop as soon as it is full.
 * A search with `Contains`, `EndsWith` or `NotContains` (a `LIKE '%…%'`) on a large table with a sort calls `NoIndexOptimizations()` first. A text can't seek; without the grouping the database can walk an index of the sort looking for the few matching rows, all of it when none does. An unsorted search with `Take` doesn't need it.
+* A startup that registers the provider of an index with `decimal`, `double` or `float` columns calls `services.AddIndexNumberReading()` (`CrestApps.OrchardCore.YesSql.Core`). SQLite keeps 995.00 as an integer and 224.68 as a floating-point number in one column, and without that call a query that loads both rows throws. `tests/CrestApps.OrchardCore.Tests/Architecture/IndexNumberReadingArchitectureTests.cs` guards it. Read only the column you need when a list of ids is all you use.
 * A hand-written `IQuery<T>` wrapper overrides `NoIndexOptimizations()`: the interface's default returns `this` and drops the request.
 * `tests/CrestApps.OrchardCore.Tests/Architecture/IndexDeclarationArchitectureTests.cs` guards the first two rules. Add a new multi-row index type to its list.
 
@@ -322,6 +340,12 @@ Every admin create, edit, settings, import or other form page keeps its buttons 
 * One bar per page. Hints or warnings that sat under the buttons go above the bar in their own `ocat-end-offset` row.
 * Modals, sub-forms inside a card or an accordion, list filters and row actions, and storefront/customer pages keep their buttons inline. A partial shared by a page and a modal renders the bar only on the page.
 * `tests/js/lint/admin-forms-use-action-bar.test.js` guards the rule. Check the page in both actions layouts and at phone width before you hand it off.
+
+#### Front-End Pages (the CrestApps Theme)
+- The **CrestApps Theme** (`CrestApps.OrchardCore.CrestAppsTheme`, on the **Theming** module) is the default front-end theme. A new module with front-end views is built, reviewed and browser-tested in it, and a recipe that sets up a site uses it unless the site needs a theme of its own. Every theme is a project in `src/Themes`, never in `src/Modules`.
+- Views use Bootstrap's classes and variables (`btn-primary`, `text-body-secondary`, `var(--bs-border-color)`), never fixed colors, so they follow the site's color scheme and both color modes and still work in other Bootstrap themes. Check a page in light and in dark mode.
+- A module never depends on the theme. The site's logo and name come from `IThemeBrandingService`, and the schemes from `IThemeSchemeService` (`CrestApps.OrchardCore.Theming.Abstractions`); don't add another logo or color setting for the site's header.
+- See `src/CrestApps.Docs/docs/modules/theming.md`.
 
 #### Quality Enforcement
 
@@ -356,7 +380,7 @@ src/
 ├── Core/           # CrestApps.OrchardCore.{X}.Core: implementations, stores, indexes (no UI); shared platform
 │                   #   libraries CrestApps.OrchardCore.Core and CrestApps.OrchardCore.YesSql.Core
 ├── Modules/        # CrestApps.OrchardCore.{X}: about 120 Orchard Core modules (manifest, startups, drivers, views)
-├── Themes/         # CrestApps.OrchardCore.StorefrontTheme
+├── Themes/         # CrestApps.OrchardCore.CrestAppsTheme, the default front-end theme
 ├── CrestApps.Docs/ # Docusaurus documentation site (User Manual and Technical Manual)
 ├── Startup/        # Runnable hosts: Cms.Web (main app), Aspire.AppHost, Asterisk.Web (dev diagnostics),
 │                   #   Samples.McpClient, Samples.A2AClient
@@ -364,9 +388,16 @@ src/
 
 tests/
 ├── CrestApps.OrchardCore.Tests/                          # Unit tests (most modules)
+├── CrestApps.OrchardCore.Testing/                        # Shared site host for integration and browser tests
+├── CrestApps.OrchardCore.Testing.Playwright/             # Shared browser pool, page checks and screenshots
+├── CrestApps.OrchardCore.PlaywrightTests/                # Site browser journeys, one folder per feature
+├── CrestApps.OrchardCore.Banking.IntegrationTests/
 ├── CrestApps.OrchardCore.Commerce.IntegrationTests/
+├── CrestApps.OrchardCore.FollowUps.IntegrationTests/
 ├── CrestApps.OrchardCore.ContactCenter.DistributedTests/ # Need Redis/PostgreSQL environment variables
 ├── CrestApps.OrchardCore.ContactCenter.FeatureActivationTests/
+├── CrestApps.OrchardCore.Learning.IntegrationTests/
+├── CrestApps.OrchardCore.Surveys.IntegrationTests/
 ├── CrestApps.OrchardCore.TenantHierarchy.IntegrationTests/
 ├── CrestApps.OrchardCore.Telephony.PlaywrightTests/
 ├── CrestApps.OrchardCore.Benchmarks/
@@ -381,13 +412,14 @@ docs/engineering/   # Engineering plans and reviews, including building-blocks.m
 
 Modules by product area (each `X` is `src/Modules/CrestApps.OrchardCore.X`; most have matching `.Abstractions` and `.Core` projects). The building blocks other modules reuse are in **bold**; see [`docs/engineering/building-blocks.md`](docs/engineering/building-blocks.md) for what each owns and how to extend it.
 
-- **Platform**: **Recipes**, **Resources**, **ContentFields**, ContentAccessControl, **ContentTransfer** (+ Azure, OpenXml), **Wizard**, **Users**, Roles, **TimeZones**, **TenantHierarchy**, **WebSockets**, SignalR (deprecated), **Seo**, NLWeb, **DataConnectors** (+ SqlServer), **Reports** (+ OpenXml, Pdf).
+- **Platform**: **Recipes**, **Resources**, **ContentFields**, ContentAccessControl, **ContentTransfer** (+ Azure, OpenXml), **Wizard**, **Users**, Roles, **TimeZones**, **Theming**, **TenantHierarchy**, **WebSockets**, SignalR (deprecated), **Seo**, NLWeb, **DataConnectors** (+ SqlServer), **Reports** (+ OpenXml, Pdf).
 - **People and places**: **Accounts**, Accounts.B2B, **Customers**, **Teams**, **Skills**, **Addresses**, **PhoneNumbers**, PhoneNumbers.Verifications, **Geo** (+ AzureMaps, GoogleMaps, Osrm).
 - **Time and work**: **Calendars**, **Scheduling**, **TimeTracker**, Workforce, Workforce.ContactCenter, WorkOrders, Dispatch, **Assets**, OrTools.
 - **Learning**: **Learning** (courses, lessons, enrollments, progress, learner pages); **Learning Assessments** (question banks, quizzes, attempts, grading).
 - **CRM and communication**: **Omnichannel**, Omnichannel.Managements (CRM), Omnichannel.EventGrid, **Omnichannel.Messaging** (+ Azure, Sms), Omnichannel.Sms, Omnichannel.Voice, **DncRegistry** (+ Azure), ContactCenter, **Telephony** (+ Azure), Telnyx, Asterisk.
 - **AI**: **AI**, AI.A2A, AI.Agent, AI.Chat, AI.Chat.Claude, AI.Chat.Copilot, AI.Chat.Interactions, AI.DataSources (+ AzureAI, Elasticsearch, PostgreSQL), AI.Documents (+ Azure, AzureAI, Elasticsearch, OpenXml, Pdf), AI.FileSources (+ Ftp, Sftp), AI.Mcp (+ Resources.Ftp, Resources.Sftp), AI.Memory (+ AzureAI, Elasticsearch), AI.Prompting, AI.WebCrawlers, AI.WebMcp; providers OpenAI, OpenAI.Azure, AzureAIInference, Ollama, Cartesia, ElevenLabs.
-- **Commerce**: Commerce, Commerce.Webhooks, **Products** (+ AzureAI, Elasticsearch, Lucene), **Carts**, **Checkout**, **Orders**, **Transactions**, **Receipts**, Stripe, PayLater, **Subscriptions**, Memberships, Inventory, Shipping, **Taxation**, Markets, Marketing, Marketplace, Classifieds, PointOfSale, Fundraising, Downloads, Reviews, Bookings.
+- **Records and evidence**: **Timeline**, **Attachments**, **Signatures** (signing links and the evidence of an assent), **PaymentAuthorizations** (a payer's signed permission to charge a saved method), Waivers.
+- **Commerce**: Commerce, Commerce.Webhooks, **Products** (+ AzureAI, Elasticsearch, Lucene), **Carts**, **Checkout**, **Orders**, **Transactions**, **Receipts**, **Banking** (bank accounts, checks, disbursements, ACH files, **Bank Debits**), Checkout.BankDebits (pays through Checkout with a bank debit; neither side knows the other), Stripe, PayLater, **Subscriptions**, Memberships, Inventory, Shipping, **Taxation**, Markets, Marketing, Marketplace, Classifieds, PointOfSale, Fundraising, Downloads, Reviews, Bookings.
 
 ### Important Files
 - `CrestApps.OrchardCore.slnx` - Main solution file (Visual Studio XML format)
@@ -424,6 +456,7 @@ Modules by product area (each `X` is `src/Modules/CrestApps.OrchardCore.X`; most
 - **AI Agents**: `CrestApps.OrchardCore.AI.Agent` - defines reusable AI agents/tools
 - **Provider modules**: `CrestApps.OrchardCore.OpenAI`, `CrestApps.OrchardCore.OpenAI.Azure`, `CrestApps.OrchardCore.Ollama`, `CrestApps.OrchardCore.AzureAIInference`
 - **AI Prompt Templates**: Never hardcode AI system prompts or prompt-style recovery instructions in C# code. Store them in `Templates/Prompts/*.md`, add a constant in `AITemplateIds`, and render them through `ITemplateService`.
+- **Who may call an AI tool**: Declare it where the tool is registered, with exactly one of `.RequirePermission(permission)`, `.RequirePolicy<TPolicy>()`, `.RequireSignedInUser()` or `.AnonymousSafe()` (`CrestApps.OrchardCore.AI.Access`), next to the tool's kind (`.AsRead()`, `.AsWrite()`...). Use the permission of the admin action the tool does, and an `AIToolRecordPolicy<TRecord>` when the answer depends on the record. Never check a permission or that the caller is signed in inside the tool: the same tool runs from a chat, an agent, a phone call, an MCP client and a workflow. The rule covers everything the tool can return or do, so a list needs the permission for all of it. A tool without a rule does not run. `AIToolAccessRuleListTests` fails for a new tool without a rule and keeps `docs/engineering/ai/tool-access-rules.md` in step.
 - **AI function catalog docs**: Whenever you add, remove, rename, re-categorize, or change the description or feature requirements of an AI function/tool, update `src\CrestApps.Docs\docs\ai\tools.md` and any related feature doc (for example `ai\memory.md`) in the same change so the documented function lists stay synchronized with the codebase.
 
 ### Working with Omnichannel Modules
@@ -464,6 +497,19 @@ runtime MCP skills shipped by the `CrestApps.OrchardCore.AI.Mcp` module (which c
 - **Example**: `.agents/skills/crestapps-invoicing` — how to bill a module's work as an invoice and build on Invoicing:
   drafts, the issue/void/credit commands, `IInvoiceObserver`, document contributors, tax providers, visibility, the
   ledger rules, recipes and personal data.
+- **Example**: `.agents/skills/crestapps-signatures` — how to get a document signed through a link, or keep proof that
+  someone agreed to something on a page of your own: `ISignatureRequestService`, `IAssentEvidenceFactory`, observers and
+  the rules that keep the evidence worth something.
+- **Example**: `.agents/skills/crestapps-payment-authorizations` — how to ask a payer for a signed permission to charge a
+  saved bank account or card, and how to check and count every charge against it: `IPaymentAuthorizationService`,
+  payment rails, observers and the rules a module that charges follows.
+- **Example**: `.agents/skills/crestapps-ach-origination` — how a module sends or collects US dollars by ACH bank file:
+  `IAchFileService`, originator profiles, trace numbers, returns, notices of change, return rates and delivery.
+- **Example**: `.agents/skills/crestapps-bank-debits` — how a module makes, cancels, refunds or reacts to a bank debit, and
+  how an account is verified by small deposits: `IBankDebitService`, its observers and the bridge to Checkout.
+- **Example**: `.agents/skills/crestapps-follow-ups` — how a module follows up on its records on a schedule with the
+  Follow-ups module: `AddFollowUpKind` and its handler, scheduling, pausing and canceling with `IFollowUpService`,
+  notices, observers, the record's timeline, the send-once rule and its limit, and the tests to add.
 - **Example**: `.agents/skills/crestapps-report-data-source` — how to add a data source (connector) to the Report
   Designer (a database, a search index, an API, or a module's own records) by implementing `IReportDataSource`, and
   how to extend the content items source for custom content fields and parts: the security boundary, value types, safe filter
@@ -698,6 +744,19 @@ public sealed class FeatureStartup : StartupBase
 - Mock interfaces with test implementations (e.g., `TestCatalogEntryHandler<T>`)
 - Use Func<> delegates for flexible test behavior
 
+### Site and Browser Tests
+- A test that needs a running site hosts it with `OrchardTestHost` from `tests/CrestApps.OrchardCore.Testing`: tenants set up from a setup recipe (on SQLite, or SQL Server when `CRESTAPPS_TEST_SQLSERVER_CONNECTION` is set), code run inside a tenant, recipes run from JSON, users, and a cookie HTTP client that signs in. Never write another `WebApplication` host, setup call or antiforgery-token reader in a test project; add what is missing to `OrchardTestHost`.
+- A browser test uses `tests/CrestApps.OrchardCore.Testing.Playwright`: `BrowserPool` (Chromium installed once; tests skip without a browser unless `CRESTAPPS_PLAYWRIGHT_REQUIRED=true`, which CI sets), `SitePage` (a page at a `Viewport` that records console errors, script errors, and failed requests and 4xx/5xx responses from the site itself; other hosts are ignored), `AccessibilityChecker`, `UxChecker` and `ScreenshotArtifacts`.
+- Journeys through the site's own pages go in `tests/CrestApps.OrchardCore.PlaywrightTests`, in a folder named after the feature. Its `SiteFixture` hosts the site; add the features a journey needs to `SiteFixture.Features`.
+
+### UX Review and Browser Testing (required for every UI change)
+A pull request that adds or changes a screen (an admin page, a front-end page, an e-mail or a document) is not done until the screen has been reviewed and driven in a browser:
+- **A browser journey** in `tests/CrestApps.OrchardCore.PlaywrightTests` walks the screen's main task end to end, at `Viewport.Desktop` and `Viewport.Phone`, and ends each page with `PageAssert.NoFindings`: no console or script errors, no failed requests, no accessibility or UX finding in this repository's markup. A finding in Orchard Core's or a third party's markup is listed as upstream, never silenced in ours.
+- **A UX checklist** in the pull request body for each new or changed screen: layout and hierarchy, copy in sentence case, `<breadcrumb>`, admin lists through `<admin-list>` in both layouts, form buttons in the bottom action bar, dates in the user's time zone (never UTC), and the empty, loading, error, expired-link and no-permission states.
+- **Accessibility by hand** for what the script can't decide: a keyboard-only pass with visible focus, and a screen-reader pass on public and payment pages.
+- **Screenshots** of each screen at both viewports (the journey saves them with `SitePage.ScreenshotAsync`; CI uploads them as the `site-browser-screenshots` artifact) in the pull request.
+- **A manual pass on a fresh site** (`admin` / `Password1!`) before handing the change off, with the browser console open.
+
 ### Test Coverage
 - Add tests for new features and bug fixes
 - Focus on business logic and service implementations
@@ -748,9 +807,9 @@ suite has passed:
 
 | Workflow | When | What |
 | --- | --- | --- |
-| PR - CI | Every push to a pull request (not documentation-only changes) | Linux: build with warnings as errors, unit, feature activation, integration and JavaScript suites |
-| Full - CI | Every merge queue group (documentation-only groups and groups labelled `skip-full-ci` skip the suites); a pull request labelled `full-ci` (and every push while the label is on); an approved review; a manual run | Windows and Linux: the same jobs. Plus the Telephony browser tests and the Contact Center distributed tests (Redis and PostgreSQL) |
-| Main - CI | Every push to `main` or `release/**` | Everything above, on both operating systems |
+| PR - CI | Every push to a pull request (not text-only changes, as below) | Linux: build with warnings as errors, unit, feature activation, integration and JavaScript suites |
+| Full - CI | Every merge queue group (text-only groups and groups labelled `skip-full-ci` skip the suites); a pull request labelled `full-ci` (and every push while the label is on); an approved review of more than text; a manual run | Windows and Linux: the same jobs. Plus the Telephony browser tests and the Contact Center distributed tests (Redis and PostgreSQL) |
+| Main - CI | Every push to `main` or `release/**` (not text-only changes) | Everything above, on both operating systems |
 
 Pull requests into `main` merge through the merge queue ("Merge when ready", or `gh pr merge --squash --auto`), set up
 by the "Merge queue for main" ruleset. GitHub does not allow a merge queue on wildcard branches, so `release/**` keeps
@@ -761,10 +820,14 @@ failures before queueing instead of in the queue.
 
 Two cases skip the suites in the queue, decided by `.github/workflows/classify_changes.yml`:
 
-- **Documentation only.** When every file in the group is under `src/CrestApps.Docs/`, under `docs/`, `mkdocs.yml`, or
-  a Markdown file at the root of the repository or of `.github/`, nothing is built or tested. If the documentation site
-  changed, Validate Documentation runs once more on the group, and the group merges in a couple of minutes. Markdown
-  under `src/` (AI templates), `tests/` and `.agents/` is not documentation: it still runs everything.
+- **Text only.** When every file in the group is Markdown, YAML or plain text (`.md`, `.mdx`, `.markdown`, `.yml`,
+  `.yaml`, `.txt`), or is under `docs/` or `src/CrestApps.Docs/`, nothing is built or tested, in the queue, on a pull
+  request, on an approval or on `main`. The public API baselines (`*.approved.txt`) are the exception. If the
+  documentation site or its workflows changed, Validate Documentation runs once more on the group. The queue merges in
+  order, so such a pull request still waits for any pull request ahead of it. This includes the AI templates under
+  `src/` and the workflows themselves, which the tests then do not cover until the next change to the code: add the
+  `full-ci` label to run every suite on such a pull request. PR - CI, Main - CI, CodeQL and the asset build list the
+  same paths as `classify_changes.yml`; keep them together.
 - **The `skip-full-ci` label.** When every pull request in the group carries it, the suites are skipped and the pull
   request merges as soon as the queue reaches it. Use it for an urgent fix or a change the suites cannot affect. The
   pull request still ran PR - CI on Linux, and Main - CI runs every suite after the merge, so a failure shows up

@@ -13,9 +13,9 @@ namespace CrestApps.OrchardCore.ContactCenter.BackgroundTasks;
 /// nodes, so the totals are only ever updated from one place at a time.
 /// </summary>
 [BackgroundTask(
-    Title = "Contact Center Metric Rollup",
+    Title = "Contact center metric rollup",
     Schedule = "* * * * *",
-    Description = "Folds appended Contact Center event counts into their daily totals.",
+    Description = "Folds appended contact center event counts into their daily totals.",
     LockTimeout = 5_000,
     LockExpiration = 120_000)]
 public sealed class ContactCenterMetricRollupBackgroundTask : IBackgroundTask

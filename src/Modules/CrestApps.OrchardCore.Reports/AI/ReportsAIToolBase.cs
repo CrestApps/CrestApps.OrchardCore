@@ -5,28 +5,26 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using CrestApps.Core.Security;
-using CrestApps.OrchardCore.Core.Security;
-using Microsoft.AspNetCore.Authorization;
+using CrestApps.OrchardCore.AI.Access;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Reports.AI;
 
 /// <summary>
-/// A Reports AI tool. It acts as the person using the AI: it refuses a caller who is not signed in, and each tool checks
-/// the permission the matching admin action asks for, with the report or view as the resource where the action passes
-/// one.
+/// A Reports AI tool. Its registration says who may call it. The signed-in caller, when there is one, is passed to the
+/// tool for what it records, such as the author of a report it publishes.
 /// </summary>
 public abstract class ReportsAIToolBase : AIFunction
 {
     /// <summary>
-    /// The answer to a caller who is not signed in or lacks the permission.
+    /// The answer when a change must record the signed-in person who makes it, as the Report Builder's services do, and
+    /// nobody is signed in to the chat.
     /// </summary>
-    public const string NotAllowedMessage = "You are not allowed to use this function.";
+    public const string NoSignedInUserMessage = "Nothing was done: the Report Builder records the signed-in person who publishes a report or saves a view as its author, and nobody is signed in to this chat.";
 
     /// <summary>
     /// The page size a list returns when none is asked for.
@@ -59,22 +57,15 @@ public abstract class ReportsAIToolBase : AIFunction
         ArgumentNullException.ThrowIfNull(arguments);
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
-        var user = GetCaller(arguments.Services);
-
-        if (user is null)
-        {
-            return NotAllowedMessage;
-        }
-
-        return await InvokeAsync(arguments, arguments.Services, user, cancellationToken);
+        return await InvokeAsync(arguments, arguments.Services, GetCaller(arguments.Services), cancellationToken);
     }
 
     /// <summary>
-    /// Runs the tool for a signed-in caller. The tool checks its own permission.
+    /// Runs the tool.
     /// </summary>
     /// <param name="arguments">The arguments.</param>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="user">The caller.</param>
+    /// <param name="user">The signed-in caller, or <see langword="null"/> when nobody is signed in.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The tool's result.</returns>
     protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken);
@@ -87,23 +78,10 @@ public abstract class ReportsAIToolBase : AIFunction
     /// <param name="services">The services of the tool invocation.</param>
     /// <returns>The caller, or <see langword="null"/> when nobody is signed in.</returns>
     protected static ClaimsPrincipal GetCaller(IServiceProvider services)
-        => ToolCallerIdentity.GetSignedInCaller(services);
-
-    /// <summary>
-    /// Whether the caller holds a permission, on a resource when one is given, as the admin actions check it.
-    /// </summary>
-    /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="user">The caller.</param>
-    /// <param name="permission">The permission.</param>
-    /// <param name="resource">The report or view the permission is checked on, or <see langword="null"/>.</param>
-    /// <returns><see langword="true"/> when the caller holds it.</returns>
-    protected static async Task<bool> IsAuthorizedAsync(IServiceProvider services, ClaimsPrincipal user, Permission permission, object resource = null)
     {
-        var authorizationService = services.GetService<IAuthorizationService>();
+        ArgumentNullException.ThrowIfNull(services);
 
-        return user is not null && permission is not null && authorizationService is not null && (resource is null
-            ? await authorizationService.AuthorizeAsync(user, permission)
-            : await authorizationService.AuthorizeAsync(user, permission, resource));
+        return AIToolCallerPrincipal.GetSignedIn(services);
     }
 
     /// <summary>
@@ -128,7 +106,7 @@ public abstract class ReportsAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The trimmed text, or <see langword="null"/> when it is missing or blank.</returns>
-    protected static string ReadString(AIFunctionArguments arguments, string name)
+    protected internal static string ReadString(AIFunctionArguments arguments, string name)
     {
         if (arguments is null || !arguments.TryGetValue(name, out var value) || value is null)
         {
@@ -171,7 +149,7 @@ public abstract class ReportsAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns><see langword="true"/> when it was given with a value.</returns>
-    protected static bool Has(AIFunctionArguments arguments, string name)
+    protected internal static bool Has(AIFunctionArguments arguments, string name)
         => arguments is not null && arguments.TryGetValue(name, out var value) && value is not null &&
             !(value is JsonElement element && element.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined);
 
@@ -229,7 +207,7 @@ public abstract class ReportsAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The trimmed, non-empty texts, or <see langword="null"/> when the argument is missing.</returns>
-    protected static IList<string> ReadStringList(AIFunctionArguments arguments, string name)
+    protected internal static IList<string> ReadStringList(AIFunctionArguments arguments, string name)
     {
         if (!Has(arguments, name))
         {

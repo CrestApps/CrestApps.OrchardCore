@@ -3,7 +3,6 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Workforce.AI;
 
@@ -32,8 +31,6 @@ internal sealed class DecideTimesheetTool : WorkforceAdminToolBase
     public override string Description => "Approves one or more timesheets, sends one back to the worker with a reason, or reopens an approved one. The worker is notified.";
 
     public override JsonElement JsonSchema => _schema;
-
-    protected override Permission Permission => WorkforcePermissions.ApproveTimesheets;
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
@@ -66,7 +63,7 @@ internal sealed class DecideTimesheetTool : WorkforceAdminToolBase
         }
 
         var timesheets = services.GetRequiredService<ITimesheetService>();
-        var actor = user.Identity?.Name;
+        var actor = user?.Identity?.Name;
         var results = new List<object>();
         var decided = 0;
 

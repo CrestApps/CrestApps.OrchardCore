@@ -1,14 +1,12 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI;
-using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Chat.Core.Services;
 using CrestApps.OrchardCore.AI.Chat.Services;
 using CrestApps.OrchardCore.AI.Core.Services;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -93,9 +91,9 @@ public sealed class AIChatAGUITests
     }
 
     [Fact]
-    public void UIConfiguration_AddsTheAGUITextsAndAToolLabelForEveryTool_KeepingValuesTheViewSet()
+    public void UIConfiguration_AddsTheAGUITextsAndThePageToolLabels_KeepingValuesTheViewSet()
     {
-        var configuration = CreateUIConfiguration(("deleteContent", "Delete content item"));
+        var configuration = CreateUIConfiguration();
 
         var json = JsonNode.Parse(configuration.SerializeChatConfig(new { signalRHubUrl = "/hub", aguiAllowLabel = "Yes, do it" }))!.AsObject();
 
@@ -105,9 +103,26 @@ public sealed class AIChatAGUITests
         Assert.Equal("Current page", json["aguiCurrentPageLabel"]!.GetValue<string>());
 
         var labels = json["aguiToolLabels"]!.AsObject();
-        Assert.Equal("Delete content item", labels["deleteContent"]!.GetValue<string>());
+        // The page names only the tools of the page itself: a page is public, so it can't list the site's tools.
+        Assert.All(labels, label => Assert.True(label.Key.StartsWith("page_", StringComparison.Ordinal) || label.Key == "update_shared_state", label.Key));
         Assert.Equal("Opening a page", labels["page_navigate"]!.GetValue<string>());
         Assert.Equal("Reading the page's content", labels["page_read_content"]!.GetValue<string>());
+        Assert.Equal("Submitting the form", labels["page_submit_form"]!.GetValue<string>());
+        Assert.Equal("Highlighting a field", labels["page_highlight_field"]!.GetValue<string>());
+    }
+
+    [Theory]
+    [InlineData("aguiAgentApprovalPrompt")]
+    [InlineData("aguiAgentLabel")]
+    [InlineData("aguiSubmitsToLabel")]
+    [InlineData("aguiKeepGoingPrompt")]
+    public void UIConfiguration_LeavesThePlaceholderToTheChatScript(string name)
+    {
+        var configuration = CreateUIConfiguration();
+
+        var json = JsonNode.Parse(configuration.SerializeChatConfig(new { signalRHubUrl = "/hub" }))!.AsObject();
+
+        Assert.Contains("{0}", json[name]!.GetValue<string>(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -156,30 +171,8 @@ public sealed class AIChatAGUITests
         return new ContentItemPageContextProvider(contentManager.Object, definitions.Object, new PassThroughLocalizer<ContentItemPageContextProvider>());
     }
 
-    private static AIChatUIConfiguration CreateUIConfiguration(params (string Name, string Title)[] tools)
-    {
-        var services = new ServiceCollection().AddOptions();
-
-        foreach (var (name, title) in tools)
-        {
-            var builder = services.AddCoreAITool<TestTool>(name);
-
-            if (title is not null)
-            {
-                builder.WithTitle(title);
-            }
-        }
-
-        using var provider = services.BuildServiceProvider();
-
-        return new AIChatUIConfiguration(provider.GetRequiredService<IOptions<AIToolDefinitionOptions>>(), new HttpContextAccessor(), Mock.Of<IAntiforgery>(), new ChatImageContentSecurityPolicy(Options.Create(new ChatImageContentSecurityPolicyOptions()), NullLogger<ChatImageContentSecurityPolicy>.Instance), new PassThroughLocalizer<AIChatUIConfiguration>());
-    }
-
-    private sealed class TestTool : AIFunction
-    {
-        protected override ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
-            => ValueTask.FromResult<object>(null);
-    }
+    private static AIChatUIConfiguration CreateUIConfiguration()
+        => new(new HttpContextAccessor(), Mock.Of<IAntiforgery>(), new ChatImageContentSecurityPolicy(Options.Create(new ChatImageContentSecurityPolicyOptions()), NullLogger<ChatImageContentSecurityPolicy>.Instance), new PassThroughLocalizer<AIChatUIConfiguration>());
 
     private sealed class PassThroughLocalizer<T> : IStringLocalizer<T>
     {

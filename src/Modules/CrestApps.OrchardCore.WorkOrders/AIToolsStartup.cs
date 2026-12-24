@@ -1,5 +1,8 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.WorkOrders.AI;
+using CrestApps.OrchardCore.WorkOrders.AI.Access;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
@@ -33,24 +36,31 @@ public sealed class WorkOrdersAIToolsStartup : StartupBase
             .WithTitle(S["List work orders"])
             .WithDescription(S["Lists work orders, newest first, filtered by status (or all open), type, priority, asset and a search on number or summary, with paging. Use it to find a work order's number."])
             .WithCategory(S["Field service"])
+            .AsRead()
+            .RequirePermission(WorkOrdersPermissions.ViewWorkOrders)
             .Selectable();
 
         services.AddCoreAITool<UpdateWorkOrderTool>(UpdateWorkOrderTool.ToolName)
             .WithTitle(S["Update work order"])
             .WithDescription(S["Changes a work order's summary, description, priority, customer, contact, service address, access notes, assets, time window, estimated length and lines, and adds a note to its history. It does not change the status."])
             .WithCategory(S["Field service"])
+            .AsWrite()
+            .RequirePermission(WorkOrdersPermissions.ManageWorkOrders)
             .Selectable();
 
         services.AddCoreAITool<SetWorkOrderStatusTool>(SetWorkOrderStatusTool.ToolName)
             .WithTitle(S["Set work order status"])
             .WithDescription(S["Moves an open work order to 'Ready', 'Scheduled', 'In progress' or 'On hold', with an optional sub-status and note. Only the moves the current status allows are accepted."])
             .WithCategory(S["Field service"])
+            .AsWrite()
+            .RequirePermission(WorkOrdersPermissions.ManageWorkOrders)
             .Selectable();
 
         services.AddCoreAITool<CloseWorkOrderTool>(CloseWorkOrderTool.ToolName)
             .WithTitle(S["Close work order"])
             .WithDescription(S["Cancels an open work order (a reason is required) or closes a completed one. Both are final: the work order cannot be reopened."])
             .WithCategory(S["Field service"])
+            .RequirePermission(WorkOrdersPermissions.ManageWorkOrders)
             .Selectable()
             .AsDestructive();
 
@@ -58,18 +68,23 @@ public sealed class WorkOrdersAIToolsStartup : StartupBase
             .WithTitle(S["Record work order part used"])
             .WithDescription(S["Records the quantity used of a product, labor or expense line of a work order, taken from a stock location when 'Inventory' is on."])
             .WithCategory(S["Field service"])
+            .AsWrite()
+            .RequirePermission(WorkOrdersPermissions.ManageWorkOrders)
             .Selectable();
 
         services.AddCoreAITool<AnswerWorkOrderChecklistTool>(AnswerWorkOrderChecklistTool.ToolName)
             .WithTitle(S["Answer work order checklist"])
             .WithDescription(S["Saves answers to the questions of one of a work order's checklists. Each answer must fit the question's kind and limits."])
             .WithCategory(S["Field service"])
+            .AsWrite()
+            .RequirePermission(WorkOrdersPermissions.ManageWorkOrders)
             .Selectable();
 
         services.AddCoreAITool<CompleteWorkOrderTool>(CompleteWorkOrderTool.ToolName)
             .WithTitle(S["Complete work order"])
             .WithDescription(S["Completes a work order once its required answers, signature and photos are in, and creates the customer's invoice when the type is billable. It returns what is still missing instead when it cannot complete."])
             .WithCategory(S["Field service"])
+            .RequirePermission(WorkOrdersPermissions.ManageWorkOrders)
             .Selectable()
             .AsDestructive();
 
@@ -77,24 +92,31 @@ public sealed class WorkOrdersAIToolsStartup : StartupBase
             .WithTitle(S["List work order settings"])
             .WithDescription(S["Lists the work order types, checklists, service levels or sub-statuses (choose the kind), with a name search."])
             .WithCategory(S["Field service"])
+            .AsRead()
+            .RequirePolicy<WorkOrderSettingPolicy>()
             .Selectable();
 
         services.AddCoreAITool<GetWorkOrderSettingTool>(GetWorkOrderSettingTool.ToolName)
             .WithTitle(S["Get work order setting"])
             .WithDescription(S["Gets one work order type, checklist, service level or sub-status in full, with the JSON schema of that kind. Use it before saveWorkOrderSetting."])
             .WithCategory(S["Field service"])
+            .AsRead()
+            .RequirePolicy<WorkOrderSettingPolicy>()
             .Selectable();
 
         services.AddCoreAITool<SaveWorkOrderSettingTool>(SaveWorkOrderSettingTool.ToolName)
             .WithTitle(S["Save work order setting"])
             .WithDescription(S["Creates or updates a work order type, checklist, service level or sub-status. A type refers to checklists, a service level, skills, certifications and equipment types by ID, so create those first."])
             .WithCategory(S["Field service"])
+            .AsWrite()
+            .RequirePolicy<WorkOrderSettingPolicy>()
             .Selectable();
 
         services.AddCoreAITool<DeleteWorkOrderSettingTool>(DeleteWorkOrderSettingTool.ToolName)
             .WithTitle(S["Delete work order setting"])
             .WithDescription(S["Deletes a work order type, checklist, service level or sub-status. Refused while work orders use the type, or while a type uses the checklist or service level."])
             .WithCategory(S["Field service"])
+            .RequirePolicy<WorkOrderSettingPolicy>()
             .Selectable()
             .AsDestructive();
     }
@@ -127,6 +149,8 @@ public sealed class ServiceAgreementsAIToolsStartup : StartupBase
             .WithTitle(S["Get service agreement"])
             .WithDescription(S["Gets one agreement's field-service terms: customer, contact, place, assets, period, the hours it covers, pricing, each schedule with its repeat rule and next visit dates, and the work orders already made."])
             .WithCategory(S["Field service"])
+            .AsRead()
+            .RequirePermission(AgreementsPermissions.ViewAgreements)
             .Selectable();
 
         // Asks, as running does: an active agreement makes the same work orders, visits and customer notices through the
@@ -135,6 +159,7 @@ public sealed class ServiceAgreementsAIToolsStartup : StartupBase
             .WithTitle(S["Save service agreement"])
             .WithDescription(S["Creates or updates a service agreement: customer, contact, address, assets, start and end, the hours it covers, schedules (work order type, repeat rule, lead days), pricing and status. Setting the status to 'Active' starts making work orders; 'Canceled' stops them."])
             .WithCategory(S["Field service"])
+            .RequirePermission(AgreementsPermissions.ManageAgreements)
             .Selectable()
             .AsWrite()
             .RequireApproval();
@@ -143,6 +168,7 @@ public sealed class ServiceAgreementsAIToolsStartup : StartupBase
             .WithTitle(S["Run service agreement"])
             .WithDescription(S["Makes the work orders of an active agreement that are due now, once each, and returns how many were made. The background task does this hourly; use it to avoid waiting. With 'Dispatch' set to create visits for new work orders, each one gets a visit."])
             .WithCategory(S["Field service"])
+            .RequirePermission(AgreementsPermissions.ManageAgreements)
             .Selectable()
             .AsWrite()
             .RequireApproval();
@@ -151,6 +177,7 @@ public sealed class ServiceAgreementsAIToolsStartup : StartupBase
             .WithTitle(S["Delete service agreement"])
             .WithDescription(S["Deletes a draft service agreement. An agreement that is not a draft cannot be deleted; cancel it with saveServiceAgreement instead."])
             .WithCategory(S["Field service"])
+            .RequirePermission(AgreementsPermissions.ManageAgreements)
             .Selectable()
             .AsDestructive();
     }

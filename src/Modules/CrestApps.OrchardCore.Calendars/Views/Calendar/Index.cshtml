@@ -104,6 +104,7 @@
                         @await Component.InvokeAsync("ItemSelector", new
                         {
                             id = "schedule-people-picker",
+                            label = T["People"].Value,
                             inputName = "people",
                             endpoint = Url.RouteUrl("CalendarsUserSearch"),
                             initialItemsJson = Model.SchedulePeopleJson,

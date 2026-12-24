@@ -15,7 +15,7 @@ namespace CrestApps.OrchardCore.Invoicing.AI;
 /// numbers it and posts what it totals to the ledger, or submits it for approval as the Submit action does when its total
 /// needs approval. With <c>send</c> it then e-mails the issued invoice as the Send dialog does
 /// (<see cref="IInvoiceSender.SendAsync"/>), to the bill-to's own address and copy addresses only: the tool takes no
-/// recipient. It refuses a draft marked to charge the customer's saved card (issuing would charge it at once, with no
+/// recipient. It refuses a draft marked to charge the customer's saved payment method (issuing would charge it at once, with no
 /// preview) and a revision (issuing it voids the invoice it revises, which the void tools preview first): both are issued
 /// on the page.
 /// </summary>
@@ -43,7 +43,7 @@ internal sealed class IssueInvoiceTool : InvoiceAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Issues a draft invoice: gives it its number and posts what it totals to the ledger as owed. It can't be undone, only voided. With send it also e-mails the invoice to the customer's billing address. A draft whose total needs approval is not issued: call again with submitForApproval to submit it. Drafts that charge the customer's saved card or that revise another invoice are issued on the invoice's page.";
+    public override string Description => "Issues a draft invoice: gives it its number and posts what it totals to the ledger as owed. It can't be undone, only voided. With send it also e-mails the invoice to the customer's billing address. A draft whose total needs approval is not issued: call again with submitForApproval to submit it. Drafts that charge the customer's saved payment method or that revise another invoice are issued on the invoice's page.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _schema;
@@ -53,14 +53,6 @@ internal sealed class IssueInvoiceTool : InvoiceAIToolBase
     {
         var send = ReadBool(arguments, "send") == true;
         var submit = ReadBool(arguments, "submitForApproval") == true;
-        var canIssue = await IsAuthorizedAsync(services, caller, InvoicingPermissions.IssueInvoices);
-        var canManage = await IsAuthorizedAsync(services, caller, InvoicingPermissions.ManageInvoices);
-
-        // As the page: issuing needs Issue invoices, sending also Manage invoices, and submitting either of them.
-        if (submit ? (!canIssue && !canManage) : (!canIssue || (send && !canManage)))
-        {
-            return NotAllowedMessage;
-        }
 
         var (invoice, error) = await FindInvoiceAsync(services, Read(arguments, "invoice"), cancellationToken);
 
@@ -81,7 +73,7 @@ internal sealed class IssueInvoiceTool : InvoiceAIToolBase
 
         if (invoice.AutoCharge)
         {
-            return "Nothing was issued: this draft charges the customer's saved card when it is issued, so issuing it moves money. Issue it from the invoice's page.";
+            return "Nothing was issued: this draft charges the customer's saved payment method when it is issued, so issuing it moves money. Issue it from the invoice's page.";
         }
 
         if (!string.IsNullOrEmpty(invoice.RevisionOfId))

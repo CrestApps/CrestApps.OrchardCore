@@ -2,7 +2,7 @@
 sidebar_label: Contact Center
 sidebar_position: 0
 title: Contact Center
-description: Provider-agnostic contact center orchestration for Orchard Core - interactions, queues, routing, presence, and outbound dialing on top of the Telephony and Omnichannel modules.
+description: "Provider-agnostic contact center for Orchard Core: interactions, queues, routing, presence and outbound dialing on Telephony and Omnichannel."
 user_manual:
   - user-manual/agent-workspace
   - user-manual/calls
@@ -316,7 +316,7 @@ A Subject Flow can mark a subject as **requiring a disposition**. When set, an a
 
 ## Reports and analytics
 
-Contact center **reports and analytics** contribute to the reusable [Reports](../modules/reports.md) framework, so they appear under the top-level admin **Reports** menu, grouped by category (such as Operations, Queue & Routing, Agent Performance, Workforce & Payroll, and Compliance & Audit), alongside CRM and other reports. They are not a separate feature: the reports activate automatically whenever both Contact Center Work Distribution (`CrestApps.OrchardCore.ContactCenter.Queues`) and the Reports framework (`CrestApps.OrchardCore.Reports`) are enabled. Every report shares the standard from/to date-range filter and exports to CSV, and to Excel (.xlsx) when the **Reports (OpenXml)** feature is enabled.
+Contact center **reports and analytics** contribute to the reusable [Reports](../modules/reports.md) framework, so they appear under the top-level admin **Reports** menu, grouped by category (such as Operations, Queue and routing, Agent performance, Workforce and payroll, and Compliance and audit), alongside CRM and other reports. They are not a separate feature: the reports activate automatically whenever both Contact Center Work Distribution (`CrestApps.OrchardCore.ContactCenter.Queues`) and the Reports framework (`CrestApps.OrchardCore.Reports`) are enabled. Every report shares the standard from/to date-range filter and exports to CSV, and to Excel (.xlsx) when the **Reports (OpenXml)** feature is enabled.
 
 The combined Contact Center and Omnichannel Management catalog contributes runnable executive, interaction, queue, agent, transfer, recording, campaign, subject, and CRM activity reports. See the [Enterprise report catalog](report-catalog.md) for the full list of reports plus the exact formulas, columns, filters, grouping, sorting, drill paths, permissions, export behavior, validation rules, and known data limitations.
 

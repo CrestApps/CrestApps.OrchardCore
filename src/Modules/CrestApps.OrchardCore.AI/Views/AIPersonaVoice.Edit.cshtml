@@ -18,7 +18,7 @@
 </div>
 
 <div class="ocat-wrapper">
-    <label asp-for="VoiceDeploymentName" class="ocat-label">@T["Voice"]</label>
+    <label for="personaVoiceDeploymentSelect" class="ocat-label">@T["Voice"]</label>
     <div class="ocat-end">
         <div class="row g-2">
             <div class="col-md-6">
@@ -27,7 +27,7 @@
                 </select>
             </div>
             <div class="col-md-6">
-                <select asp-for="VoiceName" class="form-select" id="personaVoiceSelect" data-voice-name="@Model.VoiceName">
+                <select asp-for="VoiceName" class="form-select" id="personaVoiceSelect" data-voice-name="@Model.VoiceName" aria-label="@T["Voice"]">
                     <option value="">@T["No voice"]</option>
                     @if (!string.IsNullOrWhiteSpace(Model.VoiceName))
                     {
@@ -54,7 +54,7 @@
             const element = document.createElement('div');
             element.textContent = value == null ? '' : String(value);
 
-            return element.innerHTML;
+            return element.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         }
 
         function renderVoices(voices) {

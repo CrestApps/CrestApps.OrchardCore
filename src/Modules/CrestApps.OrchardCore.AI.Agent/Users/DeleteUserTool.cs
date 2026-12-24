@@ -65,24 +65,20 @@ public sealed class DeleteUserTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var caller = AgentToolAuthorization.GetCaller(services);
-
-        if (caller is null)
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
+        var caller = AIModuleTools.GetCaller(services);
 
         arguments.TryGetFirstString("userId", out var userId);
 
-        var (user, error) = await UserToolAccess.FindAsync(services, userId, UsersPermissions.DeleteUsers);
+        var (user, error) = await UserToolAccess.FindAsync(services, userId);
 
         if (error is not null)
         {
             return error;
         }
 
-        if (!arguments.TryGetFirstString("userName", out var userName) ||
-            !string.Equals(userName.Trim(), user.UserName, StringComparison.OrdinalIgnoreCase))
+        arguments.TryGetFirstString("userName", out var userName);
+
+        if (!UserToolAccess.HasUserName(user, userName))
         {
             return "Nothing was deleted: userName does not match the user with this ID. Read the user with getUser and give its user name.";
         }

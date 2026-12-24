@@ -62,8 +62,8 @@ public interface ITransactionEventHandler
         => Task.CompletedTask;
 
     /// <summary>
-    /// Called once after an entry on the timeline (a payment recorded by hand or an adjustment) was taken back with a
-    /// reversing entry, so what it paid or took off is owed again. A system that mirrors the payments learns here that
+    /// Called once after an entry on the timeline (a payment recorded by hand, an adjustment, or a payment the payer's bank
+    /// returned) was taken back with a reversing entry, so what it paid or took off is owed again. A system that mirrors the payments learns here that
     /// one was withdrawn.
     /// </summary>
     /// <param name="transaction">The transaction, as saved with the reversal.</param>
@@ -72,6 +72,19 @@ public interface ITransactionEventHandler
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <remarks>It does nothing by default, so a handler written before this event existed keeps compiling.</remarks>
     Task ReversedAsync(Transaction transaction, TransactionEvent reversal, TransactionEvent reversed, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+
+    /// <summary>
+    /// Called once after a payment that had cleared was returned by the payer's bank and its reversal was saved, so what
+    /// it paid is owed again. <see cref="ReversedAsync"/> is called for the same reversal; this event is for what only a
+    /// returned payment needs, such as telling the customer.
+    /// </summary>
+    /// <param name="transaction">The transaction, as saved with the reversal.</param>
+    /// <param name="reversal">The <see cref="TransactionEventType.Reversed"/> entry, with the bank's reason and the amount taken back.</param>
+    /// <param name="payment">The payment that was returned.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <remarks>It does nothing by default, so a handler written before this event existed keeps compiling.</remarks>
+    Task PaymentReturnedAsync(Transaction transaction, TransactionEvent reversal, TransactionEvent payment, CancellationToken cancellationToken = default)
         => Task.CompletedTask;
 
     /// <summary>
@@ -97,5 +110,16 @@ public interface ITransactionEventHandler
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <remarks>It does nothing by default, so a handler written before this event existed keeps compiling.</remarks>
     Task AutoChargeDeclinedAsync(Transaction transaction, string reason, DateTime nextAttemptUtc, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+
+    /// <summary>
+    /// Called once when a charge fell due and another module has it wait (<see cref="ITransactionChargeHold"/>). It stays
+    /// scheduled and is made once nothing holds it. The module that has it wait may ask the customer to pay meanwhile.
+    /// </summary>
+    /// <param name="transaction">The transaction, as saved with its charge.</param>
+    /// <param name="reason">Why the charge waits.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <remarks>It does nothing by default, so a handler written before this event existed keeps compiling.</remarks>
+    Task AutoChargeHeldAsync(Transaction transaction, string reason, CancellationToken cancellationToken = default)
         => Task.CompletedTask;
 }

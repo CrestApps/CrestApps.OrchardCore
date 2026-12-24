@@ -45,6 +45,8 @@ internal sealed class ContactCenterOperationsToolHarness
 
     public Mock<ISharedVoicemailAuthorizationService> VoicemailAccess { get; } = new();
 
+    public Mock<ISharedVoicemailManager> VoicemailManager { get; } = new();
+
     public Mock<IActivityQueueManager> Queues { get; } = new();
 
     public Mock<ISoftPhoneClientNotifier> SoftPhones { get; } = new();
@@ -96,6 +98,7 @@ internal sealed class ContactCenterOperationsToolHarness
 
         services.AddSingleton(Voicemails.Object);
         services.AddSingleton(VoicemailAccess.Object);
+        services.AddSingleton(VoicemailManager.Object);
         services.AddSingleton(Queues.Object);
         services.AddSingleton(SoftPhones.Object);
 

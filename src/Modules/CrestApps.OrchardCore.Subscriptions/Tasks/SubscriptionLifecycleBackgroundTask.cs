@@ -25,7 +25,7 @@ namespace CrestApps.OrchardCore.Subscriptions.Tasks;
 /// time being applied to state.
 /// </remarks>
 [BackgroundTask(
-    Title = "Subscription Lifecycle",
+    Title = "Subscription lifecycle",
     Schedule = "*/30 * * * *",
     Description = "Expires subscriptions whose dunning grace period elapsed and closes agreements that reached their agreed number of cycles.",
     LockTimeout = 10_000,

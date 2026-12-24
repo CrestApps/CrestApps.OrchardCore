@@ -18,8 +18,8 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Tests.Dispatch;
 
 /// <summary>
-/// The dispatch administration AI tools: they refuse a caller who is not signed in or lacks the admin page's permission,
-/// and act through the same dispatch services as the Visits page, the board and the KPIs page.
+/// The dispatch administration AI tools: they do not check permissions (a caller who is not signed in may run them), and
+/// act through the same dispatch services as the Visits page, the board and the KPIs page.
 /// </summary>
 public sealed class DispatchAdminAIToolTests
 {
@@ -52,26 +52,33 @@ public sealed class DispatchAdminAIToolTests
         }
     }
 
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName)
+    [Fact]
+    public async Task ListVisits_RunsForACallerWhoIsNotSignedIn()
     {
+        // Arrange
         await using var kit = await CreateKitAsync();
+        var (_, visit) = await kit.AddJobAsync("No heat", DispatchKit.Depot);
 
-        var result = await InvokeAsync(kit, toolName, new ClaimsPrincipal(new ClaimsIdentity()), new() { ["visit"] = "V-000001" });
+        // Act
+        var result = await InvokeAsync(kit, ListVisitsTool.ToolName, new ClaimsPrincipal(new ClaimsIdentity()), new());
 
-        Assert.Equal(DispatchAdminToolBase.SignInRequired, result);
+        // Assert
+        var item = Assert.Single(JsonElement.Parse(result).GetProperty("items").EnumerateArray());
+        Assert.Equal(visit.Number, item.GetProperty("number").GetString());
     }
 
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWithoutThePermission(string toolName)
+    [Fact]
+    public async Task GetVisit_RunsForACallerWithoutTheDispatchPermissions()
     {
+        // Arrange
         await using var kit = await CreateKitAsync();
+        var (workOrder, visit) = await kit.AddJobAsync("No heat", DispatchKit.Depot);
 
-        var result = await InvokeAsync(kit, toolName, CalendarTestHarness.User("viewer", WorkOrdersPermissions.ViewWorkOrders.Name), new() { ["visit"] = "V-000001" });
+        // Act
+        var result = await InvokeAsync(kit, GetVisitTool.ToolName, CalendarTestHarness.User("viewer", WorkOrdersPermissions.ViewWorkOrders.Name), new() { ["visit"] = workOrder.Number });
 
-        Assert.StartsWith("The user isn't allowed to do this", result, StringComparison.Ordinal);
+        // Assert
+        Assert.Equal(visit.Number, JsonElement.Parse(result).GetProperty("number").GetString());
     }
 
     [Fact]

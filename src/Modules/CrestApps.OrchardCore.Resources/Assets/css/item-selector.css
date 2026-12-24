@@ -113,3 +113,15 @@
     display: inline-flex;
     min-height: 1.5rem;
 }
+
+/*
+ * The focus ring of a form field. bootstrap-select removes the toggle's outline and draws a shadow instead, which the
+ * admin theme's rule for focused elements with a tabindex takes away again, so neither would show. It covers every
+ * selectpicker of a page that loads this style, not only the item selectors.
+ */
+.bootstrap-select > select[data-item-selector] ~ .dropdown-toggle:focus,
+.bootstrap-select > select.selectpicker ~ .dropdown-toggle:focus
+{
+    border-color: var(--ta-focus-color, var(--bs-primary));
+    box-shadow: var(--ta-focus-halo, 0 0 0 0.25rem var(--bs-focus-ring-color, rgba(var(--bs-primary-rgb), 0.25)));
+}

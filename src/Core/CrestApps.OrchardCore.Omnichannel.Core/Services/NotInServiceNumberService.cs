@@ -119,9 +119,9 @@ public sealed class NotInServiceNumberService : INotInServiceNumberService
 
         if (normalized is null)
         {
+            // The value is left out of the log: it may be a phone number or another way to reach a person.
             _logger.LogWarning(
-                "Could not mark '{PhoneNumber}' as not in service because it is not a phone number that can be read. Source={Source}, ActivityId={ActivityId}.",
-                mark.PhoneNumber.SanitizeLogValue(),
+                "Could not mark a number as not in service because it is not a phone number that can be read. Source={Source}, ActivityId={ActivityId}.",
                 mark.Source.SanitizeLogValue(),
                 mark.ActivityId.SanitizeLogValue());
 
@@ -155,10 +155,11 @@ public sealed class NotInServiceNumberService : INotInServiceNumberService
 
         if (_logger.IsEnabled(LogLevel.Information))
         {
+            // The record's id is logged instead of the phone number, which reaches a person.
             _logger.LogInformation(
-                "{Action} phone number '{PhoneNumber}' as not in service. Source={Source}, Reason={Reason}, ActivityId={ActivityId}, CampaignId={CampaignId}, Detections={DetectionCount}.",
+                "{Action} the not-in-service number '{NotInServiceNumberId}'. Source={Source}, Reason={Reason}, ActivityId={ActivityId}, CampaignId={CampaignId}, Detections={DetectionCount}.",
                 isNew ? "Marked" : "Re-marked",
-                normalized.SanitizeLogValue(),
+                record.ItemId,
                 mark.Source.SanitizeLogValue(),
                 mark.Reason.SanitizeLogValue(),
                 mark.ActivityId.SanitizeLogValue(),

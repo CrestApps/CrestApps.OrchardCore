@@ -1,10 +1,8 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Admin;
 
 namespace CrestApps.OrchardCore.AI.Agent.Admin;
 
@@ -69,11 +67,6 @@ public sealed class FindAdminPageTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, AdminPermissions.AccessAdminPanel))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         if (!arguments.TryGetFirstString("search", out var search) || string.IsNullOrWhiteSpace(search))
         {

@@ -19,7 +19,7 @@ public sealed class AutoroutePartSchema : PartSchemaDefinitionBase
                     .Properties(
                         ("AllowCustomPath", new JsonSchemaBuilder().Type(SchemaValueType.Boolean)),
                         ("Pattern", new JsonSchemaBuilder()
-                            .Type(SchemaValueType.String)
+                            .Type(SchemaValueType.String | SchemaValueType.Null)
                             .Default("{{ ContentItem.DisplayText | slugify }}")
                             .Description("The pattern used to build the Path. Must be valid Liquid syntax.")),
                         ("ShowHomepageOption", new JsonSchemaBuilder().Type(SchemaValueType.Boolean)),

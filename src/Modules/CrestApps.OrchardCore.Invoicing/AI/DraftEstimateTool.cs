@@ -102,11 +102,6 @@ internal sealed class DraftEstimateTool : InvoiceAIToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
-        if (!await IsAuthorizedAsync(services, caller, InvoicingPermissions.ManageEstimates))
-        {
-            return NotAllowedMessage;
-        }
-
         var (lines, linesError) = ReadLines(arguments);
 
         if (linesError is not null)
@@ -208,7 +203,7 @@ internal sealed class DraftEstimateTool : InvoiceAIToolBase
             return "Nothing was drafted: give the currency, a three-letter code such as USD. The site has no default invoice currency, and an estimate without one can't be sent.";
         }
 
-        await InvoiceCalculation.ApplyAsync(services.GetRequiredService<IDocumentCalculator>(), estimate, settings, issueDate: null, cancellationToken);
+        await EstimateCalculation.ApplyAsync(services.GetRequiredService<IDocumentCalculator>(), estimate, settings, issueDate: null, cancellationToken);
 
         var validation = await estimates.ValidateAsync(estimate, cancellationToken);
 
@@ -239,7 +234,7 @@ internal sealed class DraftEstimateTool : InvoiceAIToolBase
             depositAmount = estimate.DepositAmount,
             onAcceptance = ToCamel(estimate.OnAcceptance.ToString()),
             adminUrl = EstimateToolSupport.AdminPath(services, "EstimatesAdmin", estimate.ItemId),
-            message = $"Estimate drafted for {Format(estimate.Totals?.Total ?? 0m, estimate.Currency)}. It is a draft: nothing was sent. Check it, then send it with sendEstimate or from its page.",
+            message = $"Estimate drafted for {services.GetRequiredService<EstimateAmountText>().Describe(estimate)}. It is a draft: nothing was sent. Check it, then send it with sendEstimate or from its page.",
         });
     }
 

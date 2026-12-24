@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AgenticCommerce.AI;
 using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.DependencyInjection;
@@ -34,6 +35,8 @@ public sealed class FeedsAIToolsStartup : StartupBase
             .WithTitle(S["Get agent feed status"])
             .WithDescription(S["Returns the state of the AI agent product feed: how many products are in it, which are left out and why, the last SFTP push and the last push to each ACP feed API target with its result message. Use it to answer \"are our products reaching ChatGPT?\"."])
             .WithCategory(S["Agentic commerce"])
+            .AsRead()
+            .RequirePermission(AgentFeedPermissions.ManageAgentFeeds)
             .Selectable();
 
         services.AddCoreAITool<PushAgentFeedsTool>(PushAgentFeedsTool.TheName)
@@ -41,6 +44,7 @@ public sealed class FeedsAIToolsStartup : StartupBase
             .WithDescription(S["Pushes the product feed now, over SFTP and to every enabled ACP feed API, using the saved settings, and returns each result. Use it after fixing products or settings instead of waiting for the nightly push."])
             .WithCategory(S["Agentic commerce"])
             .AsExternal()
+            .RequirePermission(AgentFeedPermissions.ManageAgentFeeds)
             .Selectable();
     }
 }

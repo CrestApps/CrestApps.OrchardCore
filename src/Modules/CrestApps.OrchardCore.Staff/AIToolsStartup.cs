@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Staff.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -30,12 +31,16 @@ public sealed class AIToolsStartup : StartupBase
             .WithTitle(S["Find staff"])
             .WithDescription(S["Finds the people who work for the business by name, job title, team or capability."])
             .WithCategory(S["Staff"])
+            .AsRead()
+            .RequirePermission(StaffPermissions.ViewStaff)
             .Selectable();
 
         services.AddCoreAITool<ReportingLineTool>(ReportingLineTool.ToolName)
             .WithTitle(S["Reporting line"])
             .WithDescription(S["Gives who a person reports to and who reports to them."])
             .WithCategory(S["Staff"])
+            .AsRead()
+            .RequirePermission(StaffPermissions.ViewStaff)
             .Selectable();
     }
 }

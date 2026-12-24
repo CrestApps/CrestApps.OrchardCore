@@ -1,7 +1,7 @@
 ---
 sidebar_label: Pay runs
 title: Pay runs
-description: "Add a pay run, enter one-time hours and amounts or a file of bonuses, calculate it, have someone else approve it, then process it to pay by deposit and check, and void or reissue a statement."
+description: "Add a pay run, enter hours or bonuses, calculate, approve, pay by deposit or check, and void or reissue statements."
 technical_manual:
   - modules/payroll
 ---
@@ -134,7 +134,7 @@ The second shows pay runs on a schedule, events and tasks, the journal export, w
 
 <YouTube video="payroll-automation-and-deployment" title="Video of payroll automation and deployment" />
 
-- **Reports** → **Workforce & Payroll** has the Payroll Register, Payroll Summary, Cash Requirement, Deductions and Contributions, Labor Distribution and Year-to-date Earnings reports. Seeing a report needs **View pay runs**; exporting one, or attaching it to a subscription, needs **Export payroll data** as well. To email a report on a schedule, add a subscription under **Reports** → **Subscriptions**: its cards are **General** (a name and the report), **Schedule** and **Delivery** (who it is emailed to, and the file to attach). A subscription stops sending once the person who saved it may no longer view the report. The Payroll Cash Requirement and Payroll Summary widgets can go on the dashboard.
+- **Reports** → **Workforce and payroll** has the Payroll Register, Payroll Summary, Cash Requirement, Deductions and Contributions, Labor Distribution and Year-to-date Earnings reports. Seeing a report needs **View pay runs**; exporting one, or attaching it to a subscription, needs **Export payroll data** as well. To email a report on a schedule, add a subscription under **Reports** → **Subscriptions**: its cards are **General** (a name and the report), **Schedule** and **Delivery** (who it is emailed to, and the file to attach). A subscription stops sending once the person who saved it may no longer view the report. The Payroll Cash Requirement and Payroll Summary widgets can go on the dashboard.
 
   Here are the reports and the subscriptions:
 
@@ -144,7 +144,7 @@ The second shows pay runs on a schedule, events and tasks, the journal export, w
 - Data pipelines read the **Payroll** data source (pay runs, statements, earnings, deductions, taxes, contributions, payments, year-to-date balances) for people who may view payroll reports, for example to send a file to an accounting system.
 - **From other modules.** A regular run also takes, for its people and period: time off paid out on a balance (Workforce Time Off: the hours on the time-off type's pay code), tips cashiers declared when closing a register shift (Point of Sale: tips added on card are paid, cash tips kept are reported for tax), and commission on the orders a staff member made (Orders: their **Commission on sales** percent, set on the staff member's Pay card, of what the order came to after discounts and refunds). Each is paid once; voiding the statement gives it back. Statements show time-off balances as of the pay date.
 - **Employee review.** With **Employees review their coming pay before the run is submitted** (**Settings** → **Payroll**), each employee with a user is told to look at their pay in My pay once the run is calculated. The register shows each answer (**Employee says it's right**, **Employee asked about it**, or **Pay changed since review**), the run lists open questions, and **Submit for approval** asks you to confirm while one is open.
-- **AI assistant.** With **Payroll AI Tools** turned on (**Tools** → **Features**) and the AI Agent feature on, choose the tools **Explain my pay statement** and **What changed since the last pay run** under the **Capabilities** tab of an AI profile, in the category **Payroll**. People can then ask an assistant to explain their own pay statement, and payroll staff to say what changed in a pay run since the last one; each answer shows only what the person may see on the pages. Turn it on only if pay may go to your AI provider.
+- **AI assistant.** With **Payroll AI Tools** turned on (**Tools** → **Features**) and the AI Agent feature on, choose the tools **Explain my pay statement** and **What changed since the last pay run** under the **Capabilities** tab of an AI profile, in the category **Payroll**. People can then ask an assistant to explain their own pay statement, and payroll staff to say what changed in a pay run since the last one. Explaining a pay statement needs **View own pay**, because it explains the person's own. Asking about a pay run needs **View pay runs**, for every employer or for the employer of the run. Turn it on only if pay may go to your AI provider.
 
   Here is how the assistant is set up and asked:
 

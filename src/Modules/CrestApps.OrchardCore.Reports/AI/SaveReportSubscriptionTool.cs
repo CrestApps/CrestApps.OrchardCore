@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Reports.Services;
-using CrestApps.OrchardCore.Reports.Subscriptions;
 using CrestApps.OrchardCore.Reports.Subscriptions.Models;
 using CrestApps.OrchardCore.Reports.Subscriptions.Services;
 using Microsoft.Extensions.AI;
@@ -12,10 +11,10 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Reports.AI;
 
 /// <summary>
-/// Adds a report subscription, or changes one by id, through the checks of the subscription editor: a built-in report the
-/// caller may view, up to 50 email addresses, an hour and a day in range, and a file format the caller may export the
-/// report in. The caller becomes the person who last saved it, whose export permission a file attachment needs at each
-/// run. It emails report data to the recipients, so it asks for approval.
+/// Adds a report subscription, or changes one by id, with the checks of the subscription editor that are not
+/// permissions: a built-in report that exists, up to 50 email addresses, an hour and a day in range, and a file format
+/// that exists. A subscription is emailed at each run with the access of the person who last saved it, so it is saved
+/// only for a signed-in caller. It emails report data to the recipients, so it asks for approval.
 /// </summary>
 public sealed class SaveReportSubscriptionTool : ReportsAIToolBase
 {
@@ -23,6 +22,11 @@ public sealed class SaveReportSubscriptionTool : ReportsAIToolBase
     /// The name of the tool.
     /// </summary>
     public const string TheName = "saveReportSubscription";
+
+    /// <summary>
+    /// The answer when nobody is signed in to the chat.
+    /// </summary>
+    public const string NoSignedInSaverMessage = "Nothing was saved: a report subscription is emailed with the access of the signed-in person who last saved it, and nobody is signed in to this chat.";
 
     private static readonly JsonElement _jsonSchema = Schema(
     """
@@ -71,7 +75,7 @@ public sealed class SaveReportSubscriptionTool : ReportsAIToolBase
         },
         "attachmentFormat": {
           "type": "string",
-          "description": "The format of the file attached to the email, such as csv, xlsx or pdf, or none for no file. Attaching a file needs the permission to export the report."
+          "description": "The format of the file attached to the email, such as csv, xlsx or pdf, or none for no file. When the report has an export permission, the file is attached at each run only while the person who saved the subscription holds it."
         },
         "enabled": {
           "type": "boolean",
@@ -95,9 +99,10 @@ public sealed class SaveReportSubscriptionTool : ReportsAIToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        if (!await IsAuthorizedAsync(services, user, ReportSubscriptionPermissions.ManageReportSubscriptions))
+        // Each run sends the report with the access of the person who last saved the subscription.
+        if (user is null)
         {
-            return NotAllowedMessage;
+            return NoSignedInSaverMessage;
         }
 
         var store = services.GetRequiredService<IReportSubscriptionStore>();
@@ -114,7 +119,6 @@ public sealed class SaveReportSubscriptionTool : ReportsAIToolBase
             return problem;
         }
 
-        var editor = services.GetRequiredService<ReportSubscriptionEditor>();
         var service = services.GetRequiredService<ReportSubscriptionService>();
         var clock = services.GetRequiredService<IClock>();
         var subscription = existing ?? new ReportSubscription
@@ -124,16 +128,16 @@ public sealed class SaveReportSubscriptionTool : ReportsAIToolBase
             CreatedBy = user.Identity?.Name,
         };
 
-        var errors = await editor.ApplyAsync(user, input, subscription);
+        var errors = ReportSubscriptionToolEditor.Apply(services, input, subscription);
 
         if (errors.Count > 0)
         {
             return Json(new
             {
                 saved = false,
-                errors = errors.Select(error => error.Message).ToList(),
+                errors,
                 formats = services.GetRequiredService<IReportExportManager>().GetFormats().Select(format => format.Name).ToList(),
-                hint = "Call listReports for the reports you may view.",
+                hint = "Call listReports for the built-in reports.",
             });
         }
 

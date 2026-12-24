@@ -11,7 +11,7 @@ technical_manual:
   - omnichannel/crm
 ---
 
-Reports show what happened in your contact center over a period you choose: calls, queues, agents' time, campaigns, leads and AI conversations. Every report lives under the **Reports** menu, grouped by category: *Executive*, *Operations*, *Queue & Routing*, *Agent Performance*, *Workforce & Payroll*, *Billing & Usage*, *CRM & Campaigns*, *Compliance & Audit*, and *Technical & IT*. Reports from other modules can appear under *General*. The menu lists the categories in alphabetical order, and the **Reports** page shows the reports with no category first, without a heading.
+Reports show what happened in your contact center over a period you choose: calls, queues, agents' time, campaigns, leads and AI conversations. Every report lives under the **Reports** menu, grouped by category: *Executive*, *Operations*, *Queue and routing*, *Agent performance*, *Workforce and payroll*, *Billing and usage*, *CRM and campaigns*, *Compliance and audit*, and *Technical and IT*. Reports from other modules can appear under *General*. The menu lists the categories in alphabetical order, and the **Reports** page shows the reports with no category first, without a heading.
 
 | | |
 | --- | --- |
@@ -64,11 +64,6 @@ How the filters work:
 <YouTube video="reports-run-and-export" title="Video of exporting a report to CSV, Excel and PDF" start={237} end={313} />
 
 Reports of the modules above can be emailed on a schedule (see [Email a report on a schedule](#email-a-report-on-a-schedule)). Reports you build yourself in the [Report Builder](report-builder/index.md) cannot be subscribed to; to email one, use the **Email report** task in a workflow (see [Report Builder workflows](report-builder/workflows.md)).
-The reports of this page can be emailed on a schedule; see [Email a report on a schedule](#email-a-report-on-a-schedule). A report made with the [Report Builder](report-builder/index.md) cannot be subscribed to: use the **Email report** task of a workflow instead.
-=======
-<YouTube video="contact-center-reports" title="Video of exporting a report to CSV, Excel and PDF" start={257} end={289} />
-
-Any report in this list can also be emailed on a schedule, see [Email a report on a schedule](#email-a-report-on-a-schedule). Reports built with the [Report Builder](report-builder/index.md) cannot be subscribed to; to send one by email, use a workflow with the **Email report** task.
 
 ## What the main numbers mean
 
@@ -153,12 +148,12 @@ The **Access the Admin Dashboard** permission opens the dashboard, and **Manage 
 
 ## Ask the assistant
 
-With the **Orchard Core AI Agent** feature on, an AI profile can run, query, build, share and schedule reports from a sentence in the chat. The tools work with your own access: the assistant sees and changes only what you could on the Reports pages.
+With the **Orchard Core AI Agent** feature on, an AI profile can run, query, build, share and schedule reports from a sentence in the chat. The person chatting needs the same permissions as on the pages: the permission of a report to run it, unless it is a designed report shared with them; **Build reports and manage own custom reports and views** to query data and build reports; and **Manage report subscriptions** to schedule them. A designed report still runs with its owner's access, as on its page.
 
 <YouTube video="report-builder-ai-tools" title="Video of running, querying, building, sharing and scheduling reports by chat" />
 
-- **Reports** tools find, describe, run and export reports, and manage report subscriptions. They need the permission of each report page, and **Manage report subscriptions** for the subscription tools.
-- **Report builder** tools (when the Report Builder is on) read data sets, run ad hoc queries, and save, restore, share and delete designed reports, report views and report groups. They need the Report Builder permissions of the same pages.
+- **Reports** tools find, describe, run and export reports, and manage report subscriptions.
+- **Report builder** tools (when the Report Builder is on) read data sets, run ad hoc queries, and save, restore, share and delete designed reports, report views and report groups.
 - The **Reports agent** and **Report builder agent** carry the same tools: tick an agent on the profile instead when the assistant should hand reporting jobs to it.
 - Sharing a report, creating or revoking a share link, deleting, and creating, sending or deleting a subscription ask first: the chat shows **Allow this action?**, and nothing happens until you click **Allow**.
 
@@ -169,7 +164,7 @@ Tick the tools on the profile's **Capabilities** tab with **Select All in Report
 <YouTube video="reports-run-and-export" title="Video of a period that is too long and of a report whose feature is off" start={313} end={354} />
 <YouTube video="contact-center-reports" title="Video of the 31-day limit on reports about agents' time" start={289} end={343} />
 
-The reports on agents' time read every state change of every agent in the period: all the *Workforce & Payroll* reports, **Agent presence audit** and **Agent activity timeline**. To keep them quick, they have these limits:
+The reports on agents' time read every state change of every agent in the period: all the *Workforce and payroll* reports, **Agent presence audit** and **Agent activity timeline**. To keep them quick, they have these limits:
 
 - **31 days at a time.** A longer period shows *This period is too long for this report*, with the longest period allowed and the number of days you picked, and no figures. Pick 31 days or fewer, for example one month at a time. An export has the same limit. Your administrator can change both limits.
 - **5,000 rows on screen.** **Agent presence audit** lists the most recent 5,000 changes and **Agent activity timeline** the first 5,000 entries, with a note above the table that gives the total. Pick an agent or a shorter period to see the rest. An export of **Agent presence audit** lists every change; **Agent activity timeline** exports its first 5,000 entries. The timeline's summary at the top still counts every entry.
@@ -209,7 +204,7 @@ When the feature is first turned on, earlier days are filled in a few at a time,
 
 <YouTube video="contact-center-reports-catalog" title="Video tour of the report categories and which report answers which question" />
 
-The **Reports** page and the **Reports** menu group the Contact Center reports into the categories below. Each category answers a different kind of question: *Executive* for the whole center at a glance, *Operations* and *Queue & Routing* for how calls and queues performed, *Agent Performance* for people, *Workforce & Payroll* for the time agents spend in each state, *Billing & Usage* for what was used, *Compliance & Audit* for the records behind the totals, and *Technical & IT* for providers and failures. *CRM & Campaigns* holds the campaign and lead reports of the CRM, and the CRM's activity reports sit in *Operations*, *Queue & Routing*, *Agent Performance* and *Compliance & Audit* beside these. The CRM reports are described in [Leads, Accounts and Opportunities](leads-accounts-opportunities.md#reports) and the Omnichannel pages.
+The **Reports** page and the **Reports** menu group the Contact Center reports into the categories below. Each category answers a different kind of question: *Executive* for the whole center at a glance, *Operations* and *Queue and routing* for how calls and queues performed, *Agent performance* for people, *Workforce and payroll* for the time agents spend in each state, *Billing and usage* for what was used, *Compliance and audit* for the records behind the totals, and *Technical and IT* for providers and failures. *CRM and campaigns* holds the campaign and lead reports of the CRM, and the CRM's activity reports sit in *Operations*, *Queue and routing*, *Agent performance* and *Compliance and audit* beside these. The CRM reports are described in [Leads, Accounts and Opportunities](leads-accounts-opportunities.md#reports) and the Omnichannel pages.
 
 ### Executive
 
@@ -237,9 +232,9 @@ The **Reports** page and the **Reports** menu group the Contact Center reports i
 | **Interaction volume trend** | Daily offered, answered, abandoned, and failed interaction volume. |
 | **Interval performance** | Daily interaction outcomes, answer and abandonment rates, speed of answer, and handle time. |
 
-### Queue & Routing
+### Queue and routing
 
-<YouTube video="contact-center-reports-catalog" title="Video of the Queue & Routing reports" start={121} end={171} />
+<YouTube video="contact-center-reports-catalog" title="Video of the Queue and routing reports" start={121} end={171} />
 
 | Report | What it shows |
 | --- | --- |
@@ -255,9 +250,9 @@ The **Reports** page and the **Reports** menu group the Contact Center reports i
 | **Queue wait time analysis** | Total, average, and maximum customer wait time by queue. |
 | **Transfer analysis** | Transfer volume, completion, destination type, result, and completion time. |
 
-### Agent Performance
+### Agent performance
 
-<YouTube video="contact-center-reports-catalog" title="Video of the Agent Performance reports" start={171} end={213} />
+<YouTube video="contact-center-reports-catalog" title="Video of the Agent performance reports" start={171} end={213} />
 
 | Report | What it shows |
 | --- | --- |
@@ -273,9 +268,9 @@ The **Reports** page and the **Reports** menu group the Contact Center reports i
 | **Agent wrap-up performance** | Per-agent wrap-up starts, completions, completion rate, average duration, and total duration. |
 | **Talk, hold, ring and queue wait** | Talk time with hold taken out, hold, ring time and missed offers by agent, and the real queue wait and abandons by queue, from the calls' recorded changes. |
 
-### Workforce & Payroll
+### Workforce and payroll
 
-<YouTube video="contact-center-reports-catalog" title="Video of the Workforce & Payroll reports" start={213} end={262} />
+<YouTube video="contact-center-reports-catalog" title="Video of the Workforce and payroll reports" start={213} end={262} />
 
 | Report | What it shows |
 | --- | --- |
@@ -290,9 +285,9 @@ The **Reports** page and the **Reports** menu group the Contact Center reports i
 | **Ready versus not-ready time** | Ready, actively working, and not-ready time by agent. |
 | **Reconciled payroll timecard** | Per agent per day, signed-in time beside the time in each state to the second, with a check that flags every day that does not add up. |
 
-### Billing & Usage
+### Billing and usage
 
-<YouTube video="contact-center-reports-catalog" title="Video of the Billing & Usage reports" start={262} end={293} />
+<YouTube video="contact-center-reports-catalog" title="Video of the Billing and usage reports" start={262} end={293} />
 
 | Report | What it shows |
 | --- | --- |
@@ -302,9 +297,9 @@ The **Reports** page and the **Reports** menu group the Contact Center reports i
 | **Provider usage for billing** | Interaction counts and measured service time by communications provider for vendor invoice reconciliation. |
 | **Queue usage for billing** | Interaction counts, connected time, wrap-up, queue wait, transfers, and recordings by queue for invoice support. |
 
-### Compliance & Audit
+### Compliance and audit
 
-<YouTube video="contact-center-reports-catalog" title="Video of the Compliance & Audit reports" start={293} end={333} />
+<YouTube video="contact-center-reports-catalog" title="Video of the Compliance and audit reports" start={293} end={333} />
 
 | Report | What it shows |
 | --- | --- |
@@ -316,9 +311,9 @@ The **Reports** page and the **Reports** menu group the Contact Center reports i
 | **Long interaction detail** | Interaction-level audit of connected sessions lasting at least 15 minutes. |
 | **Recording coverage** | Answered voice interaction recording coverage grouped by provider. |
 
-### Technical & IT
+### Technical and IT
 
-<YouTube video="contact-center-reports-catalog" title="Video of the Technical & IT reports" start={333} end={355} />
+<YouTube video="contact-center-reports-catalog" title="Video of the Technical and IT reports" start={333} end={355} />
 
 | Report | What it shows |
 | --- | --- |
@@ -326,7 +321,7 @@ The **Reports** page and the **Reports** menu group the Contact Center reports i
 | **Failed interaction detail** | Interaction-level audit of failed communications. |
 | **Provider performance** | Interaction outcomes and duration metrics grouped by executing communications provider. |
 
-### CRM & Campaigns
+### CRM and campaigns
 
 | Report | What it shows |
 | --- | --- |
@@ -347,7 +342,7 @@ The **Reports** page and the **Reports** menu group the Contact Center reports i
 | How many of a campaign's pending records can be dialed right now, and why can the rest not? | **Campaign summary** (see [below](#campaign-summary)) |
 | What did an agent do, minute by minute? | **Agent activity timeline** |
 | Why is an available agent not getting calls, and how long has each agent waited? | **Agent availability and wait time** (see [below](#agent-availability-and-wait-time)) |
-| How much paid time did each agent spend in each state? | **Reconciled payroll timecard** and the other *Workforce & Payroll* reports |
+| How much paid time did each agent spend in each state? | **Reconciled payroll timecard** and the other *Workforce and payroll* reports |
 | Which dispositions are agents choosing? | **Disposition breakdown** |
 | Which numbers did the dialer call, and how did each call end? | **Dialer call detail** (see [below](#dialer-call-detail)) |
 | Is the dialer dialing, waiting for agents, out of work, or stuck? | **Dialer activity and health** (see [below](#dialer-activity-and-health)) |
@@ -362,7 +357,7 @@ The **Reports** page and the **Reports** menu group the Contact Center reports i
 
 ## Agent availability and wait time
 
-**Agent availability and wait time**, under *Queue & Routing*, answers "why is this agent not getting calls?". It shows each agent as they are right now: how long they have waited for a call, the calls they took today, whether their workspace is really connected, anything stuck on them, and, for every queue and campaign they can work, whether they can be given work and why not. Use it when an agent says they are free but nothing comes through, when the live dashboard and the time reports disagree, or before you move people between queues.
+**Agent availability and wait time**, under *Queue and routing*, answers "why is this agent not getting calls?". It shows each agent as they are right now: how long they have waited for a call, the calls they took today, whether their workspace is really connected, anything stuck on them, and, for every queue and campaign they can work, whether they can be given work and why not. Use it when an agent says they are free but nothing comes through, when the live dashboard and the time reports disagree, or before you move people between queues.
 
 The report is live: it ignores the **Date range** and reads everything as of the moment you click **Show**. "Today" starts at midnight in the site's time zone. Pick an **Agent** to look at one person.
 
@@ -439,7 +434,7 @@ A flag means something is holding the agent in a state that nothing real is behi
 
 ### History check
 
-The *Workforce & Payroll* reports, such as **Agent time summary**, count an agent's time from the state changes the system recorded, up to now when no later change is recorded. The **History check** column says when that record and the agent's state now disagree:
+The *Workforce and payroll* reports, such as **Agent time summary**, count an agent's time from the state changes the system recorded, up to now when no later change is recorded. The **History check** column says when that record and the agent's state now disagree:
 
 - **No sign-out is recorded after the change to ... so the time summary counts this agent as ... up to now, but the agent has no live session.** The agent left without signing out (for example they closed the browser), so the time reports keep counting them, for example as Available for many hours, although nobody is there.
 - **The profile says ..., but the last recorded change is to ...** The agent's state now is not the one the record ends with.
@@ -447,14 +442,14 @@ The *Workforce & Payroll* reports, such as **Agent time summary**, count an agen
 
 ### Find out why an agent is not getting calls
 
-1. Open **Reports** → **Queue & Routing** → **Agent availability and wait time**, pick the **Agent** and click **Show**.
+1. Open **Reports** → **Queue and routing** → **Agent availability and wait time**, pick the **Agent** and click **Show**.
 2. In **Agents**, check **Presence**, **Live session** and **Stale-state flags**. A red flag usually is the answer: use **Free agent** on the live dashboard, or ask the agent to reload their workspace.
 3. In **Why each queue or campaign is or is not giving work**, find the queue or campaign that has work **Waiting** and read **Why not eligible** and **Routing detail**.
 4. If **On live dashboard** says *No*, the row says why the board does not show the agent.
 
 ## Dialer call detail
 
-**Dialer call detail**, under *CRM & Campaigns*, lists the phone numbers the dialer called, one row per call attempt, with how each one ended. Use it when you want the numbers behind a count: every number that ended as *No answer* today, or everything a campaign dialed this week.
+**Dialer call detail**, under *CRM and campaigns*, lists the phone numbers the dialer called, one row per call attempt, with how each one ended. Use it when you want the numbers behind a count: every number that ended as *No answer* today, or everything a campaign dialed this week.
 
 | Column | What it shows |
 | --- | --- |
@@ -511,7 +506,7 @@ The state and the **Last cycle** columns always describe right now, whatever dat
 
 <YouTube video="contact-center-dialer-reports" title="Video of the Dialer queue inventory" start={260} end={277} />
 
-**Dialer queue inventory**, under *CRM & Campaigns*, shows what the dialer holds right now: what is waiting in each campaign's queue, which dialer profile those records are stamped with, how many can be dialed now, and why the rest are held back. Use it when a campaign has pending records and agents are available but nothing is being dialed. It answers on one screen, without reading logs.
+**Dialer queue inventory**, under *CRM and campaigns*, shows what the dialer holds right now: what is waiting in each campaign's queue, which dialer profile those records are stamped with, how many can be dialed now, and why the rest are held back. Use it when a campaign has pending records and agents are available but nothing is being dialed. It answers on one screen, without reading logs.
 
 The report always shows the present. The **Date range** does not change it; the times it shows are in the site's time zone. Filter it by **Campaign group** and **Campaign**.
 
@@ -549,7 +544,7 @@ What to do about a flag:
 
 ## Campaign summary
 
-**Campaign summary**, under *CRM & Campaigns*, shows how far along each campaign is: how many of the records created in the date range are completed, pending, in progress, failed or cancelled, and how many numbers were not in service. Its pending records are also split by what the dialer can do with them **right now**, so you can see per campaign how many can be dialed and why the rest cannot.
+**Campaign summary**, under *CRM and campaigns*, shows how far along each campaign is: how many of the records created in the date range are completed, pending, in progress, failed or cancelled, and how many numbers were not in service. Its pending records are also split by what the dialer can do with them **right now**, so you can see per campaign how many can be dialed and why the rest cannot.
 
 Filter it by **Campaign group**, **Campaign**, **Channel**, **Source**, **Status**, **Interaction type** (*Manual* or *Automated*), **Dialer profile** and **Queue state**.
 
@@ -579,11 +574,11 @@ The **Why pending records are not dialing** table lists every reason a campaign'
 
 <YouTube video="contact-center-dialer-reports" title="Video of the Dialer decision log by reason, by record and by agent, and what each reason means" start={147} end={260} />
 
-**Dialer decision log**, under *Queue & Routing*, lists every decision routing and the dialer made about queued work: each time routing looked for an agent for a record, and each time the dialer refused to call a record. Use it to answer "why was this record not called?" or "why did this agent not get that call?" without asking for the system logs.
+**Dialer decision log**, under *Queue and routing*, lists every decision routing and the dialer made about queued work: each time routing looked for an agent for a record, and each time the dialer refused to call a record. Use it to answer "why was this record not called?" or "why did this agent not get that call?" without asking for the system logs.
 
 | | |
 | --- | --- |
-| **Menu** | **Reports** → **Queue & Routing** → **Dialer decision log** |
+| **Menu** | **Reports** → **Queue and routing** → **Dialer decision log** |
 | **Permission** | View Contact Center reports |
 | **Feature** | Contact Center Work Distribution and Reports. Suppressions are listed when the Contact Center Outbound Dialer is on. |
 
@@ -591,7 +586,7 @@ The **Why pending records are not dialing** table lists every reason a campaign'
 
 ### See the decisions made about one record or one agent
 
-1. Open **Reports** → **Queue & Routing** → **Dialer decision log**.
+1. Open **Reports** → **Queue and routing** → **Dialer decision log**.
 2. Set the **Date range**.
 3. To see one record, type its activity ID in **Activity ID**. You find the ID in the address of the activity's page.
 4. To see one agent, pick them in **Agent**. The report then lists every routing decision that considered or chose the agent, and every dialer refusal of a call that was reserved for them.
@@ -636,7 +631,7 @@ Tips:
 
 <YouTube video="omnichannel-reports" title="Video overview of the omnichannel reports: which report answers which question" />
 
-The omnichannel reports read your CRM activities (the calls to make, texts to send and follow-ups), the campaigns and dispositions they carry, and your leads and opportunities. Each one needs **View Omnichannel reports**, which administrators and supervisors have by default, and so does anyone who may manage activities. They come with **Omnichannel Management**; the three lead and opportunity reports also need **Omnichannel CRM**. They sit in the categories below, and most are under **CRM & Campaigns**.
+The omnichannel reports read your CRM activities (the calls to make, texts to send and follow-ups), the campaigns and dispositions they carry, and your leads and opportunities. Each one needs **View Omnichannel reports**, which administrators and supervisors have by default, and so does anyone who may manage activities. They come with **Omnichannel Management**; the three lead and opportunity reports also need **Omnichannel CRM**. They sit in the categories below, and most are under **CRM and campaigns**.
 
 <YouTube video="omnichannel-reports" title="Video of where the omnichannel reports are, their filters and the permission they need" start={43} end={83} />
 
@@ -655,8 +650,8 @@ The rows show the source as stored, so a dialer activity appears as *PreviewDial
 | Report | Category | What it answers |
 | --- | --- | --- |
 | **Activity summary** | Operations | How many activities were created, how many are completed, pending, in progress, failed or cancelled, the completion rate, and the daily trend. Bars break the same activities down by source, channel and status. |
-| **Campaign performance** | CRM & Campaigns | The same counts for each campaign, and again for each campaign group. |
-| **Disposition breakdown** | Compliance & Audit | How the activities completed in the period were dispositioned, and each disposition's share. |
+| **Campaign performance** | CRM and campaigns | The same counts for each campaign, and again for each campaign group. |
+| **Disposition breakdown** | Compliance and audit | How the activities completed in the period were dispositioned, and each disposition's share. |
 
 ### Backlog and age
 
@@ -664,9 +659,9 @@ The rows show the source as stored, so a dialer activity appears as *PreviewDial
 
 | Report | Category | What it answers |
 | --- | --- | --- |
-| **Activity backlog** | Queue & Routing | How much work is still open: the open, unassigned, overdue and reserved counts, and the open work by status. |
-| **Activity aging** | Queue & Routing | How old the open work is, in bands from under an hour to over seven days, with the unassigned and overdue count of each band. |
-| **Overdue workload by user** | Agent Performance | Who holds the overdue work: the count per person, how much is unassigned, and the average and maximum age. |
+| **Activity backlog** | Queue and routing | How much work is still open: the open, unassigned, overdue and reserved counts, and the open work by status. |
+| **Activity aging** | Queue and routing | How old the open work is, in bands from under an hour to over seven days, with the unassigned and overdue count of each band. |
+| **Overdue workload by user** | Agent performance | Who holds the overdue work: the count per person, how much is unassigned, and the average and maximum age. |
 
 ### Workload by group
 
@@ -679,9 +674,9 @@ These reports share one table, with the total, the completed, in progress, pendi
 | **Activity source performance** | Operations | Where the work came from: manual, automatic (an AI profile), a callback, an inbound call or a dialer mode. |
 | **CRM channel performance** | Operations | Channel: Phone or SMS. |
 | **Activity kind performance** | Operations | Kind of work, such as a call or a text. |
-| **Contact type workload** | CRM & Campaigns | The type of record the activity is about, such as a Lead or a Contact. |
-| **Activity assignment performance** | Queue & Routing | Assignment status, such as Assigned, Available or Released. |
-| **Activity urgency performance** | Queue & Routing | Urgency. |
+| **Contact type workload** | CRM and campaigns | The type of record the activity is about, such as a Lead or a Contact. |
+| **Activity assignment performance** | Queue and routing | Assignment status, such as Assigned, Available or Released. |
+| **Activity urgency performance** | Queue and routing | Urgency. |
 | **Activity attempt analysis** | Operations | The number of attempts: how many activities needed one, two, three or more, and how many of those completed or failed. |
 | **Scheduled completion performance** | Operations | Whether an activity was completed by its scheduled time or late, with the average difference. |
 
@@ -691,10 +686,10 @@ These reports share one table, with the total, the completed, in progress, pendi
 
 | Report | Category | What it answers |
 | --- | --- | --- |
-| **Assigned user performance** | Agent Performance | Each person's activities, outcomes, completion rate and attempts. |
-| **User completion time** | Agent Performance | How long finished work took from creation: the average, median and maximum for each person. |
-| **Daily user productivity** | Agent Performance | The same for each person and each day, with the attempts. |
-| **Activity creation by user** | Compliance & Audit | Who or what created the work and how it ended, for audits. |
+| **Assigned user performance** | Agent performance | Each person's activities, outcomes, completion rate and attempts. |
+| **User completion time** | Agent performance | How long finished work took from creation: the average, median and maximum for each person. |
+| **Daily user productivity** | Agent performance | The same for each person and each day, with the attempts. |
+| **Activity creation by user** | Compliance and audit | Who or what created the work and how it ended, for audits. |
 
 ### Campaigns, customers and addresses
 
@@ -702,12 +697,12 @@ These reports share one table, with the total, the completed, in progress, pendi
 
 | Report | Category | What it answers |
 | --- | --- | --- |
-| **Campaign source mix** | CRM & Campaigns | For each campaign, the activities, completed, failed and completion rate by source. |
-| **Campaign channel mix** | CRM & Campaigns | The same by channel. |
-| **Campaign disposition mix** | CRM & Campaigns | The same by disposition. |
-| **Campaign attempt performance** | CRM & Campaigns | The same by number of attempts. |
-| **Customer workload** | CRM & Campaigns | One row per customer: how many activities they received, how they ended, and the attempts. |
-| **Address usage** | Technical & IT | The same for each address that handled the work, such as a sales line or a text line. |
+| **Campaign source mix** | CRM and campaigns | For each campaign, the activities, completed, failed and completion rate by source. |
+| **Campaign channel mix** | CRM and campaigns | The same by channel. |
+| **Campaign disposition mix** | CRM and campaigns | The same by disposition. |
+| **Campaign attempt performance** | CRM and campaigns | The same by number of attempts. |
+| **Customer workload** | CRM and campaigns | One row per customer: how many activities they received, how they ended, and the attempts. |
+| **Address usage** | Technical and IT | The same for each address that handled the work, such as a sales line or a text line. |
 
 ### Dialer and AI
 
@@ -715,8 +710,8 @@ These reports share one table, with the total, the completed, in progress, pendi
 
 | Report | Category | What it answers |
 | --- | --- | --- |
-| **Dialer call detail** | CRM & Campaigns | Which numbers the dialer worked: one row per number with its contact, campaign, last disposition, attempts, completion time, agent and status. It shows 100 rows a page, and an export includes every row. |
-| **AI handoff & containment** | CRM & Campaigns | Of the automated conversations completed in the period, how many the AI contained and how many it passed to a live agent, the containment and escalation rates, the average time to escalate, and the reasons. |
+| **Dialer call detail** | CRM and campaigns | Which numbers the dialer worked: one row per number with its contact, campaign, last disposition, attempts, completion time, agent and status. It shows 100 rows a page, and an export includes every row. |
+| **AI handoff & containment** | CRM and campaigns | Of the automated conversations completed in the period, how many the AI contained and how many it passed to a live agent, the containment and escalation rates, the average time to escalate, and the reasons. |
 
 ### Leads and deals
 
@@ -724,9 +719,9 @@ These reports share one table, with the total, the completed, in progress, pendi
 
 | Report | Category | What it answers |
 | --- | --- | --- |
-| **Lead funnel** | CRM & Campaigns | The leads created in the period by the status they have now, the share of each, and how many converted. |
-| **Lead conversion by source and list** | CRM & Campaigns | For each lead source and each list, the leads, how many converted, the rate and the average time to convert. |
-| **Opportunity pipeline** | CRM & Campaigns | The open opportunities by stage with their amount and weighted amount (the amount times the stage's probability), and for deals closed in the period the win rate and the amount won. |
+| **Lead funnel** | CRM and campaigns | The leads created in the period by the status they have now, the share of each, and how many converted. |
+| **Lead conversion by source and list** | CRM and campaigns | For each lead source and each list, the leads, how many converted, the rate and the average time to convert. |
+| **Opportunity pipeline** | CRM and campaigns | The open opportunities by stage with their amount and weighted amount (the amount times the stage's probability), and for deals closed in the period the win rate and the amount won. |
 
 ### Build your own from the same data
 

@@ -393,7 +393,7 @@ public sealed class TransactionMultiSettlementCheckoutHandlerTests
             attemptStore,
             providerResolver,
             Mock.Of<ICheckoutRecurringPaymentProviderResolver>(),
-            new CheckoutReconciliationService(attemptStore, providerResolver, NullLogger<CheckoutReconciliationService>.Instance),
+            new CheckoutReconciliationService(attemptStore, providerResolver, new TestClock(_now), NullLogger<CheckoutReconciliationService>.Instance),
             Mock.Of<ICheckoutRefundService>(),
             [],
             Mock.Of<IDistributedLock>(),

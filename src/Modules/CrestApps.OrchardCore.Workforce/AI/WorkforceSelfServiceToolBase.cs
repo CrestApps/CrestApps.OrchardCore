@@ -1,9 +1,9 @@
 using System.Security.Claims;
 using System.Text.Json;
-using CrestApps.OrchardCore.Core.Security;
+using CrestApps.Core.Security;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Staff.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -11,19 +11,15 @@ namespace CrestApps.OrchardCore.Workforce.AI;
 
 /// <summary>
 /// A worker's own AI tool, as on the My Work pages: it acts only for the signed-in person, as the worker linked to their
-/// user account, and never for another worker. It needs the permission the My Work pages ask for.
+/// user account, and never for another worker. It does not check permissions; it needs a signed-in person only because
+/// it works on that person's own shifts.
 /// </summary>
 internal abstract class WorkforceSelfServiceToolBase : AIFunction
 {
     /// <summary>
     /// What a tool says when nobody is signed in.
     /// </summary>
-    public const string SignInRequired = "Sign in first: this tool works only for your own work.";
-
-    /// <summary>
-    /// What a tool says when the person may not use My Work.
-    /// </summary>
-    public const string NotAllowed = "You can't use My Work, so you can't do this here. Ask a manager to give you access.";
+    public const string NoSignedInUserMessage = "Nothing was done: this works on the signed-in user's own shifts, and nobody is signed in to this chat.";
 
     /// <summary>
     /// What a tool says when the person's account isn't linked to a worker.
@@ -41,18 +37,12 @@ internal abstract class WorkforceSelfServiceToolBase : AIFunction
     {
         ArgumentNullException.ThrowIfNull(arguments);
 
-        // Someone signed in: a key that stands for no one (a browser key, the A2A host's key) is a visitor here.
-        var user = arguments.Services is null ? null : ToolCallerIdentity.GetSignedInCaller(arguments.Services);
+        // The caller the chat hubs and channels publish through IUserAccessor, or the request's user.
+        var user = arguments.Services is null ? null : AIToolCallerPrincipal.GetSignedIn(arguments.Services);
 
-        if (user is null)
+        if (user?.Identity?.IsAuthenticated != true)
         {
-            return SignInRequired;
-        }
-
-        // The My Work pages ask for this permission before anything else.
-        if (!await arguments.Services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, WorkforcePermissions.UseWorkforcePortal))
-        {
-            return NotAllowed;
+            return NoSignedInUserMessage;
         }
 
         // The worker is always the one linked to the caller's own account, as on My Work; no argument can name another.

@@ -294,7 +294,7 @@ else if (Model.AllowDocumentUploads && !Model.HasVectorSearchService)
             const progressBar = uploadProgress.querySelector('.progress-bar');
             const statusText = uploadProgress.querySelector('.upload-status');
 
-            statusText.textContent = '@T["Uploading"]' + ' ' + files.length + ' @T["files"]...';
+            statusText.textContent = @Json.Serialize(T["Uploading"].Value) + ' ' + files.length + ' ' + @Json.Serialize(T["files"].Value) + '...';
             progressBar.style.width = '50%';
 
             try {
@@ -309,7 +309,7 @@ else if (Model.AllowDocumentUploads && !Model.HasVectorSearchService)
                     .catch(async error => {
                         if (error instanceof crestapps.http.HttpError) {
                             const text = await error.response.text();
-                            throw new Error(stripHtml(text) || '@T["Upload failed"]');
+                            throw new Error(stripHtml(text) || @Json.Serialize(T["Upload failed"].Value));
                         }
 
                         throw error;
@@ -337,7 +337,7 @@ else if (Model.AllowDocumentUploads && !Model.HasVectorSearchService)
                 if (failCount > 0) {
                     const lines = [];
                     for (const f of result.failed) {
-                        const name = escapeHtml(f.fileName || '@T["Unknown file"]');
+                        const name = escapeHtml(f.fileName || @Json.Serialize(T["Unknown file"].Value));
                         const reason = f.error ? escapeHtml(f.error) : '';
                         lines.push(reason
                             ? `<strong>${name}</strong>: ${reason}`
@@ -348,23 +348,23 @@ else if (Model.AllowDocumentUploads && !Model.HasVectorSearchService)
                 }
 
                 if (failCount === 0 && successCount > 0) {
-                    statusText.textContent = '@T["Upload complete"]' + ': ' + successCount + ' @T["file(s)"]';
+                    statusText.textContent = @Json.Serialize(T["Upload complete"].Value) + ': ' + successCount + ' ' + @Json.Serialize(T["file(s)"].Value);
                     statusText.classList.remove('text-danger', 'text-warning');
                     statusText.classList.add('text-success');
                 } else if (successCount > 0 && failCount > 0) {
-                    statusText.textContent = '@T["Partial success"]' + ': ' + successCount + ' @T["succeeded"]' + ', ' + failCount + ' @T["failed"]';
+                    statusText.textContent = @Json.Serialize(T["Partial success"].Value) + ': ' + successCount + ' ' + @Json.Serialize(T["succeeded"].Value) + ', ' + failCount + ' ' + @Json.Serialize(T["failed"].Value);
                     statusText.classList.remove('text-success', 'text-danger');
                     statusText.classList.add('text-warning');
                 } else if (failCount > 0) {
                     // Keep status short; user-facing details are in the alert above
-                    statusText.textContent = '@T["Upload failed"]';
+                    statusText.textContent = @Json.Serialize(T["Upload failed"].Value);
                     statusText.classList.remove('text-success', 'text-warning');
                     statusText.classList.add('text-danger');
                 }
             } catch (error) {
                 console.error('Upload failed:', error);
                 progressBar.style.width = '100%';
-                statusText.textContent = '@T["Upload failed"]';
+                statusText.textContent = @Json.Serialize(T["Upload failed"].Value);
                 statusText.classList.remove('text-success', 'text-warning');
                 statusText.classList.add('text-danger');
 
@@ -431,10 +431,10 @@ else if (Model.AllowDocumentUploads && !Model.HasVectorSearchService)
                 // A redirect to the sign-in page is the common cause, and it is worth saying so rather
                 // than reporting a parse error against a page the reader never asked for.
                 if (response.redirected && /(\/login|\/signin)/i.test(response.url || '')) {
-                    throw new Error('@T["Your session expired. Sign in again and retry the upload."]');
+                    throw new Error(@Json.Serialize(T["Your session expired. Sign in again and retry the upload."].Value));
                 }
 
-                throw new Error('@T["The server did not return an upload result. Your session may have expired."]');
+                throw new Error(@Json.Serialize(T["The server did not return an upload result. Your session may have expired."].Value));
             }
 
             return await response.json();
@@ -463,7 +463,7 @@ else if (Model.AllowDocumentUploads && !Model.HasVectorSearchService)
             const normalized = text.replace(/\s+/g, ' ').trim();
 
             if (!normalized || normalized.length > 280) {
-                return '@T["An error occurred while processing the upload. Please try again."]';
+                return @Json.Serialize(T["An error occurred while processing the upload. Please try again."].Value);
             }
 
             return normalized;
@@ -495,11 +495,11 @@ else if (Model.AllowDocumentUploads && !Model.HasVectorSearchService)
                         `;
                     }
                 } else {
-                    alert('@T["Failed to remove file"]');
+                    alert(@Json.Serialize(T["Failed to remove file"].Value));
                 }
             } catch (error) {
                 console.error('Remove failed:', error);
-                alert('@T["Failed to remove file"]');
+                alert(@Json.Serialize(T["Failed to remove file"].Value));
             }
         });
     })();

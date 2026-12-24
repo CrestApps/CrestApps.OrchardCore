@@ -1,9 +1,13 @@
+using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core;
 using CrestApps.Core.AI;
 using CrestApps.Core.AI.Chat.Hubs;
+using CrestApps.Core.AI.Connections;
 using CrestApps.Core.AI.Models;
+using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.ResponseHandling;
+using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Chat.Interactions.Core;
 using CrestApps.OrchardCore.AI.Chat.Interactions.Settings;
 using CrestApps.OrchardCore.AI.Core;
@@ -13,9 +17,9 @@ using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using OrchardCore;
 using OrchardCore.Environment.Shell.Scope;
-using OrchardCore.Modules;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.AI.Chat.Interactions.Hubs;
@@ -29,6 +33,14 @@ namespace CrestApps.OrchardCore.AI.Chat.Interactions.Hubs;
 public sealed class ChatInteractionHub : ChatInteractionHubBase
 {
     private readonly IStringLocalizer S;
+
+    // Set while SaveSettings runs: the selection the interaction had before any settings handler ran, read when the
+    // interaction is authorized, which is the last step before the handlers.
+    private bool _isSavingSettings;
+
+    // Whether the last check found the sign-in still valid. A hub object serves one call, so it is that call's answer.
+    private bool _isSignInCurrent = true;
+    private ChatInteractionSelection _savedSelection;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ChatInteractionHub"/> class.
@@ -50,18 +62,38 @@ public sealed class ChatInteractionHub : ChatInteractionHubBase
     protected override Task ExecuteInScopeAsync(Func<IServiceProvider, Task> action)
         => ShellScope.UsingChildScopeAsync(scope => action(scope.ServiceProvider));
 
-    protected override async Task<bool> AuthorizeAsync(IServiceProvider services, ChatInteraction interaction)
+    public override async Task SaveSettings(string itemId, JsonElement settings)
     {
-        var authorizationService = services.GetRequiredService<IAuthorizationService>();
-        var httpContext = Context.GetHttpContext();
+        _isSavingSettings = true;
 
-        return await authorizationService.AuthorizeAsync(httpContext.User, AIPermissions.EditChatInteractions, interaction);
+        try
+        {
+            await base.SaveSettings(itemId, settings);
+        }
+        finally
+        {
+            _isSavingSettings = false;
+            _savedSelection = null;
+        }
     }
 
-    protected override DateTime GetUtcNow()
+    protected override async Task<bool> AuthorizeAsync(IServiceProvider services, ChatInteraction interaction)
     {
-        var clock = Context.GetHttpContext()?.RequestServices?.GetService<IClock>();
-        return clock?.UtcNow ?? base.GetUtcNow();
+        if (_isSavingSettings && _savedSelection is null && interaction is not null)
+        {
+            _savedSelection = ChatInteractionSelection.From(interaction);
+        }
+
+        var authorizationService = services.GetRequiredService<IAuthorizationService>();
+
+        // The caller is the one of the connection. Its HttpContext is not read here: a turn can outlive the request, and
+        // reading a request that ended throws.
+        var user = Context.User;
+
+        // The connection keeps the user from when it opened. The check goes on when the connection has ended, as the turn does.
+        _isSignInCurrent = await services.GetRequiredService<IAIUserSignInCheck>().IsCurrentAsync(user, CancellationToken.None);
+
+        return _isSignInCurrent && await authorizationService.AuthorizeAsync(user, AIPermissions.EditChatInteractions, interaction);
     }
 
     protected override string GenerateId()
@@ -98,7 +130,9 @@ public sealed class ChatInteractionHub : ChatInteractionHubBase
         => S["Interaction not found."].Value;
 
     protected override string GetNotAuthorizedMessage()
-        => S["You are not authorized to access chat interactions."].Value;
+        => _isSignInCurrent
+            ? S["You are not authorized to access chat interactions."].Value
+            : S["Your account has changed since you signed in. Sign in again to go on with this chat."].Value;
 
     protected override string GetFriendlyErrorMessage(Exception ex)
         => AIHubErrorMessageHelper.GetFriendlyErrorMessage(ex, S).Value;
@@ -203,7 +237,12 @@ public sealed class ChatInteractionHub : ChatInteractionHubBase
 
     protected override async Task ApplyCoreSettingsAsync(IServiceProvider services, ChatInteraction interaction, JsonElement settings)
     {
+        // The selection saved before the settings handlers ran, so a handler that changes it cannot widen what is kept.
+        var savedSelection = _savedSelection ?? ChatInteractionSelection.From(interaction);
+
         await base.ApplyCoreSettingsAsync(services, interaction, settings);
+
+        await ApplySelectionAsync(services, Context?.User, interaction, savedSelection, settings, Context?.ConnectionAborted ?? CancellationToken.None);
 
         // The chat interaction saves its editor through this hub (there is no form POST), so the
         // metadata-driven model parameters are collected as namespaced "setting-input" values and persisted
@@ -214,6 +253,107 @@ public sealed class ChatInteractionHub : ChatInteractionHubBase
             Values = ExtractModelParameters(settings, ChatInteractionModelParameterSettingKeys.ChatDeployment),
             UtilityValues = ExtractModelParameters(settings, ChatInteractionModelParameterSettingKeys.UtilityDeployment),
         });
+    }
+
+    /// <summary>
+    /// Applies the posted tools, agents and MCP and A2A connections to the ones saved before, by the rule every picker
+    /// follows (<see cref="AIToolPickerSelection"/>): the post replaces the saved selection only for what the user may
+    /// pick, and anything else keeps its saved state, kept if saved and never added. So a lower user's save keeps what
+    /// someone with more access chose, and an id the user made up is not added.
+    /// </summary>
+    /// <remarks>
+    /// The base hub applies the same rule; this applies it again with Orchard Core's stricter agent check: an agent is
+    /// pickable only when it is user-selectable and its own rule offers it to the user, or the user holds
+    /// <see cref="AIPermissions.AccessAnyAIAgent"/> (see <see cref="AIAgentPicking"/>). Tools
+    /// are pickable as the registered <see cref="IAIToolAccessEvaluator"/> decides, and connections as the registered
+    /// <see cref="IAIConnectionSelectionFilter"/> chain does.
+    /// </remarks>
+    /// <param name="services">The services.</param>
+    /// <param name="user">The user saving the interaction.</param>
+    /// <param name="interaction">The interaction being saved.</param>
+    /// <param name="saved">The selection saved before the save.</param>
+    /// <param name="settings">The posted settings.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task.</returns>
+    internal static async Task ApplySelectionAsync(
+        IServiceProvider services,
+        ClaimsPrincipal user,
+        ChatInteraction interaction,
+        ChatInteractionSelection saved,
+        JsonElement settings,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(interaction);
+        ArgumentNullException.ThrowIfNull(saved);
+
+        interaction.ToolNames = [.. await AIToolPickerSelection.ApplyToolNamesAsync(
+            services.GetRequiredService<IOptions<AIToolDefinitionOptions>>().Value,
+            services.GetService<IAIToolAccessEvaluator>(),
+            user,
+            saved.ToolNames,
+            JsonHelper.GetStringArray(settings, "toolNames"),
+            services.GetService<ILogger<ChatInteractionHub>>(),
+            cancellationToken)];
+
+        interaction.AgentNames = [.. await ApplyAgentNamesAsync(
+            services,
+            user,
+            saved.AgentNames,
+            JsonHelper.GetStringArray(settings, "agentNames"),
+            cancellationToken)];
+
+        var connectionFilters = services.GetServices<IAIConnectionSelectionFilter>();
+
+        interaction.McpConnectionIds = [.. await AIToolPickerSelection.ApplyConnectionIdsAsync(
+            connectionFilters,
+            AIConnectionSelectionTypes.Mcp,
+            saved.McpConnectionIds,
+            JsonHelper.GetStringArray(settings, "mcpConnectionIds"),
+            cancellationToken)];
+
+        interaction.A2AConnectionIds = [.. await AIToolPickerSelection.ApplyConnectionIdsAsync(
+            connectionFilters,
+            AIConnectionSelectionTypes.A2A,
+            saved.A2AConnectionIds,
+            JsonHelper.GetStringArray(settings, "a2aConnectionIds"),
+            cancellationToken)];
+    }
+
+    /// <summary>
+    /// Applies the posted agents to the saved ones: the user adds or removes only the user-selectable agents they may use,
+    /// and the others keep their saved state.
+    /// </summary>
+    /// <param name="services">The services.</param>
+    /// <param name="user">The user saving the interaction.</param>
+    /// <param name="saved">The saved agent names.</param>
+    /// <param name="posted">The posted agent names.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The agent names to save.</returns>
+    internal static async Task<string[]> ApplyAgentNamesAsync(
+        IServiceProvider services,
+        ClaimsPrincipal user,
+        IEnumerable<string> saved,
+        IEnumerable<string> posted,
+        CancellationToken cancellationToken = default)
+    {
+        var agents = (await services.GetRequiredService<IAIProfileManager>().GetAsync(AIProfileType.Agent, cancellationToken) ?? [])
+            .Where(agent => agent.IsUserSelectableAgent() && !string.IsNullOrWhiteSpace(agent.Name))
+            .DistinctBy(agent => agent.Name, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        var usable = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var agent in agents)
+        {
+            // The agent's own rule must let the user in, as the tool registry checks when it offers the agent.
+            if (await AIAgentPicking.MayPickAsync(services, user, agent, cancellationToken))
+            {
+                usable.Add(agent.Name);
+            }
+        }
+
+        return AIToolPickerSelection.Apply(saved, posted, usable.Contains, StringComparer.OrdinalIgnoreCase);
     }
 
     private static Dictionary<string, string> ExtractModelParameters(JsonElement settings, string prefix)
@@ -257,5 +397,35 @@ public sealed class ChatInteractionHub : ChatInteractionHubBase
         }
 
         return values;
+    }
+
+    /// <summary>
+    /// The tools, agents and connections an interaction had saved before a save changed them.
+    /// </summary>
+    /// <param name="ToolNames">The saved tool names.</param>
+    /// <param name="AgentNames">The saved agent names.</param>
+    /// <param name="McpConnectionIds">The saved MCP connection ids.</param>
+    /// <param name="A2AConnectionIds">The saved A2A connection ids.</param>
+    internal sealed record ChatInteractionSelection(
+        string[] ToolNames,
+        string[] AgentNames,
+        string[] McpConnectionIds,
+        string[] A2AConnectionIds)
+    {
+        /// <summary>
+        /// Reads the selection of an interaction.
+        /// </summary>
+        /// <param name="interaction">The interaction.</param>
+        /// <returns>A copy of its selection.</returns>
+        public static ChatInteractionSelection From(ChatInteraction interaction)
+        {
+            ArgumentNullException.ThrowIfNull(interaction);
+
+            return new(
+                interaction.ToolNames?.ToArray() ?? [],
+                interaction.AgentNames?.ToArray() ?? [],
+                interaction.McpConnectionIds?.ToArray() ?? [],
+                interaction.A2AConnectionIds?.ToArray() ?? []);
+        }
     }
 }

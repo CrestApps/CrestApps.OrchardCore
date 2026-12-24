@@ -3,30 +3,24 @@ using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.Security;
-using CrestApps.OrchardCore.Core.Security;
-using CrestApps.OrchardCore.Omnichannel.Messaging.Core;
-using Microsoft.AspNetCore.Authorization;
+using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.ContactCenter.Core.Models;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.AI;
 
 /// <summary>
-/// A messaging workspace AI tool. It acts as the person using the AI, so it can do only what that person can do in the
-/// workspace: it refuses a caller who is not signed in or lacks the tool's permission, and each tool checks the
-/// conversation operation on the conversation itself, as the workspace does.
+/// A messaging workspace AI tool. Its registration says who may call it. It hands the signed-in caller, when there is
+/// one, to the tool, which uses it for the caller's own agent profile (claiming, favorites, availability) and to name
+/// who acted.
 /// </summary>
 internal abstract class MessagingAIToolBase : AIFunction
 {
-    /// <summary>
-    /// The answer to a caller who is not signed in or lacks the permission.
-    /// </summary>
-    public const string NotAllowedMessage = "You are not allowed to use this function.";
-
     /// <summary>
     /// The page size a list returns when none is asked for.
     /// </summary>
@@ -45,11 +39,6 @@ internal abstract class MessagingAIToolBase : AIFunction
         ["Strict"] = false,
     };
 
-    /// <summary>
-    /// Gets the permission the caller needs before the tool runs at all.
-    /// </summary>
-    protected virtual Permission Permission => MessagingPermissions.UseMessagingWorkspace;
-
     /// <inheritdoc/>
     protected override async ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
     {
@@ -58,21 +47,15 @@ internal abstract class MessagingAIToolBase : AIFunction
 
         var user = GetCaller(arguments.Services);
 
-        if (user is null ||
-            !await arguments.Services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, Permission))
-        {
-            return NotAllowedMessage;
-        }
-
         return await InvokeAsync(arguments, arguments.Services, user, cancellationToken);
     }
 
     /// <summary>
-    /// Runs the tool for a signed-in caller who holds the tool's permission.
+    /// Runs the tool.
     /// </summary>
     /// <param name="arguments">The arguments.</param>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="user">The person using the AI.</param>
+    /// <param name="user">The signed-in caller, or <see langword="null"/> when nobody is signed in.</param>
     /// <param name="cancellationToken">A token to cancel the call.</param>
     /// <returns>The tool's result.</returns>
     protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken);
@@ -85,7 +68,30 @@ internal abstract class MessagingAIToolBase : AIFunction
     /// <param name="services">The services of the tool invocation.</param>
     /// <returns>The caller, or <see langword="null"/> when nobody is signed in.</returns>
     internal static ClaimsPrincipal GetCaller(IServiceProvider services)
-        => ToolCallerIdentity.GetSignedInCaller(services);
+    {
+        return AIToolCallerPrincipal.GetSignedIn(services);
+    }
+
+    /// <summary>
+    /// Gets the principal to hand a workspace service that needs one: the signed-in caller, or a principal with nobody
+    /// signed in.
+    /// </summary>
+    protected static ClaimsPrincipal OrAnonymous(ClaimsPrincipal user)
+        => user ?? new ClaimsPrincipal(new ClaimsIdentity());
+
+    /// <summary>
+    /// Gets the caller's agent profile, created on first use as the workspace does.
+    /// </summary>
+    /// <returns>The agent profile, or <see langword="null"/> when nobody is signed in.</returns>
+    protected static async Task<AgentProfile> GetCurrentAgentAsync(IServiceProvider services, ClaimsPrincipal user)
+    {
+        if (user is null)
+        {
+            return null;
+        }
+
+        return await services.GetRequiredService<MessagingWorkspaceBuilder>().GetCurrentAgentAsync(user);
+    }
 
     /// <summary>
     /// Parses a JSON schema.

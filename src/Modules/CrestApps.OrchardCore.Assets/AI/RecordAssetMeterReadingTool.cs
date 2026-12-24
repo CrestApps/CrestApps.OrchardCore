@@ -7,7 +7,6 @@ using CrestApps.OrchardCore.Calendars;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 using YesSql;
 
 namespace CrestApps.OrchardCore.Assets.AI;
@@ -40,8 +39,6 @@ internal sealed class RecordAssetMeterReadingTool : AssetToolBase
     public override string Description => "Records a reading of one of an asset's meters (such as hours or kilometres), now or at a given time. A cumulative meter cannot go down.";
 
     public override JsonElement JsonSchema => _schema;
-
-    protected override Permission Permission => AssetsPermissions.ManageAssets;
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
@@ -87,7 +84,7 @@ internal sealed class RecordAssetMeterReadingTool : AssetToolBase
             Value = value.Value,
             Utc = utc,
             Source = MeterReadingSource.Manual,
-            RecordedBy = user.Identity?.Name,
+            RecordedBy = user?.Identity?.Name,
         };
         var errors = await services.GetRequiredService<AssetService>().RecordReadingAsync(reading, cancellationToken);
 

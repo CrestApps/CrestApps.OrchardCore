@@ -22,6 +22,7 @@ using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Calendars;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
@@ -555,9 +556,9 @@ public sealed class ProtectedPartSaveTests
             ids.Setup(generator => generator.GenerateUniqueId()).Returns(global::OrchardCore.IdGenerator.GenerateId);
 
             services
-                .AddAgentToolPermissions()
                 .AddSingleton<IUserAccessor>(caller)
                 .AddSingleton(Mock.Of<IHttpContextAccessor>())
+                .AddSingleton(new UserManager<IUser>(Mock.Of<IUserStore<IUser>>(), null, null, null, null, null, null, null, null))
                 .AddSingleton(new FakeAuthorizationService((permission, _) => caller.User == Manager || !_managersOnly.Contains(permission.Name)))
                 .AddSingleton(Mock.Of<ICourseStructureService>())
                 .AddScoped<IAuthorizationService, AuthorizationThatNeedsContent>()

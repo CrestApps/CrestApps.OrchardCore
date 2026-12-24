@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Teams.Services;
 using CrestApps.OrchardCore.Teams.ViewModels;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace CrestApps.OrchardCore.Teams.ViewComponents;
 
@@ -59,7 +60,7 @@ public sealed class TeamPickerViewComponent : ViewComponent
 
         return View(new TeamPickerViewModel
         {
-            Id = $"team-picker-{name.Replace('.', '-').Replace('[', '-').Replace(']', '-')}",
+            Id = TagBuilder.CreateSanitizedId(name, "_"),
             InputName = name,
             Multiple = multiple,
             Required = required,

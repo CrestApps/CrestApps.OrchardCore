@@ -10,14 +10,12 @@ using Microsoft.Extensions.Logging;
 using OrchardCore;
 using OrchardCore.DataSources;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.DataConnectors.AI;
 
 /// <summary>
 /// Creates or updates a connected data set with the data set editor's checks. As the editor does, a data set saved
-/// without fields gets them from its source first, and a new imported data set has its first import requested when the
-/// caller may refresh data sets. The connector's own settings of a data set (an HTTP request, a query) are set on its
+/// without fields gets them from its source first, and a new imported data set has its first import requested. The connector's own settings of a data set (an HTTP request, a query) are set on its
 /// page.
 /// </summary>
 public sealed class SaveConnectedDataSetTool : DataConnectorAIToolBase
@@ -116,13 +114,10 @@ public sealed class SaveConnectedDataSetTool : DataConnectorAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Creates a data set on a connection, or updates one by id: resource, live or imported, fields, default date field and refresh schedule. Fields are read from the source when none are given, and a new imported data set starts its first import when the user may refresh data sets. The connector's own settings (HTTP request, query) are set on the data set's page.";
+    public override string Description => "Creates a data set on a connection, or updates one by id: resource, live or imported, fields, default date field and refresh schedule. Fields are read from the source when none are given, and a new imported data set starts its first import. The connector's own settings (HTTP request, query) are set on the data set's page.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
-
-    /// <inheritdoc/>
-    protected override Permission RequiredPermission => DataConnectorPermissions.ManageConnectedDataSets;
 
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
@@ -165,7 +160,7 @@ public sealed class SaveConnectedDataSetTool : DataConnectorAIToolBase
                 ConnectionId = connection.ItemId,
                 AccessMode = newDescriptor.Supports(DataConnectorCapabilities.Live) ? DataSetAccessMode.Live : DataSetAccessMode.Imported,
                 CreatedUtc = clock.UtcNow,
-                Author = user.Identity?.Name,
+                Author = user?.Identity?.Name,
             };
         }
         else
@@ -203,12 +198,16 @@ public sealed class SaveConnectedDataSetTool : DataConnectorAIToolBase
         var descriptor = connection is null ? null : connectorManager.GetDescriptor(connection.Connector);
         var errors = new List<string>();
 
-        await services.GetRequiredService<ConnectedDataSetEditor>().ApplyAsync(dataSet, model, descriptor, isNew, (_, message) => errors.Add(message));
+        // The change is tried on a copy: the stored data set is shared by every call of this request, so a refused change
+        // left on it would be saved by the next call.
+        var changed = isNew ? dataSet : Copy(dataSet);
+
+        await services.GetRequiredService<ConnectedDataSetEditor>().ApplyAsync(changed, model, descriptor, isNew, (_, message) => errors.Add(message));
 
         // A data set saved before its fields were read gets them now, so it can be read at once, as in the editor.
-        if (errors.Count == 0 && dataSet.Fields.Count == 0)
+        if (errors.Count == 0 && changed.Fields.Count == 0)
         {
-            var problem = await DiscoverFieldsAsync(services, dataSet, cancellationToken);
+            var problem = await DiscoverFieldsAsync(services, changed, cancellationToken);
 
             if (problem is not null)
             {
@@ -225,6 +224,11 @@ public sealed class SaveConnectedDataSetTool : DataConnectorAIToolBase
             });
         }
 
+        if (!isNew)
+        {
+            TakeChanges(dataSet, changed);
+        }
+
         var importNow = dataSet.AccessMode == DataSetAccessMode.Imported && (isNew || string.IsNullOrEmpty(dataSet.Import?.ActiveVersion));
 
         if (isNew)
@@ -239,7 +243,7 @@ public sealed class SaveConnectedDataSetTool : DataConnectorAIToolBase
 
         var importRequested = false;
 
-        if (importNow && await IsAuthorizedAsync(services, user, DataConnectorPermissions.RefreshConnectedDataSets))
+        if (importNow)
         {
             await services.GetRequiredService<DataConnectorCommands>().RequestRefreshAsync(dataSet, cancellationToken);
             importRequested = true;
@@ -265,11 +269,61 @@ public sealed class SaveConnectedDataSetTool : DataConnectorAIToolBase
             importRequested,
             message = importRequested
                 ? "The data set was saved, and its first import was requested: the refresh task starts it within about a minute. Call getConnectedDataSet with includeRuns later to see its result."
-                : importNow
-                    ? "The data set was saved. Its first import was not started, because the user may not refresh data sets."
-                    : "The data set was saved.",
+                : "The data set was saved.",
             editPath = GetAdminPath(services, "ConnectedDataSets", "Edit", dataSet.ItemId),
         });
+    }
+
+    private static ConnectedDataSet Copy(ConnectedDataSet dataSet)
+    {
+        var import = dataSet.Import ?? new DataSetImportState();
+
+        return new ConnectedDataSet
+        {
+            Id = dataSet.Id,
+            ItemId = dataSet.ItemId,
+            Name = dataSet.Name,
+            DisplayText = dataSet.DisplayText,
+            Description = dataSet.Description,
+            ConnectionId = dataSet.ConnectionId,
+            Resource = dataSet.Resource,
+            AccessMode = dataSet.AccessMode,
+            IsEnabled = dataSet.IsEnabled,
+            Fields = dataSet.Fields,
+            DefaultDateField = dataSet.DefaultDateField,
+            Refresh = dataSet.Refresh,
+            Import = new DataSetImportState
+            {
+                ActiveVersion = import.ActiveVersion,
+                PreviousVersion = import.PreviousVersion,
+                RowCount = import.RowCount,
+                Watermark = import.Watermark,
+                LastRefreshUtc = import.LastRefreshUtc,
+                LastSuccessUtc = import.LastSuccessUtc,
+                LastStatus = import.LastStatus,
+                LastError = import.LastError,
+                NextRefreshUtc = import.NextRefreshUtc,
+                RefreshRequestedUtc = import.RefreshRequestedUtc,
+            },
+            CreatedUtc = dataSet.CreatedUtc,
+            ModifiedUtc = dataSet.ModifiedUtc,
+            Author = dataSet.Author,
+            Properties = dataSet.Properties,
+        };
+    }
+
+    // Takes what the data set editor sets.
+    private static void TakeChanges(ConnectedDataSet dataSet, ConnectedDataSet changed)
+    {
+        dataSet.DisplayText = changed.DisplayText;
+        dataSet.Description = changed.Description;
+        dataSet.Resource = changed.Resource;
+        dataSet.AccessMode = changed.AccessMode;
+        dataSet.IsEnabled = changed.IsEnabled;
+        dataSet.Fields = changed.Fields;
+        dataSet.DefaultDateField = changed.DefaultDateField;
+        dataSet.Refresh = changed.Refresh;
+        dataSet.Import = changed.Import;
     }
 
     private static ConnectedDataSetFieldsViewModel ToModel(ConnectedDataSet dataSet)

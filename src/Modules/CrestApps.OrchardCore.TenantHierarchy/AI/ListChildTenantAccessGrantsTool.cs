@@ -47,11 +47,6 @@ internal sealed class ListChildTenantAccessGrantsTool : TenantHierarchyAIToolBas
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        if (!await IsAuthorizedAsync(services, user, TenantHierarchyPermissions.ManageChildAccess))
-        {
-            return NotAllowedMessage;
-        }
-
         var entryId = ReadString(arguments, "entryId");
         ChildTenantInfo child = null;
 

@@ -1,6 +1,5 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement.Metadata;
@@ -63,11 +62,6 @@ public sealed class RemoveContentPartFieldTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, OrchardCorePermissions.EditContentTypes))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         if (!arguments.TryGetFirstString("part", out var part))
         {

@@ -1,25 +1,16 @@
 using System.Globalization;
-using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Parties.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.ContentManagement;
-using OrchardCore.Contents;
-using OrchardCore.Localization;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Users.AI;
 
 /// <summary>
 /// Finds people and organizations of every party kind (users, customers, accounts, contacts, staff) by name or email
-/// through <see cref="IPartyDirectory.SearchAsync"/>, the directory the owner pickers of other modules use. The party
-/// sources do not check permissions (each picker checks its own page's permission), so the tool searches only the kinds
-/// the caller may see: users need <c>SearchUsers</c> (the user picker's permission), customers <c>ViewCustomers</c>,
-/// staff <c>ViewStaff</c> (the Customers and Staff pages' read permissions, mirrored by name since those modules' types
-/// cannot be referenced here), and accounts and contacts, which are content items, <c>ViewContent</c> on each item found.
-/// Kinds this tool does not know are not searched.
+/// through <see cref="IPartyDirectory.SearchAsync"/>, the directory the owner pickers of other modules use. Kinds this
+/// tool does not know are not searched.
 /// </summary>
 internal sealed class FindPartyTool : UsersAIToolBase
 {
@@ -43,19 +34,12 @@ internal sealed class FindPartyTool : UsersAIToolBase
     /// </summary>
     public const int MaxLimit = 25;
 
-    // The Customers and Staff pages' read permissions, by name: a permission is granted by its name, and their modules'
-    // assemblies cannot be referenced from this one. The implied permissions are mirrored too.
-    internal static readonly Permission ViewCustomers = new(
-        "ViewCustomers",
-        LocalizationSource.Create<FindPartyTool>("View customers"),
-        [new Permission("ManageCustomers")]);
-
-    internal static readonly Permission ViewStaff = new(
-        "ViewStaff",
-        LocalizationSource.Create<FindPartyTool>("View staff"),
-        [new Permission("ManageStaff"), new Permission("ManageOwnStaff")]);
-
     private static readonly string[] _knownKinds = [PartyKinds.User, PartyKinds.Customer, PartyKinds.Account, PartyKinds.Contact, StaffKind];
+
+    /// <summary>
+    /// Gets the kinds the tool searches when a call names none.
+    /// </summary>
+    public static IReadOnlyList<string> KnownKinds => _knownKinds;
 
     private static readonly JsonElement _jsonSchema = Schema(
     """
@@ -69,7 +53,7 @@ internal sealed class FindPartyTool : UsersAIToolBase
         "kind": {
           "type": "string",
           "enum": ["User", "Customer", "Account", "Contact", "Staff"],
-          "description": "Only this kind of party: User (a site user), Customer (a store customer), Account (a business account), Contact (a CRM contact) or Staff (a person who works for the business). Leave it out to search every kind you may see."
+          "description": "Only this kind of party: User (a site user), Customer (a store customer), Account (a business account), Contact (a CRM contact) or Staff (a person who works for the business). Leave it out to search every kind."
         },
         "limit": {
           "type": "integer",
@@ -93,7 +77,7 @@ internal sealed class FindPartyTool : UsersAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
         var query = ReadString(arguments, "query");
 
@@ -121,7 +105,6 @@ internal sealed class FindPartyTool : UsersAIToolBase
         var kinds = requested is not null ? new[] { requested } : _knownKinds;
         var items = new List<object>();
         var searched = new List<string>();
-        var notAllowed = new List<string>();
         var notAvailable = new List<string>();
         var truncated = false;
 
@@ -130,15 +113,6 @@ internal sealed class FindPartyTool : UsersAIToolBase
             if (directory is null || !available.Contains(partyKind, StringComparer.Ordinal))
             {
                 notAvailable.Add(partyKind);
-
-                continue;
-            }
-
-            var isContent = partyKind is PartyKinds.Account or PartyKinds.Contact;
-
-            if (!isContent && !await IsAuthorizedAsync(services, caller, PermissionOf(partyKind)))
-            {
-                notAllowed.Add(partyKind);
 
                 continue;
             }
@@ -153,11 +127,6 @@ internal sealed class FindPartyTool : UsersAIToolBase
                 found = [.. found.Take(limit)];
             }
 
-            if (isContent)
-            {
-                found = await FilterViewableAsync(services, caller, found);
-            }
-
             items.AddRange(found.Select(party => new
             {
                 kind = partyKind,
@@ -169,11 +138,9 @@ internal sealed class FindPartyTool : UsersAIToolBase
 
         if (searched.Count == 0)
         {
-            return notAllowed.Count > 0
-                ? $"Nothing was searched: you are not allowed to see {string.Join(", ", notAllowed)} records."
-                : requested is not null
-                    ? $"Nothing was searched: no enabled feature provides {requested} records on this site."
-                    : "Nothing was searched: no enabled feature provides people or organizations on this site.";
+            return requested is not null
+                ? $"Nothing was searched: no enabled feature provides {requested} records on this site."
+                : "Nothing was searched: no enabled feature provides people or organizations on this site.";
         }
 
         return Json(new
@@ -183,43 +150,13 @@ internal sealed class FindPartyTool : UsersAIToolBase
             total = items.Count,
             truncated,
             searchedKinds = searched,
-            notAllowedKinds = notAllowed.Count > 0 ? notAllowed : null,
             notAvailableKinds = requested is not null && notAvailable.Count > 0 ? notAvailable : null,
             message = items.Count == 0
-                ? $"Nobody matching '{query}' was found among the {string.Join(", ", searched)} records you may see."
+                ? $"Nobody matching '{query}' was found among the {string.Join(", ", searched)} records."
                 : truncated
                     ? $"Only the first {limit} matches of a kind are shown; give more of the name to narrow it."
                     : null,
         });
-    }
-
-    private static Permission PermissionOf(string kind)
-        => kind switch
-        {
-            PartyKinds.User => UserSearchPermissions.SearchUsers,
-            PartyKinds.Customer => ViewCustomers,
-            _ => ViewStaff,
-        };
-
-    private static async Task<IReadOnlyList<PartyOption>> FilterViewableAsync(IServiceProvider services, ClaimsPrincipal caller, IReadOnlyList<PartyOption> found)
-    {
-        if (found.Count == 0)
-        {
-            return found;
-        }
-
-        var contentItems = await services.GetRequiredService<IContentManager>().GetAsync(found.Select(party => party.Id), VersionOptions.Latest);
-        var viewable = new HashSet<string>(StringComparer.Ordinal);
-
-        foreach (var contentItem in contentItems)
-        {
-            if (await IsAuthorizedAsync(services, caller, CommonPermissions.ViewContent, contentItem))
-            {
-                viewable.Add(contentItem.ContentItemId);
-            }
-        }
-
-        return [.. found.Where(party => viewable.Contains(party.Id))];
     }
 
     private static int? ReadWholeNumber(AIFunctionArguments arguments, string name)

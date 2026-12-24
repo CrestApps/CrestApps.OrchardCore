@@ -9,7 +9,7 @@
 </div>
 
 <div class="ocat-limited-wrapper">
-    <label asp-for="AuthenticationType" class="ocat-label">@T["Authentication type"]</label>
+    <label for="claude-auth-type" class="ocat-label">@T["Authentication type"]</label>
     <div class="ocat-limited">
         <select asp-for="AuthenticationType" asp-items="Model.AuthenticationTypes" class="form-select" id="claude-auth-type">
         </select>
@@ -29,16 +29,9 @@
     <div class="ocat-limited-wrapper">
         <label asp-for="ApiKey" class="ocat-label @(!Model.HasApiKey ? "ocat-label-required" : "")">@T["API key"]</label>
         <div class="ocat-limited">
-            <input asp-for="ApiKey" type="password" class="form-control" placeholder="@T["Enter API key"]" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-bwignore="true" />
+            <secret-input asp-for="ApiKey" secret-name="Claude.ApiKey" />
             <span asp-validation-for="ApiKey" class="text-danger"></span>
-            @if (Model.HasApiKey)
-            {
-                <span class="hint text-success">@T["A Claude API key has been securely stored. Enter a new value to replace it, or leave empty to keep the existing key."]</span>
-            }
-            else
-            {
-                <span class="hint">@T["The Claude API key used for live model discovery and Claude-orchestrated chats."]</span>
-            }
+            <span class="hint">@T["The Claude API key used for live model discovery and Claude-orchestrated chats."]</span>
         </div>
     </div>
 

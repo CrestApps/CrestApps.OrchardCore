@@ -1,0 +1,23 @@
+@using CrestApps.OrchardCore.Waivers.SigningLinks
+@model WaiverSigningLinkSentViewModel
+
+<zone Name="Title">
+    <breadcrumb name="WaiversSigningLinkSent" title="@T["Signing link for {0}", Model.Request.Signer.Name]">
+        <breadcrumb-item id="WaiversIndex" action="Index" controller="Waivers" area="CrestApps.OrchardCore.Waivers" permission="@WaiversPermissions.ManageWaivers.Name">@T["Waivers"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<div class="alert alert-success" role="status">@T["The signing link for {0} is ready. Copy it and send it to {1}: it is shown only once, and anyone who has it can sign.", Model.Document.Name, Model.Request.Signer.Name]</div>
+
+<div class="ocat-wrapper">
+    <label class="ocat-label" for="waiver-sign-url">@T["Signing link"]</label>
+    <div class="ocat-end">
+        <input id="waiver-sign-url" class="form-control" value="@Model.SignUrl" readonly data-waiver-sign-url />
+        <div class="hint">@T["It works once, until"] @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(Model.Request.ExpiresUtc, DateTimeKind.Utc), Format: "g"))</div>
+    </div>
+</div>
+
+<div class="action-bar-bottom">
+    <a class="btn btn-primary" asp-area="CrestApps.OrchardCore.Signatures" asp-controller="SignatureRequests" asp-action="Details" asp-route-id="@Model.Request.ItemId">@T["View the request"]</a>
+    <a class="btn btn-secondary cancel" role="button" asp-action="Index" asp-controller="Waivers">@T["Back to waivers"]</a>
+</div>

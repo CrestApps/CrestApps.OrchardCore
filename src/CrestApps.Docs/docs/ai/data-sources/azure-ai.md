@@ -37,6 +37,8 @@ When AI profiles are configured with data sources, the system needs to search an
 
 The data source editor is described in the User Manual under [Data sources](../../user-manual/ai/knowledge.md#data-sources).
 
+A stored credential is used only for the server it was entered for: when you change the address to another server, enter it again.
+
 ## Use a data connection
 
 When the **Data Connectors** feature is on, the external source editor also offers **Data connection**: pick an **HTTP API** connection whose URL is the search service endpoint (`https://<service>.search.windows.net`) and whose authentication is an **API key** (the header name, usually `api-key`, doesn't matter). The data source then reads the endpoint and the key from the connection, where the key stays protected; the connection's key is never written to the data source or to a deployment plan. The data source's own endpoint and key stay stored, unused, so switching back to its own settings loses nothing, and a deployment plan leaves its own key out while the connection is used. A connection without authentication uses the default Azure credential, such as the site's managed identity, and needs the host's approval on a tenant other than the default one (see [Signing in as the host](#signing-in-as-the-host)).

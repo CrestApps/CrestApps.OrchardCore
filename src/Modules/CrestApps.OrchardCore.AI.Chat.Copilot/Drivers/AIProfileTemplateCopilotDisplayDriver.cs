@@ -64,7 +64,7 @@ internal sealed class AIProfileTemplateCopilotDisplayDriver : DisplayDriver<AIPr
 
             var siteSettings = await _siteService.GetSettingsAsync<CopilotSettings>();
             model.AuthenticationType = siteSettings.AuthenticationType;
-            model.IsCopilotConfigured = siteSettings.IsConfigured();
+            model.IsCopilotConfigured = siteSettings.IsConfigured(await _siteService.GetSettingsAsync<CopilotSecretSettings>());
 
             if (!model.IsCopilotConfigured)
             {

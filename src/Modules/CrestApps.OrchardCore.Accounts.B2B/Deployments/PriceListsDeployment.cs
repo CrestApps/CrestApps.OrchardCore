@@ -14,18 +14,16 @@ namespace CrestApps.OrchardCore.Accounts.B2B.Deployments;
 /// <summary>
 /// Exports every price list, as a <c>PriceLists</c> recipe step.
 /// </summary>
-public sealed class PriceListsDeploymentStep : DeploymentStep
+public sealed class PriceListsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<PriceListsDeploymentStep>("Commerce");
     private static readonly LocalizationSource _title = LocalizationSource.Create<PriceListsDeploymentStep>("Price lists");
 
-    public override string Name => nameof(PriceListsDeploymentStep);
+    public static string Name => nameof(PriceListsDeploymentStep);
 
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 internal sealed class PriceListsDeploymentSource : DeploymentSourceBase<PriceListsDeploymentStep>
@@ -73,7 +71,7 @@ internal sealed class PriceListsDeploymentStepSchema : DeploymentStepSchemaDefin
 {
     public override string StepType => nameof(PriceListsDeploymentStep);
 
-    protected override string DisplayText => "Price Lists";
+    protected override string DisplayText => "Price lists";
 
     protected override string Description => "Exports every price list with its prices.";
 

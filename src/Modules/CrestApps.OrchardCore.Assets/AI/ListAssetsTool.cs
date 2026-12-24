@@ -6,7 +6,6 @@ using CrestApps.OrchardCore.Assets.Models;
 using CrestApps.OrchardCore.Assets.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 using YesSql;
 using YesSql.Services;
 
@@ -41,8 +40,6 @@ internal sealed class ListAssetsTool : AssetToolBase
     public override string Description => "Lists assets filtered by type, owner, status and a search on name, number or serial number, with paging, each with its owner, the asset it sits in and whether its warranty covers today.";
 
     public override JsonElement JsonSchema => _schema;
-
-    protected override Permission Permission => AssetsPermissions.ViewAssets;
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {

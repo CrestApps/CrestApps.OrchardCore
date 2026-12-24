@@ -14,7 +14,8 @@ namespace CrestApps.OrchardCore.Tests.Modules.ContactCenter.AITools;
 /// <summary>
 /// The Contact Center voice media, call recording, shared voicemail and live supervision tools are registered by the
 /// feature of the page they mirror, with a title, a description and a category, ask for approval where the batch says
-/// so, and refuse a caller who is not signed in or lacks the permission before anything is read or changed.
+/// so. They do not check permissions; the tools that act as the signed-in person (calling back from their soft phone, or
+/// acting as the supervisor) say so when nobody is signed in, before anything is read or changed.
 /// </summary>
 public sealed class ContactCenterOperationsToolRegistrationTests
 {
@@ -154,8 +155,10 @@ public sealed class ContactCenterOperationsToolRegistrationTests
     }
 
     [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName)
+    [InlineData(CallBackSharedVoicemailTool.TheName)]
+    [InlineData(FreeContactCenterAgentTool.TheName)]
+    [InlineData(SendMessageToContactCenterAgentTool.TheName)]
+    public async Task ToolThatActsAsTheCaller_SaysNobodyIsSignedIn_WhenTheCallerIsNotSignedIn(string toolName)
     {
         // Arrange
         var harness = new ContactCenterOperationsToolHarness();
@@ -165,23 +168,7 @@ public sealed class ContactCenterOperationsToolRegistrationTests
         var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), services, Arguments());
 
         // Assert
-        Assert.Equal(ContactCenterSetupToolBase.NotAllowedMessage, result);
-        AssertNothingReached(harness);
-    }
-
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWithoutItsPermission(string toolName)
-    {
-        // Arrange
-        var harness = new ContactCenterOperationsToolHarness();
-        var services = harness.Build(authorize: (_, _) => false);
-
-        // Act
-        var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), services, Arguments());
-
-        // Assert
-        Assert.Equal(ContactCenterSetupToolBase.NotAllowedMessage, result);
+        Assert.Equal(ContactCenterSetupToolBase.NoSignedInUserMessage, result);
         AssertNothingReached(harness);
     }
 
@@ -206,7 +193,7 @@ public sealed class ContactCenterOperationsToolRegistrationTests
             _ => new SendMessageToContactCenterAgentTool(),
         };
 
-    // Arguments that would let each tool act, so a refusal is the permission check and not a missing argument.
+    // Arguments that would let each tool act, so a refusal is the missing caller and not a missing argument.
     private static Dictionary<string, object> Arguments()
         => new()
         {

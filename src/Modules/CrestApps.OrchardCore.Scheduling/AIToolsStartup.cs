@@ -1,5 +1,6 @@
 using CrestApps.Core.AI;
 using CrestApps.Core.Models;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Records;
 using CrestApps.OrchardCore.Scheduling.AI;
 using CrestApps.OrchardCore.Scheduling.Models;
@@ -31,10 +32,18 @@ public sealed class AIToolsStartup : StartupBase
     /// <inheritdoc />
     public override void ConfigureServices(IServiceCollection services)
     {
-        services.AddCoreAITool<ListAppointmentTypesTool>(ListAppointmentTypesTool.ToolName).WithTitle(S["List appointment types"]).WithDescription(S["Lists the kinds of appointments that can be booked."]).WithCategory(S["Scheduling"]).Selectable();
-        services.AddCoreAITool<FindAppointmentSlotsTool>(FindAppointmentSlotsTool.ToolName).WithTitle(S["Find appointment slots"]).WithDescription(S["Finds open times for an appointment."]).WithCategory(S["Scheduling"]).Selectable();
-        services.AddCoreAITool<BookAppointmentTool>(BookAppointmentTool.ToolName).WithTitle(S["Book appointment"]).WithDescription(S["Books an appointment for the customer."]).WithCategory(S["Scheduling"]).Selectable();
-        services.AddCoreAITool<ChangeAppointmentTool>(ChangeAppointmentTool.ToolName).WithTitle(S["Change appointment"]).WithDescription(S["Cancels or moves a customer's appointment."]).WithCategory(S["Scheduling"]).Selectable();
+        services.AddCoreAITool<ListAppointmentTypesTool>(ListAppointmentTypesTool.ToolName).WithTitle(S["List appointment types"]).WithDescription(S["Lists the kinds of appointments that can be booked."]).WithCategory(S["Scheduling"]).AsRead()
+            .AnonymousSafe()
+            .Selectable();
+        services.AddCoreAITool<FindAppointmentSlotsTool>(FindAppointmentSlotsTool.ToolName).WithTitle(S["Find appointment slots"]).WithDescription(S["Finds open times for an appointment."]).WithCategory(S["Scheduling"]).AsRead()
+            .AnonymousSafe()
+            .Selectable();
+        services.AddCoreAITool<BookAppointmentTool>(BookAppointmentTool.ToolName).WithTitle(S["Book appointment"]).WithDescription(S["Books an appointment for the customer."]).WithCategory(S["Scheduling"]).AsWrite()
+            .AnonymousSafe()
+            .Selectable();
+        services.AddCoreAITool<ChangeAppointmentTool>(ChangeAppointmentTool.ToolName).WithTitle(S["Change appointment"]).WithDescription(S["Cancels or moves a customer's appointment."]).WithCategory(S["Scheduling"]).AsWrite()
+            .AnonymousSafe()
+            .Selectable();
     }
 }
 
@@ -69,18 +78,23 @@ public sealed class SchedulingAdminAIToolsStartup : StartupBase
             .WithTitle(S["List appointments"])
             .WithDescription(S["Lists appointments in start time order, filtered by status, a search on the customer's name, email or phone, and a start date, with paging. Use it to find an appointment's ID."])
             .WithCategory(S["Scheduling"])
+            .AsRead()
+            .RequirePermission(SchedulingPermissions.ViewAppointments)
             .Selectable();
 
         services.AddCoreAITool<GetAppointmentTool>(GetAppointmentTool.ToolName)
             .WithTitle(S["Get appointment"])
             .WithDescription(S["Gets one appointment: type, time, status, resources, customer, notes, cancel reason and the calendar event it sits on."])
             .WithCategory(S["Scheduling"])
+            .AsRead()
+            .RequirePermission(SchedulingPermissions.ViewAppointments)
             .Selectable();
 
         services.AddCoreAITool<SetAppointmentStatusTool>(SetAppointmentStatusTool.ToolName)
             .WithTitle(S["Set appointment status"])
             .WithDescription(S["Confirms a requested appointment, or marks a past one completed or no-show. Use changeAppointment to move or cancel."])
             .WithCategory(S["Scheduling"])
+            .RequirePermission(SchedulingPermissions.ManageAppointments)
             .Selectable()
             .AsWrite()
             .RequireApproval();
@@ -89,18 +103,23 @@ public sealed class SchedulingAdminAIToolsStartup : StartupBase
             .WithTitle(S["Get appointment type"])
             .WithDescription(S["Gets an appointment type in full: timing, limits, notice rules, capacity, resource groups with their assignment rules, self-service and its public booking address."])
             .WithCategory(S["Scheduling"])
+            .AsRead()
+            .RequirePermission(SchedulingPermissions.ManageScheduling)
             .Selectable();
 
         services.AddCoreAITool<SaveAppointmentTypeTool>(SaveAppointmentTypeTool.ToolName)
             .WithTitle(S["Save appointment type"])
             .WithDescription(S["Creates or updates an appointment type: name, slug, duration, slot interval, buffers, notice, horizon, daily and weekly limits, capacity, confirmation, hold time, self-service, location, color, enabled and the groups of resources it needs. A resource can be in only one group."])
             .WithCategory(S["Scheduling"])
+            .AsWrite()
+            .RequirePermission(SchedulingPermissions.ManageScheduling)
             .Selectable();
 
         services.AddCoreAITool<DeleteAppointmentTypeTool>(DeleteAppointmentTypeTool.ToolName)
             .WithTitle(S["Delete appointment type"])
             .WithDescription(S["Deletes an appointment type. Appointments already booked keep pointing at it, so turn the type off instead when it has appointments."])
             .WithCategory(S["Scheduling"])
+            .RequirePermission(SchedulingPermissions.ManageScheduling)
             .Selectable()
             .AsDestructive();
 
@@ -108,18 +127,24 @@ public sealed class SchedulingAdminAIToolsStartup : StartupBase
             .WithTitle(S["List appointment waitlist"])
             .WithDescription(S["Lists the customers waiting for an opening, with the appointment type, the days they can come and their status."])
             .WithCategory(S["Scheduling"])
+            .AsRead()
+            .RequirePermission(SchedulingPermissions.ManageAppointments)
             .Selectable();
 
         services.AddCoreAITool<AddToAppointmentWaitlistTool>(AddToAppointmentWaitlistTool.ToolName)
             .WithTitle(S["Add to appointment waitlist"])
             .WithDescription(S["Adds a customer to the waitlist of an appointment type for a range of days. They are told when a time opens (through the Waitlist Slot Available workflow event)."])
             .WithCategory(S["Scheduling"])
+            .AsWrite()
+            .RequirePermission(SchedulingPermissions.ManageAppointments)
             .Selectable();
 
         services.AddCoreAITool<RemoveFromAppointmentWaitlistTool>(RemoveFromAppointmentWaitlistTool.ToolName)
             .WithTitle(S["Remove from appointment waitlist"])
             .WithDescription(S["Takes a customer off the waitlist. The entry is kept with status 'Removed'."])
             .WithCategory(S["Scheduling"])
+            .AsWrite()
+            .RequirePermission(SchedulingPermissions.ManageAppointments)
             .Selectable();
 
         // The store is not a catalog manager, so every operation is the page's own: weekday hours on a new resource, and

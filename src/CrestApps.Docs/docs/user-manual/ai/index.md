@@ -40,8 +40,8 @@ Give each role only what it needs, under **Access control** → **Roles**. The p
 | Changing the connections to AI services | **Manage AI Provider Connections** (give it with care) |
 | Chatting | **Query any AI profile**, or **Query AI profile** for one profile only; **Delete chat session**, **Delete all chat sessions**, **Clear AI memory**; the chat interaction permissions, such as **List chat interactions** |
 | Reports | **View AI Chat Analytics** to see the AI reports; **Export AI Chat Analytics** as well to export AI Chat Session Analytics, AI Chat Extracted Data and AI Chat Conversion Goals |
-| Tools | **Access any AI tool** (marked Security Critical) opens every tool; each tool also has its own **Access AI tool** permission |
-| Public assistants | Give the **Anonymous** role only **Query AI profile** for the public profile |
+| Tools | **Access any AI tool** (marked Security Critical) lets a role pick every tool. Otherwise a role picks a tool with the permission that the tool needs, or with the tool's own **Access AI tool** permission where the list of permissions has one. They decide which tools a person can tick on a profile and pick in a chat interaction. Everyone who can chat with a profile can use every tool ticked on it, except a tool that needs a permission they do not have |
+| Public assistants | Give the **Anonymous** role only **Query AI profile** for the public profile. Do not give it a **Manage** permission so that visitors or outside apps can use a tool: that opens the admin pages behind the permission to everyone |
 
 A feature that works for the administrator and for nobody else is almost always a missing permission: the administrator has them all. Check the role of the person, the **Query** permission of the profile, the tool permissions, and, for a public chat, the **Anonymous** role.
 

@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using System.Text.Json;
-using CrestApps.OrchardCore.Reports.Designer;
 using CrestApps.OrchardCore.Reports.Designer.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -8,8 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.Reports.AI;
 
 /// <summary>
-/// Lists the report groups as a tree, as the Report Groups page does: it needs the permission that manages report
-/// groups. Every report is counted, as on that page, whoever may open it.
+/// Lists the report groups as a tree, as the Report Groups page does. Every report is counted, as on that page.
 /// </summary>
 public sealed class ListReportGroupsTool : ReportsAIToolBase
 {
@@ -56,11 +54,6 @@ public sealed class ListReportGroupsTool : ReportsAIToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        if (!await IsAuthorizedAsync(services, user, ReportDesignerPermissions.ManageReportGroups))
-        {
-            return NotAllowedMessage;
-        }
-
         var search = ReadString(arguments, "query");
         var (page, pageSize) = ReadPaging(arguments);
         var tree = await services.GetRequiredService<ReportGroupService>().GetTreeAsync();

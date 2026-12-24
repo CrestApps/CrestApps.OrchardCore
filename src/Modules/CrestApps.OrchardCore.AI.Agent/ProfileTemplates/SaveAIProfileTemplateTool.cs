@@ -135,11 +135,6 @@ public sealed class SaveAIProfileTemplateTool : AIFunction
 
         var services = arguments.Services;
 
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, AIPermissions.ManageAIProfileTemplates))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         var templateManager = services.GetRequiredService<IAIProfileTemplateManager>();
         arguments.TryGetFirstString("templateId", out var templateId);
 
@@ -180,7 +175,7 @@ public sealed class SaveAIProfileTemplateTool : AIFunction
 
             template.Name = name;
 
-            var caller = AgentToolAuthorization.GetCaller(services);
+            var caller = AIModuleTools.GetCaller(services);
             template.OwnerId ??= caller?.FindFirstValue(ClaimTypes.NameIdentifier);
             template.Author ??= caller?.Identity?.Name;
         }

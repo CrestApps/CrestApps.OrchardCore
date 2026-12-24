@@ -1,4 +1,3 @@
-using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Managements.AI;
 using CrestApps.OrchardCore.Omnichannel.Managements.Services;
@@ -183,17 +182,16 @@ public sealed class ActivityBatchToolTests
     }
 
     [Fact]
-    public async Task Delete_RefusesALoadedBatchWithoutDeleteLoadedActivityBatches()
+    public async Task Delete_RemovesALoadedBatchForACallerWhoIsNotSignedIn()
     {
         // Arrange
         AddBatch(OmnichannelActivityBatchStatus.Loaded);
-        var services = _harness.Build(authorize: (permission, _) => permission.Name != OmnichannelConstants.Permissions.DeleteLoadedActivityBatches.Name);
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(new DeleteActivityBatchTool(), services, new() { ["id"] = "batch-1" });
+        var result = await AgentToolTestContext.InvokeAsync(new DeleteActivityBatchTool(), _harness.Build(signedIn: false), new() { ["id"] = "batch-1" });
 
         // Assert
-        Assert.Contains("you are not allowed to remove a loaded batch", result);
-        Assert.Single(_harness.Batches.Items);
+        Assert.Equal("batch-1", AgentToolTestContext.ReadJson(result).GetProperty("deleted").GetProperty("id").GetString());
+        Assert.Empty(_harness.Batches.Items);
     }
 }

@@ -10,7 +10,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Email.BackgroundTasks;
 /// Re-drives the automated email conversations whose AI reply was lost before it was sent.
 /// </summary>
 [BackgroundTask(
-    Title = "Automated Email Owed-Reply Recovery",
+    Title = "Automated email owed-reply recovery",
     Schedule = "*/10 * * * *",
     Description = "Re-drives automated email conversations whose AI reply was lost before it was sent.",
     LockTimeout = 5_000,

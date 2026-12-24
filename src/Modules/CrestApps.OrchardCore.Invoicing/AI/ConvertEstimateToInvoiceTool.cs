@@ -12,8 +12,7 @@ namespace CrestApps.OrchardCore.Invoicing.AI;
 /// Turns an estimate into a draft invoice as the estimate's <b>Invoice</b> buttons do
 /// (<see cref="IEstimateCommandService.ConvertAsync"/>: the whole estimate, or its deposit as a prepayment invoice) and as
 /// its <b>Invoice part</b> form does (<see cref="IEstimateCommandService.InvoiceProgressAsync"/>: a percent of each line).
-/// Like the page, it needs both <see cref="InvoicingPermissions.ManageEstimates"/> and
-/// <see cref="InvoicingPermissions.ManageInvoices"/>. The invoice is a draft: nothing is numbered, posted, sent or charged.
+/// The invoice is a draft: nothing is numbered, posted, sent or charged.
 /// </summary>
 internal sealed class ConvertEstimateToInvoiceTool : InvoiceAIToolBase
 {
@@ -71,13 +70,6 @@ internal sealed class ConvertEstimateToInvoiceTool : InvoiceAIToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
-        // As the estimate's page: both permissions.
-        if (!await IsAuthorizedAsync(services, caller, InvoicingPermissions.ManageEstimates) ||
-            !await IsAuthorizedAsync(services, caller, InvoicingPermissions.ManageInvoices))
-        {
-            return NotAllowedMessage;
-        }
-
         var estimate = await EstimateToolSupport.FindAsync(services, Read(arguments, "estimate"), cancellationToken);
 
         if (estimate is null)

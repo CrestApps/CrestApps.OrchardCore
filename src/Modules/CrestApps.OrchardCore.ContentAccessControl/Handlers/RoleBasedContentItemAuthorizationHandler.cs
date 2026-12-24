@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.Contents;
+using OrchardCore.Contents.Security;
 using OrchardCore.Security;
 
 namespace CrestApps.OrchardCore.ContentAccessControl.Handlers;
@@ -44,7 +45,7 @@ public sealed class RoleBasedContentItemAuthorizationHandler : AuthorizationHand
         }
 
         // Every permission that reads or changes the item meets the restriction, its securable type's own included
-        // (ViewContent_Handbook, EditOwnContent_Handbook...), or a restricted item would leak through it.
+        // (View_Handbook, EditOwn_Handbook...), or a restricted item would leak through it.
         if (context.Resource == null || !IsRestricted(requirement.Permission?.Name))
         {
             return;
@@ -93,7 +94,7 @@ public sealed class RoleBasedContentItemAuthorizationHandler : AuthorizationHand
         if (roleSets.All(roles => ContentAccessRoles.IsInAnyRole(user, roles)))
         {
             // A picked role lets its people view the item; listing and previewing still need their own permission.
-            if (IsViewing(requirement.Permission.Name))
+            if (IsViewing(requirement.Permission.Name, contentItem.ContentType))
             {
                 context.Succeed(requirement);
             }
@@ -158,7 +159,7 @@ public sealed class RoleBasedContentItemAuthorizationHandler : AuthorizationHand
     /// <summary>
     /// Whether a permission reads or changes content: viewing, previewing, listing or cloning it (a clone copies
     /// everything the item holds), and editing (the editor shows every field), publishing or deleting it, whether one's
-    /// own or anyone's, in general or for a securable type (<c>ViewContent_Handbook</c>). Compared by name, so a type's own
+    /// own or anyone's, in general or for a securable type (<c>View_Handbook</c>). Compared by name, so a type's own
     /// permission meets the restriction too.
     /// </summary>
     /// <param name="name">The permission's name.</param>
@@ -167,23 +168,28 @@ public sealed class RoleBasedContentItemAuthorizationHandler : AuthorizationHand
         => !string.IsNullOrEmpty(name) && _restricted.Contains(RootName(name));
 
     /// <summary>
-    /// Whether a permission views content, in general or for a securable type: the ones a picked role grants.
+    /// Whether a permission views content, in general or for the item's own type: the ones a picked role grants.
     /// </summary>
     /// <param name="name">The permission's name.</param>
+    /// <param name="contentType">The content type of the item.</param>
     /// <returns>Whether it views content.</returns>
-    internal static bool IsViewing(string name)
-        => !string.IsNullOrEmpty(name) && RootName(name) == CommonPermissions.ViewContent.Name;
+    internal static bool IsViewing(string name, string contentType)
+        => name == CommonPermissions.ViewContent.Name || name == TypePermissionName(CommonPermissions.ViewContent.Name, contentType);
 
     // Viewing the item, one's own or anyone's, in general or for a securable type.
     private static bool IsViewingOrViewingOwn(string name)
-        => !string.IsNullOrEmpty(name) && RootName(name) is var root && (root == CommonPermissions.ViewContent.Name || root == CommonPermissions.ViewOwnContent.Name);
+        => !string.IsNullOrEmpty(name) && _viewing.Contains(RootName(name));
 
-    // A securable type's permission is the general one's name, an underscore and the type: ViewContent_Handbook.
+    // Orchard Core shortens the name of most type permissions: ViewContent becomes View_Handbook, though ListContent
+    // becomes ListContent_Handbook. So the names come from Orchard Core instead of being put together here.
+    private static string TypePermissionName(string name, string contentType)
+        => ContentTypePermissionsHelper.CreateDynamicPermissionOf(name, contentType).Name;
+
+    // What comes before the type in the name of a type's permission: View in View_Handbook.
     private static string RootName(string name)
         => name.Split('_', 2)[0];
 
-    private static readonly HashSet<string> _restricted = new(StringComparer.Ordinal)
-    {
+    private static readonly HashSet<string> _restricted = GetNames(
         CommonPermissions.ViewContent.Name,
         CommonPermissions.ViewOwnContent.Name,
         CommonPermissions.PreviewContent.Name,
@@ -196,6 +202,11 @@ public sealed class RoleBasedContentItemAuthorizationHandler : AuthorizationHand
         CommonPermissions.PublishContent.Name,
         CommonPermissions.PublishOwnContent.Name,
         CommonPermissions.DeleteContent.Name,
-        CommonPermissions.DeleteOwnContent.Name,
-    };
+        CommonPermissions.DeleteOwnContent.Name);
+
+    private static readonly HashSet<string> _viewing = GetNames(CommonPermissions.ViewContent.Name, CommonPermissions.ViewOwnContent.Name);
+
+    // The names as they are, and as Orchard Core shortens them for a type.
+    private static HashSet<string> GetNames(params string[] names)
+        => new(names.SelectMany(name => new[] { name, RootName(TypePermissionName(name, "Type")) }), StringComparer.Ordinal);
 }

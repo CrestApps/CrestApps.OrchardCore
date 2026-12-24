@@ -6,19 +6,17 @@ namespace CrestApps.OrchardCore.Telnyx.Deployments.Steps;
 /// <summary>
 /// Represents a deployment step that exports the Telnyx SMS provider settings, without any of the secrets they hold.
 /// </summary>
-public sealed class TelnyxSmsSettingsDeploymentStep : DeploymentStep
+public sealed class TelnyxSmsSettingsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<TelnyxSmsSettingsDeploymentStep>("Telephony");
     private static readonly LocalizationSource _title = LocalizationSource.Create<TelnyxSmsSettingsDeploymentStep>("Telnyx SMS settings");
 
     /// <inheritdoc />
-    public override string Name => TelnyxDeploymentSteps.SmsSettings;
+    public static string Name => TelnyxDeploymentSteps.SmsSettings;
 
     /// <inheritdoc />
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }

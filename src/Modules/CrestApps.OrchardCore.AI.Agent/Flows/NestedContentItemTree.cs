@@ -9,7 +9,6 @@ using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.Flows.Models;
 using OrchardCore.Json;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.AI.Agent.Flows;
 
@@ -253,22 +252,6 @@ internal static class NestedContentItemTree
     }
 
     /// <summary>
-    /// Whether the caller may change a nested content item. As in the content editor, only a securable content type is
-    /// checked on its own; any other nested item follows the permission on the parent.
-    /// </summary>
-    /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="definition">The content type of the nested content item.</param>
-    /// <param name="permission">The permission the change needs.</param>
-    /// <param name="nestedContentItem">The nested content item.</param>
-    /// <returns><see langword="true"/> when the caller may change the nested content item.</returns>
-    public static async Task<bool> IsNestedItemAuthorizedAsync(IServiceProvider services, ContentTypeDefinition definition, Permission permission, ContentItem nestedContentItem)
-    {
-        return definition is null
-            || !definition.IsSecurable()
-            || await AgentToolAuthorization.IsAuthorizedAsync(services, permission, nestedContentItem);
-    }
-
-    /// <summary>
     /// Saves the changed parts of the working JSON into a draft of the content item, validates it, and saves the draft or
     /// publishes it.
     /// </summary>
@@ -396,7 +379,9 @@ internal static class NestedContentItemTree
     /// Reads the zones of a widgets list part from its settings. The settings class is in the Widgets module, so the
     /// stored JSON is read by name.
     /// </summary>
-    private static IEnumerable<string> GetZones(ContentTypePartDefinition typePart)
+    /// <param name="typePart">The part of the content type.</param>
+    /// <returns>The names of the zones.</returns>
+    public static IEnumerable<string> GetZones(ContentTypePartDefinition typePart)
     {
         if (typePart.Settings?["WidgetsListPartSettings"]?["Zones"] is not JsonArray zones)
         {

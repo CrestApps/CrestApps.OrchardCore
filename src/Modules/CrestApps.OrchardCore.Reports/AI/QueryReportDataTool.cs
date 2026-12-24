@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using System.Text.Json;
-using CrestApps.OrchardCore.Reports.Designer;
 using CrestApps.OrchardCore.Reports.Designer.Models;
 using CrestApps.OrchardCore.Reports.Designer.Services;
 using CrestApps.OrchardCore.Reports.Designer.ViewModels;
@@ -10,8 +9,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.Reports.AI;
 
 /// <summary>
-/// Runs an ad hoc query with the caller's own access, as the Report Builder's preview does: it needs the permission that
-/// designs reports, and every data set applies the caller's read access. Nothing is saved. The Report Builder's query
+/// Runs an ad hoc query, as the Report Builder's preview does: every data set reads with the signed-in caller's access,
+/// or with nobody's when nobody is signed in, and applies its own read access. Nothing is saved. The Report Builder's query
 /// limits protect the site and silently cap what a data set reads, so the tool echoes the normalized query and the
 /// planner's warnings, and when the result may be incomplete it says so and tells the model not to state totals.
 /// </summary>
@@ -52,11 +51,6 @@ public sealed class QueryReportDataTool : ReportsAIToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        if (!await IsAuthorizedAsync(services, user, ReportDesignerPermissions.ManageOwnReportDesigns))
-        {
-            return NotAllowedMessage;
-        }
-
         var problem = ReportQuerySchema.TryRead(ReadJson(arguments, "query"), out var query);
 
         if (problem is not null)

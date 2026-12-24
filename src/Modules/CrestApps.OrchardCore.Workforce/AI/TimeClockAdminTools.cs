@@ -6,15 +6,15 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.Workforce.AI;
 
 /// <summary>
-/// Timesheet lookups shared by the time clock administration AI tools: a timesheet in the teams the user manages, and
+/// Timesheet lookups shared by the time clock administration AI tools: a timesheet, and
 /// the time zone its punches are entered in.
 /// </summary>
 internal static class TimeClockAdminTools
 {
     /// <summary>
-    /// Finds a timesheet by its ID and checks the user manages its team, as the Timesheets pages do.
+    /// Finds a timesheet by its ID, as the Timesheets pages do.
     /// </summary>
-    public static async Task<(Timesheet Timesheet, string Error)> FindTimesheetAsync(IServiceProvider services, ClaimsPrincipal user, string id, CancellationToken cancellationToken)
+    public static async Task<(Timesheet Timesheet, string Error)> FindTimesheetAsync(IServiceProvider services, string id, CancellationToken cancellationToken)
     {
         if (id is null)
         {
@@ -28,23 +28,16 @@ internal static class TimeClockAdminTools
             return (null, $"No timesheet has the ID '{id}'.");
         }
 
-        var scope = await services.GetRequiredService<IWorkforceScopeService>().GetManagedScopeAsync(user, cancellationToken);
-
-        if (!scope.Covers(timesheet.TeamId))
-        {
-            return (null, "The user doesn't manage this timesheet's team.");
-        }
-
         return (timesheet, null);
     }
 
     /// <summary>
-    /// Finds a timesheet the user may decide or change, as the Timesheets pages do: of a team they manage, and not their
-    /// own unless they may approve their own records.
+    /// Finds a timesheet the user may decide or change, as the Timesheets pages do: not their own unless they may approve
+    /// their own records. The tool's access rule has already checked that they manage its team.
     /// </summary>
     public static async Task<(Timesheet Timesheet, string Error)> FindTimesheetToDecideAsync(IServiceProvider services, ClaimsPrincipal user, string id, CancellationToken cancellationToken)
     {
-        var (timesheet, error) = await FindTimesheetAsync(services, user, id, cancellationToken);
+        var (timesheet, error) = await FindTimesheetAsync(services, id, cancellationToken);
 
         if (error is not null)
         {

@@ -181,7 +181,7 @@ internal sealed class BuyShipmentLabelTool : ShippingAIToolBase
                 return NotQuotedMessage;
             }
 
-            var scope = $"{services.GetService<ShellSettings>()?.Name}|ai-tool:{TheName}|{caller.FindFirstValue(ClaimTypes.NameIdentifier) ?? caller.Identity?.Name}";
+            var scope = $"{services.GetService<ShellSettings>()?.Name}|ai-tool:{TheName}|{caller?.FindFirstValue(ClaimTypes.NameIdentifier) ?? caller?.Identity?.Name}";
             var fingerprint = string.Join('|', shipment.ItemId, quoteId, rateId, amount.Value.ToString(CultureInfo.InvariantCulture), rate.Currency);
 
             var outcome = await IdempotentOperation.RunAsync(cache, locks, scope, key, fingerprint, _keyLifetime, _ => BuyAsync(services, carrier, shipment, quoteId, rateId), cancellationToken);

@@ -1,7 +1,7 @@
 ---
 sidebar_label: Time Tracker
 title: Time Tracker
-description: "Set up the stages people clock into and the categories their time counts toward, clock in and switch stage through the day, correct time with a reason, and report the hours of each category."
+description: "Set up stages and time categories, clock in and switch stages, correct time with a reason and report hours by category."
 technical_manual:
   - modules/time-tracker
 ---
@@ -10,7 +10,7 @@ Time Tracker records what people do through their working day, such as Work, Bre
 
 | | |
 | --- | --- |
-| **Menu** | **Time Tracker** → **My time**, Time Entries, Stages, Categories; **Reports** → **Workforce & Payroll** → **Hours by Category** |
+| **Menu** | **Time Tracker** → **My time**, Time Entries, Stages, Categories; **Reports** → **Workforce and payroll** → **Hours by Category** |
 | **Permission** | Track one's own time for My Time; View anyone's time and the time report; Edit anyone's time; Manage time stages and categories |
 | **Feature** | Time Tracker; Audit Trail to record every change |
 
@@ -66,7 +66,7 @@ With Workforce Time Off on, every day of approved time off is kept here once the
 
 <YouTube video="time-tracker" title="Video of the hours by category report" start={308} end={345} />
 
-**Reports** → **Workforce & Payroll** → **Hours by Category** shows a row for each person, with a column for each category and the total, for the date range you choose (this week, Monday to Sunday, at first). Days are counted in the site's time zone, whatever your own time zone is, and the report's heading names it. Search by user name with **Person**, and tick **A row per day** to see each day apart, such as *Mon 2 Nov* (an export writes the date as `2026-11-02`). It is a report of the **Reports** feature, so it needs Reports on, and it exports as CSV (and Excel with **Reports (OpenXml)**). A stage's time adds to each of its categories, so the columns don't add up to the total.
+**Reports** → **Workforce and payroll** → **Hours by Category** shows a row for each person, with a column for each category and the total, for the date range you choose (this week, Monday to Sunday, at first). Days are counted in the site's time zone, whatever your own time zone is, and the report's heading names it. Search by user name with **Person**, and tick **A row per day** to see each day apart, such as *Mon 2 Nov* (an export writes the date as `2026-11-02`). It is a report of the **Reports** feature, so it needs Reports on, and it exports as CSV (and Excel with **Reports (OpenXml)**). A stage's time adds to each of its categories, so the columns don't add up to the total.
 
 ## Moving the setup
 
@@ -76,6 +76,6 @@ In a deployment plan, the step **Time stages, categories and entries** exports t
 
 ## Ask the assistant
 
-With **AI** and **Orchard Core AI Agent** on, six **Time Tracker** tools can be ticked on an AI profile's **Capabilities** tab. **My time status** and **Clock my time** work on the signed-in person's own time and need **Track one's own time**. **List time entries** and **Get time totals** need **View anyone's time and the time report**, and **Save time entry** and **Delete time entry** need **Edit anyone's time**. A correction needs a reason, which is kept in the entry's history, and deleting an entry asks you to **Allow** it first. Who may use each tool is set with the permission **Access AI tool** followed by its name, and **Query AI profile** for the profile, in the role editor. See [Time Tracker tools](../../ai/tools.md#time-tracker-tools) for what each one does.
+With **AI** and **Orchard Core AI Agent** on, six **Time Tracker** tools can be ticked on an AI profile's **Capabilities** tab. **My time status** and **Clock my time** work on the signed-in person's own time, and need **Track one's own time**. **List time entries**, **Get time totals**, **Save time entry** and **Delete time entry** work on everyone's time: the first two need **View anyone's time and the time report**, and the other two **Edit anyone's time**. A correction needs a reason, which is kept in the entry's history, and deleting an entry asks you to **Allow** it first. Who may chat with the profile is set with **Query AI profile** for the profile, in the role editor. See [Time Tracker tools](../../ai/tools.md#time-tracker-tools) for what each one does.
 
 <YouTube video="time-tracker-ai-tools" title="Video overview of the Time Tracker AI tools: clock in, totals and corrections in a chat" />

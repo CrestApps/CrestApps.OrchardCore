@@ -62,4 +62,14 @@ public sealed class DefaultAIToolInstanceAccessor : IAIToolInstanceAccessor
 
         return accessible;
     }
+
+    /// <inheritdoc/>
+    public async Task<IList<AIToolInstance>> GetAllInstancesAsync(CancellationToken cancellationToken = default)
+    {
+        var catalog = _instanceCatalogs.LastOrDefault();
+
+        return catalog is null
+            ? []
+            : [.. await catalog.GetAllAsync(cancellationToken)];
+    }
 }

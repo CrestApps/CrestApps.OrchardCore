@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.DataSources.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -33,6 +34,8 @@ public sealed class AIToolsStartup : StartupBase
             .WithTitle(S["List AI data sources"])
             .WithDescription(S["Lists the AI data sources (knowledge bases) with their source type, destination index and field mapping, with optional name search, source type filter, paging, or one data source by ID. Also returns the source types that can be created on this site. Secrets are never returned."])
             .WithCategory(S["AI knowledge"])
+            .AsRead()
+            .RequirePermission(AIPermissions.ManageAIDataSources)
             .Selectable();
 
         services.AddCoreAITool<SyncAIDataSourceTool>(SyncAIDataSourceTool.TheName)
@@ -40,12 +43,15 @@ public sealed class AIToolsStartup : StartupBase
             .WithDescription(S["Queues a full synchronization of one data source into its AI knowledge base index, which re-reads the source and generates embeddings in the background. Use it when answers are stale; it costs embedding tokens in proportion to the size of the source."])
             .WithCategory(S["AI knowledge"])
             .AsExternal()
+            .RequirePermission(AIPermissions.ManageAIDataSources)
             .Selectable();
 
         services.AddCoreAITool<SearchAIDataSourceTool>(SearchAIDataSourceTool.TheName)
             .WithTitle(S["Search AI data source"])
             .WithDescription(S["Runs a test vector search of one data source for a query and returns the best matching chunks with their titles and references, as an assistant would receive them. Use it to check what a knowledge base returns before or after a change; it makes one embedding call."])
             .WithCategory(S["AI knowledge"])
+            .AsRead()
+            .RequirePermission(AIPermissions.ManageAIDataSources)
             .Selectable();
     }
 }

@@ -75,11 +75,6 @@ internal sealed class IssueCreditNoteTool : CreditNoteAIToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
-        if (!await IsAuthorizedAsync(services, caller, InvoicingPermissions.ManageCreditNotes))
-        {
-            return NotAllowedMessage;
-        }
-
         var id = Read(arguments, "creditNoteId");
         var draft = id is null ? null : await services.GetRequiredService<ICreditNoteStore>().FindByIdAsync(id, cancellationToken);
 

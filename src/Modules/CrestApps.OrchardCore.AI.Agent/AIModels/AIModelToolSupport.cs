@@ -3,6 +3,8 @@ using System.Text.Json.Nodes;
 using CrestApps.Core;
 using CrestApps.Core.AI.Models;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Extensions;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.AI;
 
@@ -112,7 +114,10 @@ internal static class AIModelToolSupport
         // A connection from configuration keeps its fields at the top of its properties.
         sources.Add(properties);
 
-        return Read(sources);
+        var fields = Read(sources);
+
+        // A connection can use an Orchard Core secret instead of a key of its own.
+        return fields with { HasApiKey = fields.HasApiKey || connection.GetStoredSecret("ApiKey", protectedValue: null).IsSet };
     }
 
     /// <summary>
@@ -124,7 +129,9 @@ internal static class AIModelToolSupport
     {
         ArgumentNullException.ThrowIfNull(deployment);
 
-        return Read([ToJson(deployment.Properties)]);
+        var fields = Read([ToJson(deployment.Properties)]);
+
+        return fields with { HasApiKey = fields.HasApiKey || deployment.GetStoredApiKey().IsSet };
     }
 
     /// <summary>

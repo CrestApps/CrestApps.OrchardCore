@@ -23,8 +23,8 @@
 <div class="ocat-wrapper">
     <label asp-for="HostKeyFingerprint" class="ocat-label ocat-label-required">@T["Host key fingerprint"]</label>
     <div class="ocat-end">
-        <input asp-for="HostKeyFingerprint" class="form-control" placeholder="SHA256:..." autocomplete="off" spellcheck="false" />
+        <input asp-for="HostKeyFingerprint" class="form-control font-monospace" autocomplete="off" spellcheck="false" placeholder="SHA256:..." />
         <span asp-validation-for="HostKeyFingerprint" class="text-danger"></span>
-        <span class="hint">@T["The server's host key fingerprint, as <code>ssh-keygen -lf</code> prints it: <code>SHA256:...</code>, or the older <code>MD5:...</code> form. Separate several with commas, such as while a key is being replaced. The connection is refused when the server shows another key."]</span>
+        <span class="hint">@T["The site connects only when the server shows this key. To get it, run {0} and copy the SHA256:... part. Separate several with commas. When you change the host or port, enter the key of the new server.", "ssh-keyscan -p PORT HOST | ssh-keygen -lf -"]</span>
     </div>
 </div>

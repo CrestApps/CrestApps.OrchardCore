@@ -2,6 +2,7 @@
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.AI.Sftp;
 using CrestApps.OrchardCore.AI.FileTransfer.Core;
+using CrestApps.OrchardCore.AI.Mcp.Core;
 using CrestApps.OrchardCore.AI.Mcp.Resources.Sftp.Drivers;
 using CrestApps.OrchardCore.AI.Mcp.Resources.Sftp.Handlers;
 using Microsoft.Extensions.DependencyInjection;
@@ -43,6 +44,8 @@ public sealed class Startup : StartupBase
         // a resource is saved through the catalog (review 11).
         services.AddSftpResourceEgressGuard();
 
+        services.Configure<McpResourceSecretOptions>(options
+            => options.Add(FileTransferCredentials.ForSftp(SftpResourceConstants.Type)));
         services.AddDisplayDriver<McpResource, SftpResourceDisplayDriver>();
         services.AddScoped<IMcpResourceHandler, SftpMcpResourceHandler>();
     }

@@ -4,7 +4,6 @@ using CrestApps.Core.AI.Extensions;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.ServiceLevels.Models;
 using CrestApps.OrchardCore.ServiceLevels.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
@@ -13,9 +12,8 @@ namespace CrestApps.OrchardCore.ServiceLevels.AI;
 
 /// <summary>
 /// Gets the service-level timers of one record, as its page shows them (a ticket's Service levels card): each metric's
-/// target, when it started and is or was due, and how it stands. A record the user may not see, or one without timers, is
-/// answered as one that does not exist, and the record's title and link are given only when its module lets the user see
-/// it (those who manage policies see every timer, not every record).
+/// target, when it started and is or was due, and how it stands. The tool checks no permissions: it reads the timers of
+/// any record, with its title and link, and a record without timers is answered as one that does not exist.
 /// </summary>
 internal sealed class GetServiceLevelTimersTool : ServiceLevelAIToolBase
 {
@@ -68,7 +66,6 @@ internal sealed class GetServiceLevelTimersTool : ServiceLevelAIToolBase
         }
 
         var providers = ServiceLevelTimerVisibility.ByKind(services.GetServices<IServiceLevelTimerAccessProvider>());
-        var seesAll = await ServiceLevelTimerVisibility.SeesEveryTimerAsync(services.GetRequiredService<IAuthorizationService>(), user);
 
         // Kinds are matched as stored; the provider's spelling wins, so "ticket" finds Ticket records.
         if (providers.Keys.FirstOrDefault(key => string.Equals(key, kind, StringComparison.OrdinalIgnoreCase)) is { } known)
@@ -76,26 +73,11 @@ internal sealed class GetServiceLevelTimersTool : ServiceLevelAIToolBase
             kind = known;
         }
 
-        if (!seesAll)
-        {
-            if (!providers.TryGetValue(kind, out var provider))
-            {
-                return providers.Count == 0
-                    ? "The user may not see any service-level timers."
-                    : $"The user may not see the service-level timers of '{kind}' records. Kinds they may see: {string.Join(", ", providers.Keys.Order(StringComparer.Ordinal))}.";
-            }
-
-            if ((await provider.GetVisibleAsync(user, [id], cancellationToken))?.Contains(id) != true)
-            {
-                return NotFound(kind);
-            }
-        }
-
         var subject = new RecordRef(kind, id);
         var allTimers = await services.GetRequiredService<IServiceLevelTracker>().GetTimersAsync(subject, activeOnly: false, cancellationToken);
 
-        // A record without timers gets the answer of one that does not exist, to a policy manager too: whether a record
-        // exists is its own module's to say, not the service levels'.
+        // A record without timers gets the answer of one that does not exist: whether a record exists is its own module's
+        // to say, not the service levels'.
         if (allTimers.Count == 0)
         {
             return NotFound(kind);
@@ -106,8 +88,8 @@ internal sealed class GetServiceLevelTimersTool : ServiceLevelAIToolBase
             : allTimers;
         var describer = new ServiceLevelTimerDescriber(services);
 
-        // The record's title and link only when its module lets the user see it, whoever sees the timers.
-        var summaries = await describer.GetSummariesAsync(user, providers, [subject], cancellationToken);
+        // The record's title and link.
+        var summaries = await describer.GetSummariesAsync(providers, [subject], cancellationToken);
 
         var now = services.GetRequiredService<IClock>().UtcNow;
         var items = new List<object>(timers.Count);
@@ -174,5 +156,5 @@ internal sealed class GetServiceLevelTimersTool : ServiceLevelAIToolBase
         };
 
     private static string NotFound(string kind)
-        => $"No '{kind}' record with that id that the user may see has service-level timers. Use the record's own tools to find its id.";
+        => $"No '{kind}' record with that id has service-level timers. Use the record's own tools to find its id.";
 }

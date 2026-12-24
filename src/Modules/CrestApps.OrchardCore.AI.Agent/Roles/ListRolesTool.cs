@@ -1,9 +1,7 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Roles;
 using OrchardCore.Security.Services;
 
 namespace CrestApps.OrchardCore.AI.Agent.Roles;
@@ -63,11 +61,6 @@ public sealed class ListRolesTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, RolesPermissions.ViewRoles))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         var roleService = services.GetRequiredService<IRoleService>();
         var roles = (await roleService.GetRolesAsync())

@@ -1,7 +1,7 @@
 ---
 sidebar_label: Geo
 title: Geo, Maps and Territories
-description: "Geography for every module that works with places: points, geocoding in the background with retries, travel times with a built-in estimate, service territories by shape or postal code, and a Leaflet map component."
+description: "Points, background geocoding with retries, travel times, service territories by shape or postal code, and a Leaflet map component."
 user_manual:
   - user-manual/geo/territories
 ---
@@ -82,11 +82,11 @@ The settings page shows how many addresses are waiting, geocoded and not found, 
 
 ## Map component
 
-CrestApps Resources vendors Leaflet 1.9.4, Leaflet.markercluster 1.5.3 and Leaflet-Geoman free 2.20.4 (all MIT) as the `leaflet`, `leaflet-markercluster` (with `leaflet-markercluster-default`) and `leaflet-geoman` scripts and styles, and the `crestapps-map` wrapper:
+CrestApps Resources vendors Leaflet 1.9.4, Leaflet.markercluster 2.0.0 and Leaflet-Geoman free 2.20.4 (all MIT) as the `leaflet`, `leaflet-markercluster` (with `leaflet-markercluster-default`) and `leaflet-geoman` scripts and styles, and the `crestapps-map` wrapper:
 
 ```javascript
 const map = window.crestappsMap.create('my-map');           // reads data-tile-url, data-attribution, data-latitude, data-longitude, data-zoom
-window.crestappsMap.showShapes(map, [{ label, geoJson }]);   // read-only shapes, fitted
+window.crestappsMap.showShapes(map, [{ label, geoJson }]);   // read-only shapes, fitted; a label is text, or an element you built
 window.crestappsMap.addMarkers(map, [{ latitude, longitude, label }], { fit: true });
 window.crestappsMap.pin(map, latitudeInput, longitudeInput); // a draggable pin that writes two inputs
 window.crestappsMap.editShapes(map, textarea);              // Geoman drawing kept as a GeoJSON FeatureCollection

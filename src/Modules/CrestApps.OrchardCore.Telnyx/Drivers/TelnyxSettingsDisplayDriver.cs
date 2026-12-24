@@ -19,6 +19,7 @@ using OrchardCore.Entities;
 using OrchardCore.Environment.Options;
 using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
+using OrchardCore.Secrets;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Telnyx.Drivers;
@@ -34,6 +35,7 @@ public sealed class TelnyxSettingsDisplayDriver : SiteDisplayDriver<TelnyxSettin
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly INotifier _notifier;
     private readonly IOmnichannelChannelEndpointManager _addressManager;
 
@@ -51,6 +53,7 @@ public sealed class TelnyxSettingsDisplayDriver : SiteDisplayDriver<TelnyxSettin
         IHttpContextAccessor httpContextAccessor,
         IAuthorizationService authorizationService,
         IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         INotifier notifier,
         IEnumerable<IOmnichannelChannelEndpointManager> addressManagers,
         IHtmlLocalizer<TelnyxSettingsDisplayDriver> htmlLocalizer,
@@ -60,6 +63,7 @@ public sealed class TelnyxSettingsDisplayDriver : SiteDisplayDriver<TelnyxSettin
         _httpContextAccessor = httpContextAccessor;
         _authorizationService = authorizationService;
         _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _notifier = notifier;
         // The address list is a feature of its own; without it the caller ID lists only the stored number.
         _addressManager = addressManagers.FirstOrDefault();
@@ -128,9 +132,11 @@ public sealed class TelnyxSettingsDisplayDriver : SiteDisplayDriver<TelnyxSettin
         model.TtsVoice = settings.TtsVoice;
         model.TtsLanguage = settings.TtsLanguage;
         model.ApiBaseUrl = settings.ApiBaseUrl;
-        model.HasApiKey = ProtectedSettingExtensions.HasSecret(settings.ApiKey);
+        model.ApiKey = new StoredSecret(settings.ApiKey, settings.ApiKeySecretName).ToInput();
+        model.HasApiKey = new StoredSecret(settings.ApiKey, settings.ApiKeySecretName).IsSet;
         model.HasWebhookPublicKey = ProtectedSettingExtensions.HasSecret(settings.WebhookPublicKey);
-        model.HasTurnCredential = ProtectedSettingExtensions.HasSecret(settings.TurnCredential);
+        model.TurnCredential = new StoredSecret(settings.TurnCredential, settings.TurnCredentialSecretName).ToInput();
+        model.HasTurnCredential = new StoredSecret(settings.TurnCredential, settings.TurnCredentialSecretName).IsSet;
         model.WebhookPath = "/" + TelnyxConstants.WebhookPath;
     }
 
@@ -214,9 +220,17 @@ public sealed class TelnyxSettingsDisplayDriver : SiteDisplayDriver<TelnyxSettin
             settings.ApiBaseUrl = Trim(model.ApiBaseUrl);
             settings.CredentialLifetimeMinutes = NormalizeLifetime(model.CredentialLifetimeMinutes);
 
-            hasChanges |= ApplySecret(TelnyxConstants.ProtectorName, settings.ApiKey, model.ApiKey, value => settings.ApiKey = value);
+
+            var apiKey = await ApplySecretAsync(context, new StoredSecret(settings.ApiKey, settings.ApiKeySecretName), model.ApiKey, nameof(model.ApiKey));
+            var turnCredential = await ApplySecretAsync(context, new StoredSecret(settings.TurnCredential, settings.TurnCredentialSecretName), model.TurnCredential, nameof(model.TurnCredential), model.RemoveTurnCredential);
+
+            hasChanges |= apiKey != new StoredSecret(settings.ApiKey, settings.ApiKeySecretName);
+            hasChanges |= turnCredential != new StoredSecret(settings.TurnCredential, settings.TurnCredentialSecretName);
+
+            (settings.ApiKey, settings.ApiKeySecretName) = apiKey;
+            (settings.TurnCredential, settings.TurnCredentialSecretName) = turnCredential;
+
             hasChanges |= ApplySecret(TelnyxConstants.WebhookProtectorName, settings.WebhookPublicKey, model.WebhookPublicKey, value => settings.WebhookPublicKey = value);
-            hasChanges |= ApplySecret(TelnyxConstants.ProtectorName, settings.TurnCredential, model.TurnCredential, value => settings.TurnCredential = value);
 
             ValidateActiveSettings(settings, model, context);
         }
@@ -230,7 +244,9 @@ public sealed class TelnyxSettingsDisplayDriver : SiteDisplayDriver<TelnyxSettin
             hasChanges = true;
         }
 
-        if (hasChanges)
+        // TelnyxOptions keeps the credentials it was built with, so saving the page is also how a secret that was changed
+        // since is picked up.
+        if (hasChanges || !string.IsNullOrEmpty(settings.ApiKeySecretName) || !string.IsNullOrEmpty(settings.TurnCredentialSecretName))
         {
             _optionsUpdateNotifier
                 .RequestUpdate<TelnyxOptions>()
@@ -258,11 +274,14 @@ public sealed class TelnyxSettingsDisplayDriver : SiteDisplayDriver<TelnyxSettin
 
         // Saving requires only the API key. The connection ids are provisioned by the Connect action, and
         // the webhook public key is pasted after connecting, so neither blocks the initial save.
-        if (string.IsNullOrEmpty(settings.ApiKey))
+        if (!new StoredSecret(settings.ApiKey, settings.ApiKeySecretName).IsSet)
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["Enter the Telnyx API key, then save and click 'Connect Telnyx'."]);
         }
     }
+
+    private Task<StoredSecret> ApplySecretAsync(UpdateEditorContext context, StoredSecret stored, SecretInputViewModel posted, string fieldName, bool remove = false)
+        => _serviceProvider.ApplySecretAsync(TelnyxConstants.ProtectorName, stored, posted, context.Updater.ModelState, $"{Prefix}.{fieldName}", remove);
 
     private bool ApplySecret(string purpose, string existing, string posted, Action<string> setter)
     {

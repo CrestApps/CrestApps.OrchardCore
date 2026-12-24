@@ -74,8 +74,8 @@ authentication before pointing a subscription at it.
 When **Omnichannel Management** and the shared **Reports** feature (`CrestApps.OrchardCore.Reports`) are enabled, CRM
 reports are contributed to the reusable [Reports](../modules/reports.md) framework and appear under the
 top-level admin **Reports** menu. Omnichannel contributes 29 reports: 5 activity reports (Activity summary, Campaign performance, Disposition breakdown, Dialer call detail, and AI handoff & containment), 21 workload and performance reports, and the 3 CRM reports of the **Omnichannel CRM** feature. They are grouped across the
-**Operations**, **Queue & Routing**, **Agent Performance**, **CRM & Campaigns**, **Compliance & Audit**, and
-**Technical & IT** categories. Each report shares the standard from/to date-range filter and adds
+**Operations**, **Queue and routing**, **Agent performance**, **CRM and campaigns**, **Compliance and audit**, and
+**Technical and IT** categories. Each report shares the standard from/to date-range filter and adds
 **Campaign group**, **Campaign**, **Channel**, **Source**, and **Status** filters. Reports export to CSV, and
 to Excel (`.xlsx`) when the **Reports (OpenXml)** feature is enabled.
 

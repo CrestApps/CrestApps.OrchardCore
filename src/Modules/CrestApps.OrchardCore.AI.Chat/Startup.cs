@@ -38,11 +38,13 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
+using OrchardCore.ContentManagement.Handlers;
 using OrchardCore.Data.Migration;
 using OrchardCore.DataSources;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
+using OrchardCore.RateLimits;
 using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.AI.Chat;
@@ -142,6 +144,10 @@ public sealed class WidgetsStartup : StartupBase
         services
             .AddContentPart<AIProfilePart>()
             .UseDisplayDriver<AIChatProfilePartDisplayDriver>();
+
+        // A published widget puts its profile in front of site visitors.
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IAIProfileReachProvider, PublishedContentAIProfileReachProvider>());
+        services.AddScoped<IContentHandler, AIProfilePartReachWarningHandler>();
 
         services.AddDataMigration<AIChatMigrations>();
     }
@@ -276,5 +282,39 @@ public sealed class SiteSettingsRecipesSchemaStartup : StartupBase
     {
         services.AddScoped<ISiteSettingsSchemaDefinition, PromptSecurityOptionsSchema>();
         services.AddScoped<ISiteSettingsSchemaDefinition, AIVisitorIdentityOptionsSchema>();
+    }
+}
+
+/// <summary>
+/// Registers the drivers that remember the post-session work first, before every other profile and template driver.
+/// </summary>
+public sealed class PostSessionIdentitySnapshotStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override int Order => int.MinValue / 2;
+
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services
+            .AddDisplayDriver<AIProfile, AIProfilePostSessionWorkSnapshotDisplayDriver>()
+            .AddDisplayDriver<AIProfileTemplate, AIProfileTemplatePostSessionWorkSnapshotDisplayDriver>();
+    }
+}
+
+/// <summary>
+/// Registers the "Run post-session tasks as" editors last, so they see every change the other drivers made.
+/// </summary>
+public sealed class PostSessionIdentityEditorStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override int Order => int.MaxValue / 2;
+
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services
+            .AddDisplayDriver<AIProfile, AIProfilePostSessionIdentityDisplayDriver>()
+            .AddDisplayDriver<AIProfileTemplate, AIProfileTemplatePostSessionIdentityDisplayDriver>();
     }
 }

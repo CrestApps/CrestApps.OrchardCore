@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Staff.Services;
@@ -11,7 +10,7 @@ namespace CrestApps.OrchardCore.Staff.AI;
 /// Creates a custom capability, or changes one, through <see cref="IStaffCapabilityService.SaveAsync"/>, as Staff &gt;
 /// Capabilities does: the service checks the key and the name, and a capability's key never changes. A change starts from
 /// the capability's current values, so only the fields given change; a new one is enabled at position 100, as the Create
-/// page fills it. It needs <see cref="StaffPermissions.ManageStaff"/>.
+/// page fills it.
 /// </summary>
 internal sealed class SaveStaffCapabilityTool : StaffManagementAIToolBase
 {
@@ -67,11 +66,7 @@ internal sealed class SaveStaffCapabilityTool : StaffManagementAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override Task<bool> IsAllowedAsync(IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
-        => HasAsync(services, caller, StaffPermissions.ManageStaff);
-
-    /// <inheritdoc/>
-    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
         var name = ReadString(arguments, "name");
 

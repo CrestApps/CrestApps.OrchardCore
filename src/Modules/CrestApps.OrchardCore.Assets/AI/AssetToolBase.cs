@@ -1,71 +1,40 @@
 using System.Security.Claims;
 using System.Text.Json;
-using CrestApps.OrchardCore.Core.Security;
-using Microsoft.AspNetCore.Authorization;
+using CrestApps.Core.Security;
+using CrestApps.OrchardCore.AI.Access;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Assets.AI;
 
 /// <summary>
-/// An Assets AI tool. It works only for a signed-in person who holds the permission the Assets pages ask for, and
-/// it acts as that person.
+/// An Assets AI tool. Its registration says who may call it.
 /// </summary>
 internal abstract class AssetToolBase : AIFunction
 {
-    /// <summary>
-    /// What a tool says when nobody is signed in.
-    /// </summary>
-    public const string SignInRequired = "Only a signed-in person who may work with assets can use this tool.";
-
     /// <inheritdoc />
     public override IReadOnlyDictionary<string, object> AdditionalProperties { get; } = new Dictionary<string, object>
     {
         ["Strict"] = false,
     };
 
-    /// <summary>
-    /// Gets the permission the matching Assets page asks for.
-    /// </summary>
-    protected abstract Permission Permission { get; }
-
-    /// <summary>
-    /// Gets what a tool says when the person lacks <paramref name="permission"/>.
-    /// </summary>
-    /// <param name="permission">The permission.</param>
-    /// <returns>The sentence.</returns>
-    public static string NotAllowed(Permission permission)
-        => $"The user isn't allowed to do this: it needs the '{permission?.Name}' permission.";
-
     /// <inheritdoc />
     protected override async ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(arguments);
 
-        // Someone signed in: a key that stands for no one (a browser key, the A2A host's key) is a visitor here.
-        var user = arguments.Services is null ? null : ToolCallerIdentity.GetSignedInCaller(arguments.Services);
-
-        // Refused before the permission check, so a permission granted to the Anonymous role never opens these tools.
-        if (user is null)
-        {
-            return SignInRequired;
-        }
-
-        if (!await arguments.Services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, Permission))
-        {
-            return NotAllowed(Permission);
-        }
+        // The caller the chat hubs and channels publish through IUserAccessor, or the request's user.
+        var user = arguments.Services is null ? null : AIToolCallerPrincipal.GetSignedIn(arguments.Services);
 
         return await InvokeAsync(arguments, arguments.Services, user, cancellationToken);
     }
 
     /// <summary>
-    /// Runs the tool for a signed-in person who holds the permission.
+    /// Runs the tool.
     /// </summary>
     /// <param name="arguments">The arguments.</param>
     /// <param name="services">The request's services.</param>
-    /// <param name="user">The person using the AI.</param>
+    /// <param name="user">The signed-in person using the AI, or <see langword="null"/> when nobody is signed in.</param>
     /// <param name="cancellationToken">A token to cancel the call.</param>
     /// <returns>The tool's result.</returns>
     protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken);

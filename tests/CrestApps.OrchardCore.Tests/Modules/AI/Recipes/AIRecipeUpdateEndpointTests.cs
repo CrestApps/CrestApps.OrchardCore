@@ -10,6 +10,7 @@ using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Recipes;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.Recipes.Models;
@@ -30,7 +31,7 @@ public sealed class AIRecipeUpdateEndpointTests
         var existing = new AIDeployment { ItemId = "deployment-1", Source = "OpenAI", Name = "speech" };
         var manager = new Mock<IAIDeploymentManager>();
         manager.Setup(x => x.FindByIdAsync("deployment-1", It.IsAny<CancellationToken>())).Returns(() => ValueTask.FromResult(existing));
-        var step = new AIDeploymentStep(manager.Object, Options.Create(new AIOptions()), Policy(), new PassThroughLocalizer<AIDeploymentStep>());
+        var step = new AIDeploymentStep(manager.Object, Options.Create(new AIOptions()), NullLogger<AIDeploymentStep>.Instance, Policy(), new PassThroughLocalizer<AIDeploymentStep>());
         var context = Context(AIDeploymentStep.StepKey, "Deployments", new JsonObject
         {
             [nameof(AIDeployment.ItemId)] = "deployment-1",
@@ -54,7 +55,7 @@ public sealed class AIRecipeUpdateEndpointTests
         var existing = new AIProviderConnection { ItemId = "connection-1", Source = "OpenAI", Name = "default" };
         var manager = new Mock<INamedSourceCatalogManager<AIProviderConnection>>();
         manager.Setup(x => x.FindByIdAsync("connection-1", It.IsAny<CancellationToken>())).Returns(() => ValueTask.FromResult(existing));
-        var step = new AIProviderConnectionsStep(manager.Object, Options.Create(new AIOptions()), Policy(), new PassThroughLocalizer<AIProfileStep>());
+        var step = new AIProviderConnectionsStep(manager.Object, Options.Create(new AIOptions()), NullLogger<AIProviderConnectionsStep>.Instance, Policy(), new PassThroughLocalizer<AIProfileStep>());
         var context = Context(AIProviderConnectionsStep.StepKey, "Connections", new JsonObject
         {
             [nameof(AIProviderConnection.ItemId)] = "connection-1",

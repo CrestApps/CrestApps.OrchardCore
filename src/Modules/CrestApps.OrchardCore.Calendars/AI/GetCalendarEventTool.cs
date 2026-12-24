@@ -2,7 +2,6 @@ using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Calendars.Models;
 using CrestApps.OrchardCore.Calendars.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Calendar = CrestApps.OrchardCore.Calendars.Models.Calendar;
@@ -22,7 +21,7 @@ internal sealed class GetCalendarEventTool : CalendarAIToolBase
     /// <summary>
     /// The answer when an event does not exist or the caller may not see it.
     /// </summary>
-    public const string NotFound = "There is no event with that ID whose details the user can see. Use findCalendarEvents to find it.";
+    public const string NotFound = "There is no event with that ID. Use findCalendarEvents to find it.";
 
     private static readonly JsonElement _schema = Schema("""
     {
@@ -49,8 +48,7 @@ internal sealed class GetCalendarEventTool : CalendarAIToolBase
     {
         var (calendarEvent, calendar) = await LoadAsync(services, Read(arguments, "eventId"), cancellationToken);
 
-        // The same check the calendar view makes before it shows an event's details.
-        if (calendarEvent is null || !await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, CalendarPermissions.ViewCalendarEvents, calendarEvent))
+        if (calendarEvent is null)
         {
             return NotFound;
         }

@@ -127,7 +127,7 @@ internal sealed class SearchKnowledgeBaseTool : KnowledgeBaseAIToolBase
 
         var merged = KnowledgeBaseHelpCenter.Merge(null, found, suggested, take + 1);
         var allWords = found.Select(article => article.ContentItemId).ToHashSet(StringComparer.Ordinal);
-        var items = await ProjectAsync(services, caller, merged.Take(take), allWords, query, tree);
+        var items = await ProjectAsync(services, merged.Take(take), allWords, query, tree);
 
         if (items.Count == 0)
         {
@@ -225,9 +225,9 @@ internal sealed class SearchKnowledgeBaseTool : KnowledgeBaseAIToolBase
                 articles = category.Count,
             });
 
-    // Loads the published articles, as the help center's suggestions do, keeps those the user may open and returns the
-    // allow-listed fields of each, in the search's order.
-    private static async Task<List<object>> ProjectAsync(IServiceProvider services, ClaimsPrincipal caller, IEnumerable<KnowledgeArticleIndex> articles, HashSet<string> allWords, string query, TaxonomyTermTree tree)
+    // Loads the published articles, as the help center's suggestions do, and returns the allow-listed fields of each, in
+    // the search's order.
+    private static async Task<List<object>> ProjectAsync(IServiceProvider services, IEnumerable<KnowledgeArticleIndex> articles, HashSet<string> allWords, string query, TaxonomyTermTree tree)
     {
         var ordered = articles.Select(article => article.ContentItemId).ToList();
         var items = new List<object>();
@@ -255,9 +255,7 @@ internal sealed class SearchKnowledgeBaseTool : KnowledgeBaseAIToolBase
 
         foreach (var id in ordered)
         {
-            if (!loaded.TryGetValue(id, out var item)
-                || !item.TryGet<KnowledgeArticlePart>(out var part)
-                || !await CanViewAsync(services, caller, item))
+            if (!loaded.TryGetValue(id, out var item) || !item.TryGet<KnowledgeArticlePart>(out var part))
             {
                 continue;
             }

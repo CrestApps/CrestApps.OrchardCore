@@ -1,17 +1,14 @@
 using System.Text.Json;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
-using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Omnichannel.Managements.AI;
 
 /// <summary>
-/// Deletes one cadence or subject action, as the Delete action of its admin page does, after checking the permission
-/// of that kind of record. These are the records the generic <c>deleteRecord</c> tool cannot delete: cadences are a
+/// Deletes one cadence or subject action, as the Delete action of its admin page does. These are the records the generic <c>deleteRecord</c> tool cannot delete: cadences are a
 /// read-only record kind, because their editor posts the steps as a list of objects the editor replay cannot post, and
 /// subject actions are created for a subject and an action type the record tools cannot pass. Dispositions, lead
 /// statuses and opportunity stages are deleted with <c>deleteRecord</c>.
@@ -69,19 +66,10 @@ public sealed class DeleteOmnichannelRecordTool : AIFunction
 
         var services = arguments.Services;
         var kind = Normalize(AIModuleTools.ReadString(arguments, "kind"));
-        var permission = GetPermission(kind);
 
-        if (permission is null)
+        if (kind is null)
         {
-            // Nothing is read before the caller's permission is known, so an unknown kind is refused the same way.
-            return AIModuleTools.GetCaller(services) is null
-                ? AIToolCallerAuthorization.NotAllowedMessage
-                : "Nothing was deleted: kind must be cadence or subjectAction. Dispositions, lead statuses and opportunity stages are deleted with deleteRecord; campaigns, campaign groups and addresses cannot be deleted.";
-        }
-
-        if (!await AIModuleTools.IsAuthorizedAsync(services, permission))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
+            return "Nothing was deleted: kind must be cadence or subjectAction. Dispositions, lead statuses and opportunity stages are deleted with deleteRecord; campaigns, campaign groups and addresses cannot be deleted.";
         }
 
         var id = AIModuleTools.ReadString(arguments, "id");
@@ -146,14 +134,6 @@ public sealed class DeleteOmnichannelRecordTool : AIFunction
             },
         });
     }
-
-    private static Permission GetPermission(string kind)
-        => kind switch
-        {
-            _cadence => OmnichannelConstants.Permissions.ManageCadences,
-            _subjectAction => OmnichannelConstants.Permissions.ManageSubjectFlows,
-            _ => null,
-        };
 
     private static string Normalize(string kind)
         => kind is null

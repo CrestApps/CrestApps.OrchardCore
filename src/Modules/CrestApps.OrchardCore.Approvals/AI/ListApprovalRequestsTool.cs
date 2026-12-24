@@ -11,9 +11,8 @@ namespace CrestApps.OrchardCore.Approvals.AI;
 
 /// <summary>
 /// Lists approval requests as Approvals › Requests does, with its three views: the requests waiting for the user's
-/// decision (<see cref="ApprovalInbox.ListWaitingAsync"/>, no Approvals permission needed, each request's own rule
-/// decides), the requests the user asked for, and every request the user may see (View approval requests, filtered by
-/// the subject types' access).
+/// decision (<see cref="ApprovalInbox.ListWaitingAsync"/>, each request's own rule decides), the requests the user asked
+/// for, and every request. The first two need a signed-in user; it does not check permissions.
 /// </summary>
 internal sealed class ListApprovalRequestsTool : ApprovalsAIToolBase
 {
@@ -33,7 +32,7 @@ internal sealed class ListApprovalRequestsTool : ApprovalsAIToolBase
     public const string MineView = "mine";
 
     /// <summary>
-    /// The view of every request the user may see.
+    /// The view of every request.
     /// </summary>
     public const string AllView = "all";
 
@@ -45,7 +44,7 @@ internal sealed class ListApprovalRequestsTool : ApprovalsAIToolBase
         "view": {
           "type": "string",
           "enum": ["waitingForMe", "mine", "all"],
-          "description": "waitingForMe (the default): the pending requests the user may decide now. mine: the requests the user asked for. all: every request the user may see, which needs the View approval requests permission."
+          "description": "waitingForMe (the default): the pending requests the user may decide now. mine: the requests the user asked for. all: every request."
         },
         "status": {
           "type": "string",
@@ -73,7 +72,7 @@ internal sealed class ListApprovalRequestsTool : ApprovalsAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Lists approval requests: by default the ones waiting for the signed-in user's decision, or the ones the user asked for (mine), or every request the user may see (all). Returns what is asked, the type, amount, requester, stage and approvals, due time and a link to the request. Invoices awaiting approval are not here: find them with findInvoices (status pendingApproval).";
+    public override string Description => "Lists approval requests: by default the ones waiting for the signed-in user's decision, or the ones the user asked for (mine), or every request (all). Returns what is asked, the type, amount, requester, stage and approvals, due time and a link to the request. Invoices awaiting approval are not here: find them with findInvoices (status pendingApproval).";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -135,6 +134,11 @@ internal sealed class ListApprovalRequestsTool : ApprovalsAIToolBase
         int count;
         IReadOnlyList<ApprovalRequest> requests;
 
+        if (caller is null && !string.Equals(view, AllView, StringComparison.OrdinalIgnoreCase))
+        {
+            return "Nothing was listed: the waitingForMe and mine views list the signed-in user's own requests, and nobody is signed in to this chat. Use the all view.";
+        }
+
         if (string.Equals(view, WaitingForMeView, StringComparison.OrdinalIgnoreCase))
         {
             view = WaitingForMeView;
@@ -146,12 +150,6 @@ internal sealed class ListApprovalRequestsTool : ApprovalsAIToolBase
 
             view = mine ? MineView : AllView;
 
-            // As the page: who can't see every request has the inbox and their own requests.
-            if (!mine && !await IsAuthorizedAsync(services, caller, ApprovalsPermissions.ViewApprovalRequests))
-            {
-                return "Nothing was listed: the all view needs the View approval requests permission. Use waitingForMe or mine.";
-            }
-
             (count, requests) = await services.GetRequiredService<IApprovalRequestStore>().ListPageAsync(
                 new ApprovalRequestQuery
                 {
@@ -159,9 +157,7 @@ internal sealed class ListApprovalRequestsTool : ApprovalsAIToolBase
                     Type = type,
                     OldestFirst = status == ApprovalStatus.Pending,
                     RequesterUserId = mine ? caller.FindFirstValue(ClaimTypes.NameIdentifier) ?? "-" : null,
-                    Access = mine
-                        ? SourceAccessFilter.Unrestricted
-                        : await services.GetRequiredService<ISourceAccessService>().GetFilterAsync(caller, SourceAccessLevel.View, cancellationToken),
+                    Access = SourceAccessFilter.Unrestricted,
                 },
                 skip,
                 pageSize,

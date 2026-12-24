@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Accounts.Models;
 using CrestApps.OrchardCore.Accounts.Services;
@@ -7,16 +6,14 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Records;
-using OrchardCore.Contents;
 using YesSql;
 using YesSql.Services;
 
 namespace CrestApps.OrchardCore.Accounts.AI;
 
 /// <summary>
-/// Finds accounts by name as the account search behind the account pickers does: it needs <c>ListContent</c>, and only
-/// the account types the caller may view (<c>ViewContent</c> per type) are searched. Unlike the picker, which returns the
-/// first 50 names, it pages and returns each account's type, state, member count, locations and owner.
+/// Finds accounts of every account type by name as the account search behind the account pickers does. Unlike the
+/// picker, which returns the first 50 names, it pages and returns each account's type, state, member count, locations and owner.
 /// </summary>
 internal sealed class ListAccountsTool : AccountsAIToolBase
 {
@@ -58,22 +55,11 @@ internal sealed class ListAccountsTool : AccountsAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
-        if (!await IsAuthorizedAsync(services, caller, CommonPermissions.ListContent))
-        {
-            return NotAllowedMessage;
-        }
-
-        var accountTypes = new List<string>();
-
-        foreach (var type in await services.GetRequiredService<IAccountContentTypeProvider>().GetAccountTypesAsync())
-        {
-            if (await IsAuthorizedAsync(services, caller, CommonPermissions.ViewContent, new ContentItem { ContentType = type.Name }))
-            {
-                accountTypes.Add(type.Name);
-            }
-        }
+        var accountTypes = (await services.GetRequiredService<IAccountContentTypeProvider>().GetAccountTypesAsync())
+            .Select(type => type.Name)
+            .ToList();
 
         var page = Math.Max(1, ReadInt(arguments, "page") ?? 1);
         var pageSize = Math.Clamp(ReadInt(arguments, "pageSize") ?? DefaultPageSize, 1, MaxPageSize);
@@ -87,7 +73,7 @@ internal sealed class ListAccountsTool : AccountsAIToolBase
                 page,
                 pageSize,
                 truncated = false,
-                message = "There is no account type you may view.",
+                message = "There is no account type.",
             });
         }
 

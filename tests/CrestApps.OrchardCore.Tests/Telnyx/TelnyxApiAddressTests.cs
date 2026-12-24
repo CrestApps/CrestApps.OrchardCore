@@ -3,6 +3,8 @@ using CrestApps.OrchardCore.Telnyx.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
+using Moq;
+using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Tests.Telnyx;
 
@@ -39,6 +41,7 @@ public sealed class TelnyxApiAddressTests
         // Arrange: a stored address from before the check, as the options read it.
         var services = new ServiceCollection();
         services.AddLogging();
+        services.AddSingleton(Mock.Of<IClock>());
         new global::CrestApps.OrchardCore.Telnyx.Startup().ConfigureServices(services);
         services.RemoveAll<IConfigureOptions<TelnyxOptions>>();
         services.RemoveAll<IOptionsChangeTokenSource<TelnyxOptions>>();

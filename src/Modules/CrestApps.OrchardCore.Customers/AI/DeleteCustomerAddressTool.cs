@@ -4,14 +4,13 @@ using CrestApps.OrchardCore.Customers.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Customers.AI;
 
 /// <summary>
 /// Deletes an address from a customer's address book as the address list's Delete button does, with the defaults that
-/// named it. Orders keep their own copy of the address. An anonymized or merged customer's book cannot change. It needs
-/// <see cref="CustomerPermissions.ManageCustomers"/> and asks for approval.
+/// named it. Orders keep their own copy of the address. An anonymized or merged customer's book cannot change. It asks
+/// for approval.
 /// </summary>
 internal sealed class DeleteCustomerAddressTool : CustomersAIToolBase
 {
@@ -47,9 +46,6 @@ internal sealed class DeleteCustomerAddressTool : CustomersAIToolBase
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
-
-    /// <inheritdoc/>
-    protected override Permission Permission => CustomerPermissions.ManageCustomers;
 
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)

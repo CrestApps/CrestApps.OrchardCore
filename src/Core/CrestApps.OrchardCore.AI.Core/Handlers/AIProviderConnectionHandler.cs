@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI;
 using CrestApps.Core.AI.Models;
@@ -151,11 +150,7 @@ public sealed class AIProviderConnectionHandler : CatalogEntryAuditHandlerBase<A
 
         if (properties != null)
         {
-            connection.Properties ??= new Dictionary<string, object>();
-
-            var currentJson = JsonSerializer.SerializeToNode(connection.Properties)?.AsObject() ?? [];
-            currentJson.Merge(properties);
-            connection.Properties = JsonSerializer.Deserialize<Dictionary<string, object>>(currentJson) ?? [];
+            connection.Properties = AIPropertiesMergeHelper.Merge(connection.Properties, properties);
         }
 
         return Task.CompletedTask;

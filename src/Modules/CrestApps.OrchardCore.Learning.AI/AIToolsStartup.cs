@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Learning.AI.Services;
 using CrestApps.OrchardCore.Learning.AI.Tools;
 using CrestApps.OrchardCore.Learning.Assessments;
@@ -33,24 +34,32 @@ public sealed class AIToolsStartup : StartupBase
             .WithTitle(S["My learning progress"])
             .WithDescription(S["Lists the signed-in learner's courses with their progress, due dates and grades."])
             .WithCategory(S["Learning"])
+            .AsRead()
+            .RequirePermission(LearningPermissions.AccessLearning)
             .Selectable();
 
         services.AddCoreAITool<MyNextLessonTool>(LearningAIConstants.Tools.MyNextLesson)
             .WithTitle(S["My next lesson"])
             .WithDescription(S["Finds the next lesson the signed-in learner can open."])
             .WithCategory(S["Learning"])
+            .AsRead()
+            .RequirePermission(LearningPermissions.AccessLearning)
             .Selectable();
 
         services.AddCoreAITool<OverdueLearnersTool>(LearningAIConstants.Tools.OverdueLearners)
             .WithTitle(S["Overdue learners"])
             .WithDescription(S["Lists the learners whose course is overdue, within the user's scope."])
             .WithCategory(S["Learning"])
+            .AsRead()
+            .RequirePermission(LearningPermissions.ViewLearnerRecords)
             .Selectable();
 
         services.AddCoreAITool<ExpiringLearnersTool>(LearningAIConstants.Tools.ExpiringLearners)
             .WithTitle(S["Learners whose access ends soon"])
             .WithDescription(S["Lists the learners whose access to a course ends soon, within the user's scope."])
             .WithCategory(S["Learning"])
+            .AsRead()
+            .RequirePermission(LearningPermissions.ViewLearnerRecords)
             .Selectable();
     }
 }
@@ -79,6 +88,8 @@ public sealed class AssessmentsAIToolsStartup : StartupBase
             .WithTitle(S["Explain my quiz result"])
             .WithDescription(S["Explains the signed-in learner's quiz result as far as the quiz's review policy allows."])
             .WithCategory(S["Learning"])
+            .AsRead()
+            .RequirePermission(LearningPermissions.AccessLearning)
             .Selectable();
     }
 }

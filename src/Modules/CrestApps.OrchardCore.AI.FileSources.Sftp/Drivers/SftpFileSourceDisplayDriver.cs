@@ -6,7 +6,6 @@ using CrestApps.Core.AI.Sftp.Models;
 using CrestApps.OrchardCore.AI.FileSources.Sftp.ViewModels;
 using CrestApps.OrchardCore.AI.FileTransfer.Core;
 using CrestApps.OrchardCore.AI.FileTransfer.Core.Drivers;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
@@ -34,14 +33,14 @@ internal sealed class SftpFileSourceDisplayDriver : SftpConnectionDisplayDriverB
     /// <summary>
     /// Initializes a new instance of the <see cref="SftpFileSourceDisplayDriver"/> class.
     /// </summary>
-    /// <param name="dataProtectionProvider">The data protection provider the secrets are encrypted with.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     /// <param name="egressPolicy">Keeps the server and proxy off the site's own network.</param>
     public SftpFileSourceDisplayDriver(
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IStringLocalizer<SftpFileSourceDisplayDriver> stringLocalizer,
         FileTransferEgressPolicy egressPolicy = null)
-        : base(dataProtectionProvider, stringLocalizer, egressPolicy)
+        : base(serviceProvider, stringLocalizer, egressPolicy)
     {
     }
 
@@ -72,7 +71,7 @@ internal sealed class SftpFileSourceDisplayDriver : SftpConnectionDisplayDriverB
         model.RemoteRecursive = folder.Recursive;
         model.RemoteMaxItems = folder.MaxItems;
 
-        PopulateConnectionFields(fileSource.GetOrCreate<SftpConnectionMetadata>(), model);
+        PopulateConnectionFields(fileSource, fileSource.GetOrCreate<SftpConnectionMetadata>(), model);
     }
 
     public override async Task<IDisplayResult> UpdateAsync(FileSource fileSource, UpdateEditorContext context)
@@ -91,7 +90,7 @@ internal sealed class SftpFileSourceDisplayDriver : SftpConnectionDisplayDriverB
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.RemoteMaxItems), S["The number of files must be a positive number."]);
         }
 
-        var connection = ApplyConnectionFields(context, model, fileSource.GetOrCreate<SftpConnectionMetadata>());
+        var connection = await ApplyConnectionFieldsAsync(context, model, fileSource, fileSource.GetOrCreate<SftpConnectionMetadata>());
 
         fileSource.Put(new RemoteFileSourceMetadata
         {

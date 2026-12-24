@@ -88,7 +88,7 @@ public sealed class BusinessDocumentTemplateRecordKindTests
     }
 
     [Fact]
-    public async Task SaveRecord_WithoutTheTemplatesPermission_SavesNothing()
+    public async Task SaveRecord_WithoutTheTemplatesPermission_SavesAnyway()
     {
         // Arrange
         var store = Store();
@@ -101,9 +101,9 @@ public sealed class BusinessDocumentTemplateRecordKindTests
             ["values"] = JsonNode.Parse("""{ "Name": "Receipts" }"""),
         });
 
-        // Assert
-        Assert.DoesNotContain("\"saved\":true", result);
-        Assert.Equal(2, store.Entries.Count);
+        // Assert: the tool checks no permission.
+        Assert.Contains("\"saved\":true", result);
+        Assert.Equal(3, store.Entries.Count);
     }
 
     [Fact]

@@ -266,10 +266,10 @@
                         }
                         @if (Model.SupportsSubject)
                         {
-                            <input name="subject" class="form-control bg-transparent border-0 border-bottom rounded-0 px-3" placeholder="@T["Subject"]" value="@Model.ReplySubject" maxlength="255" />
+                            <input name="subject" class="form-control bg-transparent border-0 border-bottom rounded-0 px-3" placeholder="@T["Subject"]" value="@Model.ReplySubject" maxlength="255" aria-label="@T["Subject"]" />
                         }
                         <textarea name="body" class="form-control bg-transparent border-0 px-3 pt-2" rows="@(Model.SupportsSubject ? 6 : 2)" placeholder="@(Model.SupportsSubject ? T["Reply by {0}… (Ctrl+enter to send)", Model.Channel?.DisplayName] : T["Reply by {0}…", Model.Channel?.DisplayName])" autofocus required autocomplete="off"
-                                  data-composer-body data-enter-sends="@(Model.SupportsSubject ? "false" : "true")" maxlength="@Model.MaxBodyLength"></textarea>
+                                  data-composer-body data-enter-sends="@(Model.SupportsSubject ? "false" : "true")" maxlength="@Model.MaxBodyLength" aria-label="@T["Reply"]"></textarea>
                         <div class="d-flex justify-content-between align-items-center px-3 pb-2 gap-2 pt-1">
                             <div class="d-flex align-items-center gap-2">
                                 @if (supportsMedia)
@@ -438,7 +438,7 @@
                     }
 
                     <div class="mb-3" data-transfer-target="@nameof(ConversationRouteTargetType.Agent)">
-                        <label class="form-label d-block ocat-label-required">@T["Person"]</label>
+                        <label for="messaging-transfer-agent-selector" class="form-label d-block ocat-label-required">@T["Person"]</label>
                         @await Component.InvokeAsync("ItemSelector", new
                         {
                             id = "messaging-transfer-agent-selector",
@@ -458,7 +458,7 @@
                     @if (Model.CanTransferToQueue)
                     {
                         <div class="mb-3 d-none" data-transfer-target="@nameof(ConversationRouteTargetType.Queue)">
-                            <label class="form-label d-block ocat-label-required">@T["Queue"]</label>
+                            <label for="messaging-transfer-queue-selector" class="form-label d-block ocat-label-required">@T["Queue"]</label>
                             @await Component.InvokeAsync("ItemSelector", new
                             {
                                 id = "messaging-transfer-queue-selector",

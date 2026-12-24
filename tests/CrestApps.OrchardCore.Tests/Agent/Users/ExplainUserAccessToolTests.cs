@@ -1,5 +1,4 @@
 using CrestApps.OrchardCore.AI.Agent.Users;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.Tests.Agent.Users;
@@ -46,7 +45,7 @@ public sealed class ExplainUserAccessToolTests
         // Arrange
         var harness = new UserRoleToolHarness
         {
-            // The caller may see users and roles; the site refuses Jane the permission.
+            // The site refuses Jane the permission.
             Authorize = (permission, _) => permission.Name != "ManageUsers",
         };
 
@@ -113,12 +112,12 @@ public sealed class ExplainUserAccessToolTests
     }
 
     [Fact]
-    public async Task ExplainUserAccess_WhenTheCallerMayNotSeeTheUser_Refuses()
+    public async Task ExplainUserAccess_WhenNobodyIsSignedIn_StillExplainsTheAccess()
     {
         // Arrange
         var harness = new UserRoleToolHarness
         {
-            Authorize = (permission, _) => permission.Name != "View Users",
+            SignedIn = false,
         };
 
         using var services = harness.Build();
@@ -131,7 +130,12 @@ public sealed class ExplainUserAccessToolTests
         });
 
         // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Contains(services.GetRequiredService<FakeAuthorizationService>().Checks, check => check.Permission == "View Users");
+        var json = AgentToolTestContext.ReadJson(result);
+
+        Assert.True(json.GetProperty("allowed").GetBoolean());
+        Assert.Equal("Editor", Assert.Single(json.GetProperty("rolesOfUserThatGrantIt").EnumerateArray()).GetString());
+
+        // The only check is the one the tool asks for Jane; none is made for the caller.
+        Assert.All(services.GetRequiredService<FakeAuthorizationService>().Checks, check => Assert.Equal("EditContent", check.Permission));
     }
 }

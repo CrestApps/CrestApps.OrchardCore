@@ -1,11 +1,9 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
-using OrchardCore.Contents;
 
 namespace CrestApps.OrchardCore.AI.Agent.Flows;
 
@@ -69,11 +67,6 @@ public sealed class RemoveNestedContentItemTool : AIFunction
 
         var services = arguments.Services;
 
-        if (AgentToolAuthorization.GetCaller(services) is null)
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         if (!arguments.TryGetFirstString("contentItemId", out var contentItemId))
         {
             return "The contentItemId argument is required.";
@@ -92,12 +85,6 @@ public sealed class RemoveNestedContentItemTool : AIFunction
             return $"No content item with the ID '{contentItemId}' was found.";
         }
 
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, CommonPermissions.EditContent, contentItem) ||
-            (!isDraft && !await AgentToolAuthorization.IsAuthorizedAsync(services, CommonPermissions.PublishContent, contentItem)))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         var contentDefinitionManager = services.GetRequiredService<IContentDefinitionManager>();
         var root = NestedContentItemTree.ToJson(services, contentItem);
         var entries = await NestedContentItemTree.GetEntriesAsync(contentDefinitionManager, root);
@@ -109,14 +96,6 @@ public sealed class RemoveNestedContentItemTool : AIFunction
         }
 
         var nestedType = NestedContentItemTree.GetString(entry.Item, nameof(ContentItem.ContentType));
-        var nestedDefinition = string.IsNullOrEmpty(nestedType)
-            ? null
-            : await contentDefinitionManager.GetTypeDefinitionAsync(nestedType);
-
-        if (!await NestedContentItemTree.IsNestedItemAuthorizedAsync(services, nestedDefinition, CommonPermissions.DeleteContent, NestedContentItemTree.ToContentItem(services, entry.Item)))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         // The items nested in the removed item go with it; they follow it in the outline at a greater depth.
         var removedChildren = entries

@@ -51,11 +51,6 @@ internal sealed class VoidInvoiceTool : InvoiceActionToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
-        if (!await IsAuthorizedAsync(services, caller, InvoicingPermissions.VoidInvoices))
-        {
-            return NotAllowedMessage;
-        }
-
         var (reason, reasonError) = ReadReason(arguments, Refused, "voided");
 
         if (reason is null)

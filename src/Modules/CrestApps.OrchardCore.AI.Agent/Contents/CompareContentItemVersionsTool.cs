@@ -1,11 +1,9 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
-using OrchardCore.Contents;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.AI.Agent.Contents;
@@ -93,11 +91,6 @@ public sealed class CompareContentItemVersionsTool : AIFunction
 
         var services = arguments.Services;
 
-        if (AgentToolAuthorization.GetCaller(services) is null)
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         if (!arguments.TryGetFirstString("contentItemId", out var contentItemId) || string.IsNullOrWhiteSpace(contentItemId))
         {
             return "Give contentItemId, the ID of the content item. Use listContentItems to find it.";
@@ -120,12 +113,6 @@ public sealed class CompareContentItemVersionsTool : AIFunction
         var latest = versions.FirstOrDefault(version => version.Latest)
             ?? versions.FirstOrDefault(version => version.Published)
             ?? versions[0];
-
-        // Earlier versions and drafts are not public: seeing them is seeing what the editor of the item sees.
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, CommonPermissions.EditContent, latest))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         ContentItem to;
 

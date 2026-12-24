@@ -3,7 +3,6 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Learning.AI.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Learning.AI.Tools;
 
@@ -32,7 +31,7 @@ public sealed class MyLearningProgressTool : LearningAIToolBase
     public override JsonElement JsonSchema => _schema;
 
     /// <inheritdoc />
-    protected override Permission Permission => LearningPermissions.AccessLearning;
+    protected override bool WorksOnSignedInLearner => true;
 
     /// <inheritdoc />
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
@@ -73,7 +72,7 @@ public sealed class MyNextLessonTool : LearningAIToolBase
     public override JsonElement JsonSchema => _schema;
 
     /// <inheritdoc />
-    protected override Permission Permission => LearningPermissions.AccessLearning;
+    protected override bool WorksOnSignedInLearner => true;
 
     /// <inheritdoc />
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)

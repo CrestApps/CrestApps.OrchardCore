@@ -1,5 +1,5 @@
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Telnyx.Models;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -18,18 +18,18 @@ internal sealed class TelnyxSmsOptionsConfiguration : IConfigureOptions<TelnyxSm
 {
     private readonly IShellConfiguration _shellConfiguration;
     private readonly ISiteService _siteService;
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly ILogger _logger;
 
     public TelnyxSmsOptionsConfiguration(
         IShellConfiguration shellConfiguration,
         ISiteService siteService,
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         ILogger<TelnyxSmsOptionsConfiguration> logger)
     {
         _shellConfiguration = shellConfiguration;
         _siteService = siteService;
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _logger = logger;
     }
 
@@ -53,23 +53,14 @@ internal sealed class TelnyxSmsOptionsConfiguration : IConfigureOptions<TelnyxSm
         {
             options.IsEnabled = true;
 
-            var apiKeyProtector = _dataProtectionProvider.CreateProtector(TelnyxConstants.SmsApiKeyProtectorName);
-            var webhookProtector = _dataProtectionProvider.CreateProtector(TelnyxConstants.SmsWebhookProtectorName);
-
-            if (!string.IsNullOrEmpty(settings.ApiKey))
-            {
-                options.ApiKey = Unprotect(apiKeyProtector, settings.ApiKey) ?? options.ApiKey;
-            }
+            options.ApiKey = _serviceProvider.ReadOptionsSecret<TelnyxSmsOptions>(TelnyxConstants.SmsApiKeyProtectorName, new StoredSecret(settings.ApiKey, settings.ApiKeySecretName), _logger) ?? options.ApiKey;
 
             if (!string.IsNullOrEmpty(settings.MessagingProfileId))
             {
                 options.MessagingProfileId = settings.MessagingProfileId.Trim();
             }
 
-            if (!string.IsNullOrEmpty(settings.WebhookPublicKey))
-            {
-                options.WebhookPublicKey = Unprotect(webhookProtector, settings.WebhookPublicKey) ?? options.WebhookPublicKey;
-            }
+            options.WebhookPublicKey = _serviceProvider.ReadSecret(TelnyxConstants.SmsWebhookProtectorName, new StoredSecret(settings.WebhookPublicKey, null), _logger) ?? options.WebhookPublicKey;
 
             if (!string.IsNullOrWhiteSpace(settings.ApiBaseUrl))
             {
@@ -77,25 +68,14 @@ internal sealed class TelnyxSmsOptionsConfiguration : IConfigureOptions<TelnyxSm
             }
         }
 
-        // The provider cannot function without an API key, regardless of the enable flag.
-        options.IsEnabled = options.IsEnabled && !string.IsNullOrWhiteSpace(options.ApiKey);
+        // The provider cannot function without an API key, regardless of the enable flag. A key kept in a secret counts also
+        // while the secret can't be read: Orchard Core builds its list of SMS providers once from this, so the provider would
+        // stay out of it after the secret store answers again. Until then, sending fails as not configured.
+        options.IsEnabled = options.IsEnabled &&
+            (!string.IsNullOrWhiteSpace(options.ApiKey) || !string.IsNullOrWhiteSpace(settings.ApiKeySecretName));
     }
 
     // Only an https address on telnyx.com: the API key goes to it as a bearer token.
     private static string ResolveApiBaseUrl(string configuredBaseUrl)
         => TelnyxApiAddress.Resolve(configuredBaseUrl);
-
-    private string Unprotect(IDataProtector protector, string value)
-    {
-        try
-        {
-            return protector.Unprotect(value);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Unable to unprotect a Telnyx SMS secret.");
-
-            return null;
-        }
-    }
 }

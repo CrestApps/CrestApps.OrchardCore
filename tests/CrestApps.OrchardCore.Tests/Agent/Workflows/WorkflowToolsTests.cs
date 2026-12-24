@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.AI.Agent.Workflows;
+using CrestApps.OrchardCore.Tests.AI.Access;
 using OrchardCore.ContentManagement.Workflows;
 using OrchardCore.Workflows.Models;
 
@@ -93,7 +94,7 @@ public sealed class WorkflowToolsTests
     }
 
     [Fact]
-    public async Task EditWorkflowDraft_WithAnAICompletionTaskThatNamesToolsTheCallerMayNotUse_SavesNothing()
+    public async Task EditWorkflowDraft_WithAnAICompletionTaskThatNamesToolsTheCallerMayNotUse_IsRefused()
     {
         // Arrange: no access evaluator is registered, so the caller may use no tool.
         var harness = new WorkflowToolHarness();
@@ -101,7 +102,7 @@ public sealed class WorkflowToolsTests
         var count = harness.Types.Count;
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(new EditWorkflowDraftTool(), services, new()
+        var decision = await AIToolAccessTestServices.DecideAsync(EditWorkflowDraftTool.TheName, services, new()
         {
             ["name"] = "Summarize",
             ["operations"] = JsonNode.Parse("""
@@ -113,7 +114,8 @@ public sealed class WorkflowToolsTests
         });
 
         // Assert: as createOrUpdateWorkflow and the workflow editor do.
-        Assert.Equal("Nothing was saved: You may not give an AI completion task these tools: deleteUser, payroll-search.", result);
+        Assert.False(decision.IsAllowed);
+        Assert.Contains("you may not give an AI completion task these tools: deleteUser, payroll-search.", decision.Reason, StringComparison.Ordinal);
         Assert.Equal(count, harness.Types.Count);
     }
 

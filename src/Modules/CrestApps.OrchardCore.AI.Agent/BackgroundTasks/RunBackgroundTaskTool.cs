@@ -1,5 +1,4 @@
 using System.Text.Json;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.BackgroundTasks;
@@ -64,11 +63,6 @@ public sealed class RunBackgroundTaskTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, OrchardCorePermissions.ManageBackgroundTasks))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         if (!AgentToolArguments.TryReadStrings(arguments, "names", out var names) || names is null || names.Count == 0)
         {

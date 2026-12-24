@@ -1,7 +1,7 @@
 ---
 sidebar_label: Scheduling
 title: Scheduling
-description: "Book appointments with staff, rooms and equipment from their working hours or shifts, never twice at the same time, with public booking pages, links customers use to move or cancel, a waitlist and workflows."
+description: "Book appointments with staff, rooms and equipment without double booking, with public booking pages, waitlists and workflows."
 technical_manual:
   - modules/scheduling
 ---
@@ -87,13 +87,13 @@ This video adds a Staff group and a Room group, and shows how each way of pickin
 | **Most per resource per week** | The most appointments of this type one resource takes in a week, Monday to Sunday in the resource's time zone. 0 for no limit. |
 | **Hold a time for (minutes)** | How long a time stays held for someone who is still booking (10 by default). |
 | **Bookings wait for someone to confirm them** | New bookings are *Requested* until someone confirms them. |
-| **Customers can book it themselves** | Offer it on the public booking page and through the scheduling AI tools. |
+| **Customers can book it themselves** | Offer it on the public booking page. |
 | **Most upcoming per customer** | How many upcoming appointments of this type one customer can book themselves, such as 1 so each customer has only one at a time. Customers are recognized by their account, email or phone number. 0 for no limit. |
 | **Customers can cancel up to (minutes before)** | Closer to the start than this, customers can't cancel online and are asked to contact you, such as 1440 for a day's notice. 0 lets them cancel any time before it starts. |
 | **Customers can move up to (minutes before)** | The same for moving the appointment to another time. |
 | **Booking page address** | The end of the public booking page's address, after */book/*. |
 
-**Most upcoming per customer** and the two cancel and move rules hold customers who book on the booking page or through the AI assistant. You and other staff who manage appointments can still book more, cancel or move appointments at any time.
+**Most upcoming per customer** and the two cancel and move rules hold customers who book on the booking page. They do not hold the AI assistant. You and other staff who manage appointments can still book more, cancel or move appointments at any time.
 
 This video sets the weekly limit, the limit per customer and the notice to cancel or move, then shows what a customer sees when a rule stops them.
 
@@ -199,9 +199,9 @@ A video shows the Scheduling tools of an AI profile, and an assistant booking an
 
 <YouTube video="scheduling-workflows-and-ai" title="Video of the AI assistant booking an appointment" start={122} end={210} />
 
-With **Scheduling** and **Orchard Core AI Agent** both on, the **Tools** list of an AI profile has a **Scheduling** group. For an assistant that customers talk to, tick **List appointment types**, **Find appointment slots**, **Book appointment** and **Change appointment**: it can list the appointment types customers can book, find open times, book an appointment, and move or cancel one. To move or cancel, the customer gives the code from their manage link, or the email or phone number they booked with. Only appointment types with **Customers can book it themselves** are offered to customers.
+With **Scheduling** and **Orchard Core AI Agent** both on, the **Tools** list of an AI profile has a **Scheduling** group. For an assistant that customers talk to, tick **List appointment types**, **Find appointment slots**, **Book appointment** and **Change appointment**: it can list the appointment types, find open times, book an appointment, and move or cancel one. To move or cancel, the customer gives the code from their manage link, or the email or phone number they booked with; staff give the same proof. The assistant offers every appointment type that **Can be booked**, including types without **Customers can book it themselves**, so add these tools to a public assistant only when customers may book every type.
 
-The other tools of the group are for your staff: they list appointments, set an appointment's status, edit appointment types and manage the waitlist, and each works only for a signed-in person with the permission of the matching page. To let a visitor who isn't signed in find a time and book, give the profile the **Visitor help agent**.
+The other tools of the group are for your staff: they list appointments, set an appointment's status, edit appointment types and manage the waitlist. The person chatting needs **View appointments** to see appointments, **Manage appointments** to set a status or work with the waitlist, and **Manage scheduling** for appointment types.
 
 ## Troubleshooting
 

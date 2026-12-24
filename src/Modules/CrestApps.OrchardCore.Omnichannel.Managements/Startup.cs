@@ -221,7 +221,9 @@ public sealed class AISubjectFlowStartup : StartupBase
             .WithTitle(S["Transfer to live agent"])
             .WithDescription(S["Hands the automated conversation off to a human agent."])
             .WithCategory(S["Omnichannel"])
-            .Hidden();
+            .Hidden()
+            .AsWrite()
+            .AnonymousSafe();
     }
 }
 

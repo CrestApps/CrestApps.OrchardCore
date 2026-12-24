@@ -1,7 +1,7 @@
 @model TicketCreateViewModel
 
 <div class="ocat-wrapper">
-    <label class="ocat-label">@T["Requester"]</label>
+    <label asp-for="Requester" class="ocat-label">@T["Requester"]</label>
     <div class="ocat-end">
         @await Component.InvokeAsync("PartyPicker", new { name = Html.NameFor(m => m.Requester).ToString(), selectedValues = string.IsNullOrEmpty(Model.Requester) ? Array.Empty<string>() : new[] { Model.Requester }, buttonText = T["Choose who it is for"].Value })
         <span class="hint">@T["Someone who is not on the site yet: leave this empty and write their name and e-mail below."]</span>

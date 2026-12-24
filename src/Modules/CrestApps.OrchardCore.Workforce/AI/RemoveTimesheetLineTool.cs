@@ -3,7 +3,6 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Workforce.AI;
 
@@ -32,8 +31,6 @@ internal sealed class RemoveTimesheetLineTool : WorkforceAdminToolBase
 
     public override JsonElement JsonSchema => _schema;
 
-    protected override Permission Permission => WorkforcePermissions.ApproveTimesheets;
-
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var (timesheet, error) = await TimeClockAdminTools.FindTimesheetToDecideAsync(services, user, WorkforceAdminTools.Read(arguments, "timesheetId"), cancellationToken);
@@ -52,7 +49,7 @@ internal sealed class RemoveTimesheetLineTool : WorkforceAdminToolBase
 
         var line = timesheet.Lines.FirstOrDefault(item => item.Id == lineId);
         var removed = line is null ? null : new { date = WorkforceAdminTools.Day(line.Date), payCodeId = line.PayCodeId, hours = line.Hours, note = line.Note };
-        var result = await services.GetRequiredService<ITimesheetService>().RemoveLineAsync(timesheet.ItemId, lineId, user.Identity?.Name, cancellationToken);
+        var result = await services.GetRequiredService<ITimesheetService>().RemoveLineAsync(timesheet.ItemId, lineId, user?.Identity?.Name, cancellationToken);
 
         if (!result.Succeeded)
         {

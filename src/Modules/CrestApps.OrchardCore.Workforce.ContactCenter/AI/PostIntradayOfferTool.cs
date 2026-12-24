@@ -5,7 +5,6 @@ using CrestApps.OrchardCore.Workforce.ContactCenter.Models;
 using CrestApps.OrchardCore.Workforce.ContactCenter.Services.Intraday;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 using YesSql;
 using static CrestApps.OrchardCore.Workforce.ContactCenter.AI.ContactCenterWorkforceTools;
 
@@ -41,8 +40,6 @@ internal sealed class PostIntradayOfferTool : ContactCenterWorkforceToolBase
     public override string Description => "Offers voluntary overtime or voluntary time off to a planning group's team for a time range, for a number of places. Workers see it in My Work and take a place, first come first served, until none are left.";
 
     public override JsonElement JsonSchema => _schema;
-
-    protected override Permission Permission => WorkforcePermissions.ManageForecasts;
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
@@ -85,7 +82,7 @@ internal sealed class PostIntradayOfferTool : ContactCenterWorkforceToolBase
             EndUtc = CalendarTime.ToUtc(endLocal, zone),
             Places = places.Value,
             Note = Read(arguments, "note"),
-            CreatedBy = user.Identity?.Name,
+            CreatedBy = user?.Identity?.Name,
         };
         var errors = await intraday.OfferAsync(offer, cancellationToken);
 

@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.Workforce.ContactCenter.BackgroundTasks;
 /// Saves each agent's adherence for their previous day once it is over in their time zone.
 /// </summary>
 [BackgroundTask(
-    Title = "Workforce Adherence History",
+    Title = "Workforce adherence history",
     Schedule = "15 * * * *",
     Description = "Saves each agent's adherence and conformance for their previous day.",
     LockTimeout = 3_000,

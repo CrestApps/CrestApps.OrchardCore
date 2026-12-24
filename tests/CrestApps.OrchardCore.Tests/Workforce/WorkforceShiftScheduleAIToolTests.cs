@@ -2,9 +2,12 @@ using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core.AI.Tooling;
+using CrestApps.Core.Security;
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Records;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Teams.Models;
+using CrestApps.OrchardCore.Tests.AI.Access;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Workforce;
 using CrestApps.OrchardCore.Workforce.AI;
@@ -23,9 +26,8 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Tests.Workforce;
 
 /// <summary>
-/// The shift schedule and labor rule AI tools: they refuse a caller who is not signed in or lacks the permission, keep
-/// to the teams the caller manages, and act through the same services as the Shift Schedules, Rule Overrides and
-/// Predictability Pay pages.
+/// The shift schedule and labor rule AI tools: they do not check permissions or the teams the caller manages, and act
+/// through the same services as the Shift Schedules, Rule Overrides and Predictability Pay pages.
 /// </summary>
 public sealed class WorkforceShiftScheduleAIToolTests
 {
@@ -64,30 +66,8 @@ public sealed class WorkforceShiftScheduleAIToolTests
         }
     }
 
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName)
-    {
-        await using var harness = await CreateAsync();
-
-        var result = await InvokeAsync(harness, toolName, new ClaimsPrincipal(new ClaimsIdentity()), new() { ["scheduleId"] = "x" });
-
-        Assert.Equal(WorkforceAdminToolBase.SignInRequired, result);
-    }
-
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWithoutThePermission(string toolName)
-    {
-        await using var harness = await CreateAsync();
-
-        var result = await InvokeAsync(harness, toolName, CalendarTestHarness.User("someone", WorkforcePermissions.UseWorkforcePortal.Name), new() { ["scheduleId"] = "x" });
-
-        Assert.StartsWith("The user isn't allowed to do this", result, StringComparison.Ordinal);
-    }
-
     [Fact]
-    public async Task ListShiftSchedules_ListsTheSchedulesOfTheTeamsTheCallerManages()
+    public async Task ListShiftSchedules_ListsTheSchedulesOfEveryTeam_AndFiltersByTeam()
     {
         await using var harness = await CreateAsync();
         var setup = await SetUpAsync(harness);
@@ -98,17 +78,17 @@ public sealed class WorkforceShiftScheduleAIToolTests
         var result = await InvokeAsync(harness, ListShiftSchedulesTool.ToolName, manager, new());
         var west = await InvokeAsync(harness, ListShiftSchedulesTool.ToolName, manager, new() { ["teamName"] = "West" });
         var root = JsonElement.Parse(result);
-        var item = Assert.Single(root.GetProperty("items").EnumerateArray());
+        var item = Assert.Single(root.GetProperty("items").EnumerateArray(), entry => entry.GetProperty("team").GetString() == "East");
 
+        Assert.Equal(2, root.GetProperty("items").GetArrayLength());
         Assert.Equal(setup.Period.ItemId, item.GetProperty("id").GetString());
-        Assert.Equal("East", item.GetProperty("team").GetString());
         Assert.Equal("Draft", item.GetProperty("status").GetString());
         Assert.Equal("2026-11-09", item.GetProperty("startDate").GetString());
-        Assert.Contains("doesn't manage West", west, StringComparison.Ordinal);
+        Assert.Equal("West", Assert.Single(JsonElement.Parse(west).GetProperty("items").EnumerateArray()).GetProperty("team").GetString());
     }
 
     [Fact]
-    public async Task GetShiftSchedule_GivesTheDraftShifts_AndRefusesAnotherTeamsSchedule()
+    public async Task GetShiftSchedule_GivesTheDraftShifts_OfAnyTeamsSchedule()
     {
         await using var harness = await CreateAsync();
         var setup = await SetUpAsync(harness);
@@ -131,7 +111,7 @@ public sealed class WorkforceShiftScheduleAIToolTests
         Assert.True(shifts[1].GetProperty("endsNextDay").GetBoolean());
         Assert.Equal(1, root.GetProperty("openShiftCount").GetInt32());
         Assert.Equal(0, root.GetProperty("changes").GetProperty("total").GetInt32());
-        Assert.Contains("doesn't manage West", other, StringComparison.Ordinal);
+        Assert.Equal("West", JsonElement.Parse(other).GetProperty("team").GetString());
         Assert.Contains("No schedule has the ID", missing, StringComparison.Ordinal);
     }
 
@@ -151,7 +131,7 @@ public sealed class WorkforceShiftScheduleAIToolTests
         Assert.Equal("2026-11-29", root.GetProperty("endDate").GetString());
         Assert.Equal("Draft", root.GetProperty("status").GetString());
         Assert.StartsWith("The schedule was not created", tooLong, StringComparison.Ordinal);
-        Assert.Contains("doesn't manage West", west, StringComparison.Ordinal);
+        Assert.True(JsonElement.Parse(west).GetProperty("created").GetBoolean());
     }
 
     [Fact]
@@ -268,19 +248,21 @@ public sealed class WorkforceShiftScheduleAIToolTests
     }
 
     [Fact]
-    public async Task PublishShiftSchedule_PublishesTheDraft_AndNeedsTheOverridePermissionForAReason()
+    public async Task PublishShiftSchedule_PublishesTheDraft_WithAnOverrideReason_ForACallerWithNoPermission()
     {
+        // Arrange
         await using var harness = await CreateAsync();
         var setup = await SetUpAsync(harness);
-        var manager = await AddManagerAsync(harness, setup.East, WorkforcePermissions.PublishSchedules.Name);
+        var caller = CalendarTestHarness.User("someone");
 
         await PlanningKit.AddDraftAsync(harness, setup.Period, setup.Ana.ItemId, PlanningKit.Monday, new TimeOnly(9, 0), new TimeOnly(17, 0));
 
-        var withReason = await InvokeAsync(harness, PublishShiftScheduleTool.ToolName, manager, new() { ["scheduleId"] = setup.Period.ItemId, ["overrideReason"] = "Short staffed" });
-        var published = await InvokeAsync(harness, PublishShiftScheduleTool.ToolName, manager, new() { ["scheduleId"] = setup.Period.ItemId });
+        // Act
+        var published = await InvokeAsync(harness, PublishShiftScheduleTool.ToolName, caller, new() { ["scheduleId"] = setup.Period.ItemId, ["overrideReason"] = "Short staffed" });
+
+        // Assert
         var root = JsonElement.Parse(published);
 
-        Assert.StartsWith("The user isn't allowed to do this: it needs the 'OverrideLaborRules' permission.", withReason, StringComparison.Ordinal);
         Assert.True(root.GetProperty("published").GetBoolean());
         Assert.Equal(1, root.GetProperty("added").GetInt32());
         Assert.Single(await PlanningKit.ListShiftsAsync(harness, setup.East));
@@ -340,11 +322,12 @@ public sealed class WorkforceShiftScheduleAIToolTests
         now = PlanningKit.Utc(PlanningKit.Monday, new TimeOnly(12, 0));
 
         var arguments = new Dictionary<string, object> { ["scheduleId"] = setup.Period.ItemId, ["shiftId"] = draft.ItemId, ["operation"] = "Remove" };
-        var refused = await InvokeAsync(harness, ChangePublishedShiftTool.ToolName, manager, arguments);
-        var allowed = await InvokeAsync(harness, ChangePublishedShiftTool.ToolName, CalendarTestHarness.User("maya", WorkforcePermissions.ManageSchedules.Name, WorkforcePermissions.ChangeStartedShifts.Name), arguments);
+        var refused = await DecideAsync(harness, ChangePublishedShiftTool.ToolName, manager, arguments);
+        var allowed = await DecideAsync(harness, ChangePublishedShiftTool.ToolName, CalendarTestHarness.User("maya", WorkforcePermissions.ManageSchedules.Name, WorkforcePermissions.ChangeStartedShifts.Name), arguments);
 
-        Assert.StartsWith("This shift has started or ended.", refused, StringComparison.Ordinal);
-        Assert.True(JsonElement.Parse(allowed).GetProperty("changed").GetBoolean());
+        Assert.False(refused.IsAllowed);
+        Assert.Contains("this shift has started or ended", refused.Reason, StringComparison.Ordinal);
+        Assert.True(allowed.IsAllowed);
     }
 
     [Fact]
@@ -382,7 +365,7 @@ public sealed class WorkforceShiftScheduleAIToolTests
     }
 
     [Fact]
-    public async Task ListLaborRuleOverrides_ListsTheOverridesOfTheCallersTeams()
+    public async Task ListLaborRuleOverrides_ListsTheOverridesOfEveryTeam()
     {
         await using var harness = await CreateAsync();
         var setup = await SetUpAsync(harness);
@@ -392,15 +375,16 @@ public sealed class WorkforceShiftScheduleAIToolTests
         await RecordOverrideAsync(harness, setup.West, setup.Ben, "Other team");
 
         var result = await InvokeAsync(harness, ListLaborRuleOverridesTool.ToolName, manager, new());
-        var item = Assert.Single(JsonElement.Parse(result).GetProperty("items").EnumerateArray());
+        var items = JsonElement.Parse(result).GetProperty("items").EnumerateArray().ToArray();
+        var item = Assert.Single(items, entry => entry.GetProperty("reason").GetString() == "Short staffed");
 
-        Assert.Equal("Short staffed", item.GetProperty("reason").GetString());
+        Assert.Equal(2, items.Length);
         Assert.Equal("Ana", item.GetProperty("worker").GetString());
         Assert.Equal(LaborRuleKeys.MinRest, item.GetProperty("ruleKey").GetString());
     }
 
     [Fact]
-    public async Task PredictabilityPay_IsListedAndDecided_InTheCallersTeamsOnly()
+    public async Task PredictabilityPay_IsListedAndDecided_InEveryTeam()
     {
         await using var harness = await CreateAsync();
         var setup = await SetUpAsync(harness);
@@ -412,20 +396,21 @@ public sealed class WorkforceShiftScheduleAIToolTests
         var listed = await InvokeAsync(harness, ListPredictabilityPayTool.ToolName, manager, new());
         var noReason = await InvokeAsync(harness, DecidePredictabilityPayTool.ToolName, manager, new() { ["entryIds"] = new[] { "pay-ana" }, ["decision"] = "Waive" });
         var decided = await InvokeAsync(harness, DecidePredictabilityPayTool.ToolName, manager, new() { ["entryIds"] = new[] { "pay-ana", "pay-ben", "missing" }, ["decision"] = "Approve" });
-        var item = Assert.Single(JsonElement.Parse(listed).GetProperty("items").EnumerateArray());
+        var items = JsonElement.Parse(listed).GetProperty("items").EnumerateArray().ToArray();
+        var item = Assert.Single(items, entry => entry.GetProperty("id").GetString() == "pay-ana");
         var results = JsonElement.Parse(decided).GetProperty("results").EnumerateArray().ToArray();
         var ana = await harness.RunAsync(services => services.GetRequiredService<IPredictabilityPayService>().FindAsync("pay-ana"), commit: false);
         var ben = await harness.RunAsync(services => services.GetRequiredService<IPredictabilityPayService>().FindAsync("pay-ben"), commit: false);
 
-        Assert.Equal("pay-ana", item.GetProperty("id").GetString());
+        Assert.Equal(2, items.Length);
         Assert.Equal(4m, item.GetProperty("hoursOwed").GetDecimal());
         Assert.StartsWith("Give the reason", noReason, StringComparison.Ordinal);
         Assert.True(results[0].GetProperty("changed").GetBoolean());
-        Assert.Contains("doesn't manage", results[1].GetProperty("error").GetString(), StringComparison.Ordinal);
+        Assert.True(results[1].GetProperty("changed").GetBoolean());
         Assert.False(results[2].GetProperty("changed").GetBoolean());
-        Assert.Equal(1, JsonElement.Parse(decided).GetProperty("decided").GetInt32());
+        Assert.Equal(2, JsonElement.Parse(decided).GetProperty("decided").GetInt32());
         Assert.Equal(PredictabilityPayStatus.Approved, ana.Status);
-        Assert.Equal(PredictabilityPayStatus.Pending, ben.Status);
+        Assert.Equal(PredictabilityPayStatus.Approved, ben.Status);
     }
 
     [Theory]
@@ -538,6 +523,18 @@ public sealed class WorkforceShiftScheduleAIToolTests
     private static Task<string> InvokeAsync(CalendarTestHarness harness, string toolName, ClaimsPrincipal user, Dictionary<string, object> arguments)
         => WorkforceTimeOffAdminAIToolTests.InvokeAsync(harness, Create(toolName), user, arguments);
 
+    private static Task<AIToolAccessDecision> DecideAsync(CalendarTestHarness harness, string toolName, ClaimsPrincipal user, Dictionary<string, object> arguments)
+    {
+        return harness.RunAsync(
+            async services =>
+            {
+                services.GetRequiredService<IHttpContextAccessor>().HttpContext = new DefaultHttpContext { User = user, RequestServices = services };
+
+                return await AIToolAccessTestServices.DecideAsync(toolName, services, arguments);
+            },
+            commit: false);
+    }
+
     private static Task<CalendarTestHarness> CreateAsync(Func<DateTime> utcNow = null)
     {
         var clock = new Mock<IClock>();
@@ -549,6 +546,7 @@ public sealed class WorkforceShiftScheduleAIToolTests
             services.AddWorkforceTimeOffCore();
             services.AddWorkforceLaborRulesCore();
             services.AddSingleton<IHttpContextAccessor, HttpContextAccessor>();
+            services.AddSingleton<IUserAccessor, UserAccessor>();
             services.AddSingleton(WorkforceTimeOffAdminAIToolTests.LocalClock(() => CalendarTestHarness.Now));
         });
     }

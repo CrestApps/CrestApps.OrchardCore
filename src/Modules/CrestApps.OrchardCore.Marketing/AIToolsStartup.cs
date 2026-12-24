@@ -1,5 +1,6 @@
 using CrestApps.Core.AI;
 using CrestApps.Core.Models;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Records;
 using CrestApps.OrchardCore.Marketing.AI;
 using CrestApps.OrchardCore.Marketing.Models;
@@ -40,6 +41,8 @@ public sealed class AIToolsStartup : StartupBase
             .WithTitle(S["Get marketing segment"])
             .WithDescription(S["Returns one segment with its rules and two counts: customers in the segment and customers who can be emailed (accept marketing). Use it to size an audience before sending. Addresses that opted out are also skipped when a campaign is sent, so fewer may receive it."])
             .WithCategory(S["Marketing"])
+            .AsRead()
+            .RequirePermission(MarketingPermissions.ManageMarketing)
             .Selectable();
 
         services.AddCoreAITool<SendMarketingCampaignTestTool>(SendMarketingCampaignTestTool.TheName)
@@ -47,6 +50,7 @@ public sealed class AIToolsStartup : StartupBase
             .WithDescription(S["Sends one test email of a campaign, rendered with a sample customer from its segment, to the address given. Use it to check the content before sending the campaign. An address that opted out of email is refused."])
             .WithCategory(S["Marketing"])
             .AsExternal()
+            .RequirePermission(MarketingPermissions.ManageMarketing)
             .Selectable();
 
         services.AddCoreAITool<SendMarketingCampaignTool>(SendMarketingCampaignTool.TheName)
@@ -54,12 +58,15 @@ public sealed class AIToolsStartup : StartupBase
             .WithDescription(S["Starts sending a draft campaign to every reachable customer in its segment, or schedules it when its send time is in the future. Opted-out addresses are skipped. Requires the site's email and base URL to be set up; emails go out in batches and cannot be recalled."])
             .WithCategory(S["Marketing"])
             .AsExternal()
+            .RequirePermission(MarketingPermissions.ManageMarketing)
             .Selectable();
 
         services.AddCoreAITool<CancelMarketingCampaignTool>(CancelMarketingCampaignTool.TheName)
             .WithTitle(S["Cancel marketing campaign"])
             .WithDescription(S["Cancels a scheduled or sending campaign and stops its outreach run. Emails already sent stay sent, and a canceled campaign cannot be restarted."])
             .WithCategory(S["Marketing"])
+            .AsWrite()
+            .RequirePermission(MarketingPermissions.ManageMarketing)
             .Selectable();
 
         services.AddAIRecordKind<Segment>("marketingSegment", kind => kind

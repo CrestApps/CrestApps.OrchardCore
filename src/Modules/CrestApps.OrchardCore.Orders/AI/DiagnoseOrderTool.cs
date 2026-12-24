@@ -4,18 +4,15 @@ using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Localization;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Orders.AI;
 
 /// <summary>
 /// Explains why an order is stuck, unpaid or not shipped: its money (<see cref="IOrderOperationsService.GetMoneyAsync"/>),
-/// its fulfillment status, open disputes and payment risk, and, for a caller who may also see the payment ledgers
-/// (<c>ManageRefunds</c>), the payment attempts of its checkout, its refunds waiting to be settled by hand and the open
+/// its fulfillment status, open disputes and payment risk, and, when the payment ledgers are turned on, the payment
+/// attempts of its checkout, its refunds waiting to be settled by hand and the open
 /// payment issues about it. It changes nothing.
 /// </summary>
 internal sealed class DiagnoseOrderTool : OrdersAIToolBase
@@ -24,13 +21,6 @@ internal sealed class DiagnoseOrderTool : OrdersAIToolBase
     /// The name of the tool.
     /// </summary>
     public const string TheName = "diagnoseOrder";
-
-    // The ledgers' permission is declared in Transactions.Core, which this module does not reference; it is checked by
-    // its name, as every Orchard Core permission is.
-    private static readonly Permission _manageRefunds = new(
-        "ManageRefunds",
-        LocalizationSource.Create<DiagnoseOrderTool>("Manage payments and refunds"),
-        isSecurityCritical: true);
 
     private const int IssuesScanned = 100;
 
@@ -57,7 +47,7 @@ internal sealed class DiagnoseOrderTool : OrdersAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Explains why an order is stuck, unpaid or not shipped: what is owed and refundable, its fulfillment status, open disputes and payment risk and, for people who may see the payment ledgers, its payment attempts, refunds waiting to be settled by hand and open payment issues, with a list of findings. It changes nothing.";
+    public override string Description => "Explains why an order is stuck, unpaid or not shipped: what is owed and refundable, its fulfillment status, open disputes and payment risk and, when the payment ledgers are turned on, its payment attempts, refunds waiting to be settled by hand and open payment issues, with a list of findings. It changes nothing.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -105,14 +95,9 @@ internal sealed class DiagnoseOrderTool : OrdersAIToolBase
             findings.Add($"The payment provider rated the payment's risk {order.PaymentRisk.Level}.");
         }
 
-        object ledger = null;
-        var authorizationService = services.GetRequiredService<IAuthorizationService>();
+        object ledger;
 
-        if (!await authorizationService.AuthorizeAsync(caller, _manageRefunds))
-        {
-            ledger = new { available = false, reason = "Payment attempts, refunds and payment issues need Manage payments and refunds." };
-        }
-        else if (services.GetService<IPaymentAttemptStore>() is { } attemptStore &&
+        if (services.GetService<IPaymentAttemptStore>() is { } attemptStore &&
             services.GetService<IPaymentRefundStore>() is { } refundStore &&
             services.GetService<IPaymentIssueStore>() is { } issueStore)
         {

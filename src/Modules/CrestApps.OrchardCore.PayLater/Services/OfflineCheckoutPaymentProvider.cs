@@ -140,6 +140,10 @@ public abstract class OfflineCheckoutPaymentProvider : ICheckoutPaymentProvider,
     }
 
     /// <inheritdoc/>
+    /// <remarks>
+    /// A commitment to pay later takes no money, so it can always be canceled, also with
+    /// <see cref="CancelPaymentContext.VoidOnly"/>.
+    /// </remarks>
     public Task<PaymentCancelResult> CancelAsync(CancelPaymentContext context, CancellationToken cancellationToken = default)
         => Task.FromResult(PaymentCancelResult.Success());
 }

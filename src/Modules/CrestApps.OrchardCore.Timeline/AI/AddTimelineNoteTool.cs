@@ -14,8 +14,9 @@ namespace CrestApps.OrchardCore.Timeline.AI;
 
 /// <summary>
 /// Adds an internal note to a record's timeline under the caller's name, as the timeline card's Add note button does
-/// (<c>TimelineController.Add</c>): only the note kind the composer offers, only when the record kind's access provider
-/// lets the user add it, and saved and committed at once. People the note mentions with <c>@username</c> who may read
+/// (<c>TimelineController.Add</c>): only the note kind the composer offers, never on a ticket (whose card has its own
+/// composer), saved and committed at once. The tool checks
+/// no permissions; when nobody is signed in, the note has no author, as an entry the system writes. People the note mentions with <c>@username</c> who may read
 /// the record are notified, as on the page.
 /// </summary>
 internal sealed class AddTimelineNoteTool : TimelineAIToolBase
@@ -26,9 +27,12 @@ internal sealed class AddTimelineNoteTool : TimelineAIToolBase
     public const string TheName = "addTimelineNote";
 
     /// <summary>
-    /// What the tool says when the user may not add a note to the record.
+    /// What the tool says when asked to add a note to a ticket.
     /// </summary>
-    public const string NotAllowed = "The user may not add a note to this record, or the record does not exist. Tickets take notes through addTicketReply with internal set to true.";
+    public const string TicketsTakeReplies = "Nothing was added: tickets take notes through addTicketReply with internal set to true.";
+
+    // The record kind of tickets, whose timeline takes notes only through the ticket's own composer.
+    private const string TicketKind = "Ticket";
 
     private static readonly JsonElement _jsonSchema = Schema(
     """
@@ -88,6 +92,12 @@ internal sealed class AddTimelineNoteTool : TimelineAIToolBase
 
         var record = lookup.Record;
 
+        // A ticket's card has its own composer, so its timeline takes no note from here (its access provider adds none).
+        if (string.Equals(record.Kind, TicketKind, StringComparison.OrdinalIgnoreCase))
+        {
+            return TicketsTakeReplies;
+        }
+
         // Only the note the composer offers, on the record kinds it is offered on, and as visible as it is there.
         var offered = services.GetRequiredService<IOptions<TimelineOptions>>().Value.ComposerKinds
             .FirstOrDefault(option => string.Equals(option.Kind, TimelineConstants.Kinds.Note, StringComparison.Ordinal));
@@ -99,12 +109,7 @@ internal sealed class AddTimelineNoteTool : TimelineAIToolBase
             return "Notes can't be added to the timeline of this kind of record.";
         }
 
-        if (!await services.GetRequiredService<ITimelineAccessService>().CanAddAsync(user, record, offered.Kind, offered.Visibility, cancellationToken))
-        {
-            return NotAllowed;
-        }
-
-        var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+        var userId = user?.FindFirstValue(ClaimTypes.NameIdentifier);
         var entry = new TimelineEntry
         {
             ItemId = UniqueId.GenerateId(),
@@ -114,7 +119,7 @@ internal sealed class AddTimelineNoteTool : TimelineAIToolBase
             Author = string.IsNullOrEmpty(userId) ? default : new PartyRef(PartyKinds.User, userId),
 
             // The name stays readable on a site where no party source knows its users.
-            AuthorName = user.Identity?.Name,
+            AuthorName = user?.Identity?.Name,
             Body = text,
         };
 

@@ -9,7 +9,7 @@ namespace CrestApps.OrchardCore.ContactCenter.SharedSkills;
 /// minutes, until every agent is done.
 /// </summary>
 [BackgroundTask(
-    Title = "Contact Center shared skills backfill",
+    Title = "Contact center shared skills backfill",
     Schedule = "*/5 * * * *",
     Description = "Copies the proficiencies of agents saved before Skills was turned on to the users' skills in the shared catalog.",
     LockTimeout = 1_000,

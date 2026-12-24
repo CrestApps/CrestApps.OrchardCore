@@ -6,14 +6,13 @@ using CrestApps.OrchardCore.ContactCenter.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.ContactCenter.AI;
 
 /// <summary>
 /// Returns the transcript so far of a live AI voice call, as the live dashboard's transcript panel does. Only a call
-/// that is still live and in the caller's scope (see <see cref="LiveCallTargets"/>) is read: the transcript of an
-/// ended call is a recording, which the call recording tools read under their own permissions.
+/// that is still live (see <see cref="LiveCallTargets"/>), and in the caller's scope, is read: the transcript of an ended
+/// call is a recording, which the call recording tools read.
 /// </summary>
 internal sealed class GetLiveAIVoiceCallTranscriptTool : ContactCenterSetupToolBase
 {
@@ -56,20 +55,10 @@ internal sealed class GetLiveAIVoiceCallTranscriptTool : ContactCenterSetupToolB
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override Permission Permission => ContactCenterPermissions.MonitorContactCenter;
-
-    /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var supervisorId = ContactCenterOperationsSupport.GetUserId(user);
-
-        if (supervisorId is null)
-        {
-            return NotAllowedMessage;
-        }
-
         var reader = new ContactCenterToolArguments(arguments);
-        var (target, error) = await LiveCallTargets.FindAICallAsync(services, user, reader.GetString("activityId"), cancellationToken);
+        var (target, error) = await LiveCallTargets.FindAICallAsync(services, reader.GetString("activityId"), cancellationToken);
 
         if (target is null)
         {

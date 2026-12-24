@@ -1,7 +1,7 @@
 ---
 sidebar_label: My Work Portal
 title: My Work Portal
-description: "The My Work portal for workers: their next shift, schedule, time off, open shifts and trades, availability, notifications by push and email, and a calendar feed; and approvals and who's working for managers. It can be installed on a phone or computer."
+description: "Workers see shifts, time off, open shifts, trades and notifications, and managers handle approvals, on a phone or computer."
 technical_manual:
   - modules/workforce
 ---
@@ -82,9 +82,9 @@ The **Timesheets** and **Missed punches** sections of **Approvals** need the per
 
 ## Ask the assistant
 
-With **AI** and **Orchard Core AI Agent** on, an AI profile can use the **My work agent**, so a worker can ask the chat for their own work: when they work, how much time off they have left, to ask for a day off, which open shifts they can pick up and to claim one, and to clock in or out or start a meal or break. Tick it under **Agents** on the profile's **Capabilities** tab. Every tool acts only for the person chatting, with the permissions they have in My Work.
+With **AI** and **Orchard Core AI Agent** on, an AI profile can use the **My work agent**, so a worker can ask the chat for their own work: when they work, how much time off they have left, to ask for a day off, which open shifts they can pick up and to claim one, and to clock in or out or start a meal or break. Tick it under **Agents** on the profile's **Capabilities** tab. Every tool acts only for the person chatting, on their own work.
 
-Give the role of your staff **Access AI agent - My work agent** and **Query AI profile** for the profile. **Use the My work portal**, **Request time off** and **Clock in and out** decide what the assistant can do for them, the same as on the pages; someone whose team has no time clock needs **Track one's own time** to clock in from the chat.
+Give the role of your staff **Query AI profile** for the profile. The **My work agent** is open to signed-in users, so it needs no permission of its own. The tools also need the permissions of the pages: **Request time off** to ask for a day off, **Use the 'My work' portal** for open shifts, and **Clock in and out** for the time clock. The person must be signed in, and their user account must be linked to a worker.
 
 <YouTube video="workforce-my-work-agent" title="Video overview of the My Work Agent: shifts, time off and the time clock in a chat" />
 

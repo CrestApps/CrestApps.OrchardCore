@@ -11,10 +11,10 @@ namespace CrestApps.OrchardCore.Reports.AI;
 
 /// <summary>
 /// Creates and publishes a designed report, or publishes a change to one, through the same service as the designer's
-/// Publish, which keeps a version and checks the query against the data sources with the caller's access. Creating a
-/// report needs the permission that designs reports; changing one needs the permission that changes it, with the report
-/// as the resource. It never changes who the report is shared with: a change starts from the stored report, sharing
-/// included, and only <c>shareReportDesign</c> changes sharing.
+/// Publish, which keeps a version and checks the query against the data sources with the caller's access. It runs for
+/// a signed-in caller, whom the service records as the owner of a new report and the author of the version. It never
+/// changes who the report is shared with: a change starts from the stored report, sharing included, and only
+/// <c>shareReportDesign</c> changes sharing.
 /// </summary>
 public sealed class SaveReportDesignTool : ReportsAIToolBase
 {
@@ -94,6 +94,12 @@ public sealed class SaveReportDesignTool : ReportsAIToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
+        // The Report Builder records who publishes a report: the owner of a new one and the author of each version.
+        if (user is null)
+        {
+            return NoSignedInUserMessage;
+        }
+
         var designService = services.GetRequiredService<ReportDesignService>();
         var changes = ReportToolScopeChanges.Get(services);
         var id = ReadString(arguments, "id");
@@ -113,14 +119,9 @@ public sealed class SaveReportDesignTool : ReportsAIToolBase
             {
                 var draft = await services.GetRequiredService<ReportDesignHistoryService>().FindUnpublishedAsync(id);
 
-                return draft is not null && await ReportToolCatalog.CanManageAsync(services, user, draft.Design)
+                return draft is not null
                     ? "This report was never published. Publish it in the Report Builder first."
                     : ReportToolCatalog.NotFoundMessage(id);
-            }
-
-            if (!await ReportToolCatalog.CanManageAsync(services, user, existing))
-            {
-                return NotAllowedMessage;
             }
 
             string problem;
@@ -130,10 +131,6 @@ public sealed class SaveReportDesignTool : ReportsAIToolBase
             {
                 return problem;
             }
-        }
-        else if (!await IsAuthorizedAsync(services, user, ReportDesignerPermissions.ManageOwnReportDesigns))
-        {
-            return NotAllowedMessage;
         }
 
         // A change starts from the stored report, so what is not given, sharing included, stays as it is.
@@ -224,8 +221,7 @@ public sealed class SaveReportDesignTool : ReportsAIToolBase
             return "Give the report's title in title.";
         }
 
-        var canSharePublicly = await IsAuthorizedAsync(services, user, ReportDesignerPermissions.ShareReportsPublicly);
-        var published = await services.GetRequiredService<ReportDesignHistoryService>().PublishAsync(incoming, existing, revision, force: false, user, canSharePublicly);
+        var published = await services.GetRequiredService<ReportDesignHistoryService>().PublishAsync(incoming, existing, revision, force: false, user, canSharePublicly: true);
         var failure = await ReportDesignPublishing.DescribeFailureAsync(services, published);
 
         if (failure is not null)

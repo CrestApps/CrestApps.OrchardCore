@@ -1,6 +1,6 @@
 using System.Security.Claims;
 using CrestApps.Core.Security;
-using CrestApps.OrchardCore.Core.Security;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Learning.Core.Indexes;
 using CrestApps.OrchardCore.Learning.Models;
 using CrestApps.OrchardCore.Learning.Services;
@@ -127,7 +127,7 @@ internal sealed class LearningCohortsContentHandler : ContentHandlerBase
     }
 
     private string GetUserId()
-        => ToolCallerIdentity.GetCaller(_userAccessors, _httpContextAccessor)?.FindFirstValue(ClaimTypes.NameIdentifier);
+        => AIToolCallerPrincipal.Get(_userAccessors, _httpContextAccessor)?.FindFirstValue(ClaimTypes.NameIdentifier);
 
     public override Task RemovedAsync(RemoveContentContext context)
     {

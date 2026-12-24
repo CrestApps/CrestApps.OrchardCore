@@ -20,6 +20,12 @@ public sealed class PaymentAttempt : CatalogItem, ITimestampedModel
     public long Id { get; set; }
 
     /// <summary>
+    /// Gets or sets the version of the stored document this copy was read from. Saving a copy another process has changed
+    /// since fails with a concurrency conflict instead of putting back what it said before.
+    /// </summary>
+    public long Version { get; set; }
+
+    /// <summary>
     /// The checkout session this attempt belongs to.
     /// </summary>
     public string SessionId { get; set; }
@@ -117,17 +123,77 @@ public sealed class PaymentAttempt : CatalogItem, ITimestampedModel
     public string FailureReason { get; set; }
 
     /// <summary>
+    /// Gets or sets what can be done about the failure, one of <see cref="PaymentFailureKinds"/> or a provider's own kind,
+    /// when the provider said. <see langword="null"/> is handled like <see cref="PaymentFailureKinds.Retryable"/>.
+    /// </summary>
+    public string FailureKind { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the server made the charge with a payment method kept earlier, without the payer present.
+    /// Nobody can finish or repeat it in a browser, so while it is open it stands for the debt it pays. Its declines are
+    /// never counted by the card-testing protection, whichever path reports them.
+    /// </summary>
+    public bool IsOffSession { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the provider was asked for a charge that needs nothing more from the payer and has not
+    /// answered: the money may have been taken. It is set and saved before the provider is asked, so a process that stops
+    /// in between leaves it set, and it is cleared by the provider's answer. Until then the charge is only ever repeated
+    /// with the same <see cref="IdempotencyKey"/>.
+    /// </summary>
+    public bool IsUnanswered { get; set; }
+
+    /// <summary>
+    /// Gets or sets when the provider was last asked to begin or make this payment, in UTC. It is when the payer last
+    /// opened a payment they make in their browser, and when a charge without an answer was last repeated.
+    /// </summary>
+    public DateTime? AskedUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets since when the provider has been settling the payment, in UTC, for a payment that clears days after it
+    /// is accepted, such as a bank debit. <see langword="null"/> when the payment isn't settling.
+    /// </summary>
+    public DateTime? SettlingUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets the provider's reference of the customer an off-session charge was made to, so the same charge can be
+    /// repeated exactly while its outcome is unknown.
+    /// </summary>
+    public string CustomerReference { get; set; }
+
+    /// <summary>
+    /// Gets or sets the provider's reference of the payment method an off-session charge was made to.
+    /// </summary>
+    public string PaymentMethodReference { get; set; }
+
+    /// <summary>
+    /// Gets or sets when the payer's bank returned the payment after it had cleared, in UTC, when
+    /// <see cref="State"/> is <see cref="PaymentAttemptState.Returned"/>.
+    /// </summary>
+    public DateTime? ReturnedUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets the code of the return, such as <c>R01</c>. The words are in <see cref="FailureReason"/>.
+    /// </summary>
+    public string ReturnCode { get; set; }
+
+    /// <summary>
+    /// Gets or sets when the return was posted on what the payment paid, in UTC. A returned attempt without it is posted
+    /// again by the reconciliation sweep.
+    /// </summary>
+    public DateTime? ReturnPostedUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets the kinds of payment issue recorded for the attempt itself, such as an outcome that stayed unknown or
+    /// a return, so each is recorded once.
+    /// </summary>
+    public IList<string> ReportedIssues { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets whether the attempt was set aside, never charged, because the checkout's total changed before it
     /// was paid. A superseded attempt doesn't count toward the checkout's payments at all.
     /// </summary>
     public bool IsSuperseded { get; set; }
-
-    /// <summary>
-    /// Gets or sets whether the payment was begun by the server without the payer present, such as a staff charge or an
-    /// installment autopay on a saved card. Its declines are never counted by the card-testing protection, whichever path
-    /// reports them.
-    /// </summary>
-    public bool IsOffSession { get; set; }
 
     /// <summary>
     /// Gets or sets how risky the gateway's fraud checks rated the payment: <c>normal</c>, <c>elevated</c> or

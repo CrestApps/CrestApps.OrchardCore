@@ -2,11 +2,9 @@ using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Dispatch.Services;
-using CrestApps.OrchardCore.WorkOrders;
 using CrestApps.OrchardCore.WorkOrders.Core.Services;
 using CrestApps.OrchardCore.WorkOrders.Models;
 using CrestApps.OrchardCore.Workforce.AI;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using YesSql;
@@ -57,11 +55,6 @@ public sealed class WorkOrderCreateTool : WorkforceAIToolBase
     /// <inheritdoc />
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        if (!await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, WorkOrdersPermissions.ManageWorkOrders))
-        {
-            return "You can't create work orders.";
-        }
-
         var types = (await services.GetRequiredService<WorkOrderSettingManager<WorkOrderType>>().GetAllAsync(cancellationToken)).ToList();
         var typeName = Read(arguments, "typeName");
         var type = typeName is null
@@ -92,7 +85,7 @@ public sealed class WorkOrderCreateTool : WorkforceAIToolBase
             workOrder.ServiceAddress = new Address { AddressLine1 = street, City = Read(arguments, "city"), Region = Read(arguments, "region"), PostalCode = Read(arguments, "postalCode") };
         }
 
-        var result = await service.CreateAsync(workOrder, user.Identity?.Name, cancellationToken);
+        var result = await service.CreateAsync(workOrder, user?.Identity?.Name, cancellationToken);
 
         if (result.Errors.Count > 0)
         {
@@ -138,11 +131,6 @@ public sealed class WorkOrderStatusTool : WorkforceAIToolBase
     /// <inheritdoc />
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        if (!await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, WorkOrdersPermissions.ViewWorkOrders))
-        {
-            return "You can't see work orders.";
-        }
-
         var workOrder = await FieldServiceLookups.WorkOrderAsync(services, Read(arguments, "number"), cancellationToken);
 
         if (workOrder is null)
@@ -215,11 +203,6 @@ public sealed class WorkOrderSummarizeTool : WorkforceAIToolBase
     /// <inheritdoc />
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        if (!await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, WorkOrdersPermissions.ViewWorkOrders))
-        {
-            return "You can't see work orders.";
-        }
-
         var workOrder = await FieldServiceLookups.WorkOrderAsync(services, Read(arguments, "number"), cancellationToken);
 
         if (workOrder is null)

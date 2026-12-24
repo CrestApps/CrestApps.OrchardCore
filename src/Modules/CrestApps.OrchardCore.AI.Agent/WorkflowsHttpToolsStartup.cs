@@ -1,8 +1,10 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Agent.Workflows;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
+using OrchardCore.Workflows;
 
 namespace CrestApps.OrchardCore.AI.Agent;
 
@@ -32,6 +34,7 @@ public sealed class WorkflowsHttpToolsStartup : StartupBase
             .WithDescription(S["Sends a named signal: resumes the instances waiting on a 'Signal' event with that name for a given instance ID or correlation ID, and starts enabled workflows whose start activity is that signal. Use it to move a waiting workflow forward, for example an approval step."])
             .WithCategory(S["Workflow management"])
             .AsDestructive()
+            .RequirePermission(WorkflowsPermissions.ExecuteWorkflows)
             .Selectable();
     }
 }

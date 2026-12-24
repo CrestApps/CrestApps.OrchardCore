@@ -63,7 +63,6 @@ public sealed class Startup : StartupBase
         services.TryAddSingleton<ElasticsearchSharedConnectionAccess>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<AIDataSource>, ElasticsearchCheckedUrlHandler>());
         services.AddAIDataSourceSourceHandler<ElasticsearchAIDataSourceSourceHandler>(AIDataSourceSourceTypes.Elasticsearch);
-        services.Configure<IngestionSourceSecretOptions>(options => options.Protect<AIDataSource>(nameof(ElasticsearchSourceMetadata), AIDataSourceProtectionConstants.SourceSecretPurpose));
 
         // This source reads rows it did not shape, and its handler extracts each document by the configured
         // TitleFieldName and ContentFieldName, so it has to ask which field is which.

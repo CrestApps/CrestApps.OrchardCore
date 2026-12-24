@@ -25,8 +25,8 @@ using static CrestApps.OrchardCore.Tests.Scheduling.SchedulingTestSupport;
 namespace CrestApps.OrchardCore.Tests.Scheduling;
 
 /// <summary>
-/// The scheduling administration AI tools work only for a signed-in person with the admin page's permission, run the pages'
-/// services and editor rules, show times in the appointment's or the site's time zone, and never return a manage token.
+/// The scheduling administration AI tools do not check permissions (a caller who is not signed in may run them), run the
+/// pages' services and editor rules, show times in the appointment's or the site's time zone, and never return a manage token.
 /// The scheduling resources are saved, listed and deleted through the generic record tools and the resource editor's
 /// driver.
 /// </summary>
@@ -36,58 +36,36 @@ public sealed class SchedulingAdminAIToolTests
     private static readonly string _manageAppointments = SchedulingPermissions.ManageAppointments.Name;
     private static readonly string _manageScheduling = SchedulingPermissions.ManageScheduling.Name;
 
-    public static TheoryData<string> ToolNames
+    [Fact]
+    public async Task GetAppointmentType_RunsForSomeoneWhoIsNotSignedIn()
     {
-        get
-        {
-            var data = new TheoryData<string>();
+        // Arrange
+        await using var harness = await CreateAsync();
+        var resource = await AddResourceAsync(harness, "Dr. Lee");
+        var type = await AddTypeAsync(harness, [resource.ItemId], t => t.Name = "Cleaning");
 
-            foreach (var name in SchedulingAdminAIToolRegistrationTests.NewTools.Select(tool => tool.Name))
-            {
-                data.Add(name);
-            }
+        // Act
+        var result = await InvokeAsync(harness, new ClaimsPrincipal(new ClaimsIdentity()), GetAppointmentTypeTool.ToolName, new() { ["appointmentTypeId"] = type.ItemId });
 
-            return data;
-        }
+        // Assert
+        Assert.Equal("Cleaning", Parse(result).GetProperty("name").GetString());
     }
 
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesSomeoneWhoIsNotSignedIn_OrLacksThePagesPermission_AndChangesNothing(string toolName)
+    [Fact]
+    public async Task SaveAppointmentType_RunsForSomeoneWithNoPermission()
     {
         // Arrange
         await using var harness = await CreateAsync();
         var resource = await AddResourceAsync(harness, "Dr. Lee");
         var type = await AddTypeAsync(harness, [resource.ItemId]);
-        var permission = SchedulingAdminAIToolRegistrationTests.NewTools.Single(tool => tool.Name == toolName).Permission;
-        var arguments = new Dictionary<string, object>
-        {
-            ["appointmentTypeId"] = type.ItemId,
-            ["resourceId"] = resource.ItemId,
-            ["name"] = "Changed",
-            ["fromDate"] = "2026-11-03",
-            ["toDate"] = "2026-11-04",
-            ["customerName"] = "Eve",
-        };
-
-        // A permission the pages do not ask for: Manage appointments only, against a tool that needs Manage scheduling, and so on.
-        var below = permission == _manageScheduling ? _manageAppointments : permission == _manageAppointments ? _view : "AccessAdminPanel";
 
         // Act
-        var anonymous = await InvokeAsync(harness, new ClaimsPrincipal(new ClaimsIdentity()), toolName, arguments);
-        var anonymousWithPermission = await InvokeAsync(harness, new ClaimsPrincipal(new ClaimsIdentity([new Claim(global::OrchardCore.Security.Permissions.Permission.ClaimType, _manageScheduling)])), toolName, arguments);
-        var lacking = await InvokeAsync(harness, CalendarTestHarness.User("john", below), toolName, arguments);
-        var unchangedType = await FindAsync<AppointmentTypeStore, AppointmentType>(harness, type.ItemId);
-        var unchangedResource = await FindAsync<SchedulingResourceStore, SchedulingResource>(harness, resource.ItemId);
-        var waitlist = await harness.RunAsync(services => services.GetRequiredService<WaitlistStore>().PageAsync(0, 10), commit: false);
+        var result = Parse(await InvokeAsync(harness, CalendarTestHarness.User("john", "AccessAdminPanel"), SaveAppointmentTypeTool.ToolName, new() { ["appointmentTypeId"] = type.ItemId, ["name"] = "Changed" }));
+        var stored = await FindAsync<AppointmentTypeStore, AppointmentType>(harness, type.ItemId);
 
         // Assert
-        Assert.Equal(SchedulingAdminToolBase.SignInRequired, anonymous);
-        Assert.Equal(SchedulingAdminToolBase.SignInRequired, anonymousWithPermission);
-        Assert.Equal($"The user isn't allowed to do this: it needs the '{permission}' permission.", lacking);
-        Assert.Equal("Consultation", unchangedType.Name);
-        Assert.Equal("Dr. Lee", unchangedResource.Name);
-        Assert.Equal(0, waitlist.Count);
+        Assert.Equal("Changed", result.GetProperty("appointmentType").GetProperty("name").GetString());
+        Assert.Equal("Changed", stored.Name);
     }
 
     [Fact]
@@ -183,7 +161,7 @@ public sealed class SchedulingAdminAIToolTests
     }
 
     [Fact]
-    public async Task ChangeAppointment_FindsAStaffCallerThroughTheUserAccessor_WhenTheRequestHasNoUser()
+    public async Task ChangeAppointment_CancelsWithTheManageCode_ForACallerWhoIsNotSignedIn()
     {
         // Arrange
         await using var harness = await CreateAsync();
@@ -191,14 +169,13 @@ public sealed class SchedulingAdminAIToolTests
         var type = await AddTypeAsync(harness, [resource.ItemId]);
         var booked = await BookAsync(harness, Request(type, Day.AddHours(10)));
 
-        // Act: no proof, so only a caller who may manage appointments can cancel, and inside the chat hub that caller is
-        // known only through the user accessor.
+        // Act: the tools do not check permissions; the manage code proves the appointment is the customer's own.
         var result = await harness.RunAsync(async services =>
         {
             services.GetRequiredService<TestHttpContextAccessor>().HttpContext = null;
-            services.GetRequiredService<TestUserAccessor>().User = CalendarTestHarness.User("frontdesk", _manageAppointments);
+            services.GetRequiredService<TestUserAccessor>().User = null;
 
-            return await new ChangeAppointmentTool().InvokeAsync(new AIFunctionArguments(new Dictionary<string, object> { ["appointmentId"] = booked.Appointment.ItemId, ["action"] = "cancel" }) { Services = services }, TestContext.Current.CancellationToken);
+            return await new ChangeAppointmentTool().InvokeAsync(new AIFunctionArguments(new Dictionary<string, object> { ["appointmentId"] = booked.Appointment.ItemId, ["proof"] = booked.Appointment.ManageToken, ["action"] = "cancel" }) { Services = services }, TestContext.Current.CancellationToken);
         });
         var stored = await harness.RunAsync(services => services.GetRequiredService<IAppointmentService>().FindByIdAsync(booked.Appointment.ItemId), commit: false);
 
@@ -365,12 +342,6 @@ public sealed class SchedulingAdminAIToolTests
             ["id"] = lee.ItemId,
             ["values"] = JsonNode.Parse("""{ "WorkingHours": "Monday 17:00-09:00" }"""),
         }));
-        var refused = await InvokeToolAsync(harness, CalendarTestHarness.User("frontdesk", _manageAppointments), services => new SaveRecordTool(RecordToolHarness.Kinds(services)), new()
-        {
-            ["kind"] = SchedulingResourceRecordKind.Name,
-            ["id"] = lee.ItemId,
-            ["values"] = JsonNode.Parse("""{ "Name": "Changed" }"""),
-        });
         var stored = await FindAsync<SchedulingResourceStore, SchedulingResource>(harness, lee.ItemId);
 
         // Assert
@@ -378,7 +349,6 @@ public sealed class SchedulingAdminAIToolTests
         Assert.Contains(zone.GetProperty("errors").EnumerateArray(), error => error.GetProperty("message").GetString() == "'Mars/Olympus' is not a time zone.");
         Assert.False(backwards.GetProperty("saved").GetBoolean());
         Assert.Contains(backwards.GetProperty("errors").EnumerateArray(), error => error.GetProperty("message").GetString() == "This line can't be read: Monday 17:00-09:00");
-        Assert.DoesNotContain("\"saved\":true", Assert.IsType<string>(refused), StringComparison.Ordinal);
         Assert.Equal("Dr. Lee", stored.Name);
         Assert.Equal("America/New_York", stored.TimeZoneId);
         Assert.Equal(10, stored.WorkingHours.Count);

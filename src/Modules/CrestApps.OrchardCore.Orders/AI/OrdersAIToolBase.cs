@@ -4,36 +4,28 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using CrestApps.Core.Security;
-using CrestApps.OrchardCore.Core.Security;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Orders.Core;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 using YesSql;
 using YesSqlSession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Orders.AI;
 
 /// <summary>
-/// An order AI tool. It acts as the person using the AI: it refuses a caller who is not signed in or who lacks
-/// <see cref="OrderPermissions.ManageOrders"/>, the permission of Commerce › Orders, before it reads an argument, and
-/// refuses any argument its schema does not declare. A change is committed at once, as the order's page does at the end
-/// of its request, so a checkout or a payment changing the same order at the same moment is reported instead of
-/// answered as saved.
+/// An order AI tool. It passes the person using the AI, or <see langword="null"/> when nobody is signed in, and refuses
+/// any argument its schema does not declare. Their registrations say who may call them. A change is committed at once,
+/// as the order's page does at the end of its request, so a checkout or a payment changing the same order at the same
+/// moment is reported instead of answered as saved.
 /// </summary>
 internal abstract class OrdersAIToolBase : AIFunction
 {
-    /// <summary>
-    /// Gets the permission the caller needs: <see cref="OrderPermissions.ManageOrders"/>.
-    /// </summary>
-    protected virtual Permission Permission => OrderPermissions.ManageOrders;
-
     /// <summary>
     /// Finds an order by its id or by the number the buyer was given.
     /// </summary>
@@ -65,8 +57,8 @@ internal abstract class OrdersAIToolBase : AIFunction
     /// <summary>
     /// Gets the name an order's history records the caller by, as the order's page does.
     /// </summary>
-    /// <param name="caller">The caller.</param>
-    /// <returns>The caller's user name.</returns>
+    /// <param name="caller">The caller, or <see langword="null"/> when nobody is signed in.</param>
+    /// <returns>The caller's user name, or <see langword="null"/>.</returns>
     protected static string GetActor(ClaimsPrincipal caller)
         => caller?.Identity?.Name;
 
@@ -86,11 +78,6 @@ internal abstract class OrdersAIToolBase : AIFunction
     /// <returns>The name, such as <c>awaitingPayment</c>.</returns>
     protected static string ToCamel(string value)
         => string.IsNullOrEmpty(value) ? value : char.ToLowerInvariant(value[0]) + value[1..];
-
-    /// <summary>
-    /// The answer to a caller who is not signed in or lacks the permission.
-    /// </summary>
-    public const string NotAllowedMessage = "You are not allowed to use this function.";
 
     /// <summary>
     /// The default number of entries a list returns.
@@ -123,14 +110,6 @@ internal abstract class OrdersAIToolBase : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var caller = GetCaller(services);
-        var authorizationService = services.GetService<IAuthorizationService>();
-
-        if (caller is null || authorizationService is null || !await authorizationService.AuthorizeAsync(caller, Permission))
-        {
-            return NotAllowedMessage;
-        }
-
         _argumentNames ??= GetArgumentNames(JsonSchema);
 
         if (arguments.Keys.FirstOrDefault(name => !_argumentNames.Contains(name)) is { } unknown)
@@ -138,15 +117,15 @@ internal abstract class OrdersAIToolBase : AIFunction
             return $"Nothing was done: '{unknown}' is not an argument of {Name}. Use only the arguments the tool declares.";
         }
 
-        return await InvokeAsync(arguments, services, caller, cancellationToken);
+        return await InvokeAsync(arguments, services, GetCaller(services), cancellationToken);
     }
 
     /// <summary>
-    /// Runs the tool for a signed-in caller who has the permission.
+    /// Runs the tool.
     /// </summary>
     /// <param name="arguments">The arguments.</param>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="caller">The caller.</param>
+    /// <param name="caller">The signed-in caller, or <see langword="null"/> when nobody is signed in.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The tool's result.</returns>
     protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken);
@@ -157,7 +136,9 @@ internal abstract class OrdersAIToolBase : AIFunction
     /// <param name="services">The services of the tool invocation.</param>
     /// <returns>The caller, or <see langword="null"/> when nobody is signed in.</returns>
     protected static ClaimsPrincipal GetCaller(IServiceProvider services)
-        => ToolCallerIdentity.GetSignedInCaller(services);
+    {
+        return AIToolCallerPrincipal.GetSignedIn(services);
+    }
 
     /// <summary>
     /// Writes the work of earlier tool calls of the chat message, so a change that has to be discarded cannot take it

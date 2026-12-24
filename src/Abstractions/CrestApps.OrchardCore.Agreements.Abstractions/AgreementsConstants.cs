@@ -53,6 +53,27 @@ public static class AgreementsConstants
     public static readonly IReadOnlyList<int> RoundingMinutes = [0, 6, 15, 30];
 
     /// <summary>
+    /// The most months a renewal can run.
+    /// </summary>
+    public const int MaxRenewalMonths = 120;
+
+    /// <summary>
+    /// The most a renewal raises or lowers the recurring lines' prices, in percent.
+    /// </summary>
+    public const int MaxUpliftPercent = 100;
+
+    /// <summary>
+    /// How many days after the end of an agreement that isn't renewed work logged for it is still counted.
+    /// </summary>
+    public const int LateWorkDays = 90;
+
+    /// <summary>
+    /// How many days before its first open period an agreement that goes on, or was renewed, still counts work logged late.
+    /// Work of a period that ended before that counts nowhere.
+    /// </summary>
+    public const int LateUsageDays = 366;
+
+    /// <summary>
     /// The feature identifiers.
     /// </summary>
     public static class Features

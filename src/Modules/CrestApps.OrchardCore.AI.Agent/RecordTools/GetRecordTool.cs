@@ -9,8 +9,7 @@ using Microsoft.Extensions.Options;
 namespace CrestApps.OrchardCore.AI.Agent.RecordTools;
 
 /// <summary>
-/// Reads one record of a registered record kind by its ID, with the fields the kind's owner allow-listed. The caller
-/// needs the kind's read permission.
+/// Reads one record of a registered record kind by its ID, with the fields the kind's owner allow-listed.
 /// </summary>
 internal sealed class GetRecordTool : AIFunction
 {
@@ -55,7 +54,7 @@ internal sealed class GetRecordTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var (kind, refusal) = await AIRecordToolSupport.ResolveKindAsync(services, _options, arguments, AIRecordAccess.Read);
+        var (kind, refusal) = AIRecordToolSupport.ResolveKind(_options, arguments, AIRecordAccess.Read);
 
         if (kind is null)
         {

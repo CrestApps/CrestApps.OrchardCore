@@ -1,5 +1,7 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Records;
+using CrestApps.OrchardCore.Invoicing.AI.Access;
 using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
@@ -39,6 +41,8 @@ public sealed class CreditNoteAIToolsStartup : StartupBase
             .WithTitle(S["Preview a credit note"])
             .WithDescription(S["Lists what is creditable on an invoice, or prepares a draft credit note and returns its total, effect and the token to issue it."])
             .WithCategory(S["Invoicing"])
+            .AsWrite()
+            .RequirePermission(InvoicingPermissions.ManageCreditNotes)
             .Selectable();
 
         services.AddCoreAITool<IssueCreditNoteTool>(IssueCreditNoteTool.TheName)
@@ -46,6 +50,7 @@ public sealed class CreditNoteAIToolsStartup : StartupBase
             .WithDescription(S["Issues a previewed credit note: lowers what the invoice owes, refunds the payment or adds customer credit."])
             .WithCategory(S["Invoicing"])
             .AsExternal()
+            .RequirePermission(InvoicingPermissions.ManageCreditNotes)
             .Selectable();
     }
 }
@@ -77,6 +82,8 @@ public sealed class EstimateAIToolsStartup : StartupBase
             .WithTitle(S["Draft an estimate"])
             .WithDescription(S["Drafts an estimate (quote) for a customer from lines; staff check it and send it."])
             .WithCategory(S["Invoicing"])
+            .AsWrite()
+            .RequirePermission(InvoicingPermissions.ManageEstimates)
             .Selectable();
 
         services.AddCoreAITool<SendEstimateTool>(SendEstimateTool.TheName)
@@ -84,12 +91,15 @@ public sealed class EstimateAIToolsStartup : StartupBase
             .WithDescription(S["Numbers an estimate and e-mails it to the customer with the link to accept or decline it."])
             .WithCategory(S["Invoicing"])
             .AsExternal()
+            .RequirePermission(InvoicingPermissions.ManageEstimates)
             .Selectable();
 
         services.AddCoreAITool<ConvertEstimateToInvoiceTool>(ConvertEstimateToInvoiceTool.TheName)
             .WithTitle(S["Convert an estimate to an invoice"])
             .WithDescription(S["Turns a sent or accepted estimate into a draft invoice: all of it, its deposit, or a percent of its lines."])
             .WithCategory(S["Invoicing"])
+            .AsWrite()
+            .RequirePolicy<ConvertEstimatePolicy>()
             .Selectable();
 
         services.AddAIRecordKind<Estimate>(InvoicingRecordKinds.EstimateKind, kind => kind
@@ -135,6 +145,7 @@ public sealed class RecurringPlanAIToolsStartup : StartupBase
             .WithCategory(S["Invoicing"])
             .AsWrite()
             .RequireApproval()
+            .RequirePermission(InvoicingPermissions.ManageRecurringInvoices)
             .Selectable();
 
         services.AddAIRecordKind<RecurringPlan>(InvoicingRecordKinds.RecurringPlanKind, kind => kind

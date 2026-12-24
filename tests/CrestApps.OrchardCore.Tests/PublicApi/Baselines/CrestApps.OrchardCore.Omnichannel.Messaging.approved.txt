@@ -93,34 +93,34 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.BackgroundTasks
 {
     [OrchardCore.BackgroundTasks.BackgroundTask(Description="Starts sending queued broadcasts through the outreach engine; each recipient gets" +
-        " the message on their own, and a conversation opens when one replies.", LockExpiration=300000, LockTimeout=5000, Schedule="* * * * *", Title="Messaging Broadcast Fan-out")]
+        " the message on their own, and a conversation opens when one replies.", LockExpiration=300000, LockTimeout=5000, Schedule="* * * * *", Title="Messaging broadcast fan-out")]
     public sealed class MessagingBroadcastBackgroundTask : OrchardCore.BackgroundTasks.IBackgroundTask
     {
         public MessagingBroadcastBackgroundTask() { }
         public System.Threading.Tasks.Task DoWorkAsync(System.IServiceProvider serviceProvider, System.Threading.CancellationToken cancellationToken) { }
     }
-    [OrchardCore.BackgroundTasks.BackgroundTask(Description="Escalates conversations that missed their first-response target.", LockExpiration=55000, LockTimeout=3000, Schedule="* * * * *", Title="Messaging First Response SLA")]
+    [OrchardCore.BackgroundTasks.BackgroundTask(Description="Escalates conversations that missed their first-response target.", LockExpiration=55000, LockTimeout=3000, Schedule="* * * * *", Title="Messaging first response SLA")]
     public sealed class MessagingFirstResponseSlaBackgroundTask : OrchardCore.BackgroundTasks.IBackgroundTask
     {
         public MessagingFirstResponseSlaBackgroundTask() { }
         public System.Threading.Tasks.Task DoWorkAsync(System.IServiceProvider serviceProvider, System.Threading.CancellationToken cancellationToken) { }
     }
     [OrchardCore.BackgroundTasks.BackgroundTask(Description="Retries outbound messages, on every channel, that a provider refused, on a wideni" +
-        "ng backoff schedule.", LockExpiration=120000, LockTimeout=5000, Schedule="* * * * *", Title="Messaging Outbound Outbox")]
+        "ng backoff schedule.", LockExpiration=120000, LockTimeout=5000, Schedule="* * * * *", Title="Messaging outbound outbox")]
     public sealed class MessagingOutboxBackgroundTask : OrchardCore.BackgroundTasks.IBackgroundTask
     {
         public MessagingOutboxBackgroundTask() { }
         public System.Threading.Tasks.Task DoWorkAsync(System.IServiceProvider serviceProvider, System.Threading.CancellationToken cancellationToken) { }
     }
     [OrchardCore.BackgroundTasks.BackgroundTask(Description="Returns unpicked routed conversations to their queue pool so another agent can ta" +
-        "ke them.", LockExpiration=120000, LockTimeout=5000, Schedule="* * * * *", Title="Messaging Routed Reassignment")]
+        "ke them.", LockExpiration=120000, LockTimeout=5000, Schedule="* * * * *", Title="Messaging routed reassignment")]
     public sealed class MessagingRoutedReassignmentBackgroundTask : OrchardCore.BackgroundTasks.IBackgroundTask
     {
         public MessagingRoutedReassignmentBackgroundTask() { }
         public System.Threading.Tasks.Task DoWorkAsync(System.IServiceProvider serviceProvider, System.Threading.CancellationToken cancellationToken) { }
     }
     [OrchardCore.BackgroundTasks.BackgroundTask(Description="Assigns waiting messaging conversations nobody owns to agents through the routing" +
-        " rules.", LockExpiration=120000, LockTimeout=5000, Schedule="* * * * *", Title="Messaging Routing Rules")]
+        " rules.", LockExpiration=120000, LockTimeout=5000, Schedule="* * * * *", Title="Messaging routing rules")]
     public sealed class MessagingRoutingRulesBackgroundTask : OrchardCore.BackgroundTasks.IBackgroundTask
     {
         public MessagingRoutingRulesBackgroundTask() { }
@@ -292,32 +292,26 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Deployments
 }
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Deployments.Steps
 {
-    public sealed class MessagingBroadcastsDeploymentStep : OrchardCore.Deployment.DeploymentStep
+    public sealed class MessagingBroadcastsDeploymentStep : OrchardCore.Deployment.DeploymentStep, OrchardCore.Deployment.IDeploymentStepDescriptor
     {
         public MessagingBroadcastsDeploymentStep() { }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Category { get; }
-        public override string Name { get; }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Title { get; }
+        public static OrchardCore.Localization.LocalizationSource Category { get; }
+        public static string Name { get; }
+        public static OrchardCore.Localization.LocalizationSource Title { get; }
     }
-    public sealed class MessagingRoutingRulesDeploymentStep : OrchardCore.Deployment.DeploymentStep
+    public sealed class MessagingRoutingRulesDeploymentStep : OrchardCore.Deployment.DeploymentStep, OrchardCore.Deployment.IDeploymentStepDescriptor
     {
         public MessagingRoutingRulesDeploymentStep() { }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Category { get; }
-        public override string Name { get; }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Title { get; }
+        public static OrchardCore.Localization.LocalizationSource Category { get; }
+        public static string Name { get; }
+        public static OrchardCore.Localization.LocalizationSource Title { get; }
     }
-    public sealed class OmnichannelMessageTemplateDeploymentStep : OrchardCore.Deployment.DeploymentStep
+    public sealed class OmnichannelMessageTemplateDeploymentStep : OrchardCore.Deployment.DeploymentStep, OrchardCore.Deployment.IDeploymentStepDescriptor
     {
         public OmnichannelMessageTemplateDeploymentStep() { }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Category { get; }
-        public override string Name { get; }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Title { get; }
+        public static OrchardCore.Localization.LocalizationSource Category { get; }
+        public static string Name { get; }
+        public static OrchardCore.Localization.LocalizationSource Title { get; }
     }
 }
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Drivers

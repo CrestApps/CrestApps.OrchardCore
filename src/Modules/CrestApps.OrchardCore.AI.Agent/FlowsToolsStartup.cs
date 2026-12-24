@@ -1,5 +1,7 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Agent.Contents;
+using CrestApps.OrchardCore.AI.Agent.Contents.Access;
 using CrestApps.OrchardCore.AI.Agent.Flows;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -38,13 +40,17 @@ public sealed class FlowsToolsStartup : StartupBase
             .WithTitle(S["Save nested content item"])
             .WithDescription(S["Adds, updates or moves a single widget or contained item inside a content item's Flow, Bag or widget-zone part without resending the rest of the page. Takes the parent item, the target part (and zone or parent nested item), an optional afterId (the sibling it goes after), and the nested item's content."])
             .WithCategory(S["Content management"])
+            .AsWrite()
+            .RequirePolicy<EditNestedContentItemPolicy>()
             .Selectable();
+        services.Configure<AIToolApprovalOptions>(options => options.AskFirst(SaveNestedContentItemTool.TheName));
 
         services.AddCoreAITool<RemoveNestedContentItemTool>(RemoveNestedContentItemTool.TheName)
             .WithTitle(S["Remove nested content item"])
             .WithDescription(S["Deletes one widget or contained item, and everything nested inside it, from a content item's Flow, Bag or widget-zone part."])
             .WithCategory(S["Content management"])
             .AsDestructive()
+            .RequirePolicy<EditNestedContentItemPolicy>()
             .Selectable();
     }
 }

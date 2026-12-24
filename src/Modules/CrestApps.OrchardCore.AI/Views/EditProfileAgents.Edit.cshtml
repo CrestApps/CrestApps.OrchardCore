@@ -54,7 +54,7 @@
                            class="form-check-input agent-checkbox"
                            data-agent-tools="@agentTools"
                            id="agent_@i" />
-                    <label class="form-check-label" asp-for="Agents[i].IsSelected">
+                    <label class="form-check-label" for="agent_@i">
                         @Model.Agents[i].DisplayText
                     </label>
                     <span class="hint dashed">@Model.Agents[i].Description</span>

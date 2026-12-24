@@ -2,7 +2,7 @@
 sidebar_label: AI Usage Analytics
 sidebar_position: 4
 title: AI Usage Analytics
-description: Report every metered AI request per model, category and purpose, chat completion tokens by user, model, deployment, profile and connection, and the talk time, silence and outcomes of automated AI voice calls.
+description: "Report metered AI requests by model and purpose, chat tokens by user, deployment and profile, and talk time and outcomes of AI voice calls."
 user_manual:
   - user-manual/ai/analytics
 ---
@@ -11,7 +11,7 @@ user_manual:
 | --- | --- |
 | **Feature Name** | AI Usage Analytics |
 | **Feature ID** | `CrestApps.OrchardCore.AI.UsageAnalytics` |
-| **Report** | **Reports** → **Billing & Usage** → **AI Usage Analytics** (`/Admin/Reports/view/ai-usage-analytics`, `AIUsageAnalyticsReport`) |
+| **Report** | **Reports** → **Billing and usage** → **AI Usage Analytics** (`/Admin/Reports/view/ai-usage-analytics`, `AIUsageAnalyticsReport`) |
 | **Permission** | `ViewChatAnalytics` |
 
 The AI Usage Analytics report reports what AI cost a tenant, in three parts:

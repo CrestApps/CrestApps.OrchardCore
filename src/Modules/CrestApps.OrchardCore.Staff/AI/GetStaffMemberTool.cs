@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core;
 using CrestApps.OrchardCore.Staff.Core.Services;
@@ -10,11 +9,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.Staff.AI;
 
 /// <summary>
-/// Returns one staff member's record, to the people the staff profile page shows it to: those with
-/// <see cref="StaffPermissions.ViewStaff"/>, the people who manage the person, and the person themselves. The date of
-/// birth is returned only with <see cref="StaffPermissions.ViewSensitiveStaffData"/>, and pay only with
-/// <see cref="StaffPermissions.ManageStaffPay"/>, as the editor and the Pay card show them. The home base address and the
-/// badge are never returned. The history lists the employment changes the profile shows.
+/// Returns one staff member's record, with the date of birth and the pay the editor and the Pay card show. The home base
+/// address and the badge are never returned. The history lists the employment changes the profile shows.
 /// </summary>
 internal sealed class GetStaffMemberTool : StaffManagementAIToolBase
 {
@@ -65,32 +61,15 @@ internal sealed class GetStaffMemberTool : StaffManagementAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Returns one staff member's full record with their id: employment details, manager, team memberships with dates and roles, capabilities, linked user, employment history and, when you may see them, date of birth and pay. Find the person by id, employee number or name.";
+    public override string Description => "Returns one staff member's full record with their id: employment details, manager, team memberships with dates and roles, capabilities, linked user, employment history and, date of birth and pay. Find the person by id, employee number or name.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override async Task<bool> IsAllowedAsync(IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
-        => await HasAsync(services, caller, StaffPermissions.ViewStaff)
-            || await HasAsync(services, caller, StaffPermissions.ViewOwnStaffProfile)
-            || await ManagesAnybodyAsync(services, caller, cancellationToken);
-
-    /// <inheritdoc/>
-    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
-        // As the profile page: those who may see staff, the people who manage the person, and the person themselves.
-        // Nobody else is found, named or listed.
-        var canSeeEveryone = await HasAsync(services, caller, StaffPermissions.ViewStaff);
-        var scopeService = services.GetRequiredService<IStaffScopeService>();
-        var callerId = caller.FindFirstValue(ClaimTypes.NameIdentifier);
-
-        async Task<bool> CanSeeAsync(StaffMember person)
-            => canSeeEveryone
-                || (!string.IsNullOrEmpty(person.UserId) && person.UserId == callerId)
-                || await scopeService.CanManageAsync(caller, person, cancellationToken);
-
-        var (staff, error) = await FindStaffAsync(arguments, services, CanSeeAsync, cancellationToken);
+        var (staff, error) = await FindStaffAsync(arguments, services, cancellationToken);
 
         if (error is not null)
         {
@@ -124,10 +103,9 @@ internal sealed class GetStaffMemberTool : StaffManagementAIToolBase
             });
         }
 
-        var canSeeSensitive = await HasAsync(services, caller, StaffPermissions.ViewSensitiveStaffData);
         object pay = null;
 
-        if (await HasAsync(services, caller, StaffPermissions.ManageStaffPay) && staff.TryGet<StaffPayRates>(out var rates) && rates is not null)
+        if (staff.TryGet<StaffPayRates>(out var rates) && rates is not null)
         {
             pay = new
             {
@@ -165,7 +143,7 @@ internal sealed class GetStaffMemberTool : StaffManagementAIToolBase
             hireDate = Date(staff.HireDate),
             seniorityDate = Date(staff.SeniorityDate),
             terminationDate = Date(staff.TerminationDate),
-            dateOfBirth = canSeeSensitive ? Date(staff.DateOfBirth) : null,
+            dateOfBirth = Date(staff.DateOfBirth),
             manager = staff.ManagerId is null ? null : new { id = staff.ManagerId, name = names.GetValueOrDefault(staff.ManagerId) },
             directReports = directReports.Select(report => new { id = report.ItemId, name = report.DisplayName, jobTitle = report.JobTitle }),
             mainTeam = staff.PrimaryTeamId is null ? null : new { id = staff.PrimaryTeamId, name = teams.GetValueOrDefault(staff.PrimaryTeamId) },
@@ -184,7 +162,6 @@ internal sealed class GetStaffMemberTool : StaffManagementAIToolBase
             capabilities = staff.Capabilities,
             history = historyResults,
             pay,
-            sensitiveDataHidden = canSeeSensitive ? null : (bool?)true,
         });
     }
 }

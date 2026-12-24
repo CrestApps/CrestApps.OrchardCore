@@ -9,9 +9,9 @@ using OrchardCore.DataSources.Expressions;
 namespace CrestApps.OrchardCore.Reports.AI;
 
 /// <summary>
-/// Returns the fields of one data set and the formula functions, as the Report Builder's designer shows them. It needs
-/// the permission that designs reports, and the data source is asked with the caller, so it applies the caller's own
-/// read access. It reads the schema only, never a row.
+/// Returns the fields of one data set and the formula functions, as the Report Builder's designer shows them. The data
+/// source is asked with the signed-in caller, or with nobody when nobody is signed in, and applies its own read access.
+/// It reads the schema only, never a row.
 /// </summary>
 public sealed class GetReportDataSetSchemaTool : ReportsAIToolBase
 {
@@ -55,11 +55,6 @@ public sealed class GetReportDataSetSchemaTool : ReportsAIToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        if (!await IsAuthorizedAsync(services, user, ReportDesignerPermissions.ManageOwnReportDesigns))
-        {
-            return NotAllowedMessage;
-        }
-
         var sourceName = ReadString(arguments, "source");
         var dataSetName = ReadString(arguments, "dataSet");
 

@@ -26,7 +26,7 @@
                     {
                         <li class="d-flex justify-content-between align-items-start gap-2 mb-1">
                             <span>
-                                <span class="text-muted">@KindName(link.Link.Kind) · @link.KindName:</span>
+                                <span class="text-muted">@KindName(link.Link.Kind) · @link.KindName@(string.IsNullOrEmpty(link.Name) ? null : ":")</span>
                                 @if (string.IsNullOrEmpty(link.Url))
                                 {
                                     @link.Name
@@ -87,6 +87,7 @@
                     {
                         var kind = Model.Kinds[index];
                         <div class="mb-2" data-ticket-link-picker="@kind.Value" hidden="@(index > 0)">
+                            <label for="record-@kind.Value" class="visually-hidden">@kind.Text</label>
                             @await Component.InvokeAsync("RecordPicker", new { name = "record-" + kind.Value, kind = kind.Value, valueType = "reference", smallButton = true })
                         </div>
                     }

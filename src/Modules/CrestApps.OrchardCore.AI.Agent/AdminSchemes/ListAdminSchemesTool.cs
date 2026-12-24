@@ -1,5 +1,4 @@
 using System.Text.Json;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 
 namespace CrestApps.OrchardCore.AI.Agent.AdminSchemes;
@@ -47,11 +46,6 @@ public sealed class ListAdminSchemesTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, OrchardCorePermissions.ApplyTheme))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         var read = await AdminSchemeToolSupport.ReadAsync(services);
 

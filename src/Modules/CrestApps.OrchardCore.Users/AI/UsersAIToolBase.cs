@@ -1,31 +1,21 @@
 using System.Globalization;
-using System.Security.Claims;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using CrestApps.Core.Security;
-using CrestApps.OrchardCore.Core.Security;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 using OrchardCore.Users;
 using OrchardCore.Users.Models;
 
 namespace CrestApps.OrchardCore.Users.AI;
 
 /// <summary>
-/// A user profile AI tool. It acts as the person using the AI: it refuses a caller who is not signed in and any argument
-/// its schema does not declare, and each tool checks the permission the user editor checks, with the user as resource.
+/// A user profile AI tool. It refuses any argument its schema does not declare. The tools check no permissions: whoever
+/// may chat with the AI profile may use the tools the profile includes, signed in or not.
 /// </summary>
 internal abstract class UsersAIToolBase : AIFunction
 {
-    /// <summary>
-    /// The answer to a caller who is not signed in or lacks the permission.
-    /// </summary>
-    public const string NotAllowedMessage = "You are not allowed to use this function.";
-
     private static readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web)
     {
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
@@ -47,12 +37,6 @@ internal abstract class UsersAIToolBase : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var caller = GetCaller(services);
-
-        if (caller is null)
-        {
-            return NotAllowedMessage;
-        }
 
         _argumentNames ??= GetArgumentNames(JsonSchema);
 
@@ -61,42 +45,17 @@ internal abstract class UsersAIToolBase : AIFunction
             return $"Nothing was changed: '{unknown}' is not an argument of {Name}. Use only the arguments the tool declares.";
         }
 
-        return await InvokeAsync(arguments, services, caller, cancellationToken);
+        return await InvokeAsync(arguments, services, cancellationToken);
     }
 
     /// <summary>
-    /// Runs the tool for a signed-in caller.
+    /// Runs the tool.
     /// </summary>
     /// <param name="arguments">The arguments.</param>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="caller">The caller.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The tool's result.</returns>
-    protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// Gets the signed-in caller of the tool: the user the chat hubs publish through <see cref="IUserAccessor"/>, or the
-    /// request's user.
-    /// </summary>
-    /// <param name="services">The services of the tool invocation.</param>
-    /// <returns>The caller, or <see langword="null"/> when nobody is signed in.</returns>
-    protected static ClaimsPrincipal GetCaller(IServiceProvider services)
-        => ToolCallerIdentity.GetSignedInCaller(services);
-
-    /// <summary>
-    /// Checks a permission for the caller, with a resource.
-    /// </summary>
-    /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="caller">The caller.</param>
-    /// <param name="permission">The permission.</param>
-    /// <param name="resource">The resource, or <see langword="null"/>.</param>
-    /// <returns><see langword="true"/> when the caller has the permission.</returns>
-    protected static async Task<bool> IsAuthorizedAsync(IServiceProvider services, ClaimsPrincipal caller, Permission permission, object resource = null)
-    {
-        var authorizationService = services.GetService<IAuthorizationService>();
-
-        return authorizationService is not null && await authorizationService.AuthorizeAsync(caller, permission, resource);
-    }
+    protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken);
 
     /// <summary>
     /// Finds a user by id, or by user name or email when no user has that id.
@@ -104,7 +63,7 @@ internal abstract class UsersAIToolBase : AIFunction
     /// <param name="services">The services of the tool invocation.</param>
     /// <param name="userIdOrName">The user id, user name or email.</param>
     /// <returns>The user, or <see langword="null"/>.</returns>
-    protected static async Task<User> FindUserAsync(IServiceProvider services, string userIdOrName)
+    protected internal static async Task<User> FindUserAsync(IServiceProvider services, string userIdOrName)
     {
         if (string.IsNullOrEmpty(userIdOrName))
         {
@@ -155,7 +114,7 @@ internal abstract class UsersAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The trimmed text, or <see langword="null"/> when it is missing or blank.</returns>
-    protected static string ReadString(AIFunctionArguments arguments, string name)
+    protected internal static string ReadString(AIFunctionArguments arguments, string name)
     {
         if (arguments is null || !arguments.TryGetValue(name, out var value) || value is null)
         {

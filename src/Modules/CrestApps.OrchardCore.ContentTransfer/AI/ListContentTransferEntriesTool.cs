@@ -74,17 +74,6 @@ public sealed class ListContentTransferEntriesTool : ContentTransferAIToolBase
             return "status must be Pending, Processing, Completed, CompletedWithErrors, Paused, Deleting or Failed.";
         }
 
-        // The import list asks for "List content transfer entries"; the export list shows the user's own exports to
-        // anyone who may export.
-        var permission = direction == ContentTransferDirection.Import
-            ? ContentTransferPermissions.ListContentTransferEntries
-            : ContentTransferPermissions.ExportContentFromFile;
-
-        if (!await IsAuthorizedAsync(services, user, permission))
-        {
-            return NotAllowedMessage;
-        }
-
         var (page, pageSize) = ReadPaging(arguments);
         var parser = services.GetRequiredService<IContentTransferEntryAdminListFilterParser>();
         var options = new ListContentTransferEntryOptions
@@ -94,9 +83,10 @@ public sealed class ListContentTransferEntriesTool : ContentTransferAIToolBase
             FilterResult = parser.Parse(statusText is null ? string.Empty : $"status:{statusText}"),
         };
 
+        // The export list shows the user's own exports.
         if (direction == ContentTransferDirection.Export && string.IsNullOrEmpty(options.Owner))
         {
-            return NotAllowedMessage;
+            return "Nothing was listed: exports are listed for the signed-in user who made them, and nobody is signed in to this chat. Use direction Import to list the imports.";
         }
 
         var result = await services.GetRequiredService<IContentTransferEntryAdminListQueryService>().QueryAsync(page, pageSize, options, updater: null);

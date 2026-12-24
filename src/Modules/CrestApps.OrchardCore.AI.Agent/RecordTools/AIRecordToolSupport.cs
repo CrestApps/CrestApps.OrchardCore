@@ -1,15 +1,14 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Records;
 using Microsoft.Extensions.AI;
 
 namespace CrestApps.OrchardCore.AI.Agent.RecordTools;
 
 /// <summary>
-/// What the four generic record tools share: the <c>kind</c> argument and its schema, and the checks that a signed-in
-/// caller may read or write the kind.
+/// What the four generic record tools share: the <c>kind</c> argument and its schema, and the check that a kind can be
+/// written.
 /// </summary>
 internal static class AIRecordToolSupport
 {
@@ -57,37 +56,24 @@ internal static class AIRecordToolSupport
     }
 
     /// <summary>
-    /// Finds the kind the tool was called with, after checking that a signed-in caller holds the kind's read
-    /// permission and, for a write, that the kind can be written and the caller holds its write permission. A read-only
-    /// kind is refused with the name of the tool that saves or deletes its records, when its owner registered one.
+    /// Finds the kind the tool was called with and, for a write, checks that the kind can be written. A read-only kind is
+    /// refused with the name of the tool that saves or deletes its records, when its owner registered one.
     /// </summary>
-    /// <param name="services">The services of the tool invocation.</param>
     /// <param name="options">The registered kinds.</param>
     /// <param name="arguments">The arguments of the tool invocation.</param>
     /// <param name="access">What the tool does with the records.</param>
     /// <returns>The kind, or the sentence the tool returns instead.</returns>
-    public static async Task<(AIRecordKind Kind, string Refusal)> ResolveKindAsync(IServiceProvider services, AIRecordKindOptions options, AIFunctionArguments arguments, AIRecordAccess access)
+    public static (AIRecordKind Kind, string Refusal) ResolveKind(AIRecordKindOptions options, AIFunctionArguments arguments, AIRecordAccess access)
     {
-        ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(arguments);
-
-        if (AgentToolAuthorization.GetCaller(services) is null)
-        {
-            return (null, AIToolCallerAuthorization.NotAllowedMessage);
-        }
 
         arguments.TryGetFirstString("kind", out var name);
         name = name?.Trim();
 
         if (string.IsNullOrEmpty(name) || !options.Kinds.TryGetValue(name, out var kind))
         {
-            return (null, await DescribeUnknownKindAsync(services, options, name));
-        }
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, kind.EffectiveReadPermission))
-        {
-            return (null, AIToolCallerAuthorization.NotAllowedMessage);
+            return (null, DescribeUnknownKind(options, name));
         }
 
         if (access == AIRecordAccess.Read)
@@ -100,33 +86,7 @@ internal static class AIRecordToolSupport
             return (null, DescribeReadOnly(kind, access));
         }
 
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, kind.Permission))
-        {
-            return (null, AIToolCallerAuthorization.NotAllowedMessage);
-        }
-
         return (kind, null);
-    }
-
-    /// <summary>
-    /// Gets the kinds the signed-in caller may read.
-    /// </summary>
-    /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="options">The registered kinds.</param>
-    /// <returns>The kinds, by name.</returns>
-    public static async Task<List<AIRecordKind>> GetReadableKindsAsync(IServiceProvider services, AIRecordKindOptions options)
-    {
-        var kinds = new List<AIRecordKind>();
-
-        foreach (var kind in options.Kinds.Values.OrderBy(kind => kind.Name, StringComparer.Ordinal))
-        {
-            if (await AgentToolAuthorization.IsAuthorizedAsync(services, kind.EffectiveReadPermission))
-            {
-                kinds.Add(kind);
-            }
-        }
-
-        return kinds;
     }
 
     /// <summary>
@@ -211,9 +171,12 @@ internal static class AIRecordToolSupport
         return schema;
     }
 
-    private static async Task<string> DescribeUnknownKindAsync(IServiceProvider services, AIRecordKindOptions options, string name)
+    private static string DescribeUnknownKind(AIRecordKindOptions options, string name)
     {
-        var readable = await GetReadableKindsAsync(services, options);
+        var readable = options.Kinds.Values
+            .OrderBy(kind => kind.Name, StringComparer.Ordinal)
+            .ToList();
+
         var start = string.IsNullOrEmpty(name)
             ? "Give the kind of record."
             : $"There is no record kind '{name}' that you can use.";

@@ -13,8 +13,8 @@ using OrchardCore.Settings;
 namespace CrestApps.OrchardCore.Tests.Seo;
 
 /// <summary>
-/// <c>getContentItemStructuredData</c> returns what the structured data engine builds for a published item's page, to a
-/// caller who may view that item.
+/// <c>getContentItemStructuredData</c> returns what the structured data engine builds for a published item's page, to
+/// whoever can use the AI profile, without checking permissions.
 /// </summary>
 public sealed class GetContentItemStructuredDataToolTests
 {
@@ -32,33 +32,30 @@ public sealed class GetContentItemStructuredDataToolTests
     private JsonObject _entity = new() { ["@type"] = "WebPage", ["name"] = "Spring sale" };
 
     [Fact]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn()
+    public async Task Tool_RunsForACallerWhoIsNotSignedIn()
     {
         // Arrange
         var services = Build(signedIn: false);
 
         // Act
-        var result = await InvokeAsync(services, "spring-sale");
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(services, "spring-sale"));
 
         // Assert
-        Assert.Equal(GetContentItemStructuredDataTool.NotAllowedMessage, result);
+        Assert.True(json.GetProperty("describesItem").GetBoolean());
     }
 
     [Fact]
-    public async Task Tool_RefusesACallerWhoMayNotViewTheItem()
+    public async Task Tool_RunsForACallerWithoutPermissionsAndChecksNone()
     {
         // Arrange
-        var services = Build(authorize: (permission, _) => permission.Name != "ViewContent");
+        var services = Build(authorize: (_, _) => false);
 
         // Act
-        var result = await InvokeAsync(services, "spring-sale");
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(services, "spring-sale"));
 
         // Assert
-        var check = Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks);
-
-        Assert.Equal(GetContentItemStructuredDataTool.NotAllowedMessage, result);
-        Assert.Equal("ViewContent", check.Permission);
-        Assert.Same(_item, check.Resource);
+        Assert.Equal("spring-sale", json.GetProperty("contentItemId").GetString());
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]

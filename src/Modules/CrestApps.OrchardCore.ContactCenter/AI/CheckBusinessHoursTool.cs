@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core.Services;
-using CrestApps.OrchardCore.BusinessHours;
 using CrestApps.OrchardCore.BusinessHours.Models;
 using CrestApps.OrchardCore.BusinessHours.Services;
 using CrestApps.OrchardCore.Calendars;
@@ -11,7 +10,6 @@ using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.ContactCenter.AI;
 
@@ -56,9 +54,6 @@ internal sealed class CheckBusinessHoursTool : ContactCenterSetupToolBase
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
-
-    /// <inheritdoc/>
-    protected override Permission Permission => BusinessHoursPermissions.ManageBusinessHoursSchedules;
 
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)

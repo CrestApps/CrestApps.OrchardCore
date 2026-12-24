@@ -5,8 +5,11 @@ using CrestApps.Core.AI.Orchestration;
 using CrestApps.OrchardCore.AI.Chat.Copilot.Drivers;
 using CrestApps.OrchardCore.AI.Chat.Copilot.Endpoints;
 using CrestApps.OrchardCore.AI.Chat.Copilot.Services;
+using CrestApps.OrchardCore.AI.Chat.Copilot.Settings;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Services;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -46,6 +49,7 @@ public sealed class Startup : StartupBase
         // CrestApps.Core reads CopilotOptions through IOptionsMonitor, which only recomputes them when signalled.
         // Without the signal, saved Copilot settings stayed unused until the app restarted.
         services.AddSignalOptionsChangeTokenSource<CopilotOptions>();
+        services.AddSecretOptionsCache<CopilotOptions>();
 
         // Bridge OrchardCore User model → ICopilotCredentialStore.
         services.AddScoped<ICopilotCredentialStore, OrchardCoreCopilotCredentialStore>();
@@ -63,6 +67,17 @@ public sealed class Startup : StartupBase
         services.AddSiteSettingsPermission(AIConstants.AISettingsGroupId, CopilotPermissionProvider.ManageCopilotSettings);
 
         services.AddPermissionProvider<CopilotPermissionProvider>();
+
+        // The key is sent to the address of these settings, so a recipe that changes it doesn't take the secret along.
+        services.AddSettingsSecretRecipeEvents<CopilotSettings, CopilotSecretSettings>(
+            settings => settings.BaseUrl,
+            secrets =>
+            {
+                var hadName = !string.IsNullOrWhiteSpace(secrets.ApiKeySecretName);
+                secrets.ApiKeySecretName = null;
+
+                return hadName;
+            });
     }
 
     public override void Configure(IApplicationBuilder app, IEndpointRouteBuilder routes, IServiceProvider serviceProvider)

@@ -119,9 +119,19 @@ public sealed partial class ContactCenterConfigurationPortabilityTests
             foreach (var member in settings.ProtectedMembers.Keys)
             {
                 Assert.False(carried.ContainsKey(member), $"{settings.ProviderStepName} exported its secret '{member}'.");
-                Assert.DoesNotContain(SecretMarker(settings.SettingsType, member), exported, StringComparison.Ordinal);
+
+                // The whole value is looked for: the name of the Orchard Core secret a setting references is exported, and
+                // its marker starts with the one of the secret.
+                Assert.DoesNotContain($"\"{SecretMarker(settings.SettingsType, member)}\"", exported, StringComparison.Ordinal);
             }
         }
+
+        // A plan that says nothing about a credential leaves the one the destination holds.
+        await ImportAsync(host, destination, [.. plan.Select(WithoutSecretNames)]);
+
+        var kept = await ReadSettingsAsync(host, destination);
+
+        await AssertDestinationSecretsAsync(host, destination, kept, (_, _) => true);
 
         await ImportAsync(host, destination, plan);
 
@@ -162,21 +172,17 @@ public sealed partial class ContactCenterConfigurationPortabilityTests
                 "Export the whole settings object rather than a hand-listed subset of its members.",
                 differences));
 
-        await host.ExecuteInTenantScopeAsync(destination, async serviceProvider =>
+        // A credential the plan names an Orchard Core secret for is replaced by that secret, as when the secret is chosen on
+        // the settings page; the name itself was compared above. The others are still the destination's own.
+        foreach (var settings in _portableSettings.Where(settings => settings.ProviderStepName is not null))
         {
-            var protection = serviceProvider.GetRequiredService<IDataProtectionProvider>();
-
-            foreach (var settings in _portableSettings.Where(settings => settings.ProviderStepName is not null))
+            foreach (var member in settings.ProtectedMembers.Keys.Where(member => NamesSecret(settings, member)))
             {
-                foreach (var (member, purpose) in settings.ProtectedMembers)
-                {
-                    var stored = replayed[settings.SettingsType.Name][member]?.GetValue<string>();
-
-                    Assert.False(string.IsNullOrEmpty(stored), $"{settings.SettingsType.Name}.{member} was erased by the replayed plan.");
-                    Assert.Equal(DestinationSecret(settings.SettingsType, member), protection.CreateProtector(purpose).Unprotect(stored));
-                }
+                Assert.Null(replayed[settings.SettingsType.Name][member]?.GetValue<string>());
             }
-        });
+        }
+
+        await AssertDestinationSecretsAsync(host, destination, replayed, (settings, member) => !NamesSecret(settings, member));
     }
 
     [Fact]
@@ -212,6 +218,47 @@ public sealed partial class ContactCenterConfigurationPortabilityTests
                     Assert.Equal(secret, protection.CreateProtector(purpose).Unprotect(value));
                 }
             }
+        });
+    }
+
+    private static bool NamesSecret(PortableSettings settings, string member)
+        => settings.SettingsType.GetProperty(member + "SecretName") is not null;
+
+    private static JsonObject WithoutSecretNames(JsonObject step)
+    {
+        var copy = step.DeepClone().AsObject();
+        var settings = _portableSettings.SingleOrDefault(candidate => candidate.ProviderStepName is not null && candidate.ProviderStepName == copy["name"].GetValue<string>());
+
+        foreach (var member in settings?.ProtectedMembers.Keys ?? [])
+        {
+            copy["Settings"].AsObject().Remove(member + "SecretName");
+        }
+
+        return copy;
+    }
+
+    private static async Task AssertDestinationSecretsAsync(
+        ContactCenterFeatureActivationHost host,
+        ContactCenterTenant destination,
+        JsonObject stored,
+        Func<PortableSettings, string, bool> isKept)
+    {
+        await host.ExecuteInTenantScopeAsync(destination, serviceProvider =>
+        {
+            var protection = serviceProvider.GetRequiredService<IDataProtectionProvider>();
+
+            foreach (var settings in _portableSettings.Where(settings => settings.ProviderStepName is not null))
+            {
+                foreach (var (member, purpose) in settings.ProtectedMembers.Where(member => isKept(settings, member.Key)))
+                {
+                    var value = stored[settings.SettingsType.Name][member]?.GetValue<string>();
+
+                    Assert.False(string.IsNullOrEmpty(value), $"{settings.SettingsType.Name}.{member} was erased by the replayed plan.");
+                    Assert.Equal(DestinationSecret(settings.SettingsType, member), protection.CreateProtector(purpose).Unprotect(value));
+                }
+            }
+
+            return Task.CompletedTask;
         });
     }
 

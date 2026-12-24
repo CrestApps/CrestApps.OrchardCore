@@ -4,7 +4,6 @@ using CrestApps.Core.AI;
 using CrestApps.Core.AI.Chat;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.AI.Profiles;
-using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Conversations;
 using CrestApps.OrchardCore.AI.Core.Services;
 using Microsoft.Extensions.AI;
@@ -74,12 +73,6 @@ public sealed class CreateAITestCaseFromConversationTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        // The check of the test cases page.
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, AIPermissions.ManageAIQuality))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         if (!arguments.TryGetFirstString("conversationId", out var conversationId) || string.IsNullOrWhiteSpace(conversationId))
         {

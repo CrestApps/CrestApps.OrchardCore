@@ -5,29 +5,22 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using CrestApps.Core.Security;
-using CrestApps.OrchardCore.Core.Security;
-using Microsoft.AspNetCore.Authorization;
+using CrestApps.OrchardCore.AI.Access;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.DataConnectors.AI;
 
 /// <summary>
-/// A data connector AI tool. It acts as the person using the AI: it refuses a caller who is not signed in or lacks the
-/// permission the matching admin page asks for, and it never takes a credential (an API key, password, bearer token,
-/// client secret or header) as an argument, because a credential is entered on the admin page, never in a chat.
+/// A data connector AI tool. Its registration says who may call it. It never takes a credential (an API key, password,
+/// bearer token, client secret or header) as an argument, because a credential is entered on the admin page, never in a
+/// chat.
 /// </summary>
 public abstract class DataConnectorAIToolBase : AIFunction
 {
-    /// <summary>
-    /// The answer to a caller who is not signed in or lacks the permission.
-    /// </summary>
-    public const string NotAllowedMessage = "You are not allowed to use this function.";
-
     /// <summary>
     /// The page size a list returns when none is asked for.
     /// </summary>
@@ -72,11 +65,6 @@ public abstract class DataConnectorAIToolBase : AIFunction
         ["Strict"] = false,
     };
 
-    /// <summary>
-    /// Gets the permission the caller needs, the one the matching admin page asks for.
-    /// </summary>
-    protected abstract Permission RequiredPermission { get; }
-
     /// <inheritdoc/>
     protected override async ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
     {
@@ -84,13 +72,6 @@ public abstract class DataConnectorAIToolBase : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var user = GetCaller(services);
-
-        if (user is null || !await IsAuthorizedAsync(services, user, RequiredPermission))
-        {
-            return NotAllowedMessage;
-        }
-
         var credential = FindCredentialArgument(arguments);
 
         if (credential is not null)
@@ -98,15 +79,15 @@ public abstract class DataConnectorAIToolBase : AIFunction
             return $"Refused: '{credential}' carries a credential. A tool never takes an API key, password, token, client secret or header value; a person enters it on the connection's page: {GetAdminPath(services, "DataConnections", "Index")}";
         }
 
-        return await InvokeAsync(arguments, services, user, cancellationToken);
+        return await InvokeAsync(arguments, services, GetCaller(services), cancellationToken);
     }
 
     /// <summary>
-    /// Runs the tool for a signed-in caller who holds <see cref="RequiredPermission"/>.
+    /// Runs the tool.
     /// </summary>
     /// <param name="arguments">The arguments.</param>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="user">The caller.</param>
+    /// <param name="user">The signed-in caller, or <see langword="null"/> when nobody is signed in.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The tool's result.</returns>
     protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken);
@@ -119,20 +100,10 @@ public abstract class DataConnectorAIToolBase : AIFunction
     /// <param name="services">The services of the tool invocation.</param>
     /// <returns>The caller, or <see langword="null"/> when nobody is signed in.</returns>
     protected static ClaimsPrincipal GetCaller(IServiceProvider services)
-        => ToolCallerIdentity.GetSignedInCaller(services);
-
-    /// <summary>
-    /// Whether the caller holds a permission.
-    /// </summary>
-    /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="user">The caller.</param>
-    /// <param name="permission">The permission.</param>
-    /// <returns><see langword="true"/> when the caller holds it.</returns>
-    protected static async Task<bool> IsAuthorizedAsync(IServiceProvider services, ClaimsPrincipal user, Permission permission)
     {
-        var authorizationService = services.GetService<IAuthorizationService>();
+        ArgumentNullException.ThrowIfNull(services);
 
-        return user is not null && authorizationService is not null && await authorizationService.AuthorizeAsync(user, permission);
+        return AIToolCallerPrincipal.GetSignedIn(services);
     }
 
     /// <summary>
@@ -157,7 +128,7 @@ public abstract class DataConnectorAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The trimmed text, or <see langword="null"/> when it is missing or blank.</returns>
-    protected static string ReadString(AIFunctionArguments arguments, string name)
+    protected internal static string ReadString(AIFunctionArguments arguments, string name)
     {
         var node = ReadNode(arguments, name);
         var text = node is JsonValue value && value.TryGetValue<string>(out var raw) ? raw : node?.ToJsonString();

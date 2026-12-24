@@ -31,8 +31,8 @@ using YesSqlSession = YesSql.ISession;
 namespace CrestApps.OrchardCore.Tests.Modules.ContentTransfer.AI;
 
 /// <summary>
-/// The content transfer tools check the caller's permission per content type, as the Import and Export pages do, show
-/// an export only to the user who made it, pause and resume imports only from the states the Import list allows, and
+/// The content transfer tools check no permission (anonymous callers included), show an export only to the user who made
+/// it, pause and resume imports only from the states the Import list allows, and
 /// never mark an entry as deleting without queueing its deletion. The entries live in a real SQLite database.
 /// </summary>
 public sealed class ContentTransferAIToolTests : IAsyncLifetime
@@ -116,45 +116,52 @@ public sealed class ContentTransferAIToolTests : IAsyncLifetime
 
     [Theory]
     [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName)
+    public async Task Tool_RunsForACallerWhoIsNotSignedIn_AndChecksNoPermission(string toolName)
     {
         // Arrange
         await AddEntryAsync("import1", ContentTransferDirection.Import, ContentTransferEntryStatus.Processing);
-        var services = Build(signedIn: false);
+        var services = Build(signedIn: false, authorize: (_, _) => false);
 
         // Act
         var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), services, new() { ["entryId"] = "import1", ["state"] = "Paused" });
 
         // Assert
-        Assert.Equal(ContentTransferAIToolBase.NotAllowedMessage, result);
-        Assert.Equal(ContentTransferEntryStatus.Processing, (await FindAsync("import1")).Status);
+        Assert.DoesNotContain("not allowed", result, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
-    public static TheoryData<string, string> ToolsAndPermissions => new()
-    {
-        { ListContentTransferTypesTool.TheName, ContentTransferPermissions.ImportContentFromFile.Name + "," + ContentTransferPermissions.ExportContentFromFile.Name },
-        { ListContentTransferEntriesTool.TheName, ContentTransferPermissions.ListContentTransferEntries.Name },
-        { GetContentTransferEntryTool.TheName, ContentTransferPermissions.ImportContentFromFile.Name },
-        { SetContentImportStateTool.TheName, ContentTransferPermissions.ImportContentFromFile.Name },
-        { DeleteContentTransferEntryTool.TheName, ContentTransferPermissions.DeleteContentTransferEntries.Name },
-    };
-
-    [Theory]
-    [MemberData(nameof(ToolsAndPermissions))]
-    public async Task Tool_RefusesACallerWithoutItsPermission(string toolName, string permissions)
+    [Fact]
+    public async Task SetContentImportState_PausesAnImport_ForACallerWhoIsNotSignedIn()
     {
         // Arrange
-        var denied = permissions.Split(',');
         await AddEntryAsync("import1", ContentTransferDirection.Import, ContentTransferEntryStatus.Processing);
-        var services = Build(authorize: (permission, _) => !denied.Contains(permission.Name));
+        var services = Build(signedIn: false, authorize: (_, _) => false);
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), services, new() { ["entryId"] = "import1", ["state"] = "Paused" });
+        var result = await AgentToolTestContext.InvokeAsync(new SetContentImportStateTool(), services, new() { ["entryId"] = "import1", ["state"] = "Paused" });
 
         // Assert
-        Assert.Equal(ContentTransferAIToolBase.NotAllowedMessage, result);
-        Assert.Equal(ContentTransferEntryStatus.Processing, (await FindAsync("import1")).Status);
-        Assert.All(denied, name => Assert.Contains(services.GetRequiredService<FakeAuthorizationService>().Checks, check => check.Permission == name));
+        Assert.Equal("Paused", AgentToolTestContext.ReadJson(result).GetProperty("status").GetString());
+        Assert.Equal(ContentTransferEntryStatus.Paused, (await FindAsync("import1")).Status);
+    }
+
+    [Fact]
+    public async Task ListContentTransferEntries_ListsImports_ButNoExports_ForACallerWhoIsNotSignedIn()
+    {
+        // Arrange
+        await AddEntryAsync("import1", ContentTransferDirection.Import, ContentTransferEntryStatus.Failed);
+        await AddEntryAsync("export1", ContentTransferDirection.Export, ContentTransferEntryStatus.Completed);
+        var services = Build(signedIn: false, authorize: (_, _) => false);
+
+        // Act
+        var imports = await AgentToolTestContext.InvokeAsync(new ListContentTransferEntriesTool(), services, []);
+        var exports = await AgentToolTestContext.InvokeAsync(new ListContentTransferEntriesTool(), services, new() { ["direction"] = "Export" });
+
+        // Assert
+        var importItems = AgentToolTestContext.ReadJson(imports).GetProperty("items");
+
+        Assert.Equal("import1", Assert.Single(importItems.EnumerateArray()).GetProperty("entryId").GetString());
+        Assert.StartsWith("Nothing was listed: exports are listed for the signed-in user who made them, and nobody is signed in", exports, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -172,11 +179,10 @@ public sealed class ContentTransferAIToolTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ListContentTransferTypes_ListsTheTypesTheUserMayTransfer_WithTheirColumns()
+    public async Task ListContentTransferTypes_ListsTheTypesThatAllowBulkTransfer_WithTheirColumns()
     {
         // Arrange
-        var services = Build(authorize: (permission, resource) =>
-            !(permission.Name == ContentTransferPermissions.ImportContentFromFile.Name && Equals(resource, "Article")));
+        var services = Build(authorize: (_, _) => false);
 
         // Act
         var result = await AgentToolTestContext.InvokeAsync(new ListContentTransferTypesTool(), services, new() { ["contentType"] = "Product" });
@@ -185,14 +191,13 @@ public sealed class ContentTransferAIToolTests : IAsyncLifetime
         var json = AgentToolTestContext.ReadJson(result);
         var types = json.GetProperty("contentTypes").EnumerateArray().ToDictionary(type => type.GetProperty("name").GetString());
         Assert.Equal(new[] { "Article", "Product" }, types.Keys.Order());
-        Assert.False(types["Article"].GetProperty("canImport").GetBoolean());
+        Assert.True(types["Article"].GetProperty("canImport").GetBoolean());
         Assert.True(types["Article"].GetProperty("canExport").GetBoolean());
         Assert.Equal(".csv", json.GetProperty("formats")[0].GetString());
         var columns = json.GetProperty("columns");
         Assert.Equal(new[] { "Title", "Sku" }, columns.GetProperty("import").EnumerateArray().Select(column => column.GetProperty("name").GetString()));
         Assert.Equal(new[] { "Title", "ContentItemId" }, columns.GetProperty("export").EnumerateArray().Select(column => column.GetProperty("name").GetString()));
-        var checks = services.GetRequiredService<FakeAuthorizationService>().Checks;
-        Assert.Contains(checks, check => check.Permission == ContentTransferPermissions.ImportContentFromFile.Name && Equals(check.Resource, "Product"));
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]
@@ -205,7 +210,7 @@ public sealed class ContentTransferAIToolTests : IAsyncLifetime
         var result = await AgentToolTestContext.InvokeAsync(new ListContentTransferTypesTool(), services, new() { ["contentType"] = "Secret" });
 
         // Assert
-        Assert.Contains("can't bulk import or export the content type 'Secret'", result, StringComparison.Ordinal);
+        Assert.Contains("The content type 'Secret' doesn't exist or doesn't allow bulk import or export.", result, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -230,7 +235,7 @@ public sealed class ContentTransferAIToolTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task GetContentTransferEntry_ReturnsTheProgressAndFailedRows_CheckedOnTheEntrysContentType()
+    public async Task GetContentTransferEntry_ReturnsTheProgressAndFailedRows_WithoutCheckingAPermission()
     {
         // Arrange
         var entry = new ContentTransferEntry { EntryId = "import1", ContentType = "Product", Direction = ContentTransferDirection.Import, Status = ContentTransferEntryStatus.CompletedWithErrors, Owner = AgentToolTestContext.UserId, CreatedUtc = DateTime.UtcNow };
@@ -254,7 +259,7 @@ public sealed class ContentTransferAIToolTests : IAsyncLifetime
         Assert.Equal(8, json.GetProperty("progress").GetProperty("importedRows").GetInt32());
         Assert.Equal("The SKU is missing.", json.GetProperty("errors")[0].GetProperty("message").GetString());
         Assert.Equal("Invalid value", json.GetProperty("errors")[1].GetProperty("message").GetString());
-        Assert.Contains(services.GetRequiredService<FakeAuthorizationService>().Checks, check => check.Permission == ContentTransferPermissions.ImportContentFromFile.Name && Equals(check.Resource, "Product"));
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]
@@ -309,7 +314,7 @@ public sealed class ContentTransferAIToolTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task SetContentImportState_AsksTheRecordImporter_ForAnImportOfItsRecords()
+    public async Task SetContentImportState_PausesAnImportOfRecords_WithoutAskingTheRecordImporter()
     {
         // Arrange
         await SaveAsync(new ContentTransferEntry
@@ -323,22 +328,14 @@ public sealed class ContentTransferAIToolTests : IAsyncLifetime
             CreatedUtc = DateTime.UtcNow,
         });
         var importer = new RecordImporter("Tests.Record", _manageRecords);
-
-        // The first caller may import content from files but not manage the records; the second only manages them.
-        var withoutTheImportersPermission = Build(authorize: (permission, _) => permission.Name != _manageRecords.Name, importer: importer);
-        var withOnlyTheImportersPermission = Build(authorize: (permission, _) => permission.Name == _manageRecords.Name, importer: importer);
+        var services = Build(authorize: (_, _) => false, importer: importer);
 
         // Act
-        var refused = await AgentToolTestContext.InvokeAsync(new SetContentImportStateTool(), withoutTheImportersPermission, new() { ["entryId"] = "records1", ["state"] = "Paused" });
-        var statusAfterTheRefusal = (await FindAsync("records1")).Status;
-        var paused = await AgentToolTestContext.InvokeAsync(new SetContentImportStateTool(), withOnlyTheImportersPermission, new() { ["entryId"] = "records1", ["state"] = "Paused" });
+        var paused = await AgentToolTestContext.InvokeAsync(new SetContentImportStateTool(), services, new() { ["entryId"] = "records1", ["state"] = "Paused" });
 
         // Assert
-        Assert.Equal(ContentTransferAIToolBase.NotAllowedMessage, refused);
-        Assert.Equal(ContentTransferEntryStatus.Processing, statusAfterTheRefusal);
-        Assert.Equal([_manageRecords.Name], withoutTheImportersPermission.GetRequiredService<FakeAuthorizationService>().Checks.Select(check => check.Permission));
         Assert.Equal("Paused", AgentToolTestContext.ReadJson(paused).GetProperty("status").GetString());
-        Assert.Equal([_manageRecords.Name], withOnlyTheImportersPermission.GetRequiredService<FakeAuthorizationService>().Checks.Select(check => check.Permission));
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
         Assert.Equal(ContentTransferEntryStatus.Paused, (await FindAsync("records1")).Status);
     }
 
@@ -370,7 +367,7 @@ public sealed class ContentTransferAIToolTests : IAsyncLifetime
         // Assert
         Assert.Contains("could not be queued", result, StringComparison.Ordinal);
         Assert.Equal(ContentTransferEntryStatus.Completed, (await FindAsync("import1")).Status);
-        Assert.Contains(services.GetRequiredService<FakeAuthorizationService>().Checks, check => check.Permission == ContentTransferPermissions.DeleteContentTransferEntries.Name);
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     private ServiceProvider Build(bool signedIn = true, Func<Permission, object, bool> authorize = null, IContentTransferRecordImporter importer = null)

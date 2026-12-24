@@ -1,4 +1,6 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Agent.Contents.Access;
 using CrestApps.OrchardCore.AI.Agent.PublishLater;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -31,6 +33,9 @@ public sealed class ArchiveLaterToolsStartup : StartupBase
             .WithTitle(S["Schedule content item"])
             .WithDescription(S["Schedules a content item to be published or archived (unpublished) at a date and time given in the site's time zone, or cancels the schedule. The content type must have the 'Publish later' or 'Archive later' part; publishing is scheduled on a draft, archiving on a published item."])
             .WithCategory(S["Content management"])
+            .AsWrite()
+            .RequirePolicy<PublishContentItemPolicy>()
             .Selectable();
+        services.Configure<AIToolApprovalOptions>(options => options.AskFirst(ScheduleContentItemTool.TheName));
     }
 }

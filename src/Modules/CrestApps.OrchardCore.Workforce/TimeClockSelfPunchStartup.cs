@@ -7,7 +7,6 @@ using CrestApps.OrchardCore.TimeTracker.Services;
 using CrestApps.OrchardCore.Workforce.Core.Services;
 using CrestApps.OrchardCore.Workforce.Models;
 using CrestApps.OrchardCore.Workforce.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
@@ -30,21 +29,19 @@ public sealed class TimeClockSelfPunchStartup : StartupBase
 }
 
 /// <summary>
-/// Punches on the time clock for the signed-in worker, as <c>MyTimeController.Punch</c> does: the person needs
-/// <see cref="WorkforcePermissions.UseWorkforcePortal"/> and <see cref="WorkforcePermissions.PunchTime"/> and must be a
-/// worker; the time clock then applies its policy (punch order, location, geofence).
+/// Punches on the time clock for the signed-in worker, as <c>MyTimeController.Punch</c> does, for the AI tools: the
+/// person must be signed in and be a worker, and the time clock then applies its policy (punch order, location,
+/// geofence). Its registration says who may call it.
 /// </summary>
 internal sealed class TimeClockSelfPunch : IExternalTimeClockPunches
 {
-    private readonly IAuthorizationService _authorizationService;
     private readonly IStaffMemberManager _workers;
     private readonly ITimeClockService _timeClock;
 
     internal readonly IStringLocalizer S;
 
-    public TimeClockSelfPunch(IAuthorizationService authorizationService, IStaffMemberManager workers, ITimeClockService timeClock, IStringLocalizer<TimeClockSelfPunch> stringLocalizer)
+    public TimeClockSelfPunch(IStaffMemberManager workers, ITimeClockService timeClock, IStringLocalizer<TimeClockSelfPunch> stringLocalizer)
     {
-        _authorizationService = authorizationService;
         _workers = workers;
         _timeClock = timeClock;
         S = stringLocalizer;
@@ -54,7 +51,7 @@ internal sealed class TimeClockSelfPunch : IExternalTimeClockPunches
 
     public async Task<ExternalTimeClockPunchState> GetStateAsync(ClaimsPrincipal user, CancellationToken cancellationToken = default)
     {
-        var (worker, refusal) = await AuthorizeAsync(user, cancellationToken);
+        var (worker, refusal) = await FindWorkerAsync(user, cancellationToken);
 
         if (worker is null)
         {
@@ -84,7 +81,7 @@ internal sealed class TimeClockSelfPunch : IExternalTimeClockPunches
             return ExternalTimeClockPunchResult.Fail(S["Choose a punch: {0}.", string.Join(", ", Enum.GetNames<TimePunchKind>())]);
         }
 
-        var (worker, refusal) = await AuthorizeAsync(user, cancellationToken);
+        var (worker, refusal) = await FindWorkerAsync(user, cancellationToken);
 
         if (worker is null)
         {
@@ -115,16 +112,11 @@ internal sealed class TimeClockSelfPunch : IExternalTimeClockPunches
         };
     }
 
-    private async Task<(StaffMember Worker, string Refusal)> AuthorizeAsync(ClaimsPrincipal user, CancellationToken cancellationToken)
+    private async Task<(StaffMember Worker, string Refusal)> FindWorkerAsync(ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         if (user?.Identity?.IsAuthenticated != true)
         {
             return (null, S["Sign in to punch."].Value);
-        }
-
-        if (!await _authorizationService.AuthorizeAsync(user, WorkforcePermissions.UseWorkforcePortal) || !await _authorizationService.AuthorizeAsync(user, WorkforcePermissions.PunchTime))
-        {
-            return (null, S["You aren't allowed to clock in and out here: it needs the 'UseWorkforcePortal' and 'PunchTime' permissions."].Value);
         }
 
         var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);

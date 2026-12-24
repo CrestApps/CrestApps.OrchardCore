@@ -26,7 +26,7 @@ using YesSql;
 namespace CrestApps.OrchardCore.ContentTransfer.BackgroundTasks;
 
 [BackgroundTask(
-    Title = "Imported Files Processor",
+    Title = "Imported files processor",
     Schedule = "* * * * *",
     Description = "Regularly check for imported files and process them, and resume imports that a restart interrupted.",
     LockTimeout = 3_000,

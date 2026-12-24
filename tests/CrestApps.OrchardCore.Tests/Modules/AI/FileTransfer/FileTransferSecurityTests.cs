@@ -1,7 +1,9 @@
 using CrestApps.Core.AI.Ftp.Models;
+using CrestApps.Core.AI.Models;
 using CrestApps.OrchardCore.AI.FileTransfer.Core;
 using CrestApps.OrchardCore.AI.FileTransfer.Core.Drivers;
 using CrestApps.OrchardCore.AI.FileTransfer.Core.ViewModels;
+using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
@@ -19,35 +21,35 @@ namespace CrestApps.OrchardCore.Tests.Modules.AI.FileTransfer;
 public sealed class FileTransferSecurityTests
 {
     [Fact]
-    public void FtpEditor_RefusesAcceptingAnyCertificate_UnlessTheHostAllowsIt()
+    public async Task FtpEditor_RefusesAcceptingAnyCertificate_UnlessTheHostAllowsIt()
     {
-        var refused = Apply(allowAnyCertificate: false);
-        var allowed = Apply(allowAnyCertificate: true);
+        var refused = await ApplyAsync(allowAnyCertificate: false);
+        var allowed = await ApplyAsync(allowAnyCertificate: true);
 
         Assert.False(refused.ModelState.IsValid);
         Assert.True(allowed.ModelState.IsValid);
     }
 
-    private static TestUpdater Apply(bool allowAnyCertificate)
+    private static async Task<TestUpdater> ApplyAsync(bool allowAnyCertificate)
     {
         var updater = new TestUpdater();
         var driver = new TestFtpDriver(Options.Create(new FileTransferHostOptions { AllowAnyFtpCertificate = allowAnyCertificate }));
         var context = new UpdateEditorContext(Mock.Of<global::OrchardCore.DisplayManagement.IShape>(), string.Empty, false, string.Empty, Mock.Of<global::OrchardCore.DisplayManagement.IShapeFactory>(), null, updater);
 
-        driver.ApplyForTest(context, new FtpConnectionFieldsViewModel { Host = "ftp.example.com", Port = 21, ValidateAnyCertificate = true });
+        await driver.ApplyForTestAsync(context, new FtpConnectionFieldsViewModel { Host = "ftp.example.com", Port = 21, ValidateAnyCertificate = true });
 
         return updater;
     }
 
-    private sealed class TestFtpDriver : FtpConnectionDisplayDriverBase<object>
+    private sealed class TestFtpDriver : FtpConnectionDisplayDriverBase<FileSource>
     {
         public TestFtpDriver(IOptions<FileTransferHostOptions> hostOptions)
-            : base(new EphemeralDataProtectionProvider(), new PassThroughLocalizer(), hostOptions)
+            : base(SecretServices.Create(new EphemeralDataProtectionProvider()), new PassThroughLocalizer(), hostOptions)
         {
         }
 
-        public FtpConnectionMetadata ApplyForTest(UpdateEditorContext context, FtpConnectionFieldsViewModel model)
-            => ApplyConnectionFields(context, model, existing: null);
+        public Task<FtpConnectionMetadata> ApplyForTestAsync(UpdateEditorContext context, FtpConnectionFieldsViewModel model)
+            => ApplyConnectionFieldsAsync(context, model, new FileSource(), existing: null);
     }
 
     private sealed class TestUpdater : IUpdateModel

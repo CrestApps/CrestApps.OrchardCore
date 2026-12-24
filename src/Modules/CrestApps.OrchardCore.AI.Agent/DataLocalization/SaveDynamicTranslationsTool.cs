@@ -1,16 +1,13 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
-using OrchardCore.Localization.Data;
 
 namespace CrestApps.OrchardCore.AI.Agent.DataLocalization;
 
 /// <summary>
 /// Adds or changes dynamic translations of one culture through the Translations recipe step of the Data Localization
-/// module, which merges them into the culture's saved translations, so strings not sent keep theirs. The caller needs
-/// the permission the Dynamic Translations page checks before it saves a culture.
+/// module, which merges them into the culture's saved translations, so strings not sent keep theirs.
 /// </summary>
 public sealed class SaveDynamicTranslationsTool : AIFunction
 {
@@ -93,26 +90,10 @@ public sealed class SaveDynamicTranslationsTool : AIFunction
 
         var services = arguments.Services;
 
-        if (AgentToolAuthorization.GetCaller(services) is null)
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         arguments.TryGetFirstString("culture", out var culture);
 
         var supportedCultures = await DynamicTranslationToolSupport.GetSupportedCulturesAsync(services);
         var cultureName = DynamicTranslationToolSupport.FindCulture(supportedCultures, culture);
-
-        // As the Dynamic Translations page does before saving a culture: managing all translations, or the culture's own
-        // permission. A caller without the first one learns nothing about the cultures before the check.
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, DataLocalizationPermissions.ManageTranslations))
-        {
-            if (cultureName is null ||
-                !await AgentToolAuthorization.IsAuthorizedAsync(services, DataLocalizationPermissions.CreateCulturePermission(cultureName, DynamicTranslationToolSupport.GetDisplayName(cultureName))))
-            {
-                return AIToolCallerAuthorization.NotAllowedMessage;
-            }
-        }
 
         if (cultureName is null)
         {

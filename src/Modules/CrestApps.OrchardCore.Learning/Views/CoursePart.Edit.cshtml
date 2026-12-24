@@ -257,26 +257,26 @@
         else
         {
             <div class="ocat-wrapper">
-                <label class="ocat-label">@T["Instructors"]</label>
+                <label asp-for="InstructorIds" class="ocat-label">@T["Instructors"]</label>
                 <div class="ocat-end">
                     @await Component.InvokeAsync("UserPicker", new { name = Html.NameFor(m => m.InstructorIds).ToString(), selectedValues = Model.InstructorIds, valueType = "userId", multiple = true, buttonText = T["Choose instructors"].Value, searchPlaceholder = T["Search users"].Value })
                     <span class="hint">@T["Instructors and assistants edit the course and see its learners' records."]</span>
                 </div>
             </div>
             <div class="ocat-wrapper">
-                <label class="ocat-label">@T["Assistants"]</label>
+                <label asp-for="AssistantIds" class="ocat-label">@T["Assistants"]</label>
                 <div class="ocat-end">
                     @await Component.InvokeAsync("UserPicker", new { name = Html.NameFor(m => m.AssistantIds).ToString(), selectedValues = Model.AssistantIds, valueType = "userId", multiple = true, buttonText = T["Choose assistants"].Value, searchPlaceholder = T["Search users"].Value })
                 </div>
             </div>
             <div class="ocat-wrapper">
-                <label class="ocat-label">@T["Graders"]</label>
+                <label asp-for="GraderIds" class="ocat-label">@T["Graders"]</label>
                 <div class="ocat-end">
                     @await Component.InvokeAsync("UserPicker", new { name = Html.NameFor(m => m.GraderIds).ToString(), selectedValues = Model.GraderIds, valueType = "userId", multiple = true, buttonText = T["Choose graders"].Value, searchPlaceholder = T["Search users"].Value })
                 </div>
             </div>
             <div class="ocat-wrapper">
-                <label class="ocat-label">@T["Observers"]</label>
+                <label asp-for="ObserverIds" class="ocat-label">@T["Observers"]</label>
                 <div class="ocat-end">
                     @await Component.InvokeAsync("UserPicker", new { name = Html.NameFor(m => m.ObserverIds).ToString(), selectedValues = Model.ObserverIds, valueType = "userId", multiple = true, buttonText = T["Choose observers"].Value, searchPlaceholder = T["Search users"].Value })
                     <span class="hint">@T["Observers see the course and its learners' progress without changing anything."]</span>

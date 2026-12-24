@@ -26,6 +26,7 @@ namespace CrestApps.OrchardCore.Tests.Architecture;
 public sealed class DependencyInjectionArchitectureTests
 {
     private const string ServiceProviderRule = "IServiceProvider constructor injection";
+    private const string SecretsReason = "Orchard Core's Secrets feature is optional, and its API for a credential kept in a secret or in the settings takes the tenant's services to find out whether the feature is enabled; nothing else is resolved from them.";
     private const string OptionalEnumerableRule = "IEnumerable<T> injected only to take the first";
 
     /// <summary>
@@ -124,6 +125,18 @@ public sealed class DependencyInjectionArchitectureTests
         new DependencyInjectionException(
             "DefaultContactMethodsWriter",
             "It activates the writer chosen at run time for a contact's content type from ContactMethodsOptions, and it is itself the IContactMethodsWriter consumers inject, so the type-specific writers cannot be injected as that contract; AddContactMethodsWriter registers the writer in the same call that maps the type."),
+        new DependencyInjectionException(
+            "EmailSecretProtector",
+            SecretsReason),
+        new DependencyInjectionException(
+            "AsteriskContactCenterVoiceMediaProvider",
+            SecretsReason),
+        new DependencyInjectionException(
+            "AsteriskTelephonyProvider",
+            SecretsReason),
+        new DependencyInjectionException(
+            "TwilioSmsMediaSender",
+            SecretsReason),
     ];
 
     /// <summary>

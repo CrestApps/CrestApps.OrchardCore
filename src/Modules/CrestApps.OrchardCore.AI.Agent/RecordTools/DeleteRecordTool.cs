@@ -9,8 +9,7 @@ namespace CrestApps.OrchardCore.AI.Agent.RecordTools;
 
 /// <summary>
 /// Deletes records of a registered record kind by their IDs, through the kind's store as its admin page does. A record
-/// the kind's owner says is still in use is not deleted. The caller needs the kind's write permission, and the tool
-/// asks for approval.
+/// the kind's owner says is still in use is not deleted. The tool asks for approval.
 /// </summary>
 internal sealed class DeleteRecordTool : AIFunction
 {
@@ -59,7 +58,7 @@ internal sealed class DeleteRecordTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var (kind, refusal) = await AIRecordToolSupport.ResolveKindAsync(services, _options, arguments, AIRecordAccess.Delete);
+        var (kind, refusal) = AIRecordToolSupport.ResolveKind(_options, arguments, AIRecordAccess.Delete);
 
         if (kind is null)
         {

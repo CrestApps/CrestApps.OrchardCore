@@ -1,4 +1,3 @@
-using CrestApps.OrchardCore.Approvals;
 using CrestApps.OrchardCore.Approvals.AI;
 using CrestApps.OrchardCore.Approvals.Models;
 using CrestApps.OrchardCore.Tests.Doubles;
@@ -8,38 +7,40 @@ namespace CrestApps.OrchardCore.Tests.Approvals.AI;
 
 /// <summary>
 /// <c>listApprovalRequests</c> lists what Approvals › Requests lists, for the same person: the requests waiting for their
-/// decision (only those whose current stage names them and whose record they may act on), their own requests, and with
-/// View approval requests every request the subject types let them see. It needs the admin permission, and returns no
+/// decision (only those whose current stage names them and whose record they may act on), their own requests, and in
+/// the all view every request. It checks no permission (the first two views need a signed-in person), and returns no
 /// user id, access scope or subject version.
 /// </summary>
 public sealed class ListApprovalRequestsToolTests
 {
     [Fact]
-    public async Task RefusesACallerWhoIsNotSignedIn()
+    public async Task AnAnonymousCaller_ListsEveryRequest_ButHasNoInboxOfTheirOwn()
     {
         // Arrange
         var (context, _, _) = await SeedAsync();
-        var services = ApprovalsAIToolHarness.Services(context, ApprovalsAIToolHarness.Anonymous(), ApprovalsAIToolHarness.Admin);
+        var services = ApprovalsAIToolHarness.Services(context, ApprovalsAIToolHarness.Anonymous());
 
         // Act
-        var result = await ApprovalsAIToolHarness.InvokeAsync(new ListApprovalRequestsTool(), services, []);
+        var waiting = await ApprovalsAIToolHarness.InvokeAsync(new ListApprovalRequestsTool(), services, []);
+        var all = ApprovalsAIToolHarness.Json(await ApprovalsAIToolHarness.InvokeAsync(new ListApprovalRequestsTool(), services, new() { ["view"] = "all" }));
 
         // Assert
-        Assert.Equal(ApprovalsAIToolBase.NotAllowedMessage, result);
+        Assert.Equal("Nothing was listed: the waitingForMe and mine views list the signed-in user's own requests, and nobody is signed in to this chat. Use the all view.", waiting);
+        Assert.Equal(2, all.GetProperty("total").GetInt32());
     }
 
     [Fact]
-    public async Task RefusesACallerWithoutTheAdminPermission()
+    public async Task ACallerHoldingNoPermission_ListsTheirInbox()
     {
         // Arrange
         var (context, _, _) = await SeedAsync();
-        var services = ApprovalsAIToolHarness.Services(context, TestSecurity.User("pat"), ApprovalsPermissions.ViewApprovalRequests);
+        var services = ApprovalsAIToolHarness.Services(context, TestSecurity.User("pat"));
 
         // Act
-        var result = await ApprovalsAIToolHarness.InvokeAsync(new ListApprovalRequestsTool(), services, []);
+        var result = ApprovalsAIToolHarness.Json(await ApprovalsAIToolHarness.InvokeAsync(new ListApprovalRequestsTool(), services, []));
 
         // Assert
-        Assert.Equal(ApprovalsAIToolBase.NotAllowedMessage, result);
+        Assert.Equal(2, result.GetProperty("total").GetInt32());
     }
 
     [Fact]
@@ -80,20 +81,16 @@ public sealed class ListApprovalRequestsToolTests
     }
 
     [Fact]
-    public async Task All_NeedsViewApprovalRequests_AndShowsOnlyWhatTheSubjectTypesAllow()
+    public async Task All_ListsEveryRequest_WithoutAPermission()
     {
         // Arrange
-        var (context, _, expense) = await SeedAsync();
+        var (context, _, _) = await SeedAsync();
 
         // Act
-        var refused = await ListAsync(context, "lee", new() { ["view"] = "all" });
-        var lee = ApprovalsAIToolHarness.Json(await ListAsync(context, "lee", new() { ["view"] = "all" }, ApprovalsPermissions.ViewApprovalRequests));
-        var pat = ApprovalsAIToolHarness.Json(await ListAsync(context, "pat", new() { ["view"] = "all" }, ApprovalsPermissions.ViewApprovalRequests));
+        var lee = ApprovalsAIToolHarness.Json(await ListAsync(context, "lee", new() { ["view"] = "all" }));
 
         // Assert
-        Assert.Equal("Nothing was listed: the all view needs the View approval requests permission. Use waitingForMe or mine.", refused);
-        Assert.Equal(expense.ItemId, Assert.Single(lee.GetProperty("items").EnumerateArray()).GetProperty("id").GetString());
-        Assert.Equal(2, pat.GetProperty("total").GetInt32());
+        Assert.Equal(2, lee.GetProperty("total").GetInt32());
     }
 
     [Fact]

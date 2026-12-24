@@ -13,8 +13,8 @@ namespace CrestApps.OrchardCore.Tests.Modules.ContactCenter.AITools;
 
 /// <summary>
 /// The Contact Center setup tools are registered by the feature that owns their records, with a title, a description and
-/// a category, ask for approval where the catalog says so, and refuse a caller who is not signed in or lacks the
-/// permission before anything is read or changed. Queue groups, reason codes and dialer profiles, and the reads of
+/// a category, and ask for approval where the catalog says so. They do not check permissions: a caller who is not signed
+/// in may run them. Queue groups, reason codes and dialer profiles, and the reads of
 /// queues, calendars and entry points, are record kinds of the generic record tools instead (see
 /// <see cref="ContactCenterRecordKindTests"/>).
 /// </summary>
@@ -140,36 +140,37 @@ public sealed class ContactCenterSetupToolRegistrationTests
         Assert.Contains("a dialer profile's calling window", new SaveBusinessHoursCalendarTool().Description);
     }
 
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName)
+    [Fact]
+    public async Task SaveQueue_RenamesAQueue_ForACallerWhoIsNotSignedIn()
     {
         // Arrange
         var harness = CreateHarness();
         var services = harness.Build(signedIn: false);
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), services, Arguments());
+        var json = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new SaveContactCenterQueueTool(), services, new()
+        {
+            ["id"] = "queue-1",
+            ["name"] = "Changed",
+        }));
 
         // Assert
-        Assert.Equal(ContactCenterSetupToolBase.NotAllowedMessage, result);
-        AssertNothingChanged(harness);
+        Assert.Equal("updated", json.GetProperty("saved").GetString());
+        Assert.Equal("Changed", Assert.Single(harness.Queues.Entries).Name);
     }
 
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWithoutItsPermission(string toolName)
+    [Fact]
+    public async Task ListAgents_ListsTheAgents_ForACallerWithNoPermission()
     {
         // Arrange
         var harness = CreateHarness();
         var services = harness.Build(authorize: (_, _) => false);
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), services, Arguments());
+        var result = await AgentToolTestContext.InvokeAsync(new ListContactCenterAgentsTool(), services);
 
         // Assert
-        Assert.Equal(ContactCenterSetupToolBase.NotAllowedMessage, result);
-        AssertNothingChanged(harness);
+        Assert.Contains("maria", result);
     }
 
     private static ContactCenterSetupToolHarness CreateHarness()
@@ -181,35 +182,6 @@ public sealed class ContactCenterSetupToolRegistrationTests
 
         return harness;
     }
-
-    private static void AssertNothingChanged(ContactCenterSetupToolHarness harness)
-    {
-        Assert.Single(harness.Queues.Entries);
-        Assert.Equal(0, harness.Queues.UpdateCount);
-        Assert.Equal("Billing", harness.Queues.Entries[0].Name);
-        Assert.Single(harness.Calendars.Entries);
-        Assert.Equal(0, harness.Calendars.UpdateCount);
-        Assert.Empty(harness.QueueGroups.Entries);
-        Assert.Empty(harness.EntryPoints.Entries);
-        Assert.Empty(harness.ReasonCodes.Entries);
-        Assert.Empty(harness.DialerProfiles.Entries);
-        Assert.Empty(harness.CreatedAgents);
-        Assert.Empty(harness.Presence.Invocations);
-    }
-
-    private static Dictionary<string, object> Arguments()
-        => new()
-        {
-            ["id"] = "queue-1",
-            ["queue"] = "queue-1",
-            ["entryPoint"] = "entry-1",
-            ["calendar"] = "calendar-1",
-            ["profile"] = "profile-1",
-            ["kind"] = "queue",
-            ["name"] = "Changed",
-            ["agentId"] = "agent-1",
-            ["maxConcurrentInteractions"] = 3,
-        };
 
     private static AIFunction CreateTool(string toolName)
         => toolName switch

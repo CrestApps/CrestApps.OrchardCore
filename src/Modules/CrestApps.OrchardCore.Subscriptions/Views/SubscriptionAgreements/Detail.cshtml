@@ -102,7 +102,7 @@
         {
             <form asp-action="Cancel" asp-route-itemId="@subscription.ItemId" method="post" class="row gx-2 align-items-center mb-3">
                 <div class="col">
-                    <input type="text" name="reason" class="form-control" placeholder="@T["Reason"]" />
+                    <input type="text" name="reason" class="form-control" placeholder="@T["Reason"]" aria-label="@T["Reason"]" />
                 </div>
                 <div class="col-auto form-check">
                     <input class="form-check-input" type="checkbox" name="atPeriodEnd" value="true" id="atPeriodEnd" checked />
@@ -125,7 +125,7 @@
         {
             <form asp-action="Pause" asp-route-itemId="@subscription.ItemId" method="post" class="row gx-2 align-items-center">
                 <div class="col">
-                    <input type="text" name="reason" class="form-control" placeholder="@T["Reason"]" />
+                    <input type="text" name="reason" class="form-control" placeholder="@T["Reason"]" aria-label="@T["Reason"]" />
                 </div>
                 <div class="col-auto">
                     <button type="submit" class="btn btn-secondary"

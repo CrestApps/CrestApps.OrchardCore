@@ -21,7 +21,7 @@
     <div class="card-body">
         <form asp-action="AddMembers" asp-route-id="@Model.CohortId" method="post" class="no-multisubmit" id="cohort-add-members">
             <div class="ocat-limited-wrapper">
-                <label class="ocat-label">@T["People"]</label>
+                <label for="UserIds" class="ocat-label">@T["People"]</label>
                 <div class="ocat-limited">
                     @await Component.InvokeAsync("UserPicker", new { name = "UserIds", valueType = "userId", multiple = true, buttonText = T["Choose people"].Value, searchPlaceholder = T["Search users"].Value })
                     <span class="hint">@T["Search by name, user name or e-mail."]</span>

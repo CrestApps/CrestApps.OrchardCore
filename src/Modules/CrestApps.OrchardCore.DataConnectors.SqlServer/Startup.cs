@@ -30,6 +30,5 @@ public sealed class Startup : StartupBase
         services.Configure<SqlServerHostIdentityOptions>(_shellConfiguration.GetSection(SqlServerHostIdentityOptions.SectionName));
         services.AddDataConnector<SqlServerDataConnector>();
         services.AddDisplayDriver<DataConnection, SqlServerConnectionDisplayDriver>();
-        services.AddSingleton<IDataConnectionSecretTarget, SqlServerSecretTarget>();
     }
 }

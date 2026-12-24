@@ -10,9 +10,8 @@ namespace CrestApps.OrchardCore.Reports.AI;
 
 /// <summary>
 /// Creates or changes a report view through the same service as the view designer, which checks the query against the
-/// data sources with the caller's access and drops a scheduled view's stored rows when its query changes. Creating a
-/// view needs the permission that designs reports; changing one needs the permission that changes every view, which a
-/// view's owner holds on it.
+/// data sources with the caller's access and drops a scheduled view's stored rows when its query changes. It runs for a
+/// signed-in caller, whom the service records as the owner of a new view.
 /// </summary>
 public sealed class SaveReportViewTool : ReportsAIToolBase
 {
@@ -62,6 +61,12 @@ public sealed class SaveReportViewTool : ReportsAIToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
+        // The view designer records who saves a view as the owner of a new one.
+        if (user is null)
+        {
+            return NoSignedInUserMessage;
+        }
+
         var designService = services.GetRequiredService<ReportDesignService>();
         var changes = ReportToolScopeChanges.Get(services);
         var id = ReadString(arguments, "id");
@@ -80,15 +85,6 @@ public sealed class SaveReportViewTool : ReportsAIToolBase
             {
                 return $"There is no report view with the id '{id}'. Call listReportViews to find it.";
             }
-
-            if (!await IsAuthorizedAsync(services, user, ReportDesignerPermissions.ManageAllReportDesigns, existing))
-            {
-                return NotAllowedMessage;
-            }
-        }
-        else if (!await IsAuthorizedAsync(services, user, ReportDesignerPermissions.ManageOwnReportDesigns))
-        {
-            return NotAllowedMessage;
         }
 
         ReportQueryDefinition query = existing?.Query;

@@ -4,9 +4,8 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using CrestApps.Core.Security;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Api;
-using CrestApps.OrchardCore.Core.Security;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.AI;
@@ -15,22 +14,16 @@ using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Transactions.AI;
 
 /// <summary>
-/// A Transactions AI tool. It acts as the person using the AI: it refuses a caller who is not signed in or who lacks
-/// the permission of the admin page it stands for, before it reads an argument, and refuses any argument its schema
-/// does not declare. Money tools carry an idempotency key, kept a day per site, tool and caller.
+/// A Transactions AI tool. It passes the person using the AI, or <see langword="null"/> when nobody is signed in, and
+/// refuses any argument its schema does not declare. Their registrations say who may call them. Money tools carry an
+/// idempotency key, kept a day per site, tool and caller.
 /// </summary>
 internal abstract class TransactionsAIToolBase : AIFunction
 {
-    /// <summary>
-    /// The answer to a caller who is not signed in or lacks the permission.
-    /// </summary>
-    public const string NotAllowedMessage = "You are not allowed to use this function.";
-
     /// <summary>
     /// The longest idempotency key a money tool takes.
     /// </summary>
@@ -50,11 +43,6 @@ internal abstract class TransactionsAIToolBase : AIFunction
 
     private HashSet<string> _argumentNames;
 
-    /// <summary>
-    /// Gets the permission the caller needs: the one the admin page checks.
-    /// </summary>
-    protected abstract Permission Permission { get; }
-
     /// <inheritdoc/>
     public override IReadOnlyDictionary<string, object> AdditionalProperties { get; } = new Dictionary<string, object>
     {
@@ -68,14 +56,6 @@ internal abstract class TransactionsAIToolBase : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var caller = GetCaller(services);
-        var authorizationService = services.GetService<IAuthorizationService>();
-
-        if (caller is null || authorizationService is null || !await authorizationService.AuthorizeAsync(caller, Permission))
-        {
-            return NotAllowedMessage;
-        }
-
         _argumentNames ??= GetArgumentNames(JsonSchema);
 
         if (arguments.Keys.FirstOrDefault(name => !_argumentNames.Contains(name)) is { } unknown)
@@ -83,15 +63,15 @@ internal abstract class TransactionsAIToolBase : AIFunction
             return $"Nothing was done: '{unknown}' is not an argument of {Name}. Use only the arguments the tool declares.";
         }
 
-        return await InvokeAsync(arguments, services, caller, cancellationToken);
+        return await InvokeAsync(arguments, services, GetCaller(services), cancellationToken);
     }
 
     /// <summary>
-    /// Runs the tool for a signed-in caller who has the permission.
+    /// Runs the tool.
     /// </summary>
     /// <param name="arguments">The arguments.</param>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="caller">The caller.</param>
+    /// <param name="caller">The signed-in caller, or <see langword="null"/> when nobody is signed in.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The tool's result.</returns>
     protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken);
@@ -102,14 +82,16 @@ internal abstract class TransactionsAIToolBase : AIFunction
     /// <param name="services">The services of the tool invocation.</param>
     /// <returns>The caller, or <see langword="null"/> when nobody is signed in.</returns>
     protected static ClaimsPrincipal GetCaller(IServiceProvider services)
-        => ToolCallerIdentity.GetSignedInCaller(services);
+    {
+        return AIToolCallerPrincipal.GetSignedIn(services);
+    }
 
     /// <summary>
     /// Runs a money operation once per idempotency key: a repeated key returns the first answer, the same key with other
     /// arguments is refused, and a key in use by a call still running is reported.
     /// </summary>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="caller">The caller.</param>
+    /// <param name="caller">The caller, or <see langword="null"/> when nobody is signed in.</param>
     /// <param name="key">The idempotency key, already checked.</param>
     /// <param name="fingerprint">The request's fingerprint.</param>
     /// <param name="noun">What the operation does, for the answers, such as "recorded".</param>
@@ -133,7 +115,7 @@ internal abstract class TransactionsAIToolBase : AIFunction
             return $"Nothing was {noun}: the site can't keep idempotency keys right now, so this can't be guarded against running twice from a chat. Do it on the admin page.";
         }
 
-        var scope = $"{services.GetService<ShellSettings>()?.Name}|ai-tool:{Name}|{caller.FindFirstValue(ClaimTypes.NameIdentifier) ?? caller.Identity?.Name}";
+        var scope = $"{services.GetService<ShellSettings>()?.Name}|ai-tool:{Name}|{caller?.FindFirstValue(ClaimTypes.NameIdentifier) ?? caller?.Identity?.Name}";
         var outcome = await IdempotentOperation.RunAsync(cache, locks, scope, key, fingerprint, _keyLifetime, operation, cancellationToken);
 
         return outcome.Outcome switch

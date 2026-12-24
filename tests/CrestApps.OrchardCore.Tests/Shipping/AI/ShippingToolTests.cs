@@ -1,8 +1,8 @@
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Orders.Core.Models;
+using CrestApps.OrchardCore.Addresses.Services;
 using CrestApps.OrchardCore.Orders.Core.Services;
-using CrestApps.OrchardCore.Shipping;
 using CrestApps.OrchardCore.Shipping.AI;
 using CrestApps.OrchardCore.Shipping.Models;
 using CrestApps.OrchardCore.Shipping.Services;
@@ -25,7 +25,7 @@ using YesSqlSession = YesSql.ISession;
 namespace CrestApps.OrchardCore.Tests.Shipping.AI;
 
 /// <summary>
-/// The shipment, label and rate tools refuse a caller who is not signed in or lacks the page's permission, report a
+/// The shipment, label and rate tools run for whoever may chat with the AI without checking permissions, report a
 /// missing shipment, and buy a label only for a rate quoted for that shipment, at the quoted price.
 /// </summary>
 public sealed class ShippingToolTests
@@ -56,49 +56,42 @@ public sealed class ShippingToolTests
         _carrier.SetupGet(carrier => carrier.Name).Returns("EasyPost");
     }
 
-    public static TheoryData<string, string> Tools => new()
+    public static TheoryData<string> Tools => new()
     {
-        { GetOrderFulfillmentTool.TheName, ShippingPermissions.FulfillOrders.Name },
-        { CreateShipmentTool.TheName, ShippingPermissions.FulfillOrders.Name },
-        { ShipShipmentTool.TheName, ShippingPermissions.FulfillOrders.Name },
-        { UpdateShipmentStatusTool.TheName, ShippingPermissions.FulfillOrders.Name },
-        { DeleteShipmentTool.TheName, ShippingPermissions.FulfillOrders.Name },
-        { GetShipmentLabelRatesTool.TheName, ShippingPermissions.FulfillOrders.Name },
-        { BuyShipmentLabelTool.TheName, ShippingPermissions.FulfillOrders.Name },
-        { TestShippingRatesTool.TheName, ShippingPermissions.ManageShipping.Name },
+        GetOrderFulfillmentTool.TheName,
+        CreateShipmentTool.TheName,
+        ShipShipmentTool.TheName,
+        UpdateShipmentStatusTool.TheName,
+        DeleteShipmentTool.TheName,
+        GetShipmentLabelRatesTool.TheName,
+        BuyShipmentLabelTool.TheName,
+        TestShippingRatesTool.TheName,
     };
 
     [Theory]
     [MemberData(nameof(Tools))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName, string permission)
+    public async Task Tool_RunsForACallerHoldingNoPermission_AndChecksNone(string toolName)
     {
         // Arrange
-        _ = permission;
-
-        // Act
-        var result = await InvokeAsync(toolName, Build(signedIn: false), []);
-
-        // Assert
-        Assert.Equal(ShippingAIToolBase.NotAllowedMessage, result);
-        Assert.Empty(_shipments.Invocations);
-        Assert.Empty(_shipmentService.Invocations);
-    }
-
-    [Theory]
-    [MemberData(nameof(Tools))]
-    public async Task Tool_RefusesACallerWithoutThePagesPermission(string toolName, string permission)
-    {
-        // Arrange
-        var services = Build(authorize: (asked, _) => asked.Name != permission);
+        var services = Build(authorize: (_, _) => false);
 
         // Act
         var result = await InvokeAsync(toolName, services, []);
 
         // Assert
-        Assert.Equal(ShippingAIToolBase.NotAllowedMessage, result);
-        Assert.Equal(permission, Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks).Permission);
-        Assert.Empty(_shipments.Invocations);
-        Assert.Empty(_orders.Invocations);
+        Assert.DoesNotContain("not allowed", result, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
+    }
+
+    [Fact]
+    public async Task DeleteShipment_RunsForACallerWhoIsNotSignedIn()
+    {
+        // Act
+        var result = await InvokeAsync(DeleteShipmentTool.TheName, Build(signedIn: false), new() { ["shipmentId"] = "missing" });
+
+        // Assert
+        Assert.Equal("Nothing was done: no shipment has the id 'missing'. Use getOrderFulfillment to find it.", result);
+        Assert.NotEmpty(_shipments.Invocations);
     }
 
     [Fact]
@@ -289,6 +282,7 @@ public sealed class ShippingToolTests
         services.AddSingleton(_shipmentService.Object);
         services.AddSingleton(_orders.Object);
         services.AddSingleton(_carriers.Object);
+        services.AddSingleton<ICountryService, DefaultCountryService>();
         services.AddSingleton(Mock.Of<YesSqlSession>());
         services.AddSingleton<IDistributedLock>(_locks);
         services.AddSingleton(new SignedTokenService(new EphemeralDataProtectionProvider(), Mock.Of<IClock>(clock => clock.UtcNow == new DateTime(2026, 12, 16, 0, 0, 0, DateTimeKind.Utc))));

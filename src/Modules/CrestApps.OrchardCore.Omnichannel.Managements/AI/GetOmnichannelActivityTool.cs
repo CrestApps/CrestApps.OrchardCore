@@ -1,6 +1,5 @@
 using System.Text.Json;
 using CrestApps.OrchardCore.AI.Core;
-using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -8,8 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.Omnichannel.Managements.AI;
 
 /// <summary>
-/// Returns one CRM activity to a caller who could see it on an admin page: their own, one on a contact whose activities
-/// they may list, or any with Manage activities.
+/// Returns one CRM activity by its ID, with the fields <see cref="ActivityToolSupport.DescribeFullAsync"/> returns.
 /// </summary>
 public sealed class GetOmnichannelActivityTool : AIFunction
 {
@@ -55,13 +53,6 @@ public sealed class GetOmnichannelActivityTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AIModuleTools.IsAuthorizedAsync(services, OmnichannelConstants.Permissions.ListActivities) &&
-            !await AIModuleTools.IsAuthorizedAsync(services, OmnichannelConstants.Permissions.ManageActivities))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         var id = AIModuleTools.ReadString(arguments, "id");
 
         if (id is null)
@@ -71,10 +62,9 @@ public sealed class GetOmnichannelActivityTool : AIFunction
 
         var activity = await services.GetRequiredService<IOmnichannelActivityManager>().FindByIdAsync(id, cancellationToken);
 
-        // An activity the caller may not see is reported as missing, so its existence is not disclosed.
-        if (activity is null || !await ActivityToolSupport.CanReadAsync(services, activity, cancellationToken))
+        if (activity is null)
         {
-            return $"No activity you can see has the ID '{id}'. Call listOmnichannelActivities to find it.";
+            return $"No activity has the ID '{id}'. Call listOmnichannelActivities to find it.";
         }
 
         return AIModuleTools.Json(await ActivityToolSupport.DescribeFullAsync(services, activity));

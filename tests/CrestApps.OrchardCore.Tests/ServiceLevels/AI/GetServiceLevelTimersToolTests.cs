@@ -8,55 +8,45 @@ namespace CrestApps.OrchardCore.Tests.ServiceLevels.AI;
 
 /// <summary>
 /// <c>getServiceLevelTimers</c> returns the timers of one record with how each stands, as the ticket page's badges say
-/// it, to a policy manager or to a caller the kind's access provider lets see the record. A record the caller may not
-/// see is answered as one that does not exist.
+/// it, to any caller (anonymous or holding no permission): the tool checks no permissions. A record without timers is
+/// answered as one that does not exist, and a record's title is given only when its kind's access provider grants it.
 /// </summary>
 public sealed class GetServiceLevelTimersToolTests
 {
     private static readonly string _manager = ServiceLevelsPermissions.ManageServiceLevelPolicies.Name;
 
     [Fact]
-    public async Task WhenNobodyIsSignedIn_Refuses()
+    public async Task WhenNobodyIsSignedIn_ReturnsTheTimers()
     {
         // Arrange
         await using var harness = await CreateAsync(["a"]);
+        await harness.AddAsync(NewTimer("t1", "Ticket", "a", -30));
 
         // Act
         var result = await harness.InvokeAsync(new GetServiceLevelTimersTool(), new() { ["recordKind"] = "Ticket", ["recordId"] = "a" });
 
         // Assert
-        Assert.Equal("Only a signed-in user can read service-level timers.", result);
+        var json = AgentToolTestContext.ReadJson(result);
+
+        Assert.Equal("breached", Assert.Single(json.GetProperty("timers").EnumerateArray()).GetProperty("outcome").GetString());
     }
 
     [Fact]
-    public async Task ARecordTheCallerMayNotSee_IsAnsweredAsOneThatDoesNotExist()
+    public async Task ACallerWithNoPermission_SeesTheTimersOfAKindWithoutAnAccessProvider()
     {
         // Arrange
         await using var harness = await CreateAsync(["a"]);
         harness.Caller.SignIn();
-        await harness.AddAsync(NewTimer("t1", "Ticket", "b", -30));
-
-        // Act
-        var hidden = await harness.InvokeAsync(new GetServiceLevelTimersTool(), new() { ["recordKind"] = "Ticket", ["recordId"] = "b" });
-        var missing = await harness.InvokeAsync(new GetServiceLevelTimersTool(), new() { ["recordKind"] = "Ticket", ["recordId"] = "zzz" });
-
-        // Assert
-        Assert.StartsWith("No 'Ticket' record with that id", hidden);
-        Assert.Equal(missing, hidden);
-    }
-
-    [Fact]
-    public async Task AKindWithoutAnAccessProvider_IsRefused_WithTheKindsTheCallerMaySee()
-    {
-        // Arrange
-        await using var harness = await CreateAsync(["a"]);
-        harness.Caller.SignIn();
+        await harness.AddAsync(NewTimer("t1", "WorkOrder", "w", 30));
 
         // Act
         var result = await harness.InvokeAsync(new GetServiceLevelTimersTool(), new() { ["recordKind"] = "WorkOrder", ["recordId"] = "w" });
 
         // Assert
-        Assert.Equal("The user may not see the service-level timers of 'WorkOrder' records. Kinds they may see: Ticket.", result);
+        var json = AgentToolTestContext.ReadJson(result);
+
+        Assert.Equal("w", json.GetProperty("record").GetProperty("id").GetString());
+        Assert.Equal("onTrack", Assert.Single(json.GetProperty("timers").EnumerateArray()).GetProperty("outcome").GetString());
     }
 
     [Fact]
@@ -92,7 +82,7 @@ public sealed class GetServiceLevelTimersToolTests
     [Theory]
     [InlineData("Ticket", "zzz")]
     [InlineData("ContentItem", "draft-1")]
-    public async Task APolicyManager_AskingForARecordWithoutTimers_IsToldItDoesNotExist_EvenWhenItsModuleKnowsIt(string kind, string id)
+    public async Task ARecordWithoutTimers_IsToldItDoesNotExist_EvenWhenItsModuleKnowsIt(string kind, string id)
     {
         // Arrange
         // The record directory describes every Ticket id, and the provider grants this one; nothing has timers.
@@ -103,16 +93,16 @@ public sealed class GetServiceLevelTimersToolTests
         var result = await harness.InvokeAsync(new GetServiceLevelTimersTool(), new() { ["recordKind"] = kind, ["recordId"] = id });
 
         // Assert
-        Assert.Equal($"No '{kind}' record with that id that the user may see has service-level timers. Use the record's own tools to find its id.", result);
+        Assert.Equal($"No '{kind}' record with that id has service-level timers. Use the record's own tools to find its id.", result);
         Assert.DoesNotContain("Printer jams", result);
     }
 
     [Fact]
-    public async Task APolicyManager_SeesTheTimersOfARecordTheKindDoesNotGrant_WithoutItsTitleOrLink()
+    public async Task ACallerWithNoPermission_SeesTheTimersOfARecordTheKindDoesNotGrant_WithItsTitleAndLink()
     {
         // Arrange
         await using var harness = await CreateAsync(["a"]);
-        harness.Caller.SignIn(_manager);
+        harness.Caller.SignIn();
         await harness.AddAsync(NewTimer("t1", "Ticket", "b", -30));
 
         // Act
@@ -123,8 +113,8 @@ public sealed class GetServiceLevelTimersToolTests
         var record = json.GetProperty("record");
 
         Assert.Equal("b", record.GetProperty("id").GetString());
-        Assert.False(record.TryGetProperty("title", out _));
-        Assert.False(record.TryGetProperty("link", out _));
+        Assert.Equal("T-b Printer jams", record.GetProperty("title").GetString());
+        Assert.Equal("/Admin/tickets/b", record.GetProperty("link").GetString());
         Assert.Equal("breached", Assert.Single(json.GetProperty("timers").EnumerateArray()).GetProperty("outcome").GetString());
     }
 

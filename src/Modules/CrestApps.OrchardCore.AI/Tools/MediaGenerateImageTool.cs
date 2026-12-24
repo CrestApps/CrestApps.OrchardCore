@@ -12,7 +12,7 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Orchestration;
 using CrestApps.Core.AI.Tools;
 using CrestApps.Core.Models;
-using CrestApps.OrchardCore.Core.Security;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Core.Throttling;
 using CrestApps.OrchardCore.Throttling;
 using Microsoft.AspNetCore.Http;
@@ -220,7 +220,7 @@ public sealed class MediaGenerateImageTool : AIFunction
         }
 
         // A caller with a key that stands for no one is counted by their network, as a visitor is: the key is shared.
-        return ToolCallerIdentity.GetSignedInCaller(services)?.FindFirstValue(ClaimTypes.NameIdentifier) is { Length: > 0 } userId
+        return AIToolCallerPrincipal.GetSignedIn(services)?.FindFirstValue(ClaimTypes.NameIdentifier) is { Length: > 0 } userId
                 ? "user:" + userId
                 : "network:" + ClientNetworkKey.NetworkOnly(httpContext);
     }

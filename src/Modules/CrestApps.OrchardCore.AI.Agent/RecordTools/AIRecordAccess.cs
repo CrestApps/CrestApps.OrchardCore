@@ -1,8 +1,8 @@
 namespace CrestApps.OrchardCore.AI.Agent.RecordTools;
 
 /// <summary>
-/// What a generic record tool does with the records of a kind, which decides the permission it needs and, for a
-/// read-only kind, the sentence it refuses with.
+/// What a generic record tool does with the records of a kind, which decides, for a read-only kind, the sentence it
+/// refuses with.
 /// </summary>
 internal enum AIRecordAccess
 {

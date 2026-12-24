@@ -1,6 +1,5 @@
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.AI.Agent.Contents;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.ContentManagement;
@@ -8,8 +7,8 @@ using OrchardCore.ContentManagement;
 namespace CrestApps.OrchardCore.Tests.Agent.Contents;
 
 /// <summary>
-/// compareContentItemVersions lists the values two versions of an item differ in, checks the right to edit the item on
-/// its latest version, and only compares versions of that item.
+/// compareContentItemVersions lists the values two versions of an item differ in, and only compares versions of that
+/// item. It checks no permission: whoever may chat with the profile that includes it can use it.
 /// </summary>
 public sealed class CompareContentItemVersionsToolTests
 {
@@ -48,10 +47,7 @@ public sealed class CompareContentItemVersionsToolTests
         // The version flags and dates are reported per version, not as changes.
         Assert.DoesNotContain(changes, change => change.GetProperty("path").GetString() is "Latest" or "Published" or "ContentItemVersionId");
 
-        var check = Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks);
-
-        Assert.Equal("EditContent", check.Permission);
-        Assert.Same(draft, check.Resource);
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]
@@ -114,7 +110,7 @@ public sealed class CompareContentItemVersionsToolTests
     }
 
     [Fact]
-    public async Task CompareContentItemVersions_WhenTheCallerMayNotEditTheItem_Refuses()
+    public async Task CompareContentItemVersions_WhenNobodyIsSignedInAndNoPermissionIsGranted_ComparesTheVersions()
     {
         // Arrange
         var first = CreateVersion(1, "version-1", latest: false, published: false, title: "Old about");
@@ -122,7 +118,7 @@ public sealed class CompareContentItemVersionsToolTests
         var contentManager = new Mock<IContentManager>();
         contentManager.Setup(manager => manager.GetAllVersionsAsync("item-1")).ReturnsAsync([first, published]);
 
-        var services = AgentToolTestContext.CreateServices(authorize: (_, _) => false);
+        var services = AgentToolTestContext.CreateServices(signedIn: false, authorize: (_, _) => false);
         services.AddSingleton(contentManager.Object);
 
         using var provider = services.BuildServiceProvider();
@@ -134,7 +130,11 @@ public sealed class CompareContentItemVersionsToolTests
         });
 
         // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
+        var json = AgentToolTestContext.ReadJson(result);
+
+        Assert.Equal("version-1", json.GetProperty("from").GetProperty("contentItemVersionId").GetString());
+        Assert.Equal("version-2", json.GetProperty("to").GetProperty("contentItemVersionId").GetString());
+        Assert.Empty(provider.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     private static ContentItem CreateVersion(long id, string versionId, bool latest, bool published, string title)

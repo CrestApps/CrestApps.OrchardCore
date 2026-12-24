@@ -5,7 +5,6 @@ using CrestApps.OrchardCore.WorkOrders.Core.Services;
 using CrestApps.OrchardCore.WorkOrders.Models;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.WorkOrders.AI;
 
@@ -47,8 +46,6 @@ internal sealed class AnswerWorkOrderChecklistTool : WorkOrderToolBase
     public override string Description => "Saves answers to the questions of one of a work order's checklists. Each answer must fit the question's kind and limits; the ones that fit are saved and the others are reported.";
 
     public override JsonElement JsonSchema => _schema;
-
-    protected override Permission Permission => WorkOrdersPermissions.ManageWorkOrders;
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
@@ -113,7 +110,7 @@ internal sealed class AnswerWorkOrderChecklistTool : WorkOrderToolBase
                 continue;
             }
 
-            var result = await service.AnswerAsync(workOrder.ItemId, index, question.Id, value, user.Identity?.Name, cancellationToken);
+            var result = await service.AnswerAsync(workOrder.ItemId, index, question.Id, value, user?.Identity?.Name, cancellationToken);
 
             if (result.Succeeded)
             {

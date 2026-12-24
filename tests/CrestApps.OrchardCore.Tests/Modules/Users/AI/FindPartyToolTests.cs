@@ -8,21 +8,18 @@ using CrestApps.OrchardCore.Users.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Moq;
-using OrchardCore.ContentManagement;
 using OrchardCore.Modules;
 using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Tests.Modules.Users.AI;
 
 /// <summary>
-/// <c>findParty</c> searches the party directory for the kinds the caller may see: users with the user picker's
-/// permission, customers and staff with their pages' read permissions, and accounts and contacts item by item with
-/// <c>ViewContent</c>.
+/// <c>findParty</c> searches the party directory for every kind an enabled feature provides. It checks no permission and
+/// filters nothing out: whoever may chat with the AI profile may use it, anonymous callers included.
 /// </summary>
 public sealed class FindPartyToolTests
 {
     private readonly Mock<IPartyDirectory> _directory = new();
-    private readonly Mock<IContentManager> _contentManager = new();
 
     public FindPartyToolTests()
     {
@@ -35,49 +32,13 @@ public sealed class FindPartyToolTests
             .ReturnsAsync(new[] { new PartyOption("a-1", "Northwind"), new PartyOption("a-2", "Northern Secret") });
         _directory.Setup(directory => directory.SearchAsync("Staff", "north", It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Array.Empty<PartyOption>());
-        _contentManager.Setup(manager => manager.GetAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<VersionOptions>()))
-            .ReturnsAsync((IEnumerable<string> ids, VersionOptions _) => ids.Select(id => new ContentItem { ContentItemId = id, ContentType = "Account" }).ToList().AsEnumerable());
     }
 
     [Fact]
-    public async Task FindParty_RefusesACallerWhoIsNotSignedIn()
+    public async Task FindParty_SearchesEveryKind_ForAnAnonymousCallerHoldingNoPermission()
     {
         // Arrange
-        var services = CreateServices(signedIn: false);
-
-        // Act
-        var result = await AgentToolTestContext.InvokeAsync(new FindPartyTool(), services, new() { ["query"] = "north" });
-
-        // Assert
-        Assert.Equal(UsersAIToolBase.NotAllowedMessage, result);
-        _directory.Verify(directory => directory.SearchAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [Fact]
-    public async Task FindParty_RefusesACallerWhoMaySeeNoneOfTheKinds()
-    {
-        // Arrange
-        var services = CreateServices(authorize: (_, _) => false);
-
-        // Act
-        var result = await AgentToolTestContext.InvokeAsync(new FindPartyTool(), services, new() { ["query"] = "north", ["kind"] = "Customer" });
-
-        // Assert
-        Assert.Equal("Nothing was searched: you are not allowed to see Customer records.", result);
-        Assert.Equal("ViewCustomers", Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks).Permission);
-        _directory.Verify(directory => directory.SearchAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [Fact]
-    public async Task FindParty_SearchesTheKindsTheCallerMaySee_AndChecksEachContentItem()
-    {
-        // Arrange
-        var services = CreateServices(authorize: (permission, resource) => permission.Name switch
-        {
-            "SearchUsers" => false,
-            "ViewContent" => resource is ContentItem item && item.ContentItemId == "a-1",
-            _ => true,
-        });
+        var services = CreateServices(signedIn: false, authorize: (_, _) => false);
 
         // Act
         var json = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new FindPartyTool(), services, new() { ["query"] = "north" }));
@@ -85,10 +46,9 @@ public sealed class FindPartyToolTests
         // Assert
         var items = json.GetProperty("items").EnumerateArray().ToList();
 
-        Assert.Equal(new[] { "Customer:c-1", "Account:a-1" }, items.Select(item => item.GetProperty("party").GetString()));
-        Assert.Equal(new[] { "Customer", "Account", "Staff" }, json.GetProperty("searchedKinds").EnumerateArray().Select(kind => kind.GetString()));
-        Assert.Equal("User", Assert.Single(json.GetProperty("notAllowedKinds").EnumerateArray()).GetString());
-        Assert.DoesNotContain(items, item => item.GetProperty("name").GetString() == "Northern Secret");
+        Assert.Equal(new[] { "User:u-1", "Customer:c-1", "Account:a-1", "Account:a-2" }, items.Select(item => item.GetProperty("party").GetString()));
+        Assert.Equal(new[] { "User", "Customer", "Account", "Staff" }, json.GetProperty("searchedKinds").EnumerateArray().Select(kind => kind.GetString()));
+        Assert.False(json.TryGetProperty("notAllowedKinds", out _));
     }
 
     [Fact]
@@ -138,7 +98,6 @@ public sealed class FindPartyToolTests
     {
         var services = AgentToolTestContext.CreateServices(signedIn, authorize);
         services.AddSingleton(_directory.Object);
-        services.AddSingleton(_contentManager.Object);
 
         return services.BuildServiceProvider();
     }

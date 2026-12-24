@@ -77,7 +77,6 @@ public sealed class CustomersRecipeStep : RecipeStepSchemaBase
                 ("Customers", new JsonSchemaBuilder()
                     .Type(SchemaValueType.Array)
                     .Items(customer)
-                    .MinItems(1)
                     .Description("The customers to add or update.")),
             ],
             ["Customers"]);

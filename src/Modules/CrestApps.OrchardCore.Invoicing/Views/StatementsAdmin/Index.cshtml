@@ -23,7 +23,7 @@
     <div class="card-header">@T["Statement"]</div>
     <form asp-action="Index" method="get" class="card-body">
         <div class="ocat-wrapper">
-            <label class="ocat-label">@T["Customer"]</label>
+            <label for="statement-party" class="ocat-label">@T["Customer"]</label>
             <div class="ocat-end">
                 @await Component.InvokeAsync("ItemSelector", new
                 {
@@ -98,7 +98,7 @@
                     <a class="btn btn-sm btn-outline-secondary" asp-action="Pdf" asp-all-route-data="route">@T["Download PDF"]</a>
                 }
                 <form asp-action="Send" asp-all-route-data="route" method="post" class="d-flex gap-2">
-                    <input name="SendTo" type="email" class="form-control form-control-sm" placeholder="@(Model.Statement?.Recipient?.Contact?.Email ?? T["E-mail address"].Value)" />
+                    <input name="SendTo" type="email" class="form-control form-control-sm" placeholder="@(Model.Statement?.Recipient?.Contact?.Email ?? T["E-mail address"].Value)" aria-label="@T["E-mail address"]" />
                     <button type="submit" class="btn btn-sm btn-secondary">@T["E-mail"]</button>
                 </form>
             </div>

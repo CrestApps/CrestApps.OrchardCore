@@ -38,7 +38,7 @@ internal static class ApprovalsAIToolHarness
     public const string GroupA = "groupA";
 
     /// <summary>
-    /// The permission of the admin, which every approvals tool needs.
+    /// The permission of the admin, which <see cref="As"/> grants; the approvals tools do not check it.
     /// </summary>
     public static Permission[] Admin => [AdminPermissions.AccessAdminPanel];
 

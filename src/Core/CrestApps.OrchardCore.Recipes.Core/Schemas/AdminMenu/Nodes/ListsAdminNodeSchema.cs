@@ -31,6 +31,7 @@ public sealed class ListsAdminNodeSchema : AdminNodeSchemaDefinitionBase
 
         yield return ("AddContentTypeAsParent", new JsonSchemaBuilder()
             .Type(SchemaValueType.Boolean)
+            .Default(true)
             .Description("Whether a parent node is added for the content type, with the list items nested under it. Defaults to true."));
 
         yield return ("IconForParentLink", new JsonSchemaBuilder()

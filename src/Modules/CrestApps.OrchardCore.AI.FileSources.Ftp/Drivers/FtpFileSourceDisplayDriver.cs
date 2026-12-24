@@ -4,9 +4,8 @@ using CrestApps.Core.AI.Ftp;
 using CrestApps.Core.AI.Ftp.Models;
 using CrestApps.Core.AI.Models;
 using CrestApps.OrchardCore.AI.FileSources.Ftp.ViewModels;
-using CrestApps.OrchardCore.AI.FileTransfer.Core.Drivers;
-using Microsoft.AspNetCore.DataProtection;
 using CrestApps.OrchardCore.AI.FileTransfer.Core;
+using CrestApps.OrchardCore.AI.FileTransfer.Core.Drivers;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Handlers;
@@ -32,16 +31,16 @@ internal sealed class FtpFileSourceDisplayDriver : FtpConnectionDisplayDriverBas
     /// <summary>
     /// Initializes a new instance of the <see cref="FtpFileSourceDisplayDriver"/> class.
     /// </summary>
-    /// <param name="dataProtectionProvider">The data protection provider the password is encrypted with.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     /// <param name="hostOptions">What the host's operator allows.</param>
     /// <param name="egressPolicy">Keeps the server off the site's own network.</param>
     public FtpFileSourceDisplayDriver(
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IStringLocalizer<FtpFileSourceDisplayDriver> stringLocalizer,
         IOptions<FileTransferHostOptions> hostOptions,
         FileTransferEgressPolicy egressPolicy = null)
-        : base(dataProtectionProvider, stringLocalizer, hostOptions, egressPolicy)
+        : base(serviceProvider, stringLocalizer, hostOptions, egressPolicy)
     {
     }
 
@@ -68,7 +67,7 @@ internal sealed class FtpFileSourceDisplayDriver : FtpConnectionDisplayDriverBas
         model.RemoteRecursive = folder.Recursive;
         model.RemoteMaxItems = folder.MaxItems;
 
-        PopulateConnectionFields(fileSource.GetOrCreate<FtpConnectionMetadata>(), model);
+        PopulateConnectionFields(fileSource, fileSource.GetOrCreate<FtpConnectionMetadata>(), model);
     }
 
     public override async Task<IDisplayResult> UpdateAsync(FileSource fileSource, UpdateEditorContext context)
@@ -87,7 +86,7 @@ internal sealed class FtpFileSourceDisplayDriver : FtpConnectionDisplayDriverBas
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.RemoteMaxItems), S["The number of files must be a positive number."]);
         }
 
-        var connection = ApplyConnectionFields(context, model, fileSource.GetOrCreate<FtpConnectionMetadata>());
+        var connection = await ApplyConnectionFieldsAsync(context, model, fileSource, fileSource.GetOrCreate<FtpConnectionMetadata>());
 
         fileSource.Put(new RemoteFileSourceMetadata
         {

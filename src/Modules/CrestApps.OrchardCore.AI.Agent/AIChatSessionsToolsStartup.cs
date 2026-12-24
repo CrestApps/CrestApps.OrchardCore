@@ -1,5 +1,7 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Agent.ChatSessions;
+using CrestApps.OrchardCore.AI.Agent.ChatSessions.Access;
 using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -33,6 +35,7 @@ public sealed class AIChatSessionsToolsStartup : StartupBase
             .WithDescription(S["Deletes one AI conversation and its transcript by session ID. It cannot be undone. Only your own conversations can be deleted, as on a profile's chat 'History' page."])
             .WithCategory(S["AI conversations"])
             .AsDestructive()
+            .RequirePolicy<DeleteAIConversationPolicy>()
             .Selectable();
     }
 }

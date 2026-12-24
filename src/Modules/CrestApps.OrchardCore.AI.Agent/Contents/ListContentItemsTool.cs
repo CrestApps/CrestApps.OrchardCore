@@ -1,7 +1,5 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -112,23 +110,9 @@ public sealed class ListContentItemsTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var user = AgentToolAuthorization.GetCaller(services);
-
-        if (user is null)
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         var contentManager = services.GetRequiredService<IContentManager>();
         var contentDefinitionManager = services.GetRequiredService<IContentDefinitionManager>();
-        var authorizationService = services.GetRequiredService<IAuthorizationService>();
         var typeDefinitions = await contentDefinitionManager.ListTypeDefinitionsAsync();
-
-        // The check of the admin Content Items page. The 'type' filter then keeps the content types the caller may view.
-        if (!await authorizationService.AuthorizeContentTypeDefinitionsAsync(user, CommonPermissions.ListContent, typeDefinitions, contentManager))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         // Each entry is one term of the filter text, with the name the parser gives it.
         var terms = new List<(string Name, string Text)>();
@@ -220,7 +204,7 @@ public sealed class ListContentItemsTool : AIFunction
         }
 
         // The text goes last: the parser stops at what it cannot read, and the filters before it must still apply.
-        if (arguments.TryGetFirstString("text", out var text) && ToSearchText(text) is { } searchText)
+        if (arguments.TryGetFirstString("text", out var text) && AdminListSearchText.AsTyped(text) is { } searchText)
         {
             terms.Add((ContentsAdminListFilterOptions.DefaultTermName, searchText));
         }
@@ -239,7 +223,7 @@ public sealed class ListContentItemsTool : AIFunction
 
         options.FilterResult.MapTo(options);
 
-        var query = await services.GetRequiredService<IContentsAdminListQueryService>().QueryAsync(options, new NullModelUpdater());
+        var query = await CallerContentsListQuery.GetQueryService(services).QueryAsync(options, new NullModelUpdater());
         var (page, pageSize) = AgentToolResults.ReadPaging(arguments);
         var startIndex = (page - 1) * pageSize;
 
@@ -284,29 +268,4 @@ public sealed class ListContentItemsTool : AIFunction
 
     private static bool IsFilterValue(string value)
         => !value.Trim().Any(character => char.IsWhiteSpace(character) || character is '"' or '\'' or ':' or ',');
-
-    /// <summary>
-    /// Makes the search text safe for the filter parser. A colon reads as a named filter and an open quote never closes;
-    /// either makes the parser drop what follows, so such a text is searched as one phrase.
-    /// </summary>
-    private static string ToSearchText(string text)
-    {
-        text = text?.Trim();
-
-        if (string.IsNullOrEmpty(text))
-        {
-            return null;
-        }
-
-        if (!text.Contains(':') && text.Count(character => character == '"') % 2 == 0)
-        {
-            return text;
-        }
-
-        var phrase = text.Replace("\"", string.Empty, StringComparison.Ordinal).Trim();
-
-        return phrase.Length == 0
-            ? null
-            : $"\"{phrase}\"";
-    }
 }

@@ -20,8 +20,8 @@ using YesSqlSession = YesSql.ISession;
 namespace CrestApps.OrchardCore.Tests.PointOfSale.AI;
 
 /// <summary>
-/// <c>declareShiftTips</c> refuses a caller who is not signed in or lacks Manage registers, declares or corrects the tips
-/// of a closed shift through the shift service and commits them, keeps the tip it is not given (the service sets both),
+/// <c>declareShiftTips</c> checks no permission (whoever may chat with the AI profile may use it), declares or corrects
+/// the tips of a closed shift through the shift service and commits them, keeps the tip it is not given (the service sets both),
 /// refuses an open shift, a shift whose tips payroll took, another currency, a negative tip or more than two decimals,
 /// and asks for approval because the card tips are paid on the next pay run.
 /// </summary>
@@ -49,20 +49,14 @@ public sealed class DeclareShiftTipsToolTests
     }
 
     [Fact]
-    public async Task DeclareShiftTips_RefusesACallerWhoIsNotSignedIn_OrWithoutManageRegisters()
+    public async Task DeclareShiftTips_DeclaresTheTips_ForAnAnonymousCallerHoldingNoPermission()
     {
-        // Arrange
-        var services = Build(authorize: (asked, _) => asked.Name != PosPermissions.ManageRegisters.Name);
-
         // Act
-        var anonymous = await AgentToolTestContext.InvokeAsync(new DeclareShiftTipsTool(), Build(signedIn: false), Arguments(cardTips: 40m));
-        var refused = await AgentToolTestContext.InvokeAsync(new DeclareShiftTipsTool(), services, Arguments(cardTips: 40m));
+        await AgentToolTestContext.InvokeAsync(new DeclareShiftTipsTool(), Build(signedIn: false, authorize: (_, _) => false), Arguments(cardTips: 40m));
 
         // Assert
-        Assert.Equal(PointOfSaleAIToolBase.NotAllowedMessage, anonymous);
-        Assert.Equal(PointOfSaleAIToolBase.NotAllowedMessage, refused);
-        Assert.Equal(PosPermissions.ManageRegisters.Name, Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks).Permission);
-        Assert.Empty(_shifts.Invocations);
+        Assert.Equal(40m, _shift.CardTips);
+        Assert.Equal(20m, _shift.CashTips);
     }
 
     [Fact]

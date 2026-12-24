@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
+using CrestApps.OrchardCore.Recipes.Core.Schemas;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Parts;
 using Json.Schema;
 
@@ -44,7 +45,11 @@ internal sealed class OpportunityPartSchemaDefinition : PartSchemaDefinitionBase
                     .Maximum(100)
                     .Description("The chance, from 0 to 100, that the opportunity is won. When it is null, or the stage is closed, the stage's probability is used.")),
                 (nameof(OpportunityPart.CampaignId), NullableString("The ItemId of the campaign the opportunity came from.")),
-                (nameof(OpportunityPart.ConvertedFromLeadItemId), NullableString("The content item identifier of the lead the opportunity was created from.")))
+                (nameof(OpportunityPart.ConvertedFromLeadItemId), NullableString("The content item identifier of the lead the opportunity was created from.")),
+                (nameof(OpportunityPart.PrimaryQuoteId), NullableString("The id of the estimate whose amounts the opportunity shows. Kept by the site.")),
+                (nameof(OpportunityPart.OneTimeAmount), RecordSchemaBuilders.DecimalNumber("The one-time total of the primary quote. Kept by the site.", optional: true)),
+                (nameof(OpportunityPart.RecurringAmount), RecordSchemaBuilders.DecimalNumber("The monthly recurring total of the primary quote. Kept by the site.", optional: true)),
+                (nameof(OpportunityPart.QuoteCurrency), NullableString("The currency of the primary quote's amounts. Kept by the site.")))
             .AdditionalProperties(true);
 
     private static JsonSchemaBuilder NullableString(string description)

@@ -1,44 +1,39 @@
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.AI.Agent.Workflows;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.ContentManagement;
 
 namespace CrestApps.OrchardCore.Tests.Agent.Workflows;
 
 /// <summary>
-/// Every workflow tool acts for the person in the chat: it refuses a caller who is not signed in without checking
-/// anything, and a caller who lacks the permission the matching admin page asks for, and it changes and runs nothing
-/// when it refuses.
+/// The workflow tools check no permission: whoever can chat with the profile may run them, a visitor who is not signed
+/// in and a signed-in caller who holds no permission alike.
 /// </summary>
 public sealed class WorkflowToolCallerTests
 {
-    public static TheoryData<string, string> Tools => new()
+    public static TheoryData<string> Tools => new()
     {
-        { GetWorkflowActivityTool.TheName, "ManageWorkflows" },
-        { EditWorkflowDraftTool.TheName, "ManageWorkflows" },
-        { ListWorkflowTypeVersionsTool.TheName, "ManageWorkflows" },
-        { CloneWorkflowTypeTool.TheName, "ManageWorkflows" },
-        { SetWorkflowTypeEnabledTool.TheName, "ManageWorkflows" },
-        { DeleteWorkflowTypeTool.TheName, "ManageWorkflows" },
-        { ListWorkflowInstancesTool.TheName, "ManageWorkflows" },
-        { GetWorkflowInstanceTool.TheName, "ManageWorkflows" },
-        { RunWorkflowTypeTool.TheName, "ExecuteWorkflows" },
-        { RerunWorkflowInstancesTool.TheName, "ManageWorkflows" },
-        { CancelWorkflowInstancesTool.TheName, "ManageWorkflows" },
-        { DeleteWorkflowInstancesTool.TheName, "ManageWorkflows" },
-        { TriggerWorkflowSignalTool.TheName, "ExecuteWorkflows" },
-        { CompleteWorkflowUserTaskTool.TheName, "EditContent" },
+        GetWorkflowActivityTool.TheName,
+        EditWorkflowDraftTool.TheName,
+        ListWorkflowTypeVersionsTool.TheName,
+        CloneWorkflowTypeTool.TheName,
+        SetWorkflowTypeEnabledTool.TheName,
+        DeleteWorkflowTypeTool.TheName,
+        ListWorkflowInstancesTool.TheName,
+        GetWorkflowInstanceTool.TheName,
+        RunWorkflowTypeTool.TheName,
+        RerunWorkflowInstancesTool.TheName,
+        CancelWorkflowInstancesTool.TheName,
+        DeleteWorkflowInstancesTool.TheName,
+        TriggerWorkflowSignalTool.TheName,
+        CompleteWorkflowUserTaskTool.TheName,
     };
 
     [Theory]
     [MemberData(nameof(Tools))]
-    public async Task InvokeAsync_WhenNobodyIsSignedIn_RefusesWithoutAnyCheck(string toolName, string permission)
+    public async Task InvokeAsync_WhenNobodyIsSignedIn_RunsWithoutAnyPermissionCheck(string toolName)
     {
         // Arrange
-        _ = permission;
-
         var harness = new WorkflowToolHarness
         {
             SignedIn = false,
@@ -46,20 +41,19 @@ public sealed class WorkflowToolCallerTests
 
         using var services = harness.Build();
         var (tool, arguments) = Create(toolName);
-        var types = harness.Types.Count;
 
         // Act
         var result = await AgentToolTestContext.InvokeAsync(tool, services, arguments);
 
         // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
+        Assert.False(string.IsNullOrEmpty(result));
+        Assert.DoesNotContain("not allowed", result, StringComparison.OrdinalIgnoreCase);
         Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
-        AssertNothingChanged(harness, types);
     }
 
     [Theory]
     [MemberData(nameof(Tools))]
-    public async Task InvokeAsync_WhenTheCallerLacksThePermissionOfTheAdminPage_Refuses(string toolName, string permission)
+    public async Task InvokeAsync_WhenTheCallerHoldsNoPermission_RunsWithoutAnyPermissionCheck(string toolName)
     {
         // Arrange
         var harness = new WorkflowToolHarness
@@ -69,44 +63,18 @@ public sealed class WorkflowToolCallerTests
 
         using var services = harness.Build();
         var (tool, arguments) = Create(toolName);
-        var types = harness.Types.Count;
 
         // Act
         var result = await AgentToolTestContext.InvokeAsync(tool, services, arguments);
 
         // Assert
-        var checks = services.GetRequiredService<FakeAuthorizationService>().Checks;
-
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Equal(permission, checks[0].Permission);
-        AssertNothingChanged(harness, types);
+        Assert.False(string.IsNullOrEmpty(result));
+        Assert.DoesNotContain("not allowed", result, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]
-    public async Task RerunWorkflowInstances_Retry_WhenTheCallerMayManageButNotExecute_Refuses()
-    {
-        // Arrange
-        var harness = new WorkflowToolHarness
-        {
-            Authorize = (permission, _) => permission.Name == "ManageWorkflows",
-        };
-
-        using var services = harness.Build();
-        var (tool, arguments) = Create(RerunWorkflowInstancesTool.TheName);
-
-        // Act
-        var result = await AgentToolTestContext.InvokeAsync(tool, services, arguments);
-
-        // Assert
-        var checks = services.GetRequiredService<FakeAuthorizationService>().Checks;
-
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Equal(["ManageWorkflows", "ExecuteWorkflows"], checks.Select(check => check.Permission));
-        Assert.Empty(harness.Retried);
-    }
-
-    [Fact]
-    public async Task CompleteWorkflowUserTask_ChecksEditContentOnTheContentItem()
+    public async Task RerunWorkflowInstances_Retry_WhenTheCallerHoldsNoPermission_RetriesTheInstance()
     {
         // Arrange
         var harness = new WorkflowToolHarness
@@ -115,29 +83,32 @@ public sealed class WorkflowToolCallerTests
         };
 
         using var services = harness.Build();
-        var (tool, arguments) = Create(CompleteWorkflowUserTaskTool.TheName);
+        var (tool, arguments) = Create(RerunWorkflowInstancesTool.TheName);
 
         // Act
         await AgentToolTestContext.InvokeAsync(tool, services, arguments);
 
         // Assert
-        var check = Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks);
-
-        Assert.Same(harness.ContentItem, Assert.IsType<ContentItem>(check.Resource));
+        Assert.NotEmpty(harness.Retried);
     }
 
-    private static void AssertNothingChanged(WorkflowToolHarness harness, int types)
+    [Fact]
+    public async Task DeleteWorkflowType_WhenNobodyIsSignedIn_DeletesTheType()
     {
-        Assert.Equal(types, harness.Types.Count);
-        Assert.True(harness.Types[WorkflowToolHarness.OrderWorkflowTypeId].IsEnabled);
-        Assert.Empty(harness.DeletedTypes);
-        Assert.Empty(harness.DeletedInstances);
-        Assert.Empty(harness.SavedInstances);
-        Assert.Empty(harness.Started);
-        Assert.Empty(harness.Retried);
-        Assert.Empty(harness.Restarted);
-        Assert.Empty(harness.Resumed);
-        Assert.Empty(harness.TriggeredEvents);
+        // Arrange
+        var harness = new WorkflowToolHarness
+        {
+            SignedIn = false,
+        };
+
+        using var services = harness.Build();
+        var (tool, arguments) = Create(DeleteWorkflowTypeTool.TheName);
+
+        // Act
+        await AgentToolTestContext.InvokeAsync(tool, services, arguments);
+
+        // Assert
+        Assert.NotEmpty(harness.DeletedTypes);
     }
 
     private static (AIFunction Tool, Dictionary<string, object> Arguments) Create(string toolName)

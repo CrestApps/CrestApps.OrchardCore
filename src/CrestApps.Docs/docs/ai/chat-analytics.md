@@ -2,7 +2,7 @@
 sidebar_label: AI Chat Session Analytics
 sidebar_position: 3
 title: AI Chat Session Analytics
-description: Comprehensive analytics and reporting for AI chat sessions in Orchard Core, including conversation metrics, performance tracking, user segmentation, and feedback analysis.
+description: "Analytics for AI chat sessions in Orchard Core: conversation metrics, performance tracking, user segmentation and feedback analysis."
 user_manual:
   - user-manual/ai/analytics
 ---
@@ -20,7 +20,7 @@ The **AI Chat Session Analytics** feature captures detailed metrics about every 
 
 ### Enabling Analytics
 
-Enable the **AI Chat Session Analytics** feature, then tick **Enable session metrics** on each chat profile that should collect data (on the profile editor's **Data processing and metrics** tab). The feature depends on **Reports** (`CrestApps.OrchardCore.Reports`), which is enabled with it. The reports are under **Reports** → **Artificial Intelligence Reports**: **AI Chat Session Analytics** (`/Admin/Reports/view/ai-chat-session-analytics`), **AI Chat Extracted Data** (`ai-chat-extracted-data`) and **AI Chat Conversion Goals** (`ai-chat-conversion-goals`), all gated by `ViewChatAnalytics`. **AI Usage Analytics** (`ai-usage-analytics`) belongs to the **AI Usage Analytics** feature, needs the same permission, and is listed under **Reports** → **Billing & Usage**.
+Enable the **AI Chat Session Analytics** feature, then tick **Enable session metrics** on each chat profile that should collect data (on the profile editor's **Data processing and metrics** tab). The feature depends on **Reports** (`CrestApps.OrchardCore.Reports`), which is enabled with it. The reports are under **Reports** → **Artificial intelligence reports**: **AI Chat Session Analytics** (`/Admin/Reports/view/ai-chat-session-analytics`), **AI Chat Extracted Data** (`ai-chat-extracted-data`) and **AI Chat Conversion Goals** (`ai-chat-conversion-goals`), all gated by `ViewChatAnalytics`. **AI Usage Analytics** (`ai-usage-analytics`) belongs to the **AI Usage Analytics** feature, needs the same permission, and is listed under **Reports** → **Billing and usage**.
 
 > **Note:** Session metrics collection is disabled by default. You must enable it per-profile in the profile editor.
 
@@ -421,7 +421,7 @@ For data extraction entries on the same **Data processing and metrics** tab, ent
 
 ### Tool Capabilities
 
-When AI tools are registered in the system, a **Capabilities** tab appears alongside the Tasks tab in the post-session processing configuration. Tools selected here are made available to the AI model during post-session analysis, enabling it to perform actions beyond text generation — such as querying external systems, sending notifications, or updating records.
+When AI tools are registered in the system, a **Capabilities** tab appears alongside the Tasks tab in the post-session processing configuration. Tools selected here are made available to the AI model during post-session analysis, enabling it to perform actions beyond text generation — such as querying external systems or updating records. Post-session processing runs with no signed-in user and no conversation. By default it runs as a visitor, so tools that need a permission, such as `sendNotification`, `sendEmail` and `sendSmsMessage`, don't run there. **Run post-session tasks as**, on the **Post-session processing** card of the profile or the profile template, picks a role instead: the tasks and **Analyze again** then hold exactly that role's permissions, never those of the staff member who clicks; the conversation simulator does too for a user who may pick the role, and runs as a visitor for anyone else. Pick a role made for the task, such as one with **Send notifications with AI tools** to notify a team. Only a user who holds every permission of a role may pick it, and the **Administrator** role, or a role with the site owner permission or another security-critical permission, is never offered. While a role someone with more access picked stays, a user who can't pick it can't change the post-session tasks. See [Running AI work as a role](./tools.md#running-ai-work-as-a-role).
 
 Only tools the current user has permission to access are shown. Tools are organized by category with search and bulk-selection controls.
 

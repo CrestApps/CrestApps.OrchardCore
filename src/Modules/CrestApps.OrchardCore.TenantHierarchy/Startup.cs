@@ -78,6 +78,7 @@ public sealed class ParentStartup : StartupBase
             .AddScoped<HierarchyAuditLog>()
             .AddScoped<TenantSwitcherPreferenceStore>()
             .AddScoped<HierarchyLabelsProvider>()
+            .AddScoped<ChildTenantOwnerService>()
             .AddScoped<ChildTenantManager>()
             .AddScoped<AccessGrantManager>()
             .AddScoped<DelegatedAccessIssuer>();
@@ -108,6 +109,11 @@ public sealed class ParentStartup : StartupBase
         services.AddScoped<IRecipeStep, AccessGrantsRecipeStepSchema>();
         services.AddDeployment<AccessGrantsDeploymentSource, AccessGrantsDeploymentStep, SummaryDeploymentStepDisplayDriver<AccessGrantsDeploymentStep>>();
         services.AddDeploymentStepSchema<AccessGrantsDeploymentStepSchema>();
+
+        services.AddRecipeExecutionStep<ChildOwnersStep>();
+        services.AddScoped<IRecipeStep, ChildOwnersRecipeStepSchema>();
+        services.AddDeployment<ChildOwnersDeploymentSource, ChildOwnersDeploymentStep, SummaryDeploymentStepDisplayDriver<ChildOwnersDeploymentStep>>();
+        services.AddDeploymentStepSchema<ChildOwnersDeploymentStepSchema>();
     }
 
     internal static void AddCommonServices(IServiceCollection services)

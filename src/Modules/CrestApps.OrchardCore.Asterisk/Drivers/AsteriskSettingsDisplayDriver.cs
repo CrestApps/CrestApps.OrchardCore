@@ -4,7 +4,6 @@ using CrestApps.OrchardCore.Asterisk.ViewModels;
 using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Telephony;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.Extensions.Localization;
@@ -16,6 +15,7 @@ using OrchardCore.Entities;
 using OrchardCore.Environment.Options;
 using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
+using OrchardCore.Secrets;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Asterisk.Drivers;
@@ -30,7 +30,7 @@ internal sealed class AsteriskSettingsDisplayDriver : SiteDisplayDriver<Asterisk
     private readonly IOptionsUpdateNotifier _optionsUpdateNotifier;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly INotifier _notifier;
     private readonly IAsteriskChannelTenantBindingStore _channelTenantBindingStore;
 
@@ -46,7 +46,7 @@ internal sealed class AsteriskSettingsDisplayDriver : SiteDisplayDriver<Asterisk
     /// <param name="optionsUpdateNotifier">The options update notifier.</param>
     /// <param name="httpContextAccessor">The HTTP context accessor.</param>
     /// <param name="authorizationService">The authorization service.</param>
-    /// <param name="dataProtectionProvider">The data protection provider.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="notifier">The notifier.</param>
     /// <param name="channelTenantBindingStores">The optional channel tenant binding stores used to detect live Contact Center calls before an ARI identity change.</param>
     /// <param name="htmlLocalizer">The HTML localizer.</param>
@@ -55,7 +55,7 @@ internal sealed class AsteriskSettingsDisplayDriver : SiteDisplayDriver<Asterisk
         IOptionsUpdateNotifier optionsUpdateNotifier,
         IHttpContextAccessor httpContextAccessor,
         IAuthorizationService authorizationService,
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         INotifier notifier,
         IEnumerable<IAsteriskChannelTenantBindingStore> channelTenantBindingStores,
         IHtmlLocalizer<AsteriskSettingsDisplayDriver> htmlLocalizer,
@@ -64,7 +64,7 @@ internal sealed class AsteriskSettingsDisplayDriver : SiteDisplayDriver<Asterisk
         _optionsUpdateNotifier = optionsUpdateNotifier;
         _httpContextAccessor = httpContextAccessor;
         _authorizationService = authorizationService;
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _notifier = notifier;
         _channelTenantBindingStore = channelTenantBindingStores.FirstOrDefault();
         H = htmlLocalizer;
@@ -121,9 +121,12 @@ internal sealed class AsteriskSettingsDisplayDriver : SiteDisplayDriver<Asterisk
             : AsteriskConstants.DefaultPjsipContactExpirationSeconds;
         model.PjsipRealtimeProviderInvariantName = settings.PjsipRealtimeProviderInvariantName;
         model.PjsipRealtimeTablePrefix = settings.PjsipRealtimeTablePrefix;
-        model.HasPassword = ProtectedSettingExtensions.HasSecret(settings.Password);
-        model.HasTurnSharedSecret = ProtectedSettingExtensions.HasSecret(settings.TurnSharedSecret);
-        model.HasPjsipRealtimeConnectionString = ProtectedSettingExtensions.HasSecret(settings.PjsipRealtimeConnectionString);
+        model.Password = settings.StoredPassword.ToInput();
+        model.HasPassword = settings.StoredPassword.IsSet;
+        model.TurnSharedSecret = settings.StoredTurnSharedSecret.ToInput();
+        model.HasTurnSharedSecret = settings.StoredTurnSharedSecret.IsSet;
+        model.PjsipRealtimeConnectionString = settings.StoredPjsipRealtimeConnectionString.ToInput();
+        model.HasPjsipRealtimeConnectionString = settings.StoredPjsipRealtimeConnectionString.IsSet;
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ISite site, AsteriskSettings settings, UpdateEditorContext context)
@@ -274,14 +277,27 @@ internal sealed class AsteriskSettingsDisplayDriver : SiteDisplayDriver<Asterisk
                 context.Updater.ModelState.AddModelError(Prefix, nameof(model.PjsipContactExpirationSeconds), S["Enter a contact expiration greater than zero."]);
             }
 
+            // The stored password was given for the ARI address; another scheme, host or port drops it, so it is entered again.
+            var storedPassword = CredentialDestination.IsAnotherServer(previousBaseUrl, settings.BaseUrl) ? default : settings.StoredPassword;
+            var password = await _serviceProvider.ApplySecretAsync(AsteriskConstants.ProtectorName, storedPassword, model.Password, context.Updater.ModelState, $"{Prefix}.{nameof(model.Password)}");
+            var turnSharedSecret = await _serviceProvider.ApplySecretAsync(AsteriskConstants.ProtectorName, settings.StoredTurnSharedSecret, model.TurnSharedSecret, context.Updater.ModelState, $"{Prefix}.{nameof(model.TurnSharedSecret)}", model.RemoveTurnSharedSecret);
+            var connectionString = await _serviceProvider.ApplySecretAsync(AsteriskConstants.ProtectorName, settings.StoredPjsipRealtimeConnectionString, model.PjsipRealtimeConnectionString, context.Updater.ModelState, $"{Prefix}.{nameof(model.PjsipRealtimeConnectionString)}", model.RemovePjsipRealtimeConnectionString);
+
+            hasChanges |= settings.StoredPassword != password;
+            hasChanges |= settings.StoredTurnSharedSecret != turnSharedSecret;
+            hasChanges |= settings.StoredPjsipRealtimeConnectionString != connectionString;
+
+            (settings.Password, settings.PasswordSecretName) = password;
+            (settings.TurnSharedSecret, settings.TurnSharedSecretSecretName) = turnSharedSecret;
+            (settings.PjsipRealtimeConnectionString, settings.PjsipRealtimeConnectionStringSecretName) = connectionString;
+
             if (!string.IsNullOrWhiteSpace(settings.WebSocketUrl) && string.IsNullOrWhiteSpace(settings.PjsipRealtimeProviderInvariantName))
             {
                 context.Updater.ModelState.AddModelError(Prefix, nameof(model.PjsipRealtimeProviderInvariantName), S["Enter the PJSIP Realtime ADO.NET provider invariant name."]);
             }
 
             if (!string.IsNullOrWhiteSpace(settings.WebSocketUrl) &&
-                string.IsNullOrEmpty(settings.PjsipRealtimeConnectionString) &&
-                string.IsNullOrWhiteSpace(model.PjsipRealtimeConnectionString))
+                !settings.StoredPjsipRealtimeConnectionString.IsSet)
             {
                 context.Updater.ModelState.AddModelError(Prefix, nameof(model.PjsipRealtimeConnectionString), S["Enter the PJSIP Realtime connection string."]);
             }
@@ -305,28 +321,10 @@ internal sealed class AsteriskSettingsDisplayDriver : SiteDisplayDriver<Asterisk
                 context.Updater.ModelState.AddModelError(Prefix, nameof(model.VoicemailPriority), S["Enter a voicemail priority greater than zero."]);
             }
 
-            // The stored password was given for the ARI address; another scheme, host or port drops it, so it is entered again.
-            var protectedPassword = _dataProtectionProvider.ApplySecret(AsteriskConstants.ProtectorName, SecretDestination.Keep(settings.Password, SecretDestination.SameOrigin(previousBaseUrl, settings.BaseUrl)), model.Password);
-
-            if (string.IsNullOrEmpty(protectedPassword))
+            if (!settings.StoredPassword.IsSet)
             {
                 context.Updater.ModelState.AddModelError(Prefix, nameof(model.Password), S["Enter the Asterisk ARI password."]);
             }
-
-            hasChanges |= settings.Password != protectedPassword;
-            settings.Password = protectedPassword;
-
-            var protectedTurnSharedSecret = _dataProtectionProvider.ApplySecret(AsteriskConstants.ProtectorName, settings.TurnSharedSecret, model.TurnSharedSecret);
-
-            hasChanges |= settings.TurnSharedSecret != protectedTurnSharedSecret;
-
-            settings.TurnSharedSecret = protectedTurnSharedSecret;
-
-            var protectedConnectionString = _dataProtectionProvider.ApplySecret(AsteriskConstants.ProtectorName, settings.PjsipRealtimeConnectionString, model.PjsipRealtimeConnectionString);
-
-            hasChanges |= settings.PjsipRealtimeConnectionString != protectedConnectionString;
-
-            settings.PjsipRealtimeConnectionString = protectedConnectionString;
         }
 
         // Reject abandoning the tenant's live ARI identity while calls are still bound to it. This runs after the

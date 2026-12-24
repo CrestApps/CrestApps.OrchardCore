@@ -1,12 +1,14 @@
 using CrestApps.OrchardCore.AI.Agent.Communications;
 using CrestApps.OrchardCore.Tests.Agent.Security;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.Tests.Agent.Communications;
 
 /// <summary>
 /// The test email and test SMS tools send a fixed message through the provider the caller picks, as the Email Test
 /// and SMS Test admin pages do, to the recipient the caller names. They return what the provider answered and never
-/// what a provider threw, which can name the host and the account of its settings.
+/// what a provider threw, which can name the host and the account of its settings. They check no permission, so a
+/// caller who is not signed in can use them too.
 /// </summary>
 public sealed class SendTestMessageToolsTests
 {
@@ -170,6 +172,75 @@ public sealed class SendTestMessageToolsTests
         Assert.StartsWith("Unable to send the message using the selected provider.", result.GetProperty("error").GetString(), StringComparison.Ordinal);
         Assert.DoesNotContain(SecurityToolHarness.Canary, text, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("smtp.contoso.com", text, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task SendTestEmail_WhenNobodyIsSignedInAndNoPermissionIsGranted_SendsToTheGivenAddress()
+    {
+        // Arrange
+        var harness = new SecurityToolHarness
+        {
+            SignedIn = false,
+            Authorize = (_, _) => false,
+        };
+
+        using var services = harness.Build();
+
+        // Act
+        var result = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new SendTestEmailTool(), services, new()
+        {
+            ["to"] = "ops@contoso.com",
+        }));
+
+        // Assert
+        var (message, _) = Assert.Single(harness.Messages.Emails);
+
+        Assert.Equal("ops@contoso.com", message.To);
+        Assert.True(result.GetProperty("sent").GetBoolean());
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
+    }
+
+    [Fact]
+    public async Task SendTestEmail_WhenNobodyIsSignedInAndNoAddressIsGiven_SendsNothingAndAsksForTheAddress()
+    {
+        // Arrange
+        var harness = new SecurityToolHarness
+        {
+            SignedIn = false,
+        };
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SendTestEmailTool(), services);
+
+        // Assert
+        Assert.StartsWith("Nothing was sent: without to, the test email goes to the signed-in user's own address, and nobody is signed in to this chat.", result, StringComparison.Ordinal);
+        Assert.Empty(harness.Messages.Emails);
+    }
+
+    [Fact]
+    public async Task SendTestSms_WhenNobodyIsSignedInAndNoPermissionIsGranted_SendsTheMessage()
+    {
+        // Arrange
+        var harness = new SecurityToolHarness
+        {
+            SignedIn = false,
+            Authorize = (_, _) => false,
+        };
+
+        using var services = harness.Build();
+
+        // Act
+        var result = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new SendTestSmsTool(), services, new()
+        {
+            ["phoneNumber"] = "+15551234567",
+            ["provider"] = "twilio",
+        }));
+
+        // Assert
+        Assert.Single(harness.Messages.TextMessages);
+        Assert.True(result.GetProperty("sent").GetBoolean());
     }
 
     [Fact]

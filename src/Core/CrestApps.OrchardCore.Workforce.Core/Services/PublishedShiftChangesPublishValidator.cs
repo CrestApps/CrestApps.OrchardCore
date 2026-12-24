@@ -1,5 +1,5 @@
 using CrestApps.Core.Security;
-using CrestApps.OrchardCore.Core.Security;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Workforce.Models;
 using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -48,7 +48,7 @@ internal sealed class PublishedShiftChangesPublishValidator : ISchedulePublishVa
 
         // A schedule published from a chat runs where there may be no request: the chat hubs publish the caller through the
         // user accessor, and without it the rule below would be skipped.
-        var user = ToolCallerIdentity.GetCaller(_userAccessors, _httpContextAccessor);
+        var user = AIToolCallerPrincipal.Get(_userAccessors, _httpContextAccessor);
 
         if (user?.Identity?.IsAuthenticated != true || context.Changes.Count == 0)
         {

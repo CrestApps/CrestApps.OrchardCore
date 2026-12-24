@@ -9,7 +9,7 @@
     var initial = string.IsNullOrEmpty(value) ? "[]" : System.Text.Json.JsonSerializer.Serialize(new[] { new { value, text = string.IsNullOrEmpty(name) ? value : name, selected = true } });
 
     <div class="ocat-wrapper">
-        <label class="ocat-label">@label</label>
+        <label for="work-order-@kind.ToLowerInvariant()" class="ocat-label">@label</label>
         <div class="ocat-end">
             @await Component.InvokeAsync("ItemSelector", new
             {

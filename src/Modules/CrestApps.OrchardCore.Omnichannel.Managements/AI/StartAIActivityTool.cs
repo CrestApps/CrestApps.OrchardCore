@@ -100,12 +100,6 @@ internal sealed class StartAIActivityTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AIModuleTools.IsAuthorizedAsync(services, OmnichannelConstants.Permissions.EditActivity))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         var channel = AIModuleTools.ReadString(arguments, "channel")?.ToLowerInvariant() switch
         {
             "call" or "phone" => OmnichannelConstants.Channels.Phone,

@@ -1,12 +1,13 @@
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Checkout;
+using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Agent.Indexing;
 using CrestApps.OrchardCore.Transactions.AI;
-using CrestApps.OrchardCore.Transactions.Core;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.AI;
@@ -23,8 +24,8 @@ using YesSqlSession = YesSql.ISession;
 namespace CrestApps.OrchardCore.Tests.Transactions.AI;
 
 /// <summary>
-/// The transaction and payment ledger tools refuse a caller who is not signed in or lacks the page's permission, follow
-/// the owner's money rules (an amount in the record's currency, an explicit flag for the whole balance, more than is owed
+/// The transaction and payment ledger tools check no permission (whoever may chat with the AI profile may use them),
+/// follow the owner's money rules (an amount in the record's currency, an explicit flag for the whole balance, more than is owed
 /// only when it is kept as credit, and an idempotency key), record a payment with how and when it was received as the
 /// Record payment form does, show what the transaction's page shows, refuse to refund a payment that belongs to an order,
 /// and require a reference to settle a refund by hand.
@@ -55,9 +56,11 @@ public sealed class TransactionToolTests
     private readonly Mock<ITransactionManager> _transactions = new();
     private readonly Mock<ITransactionCommandService> _commands = new();
     private readonly Mock<IPaymentAttemptStore> _attempts = new();
+    private readonly Mock<IPaymentsInFlight> _paymentsInFlight = new();
     private readonly Mock<IPaymentRefundStore> _refunds = new();
     private readonly Mock<IPaymentIssueStore> _issues = new();
     private readonly Mock<ICheckoutRefundService> _refundService = new();
+    private readonly Mock<ISavedPaymentMethodStore> _paymentMethods = new();
     private readonly DateTime _now = new(2026, 11, 20, 12, 0, 0, DateTimeKind.Utc);
 
     public TransactionToolTests()
@@ -77,57 +80,6 @@ public sealed class TransactionToolTests
                 },
                 CreditedAmount = request.CreditExcess ? Math.Max(0m, request.Amount - 60m) : 0m,
             });
-    }
-
-    public static TheoryData<string, string> Tools => new()
-    {
-        { ListTransactionsTool.TheName, TransactionsPermissions.ManageTransactions.Name },
-        { GetTransactionTool.TheName, TransactionsPermissions.ManageTransactions.Name },
-        { RecordTransactionPaymentTool.TheName, TransactionsPermissions.ManageTransactions.Name },
-        { AdjustTransactionTool.TheName, TransactionsPermissions.ManageTransactions.Name },
-        { CancelTransactionTool.TheName, TransactionsPermissions.ManageTransactions.Name },
-        { SendTransactionNoticeTool.TheName, TransactionsPermissions.ManageTransactions.Name },
-        { AddTransactionNoteTool.TheName, TransactionsPermissions.ManageTransactions.Name },
-        { ListPaymentsTool.TheName, TransactionsPermissions.ManageRefunds.Name },
-        { RefundPaymentTool.TheName, TransactionsPermissions.ManageRefunds.Name },
-        { ListRefundsTool.TheName, TransactionsPermissions.ManageRefunds.Name },
-        { ResolveRefundTool.TheName, TransactionsPermissions.ManageRefunds.Name },
-        { ListPaymentIssuesTool.TheName, TransactionsPermissions.ManageRefunds.Name },
-        { ResolvePaymentIssueTool.TheName, TransactionsPermissions.ManageRefunds.Name },
-    };
-
-    [Theory]
-    [MemberData(nameof(Tools))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName, string permission)
-    {
-        // Arrange
-        _ = permission;
-
-        // Act
-        var result = await InvokeAsync(toolName, Build(signedIn: false), []);
-
-        // Assert
-        Assert.Equal(TransactionsAIToolBase.NotAllowedMessage, result);
-        Assert.Empty(_transactions.Invocations);
-        Assert.Empty(_attempts.Invocations);
-    }
-
-    [Theory]
-    [MemberData(nameof(Tools))]
-    public async Task Tool_RefusesACallerWithoutThePagesPermission(string toolName, string permission)
-    {
-        // Arrange
-        var services = Build(authorize: (asked, _) => asked.Name != permission);
-
-        // Act
-        var result = await InvokeAsync(toolName, services, []);
-
-        // Assert
-        Assert.Equal(TransactionsAIToolBase.NotAllowedMessage, result);
-        Assert.Equal(permission, Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks).Permission);
-        Assert.Empty(_transactions.Invocations);
-        Assert.Empty(_commands.Invocations);
-        Assert.Empty(_refundService.Invocations);
     }
 
     [Fact]
@@ -333,6 +285,30 @@ public sealed class TransactionToolTests
         Assert.False(timeline["event-3"].TryGetProperty("paymentMethod", out _));
     }
 
+    [Theory]
+    [InlineData(true, true, "Visa •••• 1881")]
+    [InlineData(true, false, null)]
+    [InlineData(false, true, "Visa •••• 4242")]
+    public async Task GetTransaction_NamesThePaymentMethodAScheduledChargeWouldUseNow(bool chargesDefault, bool keepsOne, string expected)
+    {
+        // Arrange: another card was the default when the charge was scheduled, and an account owes the debt.
+        var payer = new PartyRef(PartyKinds.Account, "account-7");
+        _transaction.SetPayer(payer);
+        _transaction.AutoCharge = new TransactionAutoCharge { SavedPaymentMethodId = chargesDefault ? null : "card-1", NextAttemptUtc = _now.AddDays(3) };
+        _transaction.AutoCollection = new TransactionAutoCollection { ProviderKey = "Stripe", PaymentMethodDescription = "Visa •••• 4242" };
+        _paymentMethods
+            .Setup(store => store.GetDefaultAsync(payer, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(keepsOne ? new CustomerPaymentMethod { ItemId = "card-2", Owner = payer, PaymentMethod = new SavedPaymentMethod { ProviderKey = "Stripe", Brand = "Visa", Last4 = "1881" } } : null);
+
+        // Act
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(GetTransactionTool.TheName, Build(), new() { ["transactionId"] = "tx-1" }));
+
+        // Assert
+        var charge = json.GetProperty("scheduledCharge");
+        Assert.Equal(chargesDefault, charge.GetProperty("chargesPayersDefaultPaymentMethodOfTheDay").GetBoolean());
+        Assert.Equal(expected, charge.TryGetProperty("paymentMethod", out var paymentMethod) ? paymentMethod.GetString() : null);
+    }
+
     [Fact]
     public async Task RefundPayment_RefusesAPaymentOfAnOrder()
     {
@@ -396,6 +372,32 @@ public sealed class TransactionToolTests
         Assert.Empty(_refunds.Invocations);
     }
 
+    [Theory]
+    [InlineData(true, "The invoice was sent to the payer's billing contacts.")]
+    [InlineData(false, "The invoice was sent to the transaction's owner.")]
+    public async Task SendTransactionNotice_SaysWhoItWentTo(bool accountPays, string expected)
+    {
+        // Arrange
+        var account = new PartyRef(PartyKinds.Account, "acme");
+        _transaction.OwnerId = "user-1";
+
+        if (accountPays)
+        {
+            _transaction.SetPayer(account);
+        }
+
+        _commands.Setup(commands => commands.SendInvoiceAsync("tx-1", It.IsAny<CancellationToken>())).ReturnsAsync(new TransactionCommandResult { Transaction = _transaction });
+
+        var membership = new Mock<IPartyMembershipService>();
+        membership.Setup(service => service.GetMemberUserIdsAsync(account, PartyAccess.Billing, It.IsAny<CancellationToken>())).ReturnsAsync(["admin-1"]);
+
+        // Act
+        var result = AgentToolTestContext.ReadJson(await InvokeAsync(SendTransactionNoticeTool.TheName, Build(configure: services => services.AddSingleton(membership.Object)), new() { ["transactionId"] = "tx-1", ["notice"] = "invoice" }));
+
+        // Assert
+        Assert.Equal(expected, result.GetProperty("message").GetString());
+    }
+
     private static Dictionary<string, object> Payment(decimal amount, bool? entireBalance, string key)
     {
         var arguments = new Dictionary<string, object>
@@ -415,20 +417,23 @@ public sealed class TransactionToolTests
         return arguments;
     }
 
-    private ServiceProvider Build(bool signedIn = true, Func<Permission, object, bool> authorize = null)
+    private ServiceProvider Build(bool signedIn = true, Func<Permission, object, bool> authorize = null, Action<IServiceCollection> configure = null)
     {
         var services = AgentToolTestContext.CreateServices(signedIn, authorize);
 
         services.AddSingleton(_transactions.Object);
         services.AddSingleton(_commands.Object);
         services.AddSingleton(_attempts.Object);
+        services.AddSingleton(_paymentsInFlight.Object);
         services.AddSingleton(_refunds.Object);
         services.AddSingleton(_issues.Object);
         services.AddSingleton(_refundService.Object);
+        services.AddSingleton(_paymentMethods.Object);
         services.AddSingleton(Mock.Of<YesSqlSession>());
         services.AddSingleton<IDistributedCache>(new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions())));
         services.AddSingleton<IDistributedLock>(new FakeDistributedLock());
         services.AddSingleton(Mock.Of<IClock>(clock => clock.UtcNow == _now));
+        configure?.Invoke(services);
 
         return services.BuildServiceProvider();
     }

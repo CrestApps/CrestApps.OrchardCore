@@ -11,12 +11,12 @@ using CrestApps.OrchardCore.AI.Core.Extensions;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.DataSources.Elasticsearch.Models;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.DataConnectors;
 using CrestApps.OrchardCore.DataConnectors.Http;
 using CrestApps.OrchardCore.DataConnectors.Models;
 using Elastic.Clients.Elasticsearch;
 using Elastic.Transport;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -26,7 +26,7 @@ internal sealed class ElasticsearchAIDataSourceSourceHandler : IAIDataSourceSour
 {
     private const int BatchSize = 1000;
 
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly ElasticsearchDataSourceOptions _options;
     private readonly ILogger<ElasticsearchAIDataSourceSourceHandler> _logger;
     private readonly IDataConnectionResolver _dataConnectionResolver;
@@ -39,7 +39,7 @@ internal sealed class ElasticsearchAIDataSourceSourceHandler : IAIDataSourceSour
     /// <summary>
     /// Initializes a new instance of the <see cref="ElasticsearchAIDataSourceSourceHandler"/> class.
     /// </summary>
-    /// <param name="dataProtectionProvider">The data protection provider.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="options">The global Elasticsearch data source options.</param>
     /// <param name="logger">The logger.</param>
     /// <param name="dataConnectionResolver">Resolves the data connection a data source may reference; <see langword="null"/> while the Data Connectors feature is off.</param>
@@ -49,7 +49,7 @@ internal sealed class ElasticsearchAIDataSourceSourceHandler : IAIDataSourceSour
     /// <param name="handlerFactory">Gives the data connectors' shared handler, which a data connection's requests go through.</param>
     /// <param name="sharedConnectionAccess">Which indexes this tenant may read through the global connection; <see langword="null"/> refuses every one.</param>
     public ElasticsearchAIDataSourceSourceHandler(
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IOptions<ElasticsearchDataSourceOptions> options,
         ILogger<ElasticsearchAIDataSourceSourceHandler> logger,
         IDataConnectionResolver dataConnectionResolver = null,
@@ -62,7 +62,7 @@ internal sealed class ElasticsearchAIDataSourceSourceHandler : IAIDataSourceSour
         _egressTransport = egressTransport ?? AIEgressTransport.Strict;
         _handlerFactory = handlerFactory;
         _sharedConnectionAccess = sharedConnectionAccess;
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _options = options.Value;
         _logger = logger;
         _dataConnectionResolver = dataConnectionResolver;
@@ -218,26 +218,26 @@ internal sealed class ElasticsearchAIDataSourceSourceHandler : IAIDataSourceSour
                 result.Fail(new ValidationResult("Elasticsearch basic authentication requires a username.", [nameof(ElasticsearchSourceMetadata.Username)]));
             }
 
-            if (string.IsNullOrWhiteSpace(metadata.Password))
+            if (!dataSource.GetStoredSecret(nameof(metadata.Password), metadata.Password).IsSet)
             {
                 result.Fail(new ValidationResult("Elasticsearch basic authentication requires a password.", [nameof(ElasticsearchSourceMetadata.Password)]));
             }
         }
 
         if (string.Equals(authenticationType, ElasticsearchSourceMetadata.ApiKeyAuthenticationType, StringComparison.OrdinalIgnoreCase) &&
-            string.IsNullOrWhiteSpace(metadata.ApiKey))
+            !dataSource.GetStoredSecret(nameof(metadata.ApiKey), metadata.ApiKey).IsSet)
         {
             result.Fail(new ValidationResult("Elasticsearch API key authentication requires an API key.", [nameof(ElasticsearchSourceMetadata.ApiKey)]));
         }
 
         if (string.Equals(authenticationType, ElasticsearchSourceMetadata.Base64ApiKeyAuthenticationType, StringComparison.OrdinalIgnoreCase) &&
-            string.IsNullOrWhiteSpace(metadata.Base64ApiKey))
+            !dataSource.GetStoredSecret(nameof(metadata.Base64ApiKey), metadata.Base64ApiKey).IsSet)
         {
             result.Fail(new ValidationResult("Elasticsearch base64 API key authentication requires a base64-encoded API key.", [nameof(ElasticsearchSourceMetadata.Base64ApiKey)]));
         }
 
         if (string.Equals(authenticationType, ElasticsearchSourceMetadata.KeyIdAndKeyAuthenticationType, StringComparison.OrdinalIgnoreCase) &&
-            (string.IsNullOrWhiteSpace(metadata.ApiKeyId) || string.IsNullOrWhiteSpace(metadata.ApiKey)))
+            (string.IsNullOrWhiteSpace(metadata.ApiKeyId) || !dataSource.GetStoredSecret(nameof(metadata.ApiKey), metadata.ApiKey).IsSet))
         {
             result.Fail(new ValidationResult("Elasticsearch key ID and key authentication requires both an API key ID and API key.", [nameof(ElasticsearchSourceMetadata.ApiKeyId), nameof(ElasticsearchSourceMetadata.ApiKey)]));
         }
@@ -417,8 +417,7 @@ internal sealed class ElasticsearchAIDataSourceSourceHandler : IAIDataSourceSour
 
         var environmentType = metadata.GetEnvironmentType();
         var authenticationType = metadata.GetAuthenticationType();
-        var protector = _dataProtectionProvider.CreateProtector(AIDataSourceProtectionConstants.SourceSecretPurpose);
-        var authorizationHeader = CreateAuthorizationHeader(dataSource, metadata, authenticationType, protector);
+        var authorizationHeader = await CreateAuthorizationHeaderAsync(dataSource, metadata, authenticationType);
         ElasticsearchClientSettings settings;
 
         if (string.Equals(environmentType, ElasticsearchSourceMetadata.CloudHostedEnvironmentType, StringComparison.OrdinalIgnoreCase))
@@ -563,11 +562,10 @@ internal sealed class ElasticsearchAIDataSourceSourceHandler : IAIDataSourceSour
         throw new InvalidOperationException($"Unsupported Elasticsearch authentication type '{authenticationType}'.");
     }
 
-    private AuthorizationHeader CreateAuthorizationHeader(
+    private async Task<AuthorizationHeader> CreateAuthorizationHeaderAsync(
         AIDataSource dataSource,
         ElasticsearchSourceMetadata metadata,
-        string authenticationType,
-        IDataProtector protector)
+        string authenticationType)
     {
         if (string.Equals(authenticationType, ElasticsearchSourceMetadata.NoneAuthenticationType, StringComparison.OrdinalIgnoreCase))
         {
@@ -576,28 +574,28 @@ internal sealed class ElasticsearchAIDataSourceSourceHandler : IAIDataSourceSour
 
         if (string.Equals(authenticationType, ElasticsearchSourceMetadata.BasicAuthenticationType, StringComparison.OrdinalIgnoreCase))
         {
-            var password = DataProtectionHelper.Unprotect(protector, metadata.Password, _logger, "Failed to unprotect AI data source field '{FieldName}' for data source '{DataSourceId}'.", nameof(ElasticsearchSourceMetadata.Password), dataSource.ItemId);
+            var password = await dataSource.ReadCredentialAsync(_serviceProvider, nameof(metadata.Password), metadata.Password, _logger);
 
             return new BasicAuthentication(metadata.Username, password);
         }
 
         if (string.Equals(authenticationType, ElasticsearchSourceMetadata.ApiKeyAuthenticationType, StringComparison.OrdinalIgnoreCase))
         {
-            var apiKey = DataProtectionHelper.Unprotect(protector, metadata.ApiKey, _logger, "Failed to unprotect AI data source field '{FieldName}' for data source '{DataSourceId}'.", nameof(ElasticsearchSourceMetadata.ApiKey), dataSource.ItemId);
+            var apiKey = await dataSource.ReadCredentialAsync(_serviceProvider, nameof(metadata.ApiKey), metadata.ApiKey, _logger);
 
             return new ApiKey(apiKey);
         }
 
         if (string.Equals(authenticationType, ElasticsearchSourceMetadata.Base64ApiKeyAuthenticationType, StringComparison.OrdinalIgnoreCase))
         {
-            var base64ApiKey = DataProtectionHelper.Unprotect(protector, metadata.Base64ApiKey, _logger, "Failed to unprotect AI data source field '{FieldName}' for data source '{DataSourceId}'.", nameof(ElasticsearchSourceMetadata.Base64ApiKey), dataSource.ItemId);
+            var base64ApiKey = await dataSource.ReadCredentialAsync(_serviceProvider, nameof(metadata.Base64ApiKey), metadata.Base64ApiKey, _logger);
 
             return new Base64ApiKey(base64ApiKey);
         }
 
         if (string.Equals(authenticationType, ElasticsearchSourceMetadata.KeyIdAndKeyAuthenticationType, StringComparison.OrdinalIgnoreCase))
         {
-            var apiKey = DataProtectionHelper.Unprotect(protector, metadata.ApiKey, _logger, "Failed to unprotect AI data source field '{FieldName}' for data source '{DataSourceId}'.", nameof(ElasticsearchSourceMetadata.ApiKey), dataSource.ItemId);
+            var apiKey = await dataSource.ReadCredentialAsync(_serviceProvider, nameof(metadata.ApiKey), metadata.ApiKey, _logger);
 
             return new Base64ApiKey(metadata.ApiKeyId, apiKey);
         }

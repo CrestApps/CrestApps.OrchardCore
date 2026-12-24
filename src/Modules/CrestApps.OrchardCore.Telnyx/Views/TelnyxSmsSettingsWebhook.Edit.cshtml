@@ -2,9 +2,9 @@
 
 <div data-telnyx-sms-card>
     <div class="ocat-wrapper">
-        <label class="ocat-label">@T["Webhook URL"]</label>
+        <label for="@Html.IdFor(m => m.WebhookUrl)" class="ocat-label">@T["Webhook URL"]</label>
         <div class="ocat-end">
-            <input class="form-control" value="@Model.WebhookUrl" readonly onclick="this.select();" />
+            <input id="@Html.IdFor(m => m.WebhookUrl)" class="form-control" value="@Model.WebhookUrl" readonly onclick="this.select();" />
             <span class="hint">@T["Set this as both the <em>Webhook URL</em> and <em>Webhook failover URL</em> on your Telnyx messaging profile. Behind a reverse proxy, set the site 'Base URL' ('Configuration' → 'Settings' → 'General') or enable the 'Reverse proxy' feature so this address is correct."]</span>
         </div>
     </div>

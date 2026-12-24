@@ -5,7 +5,6 @@ using CrestApps.Core.AI.Mcp;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.Services;
-using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Mcp.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -75,11 +74,6 @@ public sealed class ListMcpConnectionsTool : AIFunction
 
         var services = arguments.Services;
 
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, McpPermissions.ManageMcpConnections))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         arguments.TryGetFirstString("search", out var search);
         var (page, pageSize) = AgentToolResults.ReadPaging(arguments);
 
@@ -111,7 +105,7 @@ public sealed class ListMcpConnectionsTool : AIFunction
                 title = connection.DisplayText,
                 transport = connection.Source,
                 endpoint = sse?.Endpoint?.ToString(),
-                authentication = isSse ? RemoteConnectionAuth.Describe(sse) : null,
+                authentication = isSse ? RemoteConnectionAuth.Describe(connection, sse) : null,
                 command = stdio?.Command,
                 argumentCount = stdio?.Arguments?.Length,
                 workingDirectory = stdio?.WorkingDirectory,

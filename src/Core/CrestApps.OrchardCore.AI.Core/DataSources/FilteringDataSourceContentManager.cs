@@ -3,6 +3,7 @@ using CrestApps.Core.AI.Orchestration;
 using CrestApps.Core.Infrastructure.Indexing;
 using CrestApps.Core.Infrastructure.Indexing.DataSources;
 using CrestApps.Core.Infrastructure.Indexing.Models;
+using CrestApps.Core.Security;
 using Microsoft.AspNetCore.Http;
 
 namespace CrestApps.OrchardCore.AI.Core.DataSources;
@@ -18,6 +19,7 @@ public sealed class FilteringDataSourceContentManager : IDataSourceContentManage
     private readonly IDataSourceContentManager _inner;
     private readonly IAIDataSourceResultFilter[] _filters;
     private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly IUserAccessor _userAccessor;
     private readonly AIDataSourceResultFilterOptions _options;
     private readonly SemaphoreSlim _filtering = new(1, 1);
 
@@ -28,15 +30,21 @@ public sealed class FilteringDataSourceContentManager : IDataSourceContentManage
     /// <param name="filters">The result filters.</param>
     /// <param name="httpContextAccessor">The HTTP context accessor, which gives the person of the request.</param>
     /// <param name="options">How many more chunks to ask the index for.</param>
+    /// <param name="userAccessor">
+    /// The accessor of the caller the AI works for, which comes before the person of the request: a customer's call or a
+    /// background task may run in a request a staff member started, and must not find what only that person may read.
+    /// </param>
     public FilteringDataSourceContentManager(
         IDataSourceContentManager inner,
         IEnumerable<IAIDataSourceResultFilter> filters,
         IHttpContextAccessor httpContextAccessor,
-        AIDataSourceResultFilterOptions options)
+        AIDataSourceResultFilterOptions options,
+        IUserAccessor userAccessor = null)
     {
         _inner = inner;
         _filters = filters?.ToArray() ?? [];
         _httpContextAccessor = httpContextAccessor;
+        _userAccessor = userAccessor;
         _options = options ?? new AIDataSourceResultFilterOptions();
     }
 
@@ -146,7 +154,7 @@ public sealed class FilteringDataSourceContentManager : IDataSourceContentManage
         {
             IndexProfile = indexProfile,
             DataSourceId = dataSourceId,
-            User = _httpContextAccessor?.HttpContext?.User,
+            User = _userAccessor?.User ?? _httpContextAccessor?.HttpContext?.User,
             Resource = invocation?.ToolExecutionContext?.Resource ?? (object)invocation?.ChatInteraction,
             ProfileId = invocation?.ChatSession?.ProfileId ?? (invocation?.ToolExecutionContext?.Resource as AIProfile)?.ItemId,
             CancellationToken = cancellationToken,

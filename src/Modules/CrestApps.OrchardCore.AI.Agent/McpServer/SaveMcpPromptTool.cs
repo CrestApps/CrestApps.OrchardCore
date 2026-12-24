@@ -3,8 +3,6 @@ using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.Services;
-using CrestApps.OrchardCore.AI.Core;
-using CrestApps.OrchardCore.AI.Mcp.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Protocol;
@@ -103,11 +101,6 @@ public sealed class SaveMcpPromptTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, McpPermissions.ManageMcpPrompts))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         var manager = services.GetRequiredService<INamedCatalogManager<McpPrompt>>();
         var isNew = !arguments.TryGetFirstString("promptId", out var promptId) || string.IsNullOrWhiteSpace(promptId);

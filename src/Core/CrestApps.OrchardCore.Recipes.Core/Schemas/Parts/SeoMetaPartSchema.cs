@@ -32,7 +32,7 @@ public sealed class SeoMetaPartSchema : PartSchemaDefinitionBase
             .Type(SchemaValueType.Object)
             .Properties(
                 ("PageTitle", new JsonSchemaBuilder().Type(SchemaValueType.String)),
-                ("Render", new JsonSchemaBuilder().Type(SchemaValueType.Boolean)),
+                ("Render", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Default(true)),
                 ("MetaDescription", new JsonSchemaBuilder().Type(SchemaValueType.String)),
                 ("MetaKeywords", new JsonSchemaBuilder().Type(SchemaValueType.String)),
                 ("Canonical", new JsonSchemaBuilder().Type(SchemaValueType.String)),

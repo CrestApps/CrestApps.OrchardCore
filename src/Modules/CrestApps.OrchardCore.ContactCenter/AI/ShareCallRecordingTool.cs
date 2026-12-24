@@ -7,13 +7,12 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.ContactCenter.AI;
 
 /// <summary>
 /// Makes the signed link the Share button of a call recording's page makes: anyone holding it can play the recording
-/// for 24 hours without signing in. It needs the same permissions as the button, and making it is audited the same way.
+/// for 24 hours without signing in. Making it is audited the same way as the button.
 /// </summary>
 internal sealed class ShareCallRecordingTool : ContactCenterSetupToolBase
 {
@@ -49,17 +48,9 @@ internal sealed class ShareCallRecordingTool : ContactCenterSetupToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override Permission Permission => ContactCenterPermissions.ListenToAllCallRecordings;
-
-    /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var access = await services.GetRequiredService<CallRecordingAccessEvaluator>().GetAccessAsync(user);
-
-        if (!access.CanListOwn || string.IsNullOrEmpty(access.UserId))
-        {
-            return NotAllowedMessage;
-        }
+        var access = ContactCenterOperationsSupport.GetRecordingAccess(user);
 
         var id = new ContactCenterToolArguments(arguments).GetString("id");
 
@@ -73,7 +64,7 @@ internal sealed class ShareCallRecordingTool : ContactCenterSetupToolBase
 
         if (recording is null)
         {
-            return $"No link was made: no recording you may hear has the id '{id}'.";
+            return $"No link was made: no recording has the id '{id}'.";
         }
 
         // The link is the site's own address, which only the request knows.

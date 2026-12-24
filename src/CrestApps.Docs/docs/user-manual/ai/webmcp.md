@@ -6,12 +6,12 @@ technical_manual:
   - ai/mcp/webmcp
 ---
 
-Some web browsers come with an AI assistant, and some people add one as a browser extension. **WebMCP** lets such an assistant work with this site the way you do: it can use the AI tools your administrator picks, read the page you have open, open another page of the site and fill in a form for you to review. It works as you, with your permissions, and only while you are signed in. A store can also let its shoppers' assistants search products and fill their cart without signing in. The site's own AI chat can use every tool the page you have open offers, so you can ask it to fill in the form in front of you.
+Some web browsers come with an AI assistant, and some people add one as a browser extension. **WebMCP** lets such an assistant work with this site the way you do: it can use the AI tools your administrator picks, read the page you have open, open another page of the site, point at what you are looking for and fill in a form for you to review. It works as you, with your permissions, and only while you are signed in. A store can also let its shoppers' assistants search products and fill their cart without signing in. The site's own AI chat can use every tool the page you have open offers, so you can ask it to fill in the form in front of you, and to save it once you allow it.
 
 | | |
 | --- | --- |
 | **Menu** | **Settings** → **Artificial Intelligence**, **Availability** and **Exposed tools** cards; **Artificial Intelligence** → **Profiles**, **Capabilities** tab, **WebMCP** card |
-| **Permission** | Use WebMCP tools in the browser; Manage the WebMCP settings (to change the settings); Access any AI tool, or Access AI tool - *tool name*, for each tool |
+| **Permission** | Use WebMCP tools in the browser; Manage the WebMCP settings (to change the settings); the permission each tool needs |
 | **Feature** | WebMCP (the site's chat can use page tools when AI Chat is also on) |
 
 <AskYourAdmin />
@@ -36,7 +36,7 @@ This part of the video turns on WebMCP and goes through the **Availability** car
    - **Offer tools on front-end pages** is off at first. Turn it on to offer tools on the site's public pages too.
    - **Offer storefront tools to visitors** is off at first. See [Let shoppers' assistants use your store](#let-shoppers-assistants-use-your-store).
 3. Leave **Add page tools** on to also offer the page tools described below, or turn it off.
-4. In the **Exposed tools** card, pick the tools. Tick the tools and tool instances an assistant may use, or turn on **Expose all tools** to offer every one of them; the tool lists are hidden while it is on. At first, none is offered.
+4. In the **Exposed tools** card, pick the tools. Tick the tools and tool instances an assistant may use, or turn on **Expose all tools except destructive and security ones** to offer all of them except the ones that delete data or change security settings; the tool lists are hidden while it is on. At first, none is offered.
 5. Click **Save**.
 
 | Field | What it does |
@@ -45,10 +45,10 @@ This part of the video turns on WebMCP and goes through the **Availability** car
 | **Offer tools on front-end pages** | The site's public pages also offer tools to signed-in users who have the permission. |
 | **Offer storefront tools to visitors** | The site's public pages offer visitors who are not signed in, and signed-in users without the permission, the ticked tools that are safe for anyone. Off at first. |
 | **Add page tools** | The pages that offer tools also offer the page tools. On at first. |
-| **Expose all tools** | Every tool and tool instance in the lists is offered, and the selection is ignored. |
-| Tool and tool instance lists | The tools an assistant may use. The lists show only the tools you are allowed to use yourself. |
+| **Expose all tools except destructive and security ones** | Every tool and tool instance in the lists is offered, except the ones that delete data or change security settings, and the selection is ignored. Only a user with **Access any AI tool** can change it. |
+| Tool and tool instance lists | The tools an assistant may use. The lists show only the tools you are allowed to use yourself. A tool that needs an approval is never offered and isn't listed, because nobody can approve a browser assistant's call. |
 
-Even when a tool is offered, each person can only use the tools their role allows (**Access any AI tool**, or **Access AI tool -** *tool name*). An assistant can never do more than the person using it.
+Even when a tool is offered, each person can only use the tools their role allows: a tool needs the same permission as the page it works for. An assistant can never do more than the person using it.
 
 ## Let shoppers' assistants use your store
 
@@ -82,7 +82,7 @@ On the item's page, signed-in people who have the **Use WebMCP tools in the brow
 
 ## Page tools
 
-This part of the video goes through the six page tools.
+This part of the video goes through the first six page tools. The tools that highlight and save came later.
 
 <YouTube video="ai-webmcp" title="Video of the page tools: page info, content, links, opening a page and filling in a form" start={246} end={285} />
 
@@ -92,10 +92,14 @@ With **Add page tools** on, every page that offers tools also offers these:
 | --- | --- |
 | Get page info | Tells the assistant the page's title, address, description and main headings. |
 | Read page content | Reads what the page shows in its main area: its text, what its form fields hold, and its tables as headers and rows. |
-| List page links | Lists the links in the page's menus that stay on this site. |
+| List page links | Lists the links in the page's menus and in what the page shows, such as the one that edits a record. Only links that stay on this site are listed. |
 | Open page | Opens another page of this site. It cannot leave the site. |
-| List form fields | Lists the fields of the page's forms and what they hold. Passwords, hidden fields and file uploads are never listed. |
-| Set form field | Puts a value into one field. It never saves or submits the form: you check the change and click **Save** yourself. |
+| List form fields | Lists the fields of the page's forms, what they hold and what each one expects. Passwords, hidden fields and file uploads are never listed. |
+| Set form field | Puts a value into one field and outlines it in red. It does not save the form: you check the change first. |
+| Change a field that applies at once | Changes a setting that the page may save as soon as it changes. The site's chat asks you first. |
+| Save form | Presses a button of the form, such as **Save** or **Publish**. The site's chat asks you first. |
+| Highlight form field, Highlight page element | Outlines a field, button, link, card or row in red and scrolls to it, so you see what the assistant means. Nothing is changed or clicked. |
+| Clear highlights | Removes the red outlines. |
 
 ## Let the site's chat use the page you have open
 
@@ -107,13 +111,19 @@ When **AI chat** is on, you can let an AI profile's chat use the tools of the pa
 
 1. Open **Artificial intelligence** → **Profiles** and edit a chat profile.
 2. On the **Capabilities** tab, in the **WebMCP** card, tick **Allow page tools**.
-3. Tools the page marks as having consequences, such as placing an order, ask you to allow or deny each call before they run. To let the chat run them without asking, tick **Allow consequential page tools**.
+3. Tools the page marks as having consequences, such as saving the form or placing an order, ask you to allow or deny each call before they run. To let the chat run them without asking, tick **Allow consequential page tools**.
 4. Click **Save**.
 
 | Field | What it does |
 | --- | --- |
 | **Allow page tools** | The chat can use the tools of the page the message is sent from. |
-| **Allow consequential page tools** | The chat runs the tools the page marks as consequential without asking you first. Needs **Allow page tools**. |
+| **Allow consequential page tools** | The chat runs the tools the page marks as consequential, such as saving the form, without asking you first. Needs **Allow page tools**. |
+
+Then you can ask the chat, for example:
+
+- "What is the Chat deployment field?" The chat explains the field and outlines it in red. Click **Clear highlight** to remove the outline.
+- "Why does this assistant not find our products?" The chat can open one record after another to look for the cause. It opens one page at a time, and after five pages it asks whether to continue. Click **Keep going** to let it.
+- "Change the title to Summer sale and publish it." The chat fills in the title. Then a card shows **What changes**, with the old and the new value. Click **Allow** to save, or **Deny** to leave the page unsaved.
 
 The chat uses the tools of the page you send the message from. It only works for signed-in users with the **Use WebMCP tools in the browser** permission.
 
@@ -123,7 +133,7 @@ This part of the video shows the two WebMCP permissions on a role, and the permi
 
 <YouTube video="ai-webmcp" title="Video of who can use WebMCP: the two WebMCP permissions and each tool's own permission" start={340} end={376} />
 
-Open **Access control** → **Roles**, edit a role and search for `WebMCP`. **Use WebMCP tools in the browser** lets the role's users use tools through WebMCP, and **Manage the WebMCP settings** lets them change the settings cards. Both are marked security critical. Search for `AI tool` to find **Access any AI tool** and one **Access AI tool -** *tool name* permission for each tool.
+Open **Access control** → **Roles**, edit a role and search for `WebMCP`. **Use WebMCP tools in the browser** lets the role's users use tools through WebMCP, and **Manage the WebMCP settings** lets them change the settings cards. Both are marked security critical. The role also needs the permission of each tool its users should use, such as **Manage orders** to list orders. A tool instance follows its **Who may use it** card; left on its default, it needs its own permission, **Access AI tool -** *tool name*.
 
 ## Tips
 

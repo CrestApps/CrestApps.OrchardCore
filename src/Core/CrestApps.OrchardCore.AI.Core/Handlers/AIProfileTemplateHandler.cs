@@ -2,11 +2,13 @@ using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Settings;
+using CrestApps.Core;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Core.Handlers;
+using CrestApps.OrchardCore.Core.Liquid;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
@@ -80,6 +82,11 @@ public sealed class AIProfileTemplateHandler : CatalogEntryAuditHandlerBase<AIPr
         if (string.IsNullOrWhiteSpace(context.Model.DisplayText))
         {
             context.Result.Fail(new ValidationResult(S["Title is required."], [nameof(AIProfileTemplate.DisplayText)]));
+        }
+
+        if (!RestrictedLiquid.TryValidate(context.Model.GetOrCreate<ProfileTemplateMetadata>().SystemMessage, out var error))
+        {
+            context.Result.Fail(new ValidationResult(S["The instructions aren't valid Liquid: {0}", error], [nameof(ProfileTemplateMetadata.SystemMessage)]));
         }
     }
 
@@ -158,7 +165,7 @@ public sealed class AIProfileTemplateHandler : CatalogEntryAuditHandlerBase<AIPr
 
             // Snapshot existing properties before merge so named entries can be
             // merged by name (upsert) instead of being fully replaced.
-            var existingSnapshot = currentJson.Clone();
+            var existingSnapshot = JObject.Clone(currentJson);
 
             // Merge incoming properties.
             currentJson.Merge(properties, new JsonMergeSettings

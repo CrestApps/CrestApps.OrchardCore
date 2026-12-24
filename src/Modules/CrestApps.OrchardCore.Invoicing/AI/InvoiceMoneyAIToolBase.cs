@@ -171,7 +171,7 @@ internal abstract class InvoiceMoneyAIToolBase : InvoiceAIToolBase
     /// Issues a preview's token for an action, bound to the tenant, the caller and the action's fingerprint.
     /// </summary>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="caller">The caller.</param>
+    /// <param name="caller">The caller, or <see langword="null"/> when nobody is signed in.</param>
     /// <param name="fingerprint">The action's fingerprint.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The token and when it expires in local time, or the sentence that says why none can be issued.</returns>
@@ -193,7 +193,7 @@ internal abstract class InvoiceMoneyAIToolBase : InvoiceAIToolBase
     /// have expired or been used.
     /// </summary>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="caller">The caller.</param>
+    /// <param name="caller">The caller, or <see langword="null"/> when nobody is signed in.</param>
     /// <param name="token">The token given.</param>
     /// <param name="fingerprint">The action's fingerprint, written as the preview wrote it.</param>
     /// <param name="refused">How a refusal starts, such as "Nothing was voided".</param>
@@ -230,7 +230,7 @@ internal abstract class InvoiceMoneyAIToolBase : InvoiceAIToolBase
     /// first answer, the same key with other arguments is refused, and a key in use by a call still running is reported.
     /// </summary>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="caller">The caller.</param>
+    /// <param name="caller">The caller, or <see langword="null"/> when nobody is signed in.</param>
     /// <param name="key">The idempotency key, already checked.</param>
     /// <param name="fingerprint">The request's fingerprint.</param>
     /// <param name="noun">What the operation does, for the answers, such as "recorded".</param>
@@ -276,7 +276,7 @@ internal abstract class InvoiceMoneyAIToolBase : InvoiceAIToolBase
     /// the caller's own draft instead of refusing it as someone else's work. Kept for a day.
     /// </summary>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="caller">The caller.</param>
+    /// <param name="caller">The caller, or <see langword="null"/> when nobody is signed in.</param>
     /// <param name="draftId">The id of the draft the preview started.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     protected static async Task RememberPreviewDraftAsync(IServiceProvider services, ClaimsPrincipal caller, string draftId, CancellationToken cancellationToken)
@@ -296,7 +296,7 @@ internal abstract class InvoiceMoneyAIToolBase : InvoiceAIToolBase
     /// Returns whether a preview of the caller started the draft, as <see cref="RememberPreviewDraftAsync"/> recorded.
     /// </summary>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="caller">The caller.</param>
+    /// <param name="caller">The caller, or <see langword="null"/> when nobody is signed in.</param>
     /// <param name="draftId">The id of the draft.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns><see langword="true"/> when the caller's own preview started it.</returns>
@@ -317,7 +317,7 @@ internal abstract class InvoiceMoneyAIToolBase : InvoiceAIToolBase
         => $"{services.GetService<ShellSettings>()?.Name}|ai-tool:invoicing-money|{CallerId(caller)}";
 
     private static string CallerId(ClaimsPrincipal caller)
-        => caller.FindFirstValue(ClaimTypes.NameIdentifier) ?? caller.Identity?.Name;
+        => caller?.FindFirstValue(ClaimTypes.NameIdentifier) ?? caller?.Identity?.Name;
 }
 
 /// <summary>

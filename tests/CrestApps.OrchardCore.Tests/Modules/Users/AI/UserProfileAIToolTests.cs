@@ -18,7 +18,7 @@ using OrchardCore.Users.Models;
 namespace CrestApps.OrchardCore.Tests.Modules.Users.AI;
 
 /// <summary>
-/// The user name and avatar tools check what the user editor's cards check, with the user as resource, apply the
+/// The user name and avatar tools check no permission (whoever may chat with the AI profile may use them), apply the
 /// required-name rules and the avatar's image rules, and save through the user manager.
 /// </summary>
 public sealed class UserProfileAIToolTests
@@ -28,58 +28,18 @@ public sealed class UserProfileAIToolTests
     private DisplayNameSettings _displayNameSettings = new();
     private bool _avatarRequired;
 
-    public static TheoryData<string, string[]> Tools => new()
-    {
-        { SetUserDisplayNameTool.TheName, ["EditUsers"] },
-        { SetUserAvatarTool.TheName, ["ManageMediaContent", "EditUsers"] },
-    };
-
-    [Theory]
-    [MemberData(nameof(Tools))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName, string[] permissions)
-    {
-        // Arrange
-        _ = permissions;
-        var services = Build(signedIn: false);
-
-        // Act
-        var result = await InvokeAsync(toolName, services, Arguments(toolName));
-
-        // Assert
-        Assert.Equal(UsersAIToolBase.NotAllowedMessage, result);
-        Assert.Empty(_saved);
-    }
-
-    [Theory]
-    [MemberData(nameof(Tools))]
-    public async Task Tool_RefusesACallerWithoutEachPermission(string toolName, string[] permissions)
-    {
-        foreach (var missing in permissions)
-        {
-            // Arrange
-            var services = Build(authorize: (permission, _) => permission.Name != missing);
-
-            // Act
-            var result = await InvokeAsync(toolName, services, Arguments(toolName));
-
-            // Assert
-            Assert.Equal(UsersAIToolBase.NotAllowedMessage, result);
-            Assert.Empty(_saved);
-        }
-    }
-
     [Fact]
-    public async Task EditUsers_IsCheckedWithTheUserAsResource()
+    public async Task SetUserDisplayName_Saves_ForAnAnonymousCallerHoldingNoPermission()
     {
         // Arrange
-        var services = Build(authorize: (permission, resource) => permission.Name != "EditUsers" || resource is null || resource == _maria);
+        var services = Build(signedIn: false, authorize: (_, _) => false);
 
         // Act
-        await InvokeAsync(SetUserDisplayNameTool.TheName, services, Arguments(SetUserDisplayNameTool.TheName));
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(SetUserDisplayNameTool.TheName, services, Arguments(SetUserDisplayNameTool.TheName)));
 
         // Assert
-        Assert.Contains(services.GetRequiredService<FakeAuthorizationService>().Checks, check => check.Permission == "EditUsers" && check.Resource == _maria);
-        Assert.Single(_saved);
+        Assert.True(json.GetProperty("saved").GetBoolean());
+        Assert.Equal("Maria L.", Assert.Single(_saved).GetOrCreate<UserFullNamePart>().DisplayName);
     }
 
     [Fact]

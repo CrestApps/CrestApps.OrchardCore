@@ -2,7 +2,6 @@ using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
-using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -93,11 +92,6 @@ public sealed class SaveOmnichannelCadenceTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AIModuleTools.IsAuthorizedAsync(services, OmnichannelConstants.Permissions.ManageCadences))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         List<CadenceStep> steps = null;
 

@@ -1,13 +1,9 @@
 using System.Globalization;
-using System.Security.Claims;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using CrestApps.Core.Security;
 using CrestApps.OrchardCore.Accounts.Models;
 using CrestApps.OrchardCore.Accounts.Services;
-using CrestApps.OrchardCore.Core.Security;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.AI;
@@ -15,28 +11,18 @@ using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
-using OrchardCore.Contents;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Accounts.B2B.AI;
 
 /// <summary>
-/// A business buying AI tool. It acts as the person using the AI: it refuses a caller who is not signed in or who lacks
-/// <see cref="B2BAccountsPermissions.ManageB2BAccounts"/>, the permission of the Business buying card and the Price lists
-/// pages, before it reads an argument, and refuses any argument its schema does not declare. A tool that changes an
-/// account also checks the content permissions the account editor checks, with the account as the resource, and saves the
-/// change the way the editor's buttons do: published when the account is published and has no pending draft (with
-/// <c>PublishContent</c>), and otherwise kept in a draft.
+/// A business buying AI tool. It refuses any argument its schema does not declare. A tool that changes an account saves
+/// the change the way the editor's buttons do: published when the account is published and has no pending draft, and
+/// otherwise kept in a draft. Their registrations say who may call them.
 /// </summary>
 internal abstract class B2BAccountsAIToolBase : AIFunction
 {
-    /// <summary>
-    /// The answer to a caller who is not signed in or lacks the permission.
-    /// </summary>
-    public const string NotAllowedMessage = "You are not allowed to use this function.";
-
     /// <summary>
     /// The default number of entries a list returns.
     /// </summary>
@@ -73,12 +59,6 @@ internal abstract class B2BAccountsAIToolBase : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var caller = GetCaller(services);
-
-        if (caller is null || !await IsAuthorizedAsync(services, caller, B2BAccountsPermissions.ManageB2BAccounts))
-        {
-            return NotAllowedMessage;
-        }
 
         _argumentNames ??= GetArgumentNames(JsonSchema);
 
@@ -87,41 +67,17 @@ internal abstract class B2BAccountsAIToolBase : AIFunction
             return $"Nothing was done: '{unknown}' is not an argument of {Name}. Use only the arguments the tool declares.";
         }
 
-        return await InvokeAsync(arguments, services, caller, cancellationToken);
+        return await InvokeAsync(arguments, services, cancellationToken);
     }
 
     /// <summary>
-    /// Runs the tool for a signed-in caller who manages business accounts.
+    /// Runs the tool.
     /// </summary>
     /// <param name="arguments">The arguments.</param>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="caller">The caller.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The tool's result.</returns>
-    protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// Gets the signed-in caller: the user the chat hubs publish through <see cref="IUserAccessor"/>, or the request's user.
-    /// </summary>
-    /// <param name="services">The services of the tool invocation.</param>
-    /// <returns>The caller, or <see langword="null"/> when nobody is signed in.</returns>
-    protected static ClaimsPrincipal GetCaller(IServiceProvider services)
-        => ToolCallerIdentity.GetSignedInCaller(services);
-
-    /// <summary>
-    /// Checks a permission for the caller.
-    /// </summary>
-    /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="caller">The caller.</param>
-    /// <param name="permission">The permission.</param>
-    /// <param name="resource">The resource, or <see langword="null"/>.</param>
-    /// <returns><see langword="true"/> when the caller has the permission.</returns>
-    protected static async Task<bool> IsAuthorizedAsync(IServiceProvider services, ClaimsPrincipal caller, Permission permission, object resource = null)
-    {
-        var authorizationService = services.GetService<IAuthorizationService>();
-
-        return authorizationService is not null && await authorizationService.AuthorizeAsync(caller, permission, resource);
-    }
+    protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken);
 
     /// <summary>
     /// Loads the latest version of an account whose content type has the business buying part.
@@ -129,7 +85,7 @@ internal abstract class B2BAccountsAIToolBase : AIFunction
     /// <param name="services">The services of the tool invocation.</param>
     /// <param name="contentItemId">The account's content item id.</param>
     /// <returns>The account, or the sentence that says why it cannot be used.</returns>
-    protected static async Task<(ContentItem Account, string Error)> LoadAccountAsync(IServiceProvider services, string contentItemId)
+    protected internal static async Task<(ContentItem Account, string Error)> LoadAccountAsync(IServiceProvider services, string contentItemId)
     {
         var account = contentItemId is null ? null : await services.GetRequiredService<IContentManager>().GetAsync(contentItemId, VersionOptions.Latest);
 
@@ -150,21 +106,19 @@ internal abstract class B2BAccountsAIToolBase : AIFunction
 
     /// <summary>
     /// Saves a change to an account as the account editor's buttons do. A published account with no pending draft is
-    /// published again with the change, which needs <c>PublishContent</c>; an account never published, or a change asked
+    /// published again with the change; an account never published, or a change asked
     /// for as a draft, is saved in a draft; a pending draft is never published, because that would publish someone's
     /// unrelated edits. A published account whose type is not versionable has one version and keeps no draft, so a
     /// change asked for as a draft is refused: saving it would take the account offline. A change that is not valid
     /// is undone, so nothing of it is saved; what earlier tool calls of the chat message saved is kept.
     /// </summary>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="caller">The caller.</param>
     /// <param name="latest">The latest version of the account.</param>
     /// <param name="saveAsDraft">Whether the caller asked to save the change in a draft.</param>
     /// <param name="alter">The change.</param>
     /// <returns>The saved version and whether it was published, or the sentence that says why nothing was saved.</returns>
     protected static async Task<(ContentItem Item, bool Published, string Error)> SaveAccountAsync(
         IServiceProvider services,
-        ClaimsPrincipal caller,
         ContentItem latest,
         bool saveAsDraft,
         Action<ContentItem> alter)
@@ -185,7 +139,7 @@ internal abstract class B2BAccountsAIToolBase : AIFunction
 
         if (keepsNoDrafts && saveAsDraft)
         {
-            return (null, false, $"Nothing was changed: the account type '{latest.ContentType}' keeps no drafts, so a change to a published account is published at once. Leave saveAsDraft out to publish the change, which needs the permission to publish this account.");
+            return (null, false, $"Nothing was changed: the account type '{latest.ContentType}' keeps no drafts, so a change to a published account is published at once. Leave saveAsDraft out to publish the change.");
         }
 
         saveAsDraft = saveAsDraft || published is null;
@@ -193,13 +147,6 @@ internal abstract class B2BAccountsAIToolBase : AIFunction
         if (hasPendingDraft && !saveAsDraft)
         {
             return (null, false, "Nothing was changed: the account has unpublished changes, and publishing this change would publish them too. Publish or discard the draft first, or pass saveAsDraft: true to save the change in the draft.");
-        }
-
-        if (!saveAsDraft && !await IsAuthorizedAsync(services, caller, CommonPermissions.PublishContent, latest))
-        {
-            return (null, false, keepsNoDrafts
-                ? $"Nothing was changed: publishing the change needs the permission to publish this account, and the account type '{latest.ContentType}' keeps no drafts to save it in."
-                : "Nothing was changed: publishing the change needs the permission to publish this account. Pass saveAsDraft: true to save it in a draft that a publisher can publish.");
         }
 
         // The tool calls of one chat message share this session. Write what earlier calls saved first, so a change
@@ -382,7 +329,7 @@ internal abstract class B2BAccountsAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The trimmed text, or <see langword="null"/> when it is missing or blank.</returns>
-    protected static string ReadString(AIFunctionArguments arguments, string name)
+    internal static string ReadString(AIFunctionArguments arguments, string name)
         => ReadJson(arguments, name) is { } element ? Text(element) : null;
 
     /// <summary>
@@ -391,7 +338,7 @@ internal abstract class B2BAccountsAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The value, or <see langword="null"/> when it is missing.</returns>
-    protected static bool? ReadBool(AIFunctionArguments arguments, string name)
+    internal static bool? ReadBool(AIFunctionArguments arguments, string name)
         => bool.TryParse(ReadString(arguments, name), out var value) ? value : null;
 
     /// <summary>

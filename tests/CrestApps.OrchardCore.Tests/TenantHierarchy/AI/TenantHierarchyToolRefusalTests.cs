@@ -8,78 +8,45 @@ using OrchardCore.Environment.Shell;
 namespace CrestApps.OrchardCore.Tests.TenantHierarchy.AI;
 
 /// <summary>
-/// Every tenant hierarchy tool refuses a caller who is not signed in, a caller without the permission of the admin
-/// action it mirrors, a tenant that is not the one that action runs in, and any argument it does not declare.
+/// Every tenant hierarchy tool refuses a tenant that is not the one the admin action it mirrors runs in, and any argument
+/// it does not declare, without checking a permission. The tools check no permission at all; the parent and platform
+/// tool tests show them running for callers who are not signed in or hold no permission.
 /// </summary>
 public sealed class TenantHierarchyToolRefusalTests
 {
-    public static TheoryData<string, string> ParentTools => new()
+    public static TheoryData<string> ParentTools => new()
     {
-        { ListChildTenantsTool.TheName, "ViewChildTenants" },
-        { SaveChildTenantTool.TheName, "CreateChildTenants" },
-        { ChangeChildTenantStateTool.TheName, "ManageChildTenants" },
-        { RemoveChildTenantTool.TheName, "RemoveChildTenants" },
-        { RestoreChildTenantTool.TheName, "RemoveChildTenants" },
-        { RetryChildTenantSetupTool.TheName, "CreateChildTenants" },
-        { DiscardChildTenantTool.TheName, "CreateChildTenants" },
-        { ListChildTenantFeaturesTool.TheName, "ManageChildFeatures" },
-        { SetChildTenantFeaturesTool.TheName, "ManageChildFeatures" },
-        { ListChildTenantAccessGrantsTool.TheName, "ManageChildAccess" },
-        { GrantChildTenantAccessTool.TheName, "ManageChildAccess" },
-        { RevokeChildTenantAccessTool.TheName, "ManageChildAccess" },
+        ListChildTenantsTool.TheName,
+        SaveChildTenantTool.TheName,
+        ChangeChildTenantStateTool.TheName,
+        RemoveChildTenantTool.TheName,
+        RestoreChildTenantTool.TheName,
+        RetryChildTenantSetupTool.TheName,
+        DiscardChildTenantTool.TheName,
+        ListChildTenantFeaturesTool.TheName,
+        SetChildTenantFeaturesTool.TheName,
+        ListChildTenantAccessGrantsTool.TheName,
+        GrantChildTenantAccessTool.TheName,
+        RevokeChildTenantAccessTool.TheName,
     };
 
-    public static TheoryData<string, string> PlatformTools => new()
+    public static TheoryData<string> PlatformTools => new()
     {
-        { GetTenantHierarchyOverviewTool.TheName, "ManageTenantHierarchy" },
-        { SaveParentTenantTool.TheName, "ManageTenantHierarchy" },
-        { ChangeParentTenantStateTool.TheName, "ManageTenantHierarchy" },
-        { UnmakeParentTenantTool.TheName, "ManageTenantHierarchy" },
-        { RemoveParentTenantTool.TheName, "ManageTenantHierarchy" },
-        { MoveChildTenantTool.TheName, "ManageTenantHierarchy" },
-        { DetachChildTenantTool.TheName, "ManageTenantHierarchy" },
+        GetTenantHierarchyOverviewTool.TheName,
+        SaveParentTenantTool.TheName,
+        ChangeParentTenantStateTool.TheName,
+        UnmakeParentTenantTool.TheName,
+        RemoveParentTenantTool.TheName,
+        MoveChildTenantTool.TheName,
+        DetachChildTenantTool.TheName,
     };
 
     [Theory]
     [MemberData(nameof(ParentTools))]
-    [MemberData(nameof(PlatformTools))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName, string permission)
+    public async Task ParentTool_RefusesATenantThatIsNotAParent(string toolName)
     {
-        // Arrange
-        _ = permission;
-        var services = Build(toolName, signedIn: false);
-
-        // Act
-        var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), services, []);
-
-        // Assert
-        Assert.Equal(TenantHierarchyAIToolBase.NotAllowedMessage, result);
-        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
-    }
-
-    [Theory]
-    [MemberData(nameof(ParentTools))]
-    [MemberData(nameof(PlatformTools))]
-    public async Task Tool_RefusesACallerWithoutThePermission(string toolName, string permission)
-    {
-        // Arrange
-        var services = Build(toolName, signedIn: true, granted: false);
-
-        // Act
-        var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), services, []);
-
-        // Assert
-        Assert.Equal(TenantHierarchyAIToolBase.NotAllowedMessage, result);
-        Assert.Equal(permission, services.GetRequiredService<FakeAuthorizationService>().Checks[0].Permission);
-    }
-
-    [Theory]
-    [MemberData(nameof(ParentTools))]
-    public async Task ParentTool_RefusesATenantThatIsNotAParent(string toolName, string permission)
-    {
-        // Arrange
-        _ = permission;
-        var services = AgentToolTestContext.CreateServices().AddSingleton(TestShellSettings.Ordinary("shop")).BuildServiceProvider();
+        // Arrange: nobody is signed in, which the tools do not refuse.
+        var services = AgentToolTestContext.CreateServices(signedIn: false).AddSingleton(TestShellSettings.Ordinary("shop")).BuildServiceProvider();
 
         // Act
         var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), services, []);
@@ -91,11 +58,10 @@ public sealed class TenantHierarchyToolRefusalTests
 
     [Theory]
     [MemberData(nameof(PlatformTools))]
-    public async Task PlatformTool_RefusesATenantThatIsNotTheDefaultTenant(string toolName, string permission)
+    public async Task PlatformTool_RefusesATenantThatIsNotTheDefaultTenant(string toolName)
     {
-        // Arrange
-        _ = permission;
-        var services = AgentToolTestContext.CreateServices().AddSingleton(TestShellSettings.Parent("firm")).BuildServiceProvider();
+        // Arrange: nobody is signed in, which the tools do not refuse.
+        var services = AgentToolTestContext.CreateServices(signedIn: false).AddSingleton(TestShellSettings.Parent("firm")).BuildServiceProvider();
 
         // Act
         var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), services, []);
@@ -115,7 +81,7 @@ public sealed class TenantHierarchyToolRefusalTests
     [InlineData(SaveParentTenantTool.TheName, "host")]
     public async Task WriteTool_RefusesAnArgumentItDoesNotDeclare(string toolName, string argument)
     {
-        // Arrange
+        // Arrange: the caller holds no permission, which the tools do not check.
         var services = Build(toolName, signedIn: true);
 
         // Act
@@ -155,13 +121,13 @@ public sealed class TenantHierarchyToolRefusalTests
             _ => throw new ArgumentOutOfRangeException(nameof(toolName), toolName, null),
         };
 
-    private static ServiceProvider Build(string toolName, bool signedIn, bool granted = true)
+    private static ServiceProvider Build(string toolName, bool signedIn)
     {
         var isPlatform = toolName is GetTenantHierarchyOverviewTool.TheName or SaveParentTenantTool.TheName or ChangeParentTenantStateTool.TheName
             or UnmakeParentTenantTool.TheName or RemoveParentTenantTool.TheName or MoveChildTenantTool.TheName or DetachChildTenantTool.TheName;
         ShellSettings settings = isPlatform ? TestShellSettings.Default() : TestShellSettings.Parent("firm");
 
-        return AgentToolTestContext.CreateServices(signedIn, (_, _) => granted)
+        return AgentToolTestContext.CreateServices(signedIn, (_, _) => false)
             .AddSingleton(settings)
             .BuildServiceProvider();
     }

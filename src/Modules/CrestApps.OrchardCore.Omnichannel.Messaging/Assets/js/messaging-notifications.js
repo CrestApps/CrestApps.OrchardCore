@@ -112,20 +112,27 @@ import { createAttentionBadge } from './shared/messaging-attention-badge.js';
         }
 
         if (href) {
+            // The link starts at this page's own origin and takes only its path, query and fragment from the page data,
+            // so it can never lead to another site or run script, whatever the data holds.
+            var target = new URL(href, root.location.origin);
             var link = document.createElement('a');
-            link.href = href;
+            link.href = root.location.origin;
+            link.pathname = target.pathname;
+            link.search = target.search;
+            link.hash = target.hash;
             link.className = 'd-block fw-semibold' + (body ? ' mt-2' : '');
             link.textContent = openText;
             bodyElement.appendChild(link);
 
-            // The whole toast opens the conversation, not only its link; the close button still only closes it.
+            // The whole toast opens the conversation, not only its link; the close button still only closes it. A
+            // click elsewhere on the toast follows the link itself, so it goes where the link goes.
             toast.style.cursor = 'pointer';
             toast.addEventListener('click', function (event) {
                 if (event.target.closest('.btn-close') || event.target.closest('a')) {
                     return;
                 }
 
-                root.location.assign(href);
+                link.click();
             });
         }
 

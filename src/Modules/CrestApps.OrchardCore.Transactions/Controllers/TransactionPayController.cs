@@ -104,7 +104,9 @@ public sealed class TransactionPayController : Controller
 
         var engine = HttpContext.RequestServices.GetService<ICheckoutEngine>();
 
+        // The page says so when a payment of the same balance is still being processed.
         if (!IsPayable(transaction) || engine is null ||
+            await HttpContext.RequestServices.GetRequiredService<IPaymentsInFlight>().FindAsync(transaction.ItemId, HttpContext.RequestAborted) is not null ||
             await TransactionPayUrls.GetOwnPayUrlAsync(HttpContext.RequestServices, transaction, HttpContext.RequestAborted) is not null)
         {
             return RedirectToRoute(TransactionsConstants.RouteNames.Pay, new { token });

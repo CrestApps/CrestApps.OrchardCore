@@ -1072,6 +1072,7 @@ public sealed class DefaultCheckoutEngineTests
         var reconciliation = new CheckoutReconciliationService(
             attemptStore,
             providerResolver.Object,
+            new TestClock(DateTime.UtcNow),
             NullLogger<CheckoutReconciliationService>.Instance);
 
         var distributedLock = new Mock<IDistributedLock>();

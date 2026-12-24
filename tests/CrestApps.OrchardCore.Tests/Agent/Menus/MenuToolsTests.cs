@@ -1,7 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.AI.Agent.Menus;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.ContentManagement;
@@ -30,7 +29,7 @@ public sealed class MenuToolsTests
         var harness = new Harness();
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(new GetMenuTreeTool(), harness.Services, new()
+        var result = await AgentToolTestContext.InvokeCheckedAsync(new GetMenuTreeTool(), harness.Services, new()
         {
             ["menu"] = "main-menu",
         });
@@ -59,11 +58,6 @@ public sealed class MenuToolsTests
         Assert.Equal("<b>Blog</b>", blog.GetProperty("html").GetString());
         Assert.Equal("ViewContent", Assert.Single(blog.GetProperty("permissionNames").EnumerateArray()).GetString());
         Assert.Equal(2, blog.GetProperty("position").GetInt32());
-
-        var check = Assert.Single(harness.Services.GetRequiredService<FakeAuthorizationService>().Checks);
-
-        Assert.Equal("ViewContent", check.Permission);
-        Assert.Same(harness.Menu, check.Resource);
     }
 
     [Fact]
@@ -73,7 +67,7 @@ public sealed class MenuToolsTests
         var harness = new Harness();
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(new GetMenuTreeTool(), harness.Services, new()
+        var result = await AgentToolTestContext.InvokeCheckedAsync(new GetMenuTreeTool(), harness.Services, new()
         {
             ["menu"] = "main MENU",
         });
@@ -91,7 +85,7 @@ public sealed class MenuToolsTests
         var harness = new Harness();
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(new GetMenuTreeTool(), harness.Services);
+        var result = await AgentToolTestContext.InvokeCheckedAsync(new GetMenuTreeTool(), harness.Services);
 
         // Assert
         var json = AgentToolTestContext.ReadJson(result);
@@ -103,20 +97,126 @@ public sealed class MenuToolsTests
     }
 
     [Fact]
-    public async Task GetMenuTree_WhenNoMenuHasTheName_SaysWhichMenusThereAre()
+    public async Task GetMenuTree_WhenNoMenuHasTheName_SaysHowToListTheMenus()
     {
         // Arrange
         var harness = new Harness();
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(new GetMenuTreeTool(), harness.Services, new()
+        var result = await AgentToolTestContext.InvokeCheckedAsync(new GetMenuTreeTool(), harness.Services, new()
         {
             ["menu"] = "Footer",
         });
 
         // Assert
-        Assert.StartsWith("No content item was found for 'Footer'", result, StringComparison.Ordinal);
-        Assert.Contains("'Main Menu' (menu-1)", result, StringComparison.Ordinal);
+        Assert.StartsWith("The user may see no menu named 'Footer'", result, StringComparison.Ordinal);
+        Assert.Contains("Call getMenuTree without a menu", result, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("menu-1")]
+    [InlineData("main-menu")]
+    [InlineData("Main Menu")]
+    public async Task GetMenuTree_ForACallerWhoMayOnlyView_ReturnsThePublishedVersionOfAMenuWithADraft(string menu)
+    {
+        // Arrange
+        var harness = new Harness(authorize: (permission, _) => permission.Name == "ViewContent");
+        harness.AddDraft();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeCheckedAsync(new GetMenuTreeTool(), harness.Services, new()
+        {
+            ["menu"] = menu,
+        });
+
+        // Assert
+        var json = AgentToolTestContext.ReadJson(result);
+
+        Assert.Equal("published", json.GetProperty("version").GetString());
+        Assert.Equal("Main Menu", json.GetProperty("displayText").GetString());
+        Assert.Equal(4, json.GetProperty("total").GetInt32());
+        Assert.DoesNotContain(Harness.DraftTitle, result, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task GetMenuTree_ForTheTitleOnlyADraftHas_TellsACallerWhoMayOnlyViewNothing()
+    {
+        // Arrange
+        var harness = new Harness(authorize: (permission, _) => permission.Name == "ViewContent");
+        harness.AddDraft();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeCheckedAsync(new GetMenuTreeTool(), harness.Services, new()
+        {
+            ["menu"] = Harness.DraftTitle,
+        });
+
+        // Assert
+        Assert.StartsWith("The user may see no menu named", result, StringComparison.Ordinal);
+        Assert.DoesNotContain("menu-1", result, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("EditContent")]
+    [InlineData("ManageMenu")]
+    public async Task GetMenuTree_ForACallerWhoMayEditTheMenu_ReturnsTheDraftAndSaysSo(string held)
+    {
+        // Arrange
+        var harness = new Harness(authorize: (permission, _) => permission.Name == "ViewContent" || permission.Name == held);
+        harness.AddDraft();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeCheckedAsync(new GetMenuTreeTool(), harness.Services, new()
+        {
+            ["menu"] = "menu-1",
+        });
+
+        // Assert
+        var json = AgentToolTestContext.ReadJson(result);
+
+        Assert.Equal("draft", json.GetProperty("version").GetString());
+        Assert.Equal(Harness.DraftTitle, json.GetProperty("displayText").GetString());
+        Assert.Contains("draft", json.GetProperty("note").GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task GetMenuTree_WithoutAMenu_ListsTheVersionTheCallerMaySee()
+    {
+        // Arrange
+        var viewer = new Harness(authorize: (permission, _) => permission.Name == "ViewContent");
+        var editor = new Harness();
+        viewer.AddDraft();
+        editor.AddDraft();
+
+        // Act
+        var viewed = await AgentToolTestContext.InvokeCheckedAsync(new GetMenuTreeTool(), viewer.Services);
+        var edited = await AgentToolTestContext.InvokeCheckedAsync(new GetMenuTreeTool(), editor.Services);
+
+        // Assert
+        var published = Assert.Single(AgentToolTestContext.ReadJson(viewed).GetProperty("menus").EnumerateArray());
+        var draft = Assert.Single(AgentToolTestContext.ReadJson(edited).GetProperty("menus").EnumerateArray());
+
+        Assert.Equal(("published", "Main Menu"), (published.GetProperty("version").GetString(), published.GetProperty("displayText").GetString()));
+        Assert.Equal(("draft", Harness.DraftTitle), (draft.GetProperty("version").GetString(), draft.GetProperty("displayText").GetString()));
+    }
+
+    [Fact]
+    public async Task GetMenuTree_ForAMenuThatWasNeverPublished_ShowsNothingToACallerWhoMayOnlyView()
+    {
+        // Arrange
+        var harness = new Harness(authorize: (permission, _) => permission.Name == "ViewContent");
+        harness.AddDraft(published: false);
+
+        // Act
+        var one = await AgentToolTestContext.InvokeCheckedAsync(new GetMenuTreeTool(), harness.Services, new()
+        {
+            ["menu"] = "menu-1",
+        });
+        var all = await AgentToolTestContext.InvokeCheckedAsync(new GetMenuTreeTool(), harness.Services);
+
+        // Assert
+        Assert.StartsWith("The user may see no menu named 'menu-1'", one, StringComparison.Ordinal);
+        Assert.Empty(AgentToolTestContext.ReadJson(all).GetProperty("menus").EnumerateArray());
     }
 
     [Fact]
@@ -159,11 +259,6 @@ public sealed class MenuToolsTests
         harness.ContentManager.Verify(manager => manager.GetAsync("menu-1", VersionOptions.DraftRequired), Times.Once);
         harness.ContentManager.Verify(manager => manager.SaveDraftAsync(harness.Menu), Times.Once);
         harness.ContentManager.Verify(manager => manager.PublishAsync(It.IsAny<ContentItem>()), Times.Never);
-
-        var check = Assert.Single(harness.Services.GetRequiredService<FakeAuthorizationService>().Checks);
-
-        Assert.Equal("ManageMenu", check.Permission);
-        Assert.Null(check.Resource);
     }
 
     [Fact]
@@ -200,10 +295,6 @@ public sealed class MenuToolsTests
 
         harness.ContentManager.Verify(manager => manager.PublishAsync(harness.Menu), Times.Once);
         harness.ContentManager.Verify(manager => manager.SaveDraftAsync(It.IsAny<ContentItem>()), Times.Never);
-
-        var permissions = harness.Services.GetRequiredService<FakeAuthorizationService>().Checks.Select(check => check.Permission);
-
-        Assert.Equal(new[] { "ManageMenu", "PublishContent" }, permissions);
     }
 
     [Fact]
@@ -346,10 +437,10 @@ public sealed class MenuToolsTests
     }
 
     [Fact]
-    public async Task SaveMenuItem_ToPublishWithoutThePermissionToPublishTheMenu_Refuses()
+    public async Task SaveMenuItem_ForACallerWithoutAnyPermission_SavesAndPublishesTheMenu()
     {
         // Arrange
-        var harness = new Harness(authorize: (permission, _) => permission.Name != "PublishContent");
+        var harness = new Harness(authorize: (_, _) => false);
 
         // Act
         var result = await AgentToolTestContext.InvokeAsync(new SaveMenuItemTool(), harness.Services, new()
@@ -361,8 +452,48 @@ public sealed class MenuToolsTests
         });
 
         // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        harness.VerifyNothingSaved();
+        var json = AgentToolTestContext.ReadJson(result);
+
+        Assert.Equal("updated", json.GetProperty("action").GetString());
+        Assert.Equal("Start", harness.MenuItems[0]["DisplayText"].GetValue<string>());
+        harness.ContentManager.Verify(manager => manager.PublishAsync(harness.Menu), Times.Once);
+    }
+
+    [Fact]
+    public async Task GetMenuTree_WhenNobodyIsSignedIn_IsRefused()
+    {
+        // Arrange
+        var harness = new Harness(signedIn: false);
+
+        // Act
+        var result = await AgentToolTestContext.InvokeCheckedAsync(new GetMenuTreeTool(), harness.Services, new()
+        {
+            ["menu"] = "main-menu",
+        });
+
+        // Assert
+        Assert.DoesNotContain("menu-1", result, StringComparison.Ordinal);
+        harness.ContentManager.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task DeleteMenuItem_WhenNobodyIsSignedIn_RemovesTheItem()
+    {
+        // Arrange
+        var harness = new Harness(signedIn: false);
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new DeleteMenuItemTool(), harness.Services, new()
+        {
+            ["menuContentItemId"] = "menu-1",
+            ["menuItemId"] = "blog-1",
+        });
+
+        // Assert
+        var json = AgentToolTestContext.ReadJson(result);
+
+        Assert.True(json.GetProperty("deleted").GetBoolean());
+        Assert.Equal(new[] { "home-1", "about-1" }, harness.MenuItems.Select(item => item["ContentItemId"].GetValue<string>()));
     }
 
     [Fact]
@@ -412,9 +543,16 @@ public sealed class MenuToolsTests
     /// </summary>
     private sealed class Harness
     {
+        /// <summary>
+        /// The title only the draft of the menu has.
+        /// </summary>
+        public const string DraftTitle = "Spring launch";
+
         private static readonly JsonSerializerOptions _serializerOptions = new DocumentJsonSerializerOptions().SerializerOptions;
 
-        public Harness(bool draftable = true, Func<Permission, object, bool> authorize = null)
+        private readonly List<ContentItem> _listed = [];
+
+        public Harness(bool draftable = true, Func<Permission, object, bool> authorize = null, bool signedIn = true)
         {
             var definitions = new[]
             {
@@ -537,7 +675,7 @@ public sealed class MenuToolsTests
                 .Setup(service => service.FindByNameAsync(It.IsAny<string>()))
                 .Returns((string name) => ValueTask.FromResult(name == "ViewContent" ? new Permission(name) : null));
 
-            var services = AgentToolTestContext.CreateServices(authorize: authorize);
+            var services = AgentToolTestContext.CreateServices(signedIn, authorize);
 
             services.AddSingleton(ContentManager.Object);
             services.AddSingleton(contentDefinitionManager.Object);
@@ -545,7 +683,8 @@ public sealed class MenuToolsTests
             services.AddSingleton(permissionService.Object);
             services.AddSingleton(Session.Object);
             services.AddSingleton<IHtmlSanitizerService>(new ScriptRemovingSanitizer());
-            services.AddAdminContentList(ContentManager, options => QueriedOptions = options, Menu);
+            _listed.Add(Menu);
+            services.AddAdminContentList(ContentManager, options => QueriedOptions = options, _listed);
 
             Services = services.BuildServiceProvider();
         }
@@ -559,6 +698,27 @@ public sealed class MenuToolsTests
         public Mock<YSession> Session { get; } = new();
 
         public ServiceProvider Services { get; }
+
+        /// <summary>
+        /// Gives the menu a draft, which is then its latest version.
+        /// </summary>
+        /// <param name="published">Whether the menu has a published version too.</param>
+        public void AddDraft(bool published = true)
+        {
+            var draft = new ContentItem
+            {
+                ContentItemId = "menu-1",
+                ContentItemVersionId = "version-2",
+                ContentType = "Menu",
+                DisplayText = DraftTitle,
+                Latest = true,
+            };
+
+            Menu.Latest = false;
+            _listed[0] = draft;
+            ContentManager.Setup(manager => manager.GetAsync("menu-1", VersionOptions.Latest)).ReturnsAsync(draft);
+            ContentManager.Setup(manager => manager.GetAsync("menu-1", VersionOptions.Published)).ReturnsAsync(published ? Menu : null);
+        }
 
         public JsonArray MenuItems
             => ((JsonObject)Menu.Content)["MenuItemsListPart"][nameof(MenuItems)].AsArray();

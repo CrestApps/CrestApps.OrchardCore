@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.BusinessHours.Services;
 using CrestApps.OrchardCore.BusinessHours.ViewModels;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace CrestApps.OrchardCore.BusinessHours.ViewComponents;
 
@@ -62,7 +63,7 @@ public sealed class HoursSchedulePickerViewComponent : ViewComponent
 
         return View(new HoursSchedulePickerViewModel
         {
-            Id = $"hours-schedule-picker-{name.Replace('.', '-').Replace('[', '-').Replace(']', '-')}",
+            Id = TagBuilder.CreateSanitizedId(name, "_"),
             InputName = name,
             Required = required,
             EmptyText = emptyText,

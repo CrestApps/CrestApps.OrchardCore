@@ -1,9 +1,10 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.AccessChanges;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Workflows;
 using OrchardCore.Workflows.Helpers;
 using OrchardCore.Workflows.Models;
 using OrchardCore.Workflows.Services;
@@ -66,11 +67,6 @@ public sealed class CloneWorkflowTypeTool : AIFunction
 
         var services = arguments.Services;
 
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, WorkflowsPermissions.ManageWorkflows))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         var store = services.GetRequiredService<IWorkflowTypeStore>();
         var reference = arguments.GetFirstValueOrDefault<string>("workflowTypeId");
         var source = await WorkflowToolSupport.FindWorkflowTypeAsync(store, reference);
@@ -107,7 +103,21 @@ public sealed class CloneWorkflowTypeTool : AIFunction
             activity.Properties.Remove("Url");
         }
 
+        // The copy is a new workflow: its AI tasks keep their role only when the caller may choose it.
+        var clearedRoles = new List<string>();
+        var roles = services.GetService<AIServiceIdentityRoles>();
+
+        if (roles is not null)
+        {
+            foreach (var (activity, roleName) in await AIServiceIdentityWorkflows.FindUnchoosableRolesAsync(roles, AIModuleTools.GetCaller(services), copy.Activities))
+            {
+                AIServiceIdentityWorkflows.RemoveRoleName(activity.Properties);
+                clearedRoles.Add(roleName);
+            }
+        }
+
         await store.SaveAsync(copy);
+        await AIWorkflowTaskAccessChanges.RecordNewWorkflowAsync(services, copy, cancellationToken);
 
         return AgentToolResults.Json(new
         {
@@ -123,6 +133,9 @@ public sealed class CloneWorkflowTypeTool : AIFunction
             isEnabled = copy.IsEnabled,
             activities = copy.Activities.Count,
             designerUrl = WorkflowToolSupport.GetDesignerPath(services, copy),
+            aiTasksNowRunAsVisitor = clearedRoles.Count == 0
+                ? null
+                : $"The AI tasks of the copy that ran as {string.Join(", ", clearedRoles.Distinct(StringComparer.OrdinalIgnoreCase).Select(role => $"'{role}'"))} now run their tools as a visitor: the user may not choose that role.",
             note = httpEvents.Count == 0
                 ? "The copy is disabled. Turn it on with setWorkflowTypeEnabled when the user wants it to run."
                 : "The copy is disabled. Its HTTP Request events have no URL yet: generate them in the designer before the copy is called.",

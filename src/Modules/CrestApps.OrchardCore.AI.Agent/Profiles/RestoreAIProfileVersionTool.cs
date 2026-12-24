@@ -2,7 +2,6 @@ using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Services;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -60,11 +59,6 @@ public sealed class RestoreAIProfileVersionTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, AIPermissions.ManageAIProfiles))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         var versionStore = services.GetService<IAIProfileVersionStore>();
 

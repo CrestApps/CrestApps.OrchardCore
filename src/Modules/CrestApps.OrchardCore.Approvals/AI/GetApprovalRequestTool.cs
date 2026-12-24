@@ -3,16 +3,14 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Approvals.Core.Services;
 using CrestApps.OrchardCore.Approvals.Models;
 using CrestApps.OrchardCore.Approvals.Services;
-using CrestApps.OrchardCore.SourceAccess;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.Approvals.AI;
 
 /// <summary>
-/// Gets one approval request as its page (Approvals › Requests › the request) shows it, with the page's rule for who may
-/// open it (<see cref="ApprovalRequestAccess.CanSeeAsync"/> at the View level): a request the user may not open is
-/// answered as one that does not exist.
+/// Gets one approval request as its page (Approvals › Requests › the request) shows it. It does not check permissions;
+/// whether the signed-in user may decide or withdraw it is reported as the page reports it.
 /// </summary>
 internal sealed class GetApprovalRequestTool : ApprovalsAIToolBase
 {
@@ -46,7 +44,7 @@ internal sealed class GetApprovalRequestTool : ApprovalsAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <summary>
-    /// The answer for a request that does not exist or that the user may not open.
+    /// The answer for a request that does not exist.
     /// </summary>
     /// <param name="requestId">The id that was asked for.</param>
     /// <returns>The sentence.</returns>
@@ -63,8 +61,7 @@ internal sealed class GetApprovalRequestTool : ApprovalsAIToolBase
 
         var access = services.GetRequiredService<ApprovalRequestAccess>();
 
-        if (await services.GetRequiredService<IApprovalRequestManager>().FindByIdAsync(requestId, cancellationToken) is not { } request
-            || !await access.CanSeeAsync(request, caller, SourceAccessLevel.View, cancellationToken))
+        if (await services.GetRequiredService<IApprovalRequestManager>().FindByIdAsync(requestId, cancellationToken) is not { } request)
         {
             return NotFound(requestId);
         }
@@ -77,7 +74,7 @@ internal sealed class GetApprovalRequestTool : ApprovalsAIToolBase
         detail.ClosedAt = await ApprovalRequestResults.LocalTimeAsync(services, request.ClosedUtc);
         detail.CanDecide = eligibility.CanDecide;
         detail.WhyNot = eligibility.CanDecide ? null : eligibility.Reason;
-        detail.CanWithdraw = await access.CanWithdrawAsync(request, caller, cancellationToken);
+        detail.CanWithdraw = caller is not null && await access.CanWithdrawAsync(request, caller, cancellationToken);
         detail.Note = ApprovalRequestResults.UntrustedNote;
 
         // Each stage's state, as the request's page writes it.

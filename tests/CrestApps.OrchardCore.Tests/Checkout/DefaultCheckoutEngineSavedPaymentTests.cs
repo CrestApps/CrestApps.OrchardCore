@@ -139,6 +139,35 @@ public sealed class DefaultCheckoutEngineSavedPaymentTests
     }
 
     [Fact]
+    public async Task BeginPaymentAsync_WhenAChargeWithoutThePayerCannotStart_ClosesTheAttemptAtOnce()
+    {
+        // Arrange: nobody comes back to it, so left open it would look like money on its way for good.
+        var attempts = new InMemoryPaymentAttemptStore();
+        var provider = new ScriptedProvider { Result = PaymentBeginResult.Failure("The gateway is turned off.") };
+        var (engine, sessions) = CreateEngine(attempts, provider);
+        sessions.Seed(CreateSession());
+        var options = new BeginPaymentOptions
+        {
+            ProviderKey = ProviderKey,
+            ProviderData = CheckoutPaymentDataKeys.ForOffSessionCharge(new SavedPaymentMethod { CustomerReference = "cus_1", PaymentMethodReference = "pm_1" }),
+        };
+
+        // Act: the process stops before the charge's checkout is canceled.
+        var outcome = await engine.BeginPaymentAsync("session-1", options, TestContext.Current.CancellationToken);
+
+        // Assert: it isn't a decline, so it uses up no retry, and nothing is left for anyone to close.
+        Assert.Equal((false, false, false), (outcome.Succeeded, outcome.Declined, outcome.OutcomeUnknown));
+        var attempt = Assert.Single(await attempts.GetBySessionAsync("session-1", TestContext.Current.CancellationToken));
+        Assert.Equal((PaymentAttemptState.Failed, false, false), (attempt.State, attempt.IsUnanswered, attempt.IsInFlight()));
+        Assert.Equal("The gateway is turned off.", attempt.FailureReason);
+
+        // Act and assert: charged again in the same checkout, it is a new charge.
+        provider.Result = PaymentBeginResult.Success("pi_second");
+        Assert.True((await engine.BeginPaymentAsync("session-1", options, TestContext.Current.CancellationToken)).Succeeded);
+        Assert.Equal(2, (await attempts.GetBySessionAsync("session-1", TestContext.Current.CancellationToken)).Select(candidate => candidate.IdempotencyKey).Distinct().Count());
+    }
+
+    [Fact]
     public async Task BeginPaymentAsync_AfterADecline_GivesTheNewAttemptItsOwnIdempotencyKey()
     {
         // Arrange
@@ -319,7 +348,7 @@ public sealed class DefaultCheckoutEngineSavedPaymentTests
             attempts,
             providerResolver.Object,
             Mock.Of<ICheckoutRecurringPaymentProviderResolver>(),
-            new CheckoutReconciliationService(attempts, providerResolver.Object, NullLogger<CheckoutReconciliationService>.Instance),
+            new CheckoutReconciliationService(attempts, providerResolver.Object, new TestClock(DateTime.UtcNow), NullLogger<CheckoutReconciliationService>.Instance),
             Mock.Of<ICheckoutRefundService>(),
             [],
             distributedLock.Object,

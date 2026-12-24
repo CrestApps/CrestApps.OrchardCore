@@ -1,7 +1,9 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Agent.Communications;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Email;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.AI.Agent;
@@ -31,6 +33,7 @@ public sealed class EmailToolsStartup : StartupBase
             .WithDescription(S["Sends a test email through a chosen email provider (or the default one) and returns the provider's result or error. Use it to check email settings after changing them; it also lists the available providers when none is given."])
             .WithCategory(S["Communications"])
             .AsExternal()
+            .RequirePermission(EmailPermissions.ManageEmailSettings)
             .Selectable();
     }
 }

@@ -3,7 +3,6 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Scheduling.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Scheduling.AI;
 
@@ -32,8 +31,6 @@ internal sealed class SetAppointmentStatusTool : SchedulingAdminToolBase
 
     public override JsonElement JsonSchema => _schema;
 
-    protected override Permission Permission => SchedulingPermissions.ManageAppointments;
-
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var status = SchedulingToolSupport.Read(arguments, "status");
@@ -53,7 +50,7 @@ internal sealed class SetAppointmentStatusTool : SchedulingAdminToolBase
         }
 
         var previous = appointment.Status.ToString();
-        var actor = user.Identity?.Name;
+        var actor = user?.Identity?.Name;
         var result = status.Equals("Confirmed", StringComparison.OrdinalIgnoreCase)
             ? await service.ConfirmAsync(appointment, actor, cancellationToken)
             : await service.CompleteAsync(appointment, noShow: status.Equals("NoShow", StringComparison.OrdinalIgnoreCase), actor, cancellationToken);

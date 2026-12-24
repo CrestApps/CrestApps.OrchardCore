@@ -46,7 +46,6 @@ public sealed class NamedRecipeStepHandlerTests
         var handler = CreateHandler(
             "CrestApps.OrchardCore.AI.Recipes.AIProfileStep, CrestApps.OrchardCore.AI",
             manager.Object,
-            ExposureValidator(),
             null);
 
         var context = CreateContext("AIProfile", new JsonObject
@@ -182,6 +181,7 @@ public sealed class NamedRecipeStepHandlerTests
             "CrestApps.OrchardCore.AI.Recipes.AIProviderConnectionsStep, CrestApps.OrchardCore.AI",
             manager.Object,
             Options.Create(new AIOptions()),
+            null,
             AllowAnyEndpoint(),
             null);
 
@@ -228,6 +228,7 @@ public sealed class NamedRecipeStepHandlerTests
             "CrestApps.OrchardCore.AI.Recipes.AIDeploymentStep, CrestApps.OrchardCore.AI",
             manager.Object,
             Options.Create(new AIOptions()),
+            null,
             AllowAnyEndpoint(),
             null);
 
@@ -320,7 +321,6 @@ public sealed class NamedRecipeStepHandlerTests
             profileManager.Object,
             templateManager.Object,
             Array.Empty<CrestApps.OrchardCore.AI.Core.IAIProfileTemplateApplicationHandler>(),
-            ExposureValidator(),
             Activator.CreateInstance(typeof(Microsoft.Extensions.Logging.Abstractions.NullLogger<>).MakeGenericType(stepType)),
             null);
 
@@ -365,8 +365,7 @@ public sealed class NamedRecipeStepHandlerTests
             "CrestApps.OrchardCore.AI.DataSources.Recipes.AIDataSourceStep, CrestApps.OrchardCore.AI.DataSources",
             manager.Object,
             options,
-            new EphemeralDataProtectionProvider(),
-            Options.Create(new IngestionSourceSecretOptions()),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<CrestApps.OrchardCore.AI.DataSources.Recipes.AIDataSourceStep>.Instance,
             null);
 
         var context = CreateContext("AIDataSource", new JsonObject
@@ -416,8 +415,7 @@ public sealed class NamedRecipeStepHandlerTests
             "CrestApps.OrchardCore.AI.DataSources.Recipes.AIDataSourceStep, CrestApps.OrchardCore.AI.DataSources",
             manager.Object,
             options,
-            new EphemeralDataProtectionProvider(),
-            Options.Create(new IngestionSourceSecretOptions()),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<CrestApps.OrchardCore.AI.DataSources.Recipes.AIDataSourceStep>.Instance,
             null);
 
         var context = CreateContext("AIDataSource", new JsonObject
@@ -712,14 +710,6 @@ public sealed class NamedRecipeStepHandlerTests
     // The steps refuse endpoints on the site's own network; these tests are about update versus create.
     private static IAIEndpointPolicy AllowAnyEndpoint()
         => Mock.Of<IAIEndpointPolicy>(policy => policy.IsAllowed(It.IsAny<string>()));
-
-    // No tool has a permission here, so the validator finds nothing to refuse.
-    private static CrestApps.OrchardCore.AI.Core.Services.AIProfileToolExposureValidator ExposureValidator()
-        => new(
-            Mock.Of<Microsoft.AspNetCore.Authorization.IAuthorizationService>(),
-            Options.Create(new CrestApps.OrchardCore.AI.Core.Models.AIToolPermissionOptions()),
-            Options.Create(new Microsoft.AspNetCore.Identity.IdentityOptions()),
-            new PassThroughStringLocalizer<CrestApps.OrchardCore.AI.Core.Services.AIProfileToolExposureValidator>());
 
     private static object CreateHandler(string typeName, params object[] arguments)
     {

@@ -37,7 +37,7 @@
 }
 
 <div class="ocat-wrapper">
-    <label asp-for="LeadCreatedFrom" class="ocat-label">@T["Created from"]</label>
+    <label for="@contactCreatedFromId" class="ocat-label">@T["Created from"]</label>
     <div class="ocat-end">
         <input type="text"
                id="@contactCreatedFromId"
@@ -51,7 +51,7 @@
 </div>
 
 <div class="ocat-wrapper">
-    <label asp-for="LeadCreatedTo" class="ocat-label">@T["Created to"]</label>
+    <label for="@contactCreatedToId" class="ocat-label">@T["Created to"]</label>
     <div class="ocat-end">
         <input type="text"
                id="@contactCreatedToId"
@@ -109,7 +109,7 @@
     <div class="ocat-end">
         <div class="input-group">
             <select asp-for="PhoneNumberMatchType" asp-items="Model.PhoneNumberMatchTypes" class="form-select w-auto mw-100 flex-grow-0"></select>
-            <input asp-for="PhoneNumber" class="form-control" placeholder="@T["Phone number"]" />
+            <input asp-for="PhoneNumber" class="form-control" placeholder="@T["Phone number"]" aria-label="@T["Phone number"]" />
         </div>
         <span asp-validation-for="PhoneNumber" class="text-danger"></span>
         <span class="hint">@T["Enter a national number or fragment (e.g., 702499). Start with + to search E.164 values (e.g., +1702499). Searches primary cell and home numbers."]</span>

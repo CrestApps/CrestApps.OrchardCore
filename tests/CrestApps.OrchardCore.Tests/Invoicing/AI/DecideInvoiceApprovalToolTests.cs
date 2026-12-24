@@ -1,5 +1,4 @@
 using CrestApps.OrchardCore.Invoicing.AI;
-using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Models;
 
 namespace CrestApps.OrchardCore.Tests.Invoicing.AI;
@@ -13,24 +12,6 @@ public sealed class DecideInvoiceApprovalToolTests
     private static readonly InvoicingSettings _approvalOver50 = new() { ApprovalThreshold = 50m };
 
     private readonly InvoicingLifecycleToolContext _context = new();
-
-    [Fact]
-    public async Task DecideInvoiceApproval_RefusesACallerWithoutApproveInvoices_AndOneWhoIsNotSignedIn()
-    {
-        // Arrange
-        await using var harness = await InvoicingTestHarness.CreateAsync(_approvalOver50);
-        var pending = await SubmitAsync(harness, "sam");
-        var arguments = new Dictionary<string, object> { ["invoice"] = pending.ItemId, ["decision"] = "approve" };
-
-        // Act
-        var refused = await _context.InvokeAsync(harness, new DecideInvoiceApprovalTool(), arguments, allow: InvoicingLifecycleToolContext.AllBut(InvoicingPermissions.ApproveInvoices));
-        var anonymous = await _context.InvokeAsync(harness, new DecideInvoiceApprovalTool(), arguments, signedIn: false);
-
-        // Assert
-        Assert.Contains("not allowed", refused, StringComparison.Ordinal);
-        Assert.Contains("not allowed", anonymous, StringComparison.Ordinal);
-        Assert.Equal(InvoiceStatus.PendingApproval, (await harness.FindInvoiceAsync(pending.ItemId)).Status);
-    }
 
     [Fact]
     public async Task DecideInvoiceApproval_ApprovesAnotherUsersSubmission_WhichIssuesIt()

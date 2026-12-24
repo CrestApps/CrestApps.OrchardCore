@@ -29,11 +29,6 @@ public sealed class AICompletionQuotaFilter : IEndpointFilter
     /// </summary>
     public static readonly TimeSpan DefaultWindow = TimeSpan.FromHours(1);
 
-    /// <summary>
-    /// The rate-limit group of the completion routes, applied when Orchard Core's Rate Limits feature is enabled.
-    /// </summary>
-    public const string RateLimitGroup = "ai-completion";
-
     /// <inheritdoc/>
     public async ValueTask<object> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {

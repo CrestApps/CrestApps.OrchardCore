@@ -139,7 +139,8 @@ public sealed class CheckoutPaymentReleaseService : ICheckoutPaymentReleaseServi
     // to finish; either refuses the edit. Otherwise it is canceled at the provider and superseded.
     private async Task<bool> TryReleaseAsync(CheckoutSession session, PaymentAttempt attempt, CancellationToken cancellationToken)
     {
-        if (_providerResolver.GetProvider(attempt.ProviderKey) is not { } provider)
+        // A payment that may be taken without anyone doing anything more is never set aside.
+        if (attempt.IsInFlight() || _providerResolver.GetProvider(attempt.ProviderKey) is not { } provider)
         {
             return false;
         }
@@ -152,7 +153,7 @@ public sealed class CheckoutPaymentReleaseService : ICheckoutPaymentReleaseServi
             {
                 var verification = await provider.VerifyAsync(new VerifyPaymentContext { Session = session, Attempt = attempt }, cancellationToken);
 
-                if (verification.Status == PaymentStatus.Succeeded)
+                if (verification.Status is PaymentStatus.Succeeded or PaymentStatus.Processing)
                 {
                     return false;
                 }
@@ -160,7 +161,7 @@ public sealed class CheckoutPaymentReleaseService : ICheckoutPaymentReleaseServi
 
             // Never refunds: a payment the buyer finished between the check above and this cancel, or one still Created
             // whose answer never arrived, stands, and the provider's refusal leaves the edit refused.
-            var canceled = await provider.CancelAsync(new CancelPaymentContext { Session = session, Attempt = attempt, Reason = Reason, NeverRefund = true }, cancellationToken);
+            var canceled = await provider.CancelAsync(new CancelPaymentContext { Session = session, Attempt = attempt, Reason = Reason, VoidOnly = true }, cancellationToken);
 
             if (!canceled.Succeeded)
             {

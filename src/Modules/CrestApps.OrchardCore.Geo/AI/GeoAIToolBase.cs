@@ -1,30 +1,18 @@
 using System.Globalization;
-using System.Security.Claims;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
-using CrestApps.Core.Security;
-using CrestApps.OrchardCore.Core.Security;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
-using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Geo.AI;
 
 /// <summary>
-/// A Geo AI tool. It acts as the person using the AI: it refuses a caller who is not signed in or lacks the tool's
-/// permission (the permission of the admin page the tool stands for) before it reads any argument, and refuses an
-/// argument its schema does not declare, so a map provider key can never be passed in.
+/// A Geo AI tool. Its registration says who may call it. It refuses an argument its schema does not declare, so a map
+/// provider key can never be passed in.
 /// </summary>
 internal abstract partial class GeoAIToolBase : AIFunction
 {
-    /// <summary>
-    /// The answer to a caller who is not signed in or lacks the permission.
-    /// </summary>
-    public const string NotAllowedMessage = "You are not allowed to use this function.";
-
     /// <summary>
     /// The default number of entries a list returns.
     /// </summary>
@@ -49,11 +37,6 @@ internal abstract partial class GeoAIToolBase : AIFunction
         ["Strict"] = false,
     };
 
-    /// <summary>
-    /// Gets the permission the caller needs.
-    /// </summary>
-    protected abstract Permission Permission { get; }
-
     /// <inheritdoc/>
     protected override async ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
     {
@@ -61,14 +44,6 @@ internal abstract partial class GeoAIToolBase : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var caller = GetCaller(services);
-        var authorizationService = services.GetService<IAuthorizationService>();
-
-        if (caller is null || authorizationService is null || !await authorizationService.AuthorizeAsync(caller, Permission))
-        {
-            return NotAllowedMessage;
-        }
-
         _argumentNames ??= GetArgumentNames(JsonSchema);
 
         if (arguments.Keys.FirstOrDefault(name => !_argumentNames.Contains(name)) is { } unknown)
@@ -80,21 +55,13 @@ internal abstract partial class GeoAIToolBase : AIFunction
     }
 
     /// <summary>
-    /// Runs the tool for a caller who has the permission.
+    /// Runs the tool.
     /// </summary>
     /// <param name="arguments">The arguments.</param>
     /// <param name="services">The services of the tool invocation.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The tool's result.</returns>
     protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// Gets the signed-in caller: the user the chat hubs publish through <see cref="IUserAccessor"/>, or the request's user.
-    /// </summary>
-    /// <param name="services">The services of the tool invocation.</param>
-    /// <returns>The caller, or <see langword="null"/> when nobody is signed in.</returns>
-    protected static ClaimsPrincipal GetCaller(IServiceProvider services)
-        => ToolCallerIdentity.GetSignedInCaller(services);
 
     /// <summary>
     /// Writes a result as JSON.
@@ -127,7 +94,7 @@ internal abstract partial class GeoAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The value, or <see langword="null"/> when it is missing or null.</returns>
-    protected static JsonElement? ReadJson(AIFunctionArguments arguments, string name)
+    protected internal static JsonElement? ReadJson(AIFunctionArguments arguments, string name)
     {
         if (arguments is null || !arguments.TryGetValue(name, out var value) || value is null)
         {
@@ -145,7 +112,7 @@ internal abstract partial class GeoAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The trimmed text, or <see langword="null"/> when it is missing or blank.</returns>
-    protected static string ReadString(AIFunctionArguments arguments, string name)
+    protected internal static string ReadString(AIFunctionArguments arguments, string name)
     {
         if (arguments is null || !arguments.TryGetValue(name, out var value) || value is null)
         {

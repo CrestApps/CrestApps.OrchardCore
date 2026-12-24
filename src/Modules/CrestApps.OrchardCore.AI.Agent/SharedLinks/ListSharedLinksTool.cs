@@ -1,6 +1,5 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.DataPipelines.SharedLinks;
@@ -67,11 +66,6 @@ public sealed class ListSharedLinksTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, OrchardCorePermissions.ManageSharedLinks))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         var query = arguments.GetFirstValueOrDefault<string>("query")?.Trim();
         var (page, pageSize) = AgentToolResults.ReadPaging(arguments);

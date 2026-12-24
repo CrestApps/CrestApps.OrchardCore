@@ -1,7 +1,6 @@
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.BusinessDocuments;
 using CrestApps.OrchardCore.Commerce.Emails;
 using CrestApps.OrchardCore.Core.Controllers;
@@ -83,7 +82,7 @@ public sealed class CollectionsStartup : StartupBase
 /// Charges the late fees due on overdue invoices, on the site's date.
 /// </summary>
 [BackgroundTask(
-    Title = "Invoice Late Fees",
+    Title = "Invoice late fees",
     Schedule = "15 * * * *",
     Description = "Charges the late fees due on overdue invoices as debit notes, under the late-fee policies.",
     LockTimeout = 5_000,
@@ -458,7 +457,7 @@ public sealed class InvoiceLateFeesController : Controller
 /// <summary>
 /// Exports every late-fee policy.
 /// </summary>
-public sealed class LateFeePoliciesDeploymentStep : DeploymentStep
+public sealed class LateFeePoliciesDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     public const string StepName = "LateFeePolicies";
 
@@ -467,13 +466,11 @@ public sealed class LateFeePoliciesDeploymentStep : DeploymentStep
     private static readonly LocalizationSource _category = LocalizationSource.Create<LateFeePoliciesDeploymentStep>("Commerce");
     private static readonly LocalizationSource _title = LocalizationSource.Create<LateFeePoliciesDeploymentStep>("Late-fee policies");
 
-    public override string Name => StepName;
+    public static string Name => StepName;
 
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 internal sealed class LateFeePoliciesDeploymentSource : CatalogDeploymentSource<LateFeePoliciesDeploymentStep, LateFeePolicy>
@@ -526,6 +523,7 @@ internal sealed class LateFeePoliciesRecipeStepSchema : IRecipeStep
                         .Properties(
                             ("ItemId", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The policy's 26-character id. When it matches a stored policy, that policy is updated.")),
                             ("Name", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The policy's name.")),
+                            ("Description", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("A note for staff about when the policy applies.")),
                             ("Enabled", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether the policy charges fees.")),
                             ("Kind", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Integer).Description("Flat or Percent.")),
                             ("Amount", new JsonSchemaBuilder().Type(SchemaValueType.Number).Description("The fixed amount of each fee, in the invoice's currency.")),

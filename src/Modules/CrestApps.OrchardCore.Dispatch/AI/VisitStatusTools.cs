@@ -5,7 +5,6 @@ using CrestApps.OrchardCore.Dispatch.Models;
 using CrestApps.OrchardCore.Dispatch.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Dispatch.AI;
 
@@ -36,8 +35,6 @@ internal sealed class SetVisitStatusTool : DispatchAdminToolBase
     public override string Description => "Moves a visit to Dispatched, En route, On site or Paused, with an optional note. En route texts or emails the customer when customer notices are on.";
 
     public override JsonElement JsonSchema => _schema;
-
-    protected override Permission Permission => DispatchPermissions.ManageDispatch;
 
     protected override Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
         => VisitStatusUpdate.RunAsync(arguments, services, user, _allowed, noteRequired: false, cancellationToken);
@@ -70,8 +67,6 @@ internal sealed class CloseVisitTool : DispatchAdminToolBase
     public override string Description => "Ends a visit as Completed, Incomplete or Canceled, with a note. These are final, and Completed and Canceled notify the customer when notices are on.";
 
     public override JsonElement JsonSchema => _schema;
-
-    protected override Permission Permission => DispatchPermissions.ManageDispatch;
 
     protected override Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
         => VisitStatusUpdate.RunAsync(arguments, services, user, _allowed, noteRequired: true, cancellationToken);
@@ -123,7 +118,7 @@ internal static class VisitStatusUpdate
                 : $" From {previous.Text()} it can move to: {string.Join(", ", next)}.");
         }
 
-        var result = await services.GetRequiredService<IDispatchService>().ChangeStatusAsync(visit.ItemId, status, note, user.Identity?.Name, cancellationToken);
+        var result = await services.GetRequiredService<IDispatchService>().ChangeStatusAsync(visit.ItemId, status, note, user?.Identity?.Name, cancellationToken);
 
         if (!result.Succeeded)
         {

@@ -5,6 +5,7 @@ using CrestApps.Core.AI.Orchestration;
 using CrestApps.Core.AI.ResponseHandling;
 using CrestApps.OrchardCore.AI.Core.ViewModels;
 using CrestApps.OrchardCore.AI.ViewModels;
+using CrestApps.OrchardCore.Core.Liquid;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
@@ -135,8 +136,14 @@ internal sealed class ProfileTemplateDisplayDriver : DisplayDriver<AIProfileTemp
         metadata.WelcomeMessage = profileFieldsModel.WelcomeMessage;
         metadata.PromptTemplate = profileFieldsModel.PromptTemplate;
         metadata.PromptSubject = profileFieldsModel.PromptSubject;
-        metadata.Description = profileFieldsModel.Description?.Trim();
         metadata.ProfileType = profileFieldsModel.ProfileType;
+
+        // Only an agent has a description of its own. Any other profile, and an agent left without one, takes the
+        // template's, which AIProfileTemplateDisplayDriver has already read.
+        metadata.Description = profileFieldsModel.ProfileType == AIProfileType.Agent && !string.IsNullOrWhiteSpace(profileFieldsModel.AgentDescription)
+            ? profileFieldsModel.AgentDescription.Trim()
+            : template.Description?.Trim();
+
         metadata.AgentAvailability = profileFieldsModel.AgentAvailability;
 
         // Only an agent reads this, so the template keeps no opinion on it for any other profile type.
@@ -149,6 +156,13 @@ internal sealed class ProfileTemplateDisplayDriver : DisplayDriver<AIProfileTemp
         await context.Updater.TryUpdateModelAsync(parametersModel, Prefix);
 
         metadata.SystemMessage = parametersModel.SystemMessage;
+
+        // The profiles made from the template take its instructions, and could not be saved with them.
+        if (!RestrictedLiquid.TryValidate(metadata.SystemMessage, out var instructionsError))
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(parametersModel.SystemMessage), S["The instructions aren't valid Liquid: {0}", instructionsError]);
+        }
+
         metadata.Temperature = parametersModel.Temperature;
         metadata.TopP = parametersModel.TopP;
         metadata.FrequencyPenalty = parametersModel.FrequencyPenalty;
@@ -166,7 +180,7 @@ internal sealed class ProfileTemplateDisplayDriver : DisplayDriver<AIProfileTemp
         model.WelcomeMessage = metadata.WelcomeMessage;
         model.PromptTemplate = metadata.PromptTemplate;
         model.PromptSubject = metadata.PromptSubject;
-        model.Description = metadata.Description;
+        model.AgentDescription = metadata.Description;
         model.ProfileType = metadata.ProfileType;
         model.AgentAvailability = metadata.AgentAvailability;
         model.AllowToolInvocation = metadata.AllowToolInvocation ?? false;

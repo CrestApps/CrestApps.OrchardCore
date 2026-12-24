@@ -1,7 +1,7 @@
 ---
 sidebar_label: Reports and Automation
 title: Workforce Reports and Automation
-description: "Get started with Workforce, load the sample, build reports from punches, timesheets, attendance, time off and predictability pay, start workflows from Workforce events, ask the AI assistant who is working or for your schedule, and move settings between sites."
+description: "Load the Workforce sample, build time and attendance reports, start workflows, ask the AI assistant and move settings between sites."
 technical_manual:
   - modules/workforce
 ---
@@ -76,11 +76,11 @@ Each event can be limited to some teams; a parent team doesn't include its sub-t
 
 <YouTube video="workforce-reports-and-automation" title="Video of the Workforce tools of an AI profile" start={282} end={347} />
 
-With **AI** and **Orchard Core AI Agent** on, these tools can be chosen for an AI profile, under **Workforce** on its **Capabilities** tab. They run as the person chatting, with the same permissions and teams as in the admin:
+With **AI** and **Orchard Core AI Agent** on, these tools can be chosen for an AI profile, under **Workforce** on its **Capabilities** tab. The tools about the person's own schedule and time off are for anyone who is signed in, and asking for time off needs **Request time off**. The other three are for the managers and schedulers of a team: they answer about the teams the person manages, or about every team with **Manage the whole workforce**.
 
 | Tool | Ask it |
 | --- | --- |
-| **Who is working** | "Who's working at the front desk right now?" Lists who is on shift in the teams the person manages, and whether they are clocked in. |
+| **Who is working** | "Who's working at the front desk right now?" Lists who is on shift, and whether they are clocked in. |
 | **My schedule** | "When am I working next week?" |
 | **My time-off balance** | "How much vacation do I have?" |
 | **Request time off** | "Book me Friday off as vacation." The request follows the same rules and approvals as one made in My Work. |

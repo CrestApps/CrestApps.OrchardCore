@@ -1,7 +1,7 @@
 ---
 sidebar_label: Test and Monitor AI Conversations
 title: Test and Monitor AI Conversations
-description: Keep every version of an AI profile, test a change with simulated customers, compare two profiles on live traffic, score conversations for quality, and get alerted when something slips.
+description: "Version AI profiles, test with simulated customers, compare two on live traffic, score conversations and get alerts when quality slips."
 technical_manual:
   - ai/conversation-quality
 ---
@@ -117,6 +117,8 @@ Every save of an AI profile is a version. To compare the version you just saved 
 
 The first time version 3 is used, it is copied to a profile named after it, such as *Support (version 3)*, with a **Version 3 copy** badge in the AI Profiles list. Later conversations reuse the copy. Conversations on the copy report as version 3 of the original profile, so the **Profile version** column of the **AI chat sessions** and **Conversation evaluations** reports compares the two directly. Don't edit the copy: delete it, and the next conversation that needs version 3 makes it again.
 
+If version 3 had other post-session tasks than the profile has now, those tasks run without the role chosen for the profile, because that role was chosen for the current tasks.
+
 ## Score conversations for quality
 
 <YouTube video="ai-conversation-scoring" title="Video of scoring conversations in a workflow" start={315} end={383} />
@@ -150,13 +152,13 @@ With the **AI Quality** feature on, a **QA cohort** scores a share of the real c
 - **Success criteria** and **Passing score**, as for the **Evaluate AI Conversation** task.
 - **Check answers against the knowledge base**: the profile's own knowledge base and data sources are searched for what the customer asked, and any fact the AI stated that they don't support is reported as a **Hallucination**, with the line that shows it.
 
-A cohort starts with the conversations that close after it is saved, and scores them every ten minutes. Each score is an evaluation labeled `QA: <cohort name>`, so it shows in the **Conversation evaluations** report and raises the **AI Conversation Evaluated** event like any other.
+A cohort starts with the conversations that close after it is saved, and scores them every ten minutes, up to 50 at a time. A conversation is scored once, whenever it closes, however long after its last message. One that cannot be scored, because the judge model failed or no deployment can judge it, is tried again up to four more times over a little more than a day and is then given up with a warning in the site's log. Each score is an evaluation labeled `QA: <cohort name>`, so it shows in the **Conversation evaluations** report and raises the **AI Conversation Evaluated** event like any other.
 
 ### The QA dashboard
 
 <YouTube video="ai-conversation-scoring" title="Video of the QA dashboard" start={183} end={243} />
 
-The QA dashboard is the **AI QA Dashboard** report, under **Reports** → **Artificial Intelligence Reports**, so it needs the **Reports** feature. Open it from **Artificial Intelligence** → **QA** with **QA dashboard**, or with **Dashboard** on a cohort to see only that cohort's last 7 days. It shows, for one cohort or for every scored conversation, over the date range you choose (the last 7 days at first; **Last 24 hours**, **Last 30 days** and **Last 90 days** are one click away in the **Date range**, beside the other choices):
+The QA dashboard is the **AI QA Dashboard** report, under **Reports** → **Artificial intelligence reports**, so it needs the **Reports** feature. Open it from **Artificial Intelligence** → **QA** with **QA dashboard**, or with **Dashboard** on a cohort to see only that cohort's last 7 days. It shows, for one cohort or for every scored conversation, over the date range you choose (the last 7 days at first; **Last 24 hours**, **Last 30 days** and **Last 90 days** are one click away in the **Date range**, beside the other choices):
 
 - how many conversations were scored, their average score, and the share that passed and that were resolved;
 - the scores day by day;

@@ -4,12 +4,11 @@ using CrestApps.OrchardCore.Workforce.Models;
 using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Workforce.AI;
 
 /// <summary>
-/// Lists the shift trades of the teams the user manages, as the Shift Trades page does.
+/// Lists the shift trades, as the Shift Trades page does.
 /// </summary>
 internal sealed class ListShiftTradesTool : WorkforceAdminToolBase
 {
@@ -19,10 +18,10 @@ internal sealed class ListShiftTradesTool : WorkforceAdminToolBase
     {
       "type": "object",
       "properties": {
-        "teamName": { "type": "string", "description": "Optional. A team's name or ID: only its trades and its sub-teams'. Leave out for every team the user manages." },
+        "teamName": { "type": "string", "description": "Optional. A team's name or ID: only its trades and its sub-teams'. Leave out for every team." },
         "status": { "type": "string", "enum": ["Offered", "Accepted", "Approved", "Declined", "Rejected", "Canceled"], "description": "Optional. Offered: waits for the other worker; Accepted: waits for a manager's approval; Approved; Declined by a manager; Rejected by the other worker; Canceled. Leave out for every status." },
         "workerId": { "type": "string", "description": "Optional. Only the trades of this worker (offered by or to them). Give this or workerName." },
-        "workerName": { "type": "string", "description": "Optional. Only the trades of the worker with this name, among the workers the user manages." },
+        "workerName": { "type": "string", "description": "Optional. Only the trades of the worker with this name." },
         "page": { "type": "integer", "minimum": 1, "description": "Optional. The page, from 1." },
         "pageSize": { "type": "integer", "minimum": 1, "maximum": 50, "description": "Optional. Trades per page, 20 by default, at most 50." }
       },
@@ -33,15 +32,13 @@ internal sealed class ListShiftTradesTool : WorkforceAdminToolBase
 
     public override string Name => ToolName;
 
-    public override string Description => "Lists shift trades and giveaways of the teams the user manages, filtered by team, worker and status, with the shifts involved and, for a trade waiting for approval, the rule problems of the worker taking the shift.";
+    public override string Description => "Lists shift trades and giveaways, filtered by team, worker and status, with the shifts involved and, for a trade waiting for approval, the rule problems of the worker taking the shift.";
 
     public override JsonElement JsonSchema => _schema;
 
-    protected override Permission Permission => WorkforcePermissions.ApproveShiftTrades;
-
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var (teamIds, error) = await WorkforceAdminTools.TeamFilterAsync(services, user, arguments, cancellationToken);
+        var (teamIds, error) = await WorkforceAdminTools.TeamFilterAsync(services, arguments, cancellationToken);
 
         if (error is not null)
         {
@@ -64,7 +61,7 @@ internal sealed class ListShiftTradesTool : WorkforceAdminToolBase
 
         if (WorkforceAdminTools.Has(arguments, "workerId") || WorkforceAdminTools.Has(arguments, "workerName"))
         {
-            var (worker, workerError) = await WorkforceAdminTools.FindWorkerAsync(services, user, arguments, cancellationToken);
+            var (worker, workerError) = await WorkforceAdminTools.FindWorkerAsync(services, arguments, cancellationToken);
 
             if (workerError is not null)
             {

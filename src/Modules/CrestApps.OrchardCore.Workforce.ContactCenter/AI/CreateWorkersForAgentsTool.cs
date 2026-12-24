@@ -3,7 +3,6 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Workforce.ContactCenter.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 using YesSql;
 using static CrestApps.OrchardCore.Workforce.ContactCenter.AI.ContactCenterWorkforceTools;
 
@@ -32,8 +31,6 @@ internal sealed class CreateWorkersForAgentsTool : ContactCenterWorkforceToolBas
     public override string Description => "Creates a worker profile for every contact center agent that has none, optionally in a team, and returns how many were created. Use it after turning Workforce on for a contact center that already has agents.";
 
     public override JsonElement JsonSchema => _schema;
-
-    protected override Permission Permission => WorkforcePermissions.ManageWorkers;
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {

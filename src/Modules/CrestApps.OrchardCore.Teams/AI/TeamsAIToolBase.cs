@@ -3,25 +3,18 @@ using System.Security.Claims;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using CrestApps.OrchardCore.Core.Security;
-using Microsoft.AspNetCore.Authorization;
+using CrestApps.Core.Security;
+using CrestApps.OrchardCore.AI.Access;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.Teams.AI;
 
 /// <summary>
-/// A team AI tool. It acts as the person using the AI: it refuses a caller who is not signed in or who lacks
-/// <see cref="TeamsPermissions.ManageTeams"/>, the permission of every Teams page, before it reads an argument, and refuses
-/// any argument its schema does not declare.
+/// A team AI tool. It refuses any argument its schema does not declare. Its registration says who may call it.
 /// </summary>
 internal abstract class TeamsAIToolBase : AIFunction
 {
-    /// <summary>
-    /// The answer to a caller who is not signed in or lacks the permission.
-    /// </summary>
-    public const string NotAllowedMessage = "You are not allowed to use this function.";
-
     /// <summary>
     /// The default number of entries a list returns.
     /// </summary>
@@ -53,15 +46,7 @@ internal abstract class TeamsAIToolBase : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var user = ToolCallerIdentity.GetSignedInCaller(services);
-        var authorizationService = services.GetService<IAuthorizationService>();
-
-        if (user is null ||
-            authorizationService is null ||
-            !await authorizationService.AuthorizeAsync(user, TeamsPermissions.ManageTeams))
-        {
-            return NotAllowedMessage;
-        }
+        var user = AIToolCallerPrincipal.GetSignedIn(services);
 
         _argumentNames ??= GetArgumentNames(JsonSchema);
 
@@ -74,11 +59,11 @@ internal abstract class TeamsAIToolBase : AIFunction
     }
 
     /// <summary>
-    /// Runs the tool for a signed-in caller who manages teams.
+    /// Runs the tool.
     /// </summary>
     /// <param name="arguments">The arguments.</param>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="caller">The caller.</param>
+    /// <param name="caller">The signed-in caller, or <see langword="null"/> when nobody is signed in.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The tool's result.</returns>
     protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken);

@@ -3,7 +3,7 @@
 ** Edit its sources under Assets/ and rebuild; see Assets.json for the files it is built from.
 */
 (function() {
-	//#region src/Resources/CrestApps.AI.Resources/Assets/js/ai-chat-widget.js
+	// src/Resources/CrestApps.AI.Resources/Assets/js/ai-chat-widget.js
 	function clampWidgetValue(value, min, max) {
 		return Math.min(Math.max(value, min), max);
 	}
@@ -624,6 +624,9 @@
 			if (!app || !app.widgetIsInitialized) return null;
 			return localStorage.getItem(app.chatWidgetStateSession);
 		}
+		function isPanelClosed(app) {
+			return !!app && !!app.widgetContainerElement && !app.widgetContainerElement.classList.contains("open");
+		}
 		function onSessionInitialized(app, sessionId) {
 			if (app && app.widgetIsInitialized) localStorage.setItem(app.chatWidgetStateSession, sessionId);
 		}
@@ -660,6 +663,7 @@
 			initialize,
 			onMounted: initialize,
 			resolveSessionId,
+			isPanelClosed,
 			onSessionInitialized,
 			onSessionReset,
 			onDocumentsChanged,
@@ -918,6 +922,7 @@
 				});
 				if (isOpen && !isCurrentlyOpen) widgetContainer.classList.add("ai-chat-widget-opening");
 				localStorage.setItem(widgetOpenStateKey, isOpen ? openStateValue : closedStateValue);
+				if (isOpen && !isCurrentlyOpen && widgetApp && typeof widgetApp.showHistory === "function") widgetApp.showHistory();
 				if (isOpen && typeof window.renderPendingCharts === "function") setTimeout(function() {
 					window.renderPendingCharts();
 				}, 100);
@@ -1022,6 +1027,5 @@
 			restoreWidgetState
 		};
 	}();
-	//#endregion
 })();
 //# sourceMappingURL=ai-chat-widget.js.map

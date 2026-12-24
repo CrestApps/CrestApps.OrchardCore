@@ -49,11 +49,27 @@ public sealed class ScheduleContentItemToolTests
         Assert.Equal("owner-1", harness.ContentItem.Owner);
         harness.ContentManager.Verify(manager => manager.SaveDraftAsync(harness.ContentItem), Times.Once);
         harness.ContentManager.Verify(manager => manager.PublishAsync(It.IsAny<ContentItem>()), Times.Never);
+        Assert.Empty(harness.Services.GetRequiredService<FakeAuthorizationService>().Checks);
+    }
 
-        var check = Assert.Single(harness.Services.GetRequiredService<FakeAuthorizationService>().Checks);
+    [Fact]
+    public async Task InvokeAsync_WhenNobodyIsSignedIn_SchedulesThePublishWithoutAnyPermissionCheck()
+    {
+        // Arrange
+        var harness = new Harness(published: false, signedIn: false);
 
-        Assert.Equal("PublishContent", check.Permission);
-        Assert.Same(harness.ContentItem, check.Resource);
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new ScheduleContentItemTool(), harness.Services, new()
+        {
+            ["contentItemId"] = "item-1",
+            ["action"] = "publish",
+            ["when"] = "2026-12-24T08:00",
+        });
+
+        // Assert
+        Assert.True(AgentToolTestContext.ReadJson(result).GetProperty("scheduled").GetBoolean());
+        harness.ContentManager.Verify(manager => manager.SaveDraftAsync(harness.ContentItem), Times.Once);
+        Assert.Empty(harness.Services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]
@@ -173,7 +189,7 @@ public sealed class ScheduleContentItemToolTests
 
     private sealed class Harness
     {
-        public Harness(bool published, string scheduledPublishUtc = null, bool withParts = true)
+        public Harness(bool published, string scheduledPublishUtc = null, bool withParts = true, bool signedIn = true)
         {
             var typeBuilder = new ContentTypeDefinitionBuilder().WithName("Page").WithPart("TitlePart");
 
@@ -217,7 +233,7 @@ public sealed class ScheduleContentItemToolTests
             var clock = new Mock<IClock>();
             clock.Setup(value => value.UtcNow).Returns(_now);
 
-            var services = AgentToolTestContext.CreateServices();
+            var services = AgentToolTestContext.CreateServices(signedIn);
 
             services.AddSingleton(ContentManager.Object);
             services.AddSingleton(contentDefinitionManager.Object);

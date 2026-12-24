@@ -86,7 +86,9 @@ internal sealed class BankAccountsRecipeStep : NamedRecipeStepHandler
                 }
             }
 
-            var errors = _bankAccountService.ApplyNumbers(account, Text(node, nameof(BankAccount.RoutingNumber)), Text(node, nameof(BankAccount.AccountNumber)));
+            var routingNumber = Text(node, nameof(BankAccount.RoutingNumber));
+            var accountNumber = Text(node, nameof(BankAccount.AccountNumber));
+            var errors = _bankAccountService.ApplyNumbers(account, routingNumber, accountNumber);
 
             if (errors.Count > 0)
             {
@@ -101,9 +103,11 @@ internal sealed class BankAccountsRecipeStep : NamedRecipeStepHandler
                 account.AccountNumberLastFour = Text(node, nameof(BankAccount.AccountNumberLastFour));
             }
 
-            // A status travels only with the numbers it was given for: without them the account must be checked again.
+            // A status travels only with the numbers it was given for: without them the account must be checked again. The
+            // account can have other numbers here, so they have to be in the step for the account to become verified.
             if (BankAccountNumbers.HasNumbers(account)
                 && Enum.TryParse<BankAccountStatus>(Text(node, nameof(BankAccount.Status)), ignoreCase: true, out var status)
+                && (status != BankAccountStatus.Verified || (routingNumber is not null && accountNumber is not null))
                 && !_bankAccountService.TrySetStatus(account, status, Text(node, nameof(BankAccount.StatusReason))))
             {
                 context.Errors.Add($"{BankingConstants.RecipeStepName}: '{account.Name}' can't move from {account.Status} to {status}.");

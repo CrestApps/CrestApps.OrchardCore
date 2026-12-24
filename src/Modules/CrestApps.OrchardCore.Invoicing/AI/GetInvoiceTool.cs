@@ -12,8 +12,8 @@ namespace CrestApps.OrchardCore.Invoicing.AI;
 
 /// <summary>
 /// Gets one invoice as its admin page shows it: brought in step with its ledger first (<see cref="InvoiceLedgerSync"/>,
-/// as the Detail action does), with its lines, totals, history, late-fee debit notes and credit notes, and what the caller
-/// may do with it now, worked out as <c>InvoiceDisplayDriver</c> works out the page's buttons. Text people wrote
+/// as the Detail action does), with its lines, totals, history, late-fee debit notes and credit notes, and what can be done
+/// with it now, worked out as <c>InvoiceDisplayDriver</c> works out the page's buttons. Text people wrote
 /// (references, notes, reasons, history messages) is returned under named fields as data. The share link (a bearer URL),
 /// the archived file, custom fields and the tax id are never returned.
 /// </summary>
@@ -51,11 +51,6 @@ internal sealed class GetInvoiceTool : InvoiceAIToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
-        if (!await IsAuthorizedAsync(services, caller, InvoicingPermissions.ViewInvoices))
-        {
-            return NotAllowedMessage;
-        }
-
         var (invoice, error) = await FindInvoiceAsync(services, Read(arguments, "invoice"), cancellationToken);
 
         if (invoice is null)
@@ -97,6 +92,8 @@ internal sealed class GetInvoiceTool : InvoiceAIToolBase
                 message = entry.Message,
             });
         }
+
+        var (inFlight, returned) = await services.GetRequiredService<InvoicePaymentStates>().GetAsync(invoice, cancellationToken);
 
         return Json(new
         {
@@ -181,8 +178,25 @@ internal sealed class GetInvoiceTool : InvoiceAIToolBase
             lateFeesExempt = invoice.LateFeesExempt,
             remindersPaused = invoice.RemindersPaused,
             transactionId = invoice.TransactionId,
+
+            // Still owed until it clears, but nobody should pay it again or be chased for it meanwhile.
+            paymentBeingProcessed = inFlight is null
+                ? null
+                : new
+                {
+                    amount = inFlight.ExpectedAmount + inFlight.ExpectedTaxAmount,
+                    startedAt = await LocalTimeAsync(services, inFlight.CreatedUtc),
+                },
+            lastPaymentReturnedByTheBank = returned is null
+                ? null
+                : new
+                {
+                    amount = returned.Amount,
+                    reason = returned.Reason,
+                    returnedAt = await LocalTimeAsync(services, returned.CreatedUtc),
+                },
             ledgerMissing = ledgerMissing,
-            canDo = await GetActionsAsync(services, caller, invoice, ledgerMissing),
+            canDo = await GetActionsAsync(services, invoice, ledgerMissing),
             adminUrl = InvoiceAdminPath(services, invoice.ItemId),
             writtenText = new
             {
@@ -196,15 +210,10 @@ internal sealed class GetInvoiceTool : InvoiceAIToolBase
         });
     }
 
-    // What the invoice's page offers the caller now (InvoiceDisplayDriver), less what the tools refuse: issuing or
+    // What the invoice's page offers now (InvoiceDisplayDriver), less what the tools refuse: issuing or
     // approving a draft that charges a saved card or that replaces another invoice is done on the page.
-    private static async Task<object> GetActionsAsync(IServiceProvider services, ClaimsPrincipal caller, Invoice invoice, bool ledgerMissing)
+    private static async Task<object> GetActionsAsync(IServiceProvider services, Invoice invoice, bool ledgerMissing)
     {
-        var canManage = await IsAuthorizedAsync(services, caller, InvoicingPermissions.ManageInvoices);
-        var canIssue = await IsAuthorizedAsync(services, caller, InvoicingPermissions.IssueInvoices);
-        var canVoid = await IsAuthorizedAsync(services, caller, InvoicingPermissions.VoidInvoices);
-        var canApprove = await IsAuthorizedAsync(services, caller, InvoicingPermissions.ApproveInvoices);
-        var canRecord = await IsAuthorizedAsync(services, caller, InvoicingPermissions.RecordInvoicePayments);
         var settings = await services.GetRequiredService<ISiteService>().GetSettingsAsync<InvoicingSettings>();
         var needsApproval = invoice.Status == InvoiceStatus.Draft && InvoiceApprovalRules.Requires(invoice, settings);
         var issuableFromChat = !invoice.AutoCharge && string.IsNullOrEmpty(invoice.RevisionOfId);
@@ -212,12 +221,12 @@ internal sealed class GetInvoiceTool : InvoiceAIToolBase
 
         return new
         {
-            issue = canIssue && invoice.Status == InvoiceStatus.Draft && !needsApproval && issuableFromChat,
-            submitForApproval = needsApproval && (canManage || canIssue) && issuableFromChat,
-            approve = canApprove && invoice.Status == InvoiceStatus.PendingApproval && issuableFromChat,
-            @void = canVoid && !ledgerMissing && InvoiceLifecycle.CanVoid(invoice),
-            writeOff = canVoid && !ledgerMissing && InvoiceLifecycle.CanWriteOff(invoice) && string.IsNullOrEmpty(invoice.InstallmentPlanId),
-            recordPayment = canRecord && !ledgerMissing && invoice.Status == InvoiceStatus.Open && !string.IsNullOrEmpty(invoice.TransactionId) && !hasSchedule && invoice.AmountDue > 0m,
+            issue = invoice.Status == InvoiceStatus.Draft && !needsApproval && issuableFromChat,
+            submitForApproval = needsApproval && issuableFromChat,
+            approve = invoice.Status == InvoiceStatus.PendingApproval && issuableFromChat,
+            @void = !ledgerMissing && InvoiceLifecycle.CanVoid(invoice),
+            writeOff = !ledgerMissing && InvoiceLifecycle.CanWriteOff(invoice) && string.IsNullOrEmpty(invoice.InstallmentPlanId),
+            recordPayment = !ledgerMissing && invoice.Status == InvoiceStatus.Open && !string.IsNullOrEmpty(invoice.TransactionId) && !hasSchedule && invoice.AmountDue > 0m,
         };
     }
 }

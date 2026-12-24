@@ -1,20 +1,17 @@
-using CrestApps.Core.Security;
-using CrestApps.OrchardCore.Core.Security;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Staff.Core.Services;
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.Teams.Services;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.Staff.AI;
 
 /// <summary>
-/// The base of the Staff AI tools: they answer only signed-in people who may see staff.
+/// The base of the Staff AI tools. Their registrations say who may call them.
 /// </summary>
 public abstract class StaffAIToolBase : AIFunction
 {
@@ -34,15 +31,7 @@ public abstract class StaffAIToolBase : AIFunction
     {
         ArgumentNullException.ThrowIfNull(arguments);
 
-        if (arguments.Services is null || ToolCallerIdentity.GetSignedInCaller(arguments.Services) is not { } user)
-        {
-            return "Staff tools can only be used by a signed-in person.";
-        }
-
-        if (!await arguments.Services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, StaffPermissions.ViewStaff))
-        {
-            return "You aren't allowed to see staff.";
-        }
+        var user = arguments.Services is null ? null : AIToolCallerPrincipal.GetSignedIn(arguments.Services);
 
         return await InvokeAsync(arguments, arguments.Services, user, cancellationToken);
     }
@@ -52,7 +41,7 @@ public abstract class StaffAIToolBase : AIFunction
     /// </summary>
     /// <param name="arguments">The arguments.</param>
     /// <param name="services">The services.</param>
-    /// <param name="user">The signed-in person.</param>
+    /// <param name="user">The signed-in person, or <see langword="null"/> when nobody is signed in.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The answer.</returns>
     protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken);
@@ -191,6 +180,12 @@ public sealed class ReportingLineTool : StaffAIToolBase
     {
         var manager = services.GetRequiredService<IStaffMemberManager>();
         var name = Read(arguments, "name");
+
+        if (name is null && user is null)
+        {
+            return "Nothing was done: without a name this gives the signed-in person's reporting line, and nobody is signed in to this chat. Give the person's name or employee number.";
+        }
+
         var person = name is null
             ? await manager.FindByUserIdAsync(user.FindFirstValue(ClaimTypes.NameIdentifier), cancellationToken)
             : await manager.FindByEmployeeNumberAsync(name, cancellationToken) ?? await FindFirstMatchAsync(manager, name, cancellationToken);

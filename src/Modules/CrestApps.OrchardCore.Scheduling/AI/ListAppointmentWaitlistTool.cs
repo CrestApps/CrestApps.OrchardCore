@@ -3,7 +3,6 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Scheduling.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Scheduling.AI;
 
@@ -31,8 +30,6 @@ internal sealed class ListAppointmentWaitlistTool : SchedulingAdminToolBase
     public override string Description => "Lists the customers waiting for an opening, newest first, with the appointment type, the days they can come and their status (Waiting, Notified, Booked or Removed).";
 
     public override JsonElement JsonSchema => _schema;
-
-    protected override Permission Permission => SchedulingPermissions.ManageAppointments;
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {

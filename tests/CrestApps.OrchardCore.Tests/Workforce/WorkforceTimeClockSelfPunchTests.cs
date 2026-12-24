@@ -6,14 +6,13 @@ using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using CrestApps.OrchardCore.Workforce;
 using CrestApps.OrchardCore.Workforce.Models;
 using CrestApps.OrchardCore.Workforce.Services;
-using Microsoft.AspNetCore.Authorization;
 using Moq;
 
 namespace CrestApps.OrchardCore.Tests.Workforce;
 
 /// <summary>
-/// The time clock's punches for Time Tracker's <c>clockMyTime</c>: the same checks as the My Work punch buttons (My Work
-/// and Clock in and out permissions, a worker), then the time clock's own rules.
+/// The time clock's punches for Time Tracker's <c>clockMyTime</c>: no permission is checked, the signed-in person must be
+/// a worker, then the time clock's own rules apply.
 /// </summary>
 public sealed class WorkforceTimeClockSelfPunchTests
 {
@@ -28,8 +27,9 @@ public sealed class WorkforceTimeClockSelfPunchTests
         timeClock.Setup(clock => clock.GetStatusAsync(worker, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new TimeClockStatus { TimeZoneId = "America/Chicago" });
 
-        var punches = Create(timeClock.Object, worker, allowed: true);
+        var punches = Create(timeClock.Object, worker);
 
+        // The caller holds none of the My Work permissions: the tool checks none.
         var result = await punches.PunchAsync(User(), "breakstart", TestContext.Current.CancellationToken);
 
         Assert.True(result.Succeeded);
@@ -39,33 +39,30 @@ public sealed class WorkforceTimeClockSelfPunchTests
     }
 
     [Fact]
-    public async Task Punch_IsRefusedWithoutThePermissions_AndForAnUnknownPunch()
+    public async Task Punch_IsRefusedForAnUnknownPunch_ANonWorker_AndNobodySignedIn()
     {
         var timeClock = new Mock<ITimeClockService>();
         var worker = new StaffMember { ItemId = "w1", UserId = "ana" };
 
-        var denied = await Create(timeClock.Object, worker, allowed: false).PunchAsync(User(), "In", TestContext.Current.CancellationToken);
-        var unknown = await Create(timeClock.Object, worker, allowed: true).PunchAsync(User(), "2", TestContext.Current.CancellationToken);
-        var state = await Create(timeClock.Object, null, allowed: true).GetStateAsync(User(), TestContext.Current.CancellationToken);
+        var unknown = await Create(timeClock.Object, worker).PunchAsync(User(), "2", TestContext.Current.CancellationToken);
+        var state = await Create(timeClock.Object, null).GetStateAsync(User(), TestContext.Current.CancellationToken);
+        var anonymous = await Create(timeClock.Object, worker).PunchAsync(new ClaimsPrincipal(new ClaimsIdentity()), "In", TestContext.Current.CancellationToken);
 
-        Assert.StartsWith("You aren't allowed to clock in and out here", Assert.Single(denied.Errors), StringComparison.Ordinal);
+        Assert.Equal("Sign in to punch.", Assert.Single(anonymous.Errors));
         Assert.StartsWith("Choose a punch:", Assert.Single(unknown.Errors), StringComparison.Ordinal);
         Assert.Equal("You aren't a worker, so you have no time clock to punch.", state.Refusal);
         timeClock.Verify(clock => clock.PunchAsync(It.IsAny<TimePunchRequest>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
-    private static TimeClockSelfPunch Create(ITimeClockService timeClock, StaffMember worker, bool allowed)
+    private static TimeClockSelfPunch Create(ITimeClockService timeClock, StaffMember worker)
     {
-        var authorization = new Mock<IAuthorizationService>();
         var workers = new Mock<IStaffMemberManager>();
 
-        authorization.Setup(service => service.AuthorizeAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<object>(), It.IsAny<IEnumerable<IAuthorizationRequirement>>()))
-            .ReturnsAsync(allowed ? AuthorizationResult.Success() : AuthorizationResult.Failed());
         workers.Setup(manager => manager.FindByUserIdAsync("ana", It.IsAny<CancellationToken>())).ReturnsAsync(worker);
 
-        return new TimeClockSelfPunch(authorization.Object, workers.Object, timeClock, new PassThroughStringLocalizer<TimeClockSelfPunch>());
+        return new TimeClockSelfPunch(workers.Object, timeClock, new PassThroughStringLocalizer<TimeClockSelfPunch>());
     }
 
     private static ClaimsPrincipal User()
-        => CalendarTestHarness.User("ana", WorkforcePermissions.UseWorkforcePortal.Name, WorkforcePermissions.PunchTime.Name);
+        => CalendarTestHarness.User("ana");
 }

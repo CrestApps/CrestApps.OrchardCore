@@ -11,9 +11,8 @@ using OrchardCore.Users;
 namespace CrestApps.OrchardCore.AI.Agent.Users;
 
 /// <summary>
-/// Adds roles to a user and removes roles from a user with the checks of the role editor of the Users admin area: the
-/// permission to edit the user, the permission to assign each role, and the guard that keeps one enabled
-/// administrator. Unlike that editor it never changes the roles of the caller. Everything is checked before anything
+/// Adds roles to a user and removes roles from a user with the guard of the role editor of the Users admin area that
+/// keeps one enabled administrator. Unlike that editor it never changes the roles of the caller. Everything is checked before anything
 /// is changed, so a refused call leaves the user as it was.
 /// </summary>
 public sealed class SetUserRolesTool : AIFunction
@@ -32,6 +31,10 @@ public sealed class SetUserRolesTool : AIFunction
           "type": "string",
           "description": "The ID of the user, from listUsers or getUser."
         },
+        "userName": {
+          "type": "string",
+          "description": "The user name of that user, exactly as getUser returns it. It is checked against the ID so the wrong user is not changed, and it shows the person who approves whose roles change."
+        },
         "add": {
           "type": "array",
           "description": "The exact names of the roles to give the user, from listRoles.",
@@ -48,7 +51,8 @@ public sealed class SetUserRolesTool : AIFunction
         }
       },
       "required": [
-        "userId"
+        "userId",
+        "userName"
       ],
       "additionalProperties": false
     }
@@ -58,7 +62,7 @@ public sealed class SetUserRolesTool : AIFunction
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Adds roles to a user or removes roles from a user. It refuses to change the calling user's own roles, to remove the administrator role from the only enabled administrator, and to touch a role the caller may not assign. Removing a role signs the user out of their open sessions.";
+    public override string Description => "Adds roles to a user or removes roles from a user. It refuses to change the calling user's own roles and to remove the administrator role from the only enabled administrator. Removing a role signs the user out of their open sessions.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -76,23 +80,25 @@ public sealed class SetUserRolesTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var caller = AgentToolAuthorization.GetCaller(services);
-
-        if (caller is null)
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
+        var caller = AIModuleTools.GetCaller(services);
 
         if (!arguments.TryGetFirstString("userId", out var userId))
         {
             return "Nothing was changed: give the userId of the user. Use listUsers to find it.";
         }
 
-        var (user, error) = await UserToolAccess.FindAsync(services, userId, UsersPermissions.EditUsers);
+        var (user, error) = await UserToolAccess.FindAsync(services, userId);
 
         if (error is not null)
         {
             return error;
+        }
+
+        arguments.TryGetFirstString("userName", out var userName);
+
+        if (!UserToolAccess.HasUserName(user, userName))
+        {
+            return "Nothing was changed: userName does not match the user with this ID. Read the user with getUser and give its user name.";
         }
 
         // The role editor lets an administrator change their own roles. A chat must not: one sentence could lock the
@@ -129,22 +135,6 @@ public sealed class SetUserRolesTool : AIFunction
         if (both.Count > 0)
         {
             return $"Nothing was changed: {Quote(both)} is in both add and remove.";
-        }
-
-        // The check of the role editor, for every role the call touches: the permission to assign roles, on the role.
-        var notAssignable = new List<string>();
-
-        foreach (var role in adds.Concat(removes))
-        {
-            if (!await AgentToolAuthorization.IsAuthorizedAsync(services, UsersPermissions.AssignRoleToUsers, role))
-            {
-                notAssignable.Add(role.RoleName);
-            }
-        }
-
-        if (notAssignable.Count > 0)
-        {
-            return $"Nothing was changed: you are not allowed to assign the role {Quote(notAssignable)}.";
         }
 
         var userManager = services.GetRequiredService<UserManager<IUser>>();

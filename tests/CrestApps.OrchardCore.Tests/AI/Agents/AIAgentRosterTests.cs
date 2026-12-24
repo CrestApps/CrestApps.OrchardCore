@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
 using CrestApps.Core.AI.Agents;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Records;
@@ -20,11 +21,21 @@ public sealed partial class AIAgentRosterTests
 {
     private static readonly Lazy<Roster> _roster = new(BuildRoster);
 
+    /// <summary>
+    /// Gets every AI tool the features of the solution register.
+    /// </summary>
+    internal static AIToolDefinitionOptions RegisteredTools => _roster.Value.Tools;
+
+    /// <summary>
+    /// Gets which tools the features make ask, or not ask, the person in a chat first.
+    /// </summary>
+    internal static AIToolApprovalOptions RegisteredApprovals => _roster.Value.Approvals;
+
     [Fact]
     public void TheFeatures_AddEveryAgentOfTheRoster()
     {
         // Every module that adds an agent is loaded here, so a missing agent means a module was left out of the check.
-        Assert.Equal(59, _roster.Value.Agents.Select(agent => agent.Definition.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.Equal(60, _roster.Value.Agents.Select(agent => agent.Definition.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count());
     }
 
     [Fact]
@@ -181,6 +192,7 @@ public sealed partial class AIAgentRosterTests
         var tools = new AIToolDefinitionOptions();
         var agents = new List<(AIAgentDefinition Definition, Type Startup)>();
         var toolStartups = new List<Type>();
+        var approvals = new AIToolApprovalOptions();
 
         foreach (var startupType in GetStartupTypes())
         {
@@ -207,6 +219,14 @@ public sealed partial class AIAgentRosterTests
                 configure.Configure(startupTools);
             }
 
+            foreach (var configure in services
+                .Where(descriptor => descriptor.ServiceType == typeof(IConfigureOptions<AIToolApprovalOptions>))
+                .Select(descriptor => descriptor.ImplementationInstance)
+                .OfType<IConfigureOptions<AIToolApprovalOptions>>())
+            {
+                configure.Configure(approvals);
+            }
+
             // A record kind only serves the record tools, so it needs AI Agent as the tools do.
             if (startupTools.Tools.Count > 0 || services.Any(descriptor => descriptor.ServiceType == typeof(IConfigureOptions<AIRecordKindOptions>)))
             {
@@ -226,7 +246,7 @@ public sealed partial class AIAgentRosterTests
             agents.AddRange(startupAgents.Agents.Values.Select(definition => (definition, startupType)));
         }
 
-        return new Roster(tools, agents, toolStartups);
+        return new Roster(tools, agents, toolStartups, approvals);
     }
 
     private static StartupBase CreateStartup(Type startupType)
@@ -286,5 +306,5 @@ public sealed partial class AIAgentRosterTests
         }
     }
 
-    private sealed record Roster(AIToolDefinitionOptions Tools, List<(AIAgentDefinition Definition, Type Startup)> Agents, List<Type> ToolStartups);
+    private sealed record Roster(AIToolDefinitionOptions Tools, List<(AIAgentDefinition Definition, Type Startup)> Agents, List<Type> ToolStartups, AIToolApprovalOptions Approvals);
 }

@@ -60,12 +60,6 @@ public sealed class RunAIFileSourceTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AIModuleTools.IsAuthorizedAsync(services, FileSourcePermissions.ManageFileSources))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         var id = AIModuleTools.ReadString(arguments, "id");
 
         if (id is null)

@@ -5,14 +5,13 @@ using CrestApps.OrchardCore.Workforce.ContactCenter.Services;
 using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 using YesSql;
 using static CrestApps.OrchardCore.Workforce.ContactCenter.AI.ContactCenterWorkforceTools;
 
 namespace CrestApps.OrchardCore.Workforce.ContactCenter.AI;
 
 /// <summary>
-/// Removes an adherence exception of a worker the user manages, as the Adherence Exceptions page's Delete does. The same
+/// Removes an adherence exception, as the Adherence Exceptions page's Delete does. The same
 /// stretch can be recorded again with <c>addAdherenceException</c>, so it doesn't ask for approval.
 /// </summary>
 internal sealed class DeleteAdherenceExceptionTool : ContactCenterWorkforceToolBase
@@ -36,8 +35,6 @@ internal sealed class DeleteAdherenceExceptionTool : ContactCenterWorkforceToolB
 
     public override JsonElement JsonSchema => _schema;
 
-    protected override Permission Permission => WorkforcePermissions.ManageAdherence;
-
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var id = Read(arguments, "exceptionId");
@@ -56,11 +53,6 @@ internal sealed class DeleteAdherenceExceptionTool : ContactCenterWorkforceToolB
         }
 
         var worker = await services.GetRequiredService<IStaffMemberManager>().FindByIdAsync(exception.WorkerId, cancellationToken);
-
-        if (worker is not null && !await services.GetRequiredService<IWorkforceScopeService>().ManagesWorkerAsync(user, worker, cancellationToken))
-        {
-            return $"The user doesn't manage {worker.DisplayName}, so the exception was not deleted.";
-        }
 
         if (!await services.GetRequiredService<IWorkforceScopeService>().CanDecideForWorkerAsync(user, exception.WorkerId, cancellationToken))
         {

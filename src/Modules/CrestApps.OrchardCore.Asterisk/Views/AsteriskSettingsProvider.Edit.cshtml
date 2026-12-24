@@ -5,7 +5,7 @@
     <div class="ocat-end-offset">
         <div class="form-check">
             <input type="checkbox" class="form-check-input" asp-for="IsEnabled" checked="@Model.IsEnabled" id="asterisk-is-enabled" />
-            <label class="form-check-label" asp-for="IsEnabled">@T["Enable Asterisk provider"]</label>
+            <label class="form-check-label" for="asterisk-is-enabled">@T["Enable Asterisk provider"]</label>
             <span class="hint dashed">@T["When enabled, this provider becomes available for selection as the default telephony provider."]</span>
         </div>
     </div>
@@ -33,16 +33,9 @@
     <div class="ocat-wrapper" asp-validation-class-for="Password">
         <label asp-for="Password" class="ocat-label @(!Model.HasPassword ? "ocat-label-required" : "")">@T["ARI password"]</label>
         <div class="ocat-end">
-            <input asp-for="Password" class="form-control" type="password" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-bwignore="true" />
+            <secret-input asp-for="Password" secret-name="Asterisk.Password" />
             <span asp-validation-for="Password"></span>
-            @if (Model.HasPassword)
-            {
-                <span class="hint">@T["An encrypted ARI password is already saved. Leave this empty to keep the existing value, or enter a new password to replace it."]</span>
-            }
-            else
-            {
-                <span class="hint">@T["Enter the Asterisk ARI password. This value is encrypted before it is stored."]</span>
-            }
+            <span class="hint">@T["The password of the Asterisk ARI user."]</span>
         </div>
     </div>
 

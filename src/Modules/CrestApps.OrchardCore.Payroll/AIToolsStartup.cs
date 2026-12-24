@@ -1,5 +1,7 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Payroll.AI;
+using CrestApps.OrchardCore.Payroll.AI.Access;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
@@ -32,12 +34,16 @@ public sealed class AIToolsStartup : StartupBase
             .WithTitle(S["Explain my pay statement"])
             .WithDescription(S["Explains the user's own pay statement and what changed since the pay before it."])
             .WithCategory(S["Payroll"])
+            .AsRead()
+            .RequirePermission(PayrollPermissions.ViewOwnPay)
             .Selectable();
 
         services.AddCoreAITool<PayRunChangesTool>(PayRunChangesTool.ToolName)
             .WithTitle(S["What changed since the last pay run"])
             .WithDescription(S["Compares a pay run with the run before it, for the employers the user may see."])
             .WithCategory(S["Payroll"])
+            .AsRead()
+            .RequirePolicy<ViewPayRunPolicy>()
             .Selectable();
     }
 }

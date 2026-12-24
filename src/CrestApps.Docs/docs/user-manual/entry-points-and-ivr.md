@@ -2,7 +2,7 @@
 sidebar_label: Entry Points & IVR
 sidebar_position: 24
 title: Inbound Entry Points and IVR Menus
-description: Decide what happens when someone dials one of your numbers - which queue or person it rings, what happens after hours, where voicemail goes, and which keypad menu callers hear first.
+description: "Decide what happens when someone dials your number: the queue or person that rings, after hours, voicemail and the keypad menu."
 technical_manual:
   - contact-center/voice-routing
   - contact-center/agent-desktop

@@ -1,6 +1,5 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Shortcodes;
@@ -10,7 +9,7 @@ namespace CrestApps.OrchardCore.AI.Agent.Shortcodes;
 
 /// <summary>
 /// Lists the shortcodes of the site from the shortcode catalog, which is what the shortcode picker of the HTML and
-/// Markdown editors shows. The picker checks no permission, so the tool asks only for a signed-in caller.
+/// Markdown editors shows.
 /// </summary>
 public sealed class ListShortcodesTool : AIFunction
 {
@@ -67,12 +66,6 @@ public sealed class ListShortcodesTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        // The catalog is shown to everyone who can open an editor; a tool still needs to know who is asking.
-        if (AgentToolAuthorization.GetCaller(services) is null)
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         var descriptors = await services.GetRequiredService<IShortcodeDescriptorManager>().GetShortcodeDescriptors();
 

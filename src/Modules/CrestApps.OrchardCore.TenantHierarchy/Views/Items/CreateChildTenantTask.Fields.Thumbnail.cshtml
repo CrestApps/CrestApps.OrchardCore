@@ -1,0 +1,10 @@
+@using CrestApps.OrchardCore.TenantHierarchy.Workflows
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<CreateChildTenantTask>
+
+<h4 class="card-title">
+    <i class="fa-solid fa-building-circle-check" aria-hidden="true"></i>
+    @T["Create Child Tenant"]
+</h4>
+<p>@T["Makes sure a child tenant exists and is set up. It can be repeated without creating a second one."]</p>

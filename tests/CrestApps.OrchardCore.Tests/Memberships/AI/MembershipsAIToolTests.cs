@@ -1,4 +1,3 @@
-using CrestApps.OrchardCore.Memberships;
 using CrestApps.OrchardCore.Memberships.AI;
 using CrestApps.OrchardCore.Memberships.Models;
 using CrestApps.OrchardCore.Memberships.Services;
@@ -17,7 +16,7 @@ using YesSqlSession = YesSql.ISession;
 namespace CrestApps.OrchardCore.Tests.Memberships.AI;
 
 /// <summary>
-/// The membership tools need Manage memberships, list through the memberships page's query, and end only an active
+/// The membership tools run for whoever may chat with the AI, without checking permissions, list through the memberships page's query, and end only an active
 /// membership, through the membership service, which takes the member out of its roles.
 /// </summary>
 public sealed class MembershipsAIToolTests
@@ -65,30 +64,30 @@ public sealed class MembershipsAIToolTests
 
     [Theory]
     [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName)
-    {
-        // Act
-        var result = await InvokeAsync(toolName, Build(signedIn: false), Arguments(toolName));
-
-        // Assert
-        Assert.Equal(MembershipsAIToolBase.NotAllowedMessage, result);
-        Assert.Empty(_store.Invocations);
-    }
-
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWithoutManageMemberships(string toolName)
+    public async Task Tool_RunsForACallerHoldingNoPermission_AndChecksNone(string toolName)
     {
         // Arrange
-        var services = Build(authorize: (asked, _) => asked.Name != MembershipsPermissions.ManageMemberships.Name);
+        var services = Build(authorize: (_, _) => false);
 
         // Act
         var result = await InvokeAsync(toolName, services, Arguments(toolName));
 
         // Assert
-        Assert.Equal(MembershipsAIToolBase.NotAllowedMessage, result);
-        Assert.Equal(MembershipsPermissions.ManageMemberships.Name, Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks).Permission);
-        Assert.Empty(_store.Invocations);
+        Assert.DoesNotContain("not allowed", result, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
+        Assert.NotEmpty(_store.Invocations);
+    }
+
+    [Fact]
+    public async Task EndMembership_RunsForACallerWhoIsNotSignedIn_AndRecordsNoName()
+    {
+        // Act
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(EndMembershipTool.TheName, Build(signedIn: false), new() { ["membershipId"] = "membership-1", ["reason"] = "Asked by phone" }));
+
+        // Assert
+        Assert.Equal(MembershipStatus.Revoked, _active.Status);
+        Assert.Equal("Ended: Asked by phone", _active.EndedReason);
+        Assert.False(json.GetProperty("refunded").GetBoolean());
     }
 
     [Fact]

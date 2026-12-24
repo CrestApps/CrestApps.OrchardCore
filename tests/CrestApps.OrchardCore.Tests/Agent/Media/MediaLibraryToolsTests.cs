@@ -1,6 +1,5 @@
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.AI.Agent.Media;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Moq;
@@ -11,8 +10,9 @@ using OrchardCore.Media.Indexing;
 namespace CrestApps.OrchardCore.Tests.Agent.Media;
 
 /// <summary>
-/// The tools that list, read, move, copy and delete the files of the media library. They go through the media store the Media Library uses, check the folder permission on
-/// every path, and a refused call changes nothing.
+/// The tools that list, read, move, copy and delete the files of the media library. They go through the media store the
+/// Media Library uses, check no permission themselves (the rule of the tool does, before the call), and a refused call
+/// changes nothing.
 /// </summary>
 public sealed class MediaLibraryToolsTests
 {
@@ -32,7 +32,7 @@ public sealed class MediaLibraryToolsTests
         using var services = harness.Build();
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(new ListMediaFilesTool(), services, new()
+        var result = await AgentToolTestContext.InvokeCheckedAsync(new ListMediaFilesTool(), services, new()
         {
             ["path"] = "/brand/",
         });
@@ -76,7 +76,7 @@ public sealed class MediaLibraryToolsTests
         using var services = harness.Build();
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(new ListMediaFilesTool(), services);
+        var result = await AgentToolTestContext.InvokeCheckedAsync(new ListMediaFilesTool(), services);
 
         // Assert
         var json = AgentToolTestContext.ReadJson(result);
@@ -84,6 +84,37 @@ public sealed class MediaLibraryToolsTests
         Assert.Equal(string.Empty, json.GetProperty("path").GetString());
         Assert.Equal("brand", Assert.Single(json.GetProperty("folders").EnumerateArray()).GetProperty("path").GetString());
         Assert.Equal("readme.txt", Assert.Single(json.GetProperty("items").EnumerateArray()).GetProperty("path").GetString());
+    }
+
+    [Theory]
+    [InlineData(null, "private", "brand")]
+    [InlineData("brand", "brand/private", "brand/icons")]
+    public async Task ListMediaFiles_LeavesOutASubFolderTheCallerMayNotManage(string path, string refusedFolder, string shownFolder)
+    {
+        // Arrange
+        var harness = new MediaToolHarness
+        {
+            Authorize = (permission, resource) => permission.Name != "ManageMediaFolder" || resource?.ToString() != refusedFolder,
+        };
+
+        harness.Store
+            .AddFile("brand/icons/home.png")
+            .AddFile("brand/private/plan.pdf")
+            .AddFile("private/plan.pdf");
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeCheckedAsync(new ListMediaFilesTool(), services, new()
+        {
+            ["path"] = path,
+        });
+
+        // Assert
+        var folder = Assert.Single(AgentToolTestContext.ReadJson(result).GetProperty("folders").EnumerateArray());
+
+        Assert.Equal(shownFolder, folder.GetProperty("path").GetString());
+        Assert.DoesNotContain("private", result, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -117,7 +148,7 @@ public sealed class MediaLibraryToolsTests
     }
 
     [Fact]
-    public async Task ListMediaFiles_Recursive_ListsOnlyTheFoldersTheCallerMayManage()
+    public async Task ListMediaFiles_Recursive_ForACallerWhoMayManageEveryFolder_ListsEveryFolder()
     {
         // Arrange
         var harness = new MediaToolHarness();
@@ -128,12 +159,10 @@ public sealed class MediaLibraryToolsTests
             .AddFile("open/deep/c.png")
             .AddFile("_Users/other/secret.png");
 
-        harness.RefuseFolder("_Users");
-
         using var services = harness.Build();
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(new ListMediaFilesTool(), services, new()
+        var result = await AgentToolTestContext.InvokeCheckedAsync(new ListMediaFilesTool(), services, new()
         {
             ["recursive"] = true,
             ["page"] = 1,
@@ -142,12 +171,14 @@ public sealed class MediaLibraryToolsTests
 
         // Assert
         var json = AgentToolTestContext.ReadJson(result);
+        var folders = json.GetProperty("folders").EnumerateArray().Select(folder => folder.GetProperty("path").GetString()).ToList();
 
-        Assert.Equal(3, json.GetProperty("total").GetInt32());
+        Assert.Equal(4, json.GetProperty("total").GetInt32());
         Assert.Equal(2, json.GetProperty("pageSize").GetInt32());
         Assert.Equal(new[] { "a.png", "open/b.png" }, json.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("path").GetString()));
-        Assert.Equal("open", Assert.Single(json.GetProperty("folders").EnumerateArray()).GetProperty("path").GetString());
-        Assert.DoesNotContain("secret", result, StringComparison.Ordinal);
+        Assert.Equal(2, folders.Count);
+        Assert.Contains("open", folders);
+        Assert.Contains("_Users", folders);
     }
 
     [Fact]
@@ -191,9 +222,6 @@ public sealed class MediaLibraryToolsTests
         // Assert
         Assert.StartsWith("Nothing was listed:", result, StringComparison.Ordinal);
         Assert.Contains("is not a media path", result, StringComparison.Ordinal);
-
-        // Only the permission to use the media library was checked: the path never reached the folder check.
-        Assert.Equal("ManageMediaContent", Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks).Permission);
     }
 
     [Fact]
@@ -328,7 +356,6 @@ public sealed class MediaLibraryToolsTests
 
         // Assert
         Assert.Equal("docs/Annual%20Report.pdf", AgentToolTestContext.ReadJson(result).GetProperty("file").GetProperty("path").GetString());
-        Assert.Contains(("ManageMediaFolder", (object)"docs/Annual%20Report.pdf"), services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Theory]
@@ -340,7 +367,7 @@ public sealed class MediaLibraryToolsTests
     [InlineData("docs/a%00b.pdf")]
     [InlineData("docs/../secret.pdf")]
     [InlineData("")]
-    public async Task GetMediaFile_WithAPathThatReadsDifferentlyWhenDecoded_IsRefusedBeforeTheFolderCheck(string path)
+    public async Task GetMediaFile_WithAPathThatReadsDifferentlyWhenDecoded_IsRefused(string path)
     {
         // Arrange
         var harness = new MediaToolHarness();
@@ -354,10 +381,8 @@ public sealed class MediaLibraryToolsTests
         });
 
         // Assert
-        // The permission check decodes a path and the store does not, so such a path could be checked in one folder and
-        // read in another.
+        // A decoded path and the path the store uses could name different folders, so such a path is not read.
         Assert.DoesNotContain("\"file\"", result, StringComparison.Ordinal);
-        Assert.Equal("ManageMediaContent", Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks).Permission);
     }
 
     [Fact]
@@ -447,7 +472,7 @@ public sealed class MediaLibraryToolsTests
     }
 
     [Fact]
-    public async Task MoveMediaFiles_ToARestrictedExtension_NeedsThePermissionToUploadRestrictedMedia()
+    public async Task MoveMediaFiles_ToARestrictedExtension_MovesTheFileWithoutAPermissionCheck()
     {
         // Arrange
         var harness = new MediaToolHarness();
@@ -458,43 +483,41 @@ public sealed class MediaLibraryToolsTests
         using var services = harness.Build();
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(new MoveMediaFilesTool(), services, new()
+        await AgentToolTestContext.InvokeAsync(new MoveMediaFilesTool(), services, new()
         {
             ["files"] = """[{ "path": "brand/logo.png", "newPath": "brand/logo.svg" }]""",
         });
 
         // Assert
-        Assert.Contains("the extension '.svg' is restricted", result, StringComparison.Ordinal);
-        Assert.Empty(harness.Store.Changes);
+        Assert.Equal(new[] { "move:brand/logo.png>brand/logo.svg" }, harness.Store.Changes);
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]
-    public async Task MoveMediaFiles_ChecksTheFolderPermissionOnTheOldAndTheNewPath()
+    public async Task MoveMediaFiles_WhenNobodyIsSignedIn_MovesTheFile()
     {
         // Arrange
-        var harness = new MediaToolHarness();
+        var harness = new MediaToolHarness
+        {
+            SignedIn = false,
+            Authorize = (_, _) => false,
+        };
 
         harness.Store
             .AddFolder("mediafields/BlogPost")
             .AddFile("brand/logo.png");
 
-        harness.RefuseFolder("mediafields");
-
         using var services = harness.Build();
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(new MoveMediaFilesTool(), services, new()
+        await AgentToolTestContext.InvokeAsync(new MoveMediaFilesTool(), services, new()
         {
             ["files"] = """[{ "path": "brand/logo.png", "newPath": "mediafields/BlogPost/logo.png" }]""",
         });
 
         // Assert
-        var checks = services.GetRequiredService<FakeAuthorizationService>().Checks;
-
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Contains(("ManageMediaFolder", (object)"brand/logo.png"), checks);
-        Assert.Contains(("ManageMediaFolder", (object)"mediafields/BlogPost/logo.png"), checks);
-        Assert.Empty(harness.Store.Changes);
+        Assert.Equal(new[] { "move:brand/logo.png>mediafields/BlogPost/logo.png" }, harness.Store.Changes);
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]
@@ -660,32 +683,6 @@ public sealed class MediaLibraryToolsTests
         Assert.StartsWith("Nothing was deleted:", result, StringComparison.Ordinal);
         Assert.Contains("There is no media file 'tmp/missing.png'.", result, StringComparison.Ordinal);
         Assert.Contains("'tmp/old' is a folder", result, StringComparison.Ordinal);
-        Assert.Empty(harness.Store.Changes);
-    }
-
-    [Fact]
-    public async Task DeleteMedia_WhenOnePathIsInAFolderTheCallerMayNotManage_DeletesNothing()
-    {
-        // Arrange
-        var harness = new MediaToolHarness();
-
-        harness.Store
-            .AddFile("tmp/a.png")
-            .AddFile("_Users/other/photo.png");
-
-        harness.RefuseFolder("_Users");
-
-        using var services = harness.Build();
-
-        // Act
-        var result = await AgentToolTestContext.InvokeAsync(new DeleteMediaTool(), services, new()
-        {
-            ["paths"] = new[] { "tmp/a.png", "_Users/other/photo.png" },
-        });
-
-        // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Contains(("ManageMediaFolder", (object)"_Users/other/photo.png"), services.GetRequiredService<FakeAuthorizationService>().Checks);
         Assert.Empty(harness.Store.Changes);
     }
 

@@ -20,8 +20,9 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Tests.Workforce;
 
 /// <summary>
-/// The time-off administration AI tools (batch 41): they refuse a caller who is not signed in or lacks the permission,
-/// keep to the teams the caller manages, and act through the same services as the admin pages.
+/// The time-off administration AI tools (batch 41): they do not check permissions or the teams the caller manages, so
+/// they also run for a caller who is not signed in or holds no permission, and they act through the same services as
+/// the admin pages.
 /// </summary>
 public sealed class WorkforceTimeOffAdminAIToolTests
 {
@@ -51,30 +52,8 @@ public sealed class WorkforceTimeOffAdminAIToolTests
         }
     }
 
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName)
-    {
-        await using var harness = await CreateAsync();
-
-        var result = await InvokeAsync(harness, toolName, new ClaimsPrincipal(new ClaimsIdentity()), new() { ["workerId"] = "x" });
-
-        Assert.Equal(WorkforceAdminToolBase.SignInRequired, result);
-    }
-
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWithoutThePermission(string toolName)
-    {
-        await using var harness = await CreateAsync();
-
-        var result = await InvokeAsync(harness, toolName, CalendarTestHarness.User("someone", WorkforcePermissions.RequestTimeOff.Name), new() { ["workerId"] = "x" });
-
-        Assert.StartsWith("The user isn't allowed to do this", result, StringComparison.Ordinal);
-    }
-
     [Fact]
-    public async Task ListTimeOffRequests_ListsTheWaitingRequestsOfTheTeamsTheCallerManages()
+    public async Task ListTimeOffRequests_ListsTheWaitingRequestsOfEveryTeam_AndFiltersByTeam()
     {
         await using var harness = await CreateAsync();
         var setup = await SetUpAsync(harness);
@@ -86,13 +65,30 @@ public sealed class WorkforceTimeOffAdminAIToolTests
         var result = await InvokeAsync(harness, ListTimeOffRequestsTool.ToolName, manager, new());
         var west = await InvokeAsync(harness, ListTimeOffRequestsTool.ToolName, manager, new() { ["teamName"] = "West" });
         var root = JsonElement.Parse(result);
-        var item = Assert.Single(root.GetProperty("items").EnumerateArray());
+        var item = Assert.Single(JsonElement.Parse(west).GetProperty("items").EnumerateArray());
 
-        Assert.Equal("Ana", item.GetProperty("worker").GetString());
+        Assert.Equal(2, root.GetProperty("total").GetInt32());
+        Assert.Equal("Ben", item.GetProperty("worker").GetString());
         Assert.Equal("Pending", item.GetProperty("status").GetString());
         Assert.Equal("2026-11-10", item.GetProperty("startDate").GetString());
-        Assert.Equal(1, root.GetProperty("total").GetInt32());
-        Assert.Contains("doesn't manage West", west, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ListTimeOffRequests_RunsForACallerWhoIsNotSignedIn()
+    {
+        // Arrange
+        await using var harness = await CreateAsync();
+        var setup = await SetUpAsync(harness);
+
+        await TimeOffKit.SubmitAsync(harness, setup.Ana, setup.Vacation, _tuesday);
+
+        // Act
+        var result = await InvokeAsync(harness, ListTimeOffRequestsTool.ToolName, new ClaimsPrincipal(new ClaimsIdentity()), new());
+
+        // Assert
+        var item = Assert.Single(JsonElement.Parse(result).GetProperty("items").EnumerateArray());
+
+        Assert.Equal("Ana", item.GetProperty("worker").GetString());
     }
 
     [Fact]
@@ -119,19 +115,20 @@ public sealed class WorkforceTimeOffAdminAIToolTests
     }
 
     [Fact]
-    public async Task DecideTimeOffRequest_DoesNotDecideARequestOfATeamTheCallerDoesNotManage()
+    public async Task DecideTimeOffRequest_DecidesForACallerWithNoPermissionWhoManagesNoTeam()
     {
+        // Arrange
         await using var harness = await CreateAsync();
         var setup = await SetUpAsync(harness);
-        var manager = await AddManagerAsync(harness, setup.East);
         var submitted = await TimeOffKit.SubmitAsync(harness, setup.Ben, setup.Vacation, _tuesday);
+        var caller = CalendarTestHarness.User("someone");
 
-        var result = await InvokeAsync(harness, DecideTimeOffRequestTool.ToolName, manager, new() { ["requestIds"] = new[] { submitted.Value.ItemId }, ["decision"] = "Decline" });
+        // Act
+        var result = await InvokeAsync(harness, DecideTimeOffRequestTool.ToolName, caller, new() { ["requestIds"] = new[] { submitted.Value.ItemId }, ["decision"] = "Approve", ["note"] = "Enjoy" });
 
-        var error = Assert.Single(JsonElement.Parse(result).GetProperty("results").EnumerateArray()).GetProperty("error").GetString();
-
-        Assert.Contains("doesn't manage", error, StringComparison.Ordinal);
-        Assert.Equal(TimeOffRequestStatus.Pending, (await TimeOffKit.FindAsync(harness, submitted.Value.ItemId)).Status);
+        // Assert
+        Assert.Equal(1, JsonElement.Parse(result).GetProperty("decided").GetInt32());
+        Assert.Equal(TimeOffRequestStatus.Approved, (await TimeOffKit.FindAsync(harness, submitted.Value.ItemId)).Status);
     }
 
     [Fact]

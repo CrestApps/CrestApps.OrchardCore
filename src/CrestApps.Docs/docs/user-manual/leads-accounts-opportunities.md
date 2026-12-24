@@ -2,7 +2,7 @@
 sidebar_label: Leads, Accounts and Opportunities
 sidebar_position: 11
 title: Leads, Accounts and Opportunities
-description: Keep raw prospects apart from your contacts as leads, call and text them like contacts, convert the ones that qualify, and group contacts and deals under accounts.
+description: "Keep prospects as leads apart from contacts, call and text them, convert those that qualify, and group contacts and deals under accounts."
 technical_manual:
   - omnichannel/crm
 ---
@@ -256,7 +256,7 @@ With the **Workflows** feature on, the CRM adds two activities under **Omnichann
 
 <YouTube video="omnichannel-accounts-opportunities" title="Video of the three CRM reports" start={227} end={265} />
 
-Three reports appear under **Reports** → **CRM & Campaigns**. Each one is filtered by date range only, and needs the **View Omnichannel reports** permission. See [Reports](reports.md) for how to run and export a report.
+Three reports appear under **Reports** → **CRM and campaigns**. Each one is filtered by date range only, and needs the **View Omnichannel reports** permission. See [Reports](reports.md) for how to run and export a report.
 
 <YouTube video="omnichannel-reports" title="Video of the lead funnel, lead conversion and opportunity pipeline reports" start={288} end={322} />
 

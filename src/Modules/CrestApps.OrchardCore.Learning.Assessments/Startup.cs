@@ -92,6 +92,7 @@ public sealed class AssessmentsRecipesSchemaStartup : StartupBase
     {
         services.AddScoped<IRecipeStep, LearningGradeScalesRecipeStepSchema>();
         services.AddDeploymentStepSchema<LearningGradeScalesDeploymentStepSchema>();
+        services.AddScoped<IContentSchemaDefinition, QuizPartSchemaDefinition>();
     }
 }
 

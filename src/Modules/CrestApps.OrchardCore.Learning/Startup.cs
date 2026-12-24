@@ -83,6 +83,7 @@ public sealed class Startup : StartupBase
         services.AddDataMigration<LearningMigrations>()
             .AddIndexProvider<EnrollmentIndexProvider>()
             .AddIndexProvider<EnrollmentProgressIndexProvider>()
+            .AddIndexNumberReading()
             .AddIndexProvider<CourseStaffIndexProvider>()
             .AddIndexProvider<LearningSecretIndexProvider>()
             .AddIndexProvider<LearningSourceIndexProvider>();
@@ -262,6 +263,11 @@ public sealed class RecipesSchemaStartup : StartupBase
     {
         services.AddScoped<IRecipeStep, LearningEnrollmentsRecipeStepSchema>();
         services.AddDeploymentStepSchema<LearningEnrollmentsDeploymentStepSchema>();
+        services.AddScoped<IContentSchemaDefinition, CoursePartSchemaDefinition>();
+        services.AddScoped<IContentSchemaDefinition, CourseOutlinePartSchemaDefinition>();
+        services.AddScoped<IContentSchemaDefinition, CourseItemPartSchemaDefinition>();
+        services.AddScoped<IContentSchemaDefinition, AcknowledgementPartSchemaDefinition>();
+        services.AddScoped<IContentSchemaDefinition, VideoLessonPartSchemaDefinition>();
     }
 }
 

@@ -24,13 +24,14 @@ public sealed class DataTransferToolRegistrationTests
     {
         { ListDataConnectionsTool.TheName, false },
         { SaveDataConnectionTool.TheName, true },
-        { TestDataConnectionTool.TheName, false },
+        // Testing a connection and refreshing a data set call the connected system: External tools ask for approval.
+        { TestDataConnectionTool.TheName, true },
         { DeleteDataConnectionTool.TheName, true },
         { ListDataConnectionResourcesTool.TheName, false },
         { ListConnectedDataSetsTool.TheName, false },
         { GetConnectedDataSetTool.TheName, false },
         { SaveConnectedDataSetTool.TheName, false },
-        { RefreshConnectedDataSetTool.TheName, false },
+        { RefreshConnectedDataSetTool.TheName, true },
         { PreviewConnectedDataSetTool.TheName, false },
         { DeleteConnectedDataSetTool.TheName, true },
         { ListContentTransferTypesTool.TheName, false },

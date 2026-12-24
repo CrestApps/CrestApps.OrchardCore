@@ -6,16 +6,20 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.ContentManagement;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Modules;
+using OrchardCore.RateLimits;
 using OrchardCore.Users;
 
 namespace CrestApps.OrchardCore.Accounts.Controllers;
 
 /// <summary>
-/// Accepting an invitation to an account, and the members page an account admin invites people from.
+/// Accepting an invitation to an account, and the members page an account admin invites people from, changes a
+/// member's role on and removes members from. Changes go through <see cref="UserAccountMembershipService"/>, as the
+/// Account Membership card of the user editor does, so the account admins' role follows them.
 /// </summary>
 [Feature(AccountsConstants.MembersFeature)]
 public sealed class AccountInvitationsController : Controller
@@ -120,6 +124,7 @@ public sealed class AccountInvitationsController : Controller
     [Authorize]
     [HttpPost("account/members/invite")]
     [ValidateAntiForgeryToken]
+    [RateLimitGroup(AccountsConstants.InvitationsRateLimitGroup)]
     public async Task<IActionResult> Invite(string email, AccountMemberRole role, string message)
     {
         var (account, isAdmin) = await FindAccountAsync();
@@ -178,6 +183,91 @@ public sealed class AccountInvitationsController : Controller
         return RedirectToAction(nameof(Members));
     }
 
+    /// <summary>
+    /// Changes what a member may do for the account. The account keeps at least one admin.
+    /// </summary>
+    [Authorize]
+    [HttpPost("account/members/{userId}/role")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ChangeRole(string userId, AccountMemberRole role)
+    {
+        var (account, isAdmin) = await FindAccountAsync();
+        var member = FindMember(account, userId);
+
+        if (account is null || !isAdmin || member is null)
+        {
+            return Forbid();
+        }
+
+        // A role that doesn't bind leaves the default (Member): refuse it rather than demote the member.
+        if (!ModelState.IsValid || !Enum.IsDefined(role))
+        {
+            return BadRequest();
+        }
+
+        if (member.Role == role)
+        {
+            return RedirectToAction(nameof(Members));
+        }
+
+        if (role != AccountMemberRole.Admin && IsLastAdmin(account, member))
+        {
+            await _notifier.ErrorAsync(H["{0} is the account's only admin. Make another member an admin first.", member.UserName ?? member.Email ?? string.Empty]);
+
+            return RedirectToAction(nameof(Members));
+        }
+
+        await Membership.SetAsync(member.UserId, member.UserName, member.Email, account.ContentItemId, role);
+        await _notifier.SuccessAsync(role == AccountMemberRole.Admin
+            ? H["{0} is now an admin of the account.", member.UserName ?? member.Email ?? string.Empty]
+            : H["{0} is now a member of the account.", member.UserName ?? member.Email ?? string.Empty]);
+
+        return RedirectToAction(nameof(Members));
+    }
+
+    /// <summary>
+    /// Takes a member out of the account. The account keeps at least one admin.
+    /// </summary>
+    [Authorize]
+    [HttpPost("account/members/{userId}/remove")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Remove(string userId)
+    {
+        var (account, isAdmin) = await FindAccountAsync();
+        var member = FindMember(account, userId);
+
+        if (account is null || !isAdmin || member is null)
+        {
+            return Forbid();
+        }
+
+        if (IsLastAdmin(account, member))
+        {
+            await _notifier.ErrorAsync(H["{0} is the account's only admin. Make another member an admin first.", member.UserName ?? member.Email ?? string.Empty]);
+
+            return RedirectToAction(nameof(Members));
+        }
+
+        await Membership.SetAsync(member.UserId, member.UserName, member.Email, null, member.Role);
+        await _notifier.SuccessAsync(H["{0} is no longer a member of the account.", member.UserName ?? member.Email ?? string.Empty]);
+
+        return string.Equals(member.UserId, User.FindFirstValue(ClaimTypes.NameIdentifier), StringComparison.Ordinal)
+            ? Redirect("~/")
+            : RedirectToAction(nameof(Members));
+    }
+
+    // Resolved per request: the service is internal to the module, the controller is not.
+    private UserAccountMembershipService Membership
+        => HttpContext.RequestServices.GetRequiredService<UserAccountMembershipService>();
+
+    private static AccountMember FindMember(ContentItem account, string userId)
+        => account is not null && account.TryGet<AccountMembersPart>(out var part) ? part.FindMember(userId) : null;
+
+    private static bool IsLastAdmin(ContentItem account, AccountMember member)
+        => member.Role == AccountMemberRole.Admin &&
+            account.TryGet<AccountMembersPart>(out var part) &&
+            !(part.Members ?? []).Any(other => other is not null && other.Role == AccountMemberRole.Admin && !string.Equals(other.UserId, member.UserId, StringComparison.Ordinal));
+
     private async Task<AccountMembersViewModel> BuildAsync()
     {
         var (account, isAdmin) = await FindAccountAsync();
@@ -191,6 +281,7 @@ public sealed class AccountInvitationsController : Controller
         {
             AccountName = account.DisplayText,
             IsAdmin = isAdmin,
+            CurrentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier),
             Members = account.TryGet<AccountMembersPart>(out var part) ? part.Members ?? [] : [],
             Invitations = isAdmin
                 ? (await _invitations.ListForAccountAsync(account.ContentItemId, HttpContext.RequestAborted)).Where(invitation => invitation.State == AccountInvitationState.Pending).ToArray()

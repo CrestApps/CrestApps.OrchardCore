@@ -3,7 +3,6 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Workforce.ContactCenter.Services.Intraday;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 using YesSql;
 using static CrestApps.OrchardCore.Workforce.ContactCenter.AI.ContactCenterWorkforceTools;
 
@@ -34,8 +33,6 @@ internal sealed class ReforecastIntradayTool : ContactCenterWorkforceToolBase
 
     public override JsonElement JsonSchema => _schema;
 
-    protected override Permission Permission => WorkforcePermissions.ManageForecasts;
-
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var (group, error) = await FindPlanningGroupAsync(services, arguments, cancellationToken);
@@ -52,7 +49,7 @@ internal sealed class ReforecastIntradayTool : ContactCenterWorkforceToolBase
 
         var intraday = services.GetRequiredService<IntradayService>();
         var date = ReadDate(arguments, "date") ?? Today(services, await intraday.TimeZoneOfAsync(group, cancellationToken));
-        var (factor, intervals) = await intraday.ReforecastAsync(group, date, user.Identity?.Name, cancellationToken);
+        var (factor, intervals) = await intraday.ReforecastAsync(group, date, user?.Identity?.Name, cancellationToken);
 
         if (intervals == 0)
         {

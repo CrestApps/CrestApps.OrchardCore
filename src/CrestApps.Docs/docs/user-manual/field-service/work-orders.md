@@ -1,7 +1,7 @@
 ---
 sidebar_label: Work Orders
 title: Work Orders
-description: "Set up the kinds of job you do, then create work orders, move them along, record the parts and time used, answer their checklists, get a signature and complete them, which invoices the customer."
+description: "Set up job types, then run work orders: parts and time used, checklists, signature and completion, which invoices the customer."
 technical_manual:
   - modules/work-orders
 ---
@@ -120,7 +120,7 @@ A service agreement makes the work orders of a customer's recurring visits, such
 1. Go to **Field service** → **Service agreements** (the **Agreements** list) and select **Add agreement**, or select **New agreement** on the account's page.
 2. Enter a name, the account, the days it starts and ends, and the notice you want before the end. If the agreement also covers hours of work, set them under **Covered hours**. **Status** is the second field of the first card, **General**: set it to **Active** for the agreement to make work orders, or to **Paused** to stop its visits for a while.
 3. Under **Visits**, add a row for each recurring visit: its name, the work order type, how often it repeats, how many days ahead its work order is made, and, when the visit is for only some of the assets covered, those assets. For anything else, choose **Custom rule** and enter an iCalendar rule, such as `FREQ=MONTHLY;BYDAY=2SU` for the second Sunday of each month.
-4. Under **Pricing**, choose whether the visits are included, so their work orders aren't invoiced, or invoiced at a price per visit.
+4. Under **Pricing**, choose whether the visits are included, so their work orders aren't invoiced, or invoiced at a price per visit. A price needs the agreement's **Currency**, on the **General** card.
 5. In **Who and where**, enter the customer (when the visits are for a person), contact, address and the assets covered; an empty address means the account's location. Set the status to **Active** and select **Save**.
 
 Select **Next visits and work orders** on the **Visits** panel to see the next visits of each schedule and the work orders made so far. Work orders are made each hour; select **Make due work orders now** to make them at once. Each visit gets one work order, for its whole day. The billable labor of the work orders done under the agreement counts against its covered hours. An agreement past its end date becomes expired; a workflow can start when one comes within its notice, such as to offer a renewal.
@@ -129,7 +129,7 @@ Select **Next visits and work orders** on the **Visits** panel to see the next v
 
 <YouTube video="field-service-ai-work-orders-and-dispatch-agents" title="Video of asking the Work Orders Agent in the admin chat" start={141} end={213} />
 
-With **Orchard Core AI Agent** and the AI Chat Admin Widget on, an administrator can ask the chat button at the corner of any admin page instead of using the screens. The assistant only knows the work orders when its AI profile has the **Work orders agent** ticked on the **Capabilities** tab, and each person needs the permission **Access AI agent - Work Orders Agent** and the permission of the page they would otherwise use.
+With **Orchard Core AI Agent** and the AI Chat Admin Widget on, an administrator can ask the chat button at the corner of any admin page instead of using the screens. The assistant only knows the work orders when its AI profile has the **Work orders agent** ticked on the **Capabilities** tab, and each person needs the permission **Access AI agent - Work Orders Agent**. The agent's tools also need the person's own permissions: **View work orders** to ask about work orders, and **Manage work orders** to change them.
 
 Ask it which work orders are open, to create one (give the type, the contact, the address and the problem), to put one on hold with a sub-status and a note, or to record a reading of a meter. Ask it to complete a work order and it shows an **Allow this action?** card first: click **Allow** to go on. To set up types, checklists, sub-statuses and service agreements the same way, tick the **Field service setup agent** as well.
 

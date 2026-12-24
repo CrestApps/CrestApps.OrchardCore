@@ -15,7 +15,7 @@ namespace CrestApps.OrchardCore.AI.Services;
 /// Runs the queued AI test runs, a few per pass, each saved as soon as it finishes.
 /// </summary>
 [BackgroundTask(
-    Title = "AI Test Runs",
+    Title = "AI test runs",
     Schedule = "* * * * *",
     Description = "Runs the queued AI simulation tests.",
     LockTimeout = 3_000,

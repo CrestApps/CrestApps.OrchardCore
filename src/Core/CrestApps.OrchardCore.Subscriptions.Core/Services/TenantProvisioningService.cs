@@ -52,6 +52,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
     private readonly ISetupService _setupService;
     private readonly IDataProtectionProvider _dataProtectionProvider;
     private readonly IDistributedLock _distributedLock;
+    private readonly IServiceProvider _serviceProvider;
     private readonly ISession _session;
     private readonly IClock _clock;
     private readonly ILogger _logger;
@@ -68,6 +69,8 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
     /// <param name="setupService">The setup service that initializes the new tenant.</param>
     /// <param name="dataProtectionProvider">The provider used to unprotect the administrator password and the onboarding connection string.</param>
     /// <param name="distributedLock">The lock that keeps two nodes from building the same tenant.</param>
+    /// <param name="serviceProvider">The service provider the onboarding connection string is read with, from its secret or the settings.</param>
+    /// <param name="session">The database session.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="logger">The logger.</param>
     /// <param name="rulesProvider">The rules a sold site is held to, checked again before it is set up.</param>
@@ -80,6 +83,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
         ISetupService setupService,
         IDataProtectionProvider dataProtectionProvider,
         IDistributedLock distributedLock,
+        IServiceProvider serviceProvider,
         ISession session,
         IClock clock,
         ILogger<TenantProvisioningService> logger,
@@ -95,6 +99,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
         _setupService = setupService;
         _dataProtectionProvider = dataProtectionProvider;
         _distributedLock = distributedLock;
+        _serviceProvider = serviceProvider;
         _session = session;
         _clock = clock;
         _logger = logger;
@@ -359,7 +364,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
 
         var onboarding = await _siteService.GetSettingsAsync<SubscriptionOnboardingSettings>();
 
-        using var shellSettings = CreateShellSettings(job, onboarding, existing, featureProfile);
+        using var shellSettings = await CreateShellSettingsAsync(job, onboarding, existing, featureProfile);
 
         // Saved before setup runs, with its prefix or host, a secret and the plan's recipe. Orchard's setup reloads the
         // tenant from storage when it fails, and a tenant that was never saved reloads with no prefix and no host: it then
@@ -410,7 +415,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
         return planProfile is not null && string.Equals(planProfile, jobProfile, StringComparison.Ordinal) ? planProfile : null;
     }
 
-    private ShellSettings CreateShellSettings(TenantProvisioningJob job, SubscriptionOnboardingSettings onboarding, ShellSettings leftOver, string featureProfile)
+    private async Task<ShellSettings> CreateShellSettingsAsync(TenantProvisioningJob job, SubscriptionOnboardingSettings onboarding, ShellSettings leftOver, string featureProfile)
     {
         var settings = _shellSettingsManager
             .CreateDefaultSettings()
@@ -446,9 +451,11 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
         {
             settings["DatabaseProvider"] = onboarding.GetDatabaseProviderOrDefault();
 
-            if (!string.IsNullOrEmpty(onboarding.ProtectedConnectionString))
+            var connectionString = new StoredSecret(onboarding.ProtectedConnectionString, onboarding.ConnectionStringSecretName);
+
+            if (connectionString.IsSet)
             {
-                settings["ConnectionString"] = UnprotectConnectionString(onboarding.ProtectedConnectionString);
+                settings["ConnectionString"] = await ReadConnectionStringAsync(connectionString);
             }
 
             if (!string.IsNullOrWhiteSpace(onboarding.Schema))
@@ -491,15 +498,15 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
         }
     }
 
-    private string UnprotectConnectionString(string protectedConnectionString)
+    private async Task<string> ReadConnectionStringAsync(StoredSecret connectionString)
     {
         try
         {
-            return _dataProtectionProvider.UnprotectSetting(SubscriptionConstants.ProtectorPurposes.OnboardingConnectionString, protectedConnectionString);
+            return await _serviceProvider.ReadRequiredSecretAsync(SubscriptionConstants.ProtectorPurposes.OnboardingConnectionString, connectionString, _logger);
         }
         catch (CryptographicException exception)
         {
-            throw new InvalidOperationException("The connection string for new sites could not be unprotected. Enter it again under the tenant onboarding settings. The site was not created.", exception);
+            throw new InvalidOperationException("The connection string for new sites could not be read. Enter it again, or choose its secret again, under the tenant onboarding settings. The site was not created.", exception);
         }
     }
 

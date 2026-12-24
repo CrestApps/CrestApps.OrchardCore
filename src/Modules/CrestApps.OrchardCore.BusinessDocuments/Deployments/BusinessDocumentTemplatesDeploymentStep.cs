@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using OrchardCore.Deployment;
 using OrchardCore.Localization;
 
@@ -7,7 +6,7 @@ namespace CrestApps.OrchardCore.BusinessDocuments.Deployments;
 /// <summary>
 /// Exports the document templates.
 /// </summary>
-public sealed class BusinessDocumentTemplatesDeploymentStep : DeploymentStep
+public sealed class BusinessDocumentTemplatesDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     /// <summary>
     /// The name of the step, and of the recipe step that imports it.
@@ -23,13 +22,11 @@ public sealed class BusinessDocumentTemplatesDeploymentStep : DeploymentStep
     private static readonly LocalizationSource _title = LocalizationSource.Create<BusinessDocumentTemplatesDeploymentStep>("Document templates");
 
     /// <inheritdoc />
-    public override string Name => StepName;
+    public static string Name => StepName;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }

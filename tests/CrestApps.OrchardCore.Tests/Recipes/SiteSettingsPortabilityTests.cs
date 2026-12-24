@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Memory;
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.NLWeb;
 using CrestApps.OrchardCore.NLWeb.Models;
 using CrestApps.OrchardCore.Seo.Models;
@@ -46,6 +47,105 @@ public sealed class SiteSettingsPortabilityTests
         Assert.Equal(["https://social.example.test/ana"], imported.SameAs);
         Assert.False(imported.IncludeSearchAction);
         Assert.True(imported.IncludeWebSite);
+    }
+
+    [Fact]
+    public async Task LlmsTxtSettings_RoundTrip()
+    {
+        // Arrange
+        var settings = new LlmsTxtSettings
+        {
+            Enabled = true,
+            FullEnabled = true,
+            MarkdownPagesEnabled = true,
+            Title = "Example",
+            Summary = "Tools for gardeners.",
+            KeyLinks = "[Start](/start): Begin here",
+            ContentTypes = ["Article"],
+            ItemsPerType = 30,
+        };
+
+        // Act
+        var imported = await RoundTripAsync(new global::CrestApps.OrchardCore.Seo.DeploymentStartup(), settings);
+
+        // Assert
+        Assert.True(imported.Enabled);
+        Assert.True(imported.FullEnabled);
+        Assert.True(imported.MarkdownPagesEnabled);
+        Assert.Equal("Example", imported.Title);
+        Assert.Equal("Tools for gardeners.", imported.Summary);
+        Assert.Equal("[Start](/start): Begin here", imported.KeyLinks);
+        Assert.Equal(["Article"], imported.ContentTypes);
+        Assert.Equal(30, imported.ItemsPerType);
+    }
+
+    [Fact]
+    public async Task AICrawlerSettings_RoundTrip()
+    {
+        // Arrange
+        var settings = new AICrawlerSettings
+        {
+            SearchPolicy = AICrawlerPolicy.Allow,
+            TrainingPolicy = AICrawlerPolicy.Disallow,
+            CustomCrawlers = [new global::CrestApps.OrchardCore.Seo.AICrawlers.AICrawler { UserAgent = "ExampleBot", Owner = "Example", Purpose = global::CrestApps.OrchardCore.Seo.AICrawlers.AICrawlerPurpose.Search }],
+        };
+        settings.Overrides["GPTBot"] = AICrawlerPolicy.Allow;
+
+        // Act
+        var imported = await RoundTripAsync(new global::CrestApps.OrchardCore.Seo.DeploymentStartup(), settings);
+
+        // Assert
+        Assert.Equal(AICrawlerPolicy.Allow, imported.SearchPolicy);
+        Assert.Equal(AICrawlerPolicy.Disallow, imported.TrainingPolicy);
+        Assert.Equal(AICrawlerPolicy.NoRule, imported.UserFetchPolicy);
+        Assert.Equal(AICrawlerPolicy.Allow, imported.Overrides["GPTBot"]);
+        var custom = Assert.Single(imported.CustomCrawlers);
+        Assert.Equal("ExampleBot", custom.UserAgent);
+        Assert.Equal(global::CrestApps.OrchardCore.Seo.AICrawlers.AICrawlerPurpose.Search, custom.Purpose);
+    }
+
+    [Fact]
+    public async Task SeoAuditSettings_RoundTrip()
+    {
+        // Arrange
+        var settings = new SeoAuditSettings
+        {
+            AuditOnPublish = false,
+            ReauditDays = 14,
+            ContentTypes = ["Article"],
+            DisabledChecks = ["content.readability"],
+            MinimumWords = 500,
+        };
+
+        // Act
+        var imported = await RoundTripAsync(new global::CrestApps.OrchardCore.Seo.DeploymentStartup(), settings);
+
+        // Assert
+        Assert.False(imported.AuditOnPublish);
+        Assert.Equal(14, imported.ReauditDays);
+        Assert.Equal(["Article"], imported.ContentTypes);
+        Assert.Equal(["content.readability"], imported.DisabledChecks);
+        Assert.Equal(500, imported.MinimumWords);
+    }
+
+    [Fact]
+    public async Task IndexNowSettings_RoundTrip()
+    {
+        // Arrange
+        var settings = new IndexNowSettings
+        {
+            Enabled = true,
+            Key = "0123456789abcdef",
+            Endpoint = "https://www.bing.com/indexnow",
+        };
+
+        // Act
+        var imported = await RoundTripAsync(new global::CrestApps.OrchardCore.Seo.DeploymentStartup(), settings);
+
+        // Assert
+        Assert.True(imported.Enabled);
+        Assert.Equal("0123456789abcdef", imported.Key);
+        Assert.Equal("https://www.bing.com/indexnow", imported.Endpoint);
     }
 
     [Fact]
@@ -96,7 +196,33 @@ public sealed class SiteSettingsPortabilityTests
         Assert.Equal(8, imported.TopN);
     }
 
-    private static async Task<T> RoundTripAsync<T>(StartupBase startup, T settings)
+    [Fact]
+    public async Task ThemeBrandingSettings_RoundTrip()
+    {
+        // Arrange
+        var settings = new global::CrestApps.OrchardCore.Theming.Models.ThemeBrandingSettings
+        {
+            ShowSiteName = false,
+            ShowLogo = true,
+            LogoPath = "site-theme/logo-1.png",
+            DarkLogoPath = "site-theme/logo-2.png",
+        };
+
+        // Act
+        // The feature also exports its color schemes, and that source needs their manager.
+        var imported = await RoundTripAsync(
+            new global::CrestApps.OrchardCore.Theming.DeploymentStartup(),
+            settings,
+            services => services.AddSingleton(Mock.Of<INamedCatalogManager<global::CrestApps.OrchardCore.Theming.Models.ThemeScheme>>()));
+
+        // Assert
+        Assert.False(imported.ShowSiteName);
+        Assert.True(imported.ShowLogo);
+        Assert.Equal("site-theme/logo-1.png", imported.LogoPath);
+        Assert.Equal("site-theme/logo-2.png", imported.DarkLogoPath);
+    }
+
+    private static async Task<T> RoundTripAsync<T>(StartupBase startup, T settings, Action<IServiceCollection> configureServices = null)
         where T : class, new()
     {
         var source = new SiteSettings();
@@ -111,6 +237,7 @@ public sealed class SiteSettingsPortabilityTests
 
         services.AddSingleton(siteService.Object);
         startup.ConfigureServices(services);
+        configureServices?.Invoke(services);
 
         await using var provider = services.BuildServiceProvider();
 

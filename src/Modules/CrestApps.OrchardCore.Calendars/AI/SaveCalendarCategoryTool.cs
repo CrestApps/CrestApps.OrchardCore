@@ -2,7 +2,6 @@ using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Calendars.Models;
 using CrestApps.OrchardCore.Calendars.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -30,7 +29,7 @@ internal sealed class SaveCalendarCategoryTool : CalendarAIToolBase
         "categoryId": { "type": "string", "description": "The category to change. Leave out to create a category." },
         "name": { "type": "string", "description": "The name. Required for a new category." },
         "color": { "type": "string", "description": "The color, #rrggbb. A new category is blue (#1971c2) when it is left out." },
-        "shared": { "type": "boolean", "description": "Whether everyone can use the category. Only a calendar administrator may share a category. Left out, a category keeps its sharing and a new one is the user's own." }
+        "shared": { "type": "boolean", "description": "Whether everyone can use the category. Left out, a category keeps its sharing and a new one is the user's own." }
       },
       "additionalProperties": false
     }
@@ -50,7 +49,6 @@ internal sealed class SaveCalendarCategoryTool : CalendarAIToolBase
     {
         var categoryService = services.GetRequiredService<ICalendarCategoryService>();
         var userId = CalendarUser.GetId(user);
-        var canShare = await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, CalendarPermissions.ManageAllCalendars);
         var categoryId = Read(arguments, "categoryId");
         CalendarCategory category;
 
@@ -67,11 +65,9 @@ internal sealed class SaveCalendarCategoryTool : CalendarAIToolBase
                 return "There is no category with that ID. Use listCalendarCategories to find it.";
             }
 
-            if (!CalendarCategoryRules.CanChange(category, userId, canShare))
+            if (!CalendarCategoryRules.CanChange(category, userId, canManageShared: true))
             {
-                return category.IsShared
-                    ? "Only a calendar administrator can change a shared category."
-                    : "The user can change only their own categories.";
+                return "That category belongs to another user; only its owner can change it.";
             }
         }
 
@@ -94,12 +90,7 @@ internal sealed class SaveCalendarCategoryTool : CalendarAIToolBase
             return "Choose a #rrggbb color, such as #1971c2.";
         }
 
-        if (shared == true && !canShare)
-        {
-            return "Only a calendar administrator can share a category with everyone.";
-        }
-
-        CalendarCategoryRules.Apply(category, name, color, shared ?? (categoryId is not null && category.IsShared), canShare, userId);
+        CalendarCategoryRules.Apply(category, name, color, shared ?? (categoryId is not null && category.IsShared), canShare: true, userId);
 
         await categoryService.SaveAsync(category, cancellationToken);
 

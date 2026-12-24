@@ -1,15 +1,12 @@
-using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Accounts.Models;
 using Microsoft.Extensions.AI;
 using OrchardCore.ContentManagement;
-using OrchardCore.Contents;
 
 namespace CrestApps.OrchardCore.Accounts.AI;
 
 /// <summary>
-/// Removes a location from an account, as clearing its row in the locations editor does. It needs <c>EditContent</c> on
-/// the account. Orders and work orders keep the address they were given: they store a copy of it, not the location id.
+/// Removes a location from an account, as clearing its row in the locations editor does. Orders and work orders keep the address they were given: they store a copy of it, not the location id.
 /// </summary>
 internal sealed class DeleteAccountLocationTool : AccountsAIToolBase
 {
@@ -51,18 +48,13 @@ internal sealed class DeleteAccountLocationTool : AccountsAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
         var (account, error) = await LoadAccountAsync(services, ReadString(arguments, "contentItemId"), AccountsConstants.ContentParts.Locations);
 
         if (account is null)
         {
             return error;
-        }
-
-        if (!await IsAuthorizedAsync(services, caller, CommonPermissions.EditContent, account))
-        {
-            return NotAllowedMessage;
         }
 
         var locationId = ReadString(arguments, "locationId");
@@ -75,7 +67,7 @@ internal sealed class DeleteAccountLocationTool : AccountsAIToolBase
         }
 
         var remaining = locations.Where(item => !ReferenceEquals(item, location)).ToList();
-        var (item, published, saveError) = await SaveAccountAsync(services, caller, account, ReadBool(arguments, "saveAsDraft") == true, version =>
+        var (item, published, saveError) = await SaveAccountAsync(services, account, ReadBool(arguments, "saveAsDraft") == true, version =>
             version.Alter<AccountLocationsPart>(part => part.Locations = remaining));
 
         if (item is null)

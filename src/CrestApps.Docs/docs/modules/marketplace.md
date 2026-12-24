@@ -1,7 +1,7 @@
 ---
 sidebar_label: Marketplace
 title: Marketplace
-description: "Marketplace: vendors whose products the store sells, the commission it keeps on each sale, earnings held in escrow until a hold ends and the order is fulfilled, refunds taken back, and payouts to vendors' Stripe Connect accounts."
+description: "Sell vendors' products, keep a commission, hold earnings until orders are fulfilled, take back refunds and pay through Stripe Connect."
 user_manual: user-manual/commerce/marketplace
 ---
 

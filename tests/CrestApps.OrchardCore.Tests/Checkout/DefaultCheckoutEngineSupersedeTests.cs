@@ -334,7 +334,7 @@ public sealed class DefaultCheckoutEngineSupersedeTests
             attempts,
             providerResolver.Object,
             Mock.Of<ICheckoutRecurringPaymentProviderResolver>(),
-            new CheckoutReconciliationService(attempts, providerResolver.Object, NullLogger<CheckoutReconciliationService>.Instance),
+            new CheckoutReconciliationService(attempts, providerResolver.Object, clock ?? new TestClock(DateTime.UtcNow), NullLogger<CheckoutReconciliationService>.Instance),
             Mock.Of<ICheckoutRefundService>(),
             [],
             distributedLock.Object,
@@ -398,7 +398,7 @@ public sealed class DefaultCheckoutEngineSupersedeTests
 
             if (PaidDuringCancel)
             {
-                if (context.NeverRefund)
+                if (context.VoidOnly)
                 {
                     return Task.FromResult(PaymentCancelResult.Failure("The PaymentIntent succeeded."));
                 }

@@ -87,10 +87,10 @@ public sealed class BookingBalanceChargeConcurrencyTests
         _stored.Status = BookingBalanceStatus.Paid;
 
         // Act
-        var failure = await CreateCharger().ChargeAsync(stale, TestContext.Current.CancellationToken);
+        var result = await CreateCharger().ChargeAsync(stale, TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Null(failure);
+        Assert.Equal(BookingBalanceChargeStatus.NotOwed, result.Status);
         Assert.Equal(0, _charged);
         Assert.Equal(BookingBalanceStatus.Paid, _stored.Status);
     }
@@ -109,10 +109,10 @@ public sealed class BookingBalanceChargeConcurrencyTests
         restarted.Attempts = 0;
 
         // Act
-        var failure = await CreateCharger().ChargeAsync(restarted, TestContext.Current.CancellationToken);
+        var result = await CreateCharger().ChargeAsync(restarted, TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Null(failure);
+        Assert.Equal(BookingBalanceChargeStatus.Charged, result.Status);
         Assert.Equal(1, _charged);
         Assert.Equal(BookingBalanceStatus.Paid, _stored.Status);
     }

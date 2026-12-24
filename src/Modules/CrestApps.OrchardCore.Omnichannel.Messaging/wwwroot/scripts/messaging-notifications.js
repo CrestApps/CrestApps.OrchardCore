@@ -210,15 +210,19 @@
 				bodyElement.appendChild(preview);
 			}
 			if (href) {
+				var target = new URL(href, root.location.origin);
 				var link = document.createElement("a");
-				link.href = href;
+				link.href = root.location.origin;
+				link.pathname = target.pathname;
+				link.search = target.search;
+				link.hash = target.hash;
 				link.className = "d-block fw-semibold" + (body ? " mt-2" : "");
 				link.textContent = openText;
 				bodyElement.appendChild(link);
 				toast.style.cursor = "pointer";
 				toast.addEventListener("click", function(event) {
 					if (event.target.closest(".btn-close") || event.target.closest("a")) return;
-					root.location.assign(href);
+					link.click();
 				});
 			}
 			toast.appendChild(header);

@@ -189,6 +189,7 @@ namespace CrestApps.OrchardCore.Orders.Core.Models
         public System.Collections.Generic.List<CrestApps.OrchardCore.Orders.Core.Models.OrderRefund> Refunds { get; set; }
         public string RegisterId { get; set; }
         public string RegisterName { get; set; }
+        public System.Collections.Generic.List<string> ReturnedPaymentAttemptIds { get; set; }
         public System.DateTime? ReviewRequestSentUtc { get; set; }
         public string ShiftId { get; set; }
         public CrestApps.OrchardCore.Orders.Core.Models.OrderShipping Shipping { get; set; }

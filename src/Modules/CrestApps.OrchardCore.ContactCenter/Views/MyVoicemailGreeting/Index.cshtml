@@ -42,7 +42,7 @@
         </div>
 
         <div class="mb-3" data-vm-file-panel hidden>
-            <input type="file" class="form-control" accept="audio/*" data-vm-file>
+            <input type="file" class="form-control" accept="audio/*" aria-label="@T["Upload a file"]" data-vm-file>
         </div>
 
         <div class="mb-3" data-vm-preview-wrapper hidden>
@@ -89,15 +89,15 @@
     var recording = false;
 
     var strings = {
-        record: '@T["Record"]',
-        stop: '@T["Stop"]',
-        recording: '@T["Recording…"]',
-        recorded: '@T["Recorded. Review it below, then 'Save'."]',
-        noMic: '@T["Recording is not supported by this browser; upload a file instead."]',
-        noAccess: '@T["Could not access the microphone."]',
-        saving: '@T["Saving…"]',
-        saved: '@T["Saved."]',
-        saveFailed: '@T["The greeting could not be saved."]'
+        record: @Json.Serialize(T["Record"].Value),
+        stop: @Json.Serialize(T["Stop"].Value),
+        recording: @Json.Serialize(T["Recording…"].Value),
+        recorded: @Json.Serialize(T["Recorded. Review it below, then 'Save'."].Value),
+        noMic: @Json.Serialize(T["Recording is not supported by this browser; upload a file instead."].Value),
+        noAccess: @Json.Serialize(T["Could not access the microphone."].Value),
+        saving: @Json.Serialize(T["Saving…"].Value),
+        saved: @Json.Serialize(T["Saved."].Value),
+        saveFailed: @Json.Serialize(T["The greeting could not be saved."].Value)
     };
 
     function setPreview(blob) {

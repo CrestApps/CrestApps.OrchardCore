@@ -5,7 +5,7 @@
 @model DefaultAIDeploymentSettingsViewModel
 
 <div class="ocat-wrapper">
-    <label asp-for="DefaultSpeechToTextDeploymentName" class="ocat-label">@T["Default speech-to-text deployment"]</label>
+    <label for="defaultSpeechToTextDeploymentId" class="ocat-label">@T["Default speech-to-text deployment"]</label>
     <div class="ocat-end">
         <select asp-for="DefaultSpeechToTextDeploymentName" asp-items="Model.SpeechToTextDeployments" class="form-select" id="defaultSpeechToTextDeploymentId">
             <option value="">@T["None"]</option>
@@ -50,8 +50,8 @@
         const voiceSelect = document.getElementById('@Html.IdFor(x => x.DefaultTextToSpeechVoiceId)');
         let currentVoiceId = '@(Model.DefaultTextToSpeechVoiceId ?? "")';
 
-        const defaultVoiceOption = '<option value="">@T["Default voice"]</option>';
-        const unknownLanguage = '@T["Unknown"]';
+        const defaultVoiceOption = '<option value="">' + @Json.Serialize(T["Default voice"].Value) + '</option>';
+        const unknownLanguage = @Json.Serialize(T["Unknown"].Value);
 
         function resetVoices() {
             voiceSelect.innerHTML = defaultVoiceOption;

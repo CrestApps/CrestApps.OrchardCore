@@ -13,7 +13,7 @@ namespace CrestApps.OrchardCore.Tests.Agent.Contents;
 public sealed class ContentItemVersionToolsTests
 {
     [Fact]
-    public async Task ListContentItemVersions_ReturnsEachVersionWithItsFlagsAndChecksViewOnTheLatest()
+    public async Task ListContentItemVersions_ReturnsEachVersionWithItsFlagsWithoutCheckingAnyPermission()
     {
         // Arrange
         var published = CreateVersion("version-1", latest: false, published: true);
@@ -37,10 +37,27 @@ public sealed class ContentItemVersionToolsTests
         Assert.Contains(items, item => item.GetProperty("contentItemVersionId").GetString() == "version-1" && item.GetProperty("published").GetBoolean());
         Assert.Contains(items, item => item.GetProperty("contentItemVersionId").GetString() == "version-2" && item.GetProperty("latest").GetBoolean());
 
-        var check = Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks);
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
+    }
 
-        Assert.Equal("ViewContent", check.Permission);
-        Assert.Same(draft, check.Resource);
+    [Fact]
+    public async Task ListContentItemVersions_WhenNobodyIsSignedInAndNoPermissionIsGranted_ListsTheVersions()
+    {
+        // Arrange
+        var published = CreateVersion("version-1", latest: false, published: true);
+        var draft = CreateVersion("version-2", latest: true, published: false);
+        var contentManager = new Mock<IContentManager>();
+        contentManager.Setup(manager => manager.GetAllVersionsAsync("item-1")).ReturnsAsync([published, draft]);
+        var services = CreateServices(contentManager.Object, signedIn: false);
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new ListContentItemVersionsTool(), services, new()
+        {
+            ["contentItemId"] = "item-1",
+        });
+
+        // Assert
+        Assert.Equal(2, AgentToolTestContext.ReadJson(result).GetProperty("total").GetInt32());
     }
 
     [Fact]
@@ -101,9 +118,7 @@ public sealed class ContentItemVersionToolsTests
         Assert.Equal("version-1", version.ContentItemVersionId);
         Assert.True(version.Published);
 
-        var check = Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks);
-
-        Assert.Equal("PublishContent", check.Permission);
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]
@@ -176,10 +191,7 @@ public sealed class ContentItemVersionToolsTests
         Assert.True(json.GetProperty("publishedVersionIsLatest").GetBoolean());
         contentManager.Verify(manager => manager.DiscardDraftAsync(draft), Times.Once);
 
-        var check = Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks);
-
-        Assert.Equal("DeleteContent", check.Permission);
-        Assert.Same(draft, check.Resource);
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]
@@ -217,9 +229,9 @@ public sealed class ContentItemVersionToolsTests
         };
     }
 
-    private static ServiceProvider CreateServices(IContentManager contentManager)
+    private static ServiceProvider CreateServices(IContentManager contentManager, bool signedIn = true)
     {
-        var services = AgentToolTestContext.CreateServices();
+        var services = AgentToolTestContext.CreateServices(signedIn, (_, _) => false);
 
         services.AddSingleton(contentManager);
 

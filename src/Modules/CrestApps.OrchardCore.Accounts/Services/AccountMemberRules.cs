@@ -6,10 +6,10 @@ using OrchardCore.Users;
 namespace CrestApps.OrchardCore.Accounts.Services;
 
 /// <summary>
-/// Turns the members typed on an account (a user name or email and a role each) into account members, with the rules of
-/// the members editor: each user must exist (found by email, then by user name), a user listed twice counts once, a user
-/// may belong to one account only, and a member keeps the contact it was linked to. The members editor and the AI tools
-/// both call it; each turns the problems into its own sentences.
+/// Turns the members given for an account (a user name or email and a role each) into account members, with the rules
+/// of account membership: each user must exist (found by email, then by user name), a user listed twice counts once, a user
+/// may belong to one account only, and a member keeps the contact it was linked to. The AI tool that sets an account's
+/// members calls it and turns the problems into its own sentences.
 /// </summary>
 internal static class AccountMemberRules
 {

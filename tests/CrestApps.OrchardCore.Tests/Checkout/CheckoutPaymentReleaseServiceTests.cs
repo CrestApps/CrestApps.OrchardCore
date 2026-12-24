@@ -70,7 +70,7 @@ public sealed class CheckoutPaymentReleaseServiceTests
     public async Task ReleaseAsync_WhenThePaymentSucceedsBetweenTheVerifyAndTheCancel_NeverRefundsIt_AndRefusesTheEdit()
     {
         var (service, attempts, provider) = Create(PaymentStatus.Unknown);
-        provider.OnCancel = context => context.NeverRefund
+        provider.OnCancel = context => context.VoidOnly
             ? PaymentCancelResult.Failure("The PaymentIntent succeeded.")
             : PaymentCancelResult.Success();
 

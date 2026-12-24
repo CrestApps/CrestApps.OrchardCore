@@ -2,17 +2,15 @@ using CrestApps.OrchardCore.Customers.Core;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Transactions;
 using CrestApps.OrchardCore.Transactions.AI;
-using CrestApps.OrchardCore.Transactions.Core;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
-using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Tests.Transactions.AI;
 
 /// <summary>
-/// <c>applyTransactionCredit</c> refuses a caller who is not signed in or lacks Manage transactions, pays with the
+/// <c>applyTransactionCredit</c> checks no permission (whoever may chat with the AI profile may use it), pays with the
 /// payer's customer credit only with the preview's token and an idempotency key, gives a retry with the same key its first
 /// answer back even though the balance has changed since, keeps the key free when the payment is refused, relays the
 /// warning of a credit taken back, is offered only with Store Credit, and asks for approval.
@@ -30,23 +28,6 @@ public sealed class ApplyTransactionCreditToolTests
                 Transaction = _context.Transaction,
                 Event = new TransactionEvent { Id = "credit-1", Type = TransactionEventType.PaymentRecorded, Amount = amount },
             });
-    }
-
-    [Fact]
-    public async Task ApplyTransactionCredit_RefusesACallerWhoIsNotSignedIn_OrWithoutManageTransactions()
-    {
-        // Arrange
-        var services = _context.Build(authorize: (asked, _) => asked.Name != TransactionsPermissions.ManageTransactions.Name);
-
-        // Act
-        var anonymous = await TransactionActionToolContext.InvokeAsync(new ApplyTransactionCreditTool(), _context.Build(signedIn: false), Arguments("token", "key-1"));
-        var refused = await TransactionActionToolContext.InvokeAsync(new ApplyTransactionCreditTool(), services, Arguments("token", "key-1"));
-
-        // Assert
-        Assert.Equal(TransactionsAIToolBase.NotAllowedMessage, anonymous);
-        Assert.Equal(TransactionsAIToolBase.NotAllowedMessage, refused);
-        Assert.Equal(TransactionsPermissions.ManageTransactions.Name, Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks).Permission);
-        Assert.Empty(_context.Commands.Invocations);
     }
 
     [Fact]

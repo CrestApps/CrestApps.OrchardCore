@@ -1,7 +1,9 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Agent.Admin;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Admin;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.AI.Agent;
@@ -30,6 +32,8 @@ public sealed class AdminToolsStartup : StartupBase
             .WithTitle(S["Find admin page"])
             .WithDescription(S["Searches the admin menu the current user can see and returns matching pages with their menu path and link. Use it to tell the user where something is configured or to give a link to an admin page."])
             .WithCategory(S["Admin"])
+            .AsRead()
+            .RequirePermission(AdminPermissions.AccessAdminPanel)
             .Selectable();
     }
 }

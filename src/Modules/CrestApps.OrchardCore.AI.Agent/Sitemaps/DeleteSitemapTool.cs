@@ -1,9 +1,7 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Sitemaps;
 using OrchardCore.Sitemaps.Services;
 
 namespace CrestApps.OrchardCore.AI.Agent.Sitemaps;
@@ -57,11 +55,6 @@ public sealed class DeleteSitemapTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, SitemapsPermissions.ManageSitemaps))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         if (!arguments.TryGetFirstString("sitemapId", out var sitemapId))
         {

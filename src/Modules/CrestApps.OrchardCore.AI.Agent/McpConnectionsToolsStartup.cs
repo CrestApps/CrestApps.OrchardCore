@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Agent.Connections;
 using CrestApps.OrchardCore.AI.Mcp.Core;
 using Microsoft.Extensions.DependencyInjection;
@@ -33,6 +34,8 @@ public sealed class McpConnectionsToolsStartup : StartupBase
             .WithTitle(S["List MCP connections"])
             .WithDescription(S["Lists MCP connections with transport, title, endpoint or command, authentication type, which credentials are stored (present or absent only) and which profiles use them."])
             .WithCategory(S["MCP"])
+            .AsRead()
+            .RequirePermission(McpPermissions.ManageMcpConnections)
             .Selectable();
 
         services.AddCoreAITool<SaveMcpConnectionTool>(SaveMcpConnectionTool.TheName)
@@ -40,6 +43,7 @@ public sealed class McpConnectionsToolsStartup : StartupBase
             .WithDescription(S["Creates or updates a remote (SSE) MCP connection: title, endpoint and authentication. Credentials are never taken: a person enters them on the admin page. Tools of a connected server run with whatever that server allows, so confirm the address with the user. Local-process (stdio) connections cannot be created or changed with this tool."])
             .WithCategory(S["MCP"])
             .AsExternal()
+            .RequirePermission(McpPermissions.ManageMcpConnections)
             .Selectable();
 
         services.AddCoreAITool<DeleteMcpConnectionTool>(DeleteMcpConnectionTool.TheName)
@@ -47,6 +51,7 @@ public sealed class McpConnectionsToolsStartup : StartupBase
             .WithDescription(S["Deletes MCP connections by ID. Profiles that used them lose those tools."])
             .WithCategory(S["MCP"])
             .AsDestructive()
+            .RequirePermission(McpPermissions.ManageMcpConnections)
             .Selectable();
     }
 }

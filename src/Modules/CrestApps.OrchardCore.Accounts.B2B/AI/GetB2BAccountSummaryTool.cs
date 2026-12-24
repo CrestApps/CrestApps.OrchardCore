@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Accounts.B2B.Models;
 using CrestApps.OrchardCore.Accounts.B2B.Services;
@@ -7,7 +6,6 @@ using CrestApps.OrchardCore.Transactions.Models;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
-using OrchardCore.Contents;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Accounts.B2B.AI;
@@ -53,18 +51,13 @@ internal sealed class GetB2BAccountSummaryTool : B2BAccountsAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
         var (latest, error) = await LoadAccountAsync(services, ReadString(arguments, "contentItemId"));
 
         if (latest is null)
         {
             return error;
-        }
-
-        if (!await IsAuthorizedAsync(services, caller, CommonPermissions.ViewContent, latest))
-        {
-            return NotAllowedMessage;
         }
 
         // The standing is that of the published account, the one checkout uses; an account never published has only its draft.

@@ -1,7 +1,7 @@
 ---
 sidebar_label: Use Cases
 title: Use Cases
-description: End-to-end guides for common goals, such as running an inbound call center, a calling campaign or an AI assistant, with who each one is for and the pages to follow in order.
+description: "Step-by-step guides for common goals, such as an inbound call center, a calling campaign or an AI assistant."
 technical_manual:
   - intro
 ---
@@ -17,6 +17,7 @@ Use them to plan a rollout, or as a checklist when you set something up for the 
 | [Text your contacts](text-your-contacts.md) | A shared inbox where agents answer customer texts, start conversations, and send broadcasts. | Managers, agents |
 | [Follow up automatically](automatic-follow-ups.md) | Customers who stop replying to an automated text conversation are nudged, only during business hours. | Managers |
 | [Turn leads into deals](leads-to-deals.md) | Prospects kept apart from customers, worked like contacts, and converted into contacts, accounts and opportunities. | Managers, sales agents |
+| [Win a client and get paid every month](proposal-to-payment.md) | A proposal signed online that becomes an agreement, invoices that go out and are charged by themselves, and renewals. | Owners, office managers |
 | [Let the AI answer your customers](ai-answers-customers.md) | An AI agent answers your numbers' texts and calls, or reaches out to a list, and hands the customer to a person when needed. | Managers, AI content managers |
 | [Put an AI assistant on your website](ai-assistant-on-your-website.md) | A chat window on your public website, answered by an AI profile you control. | AI content managers, administrators |
 | [Build an AI knowledge assistant](ai-knowledge-assistant.md) | An AI that answers from your own documents and data, and can stick to them. | AI content managers |

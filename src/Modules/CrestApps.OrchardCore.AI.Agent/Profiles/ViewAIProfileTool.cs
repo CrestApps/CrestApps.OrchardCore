@@ -4,7 +4,7 @@ using CrestApps.Core;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
-using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -55,11 +55,6 @@ public sealed class ViewAIProfileTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments);
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
-        if (!await AIToolCallerAuthorization.IsAuthorizedForToolAsync(arguments.Services, Name))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         var logger = arguments.Services.GetRequiredService<ILogger<ViewAIProfileTool>>();
 
         if (logger.IsEnabled(LogLevel.Debug))
@@ -77,7 +72,7 @@ public sealed class ViewAIProfileTool : AIFunction
         }
         else if (arguments.TryGetFirstString("profileName", out var profileName) && !string.IsNullOrWhiteSpace(profileName))
         {
-            profile = await AIProfileToolSupport.FindProfileOrAgentByNameAsync(profileManager, profileName, cancellationToken);
+            profile = await profileManager.FindProfileOrAgentByNameAsync(profileName, cancellationToken);
         }
 
         if (profile == null)

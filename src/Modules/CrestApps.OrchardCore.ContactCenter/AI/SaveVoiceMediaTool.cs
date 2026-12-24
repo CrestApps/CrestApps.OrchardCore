@@ -4,7 +4,6 @@ using CrestApps.OrchardCore.ContactCenter.Core;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,7 +11,6 @@ using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.FileStorage;
 using OrchardCore.Media;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.ContactCenter.AI;
 
@@ -68,9 +66,6 @@ internal sealed class SaveVoiceMediaTool : ContactCenterSetupToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override Permission Permission => ContactCenterPermissions.ManageVoiceMedia;
-
-    /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var reader = new ContactCenterToolArguments(arguments);
@@ -108,7 +103,7 @@ internal sealed class SaveVoiceMediaTool : ContactCenterSetupToolBase
 
         if (mediaPath is not null)
         {
-            var (file, error) = await FindAudioAsync(services, user, mediaPath);
+            var (file, error) = await FindAudioAsync(services, mediaPath);
 
             if (file is null)
             {
@@ -210,24 +205,25 @@ internal sealed class SaveVoiceMediaTool : ContactCenterSetupToolBase
         clip.Description = description;
     }
 
-    // The file the audio is read from: a media library file the caller may manage, of an audio type the library takes.
-    private static async Task<(MediaAudio File, string Error)> FindAudioAsync(IServiceProvider services, ClaimsPrincipal user, string mediaPath)
+    /// <summary>
+    /// Finds the media library file a path names. A path copied from a file's public address may start with the media
+    /// library's address prefix.
+    /// </summary>
+    /// <param name="store">The media library.</param>
+    /// <param name="mediaPath">The path.</param>
+    /// <returns>
+    /// The path in the form of the store and the file, the file <see langword="null"/> when there is none. Both are
+    /// <see langword="null"/> when the path is not a media path.
+    /// </returns>
+    internal static async Task<(string Path, IFileStoreEntry File)> FindMediaFileAsync(IMediaFileStore store, string mediaPath)
     {
-        var store = services.GetService<IMediaFileStore>();
-
-        if (store is null)
-        {
-            return (null, "the media library is not available on this site, so there is no audio file to read.");
-        }
-
         if (!TryNormalizePath(store, mediaPath, out var path))
         {
-            return (null, $"'{mediaPath}' is not a media path. Give the path from the root of the media library, for example audio/holiday.wav, without a drive or a '..' segment, and not URL-encoded.");
+            return (null, null);
         }
 
         var file = await store.GetFileInfoAsync(path);
 
-        // A path copied from a file's public address starts with the media library's address prefix.
         if ((file is null || file.IsDirectory) && path.StartsWith(PublicPrefix, StringComparison.OrdinalIgnoreCase))
         {
             var withoutPrefix = path[PublicPrefix.Length..];
@@ -240,19 +236,29 @@ internal sealed class SaveVoiceMediaTool : ContactCenterSetupToolBase
             }
         }
 
-        if (file is null || file.IsDirectory)
+        return (path, file is null || file.IsDirectory ? null : file);
+    }
+
+    // The file the audio is read from: a media library file the caller may manage, of an audio type the library takes.
+    private static async Task<(MediaAudio File, string Error)> FindAudioAsync(IServiceProvider services, string mediaPath)
+    {
+        var store = services.GetService<IMediaFileStore>();
+
+        if (store is null)
         {
-            return (null, $"there is no media file at '{path}'.");
+            return (null, "the media library is not available on this site, so there is no audio file to read.");
         }
 
-        // The Media Library checks the folder permission with the path as the resource, which also covers the attached
-        // media folder, the user's own folder and the folders of other users.
-        var authorizationService = services.GetRequiredService<IAuthorizationService>();
+        var (path, file) = await FindMediaFileAsync(store, mediaPath);
 
-        if (!await authorizationService.AuthorizeAsync(user, MediaPermissions.ManageMedia) ||
-            !await authorizationService.AuthorizeAsync(user, MediaPermissions.ManageMediaFolder, (object)path))
+        if (path is null)
         {
-            return (null, $"you are not allowed to use the media file '{path}'.");
+            return (null, $"'{mediaPath}' is not a media path. Give the path from the root of the media library, for example audio/holiday.wav, without a drive or a '..' segment, and not URL-encoded.");
+        }
+
+        if (file is null)
+        {
+            return (null, $"there is no media file at '{path}'.");
         }
 
         // Only a shell scope runs the step that deletes the audio a new upload replaces once the clip is saved.
@@ -279,7 +285,7 @@ internal sealed class SaveVoiceMediaTool : ContactCenterSetupToolBase
     {
         path = store.NormalizePath(value.Trim().Replace('\\', '/').Trim('/')) ?? string.Empty;
 
-        // A path the permission check could read as another folder than the store does is refused: a drive or scheme,
+        // A path the store could read as another folder than intended is refused: a drive or scheme,
         // a '.' or '..' segment, an empty segment and URL-encoded or control characters.
         return path.Length > 0 &&
             !path.Contains(':', StringComparison.Ordinal) &&

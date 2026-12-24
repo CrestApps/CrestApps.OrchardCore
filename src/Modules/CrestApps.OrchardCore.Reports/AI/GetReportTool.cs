@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using System.Text.Json;
-using CrestApps.OrchardCore.Reports.Designer;
 using CrestApps.OrchardCore.Reports.Designer.Models;
 using CrestApps.OrchardCore.Reports.Designer.Services;
 using CrestApps.OrchardCore.Reports.Designer.ViewModels;
@@ -12,10 +11,8 @@ using Microsoft.Extensions.Localization;
 namespace CrestApps.OrchardCore.Reports.AI;
 
 /// <summary>
-/// Describes one report the caller may open. A built-in report needs its own permission, as its page does; a designed
-/// report needs to be viewable by the caller. A designed report's definition and versions need the permission that
-/// changes it, as the designer does, and its share links also need the permission that shares reports publicly, as the
-/// designer's link list does.
+/// Describes one report, built-in or designed, and for a designed report also its definition, its versions and its
+/// share links when they are asked for. It checks no permission.
 /// </summary>
 public sealed class GetReportTool : ReportsAIToolBase
 {
@@ -39,7 +36,7 @@ public sealed class GetReportTool : ReportsAIToolBase
             "type": "string",
             "enum": ["definition", "versions", "shareLinks"]
           },
-          "description": "For a designed report: also return its full definition (query, visuals and who it is shared with), its saved versions, or its share links. Needs the right to change the report; share links also need the right to share reports publicly."
+          "description": "For a designed report: also return its full definition (query, visuals and who it is shared with), its saved versions, or its share links."
         }
       },
       "required": ["id"],
@@ -51,7 +48,7 @@ public sealed class GetReportTool : ReportsAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Describes one report: what it shows, the filters it accepts with their allowed values, its default period, the export formats and whether the user may export. A built-in report can only be given a period here; its other filters are set on its page. For a designed report it can also return the full definition, its saved versions and its share links.";
+    public override string Description => "Describes one report: what it shows, the filters it accepts with their allowed values, its default period and the export formats. A built-in report can only be given a period here; its other filters are set on its page. For a designed report it can also return the full definition, its saved versions and its share links.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -72,12 +69,7 @@ public sealed class GetReportTool : ReportsAIToolBase
 
         if (report is not null)
         {
-            if (!await IsAuthorizedAsync(services, user, report.Permission))
-            {
-                return NotAllowedMessage;
-            }
-
-            return Json(await DescribeBuiltInAsync(services, user, report));
+            return Json(DescribeBuiltIn(services, report));
         }
 
         if (ReportToolScopeChanges.Get(services).WasChanged(id))
@@ -92,18 +84,12 @@ public sealed class GetReportTool : ReportsAIToolBase
             return ReportToolCatalog.NotFoundMessage(id);
         }
 
-        if (!await ReportToolCatalog.CanViewAsync(services, user, design))
-        {
-            return NotAllowedMessage;
-        }
-
-        return Json(await DescribeDesignedAsync(services, user, design, include, cancellationToken));
+        return Json(await DescribeDesignedAsync(services, design, include, cancellationToken));
     }
 
-    private static async Task<object> DescribeBuiltInAsync(IServiceProvider services, ClaimsPrincipal user, ReportDescriptor report)
+    private static object DescribeBuiltIn(IServiceProvider services, ReportDescriptor report)
     {
         var localizerFactory = services.GetRequiredService<IStringLocalizerFactory>();
-        var canExport = await ReportToolCatalog.CanExportAsync(services, user, report);
         var runner = services.GetRequiredService<IReportManager>().GetReport(report.Name);
         var otherFilters = runner is IReportFilterMetadata metadata
             ? metadata.FilterNames?.Where(name => !string.IsNullOrEmpty(name)).ToArray()
@@ -133,18 +119,14 @@ public sealed class GetReportTool : ReportsAIToolBase
             otherFiltersNote = otherFilters is { Length: > 0 }
                 ? "These filters are set on the report's page; runReport and exportReport set only the period."
                 : null,
-            canExport,
-            exportFormats = canExport ? DescribeFormats(services) : [],
+            exportFormats = DescribeFormats(services),
         };
     }
 
-    private static async Task<object> DescribeDesignedAsync(IServiceProvider services, ClaimsPrincipal user, ReportDesign design, HashSet<string> include, CancellationToken cancellationToken)
+    private static async Task<object> DescribeDesignedAsync(IServiceProvider services, ReportDesign design, HashSet<string> include, CancellationToken cancellationToken)
     {
         var designService = services.GetRequiredService<ReportDesignService>();
-        var canManage = await ReportToolCatalog.CanManageAsync(services, user, design);
-        var canExport = await ReportToolCatalog.CanExportAsync(services, user, design);
         var groups = await designService.GetGroupTreeAsync();
-        var refused = new List<string>();
 
         object definition = null;
         object versions = null;
@@ -153,87 +135,73 @@ public sealed class GetReportTool : ReportsAIToolBase
 
         if (include.Contains("definition") || include.Contains("versions"))
         {
-            if (canManage)
+            var history = services.GetRequiredService<ReportDesignHistoryService>();
+            var workingCopy = await history.GetWorkingCopyAsync(design);
+
+            hasUnpublishedChanges = workingCopy.HasDraft;
+
+            if (include.Contains("definition"))
             {
-                var history = services.GetRequiredService<ReportDesignHistoryService>();
-                var workingCopy = await history.GetWorkingCopyAsync(design);
-
-                hasUnpublishedChanges = workingCopy.HasDraft;
-
-                if (include.Contains("definition"))
+                definition = new
                 {
-                    definition = new
+                    query = JsonSerializer.SerializeToElement(design.Query, ReportDesignerJson.Options),
+                    queries = JsonSerializer.SerializeToElement(design.Queries, ReportDesignerJson.Options),
+                    visuals = JsonSerializer.SerializeToElement(design.Visuals, ReportDesignerJson.Options),
+                    containers = JsonSerializer.SerializeToElement(design.Containers, ReportDesignerJson.Options),
+                    showInAdminMenu = design.ShowInAdminMenu,
+                    allowExport = design.AllowExport,
+                    sharedWith = new
                     {
-                        query = JsonSerializer.SerializeToElement(design.Query, ReportDesignerJson.Options),
-                        queries = JsonSerializer.SerializeToElement(design.Queries, ReportDesignerJson.Options),
-                        visuals = JsonSerializer.SerializeToElement(design.Visuals, ReportDesignerJson.Options),
-                        containers = JsonSerializer.SerializeToElement(design.Containers, ReportDesignerJson.Options),
-                        showInAdminMenu = design.ShowInAdminMenu,
-                        allowExport = design.AllowExport,
-                        sharedWith = new
-                        {
-                            users = design.SharedUserNames ?? [],
-                            roles = design.SharedRoles ?? [],
-                        },
-                    };
-                }
-
-                if (include.Contains("versions"))
-                {
-                    var list = new List<object>();
-                    var index = 0;
-
-                    foreach (var version in await history.ListVersionsAsync(design.ItemId))
-                    {
-                        list.Add(new
-                        {
-                            number = version.Number,
-                            title = version.DisplayText,
-                            created = await ToLocalAsync(services, version.CreatedUtc),
-                            createdBy = version.CreatedByName,
-                            restoredFrom = version.RestoredFrom,
-                            isCurrent = index++ == 0,
-                        });
-                    }
-
-                    versions = list;
-                }
+                        users = design.SharedUserNames ?? [],
+                        roles = design.SharedRoles ?? [],
+                    },
+                };
             }
-            else
+
+            if (include.Contains("versions"))
             {
-                refused.Add("The definition and versions need the right to change this report.");
+                var list = new List<object>();
+                var index = 0;
+
+                foreach (var version in await history.ListVersionsAsync(design.ItemId))
+                {
+                    list.Add(new
+                    {
+                        number = version.Number,
+                        title = version.DisplayText,
+                        created = await ToLocalAsync(services, version.CreatedUtc),
+                        createdBy = version.CreatedByName,
+                        restoredFrom = version.RestoredFrom,
+                        isCurrent = index++ == 0,
+                    });
+                }
+
+                versions = list;
             }
         }
 
         if (include.Contains("shareLinks"))
         {
-            if (canManage && await IsAuthorizedAsync(services, user, ReportDesignerPermissions.ShareReportsPublicly))
-            {
-                var list = new List<object>();
+            var list = new List<object>();
 
-                foreach (var link in await services.GetRequiredService<ReportShareLinkService>().ListAsync(design, cancellationToken))
+            foreach (var link in await services.GetRequiredService<ReportShareLinkService>().ListAsync(design, cancellationToken))
+            {
+                list.Add(new
                 {
-                    list.Add(new
-                    {
-                        id = link.LinkId,
-                        note = link.Properties.GetValueOrDefault(ReportSharedLinkHandler.NoteProperty),
-                        recipients = link.RecipientNames,
-                        created = await ToLocalAsync(services, link.CreatedUtc),
-                        expires = await ToLocalAsync(services, link.ExpiresUtc),
-                        revoked = await ToLocalAsync(services, link.RevokedUtc),
-                        uses = link.Uses,
-                        maxUses = link.MaxUses == 0 ? (int?)null : link.MaxUses,
-                        isUsedUp = link.IsUsedUp,
-                        allowExport = ReportSharedLinkHandler.AllowsExport(link),
-                    });
-                }
+                    id = link.LinkId,
+                    note = link.Properties.GetValueOrDefault(ReportSharedLinkHandler.NoteProperty),
+                    recipients = link.RecipientNames,
+                    created = await ToLocalAsync(services, link.CreatedUtc),
+                    expires = await ToLocalAsync(services, link.ExpiresUtc),
+                    revoked = await ToLocalAsync(services, link.RevokedUtc),
+                    uses = link.Uses,
+                    maxUses = link.MaxUses == 0 ? (int?)null : link.MaxUses,
+                    isUsedUp = link.IsUsedUp,
+                    allowExport = ReportSharedLinkHandler.AllowsExport(link),
+                });
+            }
 
-                shareLinks = list;
-            }
-            else
-            {
-                refused.Add("The share links need the right to change this report and to share reports publicly.");
-            }
+            shareLinks = list;
         }
 
         return new
@@ -257,14 +225,12 @@ public sealed class GetReportTool : ReportsAIToolBase
                 defaultValues = filter.Values ?? [],
             }).ToArray(),
             filtersNote = "Give filter values to runReport or exportReport by filter id, as a list of texts; a range takes [from, to], dates as yyyy-MM-dd.",
-            canEdit = canManage,
-            canExport,
-            exportFormats = canExport ? DescribeFormats(services) : [],
+            allowExport = design.AllowExport,
+            exportFormats = DescribeFormats(services),
             hasUnpublishedChanges,
             definition,
             versions,
             shareLinks,
-            notIncluded = refused.Count > 0 ? refused : null,
         };
     }
 

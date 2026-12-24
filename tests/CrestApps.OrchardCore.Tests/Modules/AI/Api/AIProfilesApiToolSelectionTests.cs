@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core;
+using CrestApps.Core.AI;
 using CrestApps.Core.AI.Deployments;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
@@ -13,6 +14,9 @@ using CrestApps.OrchardCore.AI.Endpoints.Api;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Moq;
 
 namespace CrestApps.OrchardCore.Tests.Modules.AI.Api;
@@ -33,7 +37,7 @@ public sealed class AIProfilesApiToolSelectionTests
         var body = PostSessionTools("sendEmail", "enableFeature");
 
         // Act
-        var result = await AIProfilesApiEndpoints.UpdateAsync("profile-1", body, Context(), Authorization(), manager.Object, Evaluator("listAIProfiles"), Instances());
+        var result = await AIProfilesApiEndpoints.UpdateAsync("profile-1", body, Context(), Authorization(), manager.Object, Evaluator("listAIProfiles", "tool_instance_lookup"), Instances(), ToolDefinitions());
 
         // Assert
         var problem = Assert.IsType<ValidationProblem>(result.Result);
@@ -51,7 +55,7 @@ public sealed class AIProfilesApiToolSelectionTests
         body["Name"] = "support";
 
         // Act
-        var result = await AIProfilesApiEndpoints.CreateAsync(body, Context(), Authorization(), manager.Object, Evaluator("listAIProfiles"), Instances());
+        var result = await AIProfilesApiEndpoints.CreateAsync(body, Context(), Authorization(), manager.Object, Evaluator("listAIProfiles", "tool_instance_lookup"), Instances(), ToolDefinitions());
 
         // Assert
         var problem = Assert.IsType<ValidationProblem>(result.Result);
@@ -69,7 +73,7 @@ public sealed class AIProfilesApiToolSelectionTests
         var body = PostSessionTools("sendEmail", "listAIProfiles");
 
         // Act
-        var result = await AIProfilesApiEndpoints.UpdateAsync("profile-1", body, Context(), Authorization(), manager.Object, Evaluator("listAIProfiles"), Instances());
+        var result = await AIProfilesApiEndpoints.UpdateAsync("profile-1", body, Context(), Authorization(), manager.Object, Evaluator("listAIProfiles", "tool_instance_lookup"), Instances(), ToolDefinitions());
 
         // Assert
         Assert.IsType<Ok<AIProfile>>(result.Result);
@@ -88,7 +92,7 @@ public sealed class AIProfilesApiToolSelectionTests
         var body = BoundBody($$"""{ "{{settingsKey}}": { "AIProfilePostSessionSettings": { "ToolNames": ["sendEmail"] } } }""");
 
         // Act
-        var result = await AIProfilesApiEndpoints.UpdateAsync("profile-1", body, Context(), Authorization(), manager.Object, Evaluator("listAIProfiles"), Instances());
+        var result = await AIProfilesApiEndpoints.UpdateAsync("profile-1", body, Context(), Authorization(), manager.Object, Evaluator("listAIProfiles", "tool_instance_lookup"), Instances(), ToolDefinitions());
 
         // Assert
         var problem = Assert.IsType<ValidationProblem>(result.Result);
@@ -105,7 +109,7 @@ public sealed class AIProfilesApiToolSelectionTests
         var body = BoundBody("""{ "properties": { "FunctionInvocationMetadata": { "Names": ["enableFeature"] } } }""");
 
         // Act
-        var result = await AIProfilesApiEndpoints.UpdateAsync("profile-1", body, Context(), Authorization(), manager.Object, Evaluator("listAIProfiles"), Instances());
+        var result = await AIProfilesApiEndpoints.UpdateAsync("profile-1", body, Context(), Authorization(), manager.Object, Evaluator("listAIProfiles", "tool_instance_lookup"), Instances(), ToolDefinitions());
 
         // Assert
         Assert.IsType<ValidationProblem>(result.Result);
@@ -121,7 +125,7 @@ public sealed class AIProfilesApiToolSelectionTests
         var body = BoundBody("""{ "settings": { "AIProfilePostSessionSettings": { "ToolNames": ["listAIProfiles"] } }, "name": "renamed" }""");
 
         // Act
-        var result = await AIProfilesApiEndpoints.UpdateAsync("profile-1", body, Context(), Authorization(), manager.Object, Evaluator("listAIProfiles"), Instances());
+        var result = await AIProfilesApiEndpoints.UpdateAsync("profile-1", body, Context(), Authorization(), manager.Object, Evaluator("listAIProfiles", "tool_instance_lookup"), Instances(), ToolDefinitions());
 
         // Assert: saved as checked, and the name, which links point to, stays whatever its case.
         Assert.IsType<Ok<AIProfile>>(result.Result);
@@ -138,7 +142,7 @@ public sealed class AIProfilesApiToolSelectionTests
         var body = BoundBody("""{ "Name": "support", "Properties": { "functioninvocationmetadata": { "Names": ["enableFeature"] } } }""");
 
         // Act
-        var result = await AIProfilesApiEndpoints.CreateAsync(body, Context(), Authorization(), manager.Object, Evaluator("listAIProfiles"), Instances());
+        var result = await AIProfilesApiEndpoints.CreateAsync(body, Context(), Authorization(), manager.Object, Evaluator("listAIProfiles", "tool_instance_lookup"), Instances(), ToolDefinitions());
 
         // Assert
         var problem = Assert.IsType<ValidationProblem>(result.Result);
@@ -155,7 +159,7 @@ public sealed class AIProfilesApiToolSelectionTests
         var body = BoundBody("""{ "settings": { "aiprofilepostsessionsettings": { "EnablePostSessionProcessing": true, "ToolNames": ["enableFeature"] } } }""");
 
         // Act
-        var result = await AIProfilesApiEndpoints.UpdateAsync("profile-1", body, Context(), Authorization(), manager.Object, Evaluator("listAIProfiles"), Instances());
+        var result = await AIProfilesApiEndpoints.UpdateAsync("profile-1", body, Context(), Authorization(), manager.Object, Evaluator("listAIProfiles", "tool_instance_lookup"), Instances(), ToolDefinitions());
 
         // Assert: refused, and the profile as the store would read it back has no such tool.
         var problem = Assert.IsType<ValidationProblem>(result.Result);
@@ -175,7 +179,7 @@ public sealed class AIProfilesApiToolSelectionTests
         var body = BoundBody("""{ "Name": "support", "Properties": { "functioninvocationmetadata": { "Names": ["listAIProfiles"] } } }""");
 
         // Act
-        var result = await AIProfilesApiEndpoints.CreateAsync(body, Context(), Authorization(), manager.Object, Evaluator("listAIProfiles"), Instances());
+        var result = await AIProfilesApiEndpoints.CreateAsync(body, Context(), Authorization(), manager.Object, Evaluator("listAIProfiles", "tool_instance_lookup"), Instances(), ToolDefinitions());
 
         // Assert
         Assert.IsType<Created<AIProfile>>(result.Result);
@@ -192,7 +196,7 @@ public sealed class AIProfilesApiToolSelectionTests
         var body = BoundBody("""{ "systemMessage": "Be brief.", "isListable": false }""");
 
         // Act
-        var result = await AIProfilesApiEndpoints.UpdateAsync("profile-1", body, Context(), Authorization(), manager.Object, Evaluator("listAIProfiles"), Instances());
+        var result = await AIProfilesApiEndpoints.UpdateAsync("profile-1", body, Context(), Authorization(), manager.Object, Evaluator("listAIProfiles", "tool_instance_lookup"), Instances(), ToolDefinitions());
 
         // Assert
         Assert.IsType<Ok<AIProfile>>(result.Result);
@@ -203,18 +207,19 @@ public sealed class AIProfilesApiToolSelectionTests
     [Theory]
     [InlineData("""{ "systemMessage": "a", "SystemMessage": "b" }""")]
     [InlineData("""{ "Settings": { "AIProfilePostSessionSettings": { "ToolNames": ["listAIProfiles"] } }, "settings": { "aiprofilepostsessionsettings": { "toolNames": ["listAIProfiles"] } } }""")]
-    public async Task Update_WithKeysThatDifferOnlyInCase_DoesNotThrow(string json)
+    public async Task Update_WithKeysThatDifferOnlyInCase_IsRefused(string json)
     {
-        // Arrange (MD4): two keys that differ only in case are one key, as the store reads them.
+        // Arrange (MD4): the store reads two keys that differ only in case as one key, so which one counts is unclear.
         var profile = new AIProfile { ItemId = "profile-1", Name = "support" };
         var manager = HandlerBackedManager(profile);
         var body = JsonNode.Parse(json)!.AsObject();
 
         // Act
-        var result = await AIProfilesApiEndpoints.UpdateAsync("profile-1", body, Context(), Authorization(), manager.Object, Evaluator("listAIProfiles"), Instances());
+        var result = await AIProfilesApiEndpoints.UpdateAsync("profile-1", body, Context(), Authorization(), manager.Object, Evaluator("listAIProfiles", "tool_instance_lookup"), Instances(), ToolDefinitions());
 
         // Assert
-        Assert.IsType<Ok<AIProfile>>(result.Result);
+        Assert.IsType<ValidationProblem>(result.Result);
+        manager.Verify(m => m.UpdateAsync(It.IsAny<AIProfile>(), It.IsAny<JsonNode>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -236,11 +241,11 @@ public sealed class AIProfilesApiToolSelectionTests
         var body = BoundBody("""{ "Name": "support", "Properties": { "AIToolInstanceMetadata": { "ToolInstanceNames": ["mailer"] } } }""");
 
         // Act
-        var result = await AIProfilesApiEndpoints.CreateAsync(body, Context(), Authorization(), manager.Object, Evaluator("listAIProfiles"), Instances("mailer", "lookup"));
+        var result = await AIProfilesApiEndpoints.CreateAsync(body, Context(), Authorization(), manager.Object, Evaluator("listAIProfiles", "tool_instance_lookup"), Instances("mailer", "lookup"), ToolDefinitions());
 
         // Assert
         var problem = Assert.IsType<ValidationProblem>(result.Result);
-        Assert.Contains("mailer", problem.ProblemDetails.Errors["tools"][0], StringComparison.Ordinal);
+        Assert.Contains("mailer", problem.ProblemDetails.Errors["toolInstances"][0], StringComparison.Ordinal);
         manager.Verify(m => m.CreateAsync(It.IsAny<AIProfile>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -254,7 +259,7 @@ public sealed class AIProfilesApiToolSelectionTests
         var body = BoundBody($$"""{ "Name": "support", "Properties": { "AIToolInstanceMetadata": { "ToolInstanceNames": ["{{instanceName}}"] } } }""");
 
         // Act
-        var result = await AIProfilesApiEndpoints.CreateAsync(body, Context(), Authorization(), manager.Object, Evaluator("listAIProfiles"), Instances("mailer", "lookup"));
+        var result = await AIProfilesApiEndpoints.CreateAsync(body, Context(), Authorization(), manager.Object, Evaluator("listAIProfiles", "tool_instance_lookup"), Instances("mailer", "lookup"), ToolDefinitions());
 
         // Assert
         Assert.IsType<ValidationProblem>(result.Result);
@@ -272,7 +277,7 @@ public sealed class AIProfilesApiToolSelectionTests
         var body = BoundBody("""{ "Name": "support", "Properties": { "AIToolInstanceMetadata": { "ToolInstanceNames": ["lookup"] } } }""");
 
         // Act
-        var result = await AIProfilesApiEndpoints.CreateAsync(body, Context(), Authorization(), manager.Object, Evaluator("listAIProfiles"), Instances("mailer", "lookup"));
+        var result = await AIProfilesApiEndpoints.CreateAsync(body, Context(), Authorization(), manager.Object, Evaluator("listAIProfiles", "tool_instance_lookup"), Instances("mailer", "lookup"), ToolDefinitions());
 
         // Assert
         Assert.IsType<Created<AIProfile>>(result.Result);
@@ -288,11 +293,11 @@ public sealed class AIProfilesApiToolSelectionTests
         var body = BoundBody("""{ "Settings": { "AIProfilePostSessionSettings": { "ToolInstanceNames": ["mailer"] } } }""");
 
         // Act
-        var result = await AIProfilesApiEndpoints.UpdateAsync("profile-1", body, Context(), Authorization(), manager.Object, Evaluator("listAIProfiles"), Instances("mailer", "lookup"));
+        var result = await AIProfilesApiEndpoints.UpdateAsync("profile-1", body, Context(), Authorization(), manager.Object, Evaluator("listAIProfiles", "tool_instance_lookup"), Instances("mailer", "lookup"), ToolDefinitions());
 
         // Assert
         var problem = Assert.IsType<ValidationProblem>(result.Result);
-        Assert.Contains("mailer", problem.ProblemDetails.Errors["tools"][0], StringComparison.Ordinal);
+        Assert.Contains("mailer", problem.ProblemDetails.Errors["toolInstances"][0], StringComparison.Ordinal);
         Assert.Empty(Reloaded(profile).GetSettings<AIProfilePostSessionSettings>()?.ToolInstanceNames ?? []);
     }
 
@@ -309,12 +314,12 @@ public sealed class AIProfilesApiToolSelectionTests
             """);
 
         // Act
-        var result = await AIProfilesApiEndpoints.UpdateAsync("profile-1", body, Context(), Authorization(), manager.Object, Evaluator("listAIProfiles"), Instances("mailer", "lookup"));
+        var result = await AIProfilesApiEndpoints.UpdateAsync("profile-1", body, Context(), Authorization(), manager.Object, Evaluator("listAIProfiles", "tool_instance_lookup"), Instances("mailer", "lookup"), ToolDefinitions());
 
         // Assert
         var problem = Assert.IsType<ValidationProblem>(result.Result);
         Assert.Contains("sendEmail", problem.ProblemDetails.Errors["tools"][0], StringComparison.Ordinal);
-        Assert.Contains("mailer", problem.ProblemDetails.Errors["tools"][0], StringComparison.Ordinal);
+        Assert.Contains("mailer", problem.ProblemDetails.Errors["toolInstances"][0], StringComparison.Ordinal);
         manager.Verify(m => m.UpdateAsync(It.IsAny<AIProfile>(), It.IsAny<JsonNode>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -328,7 +333,7 @@ public sealed class AIProfilesApiToolSelectionTests
         var body = BoundBody($$"""{ "Name": "support", "Settings": { "{{key}}": { "{{namesKey}}": ["enableFeature"] } } }""");
 
         // Act
-        var result = await AIProfilesApiEndpoints.CreateAsync(body, Context(), Authorization(), manager.Object, Evaluator("listAIProfiles"), Instances());
+        var result = await AIProfilesApiEndpoints.CreateAsync(body, Context(), Authorization(), manager.Object, Evaluator("listAIProfiles", "tool_instance_lookup"), Instances(), ToolDefinitions());
 
         // Assert
         var problem = Assert.IsType<ValidationProblem>(result.Result);
@@ -346,7 +351,7 @@ public sealed class AIProfilesApiToolSelectionTests
         var body = BoundBody("""{ "Properties": { "AIToolInstanceMetadata": { "ToolInstanceNames": ["mailer", "lookup"] } } }""");
 
         // Act
-        var result = await AIProfilesApiEndpoints.UpdateAsync("profile-1", body, Context(), Authorization(), manager.Object, Evaluator("listAIProfiles"), Instances("mailer", "lookup"));
+        var result = await AIProfilesApiEndpoints.UpdateAsync("profile-1", body, Context(), Authorization(), manager.Object, Evaluator("listAIProfiles", "tool_instance_lookup"), Instances("mailer", "lookup"), ToolDefinitions());
 
         // Assert
         Assert.IsType<Ok<AIProfile>>(result.Result);
@@ -445,6 +450,18 @@ public sealed class AIProfilesApiToolSelectionTests
         return evaluator.Object;
     }
 
+    private static IOptions<AIToolDefinitionOptions> ToolDefinitions()
+    {
+        var services = new ServiceCollection();
+
+        foreach (var name in new[] { "listAIProfiles", "sendEmail", "enableFeature" })
+        {
+            services.AddCoreAITool<StubTool>(name).WithTitle(name).AsRead().AnonymousSafe().Selectable();
+        }
+
+        return services.BuildServiceProvider().GetRequiredService<IOptions<AIToolDefinitionOptions>>();
+    }
+
     private static IAuthorizationService Authorization()
     {
         var authorization = new Mock<IAuthorizationService>();
@@ -457,4 +474,10 @@ public sealed class AIProfilesApiToolSelectionTests
 
     private static DefaultHttpContext Context()
         => new() { User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "manager")], "Test")) };
+
+    private sealed class StubTool : AIFunction
+    {
+        protected override ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
+            => ValueTask.FromResult<object>(null);
+    }
 }

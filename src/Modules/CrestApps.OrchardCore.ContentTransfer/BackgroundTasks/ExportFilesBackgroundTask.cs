@@ -22,7 +22,7 @@ using YesSql;
 namespace CrestApps.OrchardCore.ContentTransfer.BackgroundTasks;
 
 [BackgroundTask(
-    Title = "Export Files Processor",
+    Title = "Export files processor",
     Schedule = "*/5 * * * *",
     Description = "Regularly check for queued export requests and process them.",
     LockTimeout = 3_000, LockExpiration = 30_000)]

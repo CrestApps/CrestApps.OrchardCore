@@ -1,12 +1,9 @@
 using System.Globalization;
-using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Scheduling.Core.Services;
 using CrestApps.OrchardCore.Scheduling.Models;
 using CrestApps.OrchardCore.Scheduling.Services;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Settings;
@@ -50,7 +47,7 @@ public sealed class FindAppointmentSlotsTool : SchedulingAIToolBase
     {
         ArgumentNullException.ThrowIfNull(arguments);
 
-        var type = await FindTypeAsync(arguments.Services, Read(arguments, "appointmentTypeId"));
+        var type = await FindTypeAsync(arguments.Services, Read(arguments, "appointmentTypeId"), await ManagesAppointmentsAsync(arguments.Services));
 
         if (type is null || !DateTimeOffset.TryParse(Read(arguments, "from"), out var from) || !DateTimeOffset.TryParse(Read(arguments, "to"), out var to))
         {

@@ -2,13 +2,15 @@
 
 Part of the [AI tool coverage plan](README.md). This file records what was actually built, batch by batch, against the catalog. Where it and a catalog file disagree about a built tool, this file describes the code.
 
+> **2026-12-06: permission checks inside AI tools were removed.** No AI tool checks the caller's permissions any more: whoever may use the AI profile, agent or MCP server may run every tool it includes, anonymous visitors and MCP clients included, and access is governed by who may use the profile and which tools are ticked on it. `AgentToolAuthorization`, `AIToolCallerAuthorization`, `AIModuleTools.IsAuthorizedAsync` and `AIFunctionArgumentsExtensions` are deleted. Tools that work on the signed-in user's own data read the caller with `AIModuleTools.GetCaller` and answer that nobody is signed in when no one is. The permission checks described in the batch sections below are history and no longer describe the code; see the 3.0.0 changelog entry "AI tools no longer check permissions".
+
 Phase 1 builds tools only; no agent templates are added or changed. Existing tools are not renamed, replaced or changed. Nothing in this file was run against a live site: every tool is covered by unit tests with service doubles or in-memory stores.
 
 Pull request #1334 delivers phase 1 (the tools, batch by batch below) and phase 2 (agents, per-agent permissions and the record tools; see [phase-2-plan.md](phase-2-plan.md)). What is left is tracked in [issue #1412](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1412); each follow-up pull request adds its section here and ticks its part there.
 
 ## How tools find the caller
 
-Every new tool checks its Orchard Core permission for the signed-in caller through `AgentToolAuthorization` in `CrestApps.OrchardCore.AI.Agent`. It reads the caller from `IUserAccessor`, which the chat hubs set for the whole invocation on every transport, and falls back to `HttpContext.User`. A call with no signed-in caller is refused. `AIToolCallerAuthorization` in `CrestApps.OrchardCore.AI.Core` is the same file as in pull request 1319 and still reads `HttpContext` only; it is kept unchanged so the two branches merge cleanly, and should move to `IUserAccessor` too.
+Tools no longer check permissions (see the note at the top). A tool that needs to know who is signed in reads the caller with `AIModuleTools.GetCaller` in `CrestApps.OrchardCore.AI.Core`, which reads `IUserAccessor`, which the chat hubs set for the whole invocation on every transport, and falls back to `HttpContext.User`; it returns no caller when nobody is signed in. Until 2026-12-06 every new tool checked its Orchard Core permission for the signed-in caller through `AgentToolAuthorization` in `CrestApps.OrchardCore.AI.Agent` and refused a call with no signed-in caller; that helper and `AIToolCallerAuthorization` in `CrestApps.OrchardCore.AI.Core` are deleted.
 
 Tools that run Orchard Core's settings display drivers (`getSiteSettings`, `updateSiteSettings`, `listSiteSettingsGroups`) and tools that build links need `HttpContext` itself. CrestApps.Core sets it from the connection's request during every hub invocation from commit 8b74c121 (#324) on; the package in use today (`2.0.0-preview.375`) does not, so on a long-polling connection those tools see no request. WebSockets, the default, is not affected.
 
@@ -1279,7 +1281,7 @@ The review's "Merge" and "Fix" items (part 2, files 10 to 26) were applied to to
 | `findContentItemByHandle`, `listContentItemLocalizations`, `listNestedContentItems` | `getContentItem(contentItemId \| handle, version, include: [localizations, nested])` | 1, 2 | No | Registered under `OrchardCore.Contents` (`ContentsToolsStartup`). `localizations` resolves `IContentLocalizationManager` and `ILocalizationService` optionally and says "not available on this site" when Content Localization is off. `nested` reads the item's JSON through `NestedContentItemTree`, which needs no Flows service. Needs **View content** on the item, as the three old tools did. The existing `getContentItemById` stays beside it (phase 2) |
 | `moveMediaFile`, `copyMediaFile` | `moveMediaFiles(action: move \| copy, files[])` | 3 | No | Easy to undo, as both old tools were. Copy now takes up to 50 files, all checked before the first copy, as the move did |
 | `deleteMediaFile` | `deleteMedia(paths[])` | 3 | Yes | It cannot be undone. Files only: deleting a folder was deferred in batch 3, so a folder path is refused and the description says so |
-| `enableUser`, `disableUser`, `unlockUser`, `confirmUserEmail` | `setUserAccountState(userIds[], action: enable \| disable \| unlock \| confirmEmail)` | 5 | No (all four asked before) | Up to 20 IDs for every action, an outcome per user; **Edit any user** is checked on a blank user first, then on each user. Disable keeps the refusals of the caller's own account, the site owner and the only enabled administrator. A failed unlock no longer cancels the session, so the other users of the call keep their change. Approval dropped under the rework rule: enable and disable undo each other, unlock only clears a lockout, and confirming an email is low risk |
+| `enableUser`, `disableUser`, `unlockUser`, `confirmUserEmail` | `setUserAccountState(userIds[], userNames[], action: enable \| disable \| unlock \| confirmEmail)` | 5 | No (all four asked before) | Up to 20 IDs for every action, an outcome per user; **Edit any user** is checked on a blank user first, then on each user. Disable keeps the refusals of the caller's own account, the site owner and the only enabled administrator. A failed unlock no longer cancels the session, so the other users of the call keep their change. Approval dropped under the rework rule: enable and disable undo each other, unlock only clears a lockout, and confirming an email is low risk |
 | `enableRateLimitPolicy`, `disableRateLimitPolicy` | `setRateLimitPolicyEnabled(policyIds[], enabled, confirmRemovesSignInProtection?)` | 6 | Yes (kept) | Enabling a global policy with a low limit can lock everyone out, this chat included, so it cannot be undone from the chat. Disabling a policy that protects sign-in still needs `confirmRemovesSignInProtection` |
 | `enableWorkflowType`, `disableWorkflowType` | `setWorkflowTypeEnabled(workflowTypeId, enabled)` | 9 | No (as before) | The review also wanted `publishWorkflowType(enable)`, but no `publishWorkflowType` tool exists on the branch, so only the pair was merged |
 | `createAIProfileFromTemplate`, `saveAIProfile` | `saveAIProfile(templateId)` | 11 | No (as both were) | With `templateId` and no `profileId` it creates the profile from a Profile template through `AIProfileTemplateProfileFactory`, as the wizard does, with the same feature check and the same AI configuration guard check as the old tool. With a template it takes only `name`, `title` and `chatDeploymentName` |
@@ -1502,7 +1504,7 @@ Built and tested in the final pass (2026-11-19); uncommitted.
 | 20 Drops, narrowings (`saveAIApiKey`, `deleteAIProfile`, `saveAIDeployment`), merges, `diagnoseAIProfile` | Done earlier |
 | 20 Fix: `setAIProfileCapabilities` Rule B hard refusal | Done earlier (the configuration guard refuses; it still also asks for approval) |
 | Existing bug: `listAIProfiles` `Embedding` | Fixed now |
-| F1: caller through `IUserAccessor` in this module | Done earlier (`AgentToolAuthorization`); the three recipe tools had no permission at all and check one now |
+| F1: caller through `IUserAccessor` in this module | Done earlier (`AgentToolAuthorization`); the three recipe tools had no permission at all and checked one then (all removed on 2026-12-06) |
 | F4: deferred recipe import guard hole | Open, in `CrestApps.OrchardCore.AI.Core` (`ImportRecipeBaseTool`), outside this module |
 | F4: settings deny-list | Fixed now for `updateSiteSettings`; open for the recipe `Settings` step (same AI.Core base); prompt security is per profile, under the configuration guard |
 | F4: `saveMcpResource` file type | Fixed now |
@@ -1688,6 +1690,8 @@ Found in CrestApps.Core, to fix there:
 - Read-only calls in an approval batch ask for approval.
 
 ## Permission checks on main's tools that change the site (2026-12-01)
+
+> Removed on 2026-12-06 with every other permission check inside AI tools (see the note at the top). This section records what was built then.
 
 The code review of this pull request found that the tools that shipped with main check no permission of the caller (`docs/ai/agent.md` said so). The 16 that change the site now check, with `AgentToolAuthorization`, as the tools this pull request adds do:
 

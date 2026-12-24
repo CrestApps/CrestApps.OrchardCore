@@ -1,8 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
-using CrestApps.OrchardCore.Agreements;
 using Microsoft.Extensions.AI;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.WorkOrders.AI;
 
@@ -30,8 +28,6 @@ internal sealed class GetServiceAgreementTool : WorkOrderToolBase
     public override string Description => "Gets one agreement's field-service terms: customer, contact, place, assets, period, the hours it covers, pricing, each schedule with its repeat rule and next three visit days, and the latest 50 work orders it made. listRecords with the kind agreement lists agreements; getAgreementBalance gives the hours used and left.";
 
     public override JsonElement JsonSchema => _schema;
-
-    protected override Permission Permission => AgreementsPermissions.ViewAgreements;
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {

@@ -47,6 +47,8 @@ When creating an FTP resource in the admin UI, you can configure:
 | **Password** | FTP authentication password (encrypted in storage) |
 | **Use SSL** | Enable FTPS (FTP over SSL/TLS) |
 
+The stored password is only sent to the server it was entered for. When you change the host or the port on the resource's page, weaken the encryption or accept any certificate, enter the password again, or remove the saved one.
+
 ## Usage
 
 ### Creating an FTP Resource via Admin UI
@@ -84,7 +86,7 @@ When creating an FTP resource in the admin UI, you can configure:
               "Port": 21,
               "Username": "user",
               "Password": "",
-              "UseSsl": false
+              "EncryptionMode": "Explicit"
             }
           }
         }
@@ -94,7 +96,15 @@ When creating an FTP resource in the admin UI, you can configure:
 }
 ```
 
-> **Note**: Passwords are not exported for security reasons. You must manually set the password after importing.
+A connection with a username needs the encryption mode `Explicit` or `Implicit`. It is refused otherwise, because the password would be sent unencrypted, unless the host allows that.
+
+A password given in the recipe is encrypted when it is imported. Leave it out or empty to keep the password the resource already has. A recipe that changes the host or the port must also bring the password, or name its [secret](../../modules/credentials-and-secrets.md): the stored one is removed, so it is never sent to another server. A recipe without a `Host` changes only the settings it brings. One with a `Host` replaces all of them, except the credentials it leaves out.
+
+> **Note**: Passwords are not exported for security reasons. You must manually set the password after importing into a site that does not have the resource yet.
+
+### The folder a resource reads under
+
+The **Folder** field on the **Server** card (`RootPath` in `FtpConnectionMetadata`) is the folder on the server the resource reads under, such as `/public/reports`. A request can't reach outside it, and a folder with a segment made only of dots or spaces is refused when you save. A resource without a folder reads from the server's root, where every file the account can open is reachable, so set one on every resource.
 
 A stored password is kept when the field is left blank only while the resource signs in to the same account on the same server: changing the host, the port or the user name, in the editor or in a recipe, drops it, and it must be entered again.
 
@@ -121,5 +131,5 @@ public class CustomFtpMcpResourceHandler : IMcpResourceHandler
 
 ## Related Modules
 
-- [MCP Server](../mcp/) - Core MCP Server functionality
-- [MCP SFTP Resource](sftp) - SSH File Transfer Protocol support
+- [MCP Server](index.md) - Core MCP Server functionality
+- [MCP SFTP Resource](sftp.md) - SSH File Transfer Protocol support

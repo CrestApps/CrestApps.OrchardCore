@@ -1,9 +1,7 @@
-using System.Security.Claims;
 using CrestApps.OrchardCore.Reports.Designer;
 using CrestApps.OrchardCore.Reports.Designer.Models;
 using CrestApps.OrchardCore.Reports.Designer.Services;
 using CrestApps.OrchardCore.Reports.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.Reports.AI;
@@ -25,12 +23,12 @@ internal static class ReportToolCatalog
     public const string Designed = "designed";
 
     /// <summary>
-    /// Gets the answer when no report a person may open has the id.
+    /// Gets the answer when no report has the id.
     /// </summary>
     /// <param name="id">The id that was given.</param>
     /// <returns>The answer.</returns>
     public static string NotFoundMessage(string id)
-        => $"No report you may open has the id '{id}'. Call listReports to find it.";
+        => $"No report has the id '{id}'. Call listReports to find it.";
 
     /// <summary>
     /// Finds a built-in report.
@@ -53,50 +51,6 @@ internal static class ReportToolCatalog
 
         return designService is null || string.IsNullOrEmpty(id) ? null : await designService.FindAsync(id);
     }
-
-    /// <summary>
-    /// Whether the caller may open a designed report: the permission the report page checks, with the report as the
-    /// resource, which its owner and the people and roles it is shared with hold.
-    /// </summary>
-    /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="user">The caller.</param>
-    /// <param name="design">The report.</param>
-    /// <returns><see langword="true"/> when the caller may open it.</returns>
-    public static async Task<bool> CanViewAsync(IServiceProvider services, ClaimsPrincipal user, ReportDesign design)
-        => await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, ReportDesignerPermissions.ViewAllReportDesigns, design);
-
-    /// <summary>
-    /// Whether the caller may change a designed report: the permission the designer checks, with the report as the
-    /// resource.
-    /// </summary>
-    /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="user">The caller.</param>
-    /// <param name="design">The report.</param>
-    /// <returns><see langword="true"/> when the caller may change it.</returns>
-    public static async Task<bool> CanManageAsync(IServiceProvider services, ClaimsPrincipal user, ReportDesign design)
-        => await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, ReportDesignerPermissions.ManageAllReportDesigns, design);
-
-    /// <summary>
-    /// Whether the caller may export a built-in report: its export permission, when it has one, beside the one that
-    /// views it.
-    /// </summary>
-    /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="user">The caller.</param>
-    /// <param name="report">The report.</param>
-    /// <returns><see langword="true"/> when the caller may export it.</returns>
-    public static async Task<bool> CanExportAsync(IServiceProvider services, ClaimsPrincipal user, ReportDescriptor report)
-        => report.ExportPermission is null || await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, report.ExportPermission);
-
-    /// <summary>
-    /// Whether the caller may export a designed report: people it is shared with when it allows export, and the people
-    /// who may change it.
-    /// </summary>
-    /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="user">The caller.</param>
-    /// <param name="design">The report.</param>
-    /// <returns><see langword="true"/> when the caller may export it.</returns>
-    public static async Task<bool> CanExportAsync(IServiceProvider services, ClaimsPrincipal user, ReportDesign design)
-        => design.AllowExport || await CanManageAsync(services, user, design);
 
     /// <summary>
     /// Lists the exposed filters of a designed report, one per id: the filters its viewers can change.

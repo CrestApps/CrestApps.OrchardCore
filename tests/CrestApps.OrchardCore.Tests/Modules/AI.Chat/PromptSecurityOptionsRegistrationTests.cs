@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Security;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -85,11 +86,39 @@ public sealed class PromptSecurityOptionsRegistrationTests
         Assert.Equal(defaults.MaxAnonymousSessionsPerWindow, options.MaxAnonymousSessionsPerWindow);
     }
 
-    private static ISiteService CreateSiteService(PromptSecurityOptions settings)
+    [Fact]
+    public void SavedTiers_ReplaceTheDefaults_AndARepeatedOneCountsOnce()
+    {
+        // Arrange: the settings as Orchard Core reads them, the saved tiers added to the defaults.
+        var settings = new PromptSecurityOptions();
+        settings.AnonymousMessageRateLimitTiers.Add(new() { Limit = 3, Window = TimeSpan.FromSeconds(45) });
+        var saved = new JsonObject
+        {
+            ["AnonymousMessageRateLimitTiers"] = new JsonArray(
+                new JsonObject { ["Limit"] = 3, ["Window"] = "00:00:45" },
+                new JsonObject { ["Limit"] = 3, ["Window"] = "00:00:45" }),
+            ["AnonymousSessionStartRateLimitTiers"] = new JsonArray(),
+        };
+        var services = new ServiceCollection();
+        services.AddSingleton(CreateSiteService(settings, new JsonObject { ["PromptSecurityOptions"] = saved }));
+        new CrestApps.OrchardCore.AI.Chat.Startup().ConfigureServices(services);
+
+        // Act
+        using var serviceProvider = services.BuildServiceProvider();
+        var options = serviceProvider.GetRequiredService<IOptions<PromptSecurityOptions>>().Value;
+
+        // Assert
+        var tier = Assert.Single(options.AnonymousMessageRateLimitTiers);
+        Assert.Equal((3, TimeSpan.FromSeconds(45)), (tier.Limit, tier.Window));
+        Assert.Empty(options.AnonymousSessionStartRateLimitTiers);
+    }
+
+    private static ISiteService CreateSiteService(PromptSecurityOptions settings, JsonObject properties = null)
     {
         var site = new Mock<ISite>();
         site.Setup(x => x.GetOrCreate<PromptSecurityOptions>())
             .Returns(settings);
+        site.SetupGet(x => x.Properties).Returns(properties);
 
         var siteService = new Mock<ISiteService>();
         siteService.Setup(x => x.GetSiteSettingsAsync())

@@ -1,8 +1,11 @@
 using System.Text.Encodings.Web;
 using CrestApps.Core.AI.Mcp.Models;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.AI.Mcp.Handlers;
-using CrestApps.OrchardCore.Core.Security;
+using CrestApps.OrchardCore.AI.Mcp.Models;
+using CrestApps.OrchardCore.AI.Mcp.Services;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -46,9 +49,8 @@ public sealed class ConfiguredApiKeyAuthenticationHandlerTests
         Assert.Equal(McpApiKeyAuthenticationDefaults.AuthenticationScheme, result.Ticket.AuthenticationScheme);
         Assert.Equal("mcp-api-key-user", result.Principal.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value);
 
-        // It has rights of its own, but every caller of the key is the same user.
-        Assert.True(ToolCallerIdentity.IsKey(result.Principal));
-        Assert.True(ToolCallerIdentity.IsSignedIn(result.Principal));
+        // Every caller of the key is the same user, so it is an application, never a signed-in person.
+        Assert.True(AIToolCallerPrincipal.IsApplication(result.Principal));
     }
 
     [Fact]
@@ -76,6 +78,8 @@ public sealed class ConfiguredApiKeyAuthenticationHandlerTests
         var handler = new McpApiKeyAuthenticationHandler(
             new TestOptionsMonitor<McpApiKeyAuthenticationOptions>(new McpApiKeyAuthenticationOptions()),
             new TestOptionsMonitor<McpServerOptions>(new McpServerOptions { AuthenticationType = authenticationType, ApiKey = serverApiKey }),
+            SiteServiceFactory.Create(new McpServerSettings()),
+            new McpServerApiKeyCache(new StubClock()),
             NullLoggerFactory.Instance,
             UrlEncoder.Default);
 

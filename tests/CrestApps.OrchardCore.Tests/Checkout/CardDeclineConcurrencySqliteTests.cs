@@ -1,7 +1,6 @@
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Core.Handlers;
 using CrestApps.OrchardCore.Checkout.Core.Services;
-using CrestApps.OrchardCore.Checkout.Migrations;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Core.Throttling;
@@ -56,7 +55,7 @@ public sealed class CardDeclineConcurrencySqliteTests : IAsyncLifetime
         await using (var session = _store.CreateSession())
         {
             var transaction = await session.BeginTransactionAsync(cancellationToken);
-            await new CheckoutMigrations { SchemaBuilder = new SchemaBuilder(_store.Configuration, transaction) }.CreateAsync();
+            await CheckoutMigrationTestHelper.Create(new SchemaBuilder(_store.Configuration, transaction)).CreateAsync();
             await transaction.CommitAsync(cancellationToken);
         }
 

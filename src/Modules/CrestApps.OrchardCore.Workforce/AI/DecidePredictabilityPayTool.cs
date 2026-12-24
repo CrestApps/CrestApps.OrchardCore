@@ -4,12 +4,11 @@ using CrestApps.OrchardCore.Workforce.Models;
 using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Workforce.AI;
 
 /// <summary>
-/// Approves or waives predictability pay entries of the teams the user manages, as the Predictability Pay page's
+/// Approves or waives predictability pay entries, as the Predictability Pay page's
 /// Approve and Waive buttons do.
 /// </summary>
 internal sealed class DecidePredictabilityPayTool : WorkforceAdminToolBase
@@ -34,8 +33,6 @@ internal sealed class DecidePredictabilityPayTool : WorkforceAdminToolBase
     public override string Description => "Approves a predictability pay entry so it is paid with the worker's timesheet, or waives it with a reason. A decided entry can't be decided again. Takes several entries at once.";
 
     public override JsonElement JsonSchema => _schema;
-
-    protected override Permission Permission => WorkforcePermissions.ApprovePredictabilityPay;
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
@@ -67,8 +64,7 @@ internal sealed class DecidePredictabilityPayTool : WorkforceAdminToolBase
         }
 
         var payService = services.GetRequiredService<IPredictabilityPayService>();
-        var scope = await services.GetRequiredService<IWorkforceScopeService>().GetManagedScopeAsync(user, cancellationToken);
-        var actor = user.Identity?.Name;
+        var actor = user?.Identity?.Name;
         var results = new List<object>();
         var decided = 0;
 
@@ -79,13 +75,6 @@ internal sealed class DecidePredictabilityPayTool : WorkforceAdminToolBase
             if (entry is null)
             {
                 results.Add(new { id, changed = false, error = "No predictability pay entry has this ID." });
-
-                continue;
-            }
-
-            if (!scope.Covers(entry.TeamId))
-            {
-                results.Add(new { id, changed = false, error = "The user doesn't manage this worker's team." });
 
                 continue;
             }

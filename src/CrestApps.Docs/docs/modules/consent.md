@@ -1,7 +1,7 @@
 ---
 sidebar_label: E-mail Preferences (Consent)
 title: E-mail Preferences and Consent
-description: "The site's one e-mail preferences page and its signed unsubscribe links, the RFC 8058 one-click unsubscribe, consent purposes (marketing or every purpose), and the opt-outs kept for an address that no customer or contact holds."
+description: "The e-mail preferences page, signed and one-click unsubscribe links, consent purposes, and opt-outs for addresses with no customer record."
 user_manual:
   - user-manual/mailing-lists/email-preferences
 ---

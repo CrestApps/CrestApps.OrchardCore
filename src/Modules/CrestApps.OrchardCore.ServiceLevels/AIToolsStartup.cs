@@ -1,7 +1,9 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Records;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.ServiceLevels.AI;
+using CrestApps.OrchardCore.ServiceLevels.AI.Access;
 using CrestApps.OrchardCore.ServiceLevels.Models;
 using CrestApps.OrchardCore.ServiceLevels.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -45,12 +47,16 @@ public sealed class AIToolsStartup : StartupBase
             .WithTitle(S["List service level risks"])
             .WithDescription(S["Lists the tickets, work orders and other work whose service-level targets are past due, at risk or due soon, most overdue first."])
             .WithCategory(S["Service levels"])
+            .AsRead()
+            .RequirePolicy<ListServiceLevelRisksPolicy>()
             .Selectable();
 
         services.AddCoreAITool<GetServiceLevelTimersTool>(GetServiceLevelTimersTool.TheName)
             .WithTitle(S["Get service level timers"])
             .WithDescription(S["Gets the service-level timers of one record, such as a ticket: each target, when it is due and how it stands."])
             .WithCategory(S["Service levels"])
+            .AsRead()
+            .RequirePolicy<ServiceLevelTimersPolicy>()
             .Selectable();
 
         // The policy editor's targets grid is a list of objects and a new policy's scope comes from the page's address,

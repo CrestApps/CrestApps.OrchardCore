@@ -14,8 +14,7 @@ namespace CrestApps.OrchardCore.AI.Agent.Users;
 /// Resets the second sign-in factors of a user who lost them: it switches off two-factor authentication, as the
 /// "Disable two-factor authentication" action of the Users admin page does, and can also forget the user's
 /// authenticator app key, as the user's own "Reset authenticator app" page does, so the codes of a lost device stop
-/// working. No admin page forgets the key of another user, so that factor also needs the permission to edit the user.
-/// Unlike the admin action it refuses the account of the caller. It reads and returns no key and no recovery
+/// working. Unlike the admin action it refuses the account of the caller. It reads and returns no key and no recovery
 /// code. It doesn't remove passkeys: a person removes a user's passkeys on the admin page.
 /// </summary>
 public sealed class ResetUserSignInFactorsTool : AIFunction
@@ -46,6 +45,10 @@ public sealed class ResetUserSignInFactorsTool : AIFunction
           "type": "string",
           "description": "The ID of the user who lost their second factor, from listUsers or getUser."
         },
+        "userName": {
+          "type": "string",
+          "description": "The user name of that user, exactly as getUser returns it. It is checked against the ID so the wrong user is not changed, and it shows the person who approves whose sign-in factors are reset."
+        },
         "factors": {
           "type": "array",
           "minItems": 1,
@@ -58,6 +61,7 @@ public sealed class ResetUserSignInFactorsTool : AIFunction
       },
       "required": [
         "userId",
+        "userName",
         "factors"
       ],
       "additionalProperties": false
@@ -68,7 +72,7 @@ public sealed class ResetUserSignInFactorsTool : AIFunction
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Resets the second sign-in factors of a user who lost them: switches off two-factor authentication, and can also forget their authenticator app key so a lost device's codes stop working; forgetting the key also needs the permission to edit that user. The user's other sessions are signed out. It refuses for the calling user's own account and never returns a key or a recovery code. It doesn't remove passkeys: a person removes them on the admin page.";
+    public override string Description => "Resets the second sign-in factors of a user who lost them: switches off two-factor authentication, and can also forget their authenticator app key so a lost device's codes stop working. The user's other sessions are signed out. It refuses for the calling user's own account and never returns a key or a recovery code. It doesn't remove passkeys: a person removes them on the admin page.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -86,13 +90,7 @@ public sealed class ResetUserSignInFactorsTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var caller = AgentToolAuthorization.GetCaller(services);
-
-        // The check of the admin action, which passes no user.
-        if (caller is null || !await AgentToolAuthorization.IsAuthorizedAsync(services, UsersPermissions.DisableTwoFactorAuthenticationForUsers))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
+        var caller = AIModuleTools.GetCaller(services);
 
         if (!arguments.TryGetFirstString("userId", out var userId) || string.IsNullOrWhiteSpace(userId))
         {
@@ -132,18 +130,18 @@ public sealed class ResetUserSignInFactorsTool : AIFunction
             return $"Nothing was changed: there is no user with the ID '{userId.Trim()}'. Use listUsers to find the ID.";
         }
 
+        arguments.TryGetFirstString("userName", out var userName);
+
+        if (!UserToolAccess.HasUserName(user, userName))
+        {
+            return "Nothing was changed: userName does not match the user with this ID. Read the user with getUser and give its user name.";
+        }
+
         // Resetting the second factor of the account that asks would let one sentence weaken the caller's own sign-in.
         // A person does that from their own account.
         if (UserToolAccess.IsCaller(caller, user))
         {
             return "Nothing was changed: this is your own account. This tool does not reset the sign-in factors of the person who asks. Change them from your own account.";
-        }
-
-        // No admin page resets the authenticator app key of another user, so that factor also needs the permission to
-        // edit the user, checked on the user as the other user tools do (review of pull request 1334, L2).
-        if (resetAuthenticator && !await AgentToolAuthorization.IsAuthorizedAsync(services, UsersPermissions.EditUsers, user))
-        {
-            return $"Nothing was changed: you are not allowed to reset the authenticator app of this user, which also needs the permission to edit the user. Give factors [\"{TwoFactorFactor}\"] to switch off two-factor authentication only.";
         }
 
         var wasEnabled = await userManager.GetTwoFactorEnabledAsync(user);

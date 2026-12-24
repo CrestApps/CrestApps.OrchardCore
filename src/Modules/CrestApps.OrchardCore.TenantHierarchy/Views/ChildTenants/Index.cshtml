@@ -84,6 +84,10 @@
                 }
                 <admin-list-column name="Name" position="20" title="@T["Name"]" />
                 <admin-list-column name="State" position="30" title="@T["State"]" width="auto" />
+                @if (Model.HasOwners)
+                {
+                    <admin-list-column name="Owner" position="35" title="@T["Owner"]" width="auto" />
+                }
                 <admin-list-column name="Address" position="40" title="@T["Address"]" width="auto" />
                 <admin-list-column type="Actions" title="@T["Actions"]" />
             </admin-list-grid>

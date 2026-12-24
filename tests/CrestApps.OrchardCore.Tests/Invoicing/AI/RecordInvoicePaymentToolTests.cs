@@ -1,5 +1,4 @@
 using CrestApps.OrchardCore.Invoicing.AI;
-using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Models;
 
 namespace CrestApps.OrchardCore.Tests.Invoicing.AI;
@@ -11,24 +10,6 @@ namespace CrestApps.OrchardCore.Tests.Invoicing.AI;
 public sealed class RecordInvoicePaymentToolTests
 {
     private readonly InvoicingLifecycleToolContext _context = new();
-
-    [Fact]
-    public async Task RecordInvoicePayment_RefusesACallerWithoutRecordInvoicePayments_AndOneWhoIsNotSignedIn()
-    {
-        // Arrange
-        await using var harness = await InvoicingTestHarness.CreateAsync();
-        var invoice = await InvoicingLifecycleToolContext.IssueInvoiceAsync(harness);
-        var token = await PreviewAsync(harness, invoice, 40m);
-
-        // Act
-        var refused = await _context.InvokeAsync(harness, new RecordInvoicePaymentTool(), Arguments(invoice, 40m, token, "key-1"), allow: InvoicingLifecycleToolContext.AllBut(InvoicingPermissions.RecordInvoicePayments));
-        var anonymous = await _context.InvokeAsync(harness, new RecordInvoicePaymentTool(), Arguments(invoice, 40m, token, "key-1"), signedIn: false);
-
-        // Assert
-        Assert.Contains("not allowed", refused, StringComparison.Ordinal);
-        Assert.Contains("not allowed", anonymous, StringComparison.Ordinal);
-        Assert.Equal(100m, (await harness.FindTransactionAsync(invoice.TransactionId)).OutstandingAmount);
-    }
 
     [Fact]
     public async Task RecordInvoicePayment_RecordsThePayment_AndTheInvoiceFollows()

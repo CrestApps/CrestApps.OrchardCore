@@ -31,16 +31,16 @@
     <div class="ocat-wrapper" asp-validation-class-for="TurnSharedSecret">
         <label asp-for="TurnSharedSecret" class="ocat-label">@T["TURN shared secret"]</label>
         <div class="ocat-end">
-            <input asp-for="TurnSharedSecret" class="form-control" type="password" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-bwignore="true" />
+            <secret-input asp-for="TurnSharedSecret" secret-name="Asterisk.TurnSharedSecret" />
             <span asp-validation-for="TurnSharedSecret"></span>
             @if (Model.HasTurnSharedSecret)
             {
-                <span class="hint">@T["A TURN shared secret is already saved. Leave this empty to keep the existing value, or enter a new value to replace it."]</span>
+                <div class="form-check mt-1">
+                    <input asp-for="RemoveTurnSharedSecret" type="checkbox" class="form-check-input" />
+                    <label asp-for="RemoveTurnSharedSecret" class="form-check-label">@T["Remove the saved secret"]</label>
+                </div>
             }
-            else
-            {
-                <span class="hint">@T["Optional. Enter the coturn REST shared secret used to issue time-limited relay credentials."]</span>
-            }
+            <span class="hint">@T["Optional. Enter the coturn REST shared secret used to issue time-limited relay credentials."]</span>
         </div>
     </div>
 

@@ -2,37 +2,33 @@ using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.AI.Agent.BackgroundTasks;
 using CrestApps.OrchardCore.AI.Agent.DataLocalization;
 using CrestApps.OrchardCore.AI.Agent.UrlRewriting;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.Tests.Agent.SiteOperations;
 
 /// <summary>
-/// Every site operations tool acts for the person in the chat: it refuses a caller who is not signed in without
-/// checking anything, and a caller who lacks the permission the matching admin page asks for, and it changes nothing
-/// when it refuses.
+/// The site operations tools check no permission: whoever can chat with the profile may run them, a visitor who is not
+/// signed in and a signed-in caller who holds no permission alike.
 /// </summary>
 public sealed class SiteOperationsToolCallerTests
 {
-    public static TheoryData<string, string> Tools => new()
+    public static TheoryData<string> Tools => new()
     {
-        { ListBackgroundTasksTool.TheName, "ManageBackgroundTasks" },
-        { RunBackgroundTaskTool.TheName, "ManageBackgroundTasks" },
-        { ListUrlRewriteRulesTool.TheName, "ManageUrlRewritingRules" },
-        { SaveUrlRewriteRuleTool.TheName, "ManageUrlRewritingRules" },
-        { DeleteUrlRewriteRuleTool.TheName, "ManageUrlRewritingRules" },
-        { ListDynamicTranslationsTool.TheName, "ViewDynamicTranslations" },
-        { SaveDynamicTranslationsTool.TheName, "ManageTranslations" },
+        ListBackgroundTasksTool.TheName,
+        RunBackgroundTaskTool.TheName,
+        ListUrlRewriteRulesTool.TheName,
+        SaveUrlRewriteRuleTool.TheName,
+        DeleteUrlRewriteRuleTool.TheName,
+        ListDynamicTranslationsTool.TheName,
+        SaveDynamicTranslationsTool.TheName,
     };
 
     [Theory]
     [MemberData(nameof(Tools))]
-    public async Task InvokeAsync_WhenNobodyIsSignedIn_RefusesWithoutAnyCheck(string toolName, string permission)
+    public async Task InvokeAsync_WhenNobodyIsSignedIn_RunsWithoutAnyPermissionCheck(string toolName)
     {
         // Arrange
-        _ = permission;
-
         var harness = new SiteOperationsToolHarness
         {
             SignedIn = false,
@@ -45,14 +41,14 @@ public sealed class SiteOperationsToolCallerTests
         var result = await AgentToolTestContext.InvokeAsync(tool, services, arguments);
 
         // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
+        Assert.False(string.IsNullOrEmpty(result));
+        Assert.DoesNotContain("not allowed", result, StringComparison.OrdinalIgnoreCase);
         Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
-        AssertNothingChanged(harness);
     }
 
     [Theory]
     [MemberData(nameof(Tools))]
-    public async Task InvokeAsync_WhenTheCallerLacksThePermissionOfTheAdminPage_Refuses(string toolName, string permission)
+    public async Task InvokeAsync_WhenTheCallerHoldsNoPermission_RunsWithoutAnyPermissionCheck(string toolName)
     {
         // Arrange
         var harness = new SiteOperationsToolHarness
@@ -67,16 +63,32 @@ public sealed class SiteOperationsToolCallerTests
         var result = await AgentToolTestContext.InvokeAsync(tool, services, arguments);
 
         // Assert
-        var checks = services.GetRequiredService<FakeAuthorizationService>().Checks;
-
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Equal(permission, checks[0].Permission);
-        Assert.Null(checks[0].Resource);
-        AssertNothingChanged(harness);
+        Assert.False(string.IsNullOrEmpty(result));
+        Assert.DoesNotContain("not allowed", result, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]
-    public async Task SaveDynamicTranslations_WhenTheCallerHasNeitherPermission_ChecksBothAndRefuses()
+    public async Task DeleteUrlRewriteRule_WhenNobodyIsSignedIn_DeletesTheRule()
+    {
+        // Arrange
+        var harness = new SiteOperationsToolHarness
+        {
+            SignedIn = false,
+        };
+
+        using var services = harness.Build();
+        var (tool, arguments) = Create(DeleteUrlRewriteRuleTool.TheName);
+
+        // Act
+        await AgentToolTestContext.InvokeAsync(tool, services, arguments);
+
+        // Assert
+        Assert.Empty(harness.Rules);
+    }
+
+    [Fact]
+    public async Task SaveDynamicTranslations_WhenTheCallerHoldsNoPermission_Saves()
     {
         // Arrange
         var harness = new SiteOperationsToolHarness
@@ -88,42 +100,10 @@ public sealed class SiteOperationsToolCallerTests
         var (tool, arguments) = Create(SaveDynamicTranslationsTool.TheName);
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(tool, services, arguments);
+        await AgentToolTestContext.InvokeAsync(tool, services, arguments);
 
         // Assert
-        var checks = services.GetRequiredService<FakeAuthorizationService>().Checks;
-
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Equal(["ManageTranslations", "ManageTranslations_fr-FR"], checks.Select(check => check.Permission));
-        Assert.Empty(harness.RecipeSteps);
-    }
-
-    [Fact]
-    public async Task SaveDynamicTranslations_WhenTheCallerMayEditOnlyThatCulture_Saves()
-    {
-        // Arrange
-        var harness = new SiteOperationsToolHarness
-        {
-            Authorize = (permission, _) => permission.Name == "ManageTranslations_fr-FR",
-        };
-
-        using var services = harness.Build();
-        var (tool, arguments) = Create(SaveDynamicTranslationsTool.TheName);
-
-        // Act
-        var result = await AgentToolTestContext.InvokeAsync(tool, services, arguments);
-
-        // Assert
-        Assert.NotEqual(AIToolCallerAuthorization.NotAllowedMessage, result);
         Assert.Single(harness.RecipeSteps);
-    }
-
-    private static void AssertNothingChanged(SiteOperationsToolHarness harness)
-    {
-        Assert.Equal(0, harness.Releases);
-        Assert.Empty(harness.RunRequests);
-        Assert.Empty(harness.RecipeSteps);
-        Assert.Equal([SiteOperationsToolHarness.RedirectRuleId], harness.Rules.Keys);
     }
 
     private static (AIFunction Tool, Dictionary<string, object> Arguments) Create(string toolName)

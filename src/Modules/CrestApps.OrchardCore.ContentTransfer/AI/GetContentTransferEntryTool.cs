@@ -8,9 +8,8 @@ using OrchardCore.Entities;
 namespace CrestApps.OrchardCore.ContentTransfer.AI;
 
 /// <summary>
-/// Returns one import or export entry with its progress and failed rows. An import needs the import permission for its
-/// content type, as the import's pause, resume and error download actions do; an export must be the caller's own, as
-/// the export dashboard and its download do. A completed export links to its download, which checks the same again.
+/// Returns one import or export entry with its progress and failed rows. An export must be the caller's own, as on the
+/// export dashboard. A completed export links to its download, which checks the download's own rules.
 /// </summary>
 public sealed class GetContentTransferEntryTool : ContentTransferAIToolBase
 {
@@ -65,25 +64,10 @@ public sealed class GetContentTransferEntryTool : ContentTransferAIToolBase
             return $"No content transfer entry has the ID '{entryId}'. Call listContentTransferEntries to find it.";
         }
 
-        if (entry.Direction == ContentTransferDirection.Import)
+        // Another user's export is not shown, as on the export dashboard.
+        if (entry.Direction == ContentTransferDirection.Export && !string.Equals(entry.Owner, GetUserId(user), StringComparison.Ordinal))
         {
-            if (!await IsAuthorizedAsync(services, user, ContentTransferPermissions.ImportContentFromFile, entry.ContentType))
-            {
-                return NotAllowedMessage;
-            }
-        }
-        else
-        {
-            if (!await IsAuthorizedAsync(services, user, ContentTransferPermissions.ExportContentFromFile))
-            {
-                return NotAllowedMessage;
-            }
-
-            // Another user's export is not shown, as on the export dashboard.
-            if (!string.Equals(entry.Owner, GetUserId(user), StringComparison.Ordinal))
-            {
-                return $"No content transfer entry has the ID '{entryId}'. Call listContentTransferEntries to find it.";
-            }
+            return $"No content transfer entry has the ID '{entryId}'. Call listContentTransferEntries to find it.";
         }
 
         entry.TryGet<ImportFileProcessStatsPart>(out var stats);

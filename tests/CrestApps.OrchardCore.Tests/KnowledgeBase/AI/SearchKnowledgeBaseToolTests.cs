@@ -1,15 +1,15 @@
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using CrestApps.OrchardCore.KnowledgeBase.AI;
-using Moq;
-using OrchardCore.ContentManagement;
 using static CrestApps.OrchardCore.Tests.KnowledgeBase.AI.KnowledgeBaseAIToolHarness;
 
 namespace CrestApps.OrchardCore.Tests.KnowledgeBase.AI;
 
 /// <summary>
-/// <c>searchKnowledgeBase</c> searches as the help center does, for the signed-in caller only: the articles their roles may
-/// open (Content Access Control, in SQL), with <c>ViewContent</c> on each, every word first and then some of the longer
+/// <c>searchKnowledgeBase</c> searches as the help center does, for whoever may use the AI profile, signed in or not: the
+/// articles the caller's roles (a visitor's when nobody is signed in) may open (Content Access Control, in SQL), without
+/// checking <c>ViewContent</c> on each, every word first and then some of the longer
 /// words of a question, within a category and the categories under it, and, with <c>reader</c>, only what that reader may
 /// open too. It returns the allow-listed fields, the article text marked as data, local times and absolute links.
 /// </summary>
@@ -34,6 +34,20 @@ public sealed class SearchKnowledgeBaseToolTests
     }
 
     [Fact]
+    public async Task Search_FindsOnlyTheArticlesForEveryone_ForACallerWithAKeyThatStandsForNoOne()
+    {
+        // Arrange: a browser key is authenticated, so without the rule its callers would get the Authenticated role's articles.
+        await using var harness = await SeedAsync();
+        harness.Caller = new ClaimsPrincipal(AIServiceIdentityPrincipals.CreateVisitorIdentity("browser-key"));
+
+        // Act
+        var found = Ids(await harness.InvokeAsync(new SearchKnowledgeBaseTool(), new() { ["query"] = "password" }));
+
+        // Assert
+        Assert.Equal(["a1"], found);
+    }
+
+    [Fact]
     public async Task Search_FindsOnlyTheArticlesTheCallersRolesMayOpen()
     {
         // Arrange
@@ -51,9 +65,9 @@ public sealed class SearchKnowledgeBaseToolTests
     }
 
     [Fact]
-    public async Task Search_LeavesOutAnArticleTheCallerMayNotView()
+    public async Task Search_ChecksNoViewContentPermissionOnEachArticle()
     {
-        // Arrange
+        // Arrange: the authorization service would refuse a2.
         await using var harness = await SeedAsync();
         harness.Caller = Dana();
         harness.Refused.Add("a2");
@@ -62,7 +76,7 @@ public sealed class SearchKnowledgeBaseToolTests
         var found = Ids(await harness.InvokeAsync(new SearchKnowledgeBaseTool(), new() { ["query"] = "password" }));
 
         // Assert
-        Assert.Equal(["a1"], found);
+        Assert.Equal(["a1", "a2"], found.Order());
     }
 
     [Fact]

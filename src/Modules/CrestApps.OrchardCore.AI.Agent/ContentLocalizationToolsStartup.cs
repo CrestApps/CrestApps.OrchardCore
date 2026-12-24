@@ -1,5 +1,6 @@
 using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Agent.ContentLocalization;
+using CrestApps.OrchardCore.AI.Agent.ContentLocalization.Access;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
@@ -31,6 +32,8 @@ public sealed class ContentLocalizationToolsStartup : StartupBase
             .WithTitle(S["Localize content item"])
             .WithDescription(S["Creates the version of a content item in another culture as a draft copy linked to the same localization set, and returns the new content item ID. Fails if that culture already exists or the type has no localization part; translate the copy with createOrUpdateContentItem afterwards."])
             .WithCategory(S["Content management"])
+            .AsWrite()
+            .RequirePolicy<LocalizeContentItemPolicy>()
             .Selectable();
     }
 }

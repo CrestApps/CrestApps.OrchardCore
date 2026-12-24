@@ -1,7 +1,7 @@
 ---
 sidebar_label: My pay
 title: My pay
-description: "See your own pay statements in your staff profile, download and print their stubs, add a tax election and choose where your pay goes, and get a notice when any of that changes."
+description: "See and print your pay stubs, add a tax election, choose where your pay goes and get notified of changes."
 technical_manual:
   - modules/payroll
 ---

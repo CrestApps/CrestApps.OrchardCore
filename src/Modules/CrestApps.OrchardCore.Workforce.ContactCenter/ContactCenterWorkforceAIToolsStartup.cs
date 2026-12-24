@@ -1,8 +1,11 @@
 using CrestApps.Core.AI;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Records;
+using CrestApps.OrchardCore.TimeTracker;
 using CrestApps.OrchardCore.Workforce.ContactCenter.AI;
+using CrestApps.OrchardCore.Workforce.ContactCenter.AI.Access;
 using CrestApps.OrchardCore.Workforce.ContactCenter.Models;
 using CrestApps.OrchardCore.Workforce.ContactCenter.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -37,6 +40,8 @@ public sealed class ContactCenterWorkersAIToolsStartup : StartupBase
             .WithTitle(S["Create workers for agents"])
             .WithDescription(S["Creates a worker profile for every contact center agent that has none, optionally in a team, and returns how many were created. Use it after turning 'Workforce' on for a contact center that already has agents."])
             .WithCategory(S["Workforce"])
+            .AsWrite()
+            .RequirePermission(WorkforcePermissions.ManageWorkers)
             .Selectable();
     }
 }
@@ -67,12 +72,16 @@ public sealed class ContactCenterTimeStagesAIToolsStartup : StartupBase
             .WithTitle(S["Get contact center time stages"])
             .WithDescription(S["Gets which Time Tracker stage each contact center agent state (available, on a call, wrap-up...) and each not-ready reason is recorded in."])
             .WithCategory(S["Workforce"])
+            .AsRead()
+            .RequirePermission(TimeTrackerPermissions.ManageTimeTrackerSettings)
             .Selectable();
 
         services.AddCoreAITool<SaveContactCenterTimeStagesTool>(SaveContactCenterTimeStagesTool.ToolName)
             .WithTitle(S["Save contact center time stages"])
             .WithDescription(S["Sets which Time Tracker stage each agent state and each not-ready reason is recorded in. Only existing stage IDs are accepted."])
             .WithCategory(S["Workforce"])
+            .AsWrite()
+            .RequirePermission(TimeTrackerPermissions.ManageTimeTrackerSettings)
             .Selectable();
     }
 }
@@ -104,24 +113,32 @@ public sealed class AdherenceAdminAIToolsStartup : StartupBase
             .WithTitle(S["Get adherence day"])
             .WithDescription(S["Gets an agent's adherence for a day: adherence and conformance percent, minutes in and out, each stretch out of adherence with the scheduled activity and the actual state, and the exceptions applied."])
             .WithCategory(S["Workforce"])
+            .AsRead()
+            .RequirePolicy<TeamAdherencePolicy>()
             .Selectable();
 
         services.AddCoreAITool<ListAdherenceExceptionsTool>(ListAdherenceExceptionsTool.ToolName)
             .WithTitle(S["List adherence exceptions"])
             .WithDescription(S["Lists the adherence exceptions recorded for a team or a worker and date range, with reason, note and who recorded each."])
             .WithCategory(S["Workforce"])
+            .AsRead()
+            .RequirePolicy<TeamAdherencePolicy>()
             .Selectable();
 
         services.AddCoreAITool<AddAdherenceExceptionTool>(AddAdherenceExceptionTool.ToolName)
             .WithTitle(S["Add adherence exception"])
             .WithDescription(S["Records an adherence exception for an agent for a time range, with a reason and note, so that time does not count against them, and can recalculate the day."])
             .WithCategory(S["Workforce"])
+            .AsWrite()
+            .RequirePolicy<TeamAdherencePolicy>()
             .Selectable();
 
         services.AddCoreAITool<DeleteAdherenceExceptionTool>(DeleteAdherenceExceptionTool.ToolName)
             .WithTitle(S["Delete adherence exception"])
             .WithDescription(S["Deletes an adherence exception, so the time counts against the agent again."])
             .WithCategory(S["Workforce"])
+            .AsDestructive()
+            .RequirePolicy<TeamAdherencePolicy>()
             .Selectable();
 
         services.AddAIRecordKind<AdherenceRuleSet>("adherenceRuleSet", kind => kind
@@ -177,18 +194,23 @@ public sealed class IntradayAIToolsStartup : StartupBase
             .WithTitle(S["Get intraday status"])
             .WithDescription(S["For a planning group and day, compares forecast with actual contacts and handle time and agents needed with scheduled and available per interval, and lists the open overtime and time-off offers."])
             .WithCategory(S["Workforce"])
+            .AsRead()
+            .RequirePermission(WorkforcePermissions.ManageForecasts)
             .Selectable();
 
         services.AddCoreAITool<ReforecastIntradayTool>(ReforecastIntradayTool.ToolName)
             .WithTitle(S["Reforecast intraday"])
             .WithDescription(S["Rescales the rest of today's forecast for a planning group from how the day has gone so far, and returns the factor used."])
             .WithCategory(S["Workforce"])
+            .AsWrite()
+            .RequirePermission(WorkforcePermissions.ManageForecasts)
             .Selectable();
 
         services.AddCoreAITool<PostIntradayOfferTool>(PostIntradayOfferTool.ToolName)
             .WithTitle(S["Post intraday offer"])
             .WithDescription(S["Offers voluntary overtime or voluntary time off to a team for a time range, for a number of places. Workers see it in 'My work' and take a place until none are left."])
             .WithCategory(S["Workforce"])
+            .RequirePermission(WorkforcePermissions.ManageForecasts)
             .Selectable()
             .AsWrite()
             .RequireApproval();
@@ -197,6 +219,8 @@ public sealed class IntradayAIToolsStartup : StartupBase
             .WithTitle(S["Close intraday offer"])
             .WithDescription(S["Closes an overtime or time-off offer so no more workers can take it. Places already taken stay."])
             .WithCategory(S["Workforce"])
+            .AsWrite()
+            .RequirePermission(WorkforcePermissions.ManageForecasts)
             .Selectable();
     }
 }
@@ -228,18 +252,24 @@ public sealed class ForecastingAdminAIToolsStartup : StartupBase
             .WithTitle(S["List forecasts"])
             .WithDescription(S["Lists the forecasts of a planning group or of all, with their dates, model, status (draft or active) and accuracy."])
             .WithCategory(S["Workforce"])
+            .AsRead()
+            .RequirePermission(WorkforcePermissions.ManageForecasts)
             .Selectable();
 
         services.AddCoreAITool<GetForecastTool>(GetForecastTool.ToolName)
             .WithTitle(S["Get forecast"])
             .WithDescription(S["Gets a forecast: its adjustments, its accuracy against history and, for a chosen day, each interval's contacts, handle time and agents needed."])
             .WithCategory(S["Workforce"])
+            .AsRead()
+            .RequirePermission(WorkforcePermissions.ManageForecasts)
             .Selectable();
 
         services.AddCoreAITool<GetCapacityPlanProjectionTool>(GetCapacityPlanProjectionTool.ToolName)
             .WithTitle(S["Get capacity plan projection"])
             .WithDescription(S["Gives a capacity plan's week-by-week projection: the workload, the full-time agents needed, those available and those in training, and when the plan runs short."])
             .WithCategory(S["Workforce"])
+            .AsRead()
+            .RequirePermission(WorkforcePermissions.ManageForecasts)
             .Selectable();
 
         services.AddAIRecordKind<PlanningGroup>("planningGroup", kind => kind

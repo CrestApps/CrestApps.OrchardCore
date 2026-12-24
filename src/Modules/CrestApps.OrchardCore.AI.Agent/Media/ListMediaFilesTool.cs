@@ -1,6 +1,7 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
+using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.AI.Agent.Media.Access;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.FileStorage;
@@ -10,8 +11,7 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.AI.Agent.Media;
 
 /// <summary>
-/// Lists the sub-folders and the files of a media folder, as the Media Library does: through the media store, and
-/// only the folders the caller may manage.
+/// Lists the sub-folders and the files of a media folder through the media store, as the Media Library does.
 /// </summary>
 public sealed class ListMediaFilesTool : AIFunction
 {
@@ -70,7 +70,7 @@ public sealed class ListMediaFilesTool : AIFunction
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Lists the sub-folders and files of a media folder (the root when no path is given), with optional name and extension filter, recursion and paging; each file has its path, size, MIME type, date and public URL. Use it to find a file's path before using it in content or before moving or deleting it.";
+    public override string Description => "Lists the sub-folders you may manage and the files of a media folder (the root when no path is given), with optional name and extension filter, recursion and paging; each file has its path, size, MIME type, date and public URL. Use it to find a file's path before using it in content or before moving or deleting it.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -89,11 +89,6 @@ public sealed class ListMediaFilesTool : AIFunction
 
         var services = arguments.Services;
 
-        if (!await MediaToolSupport.CanManageMediaAsync(services))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         var mediaFileStore = services.GetRequiredService<IMediaFileStore>();
 
         arguments.TryGetFirstString("path", out var givenPath);
@@ -101,11 +96,6 @@ public sealed class ListMediaFilesTool : AIFunction
         if (!MediaToolSupport.TryNormalizeFolderPath(mediaFileStore, givenPath, out var path))
         {
             return $"Nothing was listed: {MediaToolSupport.DescribeInvalidPath(givenPath)}";
-        }
-
-        if (!await MediaToolSupport.CanManagePathAsync(services, path))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
         }
 
         // The root folder always exists.
@@ -128,6 +118,8 @@ public sealed class ListMediaFilesTool : AIFunction
         arguments.TryGetFirstString("name", out var name);
         name = name?.Trim();
 
+        // Without folders from the policy, the caller was not checked for any, so none is shown or read.
+        var manageableFolders = arguments.GetAuthorizedRecord<ManageableMediaFolders>()?.Paths;
         var recursive = arguments.GetFirstValueOrDefault("recursive", false);
         var folders = new List<object>();
         var files = new List<IFileStoreEntry>();
@@ -145,8 +137,7 @@ public sealed class ListMediaFilesTool : AIFunction
             {
                 if (entry.IsDirectory)
                 {
-                    // As in the Media Library, a folder the caller may not manage is neither listed nor entered.
-                    if (!await MediaToolSupport.CanManagePathAsync(services, entry.Path))
+                    if (manageableFolders?.Contains(entry.Path) != true)
                     {
                         continue;
                     }

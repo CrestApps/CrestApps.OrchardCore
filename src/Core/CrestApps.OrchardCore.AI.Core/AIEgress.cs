@@ -34,6 +34,17 @@ public static class AIEgress
         "CrestApps.ElevenLabs",
     ];
 
+    // The clients whose requests carry a connection's or tool's credential, and which CrestApps.Core keeps from following
+    // a redirect: the MCP transport follows one itself, on the connection's own server only. Their handler is shared, so it
+    // keeps no cookies either: a cookie would take the session of one connection to another.
+    private static readonly HashSet<string> _noRedirectClientNames = new(StringComparer.Ordinal)
+    {
+        "CrestApps.Mcp",
+        "CrestApps.A2A",
+        "DefaultOAuth2TokenService",
+        "CrestApps.Core.AI.HttpApiRequest",
+    };
+
     /// <summary>
     /// Whether an endpoint an administrator typed may be saved: http or https, never on the site's own network unless the
     /// host allows a private network. Plain http to a public host is allowed, as it is when the endpoint is called.
@@ -60,8 +71,9 @@ public static class AIEgress
 
     /// <summary>
     /// Replaces the primary handler of the AI building blocks' HTTP clients with one that checks every address it
-    /// connects to, redirects included, and follows redirects through <see cref="CrossOriginRedirectHandler"/>, so no
-    /// credential reaches another origin. The handler is set after every other configuration of the client, so a package
+    /// connects to, redirects included. The clients that carry a connection's or tool's credential don't follow redirects;
+    /// the others follow them through <see cref="CrossOriginRedirectHandler"/>, so no credential reaches another origin.
+    /// The handler is set after every other configuration of the client, so a package
     /// that sets its own primary handler (the documentation sources do) cannot replace it, whatever order the features
     /// register in. The package's OAuth2 token service is replaced with one that sends the mTLS grant, which the package
     /// sends through a bare handler of its own, through the guard too. Calling it more than once registers the guard once.
@@ -104,8 +116,17 @@ public static class AIEgress
                 // Crawled sites commonly redirect (sitemap.xml to sitemap_index.xml); every hop is checked at connect. The
                 // redirects are followed by the handler below, not by .NET, which would carry a connection's custom
                 // headers (an MCP API key) and a token request's body to another origin.
-                builder.PrimaryHandler = EgressNetwork.CreateHandler(isDevelopment, allowPrivateNetwork, allowRedirects: false, EgressNetwork.GetProxy(serviceProvider), existingConnect);
-                builder.AdditionalHandlers.Add(new CrossOriginRedirectHandler());
+                var handler = EgressNetwork.CreateHandler(isDevelopment, allowPrivateNetwork, allowRedirects: false, EgressNetwork.GetProxy(serviceProvider), existingConnect);
+                builder.PrimaryHandler = handler;
+
+                if (_noRedirectClientNames.Contains(name))
+                {
+                    handler.UseCookies = false;
+                }
+                else
+                {
+                    builder.AdditionalHandlers.Add(new CrossOriginRedirectHandler());
+                }
             }));
         }
 

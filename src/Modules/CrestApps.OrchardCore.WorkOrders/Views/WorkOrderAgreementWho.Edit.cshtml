@@ -9,7 +9,7 @@
     var initial = string.IsNullOrEmpty(Model.CustomerId) ? "[]" : System.Text.Json.JsonSerializer.Serialize(new[] { new { value = Model.CustomerId, text = string.IsNullOrEmpty(Model.CustomerName) ? Model.CustomerId : Model.CustomerName, selected = true } });
 
     <div class="ocat-wrapper">
-        <label class="ocat-label">@T["Customer"]</label>
+        <label for="agreement-customer" class="ocat-label">@T["Customer"]</label>
         <div class="ocat-end">
             @await Component.InvokeAsync("ItemSelector", new
             {

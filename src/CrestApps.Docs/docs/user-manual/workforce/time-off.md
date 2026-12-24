@@ -1,7 +1,7 @@
 ---
 sidebar_label: Time Off
 title: Time Off
-description: "Set up time-off types and policies that accrue, see and adjust workers' balances, request time off for a worker, approve or decline requests, let allotments approve on their own with a waitlist, and block busy dates."
+description: "Set up accruing time off policies, adjust balances, request and approve time off, auto-approve with allotments and block dates."
 technical_manual:
   - modules/workforce
 ---
@@ -250,6 +250,6 @@ In the role editor under **Access control** → **Roles**, the permissions are i
 
 ## Ask an assistant
 
-With **AI** and **Orchard Core AI Agent** on, an AI profile can use the **Workforce requests agent**. Open **Artificial intelligence** → **Profiles**, edit the profile, and on its **Capabilities** tab tick the agent under **Agents**. A manager can then ask the chat which requests wait, approve or decline them with a note, see a person's balances, add to or take from a balance, give a worker a policy, and offer, accept and approve shift trades. It keeps to the teams the person manages. It asks you to **Allow** the action before it decides a request or changes a balance. Who may use it is set with the permission **Access AI agent - Workforce Requests Agent** in the role editor. See [AI tools and agents](../ai/tools-and-agents.md).
+With **AI** and **Orchard Core AI Agent** on, an AI profile can use the **Workforce requests agent**. Open **Artificial intelligence** → **Profiles**, edit the profile, and on its **Capabilities** tab tick the agent under **Agents**. A manager can then ask the chat which requests wait, approve or decline them with a note, see a person's balances, add to or take from a balance, give a worker a policy, and offer, accept and approve shift trades. It works on that manager's teams, or on every team with **Manage the whole workforce**. It asks you to **Allow** the action before it decides a request or changes a balance. Who may use it is set with the permission **Access AI agent - Workforce Requests Agent** in the role editor. Its tools also need the permissions of the pages, such as **Approve time off**, **Adjust time-off balances** and **Approve shift trades**. See [AI tools and agents](../ai/tools-and-agents.md).
 
 <YouTube video="workforce-requests-agent" title="Video overview of the Workforce Requests Agent: time off and shift trades from the chat" />

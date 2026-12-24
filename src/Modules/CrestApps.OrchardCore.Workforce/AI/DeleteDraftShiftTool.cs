@@ -3,7 +3,6 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Workforce.AI;
 
@@ -32,11 +31,9 @@ internal sealed class DeleteDraftShiftTool : WorkforceAdminToolBase
 
     public override JsonElement JsonSchema => _schema;
 
-    protected override Permission Permission => WorkforcePermissions.ManageSchedules;
-
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var (period, _, error) = await ShiftScheduleToolSupport.FindPeriodAsync(services, user, WorkforceAdminTools.Read(arguments, "scheduleId"), cancellationToken);
+        var (period, _, error) = await ShiftScheduleToolSupport.FindPeriodAsync(services, WorkforceAdminTools.Read(arguments, "scheduleId"), cancellationToken);
 
         if (error is not null)
         {
@@ -51,7 +48,7 @@ internal sealed class DeleteDraftShiftTool : WorkforceAdminToolBase
             return $"The schedule has no draft shift with the ID '{shiftId}'. Use getShiftSchedule to find it.";
         }
 
-        if (!await services.GetRequiredService<ISchedulePlanningService>().DeleteDraftShiftAsync(shift.ItemId, user.Identity?.Name, cancellationToken))
+        if (!await services.GetRequiredService<ISchedulePlanningService>().DeleteDraftShiftAsync(shift.ItemId, user?.Identity?.Name, cancellationToken))
         {
             return "The shift was not deleted: the schedule may be locked.";
         }

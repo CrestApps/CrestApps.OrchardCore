@@ -53,7 +53,8 @@ public sealed class Startup : StartupBase
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(CourseworkConstants.CollectionName));
         services.Configure<CourseworkOptions>(_configuration.GetSection("CrestApps:Learning:Coursework"));
         services.AddDataMigration<CourseworkMigrations>()
-            .AddIndexProvider<SubmissionIndexProvider>();
+            .AddIndexProvider<SubmissionIndexProvider>()
+            .AddIndexNumberReading();
 
         services.AddLearningCourseworkCore();
         services.AddContentPart<CourseworkPart>()
@@ -169,5 +170,7 @@ public sealed class RecipesSchemaStartup : StartupBase
     {
         services.AddScoped<IRecipeStep, LearningSubmissionsRecipeStepSchema>();
         services.AddDeploymentStepSchema<LearningSubmissionsDeploymentStepSchema>();
+        services.AddScoped<IContentSchemaDefinition, CourseworkPartSchemaDefinition>();
+        services.AddScoped<IContentSchemaDefinition, RubricPartSchemaDefinition>();
     }
 }

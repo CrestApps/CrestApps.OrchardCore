@@ -9,7 +9,7 @@ using OrchardCore.ContentManagement.Metadata;
 namespace CrestApps.OrchardCore.ContentTransfer.AI;
 
 /// <summary>
-/// Lists the content types the caller may bulk import or export, as the Import and Export pages offer them, and the
+/// Lists the content types that allow bulk import or export, as the Import and Export pages offer them, and the
 /// columns of one content type's import and export files, as the Import page and the export file show them.
 /// </summary>
 public sealed class ListContentTransferTypesTool : ContentTransferAIToolBase
@@ -38,7 +38,7 @@ public sealed class ListContentTransferTypesTool : ContentTransferAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Lists the content types the user may bulk import or bulk export, the file formats enabled, and, for one content type, the column names an import file takes and an export file contains. Use it before an import or export to know the columns.";
+    public override string Description => "Lists the content types that allow bulk import or bulk export, the file formats enabled, and, for one content type, the column names an import file takes and an export file contains. Use it before an import or export to know the columns.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -52,8 +52,8 @@ public sealed class ListContentTransferTypesTool : ContentTransferAIToolBase
         foreach (var definition in definitions)
         {
             var settings = definition.GetSettings<ContentTypeTransferSettings>();
-            var canImport = settings.AllowBulkImport && await IsAuthorizedAsync(services, user, ContentTransferPermissions.ImportContentFromFile, definition.Name);
-            var canExport = settings.AllowBulkExport && await IsAuthorizedAsync(services, user, ContentTransferPermissions.ExportContentFromFile, definition.Name);
+            var canImport = settings.AllowBulkImport;
+            var canExport = settings.AllowBulkExport;
 
             if (canImport || canExport)
             {
@@ -61,10 +61,9 @@ public sealed class ListContentTransferTypesTool : ContentTransferAIToolBase
             }
         }
 
-        // The Import and Export pages offer nothing to a user who may transfer no content type.
         if (types.Count == 0)
         {
-            return NotAllowedMessage;
+            return "No content type allows bulk import or bulk export.";
         }
 
         var formats = services.GetServices<IContentTransferFileFormatProvider>()
@@ -80,7 +79,7 @@ public sealed class ListContentTransferTypesTool : ContentTransferAIToolBase
 
             if (match.Name is null)
             {
-                return $"The user can't bulk import or export the content type '{contentType}', or it doesn't exist or doesn't allow it. The content types the user can transfer are: {string.Join(", ", types.Select(type => type.Name))}.";
+                return $"The content type '{contentType}' doesn't exist or doesn't allow bulk import or export. The content types that can be transferred are: {string.Join(", ", types.Select(type => type.Name))}.";
             }
 
             var definition = definitions.First(definition => definition.Name == match.Name);

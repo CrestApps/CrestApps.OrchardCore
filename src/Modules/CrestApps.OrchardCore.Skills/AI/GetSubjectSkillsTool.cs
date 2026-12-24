@@ -3,7 +3,6 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Skills.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Skills.AI;
 
@@ -11,7 +10,7 @@ namespace CrestApps.OrchardCore.Skills.AI;
 /// Returns a person's skills and certificates through the assignment and certificate services: the skills given to
 /// them, whether each counts today (an enabled skill, in its dates, with a valid certificate when it requires one), the
 /// skills that count through a linked record (a staff member and their user are one skill holder) and their
-/// certificates. It needs <see cref="SkillsPermissions.ViewSkills"/>.
+/// certificates.
 /// </summary>
 internal sealed class GetSubjectSkillsTool : SkillsAIToolBase
 {
@@ -42,12 +41,9 @@ internal sealed class GetSubjectSkillsTool : SkillsAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override Permission RequiredPermission => SkillsPermissions.ViewSkills;
-
-    /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
-        var lookup = await FindSubjectAsync(arguments, services, caller, forChange: false, cancellationToken);
+        var lookup = await FindSubjectAsync(arguments, services, cancellationToken);
 
         if (lookup.Error is not null)
         {

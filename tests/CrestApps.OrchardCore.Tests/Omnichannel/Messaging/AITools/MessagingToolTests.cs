@@ -7,13 +7,15 @@ using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Models;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Modules.Omnichannel.AITools;
+using Microsoft.Extensions.DependencyInjection;
 using Moq;
 
 namespace CrestApps.OrchardCore.Tests.Omnichannel.Messaging.AITools;
 
 /// <summary>
-/// The messaging workspace tools use the workspace's own services and conversation checks, never return what the
-/// workspace keeps to itself, and refuse to reach a customer the workspace would not let the caller reach.
+/// The messaging workspace tools use the workspace's own services, never return what the workspace keeps to itself, and
+/// check no permission: they run for a caller who is not signed in or holds no permission, and only the actions that
+/// work on the signed-in user's own agent profile say so when nobody is signed in.
 /// </summary>
 public sealed class MessagingToolTests
 {
@@ -44,24 +46,41 @@ public sealed class MessagingToolTests
     }
 
     [Fact]
-    public async Task ListConversations_ShowsNothingToACallerWithoutAProfileWhoMayNotSeeAll()
+    public async Task ListConversations_ShowsEveryConversationToACallerWithoutAProfileOrAnyPermission()
     {
         // Arrange
         _harness.Agent = null;
         _harness.AddConversation();
+        var services = _harness.Build(authorize: (_, _) => false);
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(
-            new ListMessagingConversationsTool(),
-            _harness.Build(authorize: (permission, _) => permission.Name != MessagingPermissions.ViewAllConversations.Name));
+        var result = await AgentToolTestContext.InvokeAsync(new ListMessagingConversationsTool(), services);
 
         // Assert
-        Assert.Equal(0, AgentToolTestContext.ReadJson(result).GetProperty("total").GetInt32());
+        Assert.Equal(1, AgentToolTestContext.ReadJson(result).GetProperty("total").GetInt32());
+        Assert.True(Assert.Single(_harness.Queries).IncludeAll);
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
+    }
+
+    [Fact]
+    public async Task ListConversations_SaysNobodyIsSignedIn_WhenTheMineScopeHasNoSignedInUser()
+    {
+        // Arrange
+        _harness.AddConversation();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new ListMessagingConversationsTool(), _harness.Build(signedIn: false), new()
+        {
+            ["scope"] = "mine",
+        });
+
+        // Assert
+        Assert.Equal(ListMessagingConversationsTool.NoSignedInUserMessage, result);
         Assert.Empty(_harness.Queries);
     }
 
     [Fact]
-    public async Task GetConversation_SaysSoWhenTheCallerMayNotOpenIt()
+    public async Task GetConversation_SaysSoWhenNoConversationMatches()
     {
         // Arrange
         _harness.AddConversation();
@@ -69,11 +88,11 @@ public sealed class MessagingToolTests
         // Act
         var result = await AgentToolTestContext.InvokeAsync(
             new GetMessagingConversationTool(),
-            _harness.Build(authorize: MessagingToolHarness.Deny(ConversationOperation.View)),
-            new() { ["conversationId"] = "conversation-1" });
+            _harness.Build(),
+            new() { ["conversationId"] = "missing" });
 
         // Assert
-        Assert.StartsWith("No conversation you may open matches", result);
+        Assert.StartsWith("No conversation matches", result);
     }
 
     [Fact]
@@ -98,32 +117,58 @@ public sealed class MessagingToolTests
         Assert.Equal("conversation-1", request.ConversationId);
         Assert.Equal("Your order ships tomorrow.", request.Body);
         Assert.Equal("agent-1", request.ActingAgentId);
-        Assert.Equal(AgentToolTestContext.UserId, request.Principal.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value);
+        Assert.Null(request.Principal);
     }
 
     [Fact]
-    public async Task SendMessage_RefusesAConversationTheCallerMayNotSendOn()
+    public async Task SendMessage_RepliesForACallerWhoIsNotSignedIn()
     {
         // Arrange
         _harness.AddConversation();
+        MessagingSendRequest request = null;
+        _harness.ConversationService.Setup(service => service.SendAsync(It.IsAny<MessagingSendRequest>(), It.IsAny<CancellationToken>()))
+            .Callback((MessagingSendRequest value, CancellationToken _) => request = value)
+            .ReturnsAsync(new MessagingSendResult { Succeeded = true, Message = new OmnichannelMessage { Id = "message-1", DeliveryStatus = "Sent" } });
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(
+        var json = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new SendMessagingMessageTool(), _harness.Build(signedIn: false), new()
+        {
+            ["conversationId"] = "conversation-1",
+            ["body"] = "Hello",
+        }));
+
+        // Assert
+        Assert.True(json.GetProperty("sent").GetBoolean());
+        Assert.Equal("conversation-1", request.ConversationId);
+        Assert.Null(request.ActingAgentId);
+        Assert.Null(request.Principal);
+    }
+
+    [Fact]
+    public async Task SendMessage_RepliesOnAConversationTheWorkspaceWouldNotLetTheCallerSendOn()
+    {
+        // Arrange
+        _harness.AddConversation();
+        _harness.ConversationService.Setup(service => service.SendAsync(It.IsAny<MessagingSendRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new MessagingSendResult { Succeeded = true, Message = new OmnichannelMessage { Id = "message-1", DeliveryStatus = "Sent" } });
+
+        // Act
+        var json = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(
             new SendMessagingMessageTool(),
-            _harness.Build(authorize: MessagingToolHarness.Deny(ConversationOperation.Send)),
+            _harness.Build(authorize: MessagingToolHarness.Deny(ConversationOperation.View, ConversationOperation.Send)),
             new()
             {
                 ["conversationId"] = "conversation-1",
                 ["body"] = "Hello",
-            });
+            }));
 
         // Assert
-        Assert.StartsWith("Nothing was sent: you are not allowed to send on this conversation", result);
-        _harness.ConversationService.Verify(service => service.SendAsync(It.IsAny<MessagingSendRequest>(), It.IsAny<CancellationToken>()), Times.Never);
+        Assert.True(json.GetProperty("sent").GetBoolean());
+        _harness.ConversationService.Verify(service => service.SendAsync(It.IsAny<MessagingSendRequest>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
-    public async Task SendMessage_RefusesOutsideBusinessHoursWithoutTheQuietHoursPermission()
+    public async Task SendMessage_SendsOutsideBusinessHours_WithoutTheQuietHoursPermission()
     {
         // Arrange
         _harness.AddConversation(configure: conversation =>
@@ -135,21 +180,22 @@ public sealed class MessagingToolTests
             .ReturnsAsync(new MessagingQueuePolicy(true, 0, "office-hours"));
         _harness.BusinessHours.Setup(gate => gate.IsOpenAsync("office-hours", It.IsAny<DateTime>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
+        _harness.ConversationService.Setup(service => service.SendAsync(It.IsAny<MessagingSendRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new MessagingSendResult { Succeeded = true, Message = new OmnichannelMessage { Id = "message-1", DeliveryStatus = "Sent" } });
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(
+        var json = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(
             new SendMessagingMessageTool(),
             _harness.Build(authorize: (permission, _) => permission.Name != MessagingPermissions.SendDuringQuietHours.Name),
             new()
             {
                 ["conversationId"] = "conversation-1",
                 ["body"] = "Hello",
-            });
+            }));
 
         // Assert
-        Assert.StartsWith("Nothing was sent:", result);
-        Assert.Contains("outside business hours", result);
-        _harness.ConversationService.Verify(service => service.SendAsync(It.IsAny<MessagingSendRequest>(), It.IsAny<CancellationToken>()), Times.Never);
+        Assert.True(json.GetProperty("sent").GetBoolean());
+        _harness.ConversationService.Verify(service => service.SendAsync(It.IsAny<MessagingSendRequest>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -194,14 +240,16 @@ public sealed class MessagingToolTests
     }
 
     [Fact]
-    public async Task SendMessage_RefusesARecipientWhoseConversationTheCallerMayNotSendOn()
+    public async Task SendMessage_WritesToARecipientWhoseConversationTheWorkspaceWouldNotLetTheCallerSendOn()
     {
         // Arrange
         _harness.AddConversation(configure: conversation => conversation.ContactAddress = "+12015550123");
         _harness.Endpoints.Add(new OmnichannelChannelEndpoint { ItemId = "line-1", DisplayText = "Support", Value = "+15550109000", Capabilities = ["SMS"] });
+        _harness.ConversationService.Setup(service => service.SendDirectAsync("SMS", "+15550109000", "+12015550123", "Hello", "agent-1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new MessagingSendResult { Succeeded = true, Message = new OmnichannelMessage { Id = "message-1", ConversationId = "conversation-1" } });
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(
+        var json = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(
             new SendMessagingMessageTool(),
             _harness.Build(authorize: MessagingToolHarness.Deny(ConversationOperation.Send)),
             new()
@@ -209,11 +257,11 @@ public sealed class MessagingToolTests
                 ["to"] = "+12015550123",
                 ["fromAddressId"] = "line-1",
                 ["body"] = "Hello",
-            });
+            }));
 
         // Assert
-        Assert.StartsWith("Nothing was sent: this recipient already has a conversation you cannot send on", result);
-        _harness.ConversationService.Verify(service => service.SendDirectAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        Assert.True(json.GetProperty("sent").GetBoolean());
+        Assert.Equal("conversation-1", json.GetProperty("conversationId").GetString());
     }
 
     [Fact]
@@ -263,45 +311,63 @@ public sealed class MessagingToolTests
     }
 
     [Fact]
-    public async Task UpdateConversation_RefusesAClaimTheCallerMayNotMake()
+    public async Task UpdateConversation_ClaimsForTheCaller_WithoutTheClaimPermission()
     {
         // Arrange
         _harness.AddConversation();
+        _harness.ConversationService.Setup(service => service.ClaimAsync("conversation-1", "agent-1", null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new MessagingSendResult { Succeeded = true });
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(
+        var json = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(
             new UpdateMessagingConversationTool(),
             _harness.Build(authorize: MessagingToolHarness.Deny(ConversationOperation.Claim)),
             new()
             {
                 ["conversationId"] = "conversation-1",
                 ["action"] = "claim",
-            });
+            }));
 
         // Assert
-        Assert.Equal("Nothing was changed: You are not allowed to claim this conversation.", result);
-        _harness.ConversationService.Verify(service => service.ClaimAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<System.Security.Claims.ClaimsPrincipal>(), It.IsAny<CancellationToken>()), Times.Never);
+        Assert.Equal("claimed", json.GetProperty("change").GetString());
+        _harness.ConversationService.Verify(service => service.ClaimAsync("conversation-1", "agent-1", null, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
-    public async Task TransferConversation_RefusesWhenTheCallerMayNotTransferIt()
+    public async Task UpdateConversation_SaysNobodyIsSignedIn_WhenAClaimHasNoSignedInUser()
     {
         // Arrange
         _harness.AddConversation();
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(
-            new TransferMessagingConversationTool(),
-            _harness.Build(authorize: MessagingToolHarness.Deny(ConversationOperation.Transfer)),
-            new()
-            {
-                ["conversationId"] = "conversation-1",
-                ["targetType"] = "queue",
-                ["targetId"] = "billing",
-            });
+        var result = await AgentToolTestContext.InvokeAsync(new UpdateMessagingConversationTool(), _harness.Build(signedIn: false), new()
+        {
+            ["conversationId"] = "conversation-1",
+            ["action"] = "claim",
+        });
 
         // Assert
-        Assert.Equal("Nothing was transferred: You are not allowed to transfer this conversation.", result);
+        Assert.Equal(UpdateMessagingConversationTool.NoSignedInUserClaimMessage, result);
+        Assert.Empty(_harness.ConversationService.Invocations);
+    }
+
+    [Fact]
+    public async Task UpdateConversation_ClosesItForACallerWhoIsNotSignedIn()
+    {
+        // Arrange
+        _harness.AddConversation();
+        _harness.ConversationService.Setup(service => service.SetStatusAsync("conversation-1", ConversationStatus.Closed, null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new MessagingSendResult { Succeeded = true });
+
+        // Act
+        var json = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new UpdateMessagingConversationTool(), _harness.Build(signedIn: false), new()
+        {
+            ["conversationId"] = "conversation-1",
+            ["action"] = "close",
+        }));
+
+        // Assert
+        Assert.Equal("set to Closed", json.GetProperty("change").GetString());
     }
 
     [Fact]
@@ -317,6 +383,17 @@ public sealed class MessagingToolTests
         // Assert
         Assert.False(json.GetProperty("available").GetBoolean());
         _harness.Availability.Verify(service => service.SetAvailableAsync(It.Is<AgentProfile>(agent => agent.ItemId == "agent-1"), false, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task SetAvailability_SaysNobodyIsSignedIn_WhenTheChatHasNoSignedInUser()
+    {
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SetMessagingAvailabilityTool(), _harness.Build(signedIn: false), new() { ["available"] = false });
+
+        // Assert
+        Assert.Equal(SetMessagingAvailabilityTool.NoSignedInUserMessage, result);
+        _harness.Availability.Verify(service => service.SetAvailableAsync(It.IsAny<AgentProfile>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]

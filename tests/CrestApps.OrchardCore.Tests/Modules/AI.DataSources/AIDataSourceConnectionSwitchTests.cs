@@ -16,6 +16,7 @@ using CrestApps.OrchardCore.DataConnectors;
 using CrestApps.OrchardCore.DataConnectors.Http;
 using CrestApps.OrchardCore.DataConnectors.Models;
 using CrestApps.OrchardCore.Tests.DataConnectors;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.Authorization;
@@ -51,7 +52,7 @@ public sealed class AIDataSourceConnectionSwitchTests
             Authentication = new HttpAuthenticationSettings { Type = HttpAuthenticationType.ApiKey, ApiKeyName = "api-key" },
         });
 
-        var driver = new AzureAISearchAIDataSourceDisplayDriver(_protection, CreatePicker(connection), EndpointPolicy(), new PassThroughStringLocalizer<AzureAISearchAIDataSourceDisplayDriver>());
+        var driver = new AzureAISearchAIDataSourceDisplayDriver(SecretServices.Create(_protection), CreatePicker(connection), EndpointPolicy(), new PassThroughStringLocalizer<AzureAISearchAIDataSourceDisplayDriver>());
         var protectedKey = _protection.ProtectSetting(AIDataSourceProtectionConstants.SourceSecretPurpose, "own-key");
         var dataSource = new AIDataSource { ItemId = "ds-1", Source = AIDataSourceSourceTypes.AzureAISearch };
         dataSource.Put(new AzureAISearchSourceMetadata
@@ -105,7 +106,7 @@ public sealed class AIDataSourceConnectionSwitchTests
             Authentication = new HttpAuthenticationSettings { Type = HttpAuthenticationType.Basic, UserName = "elastic" },
         });
 
-        var driver = new ElasticsearchAIDataSourceDisplayDriver(_protection, Options.Create(new ElasticsearchDataSourceOptions()), CreatePicker(connection), EndpointPolicy(), new PassThroughStringLocalizer<ElasticsearchAIDataSourceDisplayDriver>());
+        var driver = new ElasticsearchAIDataSourceDisplayDriver(SecretServices.Create(_protection), Options.Create(new ElasticsearchDataSourceOptions()), CreatePicker(connection), EndpointPolicy(), new PassThroughStringLocalizer<ElasticsearchAIDataSourceDisplayDriver>());
         var protectedPassword = _protection.ProtectSetting(AIDataSourceProtectionConstants.SourceSecretPurpose, "own-pass");
         var dataSource = new AIDataSource { ItemId = "ds-2", Source = AIDataSourceSourceTypes.Elasticsearch };
         dataSource.Put(new ElasticsearchSourceMetadata
@@ -155,7 +156,7 @@ public sealed class AIDataSourceConnectionSwitchTests
     {
         // Arrange (review 7, Mild): the Azure AI Search editor checked its endpoint; the Elasticsearch editor saved any URL.
         var connection = new DataConnection { ItemId = ConnectionId, Name = "search", Connector = DataConnectorConstants.Connectors.Elasticsearch };
-        var driver = new ElasticsearchAIDataSourceDisplayDriver(_protection, Options.Create(new ElasticsearchDataSourceOptions()), CreatePicker(connection), EndpointPolicy(), new PassThroughStringLocalizer<ElasticsearchAIDataSourceDisplayDriver>());
+        var driver = new ElasticsearchAIDataSourceDisplayDriver(SecretServices.Create(_protection), Options.Create(new ElasticsearchDataSourceOptions()), CreatePicker(connection), EndpointPolicy(), new PassThroughStringLocalizer<ElasticsearchAIDataSourceDisplayDriver>());
         var dataSource = new AIDataSource { ItemId = "ds-2", Source = AIDataSourceSourceTypes.Elasticsearch };
         var context = Context(new EditElasticsearchAIDataSourceViewModel
         {
@@ -180,7 +181,7 @@ public sealed class AIDataSourceConnectionSwitchTests
     {
         // Arrange (review 8, G7): a cluster on a private network, saved before the check, could not be edited any more.
         var connection = new DataConnection { ItemId = ConnectionId, Name = "search", Connector = DataConnectorConstants.Connectors.Elasticsearch };
-        var driver = new ElasticsearchAIDataSourceDisplayDriver(_protection, Options.Create(new ElasticsearchDataSourceOptions()), CreatePicker(connection), EndpointPolicy(), new PassThroughStringLocalizer<ElasticsearchAIDataSourceDisplayDriver>());
+        var driver = new ElasticsearchAIDataSourceDisplayDriver(SecretServices.Create(_protection), Options.Create(new ElasticsearchDataSourceOptions()), CreatePicker(connection), EndpointPolicy(), new PassThroughStringLocalizer<ElasticsearchAIDataSourceDisplayDriver>());
         var dataSource = new AIDataSource { ItemId = "ds-2", Source = AIDataSourceSourceTypes.Elasticsearch };
         dataSource.Put(new ElasticsearchSourceMetadata
         {
@@ -212,7 +213,7 @@ public sealed class AIDataSourceConnectionSwitchTests
         // Arrange (review 9, K6): the API can store a URL unchecked while the source is in Cloud mode or uses a data
         // connection; switching to its own self-managed settings with that URL must check it.
         var connection = new DataConnection { ItemId = ConnectionId, Name = "search", Connector = DataConnectorConstants.Connectors.Elasticsearch };
-        var driver = new ElasticsearchAIDataSourceDisplayDriver(_protection, Options.Create(new ElasticsearchDataSourceOptions()), CreatePicker(connection), EndpointPolicy(), new PassThroughStringLocalizer<ElasticsearchAIDataSourceDisplayDriver>());
+        var driver = new ElasticsearchAIDataSourceDisplayDriver(SecretServices.Create(_protection), Options.Create(new ElasticsearchDataSourceOptions()), CreatePicker(connection), EndpointPolicy(), new PassThroughStringLocalizer<ElasticsearchAIDataSourceDisplayDriver>());
         var dataSource = new AIDataSource { ItemId = "ds-2", Source = AIDataSourceSourceTypes.Elasticsearch };
         dataSource.Put(new ElasticsearchSourceMetadata
         {

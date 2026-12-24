@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Claims;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
+using CrestApps.OrchardCore.ContactCenter.Services;
 
 namespace CrestApps.OrchardCore.ContactCenter.AI;
 
@@ -30,6 +31,15 @@ internal static class ContactCenterOperationsSupport
 
         return string.IsNullOrEmpty(userId) ? null : userId;
     }
+
+    /// <summary>
+    /// Gets the recorded calls the AI tools work with: every recorded call, as the caller (who may be nobody), since the
+    /// tools do not check permissions.
+    /// </summary>
+    /// <param name="user">The caller, or <see langword="null"/> when nobody is signed in.</param>
+    /// <returns>The access.</returns>
+    public static CallRecordingAccess GetRecordingAccess(ClaimsPrincipal user)
+        => new(GetUserId(user), CanListOwn: true, CanListEveryone: true);
 
     /// <summary>
     /// Gets the last four digits of a phone number, which is all a list shows of a customer's number.

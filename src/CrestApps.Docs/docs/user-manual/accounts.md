@@ -67,15 +67,20 @@ The account's editor has tabs too: the account's name first, then **Members**, *
 
 ## The people who sign in for an account
 
-<YouTube video="accounts" title="Video of choosing the people who sign in for an account" start={274} end={326} />
+With **Account members** on, the account a person signs in for is set on that person's user page:
 
-With **Account members** on, an account's editor has a **Members** card. Enter the **User name or email** of each
-person who signs in for the account (they need a user account first) and choose a **Role**: a **Member** acts for the
-account in what they do themselves, and an **Admin** also manages it for the others, such as approving their orders. A
-person is a member of one account only. When a member's email is the email of one of the account's contacts, the
-member is linked to that contact. Save to get more empty rows; clear a row to remove a member.
+1. Open **Access control** → **Users** and edit the person, or select **Add user** to create them.
+2. On the **Account membership** card, pick the **Account**: start typing its name to find it.
+3. Choose a **Role**: a **Member** acts for the account in what they do themselves, and an **Admin** also manages it for the others, such as approving their orders.
+4. Save the user.
 
-You need **Manage the users who sign in for accounts** to see the card.
+A person is a member of one account only: picking another account moves them to it, and choosing **No account.** takes them out of their account. When a member's email is the email of one of the account's contacts, the member is linked to that contact.
+
+The account's editor lists its members on its **Members** tab, with their e-mail, role and contact; select a name to open that person's user page. The tab has nothing to fill in.
+
+You need **Manage the users who sign in for accounts** to see the card and the tab, and you can only add people to, or take them out of, accounts you may edit.
+
+Your site may put every admin of an account in a role of its own, so the site's settings treat them apart, such as requiring them to sign in with a second factor. Your administrator names that role in the site's configuration. You don't add people to it yourself: a person is put in it when they become an admin of an account, and taken out when they no longer are.
 
 ## Inviting people to an account
 
@@ -88,7 +93,9 @@ An admin of the account can invite people there, without asking you:
 1. Under **Invite a person**, enter their **E-mail**, choose the **Role** (**Member** or **Admin**) and, if you like, a **Message**. The e-mail address must be the one the person signs in with.
 2. Select **Send the invitation**. The person gets an e-mail with a link, which shows your message. The link works for 14 days. The page confirms that the person is invited, and lists the invitation even when the e-mail could not be sent.
 
-**Waiting invitations** lists the invitations not accepted yet, with each role. **Take back** cancels one, so its link stops working. Inviting the same address again replaces the earlier invitation. An invitation that is not accepted in time expires.
+**Waiting invitations** lists the invitations not accepted yet, with each role. **Take back** cancels one, so its link stops working. Inviting the same address again replaces the earlier invitation. An invitation that is not accepted in time expires. A person can send up to 30 invitations an hour.
+
+An admin also manages the members in the list: choose **Member** or **Admin** next to a person and select **Change role**, or select **Remove** to take them out of the account. The account always keeps an admin, so make someone else an admin before the last one steps down or leaves.
 
 ### Accepting an invitation
 
@@ -105,6 +112,26 @@ The person must sign in with the address the invitation was sent to: signing in 
 ### Inviting from a workflow
 
 With Workflows on, the category **Accounts** of the workflow editor has the task **Invite to Account**, which takes the **Account ID**, the **E-mail** and the **Role**, and leaves through **Done** when the invitation is made and through **Failed** when it is refused. Two events start a workflow: **Account Invitation Sent** and **Account Invitation Accepted**. Use the second to greet a member who has just joined.
+
+## An account's payment methods
+
+With **Checkout** on, each admin of an account sees **Account payment methods** in the account menu on the storefront. An invoice billed to the account and charged automatically is charged to the account's default payment method, so nobody has to pay it by hand.
+
+1. Select **Account payment methods** in the account menu. The page is titled with the account's name.
+2. Select **Add a payment method**. When your site offers more than one way to keep one, choose the **Payment provider** first. With Stripe, you enter the card on Stripe's own page, and nothing is charged; Stripe then brings you back.
+3. The first payment method becomes the account's **Default**. Select **Make default** on another one to charge that one instead, or **Remove** to stop using it. Both also apply to invoices already waiting to be charged.
+
+Each payment method shows when it expires, when and by whom it was added, and when it was last charged. A member who is not an admin of the account does not see the page.
+
+A payment method belongs to the account, not to the person who added it. It is still charged after that person leaves the account. When someone who added a card leaves, check the list and select **Remove** if the card should not be used anymore.
+
+If the account has no payment method that can be charged, its invoices are sent to it to pay. The card of the person who placed the order is never used instead.
+
+:::note[For administrators]
+
+People need the **Manage the saved payment methods of the parties you pay for** permission. A site that turns on **Checkout** now gives it to everyone who signs in. A site that already used **Checkout** doesn't get it by updating: open **Access control** → **Roles**, edit **Authenticated**, tick the permission and save. Until then no account admin sees **Account payment methods**.
+
+:::
 
 ## An account's locations
 

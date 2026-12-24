@@ -9,10 +9,10 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.Tests.AI;
 
 /// <summary>
-/// B5: the AI building blocks' guarded clients follow redirects, and .NET keeps custom headers (an MCP connection's API
-/// key header) on a redirect to another origin. These tests send through the <c>CrestApps.Mcp</c> client as
-/// <see cref="AIEgress.AddAIEgressGuards"/> configures it, to two servers on this machine on different ports, which are
-/// different origins.
+/// B5: .NET keeps custom headers (such as an API key header) on a redirect to another origin. The guarded clients that
+/// carry a connection's or tool's credential follow no redirect, and the others leave the credentials out. These tests
+/// send through the clients as <see cref="AIEgress.AddAIEgressGuards"/> configures them, to two servers on this machine
+/// on different ports, which are different origins.
 /// </summary>
 public sealed class AIEgressRedirectCredentialTests
 {
@@ -24,7 +24,7 @@ public sealed class AIEgressRedirectCredentialTests
         using var other = new RecordingServer(_ => Ok());
         using var origin = new RecordingServer(_ => $"HTTP/1.1 302 Found\r\nLocation: http://127.0.0.1:{other.Port}/landing\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
         using var services = CreateServices();
-        using var client = services.GetRequiredService<IHttpClientFactory>().CreateClient("CrestApps.Mcp");
+        using var client = services.GetRequiredService<IHttpClientFactory>().CreateClient("CrestApps.WebCrawler");
 
         using var request = new HttpRequestMessage(HttpMethod.Get, $"http://127.0.0.1:{origin.Port}/mcp");
         request.Headers.Add(ApiKeyHeader, "secret-key");
@@ -35,6 +35,28 @@ public sealed class AIEgressRedirectCredentialTests
         // The redirect is still followed (crawled sites move), but nothing of the credential reaches the other origin.
         var received = Assert.Single(other.Requests);
         Assert.DoesNotContain("secret", received, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// The MCP transport of CrestApps.Core decides itself which redirects of a connection it follows (its own server
+    /// only), so the guarded handler under it must hand the redirect back.
+    /// </summary>
+    [Theory]
+    [InlineData("CrestApps.Mcp")]
+    [InlineData("CrestApps.A2A")]
+    [InlineData("DefaultOAuth2TokenService")]
+    [InlineData("CrestApps.Core.AI.HttpApiRequest")]
+    public async Task AClientThatCarriesACredential_FollowsNoRedirect(string clientName)
+    {
+        using var other = new RecordingServer(_ => Ok());
+        using var origin = new RecordingServer(_ => $"HTTP/1.1 302 Found\r\nLocation: http://127.0.0.1:{other.Port}/landing\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        using var services = CreateServices();
+        using var client = services.GetRequiredService<IHttpClientFactory>().CreateClient(clientName);
+
+        using var response = await client.GetAsync($"http://127.0.0.1:{origin.Port}/mcp", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Empty(other.Requests);
     }
 
     [Fact]
@@ -61,7 +83,7 @@ public sealed class AIEgressRedirectCredentialTests
             ? "HTTP/1.1 301 Moved Permanently\r\nLocation: /mcp/\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
             : Ok());
         using var services = CreateServices();
-        using var client = services.GetRequiredService<IHttpClientFactory>().CreateClient("CrestApps.Mcp");
+        using var client = services.GetRequiredService<IHttpClientFactory>().CreateClient("CrestApps.WebCrawler");
 
         using var request = new HttpRequestMessage(HttpMethod.Get, $"http://127.0.0.1:{server.Port}/mcp");
         request.Headers.Add(ApiKeyHeader, "secret-key");

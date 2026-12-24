@@ -40,9 +40,10 @@ The feature also registers reusable scripts that other modules can require by na
 | `flatpickr` | – | The [Flatpickr](https://flatpickr.js.org/) date/time picker (script and matching `flatpickr` style). |
 | `flatpickr-culture` | `flatpickr` | Exposes `flatpickrCulture.createLocalizedDateConfig` / `createLocalizedDateTimeConfig` helpers that translate .NET culture date/time patterns into Flatpickr configuration. |
 | `list-management-ui` | – | Select-all / row-selection behavior for admin list tables. |
-| `item-selector` | – | A reusable item selector widget (script and style). |
+| `item-selector` | – | A reusable item selector widget (script and style). The style also gives every `bootstrap-select` picker of the page a visible focus ring. |
 | `collapsible-panel` | – | Toggle behavior for collapsible admin panels. |
 | `date-range-picker` | `flatpickr`, `flatpickr-culture` | A reusable date-range dropdown described below. |
+| `crestapps-repeater` | – | **Add** and **Remove** buttons for the rows of a list edited in a form, described below. |
 | `file-drop` | – | The file picker of the `FileDropInput` shape, described below (script and `file-drop` style). |
 | `signature-pad` | – | The signature pad of the `SignaturePad` shape, described below. Its functions are also `window.CrestAppsSignaturePad`. |
 | `email-html-editor` | – | The editor and live preview of the `EmailHtmlEditor` shape, described below (script and `email-html-editor` style). It sets up Orchard Core's `monaco` editor itself. |
@@ -123,6 +124,91 @@ The script auto-initializes every element with a `data-date-range-picker` attrib
 | `[data-drp-panel="after"]` | Panel with a single `[data-drp-after-date]` date-time input; choosing a value sets only the **from** input (on or after). |
 
 Presets are computed in the browser using the supplied first day of the week; the resulting range is written into the from/to inputs and the surrounding form submits them. The `DateRangePicker` view component renders this exact contract; see its `Views/Shared/Components/DateRangePicker/Default.cshtml` view for a complete, localized example.
+
+## Repeater
+
+`crestapps-repeater` gives a list of things edited in a form (rates, registrations, skill requirements) **Add** and **Remove** buttons, so an editor never draws blank rows for the user to fill or asks them to save to get more. It has no dependencies and binds every `[data-repeater]` on the page once, however many views of one editor include it. The agreement editor's entitlements, coverage rules, recurring lines and milestones use it. A repeater nested in a row added from a template keeps its own `__KEY__` only if the outer template writes it under another token (such as `__RULEKEY__`), turns it back into `__KEY__` on `crestapps:repeater-added`, then calls `window.crestAppsRepeater.init(row)`.
+
+### Markup contract
+
+| Attribute | On | Purpose |
+| --- | --- | --- |
+| `data-repeater` | The section | Holds one list. A repeater nested in a row of another one is its own. |
+| `data-repeater-rows` | A `tbody` or any element | Where the rows live. |
+| `data-repeater-row` | Each row | One item. It carries the hidden `<prefix>.Index` field with the row's key. |
+| `data-repeater-template` | A `<template>` in the section | One blank row, with `__KEY__` wherever the row's key goes. |
+| `data-repeater-add` | A button | Adds a row from the template with a new key and focuses its first field. |
+| `data-repeater-remove` | A button in a row | Removes its row. |
+| `data-repeater-table` | Optional | Shown only while there are rows, such as the table around the rows. |
+| `data-repeater-empty` | Optional | Shown only while there are no rows, such as "No rates yet." |
+| `data-repeater-title-source` | Optional select in a row | The text of its chosen option names the row. |
+| `data-repeater-title` | Optional element in a row | Shows that name, or its `data-repeater-title-empty` text while nothing is chosen. |
+
+Render the saved rows and the template from one partial, so a new row never misses a field a saved row has. Write `hidden` on the table and the empty text to match the saved rows, so the page draws right before the script runs. Give the table's `table-responsive` frame `position-relative`: a `visually-hidden` header is positioned, and without it a table wider than its frame makes the whole page scroll sideways.
+
+```cshtml
+@model RatesViewModel   @* public List<RateRow> Rates { get; set; } = []; *@
+@{
+    var prefix = Html.NameFor(m => m.Rates).ToString();
+    var templateRow = new RateRowEditor(prefix, "__KEY__", new RateRow());
+}
+
+<div data-repeater>
+    <div class="table-responsive position-relative" data-repeater-table hidden="@(Model.Rates.Count == 0)">
+        <table class="table table-sm align-middle">
+            <thead>
+                <tr>
+                    <th scope="col" class="text-nowrap">@T["Rate"]</th>
+                    <th scope="col"><span class="visually-hidden">@T["Actions"]</span></th>
+                </tr>
+            </thead>
+            <tbody data-repeater-rows>
+                @for (var i = 0; i < Model.Rates.Count; i++)
+                {
+                    <partial name="_RateRow" model="new RateRowEditor(prefix, i.ToString(CultureInfo.InvariantCulture), Model.Rates[i])" />
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="text-muted" data-repeater-empty hidden="@(Model.Rates.Count > 0)">@T["No rates yet."]</p>
+
+    <template data-repeater-template>
+        <partial name="_RateRow" model="templateRow" />
+    </template>
+
+    <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add Rate"]</button>
+</div>
+
+<script asp-name="crestapps-repeater" at="Foot"></script>
+```
+
+`_RateRow.cshtml` (`RateRowEditor` is the view's own record of `Prefix`, `Key` and `Row`):
+
+```cshtml
+@model RateRowEditor
+@{
+    var name = Model.Prefix + "[" + Model.Key + "].";
+}
+
+<tr data-repeater-row>
+    <td>
+        <input type="hidden" name="@(Model.Prefix).Index" value="@Model.Key" />
+        <input type="number" step="any" name="@(name)Rate" value="@Model.Row.Rate?.ToString(CultureInfo.InvariantCulture)" class="form-control form-control-sm" aria-label="@T["Rate"]" />
+    </td>
+    <td class="text-end">
+        <button type="button" class="btn btn-sm btn-outline-danger" data-repeater-remove title="@T["Remove"]" aria-label="@T["Remove"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+    </td>
+</tr>
+```
+
+### How the post binds
+
+ASP.NET Core's model binder reads a list from the keys in its `<prefix>.Index` fields: for each `Rates.Index` value `k` it binds `Rates[k].Rate` and the rest. Keys need not be numbers or in order, so a new row's key (`n` and a random suffix) never collides with a saved row's index, and a removed row leaves no gap the binder stops at. The list binds in the order of its rows on the page, and to an empty list when every row is removed: validate and drop incomplete rows on the server, as a blank row is still a row.
+
+### Script API
+
+- `crestapps:repeater-added` and `crestapps:repeater-removed` bubble from the section after a row is added or removed, with the row in `event.detail.row`. Use the first to set up a new row's widgets, such as a select picker.
+- `window.crestAppsRepeater.init(root)` binds the repeaters in content added to the page later.
 
 ## Signature pad
 

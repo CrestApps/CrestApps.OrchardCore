@@ -239,10 +239,12 @@
                         <button type="button" class="btn btn-sm btn-link" data-cc-ai-call-close>@T["Close"]</button>
                     </div>
                     <div class="cc-ai-transcript small overflow-auto mb-2" style="max-height: 18rem;" data-cc-ai-transcript role="log" aria-live="polite"></div>
-                    <form class="d-flex gap-2" data-cc-ai-note-form>
-                        <label class="visually-hidden" for="ccAINote">@T["Message the AI"]</label>
-                        <input type="text" class="form-control form-control-sm" id="ccAINote" data-cc-ai-note maxlength="1000" placeholder="@T["Tell the AI what to do, for example: offer the 10% retention discount"]" autocomplete="off" />
-                        <button type="submit" class="btn btn-sm btn-primary text-nowrap">@T["Message the AI"]</button>
+                    <form data-cc-ai-note-form hidden>
+                        <div class="d-flex gap-2">
+                            <label class="visually-hidden" for="ccAINote">@T["Message the AI"]</label>
+                            <input type="text" class="form-control form-control-sm" id="ccAINote" data-cc-ai-note maxlength="1000" placeholder="@T["Tell the AI what to do, for example: offer the 10% retention discount"]" autocomplete="off" />
+                            <button type="submit" class="btn btn-sm btn-primary text-nowrap">@T["Message the AI"]</button>
+                        </div>
                     </form>
                     <div class="small mt-2" data-cc-ai-call-status role="status" aria-live="polite"></div>
                 </div>

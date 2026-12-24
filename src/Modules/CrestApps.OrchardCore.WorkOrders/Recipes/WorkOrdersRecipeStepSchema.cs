@@ -164,10 +164,11 @@ internal sealed class WorkOrdersRecipeStepSchema : IRecipeStep
             ("AssetIds", Strings("The ids of the assets it covers.")),
             ("StartDate", Date("The first day it is in force, where the schedules start.")),
             ("EndDate", OptionalDate("The last day it is in force; null when it doesn't end.")),
-            ("TimeZoneId", Text("The IANA time zone its days are in.")),
+            ("TimeZoneId", Text("The IANA time zone its days are in. Left out, an agreement keeps the one it has, and a new one gets the site's.")),
             ("Schedules", Array(schedule, "The recurring visits.")),
             ("Pricing", Enum<AgreementPricing>("How the visits are paid for.")),
             ("PricePerVisit", Number("The price of a visit, when each is invoiced.")),
+            ("Currency", Text("The ISO currency code of the price of a visit, such as USD. Required when a new agreement has one.")),
             ("ExpiringNoticeDays", Integer("How many days before the end date the expiring event starts. Defaults to 30.")),
             ("ExpiringNotifiedUtc", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Format(Formats.DateTime).Description("When the expiring event started, so it starts once.")),
             ("Notes", Text("Notes.")));

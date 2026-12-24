@@ -2,28 +2,28 @@ using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core.Security;
-using CrestApps.OrchardCore.Core.Security;
-using Microsoft.AspNetCore.Authorization;
+using CrestApps.OrchardCore.AI.Access;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.ContactCenter.AI;
 
 /// <summary>
 /// A Contact Center setup AI tool: it reads or changes the configuration records the Contact Center admin pages manage
-/// (queues, entry points, business hours, agents, reason codes and dialer profiles). It acts as the person using the AI,
-/// so it refuses a caller who is not signed in or lacks the permission the matching admin page checks.
+/// (queues, entry points, business hours, agents, reason codes and dialer profiles), or works with the Contact Center
+/// operations (recordings, shared voicemail, live supervision). Its registration says who may call it. It acts as the
+/// signed-in person when there is one.
 /// </summary>
 internal abstract class ContactCenterSetupToolBase : AIFunction
 {
     /// <summary>
-    /// The answer to a caller who is not signed in or lacks the permission.
+    /// The answer of a tool that acts as the signed-in person (on their own agent state or soft phone, or as the
+    /// supervisor the Contact Center records) when nobody is signed in.
     /// </summary>
-    public const string NotAllowedMessage = "You are not allowed to use this function.";
+    public const string NoSignedInUserMessage = "Nothing was done: this acts as the signed-in user, and nobody is signed in to this chat.";
 
     /// <summary>
     /// The page size a list returns when none is asked for.
@@ -43,39 +43,21 @@ internal abstract class ContactCenterSetupToolBase : AIFunction
         ["Strict"] = false,
     };
 
-    /// <summary>
-    /// Gets the permission the caller needs before the tool runs at all, or <see langword="null"/> when the tool checks
-    /// its permission itself because it depends on an argument.
-    /// </summary>
-    protected abstract Permission Permission { get; }
-
     /// <inheritdoc/>
     protected override async ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(arguments);
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
-        var user = GetCaller(arguments.Services);
-
-        if (user is null)
-        {
-            return NotAllowedMessage;
-        }
-
-        if (Permission is not null && !await IsAuthorizedAsync(arguments.Services, user, Permission))
-        {
-            return NotAllowedMessage;
-        }
-
-        return await InvokeAsync(arguments, arguments.Services, user, cancellationToken);
+        return await InvokeAsync(arguments, arguments.Services, GetCaller(arguments.Services), cancellationToken);
     }
 
     /// <summary>
-    /// Runs the tool for a signed-in caller who holds the tool's permission.
+    /// Runs the tool.
     /// </summary>
     /// <param name="arguments">The arguments.</param>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="user">The person using the AI.</param>
+    /// <param name="user">The signed-in caller, or <see langword="null"/> when nobody is signed in.</param>
     /// <param name="cancellationToken">A token to cancel the call.</param>
     /// <returns>The tool's result.</returns>
     protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken);
@@ -88,19 +70,8 @@ internal abstract class ContactCenterSetupToolBase : AIFunction
     /// <param name="services">The services of the tool invocation.</param>
     /// <returns>The caller, or <see langword="null"/> when nobody is signed in.</returns>
     internal static ClaimsPrincipal GetCaller(IServiceProvider services)
-        => ToolCallerIdentity.GetSignedInCaller(services);
-
-    /// <summary>
-    /// Checks a permission for the caller, with no resource, as the Contact Center admin pages do.
-    /// </summary>
-    /// <returns><see langword="true"/> when the caller holds the permission.</returns>
-    internal static async Task<bool> IsAuthorizedAsync(IServiceProvider services, ClaimsPrincipal user, Permission permission)
     {
-        var authorizationService = services.GetService<IAuthorizationService>();
-
-        return user is not null &&
-            authorizationService is not null &&
-            await authorizationService.AuthorizeAsync(user, permission);
+        return AIToolCallerPrincipal.GetSignedIn(services);
     }
 
     /// <summary>

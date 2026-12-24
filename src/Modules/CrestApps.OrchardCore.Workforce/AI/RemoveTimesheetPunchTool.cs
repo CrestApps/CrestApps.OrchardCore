@@ -59,7 +59,7 @@ internal sealed class RemoveTimesheetPunchTool : TimesheetPunchToolBase
         }
 
         var zone = await TimeClockAdminTools.ZoneOfAsync(services, timesheet, cancellationToken);
-        var result = await timeClock.RemoveAsync(punchId, reason, user.Identity?.Name, cancellationToken);
+        var result = await timeClock.RemoveAsync(punchId, reason, user?.Identity?.Name, cancellationToken);
 
         if (!result.Succeeded)
         {

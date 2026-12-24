@@ -3,14 +3,15 @@ using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Agent.Profiles;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.AI.Agent.ToolInstances;
 
 /// <summary>
-/// Deletes tool instances, as the Delete action and bulk Delete of the Tool Instances page do. Instances owned by
-/// someone else are skipped unless the caller may manage those, and instances the running assistant uses are skipped.
+/// Deletes tool instances, as the Delete action and bulk Delete of the Tool Instances page do. Instances the running
+/// assistant uses are skipped.
 /// </summary>
 public sealed class DeleteAIToolInstanceTool : AIFunction
 {
@@ -43,7 +44,7 @@ public sealed class DeleteAIToolInstanceTool : AIFunction
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Deletes tool instances by id. Instances owned by someone else are skipped unless the user may manage those, and instances the running assistant uses are skipped. Profiles that used a deleted instance lose that tool.";
+    public override string Description => "Deletes tool instances by id. Instances the running assistant uses are skipped. Profiles that used a deleted instance lose that tool.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -62,11 +63,6 @@ public sealed class DeleteAIToolInstanceTool : AIFunction
 
         var services = arguments.Services;
 
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, AIPermissions.ManageAIToolInstances))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         if (!AgentToolArguments.TryReadStrings(arguments, "instanceIds", out var instanceIds) || instanceIds is not { Count: > 0 })
         {
             return "Nothing was deleted: give the IDs of the tool instances to delete in instanceIds.";
@@ -79,6 +75,8 @@ public sealed class DeleteAIToolInstanceTool : AIFunction
 
         var manager = services.GetRequiredService<ISourceCatalogManager<AIToolInstance>>();
         var protectedConfiguration = await AIConfigurationGuard.GetProtectedAsync(services, cancellationToken);
+        var recordLock = services.GetRequiredService<AIServiceIdentityRecordLock>();
+        var caller = AIModuleTools.GetCaller(services);
         var deleted = new List<object>();
         var skipped = new List<object>();
 
@@ -93,16 +91,18 @@ public sealed class DeleteAIToolInstanceTool : AIFunction
                 continue;
             }
 
-            if (!await ToolInstanceSettings.CanManageAsync(services, instance))
+            if (protectedConfiguration.IsProtectedToolInstance(instance.Name))
             {
-                skipped.Add(new { id = instance.ItemId, name = instance.Name, reason = "It was created by another user, and you may not manage other people's tool instances." });
+                skipped.Add(new { id = instance.ItemId, name = instance.Name, reason = AIProfileToolSupport.RunningAssistantRefusal($"the tool instance '{instance.Name}'", AIProfileToolSupport.GetToolInstanceEditPath(services, instance.ItemId)) });
 
                 continue;
             }
 
-            if (protectedConfiguration.IsProtectedToolInstance(instance.Name))
+            var locking = await recordLock.GetLockingWorkAsync(AIServiceIdentityRecord.From(instance), after: null, caller, cancellationToken);
+
+            if (locking.Count > 0)
             {
-                skipped.Add(new { id = instance.ItemId, name = instance.Name, reason = AIProfileToolSupport.RunningAssistantRefusal($"the tool instance '{instance.Name}'", AIProfileToolSupport.GetToolInstanceEditPath(services, instance.ItemId)) });
+                skipped.Add(new { id = instance.ItemId, name = instance.Name, reason = AIServiceIdentityRecordLock.GetMessage(locking) });
 
                 continue;
             }

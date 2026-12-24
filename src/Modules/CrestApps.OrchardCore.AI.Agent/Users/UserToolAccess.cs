@@ -1,10 +1,8 @@
 using System.Security.Claims;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 using OrchardCore.Security.Services;
 using OrchardCore.Settings;
 using OrchardCore.Users;
@@ -13,9 +11,8 @@ using OrchardCore.Users.Models;
 namespace CrestApps.OrchardCore.AI.Agent.Users;
 
 /// <summary>
-/// What the user tools share: finding the user a tool acts on, checking the caller's permission on that user the way
-/// the Users admin page does, and the guards that page leaves to the person (the caller's own account, the site owner
-/// and the last enabled administrator).
+/// What the user tools share: finding the user a tool acts on, and the guards the Users admin page leaves to the person
+/// (the caller's own account, the site owner and the last enabled administrator).
 /// </summary>
 internal static class UserToolAccess
 {
@@ -27,26 +24,20 @@ internal static class UserToolAccess
     /// <summary>
     /// Whether the user is the account of the caller.
     /// </summary>
-    /// <param name="caller">The signed-in caller.</param>
+    /// <param name="caller">The signed-in caller, or <see langword="null"/> when nobody is signed in.</param>
     /// <param name="user">The user a tool acts on.</param>
-    /// <returns><see langword="true"/> when the caller acts on the caller's own account.</returns>
+    /// <returns><see langword="true"/> when a signed-in caller acts on the caller's own account.</returns>
     public static bool IsCaller(ClaimsPrincipal caller, User user)
-        => caller.FindFirstValue(ClaimTypes.NameIdentifier) == user.UserId;
+        => caller is not null && caller.FindFirstValue(ClaimTypes.NameIdentifier) == user.UserId;
 
     /// <summary>
-    /// Finds the user with the ID and checks the permission of the caller on that user.
+    /// Finds the user with the ID.
     /// </summary>
     /// <param name="services">The services of the tool invocation.</param>
     /// <param name="userId">The ID of the user.</param>
-    /// <param name="permission">The permission the admin action checks on the user.</param>
-    /// <returns>The user, or the sentence the tool returns when there is no such user or the caller may not act on it.</returns>
-    public static async Task<(User User, string Error)> FindAsync(IServiceProvider services, string userId, Permission permission)
+    /// <returns>The user, or the sentence the tool returns when there is no such user.</returns>
+    public static async Task<(User User, string Error)> FindAsync(IServiceProvider services, string userId)
     {
-        if (AgentToolAuthorization.GetCaller(services) is null)
-        {
-            return (null, AIToolCallerAuthorization.NotAllowedMessage);
-        }
-
         var user = string.IsNullOrWhiteSpace(userId)
             ? null
             : await services.GetRequiredService<UserManager<IUser>>().FindByIdAsync(userId.Trim()) as User;
@@ -57,32 +48,21 @@ internal static class UserToolAccess
                 ? "Nothing was done: give the userId of the user. Use listUsers to find it."
                 : $"Nothing was done: there is no user with the ID '{userId}'. Use listUsers to find the ID.";
 
-            return (null, await GetNotFoundMessageAsync(services, permission, notFoundMessage));
-        }
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, permission, user))
-        {
-            return (null, AIToolCallerAuthorization.NotAllowedMessage);
+            return (null, notFoundMessage);
         }
 
         return (user, null);
     }
 
     /// <summary>
-    /// Gets what a tool answers when it did not find the user. A caller who may not act on any user gets the refusal a
-    /// user that exists would get, so the tools cannot be used to learn which accounts exist.
+    /// Whether the name a call gives with the ID is the user name of the user. The approval shows the arguments of the
+    /// call, so a checked name tells the person who approves whose account the call changes.
     /// </summary>
-    /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="permission">The permission the admin action checks on the user.</param>
-    /// <param name="notFoundMessage">The sentence for a caller who holds the permission.</param>
-    /// <returns>The sentence the tool returns.</returns>
-    public static async Task<string> GetNotFoundMessageAsync(IServiceProvider services, Permission permission, string notFoundMessage)
-    {
-        // The Users admin page checks a permission that has no user yet (the list, the Create page) on a blank user.
-        return await AgentToolAuthorization.IsAuthorizedAsync(services, permission, new User())
-            ? notFoundMessage
-            : AIToolCallerAuthorization.NotAllowedMessage;
-    }
+    /// <param name="user">The user a tool acts on.</param>
+    /// <param name="userName">The user name as given.</param>
+    /// <returns><see langword="true"/> when the name is given and is the user name of the user.</returns>
+    public static bool HasUserName(User user, string userName)
+        => !string.IsNullOrWhiteSpace(userName) && string.Equals(userName.Trim(), user.UserName, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Whether the user is the site owner (the super user of the site settings), who holds every permission.

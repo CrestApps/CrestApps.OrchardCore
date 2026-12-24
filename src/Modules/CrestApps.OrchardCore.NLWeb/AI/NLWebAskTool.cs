@@ -1,10 +1,9 @@
-using CrestApps.OrchardCore.Core.Security;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.NLWeb.Models;
 using CrestApps.OrchardCore.NLWeb.Protocol;
 using CrestApps.OrchardCore.NLWeb.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -13,7 +12,8 @@ namespace CrestApps.OrchardCore.NLWeb.AI;
 /// <summary>
 /// The NLWeb <c>ask</c> tool: asks the site a question in natural language and returns the NLWeb response, with the
 /// matching content items as schema.org objects. It is an AI tool, so the MCP server, WebMCP and AI profiles can
-/// offer it, and it answers as the user who calls it.
+/// offer it. Its registration says who may ask. The results are the ones the calling user (or an anonymous visitor) may
+/// see on the site.
 /// </summary>
 public sealed class NLWebAskTool : AIFunction
 {
@@ -99,17 +99,7 @@ public sealed class NLWebAskTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments);
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
-        // A caller signed in with a key that stands for no one (a browser key, the A2A host's key) has a visitor's rights.
-        var user = ToolCallerIdentity.GetRightsHolder(arguments.Services);
-        var authorizationService = arguments.Services.GetRequiredService<IAuthorizationService>();
         var builder = new NLWebResponseBuilder();
-
-        if (!await authorizationService.AuthorizeAsync(user, NLWebPermissionsProvider.QueryNLWeb))
-        {
-            builder.Add(new NLWebFailureEvent(NLWebProtocol.ErrorCodes.Forbidden, "You may not ask this site questions."));
-
-            return builder.Build().ToJsonString(NLWebJson.SerializerOptions);
-        }
 
         if (!NLWebRequestReader.TryRead(ToJsonObject(arguments), out var request, out var error))
         {
@@ -120,7 +110,8 @@ public sealed class NLWebAskTool : AIFunction
 
         var askService = arguments.Services.GetRequiredService<INLWebAskService>();
 
-        await foreach (var nlwebEvent in askService.AskAsync(request, user, cancellationToken))
+        // A key that stands for no one, such as a browser key, reads what a visitor may read.
+        await foreach (var nlwebEvent in askService.AskAsync(request, AIToolCallerPrincipal.GetRightsHolder(arguments.Services), cancellationToken))
         {
             builder.Add(nlwebEvent);
         }

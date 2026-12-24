@@ -300,7 +300,8 @@ public sealed class GiftCardsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddDataMigration<GiftCardMigrations>()
-            .AddIndexProvider<GiftCardIndexProvider>();
+            .AddIndexProvider<GiftCardIndexProvider>()
+            .AddIndexNumberReading();
         services.AddScoped<IGiftCardStore, GiftCardStore>();
         services.AddScoped<GiftCardService>();
         services.AddScoped<GiftCardEmailSender>();

@@ -113,6 +113,10 @@ public sealed class DuplicatePatternRatchetTests
             // Orchard's synchronous scripting contract: recipe expressions call renderAITemplate() and read its value.
             ["src/Modules/CrestApps.OrchardCore.AI/Recipes/AITemplateMethodProvider.cs"] = 1,
 
+            // IConfigureOptions<T> is synchronous and Orchard's secrets are read asynchronously. This is the one place
+            // that waits for them, as Orchard Core's own options configurations do.
+            ["src/Core/CrestApps.OrchardCore.Core/Security/StoredSecretExtensions.cs"] = 1,
+
             // The host's stopping callback is synchronous and has to wait for the drain; the drain tasks complete on the
             // work's own threads, so blocking here cannot deadlock.
             ["src/Modules/CrestApps.OrchardCore.ContactCenter/Services/ContactCenterShutdownDrain.cs"] = 1,

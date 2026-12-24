@@ -6844,8 +6844,8 @@ var SIP = (function() {
 		if (options.statusCode < 100 || options.statusCode > 699) throw new TypeError("Invalid statusCode: " + options.statusCode);
 		const reasonPhrase = options.reasonPhrase ? options.reasonPhrase : getReasonPhrase(options.statusCode);
 		let response = "SIP/2.0 " + options.statusCode + " " + reasonPhrase + CRLF;
-		if (options.statusCode >= 100 && options.statusCode < 200) {}
-		if (options.statusCode === 100) {}
+		options.statusCode >= 100 && options.statusCode;
+		options.statusCode;
 		const fromHeader = "From: " + message.getHeader("From") + CRLF;
 		const callIdHeader = "Call-ID: " + message.callId + CRLF;
 		const cSeqHeader = "CSeq: " + message.cseq + " " + message.method + CRLF;
@@ -8037,7 +8037,7 @@ var SIP = (function() {
 				clearTimeout(this.B);
 				this.B = void 0;
 			}
-			if (newState === TransactionState.Proceeding) {}
+			TransactionState.Proceeding;
 			if (newState === TransactionState.Completed) this.D = setTimeout(() => this.timerD(), Timers.TIMER_D);
 			if (newState === TransactionState.Accepted) this.M = setTimeout(() => this.timerM(), Timers.TIMER_M);
 			if (newState === TransactionState.Terminated) this.dispose();
@@ -9430,7 +9430,7 @@ var SIP = (function() {
 							clearTimeout(this.invite2xxTimer);
 							this.invite2xxTimer = void 0;
 						}
-						if (this.reinviteUserAgentServer) {}
+						this.reinviteUserAgentServer;
 					}
 				};
 				transaction.addStateChangeListener(stateChanged);

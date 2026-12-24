@@ -1,7 +1,7 @@
 ---
 sidebar_label: Accounts B2B
 title: Accounts B2B
-description: "Accounts B2B: an account that buys as a business, with buyers, roles, locations and payment terms (a deposit at checkout, the rest invoiced in net days, under a credit limit), purchase order numbers, quotes, price lists through the IBuyerPriceProvider seam, approvals and monthly budgets, and OCI punchout from a procurement system."
+description: "Accounts that buy as a business: buyers, roles, locations, payment terms, quotes, price lists, approvals, budgets and OCI punchout."
 user_manual: user-manual/commerce/b2b-accounts
 ---
 
@@ -156,7 +156,7 @@ The store's sign-in cookie is `SameSite=Lax`, so open the punchout in a top-leve
 | Screen | Permission | Default roles |
 | --- | --- | --- |
 | The **Business buying**, **Buyers** (order limits), **Payment terms** and **Punchout (OCI)** cards on the account editor, and the business buying cards on the account's page | `ManageB2BAccounts` (**Manage B2B accounts**) | Administrator |
-| The **Members** card, which chooses the buyers | `ManageAccountMembers` (Account Members) | Administrator |
+| The **Account membership** card of the user editor, which makes a user a buyer of an account, and the account's **Members** tab | `ManageAccountMembers` (Account Members) | Administrator |
 | **Commerce** → **B2B accounts**: Orchard Core's content list of the account types with the B2B part, with `b2b:true`. `b2b:false` lists the items that don't buy as a business, accounts saved before the part was added included. | `ListContent` and `ManageB2BAccounts` | Administrator |
 | **Commerce** → **Price lists** (`PriceListsAdminController`, admin route `b2b/price-lists`), on Orchard Core's `AdminList` | `ManageB2BAccounts` | Administrator |
 | The storefront **Business account** page (`account/business`) | An account buyer; approvals for its admins | |

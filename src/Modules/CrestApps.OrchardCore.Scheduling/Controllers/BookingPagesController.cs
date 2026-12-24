@@ -122,14 +122,15 @@ public sealed class BookingPagesController : Controller
         {
             model.Errors.Add(S["Confirm you're not a robot."]);
         }
-        else if (string.IsNullOrWhiteSpace(model.CustomerEmail))
-        {
-            model.Errors.Add(S["Your email address is required."]);
-        }
         else if (type.RequireEmailConfirmation && emailService is null)
         {
             // Fails closed: a booking that can't be confirmed is never taken.
             model.Errors.Add(S["Bookings can't be confirmed by email right now. Try again later."]);
+        }
+        else if (string.IsNullOrWhiteSpace(model.CustomerEmail))
+        {
+            // The booking service asks for it too. Checked here so that such a post doesn't use up the network's bookings.
+            model.Errors.Add(S["Your email address is required."]);
         }
         else if (DateTimeOffset.TryParse(model.Start, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var start))
         {

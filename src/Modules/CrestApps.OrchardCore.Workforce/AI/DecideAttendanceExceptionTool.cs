@@ -3,7 +3,6 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Workforce.AI;
 
@@ -33,8 +32,6 @@ internal sealed class DecideAttendanceExceptionTool : WorkforceAdminToolBase
 
     public override JsonElement JsonSchema => _schema;
 
-    protected override Permission Permission => WorkforcePermissions.ApproveTimesheets;
-
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var ids = WorkforceAdminTools.ReadList(arguments, "exceptionIds");
@@ -59,8 +56,7 @@ internal sealed class DecideAttendanceExceptionTool : WorkforceAdminToolBase
 
         var note = WorkforceAdminTools.Read(arguments, "note");
         var attendance = services.GetRequiredService<IAttendanceService>();
-        var scope = await services.GetRequiredService<IWorkforceScopeService>().GetManagedScopeAsync(user, cancellationToken);
-        var actor = user.Identity?.Name;
+        var actor = user?.Identity?.Name;
         var results = new List<object>();
         var decided = 0;
 
@@ -68,9 +64,9 @@ internal sealed class DecideAttendanceExceptionTool : WorkforceAdminToolBase
         {
             var exception = await attendance.FindByIdAsync(id, cancellationToken);
 
-            if (exception is null || !scope.Covers(exception.TeamId))
+            if (exception is null)
             {
-                results.Add(new { id, changed = false, error = "No attendance exception with this ID is in the teams the user manages." });
+                results.Add(new { id, changed = false, error = "No attendance exception has this ID." });
 
                 continue;
             }

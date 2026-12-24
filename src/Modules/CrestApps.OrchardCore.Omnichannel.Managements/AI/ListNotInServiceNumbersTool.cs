@@ -1,7 +1,6 @@
 using System.Text.Json;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
-using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using Microsoft.Extensions.AI;
@@ -68,12 +67,6 @@ internal sealed class ListNotInServiceNumbersTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AIModuleTools.IsAuthorizedAsync(services, OmnichannelConstants.Permissions.ManageActivities))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         var (page, pageSize) = AIModuleTools.ReadPaging(arguments);
         var result = await services.GetRequiredService<INotInServiceNumberService>()
             .PageAsync(page, pageSize, AIModuleTools.ReadString(arguments, "search"), cancellationToken);

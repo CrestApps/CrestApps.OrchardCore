@@ -1,12 +1,9 @@
 using System.Globalization;
-using System.Security.Claims;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.PointOfSale.Models;
 using CrestApps.OrchardCore.PointOfSale.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
@@ -15,11 +12,10 @@ namespace CrestApps.OrchardCore.PointOfSale.AI;
 
 /// <summary>
 /// Lists register shifts as Commerce › Point of sale › Shifts does (<see cref="IRegisterShiftStore.PageAsync"/>,
-/// optionally for one register), or returns one shift as its page shows it: the cash movements, the takings
-/// (<see cref="PosShiftService.SummarizeAsync"/> while it is open, the summary kept at closing otherwise) and the
-/// expected against the counted cash, and the tips the cashier declared at the close, with whether payroll took them (so
-/// they can no longer change). It needs <see cref="PosPermissions.ManageRegisters"/>, as those pages, and refuses
-/// a caller who is not signed in. It changes nothing.
+/// optionally for one register), or returns one shift as its page shows it: the cash movements, the takings (<see
+/// cref="PosShiftService.SummarizeAsync"/> while it is open, the summary kept at closing otherwise) and the expected
+/// against the counted cash, and the tips the cashier declared at the close, with whether payroll took them (so they
+/// can no longer change). Its registration says who may call it. It changes nothing.
 /// </summary>
 internal sealed class ListRegisterShiftsTool : AIFunction
 {
@@ -27,11 +23,6 @@ internal sealed class ListRegisterShiftsTool : AIFunction
     /// The name of the tool.
     /// </summary>
     public const string TheName = "listRegisterShifts";
-
-    /// <summary>
-    /// The answer to a caller who is not signed in or lacks the permission.
-    /// </summary>
-    public const string NotAllowedMessage = "You are not allowed to use this function.";
 
     private const int DefaultPageSize = 20;
 
@@ -94,13 +85,6 @@ internal sealed class ListRegisterShiftsTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var user = ToolCallerIdentity.GetSignedInCaller(services);
-        var authorizationService = services.GetService<IAuthorizationService>();
-
-        if (user is null || authorizationService is null || !await authorizationService.AuthorizeAsync(user, PosPermissions.ManageRegisters))
-        {
-            return NotAllowedMessage;
-        }
 
         if (arguments.Keys.FirstOrDefault(name => !_argumentNames.Contains(name)) is { } unknown)
         {

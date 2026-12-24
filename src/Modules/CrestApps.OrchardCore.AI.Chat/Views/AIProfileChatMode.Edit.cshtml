@@ -13,7 +13,7 @@
    so hiding them on a text-only profile hid the model and voice of its calls. The chat deployment is the text
    model, and a profile that speaks still types. *@
 <div class="ocat-wrapper profile-type profile-type-chat" id="chatModeSelectorGroup">
-    <label asp-for="ChatMode" class="ocat-label">@T["Chat mode"]</label>
+    <label for="chatModeSelector" class="ocat-label">@T["Chat mode"]</label>
     <div class="ocat-end">
         <select asp-for="ChatMode" asp-items="Model.AvailableModes" class="form-select" id="chatModeSelector">
         </select>
@@ -22,7 +22,7 @@
 </div>
 
 <div class="ocat-wrapper profile-type profile-type-chat" id="chatModeConversationDeploymentGroup">
-    <label asp-for="ConversationDeploymentName" class="ocat-label">@T["Conversation deployment"]</label>
+    <label for="chatModeConversationDeploymentSelect" class="ocat-label">@T["Conversation deployment"]</label>
     <div class="ocat-end">
         <select asp-for="ConversationDeploymentName" asp-items="Model.AvailableConversationDeployments" class="form-select" id="chatModeConversationDeploymentSelect">
             <option value="">@T["Use the site's default realtime deployment"]</option>
@@ -40,7 +40,7 @@
 </div>
 
 <div class="ocat-wrapper profile-type profile-type-chat" id="chatModeVoiceSelector">
-    <label asp-for="VoiceName" class="ocat-label">@T["Voice"]</label>
+    <label for="chatModeVoiceSelect" class="ocat-label">@T["Voice"]</label>
     <div class="ocat-end">
         <select asp-for="VoiceName" asp-items="Model.AvailableVoices" class="form-select" id="chatModeVoiceSelect"
                 data-voice-name="@Model.VoiceName">
@@ -132,6 +132,13 @@
                 personaSelect.addEventListener('change', refreshDefaultVoiceLabel);
             }
 
+            function escapeHtml(value) {
+                var element = document.createElement('div');
+                element.textContent = value == null ? '' : String(value);
+
+                return element.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+            }
+
             function setVoiceOptions(html) {
                 if (voiceSelect) {
                     voiceSelect.innerHTML = html;
@@ -152,7 +159,7 @@
                     return;
                 }
 
-                var html = '<option value="">@T["Default voice"]</option>';
+                var html = '<option value="">' + @Json.Serialize(T["Default voice"].Value) + '</option>';
                 var request = ++voicesRequest;
 
                 try {
@@ -167,9 +174,9 @@
                         });
 
                         Object.keys(grouped).sort().forEach(function (group) {
-                            html += '<optgroup label="' + group + '">';
+                            html += '<optgroup label="' + escapeHtml(group) + '">';
                             grouped[group].forEach(function (voice) {
-                                html += '<option value="' + voice.id + '">' + voice.name + '</option>';
+                                html += '<option value="' + escapeHtml(voice.id) + '">' + escapeHtml(voice.name) + '</option>';
                             });
                             html += '</optgroup>';
                         });

@@ -2,11 +2,9 @@ using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core.Models;
 using CrestApps.OrchardCore.AI.Core;
-using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Managements.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
@@ -16,7 +14,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.AI;
 /// <summary>
 /// Lists CRM activities the way the three admin lists do: the caller's scheduled activities (Interaction Center →
 /// Activities), one contact's scheduled or completed activities (the contact's activity page), or the Manage Activities
-/// list with its filters. Each scope checks the permission of its page.
+/// list with its filters. The <c>mine</c> scope needs a signed-in caller, since it lists that person's own activities.
 /// </summary>
 public sealed class ListOmnichannelActivitiesTool : AIFunction
 {
@@ -24,6 +22,11 @@ public sealed class ListOmnichannelActivitiesTool : AIFunction
     /// The name of the tool.
     /// </summary>
     public const string TheName = "listOmnichannelActivities";
+
+    /// <summary>
+    /// The answer to the <c>mine</c> scope when nobody is signed in to the chat.
+    /// </summary>
+    internal const string NoSignedInUserMessage = "Nothing was listed: the mine scope lists the signed-in user's own activities, and nobody is signed in to this chat. Use the scope contact or all.";
 
     private const string _mine = "mine";
     private const string _contact = "contact";
@@ -142,13 +145,6 @@ public sealed class ListOmnichannelActivitiesTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var caller = AIModuleTools.GetCaller(services);
-
-        if (caller is null)
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         var scope = (AIModuleTools.ReadString(arguments, "scope") ?? _mine).ToLowerInvariant();
 
         if (scope is not (_mine or _contact or _all))
@@ -170,7 +166,6 @@ public sealed class ListOmnichannelActivitiesTool : AIFunction
         }
 
         var manager = services.GetRequiredService<IOmnichannelActivityManager>();
-        var authorizationService = services.GetRequiredService<IAuthorizationService>();
         var (page, pageSize) = AIModuleTools.ReadPaging(arguments);
         PageResult<OmnichannelActivity> result;
 
@@ -188,15 +183,7 @@ public sealed class ListOmnichannelActivitiesTool : AIFunction
 
                 if (contact is null)
                 {
-                    // Said the same way whether the caller may see the contact or not.
-                    return await authorizationService.AuthorizeAsync(caller, OmnichannelConstants.Permissions.ListContactActivities)
-                        ? $"Nothing was listed: no published contact has the ID '{contactId}'."
-                        : AIToolCallerAuthorization.NotAllowedMessage;
-                }
-
-                if (!await authorizationService.AuthorizeAsync(caller, OmnichannelConstants.Permissions.ListContactActivities, contact))
-                {
-                    return AIToolCallerAuthorization.NotAllowedMessage;
+                    return $"Nothing was listed: no published contact has the ID '{contactId}'.";
                 }
 
                 var completed = arguments.TryGetValue("completed", out var completedValue) && IsTrue(completedValue);
@@ -207,11 +194,6 @@ public sealed class ListOmnichannelActivitiesTool : AIFunction
                 break;
 
             case _all:
-                if (!await authorizationService.AuthorizeAsync(caller, OmnichannelConstants.Permissions.ManageActivities))
-                {
-                    return AIToolCallerAuthorization.NotAllowedMessage;
-                }
-
                 var filter = await BuildBulkFilterAsync(services, arguments, urgencyLevel, scheduledFrom, scheduledTo);
 
                 if (filter is null)
@@ -223,12 +205,14 @@ public sealed class ListOmnichannelActivitiesTool : AIFunction
                 break;
 
             default:
-                if (!await authorizationService.AuthorizeAsync(caller, OmnichannelConstants.Permissions.ListActivities))
+                var userId = AIModuleTools.GetCaller(services)?.FindFirstValue(ClaimTypes.NameIdentifier);
+
+                if (string.IsNullOrEmpty(userId))
                 {
-                    return AIToolCallerAuthorization.NotAllowedMessage;
+                    return NoSignedInUserMessage;
                 }
 
-                result = await manager.PageManualScheduledAsync(caller.FindFirstValue(ClaimTypes.NameIdentifier), page, pageSize, new ListOmnichannelActivityFilter
+                result = await manager.PageManualScheduledAsync(userId, page, pageSize, new ListOmnichannelActivityFilter
                 {
                     SubjectContentType = AIModuleTools.ReadString(arguments, "subjectContentType"),
                     Channel = AIModuleTools.ReadString(arguments, "channel"),

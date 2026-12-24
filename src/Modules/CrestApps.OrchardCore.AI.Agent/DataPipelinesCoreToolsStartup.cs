@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Agent.SharedLinks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -31,6 +32,8 @@ public sealed class DataPipelinesCoreToolsStartup : StartupBase
             .WithTitle(S["List shared links"])
             .WithDescription(S["Lists the shared links of every module with their title, kind, what shared them, recipients, expiry, uses, and whether they still work; optional text filter and paging. It never returns the link's secret URL."])
             .WithCategory(S["Shared links"])
+            .AsRead()
+            .RequirePermission(OrchardCorePermissions.ManageSharedLinks)
             .Selectable();
 
         services.AddCoreAITool<RevokeSharedLinkTool>(RevokeSharedLinkTool.TheName)
@@ -38,6 +41,7 @@ public sealed class DataPipelinesCoreToolsStartup : StartupBase
             .WithDescription(S["Stops a shared link from working for all its recipients. The shared file or resource is kept until the link is deleted."])
             .WithCategory(S["Shared links"])
             .AsSecurity()
+            .RequirePermission(OrchardCorePermissions.ManageSharedLinks)
             .Selectable();
 
         services.AddCoreAITool<DeleteSharedLinkTool>(DeleteSharedLinkTool.TheName)
@@ -45,6 +49,7 @@ public sealed class DataPipelinesCoreToolsStartup : StartupBase
             .WithDescription(S["Deletes a shared link together with the resource it shared, such as the stored copy of an exported file. Cannot be undone."])
             .WithCategory(S["Shared links"])
             .AsSecurity()
+            .RequirePermission(OrchardCorePermissions.ManageSharedLinks)
             .Selectable();
     }
 }

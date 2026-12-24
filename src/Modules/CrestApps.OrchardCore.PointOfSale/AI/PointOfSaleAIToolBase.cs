@@ -1,30 +1,19 @@
 using System.Globalization;
-using System.Security.Claims;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using CrestApps.Core.Security;
-using CrestApps.OrchardCore.Core.Security;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.PointOfSale.AI;
 
 /// <summary>
-/// A Point of Sale AI tool. It acts as the person using the AI: it reads the caller from <see cref="IUserAccessor"/>
-/// (the chat hubs) or the request, refuses a caller who is not signed in or lacks the permission of the page it stands
-/// for before it reads an argument, and refuses any argument its schema does not declare.
+/// A Point of Sale AI tool. It refuses any argument its schema does not declare. The tools check no permissions: whoever
+/// may chat with the AI profile may use the tools the profile includes, signed in or not.
 /// </summary>
 internal abstract class PointOfSaleAIToolBase : AIFunction
 {
-    /// <summary>
-    /// The answer to a caller who is not signed in or lacks the permission.
-    /// </summary>
-    public const string NotAllowedMessage = "You are not allowed to use this function.";
-
     private static readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web)
     {
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
@@ -32,11 +21,6 @@ internal abstract class PointOfSaleAIToolBase : AIFunction
     };
 
     private HashSet<string> _argumentNames;
-
-    /// <summary>
-    /// Gets the permission the caller needs: the one the admin page checks.
-    /// </summary>
-    protected abstract Permission Permission { get; }
 
     /// <inheritdoc/>
     public override IReadOnlyDictionary<string, object> AdditionalProperties { get; } = new Dictionary<string, object>
@@ -51,13 +35,6 @@ internal abstract class PointOfSaleAIToolBase : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var user = ToolCallerIdentity.GetSignedInCaller(services);
-        var authorizationService = services.GetService<IAuthorizationService>();
-
-        if (user is null || authorizationService is null || !await authorizationService.AuthorizeAsync(user, Permission))
-        {
-            return NotAllowedMessage;
-        }
 
         _argumentNames ??= GetArgumentNames(JsonSchema);
 
@@ -66,18 +43,17 @@ internal abstract class PointOfSaleAIToolBase : AIFunction
             return $"Nothing was done: '{unknown}' is not an argument of {Name}. Use only the arguments the tool declares.";
         }
 
-        return await InvokeAsync(arguments, services, user, cancellationToken);
+        return await InvokeAsync(arguments, services, cancellationToken);
     }
 
     /// <summary>
-    /// Runs the tool for a signed-in caller who has the permission.
+    /// Runs the tool.
     /// </summary>
     /// <param name="arguments">The arguments.</param>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="caller">The caller.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The tool's result.</returns>
-    protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken);
+    protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken);
 
     /// <summary>
     /// Writes a UTC time in the caller's or the site's time zone.

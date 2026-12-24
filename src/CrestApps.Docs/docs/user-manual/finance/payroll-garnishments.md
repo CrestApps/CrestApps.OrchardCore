@@ -1,7 +1,7 @@
 ---
 sidebar_label: Garnishments
 title: Garnishments
-description: "Withhold child support, tax levies, student loans and creditors' judgments from pay within the limits the law sets, and send what was withheld to the payee by check or deposit."
+description: "Withhold child support, tax levies, student loans and judgments within legal limits, and send the money to the payee."
 technical_manual:
   - modules/payroll
 ---

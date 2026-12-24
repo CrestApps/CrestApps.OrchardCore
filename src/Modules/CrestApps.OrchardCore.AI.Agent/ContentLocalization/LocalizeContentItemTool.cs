@@ -1,14 +1,10 @@
-using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentLocalization;
 using OrchardCore.ContentLocalization.Models;
 using OrchardCore.ContentManagement;
-using OrchardCore.Contents;
 using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.AI.Agent.ContentLocalization;
@@ -67,12 +63,6 @@ public sealed class LocalizeContentItemTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var user = AgentToolAuthorization.GetCaller(services);
-
-        if (user is null)
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         if (!arguments.TryGetFirstString("contentItemId", out var contentItemId))
         {
@@ -89,15 +79,6 @@ public sealed class LocalizeContentItemTool : AIFunction
         if (contentItem is null)
         {
             return $"No content item with the ID '{contentItemId}' was found.";
-        }
-
-        // The two checks of the Localize action: localize this item, and edit content of its type.
-        var authorizationService = services.GetRequiredService<IAuthorizationService>();
-
-        if (!await authorizationService.AuthorizeAsync(user, ContentLocalizationPermissions.LocalizeContent, contentItem) ||
-            !await authorizationService.AuthorizeContentTypeAsync(user, CommonPermissions.EditContent, contentItem.ContentType, user.FindFirstValue(ClaimTypes.NameIdentifier)))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
         }
 
         if (!contentItem.TryGet<LocalizationPart>(out var localizationPart))

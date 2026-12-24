@@ -3,7 +3,6 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Inventory.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 using YesSql;
 using YesSqlSession = YesSql.ISession;
 
@@ -14,7 +13,7 @@ namespace CrestApps.OrchardCore.Inventory.AI;
 /// (<see cref="StockCountImporter.ImportAsync"/>): each item whose count differs gets a Counted movement with the reason,
 /// and it is all or nothing. The rows are checked first with the importer's own rules (a whole count of zero or more, an
 /// item found by product and variant or by SKU, no item counted twice), so a wrong row changes nothing; at most
-/// <see cref="MaxRows"/> rows. The counts are committed at once. It needs <see cref="InventoryPermissions.ManageInventory"/>.
+/// <see cref="MaxRows"/> rows. The counts are committed at once.
 /// </summary>
 internal sealed class ImportStockCountsTool : InventoryAIToolBase
 {
@@ -68,9 +67,6 @@ internal sealed class ImportStockCountsTool : InventoryAIToolBase
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
-
-    /// <inheritdoc/>
-    protected override Permission Permission => InventoryPermissions.ManageInventory;
 
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
@@ -128,7 +124,7 @@ internal sealed class ImportStockCountsTool : InventoryAIToolBase
         }
 
         var session = services.GetRequiredService<YesSqlSession>();
-        var result = await importer.ImportAsync(rows, reason, StockActor.ForUser(caller), cancellationToken);
+        var result = await importer.ImportAsync(rows, reason, GetActor(caller), cancellationToken);
 
         if (result.Problems.Count > 0)
         {

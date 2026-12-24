@@ -5,11 +5,11 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.Models;
 using CrestApps.OrchardCore.AI.DataSources.PostgreSQL.Models;
 using CrestApps.OrchardCore.AI.DataSources.PostgreSQL.Services;
+using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
-using Moq;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Environment.Shell.Configuration;
 
@@ -125,7 +125,7 @@ public sealed class PostgreSQLDataSourceOptionsConfigurationTests
 
         return (IAIDataSourceSourceHandler)constructor.Invoke(
         [
-            Mock.Of<IDataProtectionProvider>(),
+            SecretServices.Create(new EphemeralDataProtectionProvider()),
             Options.Create(new PostgreSQLDataSourceOptions { ConnectionString = globalConnectionString }),
             logger,
             new PostgreSQLConnectionGuard(new ShellSettings { Name = ShellSettings.DefaultShellName }, Options.Create(new PostgreSQLSharedConnectionOptions())),

@@ -230,7 +230,9 @@ internal sealed class FundraisingSettingsDisplayDriver : SiteDisplayDriver<Fundr
 
         settings.OrganizationName = string.IsNullOrWhiteSpace(model.OrganizationName) ? null : model.OrganizationName.Trim();
         settings.TaxId = string.IsNullOrWhiteSpace(model.TaxId) ? null : model.TaxId.Trim();
-        settings.ReceiptStatement = string.IsNullOrWhiteSpace(model.ReceiptStatement) ? null : model.ReceiptStatement.Trim();
+
+        // Kept as an empty text: a null is left out when the settings are saved, so the default statement would come back.
+        settings.ReceiptStatement = model.ReceiptStatement?.Trim() ?? string.Empty;
         settings.EmailReceipts = model.EmailReceipts;
 
         return Edit(site, settings, context);

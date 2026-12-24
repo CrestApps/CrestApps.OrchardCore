@@ -1,39 +1,26 @@
 using System.Globalization;
-using System.Security.Claims;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using CrestApps.Core.Security;
-using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.Products.Core.Models;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
-using OrchardCore.Contents;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Products.AI;
 
 /// <summary>
-/// A product, currency or product feed AI tool. It acts as the person using the AI: it refuses a caller who is not
-/// signed in, or who lacks the tool's permission, before it reads an argument; a tool that changes a product checks
-/// <c>EditContent</c> (and <c>PublishContent</c> to publish) on that product, as the content editor does. Any argument the
-/// schema does not declare is refused. Results are built from an explicit list of fields; a content item, a currency or
-/// the feed settings are never serialized, and the feed's access key is never returned.
+/// A product, currency or product feed AI tool. Any argument the schema does not declare is refused. Their
+/// registrations say who may call them. Results are built from an explicit list of fields; a content item, a currency
+/// or the feed settings are never serialized, and the feed's access key is never returned.
 /// </summary>
 internal abstract class ProductsAIToolBase : AIFunction
 {
-    /// <summary>
-    /// The answer to a caller who is not signed in or lacks the permission.
-    /// </summary>
-    public const string NotAllowedMessage = "You are not allowed to use this function.";
-
     /// <summary>
     /// The default number of entries a list returns.
     /// </summary>
@@ -47,7 +34,7 @@ internal abstract class ProductsAIToolBase : AIFunction
     /// <summary>
     /// The description of the <c>publish</c> argument of the tools that change a product.
     /// </summary>
-    protected const string PublishDescription = "true to publish the change at once, which needs the permission to publish the product and is refused while the product has other unpublished changes; for a product never published the change stays in its draft. false or left out to save it in a draft, which the shop shows only once it is published; that is refused for a published product whose type keeps no drafts (it is not versionable), where a change is published at once.";
+    protected const string PublishDescription = "true to publish the change at once; it is refused while the product has other unpublished changes; for a product never published the change stays in its draft. false or left out to save it in a draft, which the shop shows only once it is published; that is refused for a published product whose type keeps no drafts (it is not versionable), where a change is published at once.";
 
     private static readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -63,12 +50,6 @@ internal abstract class ProductsAIToolBase : AIFunction
         ["Strict"] = false,
     };
 
-    /// <summary>
-    /// Gets the permission the caller needs before any argument is read, or <see langword="null"/> for a tool that
-    /// checks a permission on the product it changes.
-    /// </summary>
-    protected abstract Permission Permission { get; }
-
     /// <inheritdoc/>
     protected override async ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
     {
@@ -76,12 +57,6 @@ internal abstract class ProductsAIToolBase : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var caller = GetCaller(services);
-
-        if (caller is null || (Permission is not null && !await IsAuthorizedAsync(services, caller, Permission)))
-        {
-            return NotAllowedMessage;
-        }
 
         _argumentNames ??= GetArgumentNames(JsonSchema);
 
@@ -90,41 +65,17 @@ internal abstract class ProductsAIToolBase : AIFunction
             return $"Nothing was done: '{unknown}' is not an argument of {Name}. Use only the arguments the tool declares.";
         }
 
-        return await InvokeAsync(arguments, services, caller, cancellationToken);
+        return await InvokeAsync(arguments, services, cancellationToken);
     }
 
     /// <summary>
-    /// Runs the tool for a signed-in caller who has the permission.
+    /// Runs the tool.
     /// </summary>
     /// <param name="arguments">The arguments.</param>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="caller">The caller.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The tool's result.</returns>
-    protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// Gets the signed-in caller: the user the chat hubs publish through <see cref="IUserAccessor"/>, or the request's user.
-    /// </summary>
-    /// <param name="services">The services of the tool invocation.</param>
-    /// <returns>The caller, or <see langword="null"/> when nobody is signed in.</returns>
-    protected static ClaimsPrincipal GetCaller(IServiceProvider services)
-        => ToolCallerIdentity.GetSignedInCaller(services);
-
-    /// <summary>
-    /// Checks a permission for the caller.
-    /// </summary>
-    /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="caller">The caller.</param>
-    /// <param name="permission">The permission.</param>
-    /// <param name="resource">The resource, or <see langword="null"/>.</param>
-    /// <returns><see langword="true"/> when the caller has the permission.</returns>
-    protected static async Task<bool> IsAuthorizedAsync(IServiceProvider services, ClaimsPrincipal caller, Permission permission, object resource = null)
-    {
-        var authorizationService = services.GetService<IAuthorizationService>();
-
-        return authorizationService is not null && await authorizationService.AuthorizeAsync(caller, permission, resource);
-    }
+    protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken);
 
     /// <summary>
     /// Loads the latest version of a product: a content item whose type has the Product part.
@@ -147,7 +98,7 @@ internal abstract class ProductsAIToolBase : AIFunction
 
     /// <summary>
     /// Saves a change to a product as the content editor's buttons do. The change is saved in a draft unless publishing
-    /// is asked for; publishing needs <c>PublishContent</c> on the product and is refused while the product has a pending
+    /// is asked for; publishing is refused while the product has a pending
     /// draft, because that would publish someone's unrelated edits. A product never published has only its draft, so a
     /// change asked to be published stays in that draft. A published product whose type is not versionable has one
     /// version and keeps no draft, so a change that is not asked to be published is refused: saving it would take the
@@ -155,14 +106,12 @@ internal abstract class ProductsAIToolBase : AIFunction
     /// nothing of it is saved; what earlier tool calls of the chat message saved is kept.
     /// </summary>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="caller">The caller.</param>
     /// <param name="latest">The latest version of the product.</param>
     /// <param name="publish">Whether the caller asked to publish the change.</param>
     /// <param name="alter">The change.</param>
     /// <returns>The saved version and whether it was published, or the sentence that says why nothing was saved.</returns>
     protected static async Task<(ContentItem Item, bool Published, string Error)> SaveProductAsync(
         IServiceProvider services,
-        ClaimsPrincipal caller,
         ContentItem latest,
         bool publish,
         Action<ContentItem> alter)
@@ -184,7 +133,7 @@ internal abstract class ProductsAIToolBase : AIFunction
 
         if (keepsNoDrafts && !publish)
         {
-            return (null, false, $"Nothing was changed: the product type '{latest.ContentType}' keeps no drafts, so a change to a published product is published at once. Pass publish: true to make the change, which needs the permission to publish this product.");
+            return (null, false, $"Nothing was changed: the product type '{latest.ContentType}' keeps no drafts, so a change to a published product is published at once. Pass publish: true to make the change.");
         }
 
         // A product never published has only its draft: publishing the change would make the whole unfinished draft
@@ -194,13 +143,6 @@ internal abstract class ProductsAIToolBase : AIFunction
         if (publish && hasPendingDraft)
         {
             return (null, false, "Nothing was changed: the product has unpublished changes, and publishing this change would publish them too. Publish or discard the draft first, or leave publish out to save the change in the draft.");
-        }
-
-        if (publish && !await IsAuthorizedAsync(services, caller, CommonPermissions.PublishContent, latest))
-        {
-            return (null, false, keepsNoDrafts
-                ? $"Nothing was changed: publishing the change needs the permission to publish this product, and the product type '{latest.ContentType}' keeps no drafts to save it in."
-                : "Nothing was changed: publishing the change needs the permission to publish this product. Leave publish out to save it in a draft that a publisher can publish.");
         }
 
         // The tool calls of one chat message share this session. Write what earlier calls saved first, so a change
@@ -424,7 +366,7 @@ internal abstract class ProductsAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The trimmed text, or <see langword="null"/> when it is missing or blank.</returns>
-    protected static string ReadString(AIFunctionArguments arguments, string name)
+    internal static string ReadString(AIFunctionArguments arguments, string name)
         => ReadJson(arguments, name) is { } element ? ToText(element) : null;
 
     /// <summary>
@@ -450,7 +392,7 @@ internal abstract class ProductsAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The value, or <see langword="null"/> when it is missing.</returns>
-    protected static bool? ReadBool(AIFunctionArguments arguments, string name)
+    internal static bool? ReadBool(AIFunctionArguments arguments, string name)
         => bool.TryParse(ReadString(arguments, name), out var value) ? value : null;
 
     /// <summary>

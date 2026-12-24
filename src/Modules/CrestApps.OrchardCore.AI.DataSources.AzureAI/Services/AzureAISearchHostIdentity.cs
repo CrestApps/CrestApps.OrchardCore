@@ -58,7 +58,7 @@ internal sealed class AzureAISearchHostIdentity
             entry is not null &&
             !string.IsNullOrWhiteSpace(entry.Endpoint) &&
             !string.IsNullOrWhiteSpace(entry.IndexName) &&
-            SecretDestination.SameOrigin(entry.Endpoint, endpoint) &&
+            !CredentialDestination.IsAnotherServer(entry.Endpoint, endpoint) &&
             SameText(entry.IndexName, indexName) &&
             SameText(entry.IdentityClientId, identityClientId));
 

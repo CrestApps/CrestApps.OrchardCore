@@ -1,34 +1,30 @@
 using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
-using CrestApps.Core.Security;
 using CrestApps.OrchardCore.AI.Core;
-using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 using YesSql;
 using YesSqlSession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Invoicing.AI;
 
 /// <summary>
-/// The base of the invoicing AI tools added after the first four: it acts as the person using the AI, read from
-/// <see cref="IUserAccessor"/> (which the chat hubs set for the whole invocation), refuses a caller who is not signed in
-/// and any argument the tool does not declare, finds invoices by number or id, and keeps the chat message's database
+/// The base of the invoicing AI tools added after the first four: it passes the person using the AI, read from
+/// <see cref="AIModuleTools.GetCaller"/> (or <see langword="null"/> when nobody is signed in), refuses any argument the
+/// tool does not declare, finds invoices by number or id, and keeps the chat message's database
 /// session safe: an invoice command that is refused discards the session's unsaved work, so the work of earlier tool
 /// calls is written first, and nothing more is written in a message once the session discarded its work
 /// (<see cref="InvoicingToolScope"/>).
 /// </summary>
 /// <remarks>
-/// It derives from <see cref="InvoicingToolBase"/> to answer with the same invoice summary as <c>findInvoices</c>, but
-/// never uses that base's permission check, which reads the caller from the HTTP request only.
+/// It derives from <see cref="InvoicingToolBase"/> to answer with the same invoice summary as <c>findInvoices</c>.
+/// Their registrations say who may call them.
 /// </remarks>
 internal abstract class InvoiceAIToolBase : InvoicingToolBase
 {
@@ -46,9 +42,9 @@ internal abstract class InvoiceAIToolBase : InvoicingToolBase
 
         var services = arguments.Services;
 
-        if (services is null || GetCaller(services) is not { } caller)
+        if (services is null)
         {
-            return NotAllowedMessage;
+            return "Nothing was done: the tool was called without its services.";
         }
 
         _argumentNames ??= GetArgumentNames(JsonSchema);
@@ -58,44 +54,24 @@ internal abstract class InvoiceAIToolBase : InvoicingToolBase
             return $"Nothing was done: '{unknown}' is not an argument of {Name}. Use only the arguments the tool declares.";
         }
 
-        return await InvokeAsync(arguments, services, caller, cancellationToken);
+        return await InvokeAsync(arguments, services, AIModuleTools.GetCaller(services), cancellationToken);
     }
 
     /// <summary>
-    /// Runs the tool for a signed-in caller. The tool checks the permission it needs.
+    /// Runs the tool.
     /// </summary>
     /// <param name="arguments">The arguments.</param>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="caller">The caller.</param>
+    /// <param name="caller">The signed-in caller, or <see langword="null"/> when nobody is signed in.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The tool's result.</returns>
     protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Gets the signed-in caller from <see cref="IUserAccessor"/>.
-    /// </summary>
-    /// <param name="services">The services of the tool invocation.</param>
-    /// <returns>The caller, or <see langword="null"/> when nobody is signed in.</returns>
-    protected static ClaimsPrincipal GetCaller(IServiceProvider services)
-        => ToolCallerIdentity.GetSignedInCaller(services);
-
-    /// <summary>
-    /// Whether the caller holds a permission.
-    /// </summary>
-    /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="caller">The caller.</param>
-    /// <param name="permission">The permission.</param>
-    /// <returns><see langword="true"/> when the caller holds it.</returns>
-    protected static async Task<bool> IsAuthorizedAsync(IServiceProvider services, ClaimsPrincipal caller, Permission permission)
-        => caller is not null &&
-            services.GetService<IAuthorizationService>() is { } authorizationService &&
-            await authorizationService.AuthorizeAsync(caller, permission);
-
-    /// <summary>
     /// Gets the name the invoice commands record for the caller, as the admin pages pass <c>User.Identity.Name</c>.
     /// </summary>
-    /// <param name="caller">The caller.</param>
-    /// <returns>The caller's user name.</returns>
+    /// <param name="caller">The caller, or <see langword="null"/> when nobody is signed in.</param>
+    /// <returns>The caller's user name, or <see langword="null"/>.</returns>
     protected static string ActorName(ClaimsPrincipal caller)
         => caller?.Identity?.Name;
 
@@ -258,7 +234,7 @@ internal abstract class InvoiceAIToolBase : InvoicingToolBase
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The value, or <see langword="null"/> when it is missing or not true or false.</returns>
-    protected static bool? ReadBool(AIFunctionArguments arguments, string name)
+    internal static bool? ReadBool(AIFunctionArguments arguments, string name)
         => ReadJson(arguments, name) is { } element
             ? element.ValueKind switch
             {

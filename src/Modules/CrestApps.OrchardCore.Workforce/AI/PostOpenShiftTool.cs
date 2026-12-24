@@ -6,12 +6,11 @@ using CrestApps.OrchardCore.Workforce.Models;
 using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Workforce.AI;
 
 /// <summary>
-/// Posts an open shift on its own for a team the user manages, as the Open Shifts page's Post form does.
+/// Posts an open shift on its own, as the Open Shifts page's Post form does.
 /// </summary>
 internal sealed class PostOpenShiftTool : WorkforceAdminToolBase
 {
@@ -21,7 +20,7 @@ internal sealed class PostOpenShiftTool : WorkforceAdminToolBase
     {
       "type": "object",
       "properties": {
-        "teamName": { "type": "string", "description": "The team's name or ID. It must be a team the user manages." },
+        "teamName": { "type": "string", "description": "The team's name or ID." },
         "date": { "type": "string", "description": "The day of the shift, as yyyy-MM-dd." },
         "start": { "type": "string", "description": "When the shift starts, as HH:mm in the team's time zone. Optional with a template, which gives it." },
         "end": { "type": "string", "description": "When the shift ends, as HH:mm in the team's time zone; an end before the start ends the next day. Optional with a template." },
@@ -36,15 +35,13 @@ internal sealed class PostOpenShiftTool : WorkforceAdminToolBase
 
     public override string Name => ToolName;
 
-    public override string Description => "Posts a shift nobody has for a team the user manages, on a day and time, optionally from a shift template. The team's settings decide how it is claimed (first come, approval or seniority) and the claim deadline. Eligible workers are notified.";
+    public override string Description => "Posts a shift nobody has, on a day and time, optionally from a shift template. The team's settings decide how it is claimed (first come, approval or seniority) and the claim deadline. Eligible workers are notified.";
 
     public override JsonElement JsonSchema => _schema;
 
-    protected override Permission Permission => WorkforcePermissions.ManageOpenShifts;
-
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var (team, error) = await OpenShiftToolSupport.FindManagedTeamAsync(services, user, WorkforceAdminTools.Read(arguments, "teamName"), cancellationToken);
+        var (team, error) = await OpenShiftToolSupport.FindManagedTeamAsync(services, WorkforceAdminTools.Read(arguments, "teamName"), cancellationToken);
 
         if (error is not null)
         {
@@ -118,7 +115,7 @@ internal sealed class PostOpenShiftTool : WorkforceAdminToolBase
             Segments = SegmentFormat.ToDraft(segments, from),
             RequiredSkillIds = template?.RequiredSkillIds.ToList() ?? [],
             Notes = WorkforceAdminTools.Read(arguments, "notes"),
-        }, user.Identity?.Name, cancellationToken);
+        }, user?.Identity?.Name, cancellationToken);
 
         if (!result.Succeeded)
         {

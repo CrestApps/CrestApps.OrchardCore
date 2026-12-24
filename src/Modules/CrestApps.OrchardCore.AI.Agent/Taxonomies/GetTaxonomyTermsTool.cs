@@ -1,10 +1,10 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
+using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.AI.Agent.Contents.Access;
 using CrestApps.OrchardCore.AI.Agent.Flows;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using OrchardCore.ContentManagement;
-using OrchardCore.Contents;
 using OrchardCore.Taxonomies.Models;
 
 namespace CrestApps.OrchardCore.AI.Agent.Taxonomies;
@@ -42,7 +42,7 @@ public sealed class GetTaxonomyTermsTool : AIFunction
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Returns the terms of a taxonomy as a flat, ordered tree: term ID, title, parent ID, depth and full path. Use it to find term IDs before tagging content or changing the tree; the taxonomy is given by content item ID, alias or title, and without one the taxonomies of the site are listed. It reads the latest version of the taxonomy, which is a draft when the taxonomy has unpublished changes.";
+    public override string Description => "Returns the terms of a taxonomy as a flat, ordered tree: term ID, title, parent ID, depth and full path. Use it to find term IDs before tagging content or changing the tree; the taxonomy is given by content item ID, alias or title, and without one the taxonomies of the site are listed. For a user who may edit the taxonomy it reads the latest version, which is a draft when the taxonomy has unpublished changes; for anyone else the published one. The version field says which.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -54,41 +54,37 @@ public sealed class GetTaxonomyTermsTool : AIFunction
     };
 
     /// <inheritdoc/>
-    protected override async ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
+    protected override ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(arguments);
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
-        var services = arguments.Services;
+        return ValueTask.FromResult<object>(Read(arguments));
+    }
 
-        if (AgentToolAuthorization.GetCaller(services) is null)
+    private static string Read(AIFunctionArguments arguments)
+    {
+        // The policy of the tool picked the version of each taxonomy that the caller may see.
+        var viewable = arguments.GetAuthorizedRecord<ViewableContentItems>();
+
+        if (viewable is null)
         {
-            return AIToolCallerAuthorization.NotAllowedMessage;
+            return "Nothing was read: the user may see no taxonomy.";
         }
 
-        if (!arguments.TryGetFirstString("taxonomy", out var taxonomyName))
+        if (!arguments.TryGetFirstString("taxonomy", out _))
         {
-            return await ListTaxonomiesAsync(services);
+            return ListTaxonomies(viewable.Items);
         }
 
-        var (taxonomy, error) = await ContentItemLookup.FindAsync(services, TaxonomyContentType, taxonomyName);
-
-        if (error is not null)
-        {
-            return error;
-        }
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, CommonPermissions.ViewContent, taxonomy))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
+        var taxonomy = viewable.Items[0];
 
         if (!taxonomy.TryGet<TaxonomyPart>(out var taxonomyPart))
         {
             return $"Content item '{taxonomy.ContentItemId}' is a '{taxonomy.ContentType}', not a taxonomy. Call this tool without a taxonomy to list the taxonomies.";
         }
 
-        var root = NestedContentItemTree.ToJson(services, taxonomy);
+        var root = NestedContentItemTree.ToJson(arguments.Services, taxonomy);
         var entries = ContentItemListTree.Taxonomy.GetEntries(root);
         var titles = new List<string>();
         var items = new List<object>();
@@ -121,6 +117,9 @@ public sealed class GetTaxonomyTermsTool : AIFunction
             taxonomyContentItemId = taxonomy.ContentItemId,
             displayText = taxonomy.DisplayText,
             termContentType = taxonomyPart.TermContentType,
+            version = taxonomy.Published
+                ? "published"
+                : "draft",
             published = taxonomy.Published,
             note = taxonomy.Published
                 ? null
@@ -133,20 +132,12 @@ public sealed class GetTaxonomyTermsTool : AIFunction
         });
     }
 
-    private static async Task<string> ListTaxonomiesAsync(IServiceProvider services)
+    private static string ListTaxonomies(IReadOnlyList<ContentItem> contentItems)
     {
         var taxonomies = new List<object>();
-        var found = false;
 
-        foreach (var taxonomy in await ContentItemLookup.ListLatestAsync(services, TaxonomyContentType))
+        foreach (var taxonomy in contentItems)
         {
-            found = true;
-
-            if (!await AgentToolAuthorization.IsAuthorizedAsync(services, CommonPermissions.ViewContent, taxonomy))
-            {
-                continue;
-            }
-
             taxonomies.Add(new
             {
                 taxonomyContentItemId = taxonomy.ContentItemId,
@@ -154,13 +145,11 @@ public sealed class GetTaxonomyTermsTool : AIFunction
                 termContentType = taxonomy.TryGet<TaxonomyPart>(out var taxonomyPart)
                     ? taxonomyPart.TermContentType
                     : null,
+                version = taxonomy.Published
+                    ? "published"
+                    : "draft",
                 published = taxonomy.Published,
             });
-        }
-
-        if (found && taxonomies.Count == 0)
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
         }
 
         return AgentToolResults.Json(new

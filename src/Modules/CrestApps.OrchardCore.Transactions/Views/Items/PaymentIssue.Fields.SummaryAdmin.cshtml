@@ -14,10 +14,14 @@
         PaymentIssueKinds.PaymentShortOfInvoice => T["A payment no longer covered its checkout"],
         PaymentIssueKinds.SuspectedCardTesting => T["Suspected card testing"],
         PaymentIssueKinds.DeclineSpike => T["Card declines across the store"],
-        PaymentIssueKinds.PaymentNotApplied => T["A payment was collected for a balance already paid"],
         PaymentIssueKinds.PaymentNotConfirmed => T["A payment was never confirmed before its checkout expired"],
         PaymentIssueKinds.SoldWithoutStock => T["A paid order was sold without the stock to fill it"],
         PaymentIssueKinds.CompletionNotAnnounced => T["A paid-off installment plan's purchase was not released"],
+        PaymentIssueKinds.AutoChargeFailed => T["A saved payment method could not be charged"],
+        PaymentIssueKinds.PaymentReturned => T["A payment was returned by the bank"],
+        PaymentIssueKinds.PaymentUnresolved => T["The outcome of a payment is unknown"],
+        PaymentIssueKinds.PaymentNotApplied => T["A payment was more than what was owed"],
+        PaymentIssueKinds.PayerNotTold => T["Nobody was told about a payment"],
         _ => T["A payment operation failed"],
     };
 }

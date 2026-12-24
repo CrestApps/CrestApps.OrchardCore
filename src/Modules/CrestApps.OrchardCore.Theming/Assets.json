@@ -1,0 +1,20 @@
+[
+  {
+    "action": "vite",
+    "name": "theme-scheme-picker.js",
+    "source": "Assets/js/theme-scheme-picker.js",
+    "dest": "wwwroot/scripts/theme-scheme-picker.js"
+  },
+  {
+    "action": "vite",
+    "name": "theme-scheme-editor.js",
+    "source": "Assets/js/theme-scheme-editor.js",
+    "dest": "wwwroot/scripts/theme-scheme-editor.js"
+  },
+  {
+    "action": "vite",
+    "name": "theme-schemes.css",
+    "source": "Assets/scss/theme-schemes.scss",
+    "dest": "wwwroot/styles/theme-schemes.css"
+  }
+]

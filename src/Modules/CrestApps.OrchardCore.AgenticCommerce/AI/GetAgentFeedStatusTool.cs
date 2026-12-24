@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.AgenticCommerce.Feeds;
 using CrestApps.OrchardCore.AI.Core;
@@ -6,7 +5,6 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Documents;
-using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.AgenticCommerce.AI;
@@ -46,10 +44,7 @@ internal sealed class GetAgentFeedStatusTool : AgenticCommerceAdminToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override Permission Permission => AgentFeedPermissions.ManageAgentFeeds;
-
-    /// <inheritdoc/>
-    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
         var settings = await services.GetRequiredService<ISiteService>().GetSettingsAsync<AgentFeedSettings>();
         var sftp = settings.Sftp ?? new AgentFeedSftpSettings();
@@ -80,7 +75,7 @@ internal sealed class GetAgentFeedStatusTool : AgenticCommerceAdminToolBase
                 feedId = target.FeedId,
                 targetCountry = target.TargetCountry,
                 currency = target.Currency,
-                hasBearerToken = !string.IsNullOrEmpty(target.BearerToken),
+                hasBearerToken = target.StoredBearerToken.IsSet,
                 lastPush = await DescribeAsync(services, push),
             });
         }
@@ -109,7 +104,7 @@ internal sealed class GetAgentFeedStatusTool : AgenticCommerceAdminToolBase
                 port = sftp.Port,
                 remoteFolder = sftp.RemoteFolder,
                 format = sftp.Format,
-                hasPassword = !string.IsNullOrEmpty(sftp.Password),
+                hasPassword = sftp.StoredPassword.IsSet,
                 hasPrivateKey = !string.IsNullOrEmpty(sftp.PrivateKey),
                 hasHostKeyFingerprint = !string.IsNullOrEmpty(sftp.HostKeyFingerprint),
                 lastPush = await DescribeAsync(services, status.LastSftpPush),

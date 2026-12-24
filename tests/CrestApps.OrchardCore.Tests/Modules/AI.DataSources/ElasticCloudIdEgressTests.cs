@@ -17,6 +17,7 @@ using CrestApps.OrchardCore.AI.DataSources.Handlers;
 using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.DataConnectors;
 using CrestApps.OrchardCore.DataConnectors.Models;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.Authorization;
@@ -28,6 +29,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.Tests.Modules.AI.DataSources;
 
@@ -143,7 +145,7 @@ public sealed class ElasticCloudIdEgressTests
             CloudId = _insideCloudId,
             AuthenticationType = ElasticsearchSourceMetadata.BasicAuthenticationType,
             Username = "elastic",
-            Password = storedTheSameId ? null : "the-password",
+            Password = storedTheSameId ? null : new SecretInputViewModel { Value = "the-password" },
             IndexName = "articles",
         });
 
@@ -171,7 +173,7 @@ public sealed class ElasticCloudIdEgressTests
             CloudId = _publicCloudId,
             AuthenticationType = ElasticsearchSourceMetadata.BasicAuthenticationType,
             Username = "elastic",
-            Password = "the-password",
+            Password = new SecretInputViewModel { Value = "the-password" },
             IndexName = "articles",
         });
 
@@ -244,10 +246,10 @@ public sealed class ElasticCloudIdEgressTests
         => new(Mock.Of<IHostEnvironment>(), Options.Create(new AIEgressOptions()), Resolve);
 
     private ElasticsearchAIDataSourceSourceHandler Handler()
-        => new(_protection, Options.Create(new ElasticsearchDataSourceOptions()), NullLogger<ElasticsearchAIDataSourceSourceHandler>.Instance, endpointPolicy: EndpointPolicy());
+        => new(SecretServices.Create(_protection), Options.Create(new ElasticsearchDataSourceOptions()), NullLogger<ElasticsearchAIDataSourceSourceHandler>.Instance, endpointPolicy: EndpointPolicy());
 
     private ElasticsearchAIDataSourceDisplayDriver Driver()
-        => new(_protection, Options.Create(new ElasticsearchDataSourceOptions()), CreatePicker(), EndpointPolicy(), new PassThroughStringLocalizer<ElasticsearchAIDataSourceDisplayDriver>());
+        => new(SecretServices.Create(_protection), Options.Create(new ElasticsearchDataSourceOptions()), CreatePicker(), EndpointPolicy(), new PassThroughStringLocalizer<ElasticsearchAIDataSourceDisplayDriver>());
 
     // The source handler as the module registers it, the stored-settings copy, and the catalog handler, resolved from
     // the container as the catalog manager resolves its handlers.

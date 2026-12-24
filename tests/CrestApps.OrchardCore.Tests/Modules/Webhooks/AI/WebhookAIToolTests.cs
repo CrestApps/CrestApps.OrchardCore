@@ -7,8 +7,8 @@ using AgentToolTestContext = CrestApps.OrchardCore.Tests.Agent.AgentToolTestCont
 namespace CrestApps.OrchardCore.Tests.Modules.Webhooks.AI;
 
 /// <summary>
-/// The webhook tools need <c>ManageCommerceWebhooks</c>, check what the webhook editor checks, never take or return a
-/// signing secret, and ping and resend through the real dispatcher.
+/// The webhook tools check no permission (anonymous callers included), check what the webhook editor checks, never take
+/// or return a signing secret, and ping and resend through the real dispatcher.
 /// </summary>
 public sealed class WebhookAIToolTests
 {
@@ -27,39 +27,36 @@ public sealed class WebhookAIToolTests
 
     [Theory]
     [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName)
+    public async Task Tool_RunsForACallerWhoIsNotSignedIn_AndChecksNoPermission(string toolName)
     {
         // Arrange
-        var webhook = _harness.AddWebhook();
-        var protectedSecret = webhook.ProtectedSecret;
+        _harness.AddWebhook();
         _harness.AddDelivery("d1", "w1", WebhookDeliveryStatus.Failed);
-        var services = _harness.Build(signedIn: false);
+        var services = _harness.Build(signedIn: false, granted: false);
 
         // Act
         var result = await InvokeAsync(toolName, services, AllArguments());
 
         // Assert
-        Assert.Equal(WebhooksAIToolBase.NotAllowedMessage, result);
-        AssertUnchanged(protectedSecret);
+        Assert.DoesNotContain("not allowed", result, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(_harness.Authorization.Checks);
     }
 
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWithoutManageCommerceWebhooks(string toolName)
+    [Fact]
+    public async Task DeleteWebhook_DeletesIt_ForACallerHoldingNoPermission()
     {
         // Arrange
-        var webhook = _harness.AddWebhook();
-        var protectedSecret = webhook.ProtectedSecret;
+        _harness.AddWebhook();
         _harness.AddDelivery("d1", "w1", WebhookDeliveryStatus.Failed);
         var services = _harness.Build(granted: false);
 
         // Act
-        var result = await InvokeAsync(toolName, services, AllArguments());
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(DeleteWebhookTool.TheName, services, new() { ["id"] = "w1" }));
 
         // Assert
-        Assert.Equal(WebhooksAIToolBase.NotAllowedMessage, result);
-        Assert.Equal("ManageCommerceWebhooks", Assert.Single(_harness.Authorization.Checks).Permission);
-        AssertUnchanged(protectedSecret);
+        Assert.True(json.GetProperty("deleted").GetBoolean());
+        Assert.Empty(_harness.Subscriptions);
+        Assert.Empty(_harness.Authorization.Checks);
     }
 
     [Fact]
@@ -424,16 +421,6 @@ public sealed class WebhookAIToolTests
         Assert.Empty(_harness.Sent);
     }
 
-    private void AssertUnchanged(string protectedSecret)
-    {
-        var webhook = Assert.Single(_harness.Subscriptions.Values);
-
-        Assert.Equal(protectedSecret, webhook.ProtectedSecret);
-        Assert.True(webhook.IsEnabled);
-        Assert.Equal(WebhookDeliveryStatus.Failed, Assert.Single(_harness.Deliveries.Values).Status);
-        Assert.Empty(_harness.Sent);
-    }
-
     private static void AssertNoSecret(string result, string secret, string protectedSecret)
     {
         Assert.False(string.IsNullOrEmpty(secret));
@@ -442,7 +429,7 @@ public sealed class WebhookAIToolTests
         Assert.DoesNotContain("whsec_", result, StringComparison.Ordinal);
     }
 
-    // Arguments that reach every tool's permission check and would change something if it were passed.
+    // Arguments every tool accepts and acts on.
     private static Dictionary<string, object> AllArguments()
         => new()
         {

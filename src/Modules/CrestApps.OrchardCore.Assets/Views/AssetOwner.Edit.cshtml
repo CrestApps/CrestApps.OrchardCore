@@ -19,7 +19,7 @@
     var choose = kind switch { AssetOwnerKind.Customer => T["Choose a customer"].Value, AssetOwnerKind.Account => T["Choose an account"].Value, _ => T["Choose a contact"].Value };
 
     <div class="ocat-wrapper" data-asset-owner="@kind" hidden="@(kind != Model.OwnerKind)">
-        <label class="ocat-label">@label</label>
+        <label for="asset-owner-@kind.ToString().ToLowerInvariant()" class="ocat-label">@label</label>
         <div class="ocat-end">
             @await Component.InvokeAsync("ItemSelector", new
             {

@@ -1,5 +1,7 @@
+using System.Security.Claims;
 using System.Text.Json;
-using CrestApps.OrchardCore.Core.Security;
+using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.AI.Access;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,7 +19,7 @@ public abstract class AgentCommerceToolBase : AIFunction
     public const string AssistantPlatformId = "site-assistant";
 
     /// <summary>
-    /// The answer of the cart tools when they run outside a visitor's request, so there is no cart to use.
+    /// The answer of the cart tools when they run outside the caller's own request, so there is no cart of theirs to use.
     /// </summary>
     protected const string NoVisitorMessage = "The cart can only be used by a visitor of the store's pages.";
 
@@ -30,16 +32,62 @@ public abstract class AgentCommerceToolBase : AIFunction
     public override IReadOnlyDictionary<string, object> AdditionalProperties { get; } = new Dictionary<string, object> { ["Strict"] = false };
 
     /// <summary>
-    /// Returns the request of the visitor whose cart the tools use, or <see langword="null"/> when there is none: work with
-    /// no request, or a caller with a key (a site's own server key, the MCP server's key, a browser key, the A2A host's key),
-    /// whose user id every caller of the key shares, so they would all share one cart.
+    /// Returns the signed-in caller's user id, or <see langword="null"/> for a visitor. The caller is the one
+    /// <see cref="AIToolCallerPrincipal"/> gives: a phone or SMS customer stays a visitor even when a staff member's request starts
+    /// the turn, so the staff member is never taken for the buyer.
     /// </summary>
-    /// <param name="services">The services of the tool invocation.</param>
-    protected static HttpContext GetVisitorContext(IServiceProvider services)
+    /// <param name="services">The services of the tool call.</param>
+    protected static string GetCallerUserId(IServiceProvider services)
+        => AIToolCallerPrincipal.GetSignedIn(services)?.FindFirstValue(ClaimTypes.NameIdentifier);
+
+    /// <summary>
+    /// Returns the request whose cart the cart tools use, or <see langword="null"/> when there is no request or the tool's
+    /// caller isn't the request's user (such as a phone customer whose turn a staff member's request started), so a cart
+    /// is never someone else's. A WebMCP call is made by the page the shopper has open, so its request is always theirs,
+    /// although the storefront tools run as a visitor. A request with a key or of an application (a site's own server key,
+    /// the MCP server's key, a browser key, the A2A host's key) has no cart either: every caller of the key has the same
+    /// user id, so they would all share one.
+    /// </summary>
+    /// <param name="services">The services of the tool call.</param>
+    protected static HttpContext GetCallerRequest(IServiceProvider services)
     {
         var httpContext = services.GetService<IHttpContextAccessor>()?.HttpContext;
 
-        return ToolCallerIdentity.IsKey(httpContext?.User) ? null : httpContext;
+        return httpContext is not null &&
+            !AIToolCallerPrincipal.IsApplication(httpContext.User) &&
+            (AIToolCallPath.Current == AIToolCallPath.WebMcp || IsSameUser(AIToolCallerPrincipal.Get(services), httpContext.User))
+            ? httpContext
+            : null;
+    }
+
+    /// <summary>
+    /// Returns whether the tool's caller and the request's user are the same person: the same principal, or both signed
+    /// in as the same user. Two visitors are never taken for one: a phone or SMS customer whose turn a provider's webhook
+    /// started is a visitor, and so is the webhook's request, whose cookies are the provider's.
+    /// </summary>
+    /// <param name="caller">The tool's caller.</param>
+    /// <param name="requestUser">The request's user.</param>
+    internal static bool IsSameUser(ClaimsPrincipal caller, ClaimsPrincipal requestUser)
+    {
+        if (caller is null)
+        {
+            return false;
+        }
+
+        if (ReferenceEquals(caller, requestUser))
+        {
+            return true;
+        }
+
+        if (caller.Identity?.IsAuthenticated != true || requestUser?.Identity?.IsAuthenticated != true)
+        {
+            return false;
+        }
+
+        var userId = caller.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        return !string.IsNullOrEmpty(userId) &&
+            string.Equals(userId, requestUser.FindFirstValue(ClaimTypes.NameIdentifier), StringComparison.Ordinal);
     }
 
     /// <summary>

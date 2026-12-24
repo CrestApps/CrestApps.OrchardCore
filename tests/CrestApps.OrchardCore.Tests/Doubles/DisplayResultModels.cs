@@ -33,7 +33,19 @@ internal static class DisplayResultModels
                 BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance,
                 [typeof(IShape)]);
 
-            switch (initialize.Invoke(shapeResult, [shape.Object]))
+            object pending;
+
+            try
+            {
+                pending = initialize.Invoke(shapeResult, [shape.Object]);
+            }
+            catch (TargetInvocationException ex) when (ex.InnerException is InvalidCastException)
+            {
+                // A combined result can hold shapes of other view models; only the ones of TModel are built.
+                continue;
+            }
+
+            switch (pending)
             {
                 case ValueTask valueTask:
                     await valueTask;

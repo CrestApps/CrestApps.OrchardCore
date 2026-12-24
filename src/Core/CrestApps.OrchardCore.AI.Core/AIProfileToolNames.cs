@@ -5,8 +5,8 @@ using CrestApps.Core.AI.Models;
 namespace CrestApps.OrchardCore.AI.Core;
 
 /// <summary>
-/// Reads every place an AI profile names the tools it runs, so the checks made when a profile is saved (who may give
-/// it a tool, and who can then use the tool) see the same tools the package runs.
+/// Reads every place an AI profile names the tools it runs, so the check made when a profile is saved (who may give it a
+/// tool, <see cref="Services.AIProfileCapabilityAccess"/>) sees the same tools the package runs.
 /// </summary>
 public static class AIProfileToolNames
 {
@@ -58,18 +58,6 @@ public static class AIProfileToolNames
 
         return (settings?.ToolInstanceNames ?? []).Concat(settings?.PostSessionTasks?.SelectMany(task => task?.ToolInstanceNames ?? []) ?? []);
     }
-
-    /// <summary>
-    /// Gets every tool the profile runs, during a conversation and after it.
-    /// </summary>
-    /// <param name="profile">The profile.</param>
-    /// <returns>The tool names, each once, ignoring case.</returns>
-    public static IReadOnlyList<string> All(AIProfile profile)
-        => Session(profile)
-            .Concat(PostSession(profile))
-            .Where(name => !string.IsNullOrWhiteSpace(name))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToArray();
 
     // The package reads the tools of a profile that has none from this older settings key. It is read here in any case
     // and without regard to the case of its members, so the checks cover whatever the package could read.

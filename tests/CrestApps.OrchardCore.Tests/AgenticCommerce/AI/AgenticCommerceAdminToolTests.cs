@@ -24,9 +24,9 @@ using OrchardCore.Settings;
 namespace CrestApps.OrchardCore.Tests.AgenticCommerce.AI;
 
 /// <summary>
-/// The agentic commerce admin tools need the permission of the page they mirror, list agent checkouts without the
-/// buyer, the addresses or the platform's protocol data, report the agent feed without its credentials, and push it only
-/// when a push is set up. The AI agent platforms are the <c>agentPlatform</c> record kind, whose projection never returns
+/// The agentic commerce admin tools check no permission (whoever may use the AI profile runs them, signed in or not), list
+/// agent checkouts without the buyer, the addresses or the platform's protocol data, report the agent feed without its
+/// credentials, and push it only when a push is set up. The AI agent platforms are the <c>agentPlatform</c> record kind, whose projection never returns
 /// the API key hash or the webhook secret.
 /// </summary>
 public sealed class AgenticCommerceAdminToolTests
@@ -80,40 +80,30 @@ public sealed class AgenticCommerceAdminToolTests
             .ReturnsAsync(new Order { ItemId = "order-1", OrderNumber = "1042" });
     }
 
-    public static TheoryData<string, string> Tools => new()
-    {
-        { ListAgentCheckoutsTool.TheName, AgenticCommercePermissions.ManageAgentPlatforms.Name },
-        { GetAgentFeedStatusTool.TheName, AgentFeedPermissions.ManageAgentFeeds.Name },
-        { PushAgentFeedsTool.TheName, AgentFeedPermissions.ManageAgentFeeds.Name },
-    };
-
-    [Theory]
-    [MemberData(nameof(Tools))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName, string permission)
+    [Fact]
+    public async Task ListAgentCheckouts_RunsForACallerWhoIsNotSignedIn()
     {
         // Act
-        var result = await InvokeAsync(toolName, Build(signedIn: false), []);
+        var result = await InvokeAsync(ListAgentCheckoutsTool.TheName, Build(signedIn: false), []);
 
         // Assert
-        Assert.Equal(AgenticCommerceAdminToolBase.NotAllowedMessage, result);
-        Assert.NotNull(permission);
-        Assert.Empty(_checkouts.Invocations);
+        var json = AgentToolTestContext.ReadJson(result);
+
+        Assert.Equal("checkout-1", Assert.Single(json.GetProperty("items").EnumerateArray()).GetProperty("id").GetString());
     }
 
-    [Theory]
-    [MemberData(nameof(Tools))]
-    public async Task Tool_RefusesACallerWithoutThePagesPermission(string toolName, string permission)
+    [Fact]
+    public async Task PushAgentFeeds_RunsForACallerWithoutAnyPermission_AndChecksNone()
     {
         // Arrange
-        var services = Build(authorize: (asked, _) => asked.Name != permission);
+        var services = Build(authorize: (_, _) => false);
 
         // Act
-        var result = await InvokeAsync(toolName, services, []);
+        var result = await InvokeAsync(PushAgentFeedsTool.TheName, services, []);
 
         // Assert
-        Assert.Equal(AgenticCommerceAdminToolBase.NotAllowedMessage, result);
-        Assert.Equal(permission, Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks).Permission);
-        Assert.Empty(_checkouts.Invocations);
+        Assert.StartsWith("Nothing was pushed", result, StringComparison.Ordinal);
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]
@@ -200,6 +190,21 @@ public sealed class AgenticCommerceAdminToolTests
         Assert.False(json.GetProperty("sftp").GetProperty("lastPush").GetProperty("succeeded").GetBoolean());
         Assert.Equal("api.example.com", Assert.Single(json.GetProperty("feedApiTargets").EnumerateArray()).GetProperty("host").GetString());
         Assert.DoesNotContain(Canary, result, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task GetAgentFeedStatus_APasswordKeptInASecret_CountsAsAPassword()
+    {
+        // Arrange
+        _feedSettings.Sftp = new AgentFeedSftpSettings { Enabled = true, Host = "sftp.example.com", Username = "store", PasswordSecretName = "AgentFeeds.SftpPassword" };
+
+        var services = Build(configure: collection => collection.AddSingleton<IDocumentManager<AgentFeedStatusDocument>>(new InMemoryDocumentManager<AgentFeedStatusDocument>()));
+
+        // Act
+        var result = await InvokeAsync(GetAgentFeedStatusTool.TheName, services, []);
+
+        // Assert
+        Assert.True(AgentToolTestContext.ReadJson(result).GetProperty("sftp").GetProperty("hasPassword").GetBoolean());
     }
 
     [Fact]

@@ -36,13 +36,13 @@ The feature registers `RoleBasedContentItemAuthorizationHandler`, an `IAuthoriza
 
 - It acts on every permission that reads or changes a `ContentItem` resource: view, view own, preview, preview own,
   list, clone, clone own, edit, edit own, publish, publish own, delete and delete own, in general or for a securable
-  type (such as `ViewContent_Handbook`), matched by name. A preview, a clone or the editor shows everything the item
+  type (such as `View_Handbook`), matched by name. A preview, a clone or the editor shows everything the item
   holds, and a securable type is checked with its own permissions, so without this a restricted item would leak through
   them. An editor outside an item's roles can't open it for editing, publish it or delete it, whatever content
   permission they hold; add editors to one of its roles (or give them the administrator role) to let them change it.
 - It collects the role names from every `RolePickerPart` on the content type (named or unnamed) whose settings have
   `IsContentRestricted` set to `true`.
-- If the user is in any of those roles, a view permission (`ViewContent` or the type's `ViewContent_{Type}`)
+- If the user is in any of those roles, a view permission (`ViewContent` or the type's `View_{Type}`)
   succeeds; listing, previewing, cloning, editing, publishing and deleting still need their own permission, which this
   handler never grants. If
   roles were collected and the user is in none of them, the handler fails every reading permission. If no roles were

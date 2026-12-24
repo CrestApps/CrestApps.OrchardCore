@@ -41,12 +41,6 @@ public static class PaymentIssueKinds
     public const string DeclineSpike = "DeclineSpike";
 
     /// <summary>
-    /// A payment was collected for transactions that no longer owed it, such as a second tab of a pay link paid after
-    /// the first, so it was not applied to any of them and needs to be refunded or applied by hand.
-    /// </summary>
-    public const string PaymentNotApplied = "PaymentNotApplied";
-
-    /// <summary>
     /// A payment begun for a checkout never got a final answer from its provider (the provider was turned off, or kept
     /// refusing to cancel it) within the longest time a checkout waits, so the checkout was expired and what it held let
     /// go. Check at the gateway whether the payment was taken, and refund it if so.
@@ -65,6 +59,30 @@ public static class PaymentIssueKinds
     /// card needed its holder's approval), so the owner was asked to pay it themselves.
     /// </summary>
     public const string AutoChargeFailed = "AutoChargeFailed";
+
+    /// <summary>
+    /// A payment that had cleared was returned by the payer's bank, such as a bank debit returned for insufficient funds,
+    /// so what it paid is owed again.
+    /// </summary>
+    public const string PaymentReturned = "PaymentReturned";
+
+    /// <summary>
+    /// The payment provider never said whether it took a payment. Nothing else is charged for the debt until someone
+    /// looks the payment up at the provider.
+    /// </summary>
+    public const string PaymentUnresolved = "PaymentUnresolved";
+
+    /// <summary>
+    /// A payment cleared for a transaction that owes nothing any more, because it was paid another way, such as in a
+    /// second tab of a pay link, or canceled while the payment was settling. The money was taken and pays nothing until
+    /// someone refunds it or applies it by hand.
+    /// </summary>
+    public const string PaymentNotApplied = "PaymentNotApplied";
+
+    /// <summary>
+    /// A notice about a payment of an account reached nobody, because the account has no billing contact.
+    /// </summary>
+    public const string PayerNotTold = "PayerNotTold";
 
     /// <summary>
     /// An order was paid after its stock hold ran out, and the units it bought had been sold to someone else meanwhile.

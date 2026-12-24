@@ -1,9 +1,7 @@
 using System.Text.Json;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Indexing;
-using OrchardCore.Indexing.Core;
 using OrchardCore.Locking.Distributed;
 
 namespace CrestApps.OrchardCore.AI.Agent.Indexing;
@@ -67,11 +65,6 @@ public sealed class RebuildIndexProfileTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, IndexingPermissions.ManageIndexes))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         var indexProfileManager = services.GetRequiredService<IIndexProfileManager>();
         var (indexProfiles, notFound, error) = await IndexProfileContent.ResolveAsync(arguments, indexProfileManager);

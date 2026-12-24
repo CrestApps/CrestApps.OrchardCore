@@ -1,7 +1,7 @@
 ---
 sidebar_label: Tax forms
 title: Tax forms and their formulas
-description: "Build the tax forms your business files without code, payroll forms and sales tax returns alike: their boxes and lines as fields, a formula for each field, yearly values such as thresholds and rates, checks that flag missing details, and how each recipient's statement is printed. Every function a formula can call, with examples."
+description: "Build payroll and sales tax forms without code: fields, formulas, yearly values, checks and printed statements."
 technical_manual:
   - modules/taxation
   - modules/payroll

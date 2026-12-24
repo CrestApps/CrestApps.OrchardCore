@@ -12,7 +12,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.BackgroundTasks;
 /// no-op when there are no unpicked routed conversations.
 /// </summary>
 [BackgroundTask(
-    Title = "Messaging Routed Reassignment",
+    Title = "Messaging routed reassignment",
     Schedule = "* * * * *",
     Description = "Returns unpicked routed conversations to their queue pool so another agent can take them.",
     LockTimeout = 5_000,

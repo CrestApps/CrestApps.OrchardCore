@@ -3,34 +3,26 @@ using System.Security.Claims;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using CrestApps.OrchardCore.Core.Security;
+using CrestApps.Core.Security;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Shipping.Models;
 using CrestApps.OrchardCore.Shipping.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 using YesSql;
 using YesSqlSession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Shipping.AI;
 
 /// <summary>
-/// A Shipping AI tool. It acts as the person using the AI: it refuses a caller who is not signed in or who lacks the
-/// permission of the admin page it stands for (<see cref="ShippingPermissions.FulfillOrders"/> for shipments and labels,
-/// <see cref="ShippingPermissions.ManageShipping"/> for rates), before it reads an argument, and refuses any argument
-/// its schema does not declare. A change is committed at once, as the page does at the end of its request.
+/// A Shipping AI tool. Its registration says who may call it. It refuses any argument its schema does not declare. A
+/// change is committed at once, as the page does at the end of its request.
 /// </summary>
 internal abstract class ShippingAIToolBase : AIFunction
 {
-    /// <summary>
-    /// The answer to a caller who is not signed in or lacks the permission.
-    /// </summary>
-    public const string NotAllowedMessage = "You are not allowed to use this function.";
-
     private static readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web)
     {
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
@@ -38,11 +30,6 @@ internal abstract class ShippingAIToolBase : AIFunction
     };
 
     private HashSet<string> _argumentNames;
-
-    /// <summary>
-    /// Gets the permission the caller needs; <see cref="ShippingPermissions.FulfillOrders"/> unless a tool says otherwise.
-    /// </summary>
-    protected virtual Permission Permission => ShippingPermissions.FulfillOrders;
 
     /// <inheritdoc/>
     public override IReadOnlyDictionary<string, object> AdditionalProperties { get; } = new Dictionary<string, object>
@@ -57,13 +44,7 @@ internal abstract class ShippingAIToolBase : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var caller = ToolCallerIdentity.GetSignedInCaller(services);
-        var authorizationService = services.GetService<IAuthorizationService>();
-
-        if (caller is null || authorizationService is null || !await authorizationService.AuthorizeAsync(caller, Permission))
-        {
-            return NotAllowedMessage;
-        }
+        var caller = AIToolCallerPrincipal.GetSignedIn(services);
 
         _argumentNames ??= GetArgumentNames(JsonSchema);
 
@@ -76,11 +57,11 @@ internal abstract class ShippingAIToolBase : AIFunction
     }
 
     /// <summary>
-    /// Runs the tool for a signed-in caller who has the permission.
+    /// Runs the tool.
     /// </summary>
     /// <param name="arguments">The arguments.</param>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="caller">The caller.</param>
+    /// <param name="caller">The signed-in caller, or <see langword="null"/> when nobody is signed in.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The tool's result.</returns>
     protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken);

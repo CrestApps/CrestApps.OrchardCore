@@ -3,7 +3,7 @@
 <div class="ocat-wrapper"><label asp-for="UserId" class="ocat-label ocat-label-required">@T["Held by"]</label><div class="ocat-end">
     @if (Model.HeldByWorker)
     {
-        <input class="form-control" value="@Model.SubjectName" disabled />
+        <input class="form-control" value="@Model.SubjectName" disabled aria-label="@T["Held by"]" />
         <span class="hint">@T["This certificate belongs to a workforce worker."]</span>
     }
     else

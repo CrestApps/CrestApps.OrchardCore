@@ -1,7 +1,7 @@
 ---
 sidebar_label: Add Your Own Data Source
 title: Add Your Own Report Data Source
-description: Extend the Report Builder with your own Orchard Core data sources - record-backed sources, sources for external systems, grouping in the source, join keys, relationships, and more content parts and fields.
+description: "Add your own Report Builder data sources: records or external systems, grouping, join keys, relationships and more content fields."
 user_manual:
   - user-manual/report-builder/data-sources
 ---

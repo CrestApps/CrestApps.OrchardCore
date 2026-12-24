@@ -1,6 +1,7 @@
 using System.Text.Json;
 using CrestApps.OrchardCore.AI.Agent.AuditTrail;
-using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Agent.Communications;
+using CrestApps.OrchardCore.AI.Agent.Notifications;
 using CrestApps.OrchardCore.Tests.Agent.Security;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Secrets;
@@ -8,15 +9,25 @@ using OrchardCore.Secrets;
 namespace CrestApps.OrchardCore.Tests.Agent;
 
 /// <summary>
-/// Every OpenID, rate limit, secret, audit trail, notification, test email and test SMS tool acts for the person in
-/// the chat: it refuses a caller who is not signed in and a caller who does not hold the permission the matching
-/// admin action asks for, and it changes nothing when it refuses. No tool returns the value of a secret, a client
+/// The OpenID, rate limit, secret, audit trail, notification, test email and test SMS tools check no permission: whoever
+/// can chat with the profile may run them, a visitor who is not signed in and a signed-in caller who holds no permission
+/// alike; only the tools that work on the caller's own notifications or address need a signed-in caller. No tool returns the value of a secret, a client
 /// secret, a private key, a field of a user snapshot a site may record, or a record of another user. Each JSON schema
 /// takes no argument it does not declare, describes each argument and has no argument for a secret.
 /// </summary>
 public sealed class OrchardSecurityToolCallerTests
 {
+    // The tools that work on the signed-in user's own notifications, or send to the signed-in user's own address.
+    private static readonly string[] _ownDataToolNames =
+    [
+        ListNotificationsTool.TheName,
+        MarkNotificationsTool.TheName,
+        SendTestEmailTool.TheName,
+    ];
+
     public static TheoryData<string> ToolNames => [.. SecurityToolCalls.ToolNames];
+
+    public static TheoryData<string> AnonymousToolNames => [.. SecurityToolCalls.ToolNames.Except(_ownDataToolNames, StringComparer.Ordinal)];
 
     [Fact]
     public void TheBatch_HasTwelveTools()
@@ -27,8 +38,8 @@ public sealed class OrchardSecurityToolCallerTests
     }
 
     [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task InvokeAsync_WhenNobodyIsSignedIn_RefusesAndChangesNothing(string toolName)
+    [MemberData(nameof(AnonymousToolNames))]
+    public async Task InvokeAsync_WhenNobodyIsSignedIn_RunsWithoutAnyPermissionCheck(string toolName)
     {
         // Arrange
         var harness = new SecurityToolHarness
@@ -44,14 +55,39 @@ public sealed class OrchardSecurityToolCallerTests
         var result = await AgentToolTestContext.InvokeAsync(tool, services, arguments);
 
         // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
+        Assert.False(string.IsNullOrEmpty(result));
+        Assert.DoesNotContain("not allowed", result, StringComparison.OrdinalIgnoreCase);
         Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
+    }
+
+    [Theory]
+    [InlineData(ListNotificationsTool.TheName)]
+    [InlineData(MarkNotificationsTool.TheName)]
+    [InlineData(SendTestEmailTool.TheName)]
+    public async Task InvokeAsync_WhenTheToolWorksForTheSignedInUserAndNobodyIsSignedIn_SaysSoAndChangesNothing(string toolName)
+    {
+        // Arrange
+        var harness = new SecurityToolHarness
+        {
+            SignedIn = false,
+        };
+
+        using var services = harness.Build();
+
+        var (tool, arguments) = SecurityToolCalls.Create(toolName);
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(tool, services, arguments);
+
+        // Assert
+        Assert.Contains("nobody is signed in", result, StringComparison.Ordinal);
+        Assert.DoesNotContain("not allowed", result, StringComparison.OrdinalIgnoreCase);
         harness.VerifyNothingChanged();
     }
 
     [Theory]
     [MemberData(nameof(ToolNames))]
-    public async Task InvokeAsync_WhenTheCallerLacksThePermissionOfTheAdminAction_RefusesAndChangesNothing(string toolName)
+    public async Task InvokeAsync_WhenTheCallerHoldsNoPermission_RunsWithoutAnyPermissionCheck(string toolName)
     {
         // Arrange
         var harness = new SecurityToolHarness
@@ -66,13 +102,10 @@ public sealed class OrchardSecurityToolCallerTests
         // Act
         var result = await AgentToolTestContext.InvokeAsync(tool, services, arguments);
 
-        // Assert: one check, of the permission of the admin action, without a resource as on the admin page.
-        var check = Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks);
-
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Equal(SecurityToolCalls.GetPermission(toolName), check.Permission);
-        Assert.Null(check.Resource);
-        harness.VerifyNothingChanged();
+        // Assert: the call ran and returned the JSON of a tool that did its work.
+        Assert.DoesNotContain("not allowed", result, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(JsonValueKind.Object, AgentToolTestContext.ReadJson(result).ValueKind);
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Theory]
@@ -104,7 +137,7 @@ public sealed class OrchardSecurityToolCallerTests
         var result = await AgentToolTestContext.InvokeAsync(tool, services, arguments);
 
         // Assert
-        Assert.NotEqual(AIToolCallerAuthorization.NotAllowedMessage, result);
+        Assert.DoesNotContain("not allowed", result, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(SecurityToolHarness.Canary, result, StringComparison.OrdinalIgnoreCase);
 
         // The call ran: the result is the JSON of a tool that did its work, not a refusal that names nothing.

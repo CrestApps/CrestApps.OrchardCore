@@ -28,7 +28,7 @@
 else
 {
     <div class="ocat-wrapper" asp-validation-class-for="Owner">
-        <label class="ocat-label">@T["Owner"]</label>
+        <label for="@(Html.IdFor(m => m.Owner) + "-picker")" class="ocat-label">@T["Owner"]</label>
         <div class="ocat-end">
             @await Component.InvokeAsync("ItemSelector", new
             {
@@ -61,6 +61,7 @@ else
 <div class="ocat-wrapper" asp-validation-class-for="Kind">
     <label asp-for="Kind" class="ocat-label">@T["Account type"]</label>
     <div class="ocat-end">
+        <input type="hidden" asp-for="ShownKind" />
         <select asp-for="Kind" asp-items="Model.KindOptions" class="form-select"></select>
     </div>
 </div>

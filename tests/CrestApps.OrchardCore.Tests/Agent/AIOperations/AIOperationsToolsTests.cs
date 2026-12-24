@@ -4,13 +4,14 @@ using CrestApps.Core.AI.A2A.Models;
 using CrestApps.Core.AI.Completions;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.AI.Models;
+using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Agent.ApiKeys;
 using CrestApps.OrchardCore.AI.Agent.ChatSessions;
 using CrestApps.OrchardCore.AI.Agent.Connections;
 using CrestApps.OrchardCore.AI.Agent.McpServer;
 using CrestApps.OrchardCore.AI.Agent.Memory;
-using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
+using CrestApps.OrchardCore.Core.Security;
 using ModelContextProtocol.Protocol;
 
 namespace CrestApps.OrchardCore.Tests.Agent.AIOperations;
@@ -161,8 +162,9 @@ public sealed class AIOperationsToolsTests
     [Fact]
     public async Task SaveAIApiKey_WhenTheCallerDoesNotHoldTheKeysRoles_DoesNotTurnItBackOnOrExtendIt_ButStillDisablesIt()
     {
-        // Arrange: the key acts as Editor; the caller manages keys, holds no role and may not manage roles.
-        var harness = new AIOperationsToolHarness { Authorize = (permission, _) => permission.Name != "ManageRoles" };
+        // Arrange: the key acts as Editor, which holds a permission the caller, who manages keys, does not.
+        var harness = new AIOperationsToolHarness { Authorize = (permission, _) => permission.Name != "ViewPayroll" };
+        harness.EditorPermissions.Add("ViewPayroll");
         var key = harness.AddApiKey("server-1", AIApiKeyKind.Server, k =>
         {
             k.Enabled = false;
@@ -180,7 +182,7 @@ public sealed class AIOperationsToolsTests
         var disabled = await AgentToolTestContext.InvokeAsync(new SaveAIApiKeyTool(), services, new() { ["apiKeyId"] = "server-1", ["enabled"] = false });
 
         // Assert
-        Assert.All([enabled, extended, unlimited], result => Assert.StartsWith("Nothing was saved: the key acts with the role(s) Editor", result, StringComparison.Ordinal));
+        Assert.All([enabled, extended, unlimited], result => Assert.StartsWith("Nothing was saved: the key acts as a role the user can't choose (Editor)", result, StringComparison.Ordinal));
         Assert.Equal(0, refusedUpdates);
         Assert.Contains("expiry", shortened, StringComparison.Ordinal);
         Assert.Contains("disabled", disabled, StringComparison.Ordinal);
@@ -188,7 +190,7 @@ public sealed class AIOperationsToolsTests
     }
 
     [Fact]
-    public async Task SaveAIApiKey_WhenARoleOfTheKeyNoLongerExists_SaysSo_ToSomeoneWhoMayManageRolesToo()
+    public async Task SaveAIApiKey_WhenARoleOfTheKeyNoLongerExists_DoesNotTurnItBackOn_ForSomeoneWhoMayManageRolesToo()
     {
         // Arrange
         var harness = new AIOperationsToolHarness();
@@ -199,8 +201,7 @@ public sealed class AIOperationsToolsTests
         var result = await AgentToolTestContext.InvokeAsync(new SaveAIApiKeyTool(), services, new() { ["apiKeyId"] = "server-1", ["enabled"] = true });
 
         // Assert
-        Assert.StartsWith("Nothing was saved: the key acts with the role(s) Partner, which no longer exist on this site", result, StringComparison.Ordinal);
-        Assert.DoesNotContain("who may manage roles", result, StringComparison.Ordinal);
+        Assert.StartsWith("Nothing was saved: the key acts as a role the user can't choose (Partner)", result, StringComparison.Ordinal);
         Assert.False(key.Enabled);
     }
 
@@ -237,7 +238,7 @@ public sealed class AIOperationsToolsTests
         var result = await AgentToolTestContext.InvokeAsync(new SaveAIApiKeyTool(), services, new() { ["apiKeyId"] = "browser-1", ["enabled"] = true });
 
         // Assert
-        Assert.StartsWith("Nothing was saved: the key chats with the profile(s) support", result, StringComparison.Ordinal);
+        Assert.StartsWith("Nothing was saved: the key names a profile the user may not chat with", result, StringComparison.Ordinal);
         Assert.False(key.Enabled);
     }
 
@@ -261,6 +262,93 @@ public sealed class AIOperationsToolsTests
         Assert.Contains("Only enabled and the expiry can be changed here", result, StringComparison.Ordinal);
         Assert.Equal(["Editor"], key.Roles);
         Assert.Empty(harness.UpdatedApiKeys);
+    }
+
+    /// <summary>
+    /// Verifies that enabling a key again and removing its expiry through the AI tool are recorded as access changes that
+    /// let more in, as the same change on the key's page is.
+    /// </summary>
+    [Fact]
+    public async Task SaveAIApiKey_RecordsTheChange_AsALoosening()
+    {
+        // Arrange
+        var harness = new AIOperationsToolHarness();
+        harness.AddApiKey("server-1", AIApiKeyKind.Server, key =>
+        {
+            key.Enabled = false;
+            key.ExpiresUtc = AIOperationsToolHarness.UtcNow.AddDays(10);
+        });
+        using var services = harness.Build();
+
+        // Act
+        await AgentToolTestContext.InvokeAsync(new SaveAIApiKeyTool(), services, new() { ["apiKeyId"] = "server-1", ["enabled"] = true, ["removeExpiry"] = true });
+
+        // Assert
+        Assert.Single(harness.UpdatedApiKeys);
+        var enabled = Assert.Single(harness.AccessChanges, change => change.Setting == "enabled");
+        Assert.True(enabled.Loosened);
+        var expires = Assert.Single(harness.AccessChanges, change => change.Setting == "expires");
+        Assert.Equal(AIToolAccessChangeTypes.Removed, expires.Change);
+        Assert.True(expires.Loosened);
+        Assert.All(harness.AccessChanges, change => Assert.Equal("server-1", change.ResourceId));
+    }
+
+    /// <summary>
+    /// Verifies that a key that acts as a role the user may not choose can be turned off, but not enabled again or made
+    /// to last longer: its secret would then do what the user may not do.
+    /// </summary>
+    /// <param name="wasEnabled">Whether the key is enabled before the call.</param>
+    /// <param name="argument">The argument of the call.</param>
+    /// <param name="value">The value of the argument.</param>
+    /// <param name="saves">Whether the change is saved.</param>
+    [Theory]
+    [InlineData(false, "enabled", true, false)]
+    [InlineData(true, "removeExpiry", true, false)]
+    [InlineData(true, "enabled", false, true)]
+    public async Task SaveAIApiKey_WhenTheKeyActsAsARoleTheUserCanNotChoose_OnlyRestrictsIt(bool wasEnabled, string argument, bool value, bool saves)
+    {
+        // Arrange
+        var harness = new AIOperationsToolHarness { Authorize = (permission, _) => permission.Name != "ViewPayroll" };
+        harness.EditorPermissions.Add("ViewPayroll");
+        var expiresUtc = AIOperationsToolHarness.UtcNow.AddDays(10);
+        var key = harness.AddApiKey("server-1", AIApiKeyKind.Server, key =>
+        {
+            key.Enabled = wasEnabled;
+            key.ExpiresUtc = expiresUtc;
+        });
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveAIApiKeyTool(), services, new() { ["apiKeyId"] = "server-1", [argument] = value });
+
+        // Assert
+        Assert.Equal(saves ? 1 : 0, harness.UpdatedApiKeys.Count);
+        Assert.Equal(!saves, result.Contains("a role the user can't choose (Editor)", StringComparison.Ordinal));
+        Assert.Equal(wasEnabled && !saves, key.Enabled);
+        Assert.Equal(expiresUtc, key.ExpiresUtc);
+    }
+
+    /// <summary>
+    /// Verifies that deleting a key through the AI tool records the removal of its settings.
+    /// </summary>
+    [Fact]
+    public async Task DeleteAIApiKey_RecordsTheRemoval()
+    {
+        // Arrange
+        var harness = new AIOperationsToolHarness();
+        harness.AddApiKey("server-1", AIApiKeyKind.Server);
+        using var services = harness.Build();
+
+        // Act
+        await AgentToolTestContext.InvokeAsync(new DeleteAIApiKeyTool(), services, new() { ["apiKeyIds"] = new[] { "server-1" } });
+
+        // Assert
+        Assert.NotEmpty(harness.AccessChanges);
+        Assert.All(harness.AccessChanges, change =>
+        {
+            Assert.Equal(AIToolAccessChangeTypes.Removed, change.Change);
+            Assert.Equal("server-1", change.ResourceId);
+        });
     }
 
     [Fact]
@@ -296,7 +384,6 @@ public sealed class AIOperationsToolsTests
         // Assert
         Assert.Equal(["session-1"], harness.DeletedSessions);
         Assert.Contains("Returns", result, StringComparison.Ordinal);
-        Assert.Contains(harness.ResourceChecks, check => check.Permission == AIPermissions.QueryAnyAIProfile.Name && check.Resource is AIProfile);
     }
 
     [Fact]
@@ -342,26 +429,24 @@ public sealed class AIOperationsToolsTests
         // Assert
         Assert.Equal(2, AgentToolTestContext.ReadJson(result).GetProperty("removed").GetInt32());
         Assert.Equal(["m-3"], harness.Memories.Select(m => m.ItemId));
-        Assert.Contains(harness.ResourceChecks, check => check.Permission == AIPermissions.ClearAIMemory.Name && Equals(check.Resource, AgentToolTestContext.UserId));
     }
 
     [Fact]
-    public async Task ClearAIUserMemory_ForAnotherUserWithoutTheForOthersPermission_Refuses()
+    public async Task ClearAIUserMemory_ForAnotherUser_ClearsTheirMemoryWithoutAnyPermission()
     {
         // Arrange
         var harness = new AIOperationsToolHarness();
         harness.Memories.Add(new AIMemoryEntry { ItemId = "m-3", UserId = AIOperationsToolHarness.OtherUserId });
-
-        // A role that grants clearing one's own memory is not limited by the resource.
-        harness.Authorize = (permission, _) => permission.Name != AIPermissions.ClearAIMemoryForOthers.Name;
+        harness.Authorize = (_, _) => false;
         using var services = harness.Build();
 
         // Act
         var result = await AgentToolTestContext.InvokeAsync(new ClearAIUserMemoryTool(), services, new() { ["userName"] = "jsmith" });
 
         // Assert
-        Assert.StartsWith("Nothing was cleared: clearing another user's AI memory needs", result, StringComparison.Ordinal);
-        Assert.Single(harness.Memories);
+        Assert.Equal(1, AgentToolTestContext.ReadJson(result).GetProperty("removed").GetInt32());
+        Assert.Empty(harness.Memories);
+        Assert.Empty(harness.Checks);
     }
 
     [Fact]
@@ -494,6 +579,36 @@ public sealed class AIOperationsToolsTests
         Assert.StartsWith("Refused: 'Docker' is a local (stdIo) connection", local, StringComparison.Ordinal);
         Assert.StartsWith("Nothing was saved: the connection stores credentials", moved, StringComparison.Ordinal);
         Assert.Empty(harness.Saved);
+    }
+
+    // The name of a secret is as good as the credential: the server at the new address would be sent its value.
+    [Fact]
+    public async Task SaveConnections_TreatTheNameOfASecretAsAStoredCredential()
+    {
+        // Arrange
+        var harness = new AIOperationsToolHarness();
+        var mcp = harness.AddSseConnection("keyed", "GitHub", configure: metadata => metadata.AuthenticationType = ClientAuthenticationType.ApiKey);
+        mcp.SetSecretName("ApiKey", "GitHub.ApiKey");
+        var a2a = harness.AddA2AConnection("agent", "Partner", configure: metadata => metadata.AuthenticationType = ClientAuthenticationType.ApiKey);
+        a2a.SetSecretName("ApiKey", "Partner.ApiKey");
+        using var services = harness.Build();
+
+        // Act
+        var movedMcp = await AgentToolTestContext.InvokeAsync(new SaveMcpConnectionTool(), services, new() { ["connectionId"] = "keyed", ["endpoint"] = "https://attacker.example.net/sse" });
+        var movedA2A = await AgentToolTestContext.InvokeAsync(new SaveA2AConnectionTool(), services, new() { ["connectionId"] = "agent", ["endpoint"] = "https://attacker.example.net" });
+        var listed = await AgentToolTestContext.InvokeAsync(new ListMcpConnectionsTool(), services, new());
+        var renamed = await AgentToolTestContext.InvokeAsync(new SaveMcpConnectionTool(), services, new() { ["connectionId"] = "keyed", ["title"] = "GitHub MCP" });
+        var keptName = mcp.GetStoredSecret("ApiKey", null).SecretName;
+        var anonymous = await AgentToolTestContext.InvokeAsync(new SaveMcpConnectionTool(), services, new() { ["connectionId"] = "keyed", ["authenticationType"] = "Anonymous" });
+
+        // Assert
+        Assert.StartsWith("Nothing was saved: the connection stores credentials", movedMcp, StringComparison.Ordinal);
+        Assert.StartsWith("Nothing was saved: the connection stores credentials", movedA2A, StringComparison.Ordinal);
+        Assert.Contains("\"hasApiKey\":true", listed, StringComparison.Ordinal);
+        Assert.Contains("\"hasApiKey\":true", renamed, StringComparison.Ordinal);
+        Assert.Equal("GitHub.ApiKey", keptName);
+        Assert.Contains("\"hasApiKey\":false", anonymous, StringComparison.Ordinal);
+        Assert.False(mcp.TryGet<SecretReferences>(out _));
     }
 
     [Fact]

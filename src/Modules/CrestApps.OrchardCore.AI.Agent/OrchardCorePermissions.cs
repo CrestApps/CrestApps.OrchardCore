@@ -44,16 +44,6 @@ internal static class OrchardCorePermissions
     public static readonly Permission ManageWorkflows = new("ManageWorkflows", LocalizationSource.Create("Manage workflows", typeof(OrchardCorePermissions)), isSecurityCritical: true);
 
     /// <summary>
-    /// Gets the security-critical permission to manage roles.
-    /// </summary>
-    public static readonly Permission ManageRoles = new("ManageRoles", LocalizationSource.Create("Manage Roles", typeof(OrchardCorePermissions)), isSecurityCritical: true);
-
-    /// <summary>
-    /// Gets the permission to view roles, which managing roles implies.
-    /// </summary>
-    public static readonly Permission ViewRoles = new("ViewRoles", LocalizationSource.Create("View Roles", typeof(OrchardCorePermissions)), [ManageRoles]);
-
-    /// <summary>
     /// Gets the permission to manage menus. As in the Menu module, the permission to edit Menu content items implies it.
     /// </summary>
     public static readonly Permission ManageMenu = new(

@@ -1,7 +1,7 @@
 ---
 sidebar_label: Assets
 title: Assets and Fleet
-description: "Equipment, vehicles, tools and units installed at customers: types with attributes and meters, a hierarchy, warranty and meter readings; and Fleet, which books vehicles and equipment on their own calendars and keeps van stock."
+description: "Equipment, vehicles and tools installed at customers, with types, meters, hierarchy and warranty, and Fleet booking and van stock."
 user_manual:
   - user-manual/field-service/assets
 ---

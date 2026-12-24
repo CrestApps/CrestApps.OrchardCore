@@ -8,7 +8,6 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore;
 using OrchardCore.Data.Documents;
-using OrchardCore.Roles;
 using OrchardCore.Security;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Security.Services;
@@ -106,12 +105,7 @@ public sealed class SaveRoleTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var caller = AgentToolAuthorization.GetCaller(services);
-
-        if (caller is null || !await AgentToolAuthorization.IsAuthorizedAsync(services, RolesPermissions.ManageRoles))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
+        var caller = AIModuleTools.GetCaller(services);
 
         if (!arguments.TryGetFirstString("roleName", out var roleName) || string.IsNullOrWhiteSpace(roleName))
         {
@@ -282,7 +276,7 @@ public sealed class SaveRoleTool : AIFunction
             return $"Nothing was saved: {Quote(securityCritical)} is security critical and cannot be given to the role '{roleName}', which every {(IsAnonymousRole(roleName) ? "visitor" : "signed-in user")} holds. Give it to a role that is assigned to chosen users.";
         }
 
-        // A person with the permission to manage roles must not raise their own access through a chat.
+        // The person who asks must not raise their own access through a chat.
         if (!create && granted.Count > 0 && await CallerHoldsRoleAsync(services, caller, role.RoleName))
         {
             return $"Nothing was saved: you hold the role '{role.RoleName}', and this tool does not add permissions to a role of the person who asks. An administrator can add them on the Roles page.";
@@ -373,6 +367,12 @@ public sealed class SaveRoleTool : AIFunction
 
     private static async Task<bool> CallerHoldsRoleAsync(IServiceProvider services, ClaimsPrincipal caller, string roleName)
     {
+        // A visitor who is not signed in holds the Anonymous role only.
+        if (caller is null)
+        {
+            return IsAnonymousRole(roleName);
+        }
+
         // The site owner and the administrators hold every permission already, so nothing is raised for them.
         if (await UserToolAccess.IsSiteOwnerAsync(services, caller.FindFirstValue(ClaimTypes.NameIdentifier)))
         {

@@ -11,14 +11,12 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.ContactCenter.AI;
 
 /// <summary>
-/// Lists the calls AI voice agents are holding right now, as the live dashboard's AI calls panel does, limited to the
-/// calls of the campaigns the caller supervises (see <see cref="LiveCallTargets"/>).
+/// Lists the calls AI voice agents are holding right now, as the live dashboard's AI calls panel does.
 /// </summary>
 internal sealed class ListLiveAIVoiceCallsTool : ContactCenterSetupToolBase
 {
@@ -60,24 +58,14 @@ internal sealed class ListLiveAIVoiceCallsTool : ContactCenterSetupToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Lists the automated AI voice calls in progress with contact, number, AI profile, direction and duration. Only calls of campaigns whose queue the caller supervises are listed; an AI call with no campaign is not. Customer numbers are shown by their last four digits; search by number with customerNumber.";
+    public override string Description => "Lists the automated AI voice calls in progress with contact, number, AI profile, direction and duration. Only calls of campaigns whose queue the caller supervises are listed; an AI call with no campaign is not, unless the caller may monitor every AI call. Customer numbers are shown by their last four digits; search by number with customerNumber.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override Permission Permission => ContactCenterPermissions.MonitorContactCenter;
-
-    /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var supervisorId = ContactCenterOperationsSupport.GetUserId(user);
-
-        if (supervisorId is null)
-        {
-            return NotAllowedMessage;
-        }
-
         var reader = new ContactCenterToolArguments(arguments);
         var (page, pageSize) = ReadPaging(reader);
         var number = reader.GetString("customerNumber");
@@ -132,7 +120,7 @@ internal sealed class ListLiveAIVoiceCallsTool : ContactCenterSetupToolBase
             page,
             pageSize,
             truncated,
-            canIntervene = await IsAuthorizedAsync(services, user, ContactCenterPermissions.InterveneInCalls),
+            canIntervene = true,
         });
     }
 

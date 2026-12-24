@@ -2,16 +2,16 @@ using System.Globalization;
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.AI.Profiles;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Agent.Profiles;
-using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.AccessChanges;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
-using CrestApps.OrchardCore.AI.Core.Services;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
-using OrchardCore.Security.Services;
 
 namespace CrestApps.OrchardCore.AI.Agent.ApiKeys;
 
@@ -81,11 +81,6 @@ public sealed class SaveAIApiKeyTool : AIFunction
 
         var services = arguments.Services;
 
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, AIPermissions.ManageAIApiKeys))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         if (!arguments.TryGetFirstString("apiKeyId", out var apiKeyId) || string.IsNullOrWhiteSpace(apiKeyId))
         {
             var createPath = AIApiKeyToolSupport.GetCreatePath(services);
@@ -149,7 +144,23 @@ public sealed class SaveAIApiKeyTool : AIFunction
             return $"Nothing was saved: {string.Join(" ", errors.Select(error => error.ErrorMessage))} Change the key on its page: {AIApiKeyToolSupport.GetEditPath(services, key.ItemId)}";
         }
 
-        var refusal = await CheckBrowserReachAsync(services, key, changed, cancellationToken) ?? await CheckGrantAsync(services, key, changed);
+        if (key.Kind == AIApiKeyKind.Browser &&
+            AIApiKeyProfileLock.GetWidenedFields(key, changed.Enabled, changed.ExpiresUtc, key.AllowedOrigins).Count > 0)
+        {
+            var lockedProfileIds = await AIApiKeyProfileLock.GetLockedProfileIdsAsync(
+                services.GetRequiredService<IAuthorizationService>(),
+                services.GetRequiredService<IAIProfileManager>(),
+                AIToolCallerPrincipal.Get(services),
+                key.AllowedProfileIds,
+                cancellationToken);
+
+            if (lockedProfileIds.Count > 0)
+            {
+                return "Nothing was saved: the key names a profile the user may not chat with, so they can't enable it again or make it last longer. Someone who may chat with all its profiles can.";
+            }
+        }
+
+        var refusal = await CheckBrowserReachAsync(services, key, changed, cancellationToken);
 
         if (refusal is not null)
         {
@@ -180,10 +191,32 @@ public sealed class SaveAIApiKeyTool : AIFunction
             });
         }
 
+        if (key.Kind == AIApiKeyKind.Server &&
+            AIApiKeyRoleLock.GetWidenedFields(key, changed.Enabled, changed.ExpiresUtc, key.Scopes).Count > 0)
+        {
+            var lockedRoles = await AIApiKeyRoleLock.GetLockedRolesAsync(
+                services.GetRequiredService<AIServiceIdentityRoles>(),
+                AIToolCallerPrincipal.Get(services),
+                key.Roles);
+
+            if (lockedRoles.Count > 0)
+            {
+                return $"Nothing was saved: the key acts as a role the user can't choose ({string.Join(", ", lockedRoles)}), so they can't enable it again or make it last longer. Someone who holds that role's permissions can.";
+            }
+        }
+
+        var before = AIApiKeyAccessSettings.Get(key);
+
         key.Enabled = changed.Enabled;
         key.ExpiresUtc = changed.ExpiresUtc;
 
         await store.UpdateAsync(key, cancellationToken);
+
+        // Enabling a key again or moving its expiry later lets more in, so it is recorded like a change on the key's page.
+        if (services.GetService<AIToolAccessChangeRecorder>() is { } recorder)
+        {
+            await recorder.ChangedAsync(AIApiKeyAccessSettings.ResourceType, key.ItemId, key.Name, before, AIApiKeyAccessSettings.Get(key), cancellationToken);
+        }
 
         var localClock = services.GetRequiredService<ILocalClock>();
 
@@ -198,48 +231,6 @@ public sealed class SaveAIApiKeyTool : AIFunction
             timeZone = await AgentToolResults.GetTimeZoneIdAsync(localClock),
             editPath = AIApiKeyToolSupport.GetEditPath(services, key.ItemId),
         });
-    }
-
-    // As the key's editor: whoever turns a key back on, or lets it work for longer, must be able to grant all it reaches.
-    private static async Task<string> CheckGrantAsync(IServiceProvider services, AIApiKey before, AIApiKey after)
-    {
-        if (!AIApiKeyGrantRules.Reopens(before.Enabled, before.ExpiresUtc, after))
-        {
-            return null;
-        }
-
-        var caller = AgentToolAuthorization.GetCaller(services);
-        var authorizationService = services.GetRequiredService<IAuthorizationService>();
-
-        if (after.Kind != AIApiKeyKind.Browser)
-        {
-            var roleService = services.GetRequiredService<IRoleService>();
-
-            if (await AIApiKeyGrantRules.GetMissingRolesAsync(roleService, after.Roles) is { Count: > 0 } missing)
-            {
-                return $"Nothing was saved: the key acts with the role(s) {string.Join(", ", missing)}, which no longer exist on this site, so no one can turn it back on or extend its expiry as it is. Open the key at {AIApiKeyToolSupport.GetEditPath(services, after.ItemId) ?? "its page in the admin"} and save it with roles that exist.";
-            }
-
-            var roles = await AIApiKeyGrantRules.GetRefusedRolesAsync(roleService, authorizationService, caller, after.Roles, []);
-
-            return roles.Count == 0
-                ? null
-                : $"Nothing was saved: the key acts with the role(s) {string.Join(", ", roles)}, and turning it back on or extending its expiry needs roles the user holds. Someone who holds them, or who may manage roles, has to do it.";
-        }
-
-        var profileManager = services.GetRequiredService<IAIProfileManager>();
-        var profiles = await AIApiKeyGrantRules.GetRefusedProfilesAsync(profileManager, authorizationService, caller, after.AllowedProfileIds);
-
-        if (profiles.Count > 0)
-        {
-            return $"Nothing was saved: the key chats with the profile(s) {string.Join(", ", profiles)}, and turning it back on or extending its expiry needs profiles the user may chat with.";
-        }
-
-        var signedIn = await AIApiKeyGrantRules.GetProfilesWithSignedInToolsAsync(profileManager, services.GetRequiredService<AIProfileToolExposureValidator>(), after.AllowedProfileIds);
-
-        return signedIn.Count == 0
-            ? null
-            : $"Nothing was saved: people who chat through a browser key aren't signed in, and {string.Join("; ", signedIn.Select(entry => $"the profile '{entry.ProfileName}' has tools that need a signed-in caller ({string.Join(", ", entry.Tools)})"))}. Remove those tools from the profile first.";
     }
 
     private static async Task<string> CheckBrowserReachAsync(IServiceProvider services, AIApiKey before, AIApiKey after, CancellationToken cancellationToken)

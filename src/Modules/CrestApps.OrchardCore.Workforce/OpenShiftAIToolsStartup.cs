@@ -1,5 +1,7 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Workforce.AI;
+using CrestApps.OrchardCore.Workforce.AI.Access;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
@@ -33,12 +35,15 @@ public sealed class OpenShiftAIToolsStartup : StartupBase
             .WithTitle(S["List open shifts"])
             .WithDescription(S["Lists open shifts filtered by team, status and date, each with its claims and, when asked, the workers who are eligible to take it."])
             .WithCategory(S["Workforce"])
+            .AsRead()
+            .RequirePolicy<TeamShiftExchangePolicy>()
             .Selectable();
 
         services.AddCoreAITool<PostOpenShiftTool>(PostOpenShiftTool.ToolName)
             .WithTitle(S["Post open shift"])
             .WithDescription(S["Posts a shift nobody has, for a team, day and time, optionally from a shift template that brings its breaks and the skills needed. The team's settings decide how it is claimed (first come, approval or seniority) and the deadline. Eligible workers are notified."])
             .WithCategory(S["Workforce"])
+            .RequirePolicy<TeamShiftExchangePolicy>()
             .Selectable()
             .AsWrite()
             .RequireApproval();
@@ -47,6 +52,7 @@ public sealed class OpenShiftAIToolsStartup : StartupBase
             .WithTitle(S["Decide open shift claim"])
             .WithDescription(S["Gives an open shift to a worker (one who claimed it or any eligible worker), or declines a worker's claim with a note. The worker is notified."])
             .WithCategory(S["Workforce"])
+            .RequirePolicy<TeamShiftExchangePolicy>()
             .Selectable()
             .AsExternal();
 
@@ -54,18 +60,23 @@ public sealed class OpenShiftAIToolsStartup : StartupBase
             .WithTitle(S["Cancel open shift"])
             .WithDescription(S["Cancels an open shift so it can no longer be claimed."])
             .WithCategory(S["Workforce"])
+            .AsWrite()
+            .RequirePolicy<TeamShiftExchangePolicy>()
             .Selectable();
 
         services.AddCoreAITool<ListShiftTradesTool>(ListShiftTradesTool.ToolName)
             .WithTitle(S["List shift trades"])
             .WithDescription(S["Lists shift trades and giveaways filtered by team, worker and status, with the shifts involved and any rule problems."])
             .WithCategory(S["Workforce"])
+            .AsRead()
+            .RequirePolicy<TeamShiftExchangePolicy>()
             .Selectable();
 
         services.AddCoreAITool<CreateShiftTradeTool>(CreateShiftTradeTool.ToolName)
             .WithTitle(S["Create shift trade"])
             .WithDescription(S["Offers one worker's shift to another worker, as a giveaway or a swap for one of theirs, on the worker's behalf. The other worker is asked to accept."])
             .WithCategory(S["Workforce"])
+            .RequirePolicy<TeamShiftExchangePolicy>()
             .Selectable()
             .AsExternal();
 
@@ -73,6 +84,7 @@ public sealed class OpenShiftAIToolsStartup : StartupBase
             .WithTitle(S["Decide shift trade"])
             .WithDescription(S["Approves, declines (with a note) or cancels a shift trade, or accepts or rejects it for the other worker. Approving swaps the shifts on the published schedule and notifies both workers."])
             .WithCategory(S["Workforce"])
+            .RequirePolicy<TeamShiftExchangePolicy>()
             .Selectable()
             .AsExternal();
     }
@@ -105,12 +117,16 @@ public sealed class MyOpenShiftsAIToolsStartup : StartupBase
             .WithTitle(S["My open shifts"])
             .WithDescription(S["Lists the open shifts of the user's own teams from today, whether the user has claimed each and, when not, why they couldn't take it."])
             .WithCategory(S["Workforce"])
+            .AsRead()
+            .RequirePermission(WorkforcePermissions.UseWorkforcePortal)
             .Selectable();
 
         services.AddCoreAITool<ClaimOpenShiftTool>(ClaimOpenShiftTool.ToolName)
             .WithTitle(S["Claim open shift"])
             .WithDescription(S["Claims an open shift for the user, or withdraws their claim. With first come, first served the shift is theirs at once; otherwise a manager decides."])
             .WithCategory(S["Workforce"])
+            .AsWrite()
+            .RequirePermission(WorkforcePermissions.UseWorkforcePortal)
             .Selectable();
     }
 }

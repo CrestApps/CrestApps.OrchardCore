@@ -1,7 +1,7 @@
 ---
 sidebar_label: Calendars
 title: Calendars
-description: "Keep shared, personal, team, room, equipment and office calendars in one place, with repeating events, attendees and invitations, room and desk limits, team availability, sharing, reminders, subscription addresses and external calendars."
+description: "Shared, personal, team and room calendars with repeating events, invitations, booking limits, reminders and external calendars."
 technical_manual:
   - modules/calendars
 ---
@@ -320,7 +320,7 @@ For example: when an **Out of office** event is created on a team calendar, emai
 
 ## Ask an AI assistant
 
-With the AI features on, an AI profile can use calendar tools. Edit the profile (**Artificial Intelligence** → **Profiles**), open its **Capabilities** tab and tick the tools in the **Calendar** group: **List calendars**, **Find calendar events**, **Find free time**, **Create calendar event**, **Move calendar event** and **Cancel calendar event**. The assistant can then answer what's on your calendar, find a time when you and others are free, and book, move or cancel events. The tools act for the person who is signed in, with that person's access to each calendar, and refuse anyone who isn't signed in.
+With the AI features on, an AI profile can use calendar tools. Edit the profile (**Artificial Intelligence** → **Profiles**), open its **Capabilities** tab and tick the tools in the **Calendar** group: **List calendars**, **Find calendar events**, **Find free time**, **Create calendar event**, **Move calendar event** and **Cancel calendar event**. The assistant can then answer what's on your calendar, find a time when you and others are free, and book, move or cancel events. The tools work on the calendars of the person who is signed in, with that person's access to each calendar. The person needs **Use calendars**.
 
 ## Copy calendars to another site
 

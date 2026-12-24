@@ -4,7 +4,6 @@ using CrestApps.OrchardCore.WorkOrders.Models;
 using CrestApps.OrchardCore.WorkOrders.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 using YesSql;
 
 namespace CrestApps.OrchardCore.WorkOrders.AI;
@@ -39,8 +38,6 @@ internal sealed class ListWorkOrdersTool : WorkOrderToolBase
     public override string Description => "Lists work orders, newest first, filtered by status (or all open), type, priority, asset and a search on number or summary, with paging. Use it to find a work order's number.";
 
     public override JsonElement JsonSchema => _schema;
-
-    protected override Permission Permission => WorkOrdersPermissions.ViewWorkOrders;
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {

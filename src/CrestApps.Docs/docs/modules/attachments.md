@@ -1,11 +1,15 @@
 ---
 sidebar_label: Attachments
 title: Attachments
-description: "The shared Attachments building block: files attached to any record (a RecordRef), one upload policy that matches each file by its own bytes, scanning through Orchard Core's file events, encrypted storage in the tenant's application data or Azure Blob Storage, access providers per owner kind, signed links, and the timeline's files."
+description: "Attach files to any record, with one upload policy, content checks, scanning, encrypted storage, access providers and signed links."
 user_manual: user-manual/administration/attachments
 ---
 
 **Attachments** keeps the files attached to records. Any module can let people attach files to its records; the timeline uses it for the files of a note or comment.
+
+The video shows the files on a work order's notes, from attaching them to who may open them.
+
+<YouTube video="attachments" title="Video overview of attachments: files on a note, opening them, the files the site accepts, and who may open them" />
 
 | Feature | Id | Depends on |
 | --- | --- | --- |

@@ -4,10 +4,9 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using CrestApps.Core.Security;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Api;
 using CrestApps.OrchardCore.Bookings.Services;
-using CrestApps.OrchardCore.Core.Security;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.AI;
@@ -16,24 +15,17 @@ using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 using YesSql;
 using YesSqlSession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Bookings.AI;
 
 /// <summary>
-/// A bookings AI tool. It acts as the person using the AI: it refuses a caller who is not signed in or who lacks
-/// the tool's <see cref="Permission"/>, the permission of the admin page it mirrors, before it reads an argument, and
+/// A bookings AI tool. Its registration says who may call it; it
 /// refuses any argument its schema does not declare.
 /// </summary>
 internal abstract class BookingsAIToolBase : AIFunction
 {
-    /// <summary>
-    /// The answer to a caller who is not signed in or lacks the permission.
-    /// </summary>
-    public const string NotAllowedMessage = "You are not allowed to use this function.";
-
     /// <summary>
     /// The default number of entries a list returns.
     /// </summary>
@@ -52,11 +44,6 @@ internal abstract class BookingsAIToolBase : AIFunction
 
     private HashSet<string> _argumentNames;
 
-    /// <summary>
-    /// Gets the permission the caller needs: Manage bookings, which every Bookings admin page checks.
-    /// </summary>
-    protected virtual Permission Permission => BookingsPermissions.ManageBookings;
-
     /// <inheritdoc/>
     public override IReadOnlyDictionary<string, object> AdditionalProperties { get; } = new Dictionary<string, object>
     {
@@ -71,12 +58,6 @@ internal abstract class BookingsAIToolBase : AIFunction
 
         var services = arguments.Services;
         var caller = GetCaller(services);
-        var authorizationService = services.GetService<IAuthorizationService>();
-
-        if (caller is null || authorizationService is null || !await authorizationService.AuthorizeAsync(caller, Permission))
-        {
-            return NotAllowedMessage;
-        }
 
         _argumentNames ??= GetArgumentNames(JsonSchema);
 
@@ -89,11 +70,11 @@ internal abstract class BookingsAIToolBase : AIFunction
     }
 
     /// <summary>
-    /// Runs the tool for a signed-in caller who has the permission.
+    /// Runs the tool.
     /// </summary>
     /// <param name="arguments">The arguments.</param>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="caller">The caller.</param>
+    /// <param name="caller">The signed-in caller, or <see langword="null"/> when nobody is signed in.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The tool's result.</returns>
     protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken);
@@ -104,13 +85,15 @@ internal abstract class BookingsAIToolBase : AIFunction
     /// <param name="services">The services of the tool invocation.</param>
     /// <returns>The caller, or <see langword="null"/> when nobody is signed in.</returns>
     protected static ClaimsPrincipal GetCaller(IServiceProvider services)
-        => ToolCallerIdentity.GetSignedInCaller(services);
+    {
+        return AIToolCallerPrincipal.GetSignedIn(services);
+    }
 
     /// <summary>
     /// Gets the caller's user id, as the admin pages record who acted.
     /// </summary>
-    /// <param name="caller">The caller.</param>
-    /// <returns>The user id, or the user name when the id claim is missing.</returns>
+    /// <param name="caller">The caller, or <see langword="null"/> when nobody is signed in.</param>
+    /// <returns>The user id, the user name when the id claim is missing, or <see langword="null"/>.</returns>
     protected static string GetUserId(ClaimsPrincipal caller)
         => caller?.FindFirstValue(ClaimTypes.NameIdentifier) ?? caller?.Identity?.Name;
 
@@ -422,8 +405,8 @@ internal abstract class BookingsAIToolBase : AIFunction
     /// <summary>
     /// Gets the name a booking's order history records the caller by, as the Bookings pages do.
     /// </summary>
-    /// <param name="caller">The caller.</param>
-    /// <returns>The caller's user name.</returns>
+    /// <param name="caller">The caller, or <see langword="null"/> when nobody is signed in.</param>
+    /// <returns>The caller's user name, or <see langword="null"/>.</returns>
     protected static string GetActor(ClaimsPrincipal caller)
         => caller?.Identity?.Name;
 
@@ -432,7 +415,7 @@ internal abstract class BookingsAIToolBase : AIFunction
     /// <see cref="IdempotentOperation"/>, as <c>refundOrder</c> does. Every answer is kept, so a key is never used twice.
     /// </summary>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="caller">The caller.</param>
+    /// <param name="caller">The caller, or <see langword="null"/> when nobody is signed in.</param>
     /// <param name="key">The idempotency key the caller gave.</param>
     /// <param name="fingerprint">What the call asks for, which a retry with the same key must match.</param>
     /// <param name="operation">The operation, which returns its answer.</param>

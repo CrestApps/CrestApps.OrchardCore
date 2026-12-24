@@ -13,6 +13,7 @@ using CrestApps.OrchardCore.Orders.Migrations;
 using CrestApps.OrchardCore.Tests.Utilities;
 using Json.Schema;
 using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Handlers;
@@ -105,7 +106,7 @@ public sealed class B2BAccountPortabilityTests
         ]);
         var finder = new Mock<IAccountContactFinder>();
         finder.Setup(value => value.FindContactByEmailAsync("account-1", "ada@contoso.example", It.IsAny<CancellationToken>())).ReturnsAsync("contact-1");
-        var handler = new AccountMembersPartHandler([finder.Object]);
+        var handler = new AccountMembersPartHandler([finder.Object], new ServiceCollection().BuildServiceProvider());
         contentItem.TryGet<AccountMembersPart>(out var part);
 
         // Act

@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Fundraising.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -32,6 +33,8 @@ public sealed class AIToolsStartup : StartupBase
             .WithTitle(S["Get fundraising campaign progress"])
             .WithDescription(S["Returns a campaign's amount raised, goal, percent, number of donors and days left, and optionally its donations (donor, amount, receipt number, tribute, refunded). Use it to report on a campaign; the content tools return only the campaign's settings."])
             .WithCategory(S["Fundraising"])
+            .AsRead()
+            .RequirePermission(FundraisingPermissions.ManageFundraising)
             .Selectable();
     }
 }

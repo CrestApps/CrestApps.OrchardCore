@@ -5,7 +5,6 @@ using CrestApps.OrchardCore.Scheduling.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Scheduling.AI;
 
@@ -37,8 +36,6 @@ internal sealed class AddToAppointmentWaitlistTool : SchedulingAdminToolBase
     public override string Description => "Adds a customer to the waitlist of an appointment type for a range of days. They are told when a time opens (through the Waitlist Slot Available workflow event).";
 
     public override JsonElement JsonSchema => _schema;
-
-    protected override Permission Permission => SchedulingPermissions.ManageAppointments;
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {

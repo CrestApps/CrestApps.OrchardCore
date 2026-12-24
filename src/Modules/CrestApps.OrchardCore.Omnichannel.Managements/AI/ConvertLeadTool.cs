@@ -112,27 +112,12 @@ internal sealed class ConvertLeadTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (AIModuleTools.GetCaller(services) is not { } caller)
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         var leadId = AIModuleTools.ReadString(arguments, "leadId");
         var lead = leadId is null ? null : await services.GetRequiredService<IContentManager>().GetAsync(leadId, VersionOptions.Latest);
 
-        // The permission is checked on the lead, as the Convert Lead page checks it, so a lead the caller may not see is
-        // reported the same way as one that does not exist.
         if (lead is null || !lead.TryGet<LeadPart>(out var leadPart))
         {
-            return await AIModuleTools.IsAuthorizedAsync(services, OmnichannelConstants.Permissions.ConvertLead)
-                ? $"No lead has the ID '{leadId}'."
-                : AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
-        if (!await AIModuleTools.IsAuthorizedAsync(services, OmnichannelConstants.Permissions.ConvertLead, lead))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
+            return $"No lead has the ID '{leadId}'.";
         }
 
         if (leadPart.IsConverted)
@@ -186,6 +171,8 @@ internal sealed class ConvertLeadTool : AIFunction
             return "Nothing was converted: opportunityAmount cannot be negative.";
         }
 
+        // The signed-in caller, when there is one, is recorded as the person who converted the lead.
+        var caller = AIModuleTools.GetCaller(services);
         var result = await services.GetRequiredService<ILeadConversionService>().ConvertAsync(new LeadConversionRequest
         {
             LeadContentItemId = lead.ContentItemId,
@@ -200,8 +187,8 @@ internal sealed class ConvertLeadTool : AIFunction
             OpportunityAmount = amount,
             OpportunityCloseDate = closeDate,
             OpenActivities = openActivities ?? LeadOpenActivityMode.Move,
-            UserId = caller.FindFirstValue(ClaimTypes.NameIdentifier),
-            UserName = caller.Identity?.Name,
+            UserId = caller?.FindFirstValue(ClaimTypes.NameIdentifier),
+            UserName = caller?.Identity?.Name,
         }, cancellationToken);
 
         if (!result.Succeeded)

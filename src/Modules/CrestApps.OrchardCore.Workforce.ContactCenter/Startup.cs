@@ -1,11 +1,13 @@
 using CrestApps.Core.AI;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.Core.ModelBinding;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Workforce.ContactCenter.AI;
+using CrestApps.OrchardCore.Workforce.ContactCenter.AI.Access;
 using CrestApps.OrchardCore.Workforce.ContactCenter.BackgroundTasks;
 using CrestApps.OrchardCore.Workforce.ContactCenter.Drivers;
 using CrestApps.OrchardCore.Workforce.ContactCenter.Handlers;
@@ -249,6 +251,8 @@ public sealed class ForecastingAIToolsStartup : StartupBase
             .WithTitle(S["Forecast summary"])
             .WithDescription(S["Summarizes the active contact center forecast of planning groups for a day."])
             .WithCategory(S["Workforce"])
+            .AsRead()
+            .RequirePermission(WorkforcePermissions.ManageForecasts)
             .Selectable();
     }
 }
@@ -278,6 +282,8 @@ public sealed class AdherenceAIToolsStartup : StartupBase
             .WithTitle(S["Who's out of adherence"])
             .WithDescription(S["Lists the agents out of adherence now in the teams the user manages."])
             .WithCategory(S["Workforce"])
+            .AsRead()
+            .RequirePolicy<TeamAdherencePolicy>()
             .Selectable();
     }
 }

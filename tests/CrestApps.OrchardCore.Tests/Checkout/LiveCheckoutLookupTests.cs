@@ -98,11 +98,11 @@ public sealed class LiveCheckoutLookupTests
 
         await using var session = store.CreateSession();
         var transaction = await session.BeginTransactionAsync(TestContext.Current.CancellationToken);
-        var migration = new CrestApps.OrchardCore.Checkout.Migrations.CheckoutMigrations { SchemaBuilder = new SchemaBuilder(store.Configuration, transaction) };
+        var migration = CheckoutMigrationTestHelper.Create(new SchemaBuilder(store.Configuration, transaction));
 
         // The upgrade step after a fresh install finds the column and the index there already, and changes nothing.
-        Assert.Equal(3, await migration.CreateAsync());
-        Assert.Equal(3, await migration.UpdateFrom2Async());
+        Assert.Equal(4, await migration.CreateAsync());
+        Assert.Equal(4, await migration.UpdateFrom3Async());
         await transaction.CommitAsync(TestContext.Current.CancellationToken);
 
         return store;

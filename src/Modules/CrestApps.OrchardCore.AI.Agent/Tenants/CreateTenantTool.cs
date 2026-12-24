@@ -1,6 +1,5 @@
 ﻿using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -10,7 +9,7 @@ using OrchardCore.Environment.Shell;
 namespace CrestApps.OrchardCore.AI.Agent.Tenants;
 
 /// <summary>
-/// Represents the create tenant tool.
+/// Creates a tenant that still has to be set up, with the checks of the Tenants admin page.
 /// </summary>
 public sealed class CreateTenantTool : AIFunction
 {
@@ -23,7 +22,7 @@ public sealed class CreateTenantTool : AIFunction
       "properties": {
         "name": {
           "type": "string",
-          "description": "A unique name for the tenant to be used as identifier."
+          "description": "A unique name for the tenant to be used as identifier: letters, digits and underscores only."
         },
         "databaseProvider": {
           "type": "string",
@@ -37,7 +36,7 @@ public sealed class CreateTenantTool : AIFunction
         },
         "requestUrlPrefix": {
           "type": "string",
-          "description": "A URI prefix to use."
+          "description": "A URI prefix to use: one segment without slashes. No other tenant can have the same host and prefix."
         },
         "requestUrlHost": {
           "type": "string",
@@ -82,12 +81,6 @@ public sealed class CreateTenantTool : AIFunction
 
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
-        // The permission the Tenants page checks on every action.
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(arguments.Services, OrchardCorePermissions.ManageTenants))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         var logger = arguments.Services.GetRequiredService<ILogger<CreateTenantTool>>();
 
         if (logger.IsEnabled(LogLevel.Debug))
@@ -98,8 +91,6 @@ public sealed class CreateTenantTool : AIFunction
         var shellHost = arguments.Services.GetRequiredService<IShellHost>();
         var shellSettings = arguments.Services.GetRequiredService<ShellSettings>();
         var shellSettingsManager = arguments.Services.GetRequiredService<IShellSettingsManager>();
-
-        var databaseProviders = arguments.Services.GetRequiredService<IEnumerable<DatabaseProvider>>();
 
         if (!shellSettings.IsDefaultShell())
         {
@@ -122,45 +113,47 @@ public sealed class CreateTenantTool : AIFunction
             return "Unable to find a recipeName argument in the function arguments.";
         }
 
-        if (!arguments.TryGetFirstString("databaseProvider", out var databaseProvider) ||
-            !databaseProviders.Any(x => x.Name == databaseProvider))
-        {
-            databaseProvider = databaseProviders.FirstOrDefault(x => x.IsDefault)?.Name;
-        }
-
-        if (shellHost.TryGetSettings(name, out var _))
-        {
-            logger.LogWarning("AI tool '{ToolName}' failed: tenant '{TenantName}' already exists.", Name, name);
-
-            return "A tenant with the same name already exists.";
-        }
-
         using var newShellSettings = shellSettingsManager
             .CreateDefaultSettings()
             .AsUninitialized()
             .AsDisposable();
 
         newShellSettings.Name = name;
-        newShellSettings["DatabaseProvider"] = databaseProvider;
 
+        var input = TenantSettingsInput.Read(arguments, name, newShellSettings);
+
+        TenantSettingsValidator.ApplyConfiguredDatabase(arguments.Services, input, newShellSettings);
+
+        if (string.IsNullOrEmpty(input.DatabaseProvider))
+        {
+            input.DatabaseProvider = arguments.Services.GetServices<DatabaseProvider>().FirstOrDefault(provider => provider.IsDefault)?.Value;
+        }
+
+        var errors = TenantSettingsValidator.Validate(arguments.Services, input, existing: null);
+
+        // The database is not contacted for settings that are refused anyway.
+        if (errors.Count == 0 && await TenantSettingsValidator.ValidateConnectionAsync(arguments.Services, input, newShellSettings) is { } connectionError)
+        {
+            errors.Add(connectionError);
+        }
+
+        if (errors.Count > 0)
+        {
+            logger.LogWarning("AI tool '{ToolName}' failed: the settings of the new tenant are not valid.", Name);
+
+            return $"The tenant was not created. {string.Join(' ', errors)}";
+        }
+
+        newShellSettings.RequestUrlHost = input.RequestUrlHost;
+        newShellSettings.RequestUrlPrefix = input.RequestUrlPrefix;
+        newShellSettings["DatabaseProvider"] = input.DatabaseProvider;
+        newShellSettings["ConnectionString"] = input.ConnectionString;
+        newShellSettings["TablePrefix"] = input.TablePrefix;
+        newShellSettings["Schema"] = input.Schema;
         newShellSettings["RecipeName"] = recipeName;
 
-        if (arguments.TryGetFirstString("requestUrlHost", out var requestUrlHost))
-        {
-            newShellSettings.RequestUrlHost = requestUrlHost;
-        }
-
-        if (arguments.TryGetFirstString("requestUrlPrefix", out var requestUrlPrefix))
-        {
-            newShellSettings.RequestUrlPrefix = requestUrlPrefix;
-        }
-
-        if (string.IsNullOrEmpty(newShellSettings.RequestUrlPrefix) && string.IsNullOrEmpty(newShellSettings.RequestUrlHost))
-        {
-            logger.LogWarning("AI tool '{ToolName}' failed: neither 'requestUrlHost' nor 'requestUrlPrefix' was provided for tenant '{TenantName}'.", Name, name);
-
-            return "The requestUrlHost or requestUrlPrefix argument must be provided.";
-        }
+        // Without a secret, anyone who opens the address of the tenant could set it up. The Tenants page puts it in its link.
+        newShellSettings["Secret"] = Guid.NewGuid().ToString();
 
         if (arguments.TryGetFirstString("category", out var category))
         {
@@ -170,21 +163,6 @@ public sealed class CreateTenantTool : AIFunction
         if (arguments.TryGetFirstString("description", out var description))
         {
             newShellSettings["Description"] = description;
-        }
-
-        if (arguments.TryGetFirstString("connectionString", out var connectionString))
-        {
-            newShellSettings["ConnectionString"] = connectionString;
-        }
-
-        if (arguments.TryGetFirstString("tablePrefix", out var tablePrefix))
-        {
-            newShellSettings["TablePrefix"] = tablePrefix;
-        }
-
-        if (arguments.TryGetFirstString("schema", out var schema))
-        {
-            newShellSettings["Schema"] = schema;
         }
 
         await shellHost.UpdateShellSettingsAsync(newShellSettings);

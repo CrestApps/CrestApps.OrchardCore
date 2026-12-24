@@ -4,7 +4,6 @@ using CrestApps.OrchardCore.Workforce.Models;
 using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Workforce.AI;
 
@@ -25,7 +24,7 @@ internal sealed class DecideShiftTradeTool : WorkforceAdminToolBase
         "tradeId": { "type": "string", "description": "The trade's ID, from listShiftTrades." },
         "decision": { "type": "string", "enum": ["Approve", "Decline", "Cancel", "Accept", "Reject"], "description": "Approve or Decline a trade waiting for approval; Cancel withdraws it; Accept or Reject answers an offered trade for the other worker." },
         "workerId": { "type": "string", "description": "For Accept on a trade offered to anyone on the team: the ID of the worker who takes it. Or give workerName." },
-        "workerName": { "type": "string", "description": "For Accept on a trade offered to anyone: the name of the worker who takes it, among the workers the user manages." },
+        "workerName": { "type": "string", "description": "For Accept on a trade offered to anyone: the name of the worker who takes it." },
         "note": { "type": "string", "description": "Optional. For a decline, why; both workers see it." }
       },
       "required": ["tradeId", "decision"],
@@ -35,11 +34,9 @@ internal sealed class DecideShiftTradeTool : WorkforceAdminToolBase
 
     public override string Name => ToolName;
 
-    public override string Description => "Approves, declines (with a note) or cancels a shift trade of a team the user manages, or accepts or rejects it for the other worker. Approving swaps the shifts on the published schedule and notifies both workers.";
+    public override string Description => "Approves, declines (with a note) or cancels a shift trade, or accepts or rejects it for the other worker. Approving swaps the shifts on the published schedule and notifies both workers.";
 
     public override JsonElement JsonSchema => _schema;
-
-    protected override Permission Permission => WorkforcePermissions.ApproveShiftTrades;
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
@@ -50,7 +47,7 @@ internal sealed class DecideShiftTradeTool : WorkforceAdminToolBase
             return "The decision must be Approve, Decline, Cancel, Accept or Reject.";
         }
 
-        var (trade, error) = await OpenShiftToolSupport.FindManagedTradeAsync(services, user, WorkforceAdminTools.Read(arguments, "tradeId"), cancellationToken);
+        var (trade, error) = await OpenShiftToolSupport.FindManagedTradeAsync(services, WorkforceAdminTools.Read(arguments, "tradeId"), cancellationToken);
 
         if (error is not null)
         {
@@ -65,7 +62,7 @@ internal sealed class DecideShiftTradeTool : WorkforceAdminToolBase
         }
 
         var trades = services.GetRequiredService<IShiftTradeService>();
-        var actor = user.Identity?.Name;
+        var actor = user?.Identity?.Name;
         var previous = trade.Status.ToString();
         PlanningResult<ShiftTrade> result;
 
@@ -89,7 +86,7 @@ internal sealed class DecideShiftTradeTool : WorkforceAdminToolBase
 
                     if (string.IsNullOrEmpty(workerId))
                     {
-                        var (worker, workerError) = await WorkforceAdminTools.FindWorkerAsync(services, user, arguments, cancellationToken);
+                        var (worker, workerError) = await WorkforceAdminTools.FindWorkerAsync(services, arguments, cancellationToken);
 
                         if (workerError is not null)
                         {

@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using CrestApps.Core;
+using CrestApps.Core.AI.DataSources;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Tooling;
@@ -9,13 +10,20 @@ using CrestApps.Core.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Agent.DataSources;
 using CrestApps.OrchardCore.AI.Agent.Profiles;
-using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Handlers;
+using CrestApps.OrchardCore.AI.DataSources.AzureAI.Services;
+using CrestApps.OrchardCore.AI.DataSources.Elasticsearch.Models;
+using CrestApps.OrchardCore.AI.DataSources.Elasticsearch.Services;
 using CrestApps.OrchardCore.DataConnectors;
 using CrestApps.OrchardCore.DataConnectors.Models;
 using CrestApps.OrchardCore.Tests.Agent.AIConfiguration;
+using CrestApps.OrchardCore.Tests.Doubles;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.Indexing;
 using OrchardCore.Indexing.Models;
@@ -24,9 +32,9 @@ using OrchardCore.Security.Permissions;
 namespace CrestApps.OrchardCore.Tests.Agent.AIKnowledge;
 
 /// <summary>
-/// The save and delete data source tools check the caller's permission, never take a key, password or connection
-/// string, apply the data source editors' checks, keep a locked data source's mapping, and refuse to change the data
-/// source of the assistant running the turn.
+/// The save and delete data source tools run for any caller, anonymous or holding no permission, never take a key,
+/// password or connection string, apply the data source editors' checks, keep a locked data source's mapping, and
+/// refuse to change the data source of the assistant running the turn.
 /// </summary>
 public sealed class AIDataSourceToolTests
 {
@@ -44,36 +52,32 @@ public sealed class AIDataSourceToolTests
 
     [Theory]
     [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName)
+    public async Task Tool_RunsForACallerWhoIsNotSignedIn(string toolName)
     {
         // Arrange
         var services = BuildServices(signedIn: false);
         AddLockedDataSource();
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), services, new() { ["id"] = "ds-1", ["displayText"] = "Renamed" });
+        var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), services, CreateArguments(toolName));
 
         // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Empty(_dataSources.Updated);
-        Assert.Empty(_dataSources.Deleted);
+        AssertChanged(toolName, result);
     }
 
     [Theory]
     [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWithoutManageAIDataSources(string toolName)
+    public async Task Tool_RunsForACallerWhoHoldsNoPermission(string toolName)
     {
         // Arrange
-        var services = BuildServices(authorize: (permission, _) => permission.Name != AIPermissions.ManageAIDataSources.Name);
+        var services = BuildServices(authorize: (_, _) => false);
         AddLockedDataSource();
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), services, new() { ["id"] = "ds-1", ["displayText"] = "Renamed" });
+        var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), services, CreateArguments(toolName));
 
         // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Empty(_dataSources.Updated);
-        Assert.Empty(_dataSources.Deleted);
+        AssertChanged(toolName, result);
     }
 
     [Fact]
@@ -173,10 +177,10 @@ public sealed class AIDataSourceToolTests
     }
 
     [Fact]
-    public async Task Save_RefusesADataConnectionToACallerWhoMayNotManageThem()
+    public async Task Save_PicksADataConnectionForACallerWhoHoldsNoPermission()
     {
         // Arrange
-        var services = BuildServices(authorize: (permission, _) => permission.Name != DataConnectorPermissions.ManageDataConnections.Name);
+        var services = BuildServices(authorize: (_, _) => false, withDataConnections: true);
 
         // Act
         var result = await AgentToolTestContext.InvokeAsync(new SaveAIDataSourceTool(), services, new()
@@ -190,8 +194,11 @@ public sealed class AIDataSourceToolTests
         });
 
         // Assert
-        Assert.Contains("you may not manage data connections", result);
-        Assert.Empty(_dataSources.Created);
+        Assert.Equal("created", AgentToolTestContext.ReadJson(result).GetProperty("saved").GetString());
+
+        var created = Assert.Single(_dataSources.Created);
+        Assert.True(created.TryGet<DataConnectionReference>(out var reference));
+        Assert.Equal("conn-1", reference.ConnectionId);
     }
 
     [Fact]
@@ -236,6 +243,52 @@ public sealed class AIDataSourceToolTests
         Assert.Equal("updated", AgentToolTestContext.ReadJson(result).GetProperty("saved").GetString());
         Assert.Same(dataSource, Assert.Single(_dataSources.Updated));
         Assert.Equal("Renamed", dataSource.DisplayText);
+    }
+
+    [Theory]
+    [InlineData(AzureAISearchSourceMetadata.ApiKeyAuthenticationType, "https://search.example.com", true)]
+    [InlineData(AzureAISearchSourceMetadata.ApiKeyAuthenticationType, null, false)]
+    public async Task Save_RenamesADataSourceImportedWithoutItsKey(string authenticationType, string endpoint, bool isSaved)
+    {
+        // Arrange: an export leaves the key out, and a person enters it on the data source's page.
+        var handler = new AzureAISearchAIDataSourceSourceHandler(SecretServices.Create(new EphemeralDataProtectionProvider()), NullLogger<AzureAISearchAIDataSourceSourceHandler>.Instance, Mock.Of<IDataConnectionResolver>());
+        var services = BuildServices(configure: collection => collection.AddKeyedSingleton<IAIDataSourceSourceHandler>(AIDataSourceSourceTypes.AzureAISearch, handler));
+        var dataSource = AddLockedDataSource();
+        dataSource.Source = AIDataSourceSourceTypes.AzureAISearch;
+        dataSource.Put(new AzureAISearchSourceMetadata { Endpoint = endpoint, IndexName = "docs", AuthenticationType = authenticationType });
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveAIDataSourceTool(), services, new() { ["id"] = dataSource.ItemId, ["displayText"] = "Renamed" });
+
+        // Assert: any other missing setting is still an error, and nothing is filled in on what is saved.
+        Assert.Equal(isSaved, dataSource.DisplayText == "Renamed");
+        Assert.Equal(isSaved ? 1 : 0, _dataSources.Updated.Count);
+        Assert.Equal(!isSaved, result.Contains("endpoint is required", StringComparison.Ordinal));
+        Assert.Null(dataSource.GetOrCreate<AzureAISearchSourceMetadata>().ApiKey);
+    }
+
+    [Theory]
+    [InlineData("Basic", "elastic", null)]
+    [InlineData(null, "elastic", null)]
+    [InlineData("ApiKey", null, null)]
+    [InlineData("Base64ApiKey", null, null)]
+    [InlineData("KeyIdAndKey", null, "id")]
+    [InlineData(null, null, "id")]
+    [InlineData(null, null, null)]
+    public async Task AMissingElasticsearchCredential_CountsAsEntered_WhenTheCopyIsValidated(string authenticationType, string userName, string apiKeyId)
+    {
+        // Arrange
+        var handler = new ElasticsearchAIDataSourceSourceHandler(SecretServices.Create(new EphemeralDataProtectionProvider()), Options.Create(new ElasticsearchDataSourceOptions()), NullLogger<ElasticsearchAIDataSourceSourceHandler>.Instance, Mock.Of<IDataConnectionResolver>());
+        var copy = new AIDataSource { Source = AIDataSourceSourceTypes.Elasticsearch };
+        copy.Put(new ElasticsearchSourceMetadata { Url = "https://search.example.com", IndexName = "docs", AuthenticationType = authenticationType, Username = userName, ApiKeyId = apiKeyId });
+        var validation = new ValidationResultDetails();
+
+        // Act
+        AIDataSourceSecrets.FillMissing(copy);
+        await handler.ValidateAsync(copy, validation, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Empty(validation.Errors);
     }
 
     [Fact]
@@ -402,7 +455,7 @@ public sealed class AIDataSourceToolTests
         return profile;
     }
 
-    private ServiceProvider BuildServices(bool signedIn = true, Func<Permission, object, bool> authorize = null, bool withDataConnections = false)
+    private ServiceProvider BuildServices(bool signedIn = true, Func<Permission, object, bool> authorize = null, bool withDataConnections = false, Action<IServiceCollection> configure = null)
     {
         var services = AgentToolTestContext.CreateServices(signedIn, authorize);
         var indexStore = new Mock<IIndexProfileStore>();
@@ -430,7 +483,28 @@ public sealed class AIDataSourceToolTests
             services.AddSingleton(new Mock<IDataConnectionResolver>().Object);
         }
 
+        configure?.Invoke(services);
+
         return services.BuildServiceProvider();
+    }
+
+    private static Dictionary<string, object> CreateArguments(string toolName)
+        => toolName == SaveAIDataSourceTool.TheName
+            ? new() { ["id"] = "ds-1", ["displayText"] = "Renamed" }
+            : new() { ["id"] = "ds-1" };
+
+    private void AssertChanged(string toolName, string result)
+    {
+        if (toolName == SaveAIDataSourceTool.TheName)
+        {
+            Assert.Equal("updated", AgentToolTestContext.ReadJson(result).GetProperty("saved").GetString());
+            Assert.Single(_dataSources.Updated);
+
+            return;
+        }
+
+        Assert.Equal("ds-1", AgentToolTestContext.ReadJson(result).GetProperty("deleted").GetProperty("id").GetString());
+        Assert.Single(_dataSources.Deleted);
     }
 
     private static AIFunction CreateTool(string toolName)

@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core;
+using CrestApps.OrchardCore.Consent;
 using CrestApps.OrchardCore.Customers.Core.Models;
 using CrestApps.OrchardCore.Customers.Core.Services;
 using CrestApps.OrchardCore.Customers.Services;
@@ -8,7 +9,7 @@ using CrestApps.OrchardCore.Customers.ViewModels;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
+using YesSql;
 
 namespace CrestApps.OrchardCore.Customers.AI;
 
@@ -16,8 +17,7 @@ namespace CrestApps.OrchardCore.Customers.AI;
 /// Creates a customer or changes one with the customer form's rules (<see cref="CustomerEditorRules"/>): a customer needs
 /// a name or an email to be found again, a guest's email must be valid, and a customer is anonymized only by erasing them.
 /// Only the fields given change. Stricter than the form: an anonymized customer is refused with a sentence, and an email
-/// given for a customer with an account is refused instead of ignored, since it comes from their user account. It needs
-/// <see cref="CustomerPermissions.ManageCustomers"/>.
+/// given for a customer with an account is refused instead of ignored, since it comes from their user account.
 /// </summary>
 /// <remarks>
 /// It keeps people only. A business is an organization, and organizations are owned by Accounts (see the duplicate
@@ -87,7 +87,7 @@ internal sealed class SaveCustomerTool : CustomersAIToolBase
         },
         "acceptsMarketing": {
           "type": "boolean",
-          "description": "Whether the customer agreed to receive marketing. Order and payment messages are always sent."
+          "description": "Whether the customer agreed to receive marketing. A change is recorded as their consent, so false also stops marketing to their email address and true lifts that stop. Order and payment messages are always sent."
         }
       },
       "required": [],
@@ -103,9 +103,6 @@ internal sealed class SaveCustomerTool : CustomersAIToolBase
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
-
-    /// <inheritdoc/>
-    protected override Permission Permission => CustomerPermissions.ManageCustomers;
 
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
@@ -197,15 +194,28 @@ internal sealed class SaveCustomerTool : CustomersAIToolBase
             return $"Nothing was saved: {string.Join(" ", problems)}";
         }
 
-        CustomerEditorRules.Apply(model, customer, now);
-
         if (created)
         {
+            // A new customer's first choice, with nothing to withdraw, as on the customer form.
+            CustomerEditorRules.Apply(model, customer, now);
+
             await services.GetRequiredService<ICustomerStore>().CreateAsync(customer, cancellationToken);
         }
-        else if (await SaveCustomerAsync(services, customer, cancellationToken) is { } saveError)
+        else
         {
-            return saveError;
+            try
+            {
+                await CustomerEditorRules.ApplyChangesAsync(model, customer, now, services.GetRequiredService<IConsentService>(), cancellationToken);
+            }
+            catch (ConcurrencyException)
+            {
+                return ConcurrentChangeMessage;
+            }
+
+            if (await SaveCustomerAsync(services, customer, cancellationToken) is { } saveError)
+            {
+                return saveError;
+            }
         }
 
         return Json(new

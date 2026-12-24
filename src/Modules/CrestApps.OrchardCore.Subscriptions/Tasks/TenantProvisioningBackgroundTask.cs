@@ -20,7 +20,7 @@ namespace CrestApps.OrchardCore.Subscriptions.Tasks;
 /// persistently failing site from being retried in a tight loop.
 /// </remarks>
 [BackgroundTask(
-    Title = "Tenant Provisioning",
+    Title = "Tenant provisioning",
     Schedule = "* * * * *",
     Description = "Creates the sites that have been paid for and retries the ones that failed.",
     LockTimeout = 10_000,

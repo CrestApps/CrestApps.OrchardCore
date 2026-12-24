@@ -10,12 +10,13 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Environment.Shell.Scope;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.AI.Core;
 
 /// <summary>
-/// Represents the import recipe base tool.
+/// Represents the import recipe base tool. A recipe can enable features, which reloads the site, so a recipe imported
+/// during a request runs right after it, once the answer is complete: the tool checks what it can before that and says
+/// that the recipe was queued, not imported.
 /// </summary>
 public abstract class ImportRecipeBaseTool : AIFunction
 {
@@ -43,41 +44,18 @@ public abstract class ImportRecipeBaseTool : AIFunction
     }
     """);
 
-    /// <summary>
-    /// Orchard Core's permission to run recipes. A recipe can change anything on the site.
-    /// </summary>
-    protected static readonly Permission ManageRecipesPermission = new("ManageRecipes");
-
     public override JsonElement JsonSchema => _jsonSchema;
-
-    /// <summary>
-    /// Gets the permission the caller must hold for the tool to import its recipe. It runs for whoever drives the chat, a
-    /// public visitor included, so it never imports with the system's authority alone.
-    /// </summary>
-    protected virtual Permission RequiredPermission => ManageRecipesPermission;
-
-    /// <summary>
-    /// Whether the caller holds <see cref="RequiredPermission"/>.
-    /// </summary>
-    /// <param name="services">The services of the tool invocation.</param>
-    protected Task<bool> IsCallerAuthorizedAsync(IServiceProvider services)
-        => AIToolCallerAuthorization.IsAuthorizedAsync(services, RequiredPermission);
 
     public override IReadOnlyDictionary<string, object> AdditionalProperties { get; } = new Dictionary<string, object>()
     {
         ["Strict"] = false,
     };
 
-    protected override async ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
+    protected override ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(arguments);
 
         ArgumentNullException.ThrowIfNull(arguments.Services);
-
-        if (!await IsCallerAuthorizedAsync(arguments.Services))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         var logger = arguments.Services.GetRequiredService<ILogger<ImportRecipeBaseTool>>();
 
@@ -91,10 +69,10 @@ public abstract class ImportRecipeBaseTool : AIFunction
             logger.LogWarning("AI tool '{ToolName}' missing required argument 'recipe'.", Name);
             RecordImport(AIModuleTelemetry.ModeInline, AIModuleTelemetry.OutcomeInvalid);
 
-            return MissingArgument();
+            return ValueTask.FromResult<object>(MissingArgument());
         }
 
-        return await ProcessRecipeAsync(arguments.Services, recipe, logger, cancellationToken);
+        return ProcessRecipeAsync(arguments.Services, recipe, logger, cancellationToken);
     }
 
     protected static string MissingArgument(string name = "recipe")
@@ -112,9 +90,9 @@ public abstract class ImportRecipeBaseTool : AIFunction
     /// <param name="json">The recipe.</param>
     /// <param name="logger">The logger.</param>
     /// <param name="allowedSteps">
-    /// The names of the steps the recipe may contain, or <see langword="null"/> for any step. A tool that needs less than
-    /// <c>ManageRecipes</c> names its own steps: a recipe runs every step it carries, so without the list the tool's
-    /// permission would import a Roles, Users or settings step too.
+    /// The names of the steps the recipe may contain, or <see langword="null"/> for any step. A tool that writes one
+    /// kind of record names its own steps: a recipe runs every step it carries, so without the list the rule of the tool
+    /// would cover a Roles, Users or settings step too.
     /// </param>
     /// <param name="cancellationToken">The cancellation token.</param>
     protected static async ValueTask<object> ProcessRecipeAsync(IServiceProvider services, string json, ILogger logger, IReadOnlyCollection<string> allowedSteps, CancellationToken cancellationToken)
@@ -123,7 +101,15 @@ public abstract class ImportRecipeBaseTool : AIFunction
 
         var recipeExecutionService = services.GetRequiredService<RecipeExecutionService>();
         var recipeSchemaService = services.GetRequiredService<RecipeSchemaService>();
-        var data = JsonSerializer.Deserialize<JsonObject>(json, RecipeSerializerOptions);
+
+        if (!TryParseRecipe(json, out var data, out var error))
+        {
+            logger.LogWarning("AI tool recipe import failed: the recipe is not valid JSON.");
+            RecordImport(AIModuleTelemetry.ModeInline, AIModuleTelemetry.OutcomeInvalid);
+
+            return $"Invalid recipe format. Nothing was imported: the recipe is not valid JSON. {error}";
+        }
+
         var rootSchema = await recipeSchemaService.GetRecipeSchemaAsync(cancellationToken);
 
         if (data is null)
@@ -195,7 +181,49 @@ public abstract class ImportRecipeBaseTool : AIFunction
 
         logger.LogInformation("AI tool recipe import scheduled for deferred execution.");
 
-        return "Recipe was successfully imported";
+        return GetQueuedMessage(data, recipeSchemaService);
+    }
+
+    private static bool TryParseRecipe(string json, out JsonObject recipe, out string error)
+    {
+        recipe = null;
+        error = null;
+
+        try
+        {
+            recipe = JsonSerializer.Deserialize<JsonNode>(json, RecipeSerializerOptions) as JsonObject;
+
+            // The members are read on first use, which is when a member given twice is refused.
+            _ = recipe?.Count;
+
+            return true;
+        }
+        catch (Exception ex) when (ex is JsonException or ArgumentException)
+        {
+            error = ex.Message;
+
+            return false;
+        }
+    }
+
+    // A step name that isn't listed isn't refused: an earlier step of the recipe may enable the feature that runs it, and a
+    // module may run a step without describing it. Orchard Core skips a step nothing runs without an error, so the answer
+    // names it.
+    private static string GetQueuedMessage(JsonObject recipe, RecipeSchemaService recipeSchemaService)
+    {
+        var knownSteps = recipeSchemaService.GetStepNames().ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var unknownSteps = (recipe["steps"] as JsonArray ?? [])
+            .Select(step => step?["name"]?.ToString())
+            .Where(name => !string.IsNullOrEmpty(name) && !knownSteps.Contains(name))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        var message = "The recipe was queued, not imported yet. It runs right after this turn, so don't say that it was imported. " +
+            "A failure is not reported here: it is written to the site's log. To confirm the result, read what the recipe changes in a later turn.";
+
+        return unknownSteps.Length == 0
+            ? message
+            : $"{message} No enabled feature describes these steps, and a step that no feature runs is skipped without an error: '{string.Join("', '", unknownSteps)}'. Check their names and features.";
     }
 
     private static bool HasOnlySteps(JsonObject recipe, IReadOnlyCollection<string> allowedSteps)

@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Accounts.Models;
 using CrestApps.OrchardCore.Accounts.Services;
@@ -8,17 +7,13 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Admin;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
-using OrchardCore.Contents;
 
 namespace CrestApps.OrchardCore.Accounts.AI;
 
 /// <summary>
-/// Reads one account as its admin page shows it: the latest version, for a caller who may open the admin panel and list
-/// content items (<c>AccessAdminPanel</c> and <c>ListContent</c>, as the admin's content list and <c>listAccounts</c>
-/// need) and holds <c>ViewContent</c> on the account, as the page's Display action checks. It returns an explicit list of fields: the account's name, type and state, and the
+/// Reads one account as its admin page shows it: the latest version. It returns an explicit list of fields: the account's name, type and state, and the
 /// sections its type has, each as the account page's Overview tab shows it: the members (who signs in for the account and
 /// with what role), the locations with their postal address and which one is billed, the owner and account team with
 /// their staff names, and the e-mail domains whose people belong to the account. The content item itself is never serialized, unlike <c>getContentItemById</c>.
@@ -58,7 +53,7 @@ internal sealed class GetAccountTool : AccountsAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
         var contentItemId = ReadString(arguments, "contentItemId");
 
@@ -67,25 +62,11 @@ internal sealed class GetAccountTool : AccountsAIToolBase
             return "Nothing was done: give the account's contentItemId. Use listAccounts to find it.";
         }
 
-        // As the admin's account pages: the admin panel and the content list first, so an account's existence is not
-        // told to a caller who could not reach them.
-        if (!await IsAuthorizedAsync(services, caller, AdminPermissions.AccessAdminPanel) ||
-            !await IsAuthorizedAsync(services, caller, CommonPermissions.ListContent))
-        {
-            return NotAllowedMessage;
-        }
-
         var (account, error) = await LoadAccountAsync(services, contentItemId, partName: null);
 
         if (account is null)
         {
             return error;
-        }
-
-        // As the account's page: the latest version, for a caller who may view the account.
-        if (!await IsAuthorizedAsync(services, caller, CommonPermissions.ViewContent, account))
-        {
-            return NotAllowedMessage;
         }
 
         var contentManager = services.GetRequiredService<IContentManager>();

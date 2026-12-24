@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Inventory.AI;
 using CrestApps.OrchardCore.Inventory.Core;
 using Microsoft.Extensions.DependencyInjection;
@@ -37,30 +38,40 @@ public sealed class PurchaseOrdersAIToolsStartup : StartupBase
             .WithTitle(S["List purchase orders"])
             .WithDescription(S["Lists purchase orders with number, supplier, status, location, expected date, units ordered and received, and total; filters by text and status, with paging."])
             .WithCategory(S["Inventory"])
+            .AsRead()
+            .RequirePermission(InventoryPermissions.ViewInventory)
             .Selectable();
 
         services.AddCoreAITool<GetPurchaseOrderTool>(GetPurchaseOrderTool.TheName)
             .WithTitle(S["Get purchase order"])
             .WithDescription(S["Returns one purchase order with its details and lines (stock item, SKU, ordered, received, outstanding, unit cost). Use it before changing or receiving it."])
             .WithCategory(S["Inventory"])
+            .AsRead()
+            .RequirePermission(InventoryPermissions.ViewInventory)
             .Selectable();
 
         services.AddCoreAITool<SavePurchaseOrderTool>(SavePurchaseOrderTool.TheName)
             .WithTitle(S["Save purchase order"])
             .WithDescription(S["Creates a draft purchase order (supplier, location, expected date, note, lines, or started from the items that are low on stock) or changes one that is not yet received or canceled. It does not send anything to the supplier."])
             .WithCategory(S["Inventory"])
+            .AsWrite()
+            .RequirePermission(InventoryPermissions.ManageInventory)
             .Selectable();
 
         services.AddCoreAITool<MarkPurchaseOrderOrderedTool>(MarkPurchaseOrderOrderedTool.TheName)
             .WithTitle(S["Mark purchase order ordered"])
             .WithDescription(S["Marks a draft purchase order with at least one line as ordered, so its items can be received when they arrive."])
             .WithCategory(S["Inventory"])
+            .AsWrite()
+            .RequirePermission(InventoryPermissions.ManageInventory)
             .Selectable();
 
         services.AddCoreAITool<ReceivePurchaseOrderTool>(ReceivePurchaseOrderTool.TheName)
             .WithTitle(S["Receive purchase order"])
             .WithDescription(S["Records items of an ordered purchase order as arrived, by line and quantity or everything still outstanding, adding them to stock at the order's location. The order becomes received once nothing is outstanding."])
             .WithCategory(S["Inventory"])
+            .AsWrite()
+            .RequirePermission(InventoryPermissions.ManageInventory)
             .Selectable();
 
         services.AddCoreAITool<CancelPurchaseOrderTool>(CancelPurchaseOrderTool.TheName)
@@ -68,6 +79,7 @@ public sealed class PurchaseOrdersAIToolsStartup : StartupBase
             .WithDescription(S["Cancels a purchase order that is not fully received. What already arrived stays in stock; a canceled order cannot be changed or reopened."])
             .WithCategory(S["Inventory"])
             .AsDestructive()
+            .RequirePermission(InventoryPermissions.ManageInventory)
             .Selectable();
 
         services.AddCoreAITool<DeletePurchaseOrderTool>(DeletePurchaseOrderTool.TheName)
@@ -75,6 +87,7 @@ public sealed class PurchaseOrdersAIToolsStartup : StartupBase
             .WithDescription(S["Deletes a draft purchase order. An order already sent to a supplier cannot be deleted, only canceled."])
             .WithCategory(S["Inventory"])
             .AsDestructive()
+            .RequirePermission(InventoryPermissions.ManageInventory)
             .Selectable();
     }
 }

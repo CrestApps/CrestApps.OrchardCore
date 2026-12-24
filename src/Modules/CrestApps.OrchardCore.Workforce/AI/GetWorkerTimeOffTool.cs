@@ -1,11 +1,9 @@
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Workforce.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Workforce.AI;
 
@@ -36,19 +34,9 @@ internal sealed class GetWorkerTimeOffTool : WorkforceAdminToolBase
 
     public override JsonElement JsonSchema => _schema;
 
-    protected override Permission Permission => WorkforcePermissions.ApproveTimeOff;
-
-    protected override string NotAllowedMessage
-        => $"The user isn't allowed to do this: it needs the '{WorkforcePermissions.ApproveTimeOff.Name}' or '{WorkforcePermissions.AdjustTimeOffBalances.Name}' permission.";
-
-    // The worker's time-off page opens with either permission.
-    protected override async Task<bool> IsAllowedAsync(IAuthorizationService authorizationService, ClaimsPrincipal user)
-        => await authorizationService.AuthorizeAsync(user, WorkforcePermissions.ApproveTimeOff)
-        || await authorizationService.AuthorizeAsync(user, WorkforcePermissions.AdjustTimeOffBalances);
-
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var (worker, error) = await WorkforceAdminTools.FindWorkerAsync(services, user, arguments, cancellationToken);
+        var (worker, error) = await WorkforceAdminTools.FindWorkerAsync(services, arguments, cancellationToken);
 
         if (error is not null)
         {

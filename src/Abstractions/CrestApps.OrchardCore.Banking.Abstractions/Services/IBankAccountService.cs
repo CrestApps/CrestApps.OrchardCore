@@ -42,6 +42,27 @@ public interface IBankAccountService
     IReadOnlyList<BankAccountNumberError> ApplyNumbers(BankAccount account, string routingNumber, string accountNumber);
 
     /// <summary>
+    /// Applies a correction that the account's own bank sent, on an account that is not saved yet. The bank warrants that it
+    /// is the same account, so its status and its verification stay, and <see cref="BankAccount.Corrections"/> remembers it.
+    /// </summary>
+    /// <param name="account">The account, with its <see cref="BankAccount.Country"/> set.</param>
+    /// <param name="routingNumber">The corrected routing number, or blank to keep the stored one.</param>
+    /// <param name="accountNumber">The corrected account number, or blank to keep the stored one.</param>
+    /// <param name="kind">The corrected kind of account, or <see langword="null"/> to keep the stored one.</param>
+    /// <returns>The numbers that were refused, and why; empty when they were accepted.</returns>
+    IReadOnlyList<BankAccountNumberError> ApplyCorrection(BankAccount account, string routingNumber, string accountNumber, BankAccountKind? kind);
+
+    /// <summary>
+    /// Returns whether an account already has the given numbers, without giving its own away. A blank value is not
+    /// compared.
+    /// </summary>
+    /// <param name="account">The account.</param>
+    /// <param name="routingNumber">The routing number, or blank.</param>
+    /// <param name="accountNumber">The account number, or blank.</param>
+    /// <returns><see langword="true"/> when each given number is the stored one.</returns>
+    bool HasNumbers(BankAccount account, string routingNumber, string accountNumber);
+
+    /// <summary>
     /// Moves an account that is not saved yet to another status, when <see cref="BankAccountStatuses.Transitions"/>
     /// allows it. The save tells the observers.
     /// </summary>

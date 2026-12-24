@@ -5,7 +5,6 @@ using CrestApps.OrchardCore.Classifieds.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
-using OrchardCore.Security.Permissions;
 using OrchardCore.Users.Services;
 
 namespace CrestApps.OrchardCore.Classifieds.AI;
@@ -58,9 +57,6 @@ internal sealed class ModerateClassifiedTool : ClassifiedsAIToolBase
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
-
-    /// <inheritdoc/>
-    protected override Permission Permission => ClassifiedsPermissions.ModerateClassifieds;
 
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)

@@ -36,6 +36,16 @@ public sealed class DocumentLinesEditorViewModel
     public string TotalLabel { get; init; }
 
     /// <summary>
+    /// Gets what an estimate's lines add to the editor (how recurring lines recur, section conversions), or <see langword="null"/> for other documents.
+    /// </summary>
+    public EstimateLinesEditorOptions Quote { get; init; }
+
+    /// <summary>
+    /// Gets the recurring totals of an estimate, shown under its one-time total.
+    /// </summary>
+    public IList<EstimateRecurringTotal> RecurringTotals { get; init; } = [];
+
+    /// <summary>
     /// The editor of a draft invoice, estimate or recurring plan.
     /// </summary>
     public static DocumentLinesEditorViewModel For(InvoiceEditViewModel model, string hint, string totalLabel)
@@ -54,6 +64,30 @@ public sealed class DocumentLinesEditorViewModel
             CanEditText = true,
             Hint = hint,
             TotalLabel = totalLabel,
+        };
+    }
+
+    /// <summary>
+    /// The editor of a draft estimate: the invoice editor with the estimate's own line options.
+    /// </summary>
+    public static DocumentLinesEditorViewModel For(EstimateEditViewModel model, string hint, string totalLabel)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+
+        return new DocumentLinesEditorViewModel
+        {
+            Lines = model.Lines,
+            LineKinds = model.LineKinds,
+            Currency = model.Currency,
+            PricesIncludeTax = model.PricesIncludeTax,
+            Totals = model.Totals,
+            Taxes = model.Taxes ?? [],
+            CanAddLines = true,
+            CanEditText = true,
+            Hint = hint,
+            TotalLabel = totalLabel,
+            Quote = model.QuoteOptions ?? new EstimateLinesEditorOptions(),
+            RecurringTotals = model.RecurringTotals ?? [],
         };
     }
 
@@ -77,6 +111,17 @@ public sealed class DocumentLinesEditorViewModel
             TotalLabel = totalLabel,
         };
     }
+}
+
+/// <summary>
+/// What the line items editor of an estimate offers beyond the invoice editor's.
+/// </summary>
+public sealed class EstimateLinesEditorOptions
+{
+    /// <summary>
+    /// Gets or sets the records a section can be turned into when the estimate is accepted.
+    /// </summary>
+    public IReadOnlyList<SelectListItem> ConversionTargets { get; set; } = [];
 }
 
 /// <summary>

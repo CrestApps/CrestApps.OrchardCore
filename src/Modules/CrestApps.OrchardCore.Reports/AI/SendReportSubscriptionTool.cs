@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
-using CrestApps.OrchardCore.Reports.Subscriptions;
+using CrestApps.OrchardCore.Reports.Subscriptions.Models;
 using CrestApps.OrchardCore.Reports.Subscriptions.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,8 +11,7 @@ namespace CrestApps.OrchardCore.Reports.AI;
 
 /// <summary>
 /// Emails a subscription's report now, for the period before now, without moving its schedule, as Save and send does.
-/// That button runs the editor's checks for the person sending first, so this tool does too: the caller must be able to
-/// view the report, and to export it when a file is attached.
+/// The report is sent with the access of the person who last saved the subscription, as at each run.
 /// </summary>
 public sealed class SendReportSubscriptionTool : ReportsAIToolBase
 {
@@ -48,11 +47,6 @@ public sealed class SendReportSubscriptionTool : ReportsAIToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        if (!await IsAuthorizedAsync(services, user, ReportSubscriptionPermissions.ManageReportSubscriptions))
-        {
-            return NotAllowedMessage;
-        }
-
         var id = ReadString(arguments, "id");
 
         if (id is null)
@@ -67,8 +61,8 @@ public sealed class SendReportSubscriptionTool : ReportsAIToolBase
             return $"There is no report subscription with the id '{id}'. Call listReportSubscriptions to find it.";
         }
 
-        // Save and send checks what is stored as the person sending before it sends; nothing is changed here.
-        var errors = await services.GetRequiredService<ReportSubscriptionEditor>().ApplyAsync(user, new ReportSubscriptionInput
+        // Save and send checks what is stored before it sends; the check works on a copy, so nothing is changed here.
+        var errors = ReportSubscriptionToolEditor.Apply(services, new ReportSubscriptionInput
         {
             Name = subscription.Name,
             ReportName = subscription.ReportName,
@@ -79,15 +73,15 @@ public sealed class SendReportSubscriptionTool : ReportsAIToolBase
             Recipients = subscription.Recipients,
             AttachmentFormat = subscription.AttachmentFormat,
             IsEnabled = subscription.IsEnabled,
-        }, subscription: null);
+        }, new ReportSubscription());
 
         if (errors.Count > 0)
         {
             return Json(new
             {
                 sent = false,
-                errors = errors.Select(error => error.Message).ToList(),
-                note = "Nothing was emailed. You must be able to view the report, and to export it when a file is attached; fix the subscription with saveReportSubscription.",
+                errors,
+                note = "Nothing was emailed; fix the subscription with saveReportSubscription.",
             });
         }
 

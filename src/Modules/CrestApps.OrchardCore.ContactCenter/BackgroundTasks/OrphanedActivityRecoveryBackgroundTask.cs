@@ -18,7 +18,7 @@ namespace CrestApps.OrchardCore.ContactCenter.BackgroundTasks;
 /// window or call-setup time - so it can never race a live call.
 /// </summary>
 [BackgroundTask(
-    Title = "Contact Center Orphaned Activity Recovery",
+    Title = "Contact center orphaned activity recovery",
     Schedule = "* * * * *",
     Description = "Recovers activities stuck in an intermediate status after their reservation and call were released.",
     LockTimeout = 5_000,

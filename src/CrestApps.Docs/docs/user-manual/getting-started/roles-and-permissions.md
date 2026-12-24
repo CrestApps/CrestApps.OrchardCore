@@ -2,7 +2,7 @@
 sidebar_label: Roles & Permissions
 sidebar_position: 2
 title: Roles and Permissions
-description: Understand roles and permissions in plain language, see what the built-in Agent, Supervisor and Administrator roles can do, and ask your administrator for the access you need.
+description: "Roles and permissions in plain language: what the Agent, Supervisor and Administrator roles can do, and how to get access."
 technical_manual:
   - modules/roles
   - feature-reference

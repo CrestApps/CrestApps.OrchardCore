@@ -12,7 +12,7 @@ namespace CrestApps.OrchardCore.AI.Agent.RecordTools;
 
 /// <summary>
 /// Lists a page of the records of one registered record kind, optionally filtered by a text, with the fields the
-/// kind's owner allow-listed. The caller needs the kind's read permission.
+/// kind's owner allow-listed.
 /// </summary>
 internal sealed class ListRecordsTool : AIFunction
 {
@@ -67,7 +67,7 @@ internal sealed class ListRecordsTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var (kind, refusal) = await AIRecordToolSupport.ResolveKindAsync(services, _options, arguments, AIRecordAccess.Read);
+        var (kind, refusal) = AIRecordToolSupport.ResolveKind(_options, arguments, AIRecordAccess.Read);
 
         if (kind is null)
         {

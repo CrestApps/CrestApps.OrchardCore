@@ -1,8 +1,10 @@
 using System.Security.Claims;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.OrchardCore.AI.Mcp.Handlers;
+using CrestApps.OrchardCore.Tests.Agent;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
@@ -24,7 +26,7 @@ public sealed class ContentResourceAuthorizationTests
     public async Task ContentById_WithoutViewContent_ReturnsNothing()
     {
         var item = new ContentItem { ContentItemId = "item-1", ContentType = "Page", Published = true, Latest = true };
-        var handler = CreateByIdHandler(item, authorized: false);
+        var handler = CreateByIdHandler(item);
 
         var result = await handler.ReadAsync(Resource(), new Dictionary<string, string> { ["contentItemId"] = "item-1" }, TestContext.Current.CancellationToken);
 
@@ -33,10 +35,10 @@ public sealed class ContentResourceAuthorizationTests
     }
 
     [Fact]
-    public async Task ContentById_ADraftVersion_IsDenied()
+    public async Task ContentById_ADraftVersion_IsDenied_ToACallerWhoMayOnlyView()
     {
         var draft = new ContentItem { ContentItemId = "item-1", ContentItemVersionId = "draft-1", ContentType = "Page", Published = false, Latest = true };
-        var handler = CreateByIdHandler(draft, authorized: true);
+        var handler = CreateByIdHandler(draft, "ViewContent");
 
         var result = await handler.ReadAsync(Resource(), new Dictionary<string, string> { ["contentItemVersionId"] = "draft-1" }, TestContext.Current.CancellationToken);
 
@@ -47,7 +49,7 @@ public sealed class ContentResourceAuthorizationTests
     public async Task ContentById_APublishedItemTheCallerMayView_IsReturned()
     {
         var item = new ContentItem { ContentItemId = "item-1", ContentType = "Page", Published = true, Latest = true };
-        var handler = CreateByIdHandler(item, authorized: true);
+        var handler = CreateByIdHandler(item, "ViewContent");
 
         var result = await handler.ReadAsync(Resource(), new Dictionary<string, string> { ["contentItemId"] = "item-1" }, TestContext.Current.CancellationToken);
 
@@ -65,7 +67,7 @@ public sealed class ContentResourceAuthorizationTests
         var handler = new ContentByTypeResourceTypeHandler(
             session.Object,
             Mock.Of<IAuthorizationService>(),
-            new HttpContextAccessor(),
+            new ServiceCollection().BuildServiceProvider(),
             Options.Create(new DocumentJsonSerializerOptions()),
             NullLogger<ContentByTypeResourceTypeHandler>.Instance);
 
@@ -74,24 +76,22 @@ public sealed class ContentResourceAuthorizationTests
         Assert.Contains("page", Text(result), StringComparison.OrdinalIgnoreCase);
     }
 
-    private static ContentByIdResourceTypeHandler CreateByIdHandler(ContentItem item, bool authorized)
+    private static ContentByIdResourceTypeHandler CreateByIdHandler(ContentItem item, params string[] granted)
     {
         var contentManager = new Mock<IContentManager>();
         contentManager.Setup(manager => manager.GetAsync(item.ContentItemId, It.IsAny<VersionOptions>())).ReturnsAsync(item.Published ? item : null);
         contentManager.Setup(manager => manager.GetVersionAsync(It.IsAny<string>())).ReturnsAsync(item);
 
-        var authorizationService = new Mock<IAuthorizationService>();
-        authorizationService
-            .Setup(service => service.AuthorizeAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<object>(), It.IsAny<IEnumerable<IAuthorizationRequirement>>()))
-            .ReturnsAsync(authorized ? AuthorizationResult.Success() : AuthorizationResult.Failed());
+        var authorizationService = new FakeAuthorizationService((permission, _) => granted.Contains(permission.Name));
 
-        var accessor = new Mock<IHttpContextAccessor>();
-        accessor.SetupGet(a => a.HttpContext).Returns(new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "caller")], "Api")) });
+        var services = new ServiceCollection()
+            .AddCaller(new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "caller")], "Api")))
+            .BuildServiceProvider();
 
         return new ContentByIdResourceTypeHandler(
             contentManager.Object,
-            authorizationService.Object,
-            accessor.Object,
+            authorizationService,
+            services,
             Options.Create(new DocumentJsonSerializerOptions()),
             NullLogger<ContentByIdResourceTypeHandler>.Instance);
     }

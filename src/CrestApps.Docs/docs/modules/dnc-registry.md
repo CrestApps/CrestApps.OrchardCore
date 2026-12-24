@@ -115,7 +115,7 @@ background. Each list tracks total, processed, successful and rejected rows, and
 each) can be downloaded as CSV. The operator actions (**Process now**, **Pause import**, **Delete**, **Download
 errors**) are described in the [User Manual](../user-manual/administration/do-not-call-lists.md#upload-a-local-list).
 
-A background task (**Local DNC Import Processor**) runs every 10 minutes and keeps lists from getting stuck:
+A background task (**Local DNC import processor**) runs every 10 minutes and keeps lists from getting stuck:
 
 - It starts **Pending** imports.
 - It resumes a **Processing** import or a **Deleting** list that has saved no progress for 10 minutes, for example after the site restarted. The work continues where it stopped rather than starting over.

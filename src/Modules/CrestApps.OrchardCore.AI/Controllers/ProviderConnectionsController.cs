@@ -3,6 +3,7 @@ using CrestApps.Core.AI.Connections;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using CrestApps.OrchardCore.AI.ViewModels;
 using CrestApps.OrchardCore.Core.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -10,6 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
@@ -243,6 +245,8 @@ public sealed class ProviderConnectionsController : Controller
             Editor = await _displayDriver.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: true),
         };
 
+        await AddRoleLockErrorsAsync(before: null, AIServiceIdentityRecord.From(model));
+
         if (ModelState.IsValid)
         {
             _shellReleaseManager.RequestRelease();
@@ -321,11 +325,15 @@ public sealed class ProviderConnectionsController : Controller
             return RedirectToAction(nameof(Index));
         }
 
+        var before = AIServiceIdentityRecord.From(model);
+
         var viewModel = new EditCatalogEntryViewModel
         {
             DisplayName = model.DisplayText,
             Editor = await _displayDriver.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: false),
         };
+
+        await AddRoleLockErrorsAsync(before, AIServiceIdentityRecord.From(model));
 
         if (ModelState.IsValid)
         {
@@ -370,6 +378,13 @@ public sealed class ProviderConnectionsController : Controller
             return RedirectToAction(nameof(Index));
         }
 
+        if (await GetLockingWorkAsync(AIServiceIdentityRecord.From(model), after: null) is { Count: > 0 } locking)
+        {
+            await _notifier.ErrorAsync(H["The connection was not deleted. Work that runs as a role you may not choose uses it: {0}.", string.Join(", ", locking)]);
+
+            return RedirectToAction(nameof(Index));
+        }
+
         if (await _manager.DeleteAsync(model))
         {
             _shellReleaseManager.RequestRelease();
@@ -409,6 +424,7 @@ public sealed class ProviderConnectionsController : Controller
                     break;
                 case CatalogEntryAction.Remove:
                     var counter = 0;
+                    var lockedNames = new List<string>();
                     foreach (var id in itemIds)
                     {
                         var instance = await _manager.FindByIdAsync(id);
@@ -418,11 +434,23 @@ public sealed class ProviderConnectionsController : Controller
                             continue;
                         }
 
+                        if ((await GetLockingWorkAsync(AIServiceIdentityRecord.From(instance), after: null)).Count > 0)
+                        {
+                            lockedNames.Add(instance.DisplayText ?? instance.Name);
+
+                            continue;
+                        }
+
                         if (await _manager.DeleteAsync(instance))
                         {
                             counter++;
                         }
                     }
+                    if (lockedNames.Count > 0)
+                    {
+                        await _notifier.ErrorAsync(H["Not deleted, because work that runs as a role you may not choose uses them: {0}.", string.Join(", ", lockedNames)]);
+                    }
+
                     if (counter == 0)
                     {
                         await _notifier.WarningAsync(H["No connections were removed."]);
@@ -441,4 +469,20 @@ public sealed class ProviderConnectionsController : Controller
 
         return RedirectToAction(nameof(Index));
     }
+
+    // Work that runs as a role trusts this record, so someone who may not choose the role can't change what it does.
+    private async Task AddRoleLockErrorsAsync(AIServiceIdentityRecord before, AIServiceIdentityRecord after)
+    {
+        var locking = await GetLockingWorkAsync(before, after);
+
+        if (locking.Count > 0)
+        {
+            ModelState.AddModelError(string.Empty, S["Work that runs as a role you may not choose uses this: {0}. It can't be changed until that work runs as a visitor or as a role you may choose.", string.Join(", ", locking)]);
+        }
+    }
+
+    private async Task<IReadOnlyList<string>> GetLockingWorkAsync(AIServiceIdentityRecord before, AIServiceIdentityRecord after)
+        => HttpContext.RequestServices.GetService<AIServiceIdentityRecordLock>() is { } recordLock
+            ? await recordLock.GetLockingWorkAsync(before, after, User, HttpContext.RequestAborted)
+            : [];
 }

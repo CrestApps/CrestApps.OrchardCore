@@ -1,7 +1,9 @@
 using CrestApps.Core.AI.Completions;
 using CrestApps.Core.AI.Deployments;
 using CrestApps.Core.AI.Models;
+using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using Fluid;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Localization;
@@ -25,6 +27,7 @@ public sealed class AICompletionWithConfigTask : TaskActivity<AICompletionWithCo
     private readonly IAICompletionService _completionService;
     private readonly IAIDeploymentManager _deploymentManager;
     private readonly ILiquidTemplateManager _liquidTemplateManager;
+    private readonly IServiceProvider _serviceProvider;
     private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
@@ -36,6 +39,7 @@ public sealed class AICompletionWithConfigTask : TaskActivity<AICompletionWithCo
     /// <param name="completionService">The AI completion service used to invoke the model.</param>
     /// <param name="deploymentManager">The deployment manager for resolving deployments.</param>
     /// <param name="liquidTemplateManager">The Liquid template manager for rendering prompt templates.</param>
+    /// <param name="serviceProvider">The services, which resolve who the AI tools run as.</param>
     /// <param name="logger">The logger instance.</param>
     /// <param name="stringLocalizer">The string localizer for this task.</param>
     public AICompletionWithConfigTask(
@@ -43,6 +47,7 @@ public sealed class AICompletionWithConfigTask : TaskActivity<AICompletionWithCo
         IAICompletionService completionService,
         IAIDeploymentManager deploymentManager,
         ILiquidTemplateManager liquidTemplateManager,
+        IServiceProvider serviceProvider,
         ILogger<AICompletionWithConfigTask> logger,
         IStringLocalizer<AICompletionWithConfigTask> stringLocalizer)
     {
@@ -50,6 +55,7 @@ public sealed class AICompletionWithConfigTask : TaskActivity<AICompletionWithCo
         _completionService = completionService;
         _deploymentManager = deploymentManager;
         _liquidTemplateManager = liquidTemplateManager;
+        _serviceProvider = serviceProvider;
         _logger = logger;
         S = stringLocalizer;
     }
@@ -85,9 +91,20 @@ public sealed class AICompletionWithConfigTask : TaskActivity<AICompletionWithCo
         set => SetProperty(value);
     }
 
+    /// <summary>
+    /// Gets or sets the role the AI tools of the task run as, or <see langword="null"/> for a visitor, the default.
+    /// </summary>
+    public string RunToolsAsRoleName
+    {
+        get => GetProperty<string>();
+        set => SetProperty(value);
+    }
+
     public override IEnumerable<Outcome> GetPossibleOutcomes(WorkflowExecutionContext workflowContext, ActivityContext activityContext)
     {
-        return Outcome(S["Done"], S["Drew blank"], S["Failed"]);
+        // Saved workflows store these names in their transitions, and Orchard Core matches them case-sensitively, so a
+        // casing sweep must not change them: they are the exception to sentence case.
+        return Outcome(S["Done"], S["Drew Blank"], S["Failed"]);
     }
 
     public override async Task<ActivityExecutionResult> ExecuteAsync(WorkflowExecutionContext workflowContext, ActivityContext activityContext)
@@ -105,6 +122,9 @@ public sealed class AICompletionWithConfigTask : TaskActivity<AICompletionWithCo
         {
             var interaction = Interaction;
 
+            // The tools run as the role the task names, or as a visitor: never as whoever triggered the workflow.
+            var principal = await AIServiceIdentityWorkflows.ResolveAsync(_serviceProvider, workflowContext, RunToolsAsRoleName);
+            using var identityScope = _serviceProvider.BeginAIServiceIdentityScope(principal);
             var context = await _completionContextBuilder.BuildAsync(interaction);
 
             var deployment = await _deploymentManager.ResolveSlotAsync(

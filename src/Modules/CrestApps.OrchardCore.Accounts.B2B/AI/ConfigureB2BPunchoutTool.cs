@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Accounts.B2B.Models;
 using CrestApps.OrchardCore.Accounts.B2B.Services;
@@ -6,7 +5,6 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
-using OrchardCore.Contents;
 using OrchardCore.Users;
 
 namespace CrestApps.OrchardCore.Accounts.B2B.AI;
@@ -63,18 +61,13 @@ internal sealed class ConfigureB2BPunchoutTool : B2BAccountsAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
         var (account, error) = await LoadAccountAsync(services, ReadString(arguments, "contentItemId"));
 
         if (account is null)
         {
             return error;
-        }
-
-        if (!await IsAuthorizedAsync(services, caller, CommonPermissions.EditContent, account))
-        {
-            return NotAllowedMessage;
         }
 
         if (!Has(arguments, "enabled") && !Has(arguments, "buyer"))
@@ -129,7 +122,7 @@ internal sealed class ConfigureB2BPunchoutTool : B2BAccountsAIToolBase
             return "Nothing was changed: punchout is off, and the buyer is chosen only while it is on. Pass enabled: true with the buyer.";
         }
 
-        var (item, published, saveError) = await SaveAccountAsync(services, caller, account, ReadBool(arguments, "saveAsDraft") == true, version =>
+        var (item, published, saveError) = await SaveAccountAsync(services, account, ReadBool(arguments, "saveAsDraft") == true, version =>
             version.Alter<B2BAccountPart>(saved => B2BAccountSettingsRules.ApplyPunchout(saved, enabled, buyerId)));
 
         if (item is null)

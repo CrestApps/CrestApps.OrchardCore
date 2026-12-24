@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.TenantHierarchy.AI;
 using CrestApps.OrchardCore.TenantHierarchy.Core.Services;
 using CrestApps.OrchardCore.TenantHierarchy.Models;
+using CrestApps.OrchardCore.TenantHierarchy.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -10,7 +11,8 @@ namespace CrestApps.OrchardCore.Tests.TenantHierarchy.AI;
 /// <summary>
 /// The child tenant tools run on the real child tenant and access grant managers over a SQLite registry: they apply the
 /// policy's address rules and recipes, the confirmations of the child tenants page, and queue the setup of a new child
-/// tenant so that it runs when the chat's scope ends.
+/// tenant so that it runs when the chat's scope ends. They check no permission, so they run for a caller who is not
+/// signed in and for one holding no permission.
 /// </summary>
 public sealed class ParentToolTests
 {
@@ -21,7 +23,9 @@ public sealed class ParentToolTests
         await using var harness = await ParentToolHarness.CreateAsync();
         await harness.AddChildAsync("north");
         await harness.AddChildAsync("south", state: ChildTenantRuntimeState.Suspended);
-        var services = harness.Build(authorize: (permission, _) => permission.Name != "EnterChildTenants");
+
+        // The caller holds no access grant, so no child tenant offers the open link.
+        var services = harness.Build();
 
         // Act
         var result = await InvokeAsync(new ListChildTenantsTool(), services, new() { ["state"] = "Suspended", ["includePolicy"] = true });
@@ -186,6 +190,35 @@ public sealed class ParentToolTests
     }
 
     [Fact]
+    public async Task ChangeChildTenantState_KeepsAReason_AndHoldsAWorkflowsSuspension()
+    {
+        // Arrange
+        await using var harness = await ParentToolHarness.CreateAsync();
+        await harness.AddChildAsync("north");
+        var services = harness.Build();
+        var actor = new HierarchyActor(null, "Workflow: Overdue");
+        await services.GetRequiredService<ChildTenantAutomationService>().SuspendAsync(new ChildTenantTarget("north", default), actor, "Overdue");
+
+        // Act
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(new ChangeChildTenantStateTool(), services, new()
+        {
+            ["entryIds"] = new[] { "entry-north" },
+            ["action"] = "KeepSuspended",
+            ["reason"] = "Under investigation",
+        }));
+        var described = await InvokeAsync(new ListChildTenantsTool(), services, []);
+
+        // Assert
+        var suspension = (await harness.EntryStore.FindByEntryIdAsync("entry-north")).Suspension;
+
+        Assert.Equal("KeepSuspended", json.GetProperty("action").GetString());
+        Assert.Equal(1, json.GetProperty("changedCount").GetInt32());
+        Assert.Equal("Under investigation", suspension.HoldReason);
+        Assert.False(suspension.CanBeLiftedByAutomation);
+        Assert.Contains("Under investigation", described, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task RemoveChildTenant_NeedsTheExactNameAndASuspendedChild()
     {
         // Arrange
@@ -282,12 +315,12 @@ public sealed class ParentToolTests
     }
 
     [Fact]
-    public async Task DiscardChildTenant_DiscardsAFailedSetup_WithCreateChildTenants()
+    public async Task DiscardChildTenant_DiscardsAFailedSetup_ForACallerWhoIsNotSignedIn()
     {
         // Arrange
         await using var harness = await ParentToolHarness.CreateAsync();
         await harness.AddChildAsync("north", ChildTenantStatus.Failed, ChildTenantRuntimeState.Uninitialized);
-        var services = harness.Build(authorize: (permission, _) => permission.Name == "CreateChildTenants");
+        var services = harness.Build(signedIn: false, authorize: (_, _) => false);
 
         // Act
         var json = AgentToolTestContext.ReadJson(await InvokeAsync(new DiscardChildTenantTool(), services, new() { ["entryId"] = "entry-north" }));
@@ -298,22 +331,43 @@ public sealed class ParentToolTests
     }
 
     [Fact]
-    public async Task DiscardChildTenant_DismissesAChildThePlatformChanged_OnlyWithManageChildTenants()
+    public async Task DiscardChildTenant_DismissesAChildThePlatformChanged_ForACallerHoldingNoPermission()
     {
         // Arrange
         await using var harness = await ParentToolHarness.CreateAsync();
         await harness.AddChildAsync("north", state: ChildTenantRuntimeState.ChangedByPlatform);
-        var createOnly = harness.Build(authorize: (permission, _) => permission.Name == "CreateChildTenants");
-        var manager = harness.Build(authorize: (permission, _) => permission.Name == "ManageChildTenants");
+        var services = harness.Build(authorize: (_, _) => false);
 
         // Act
-        var refused = await InvokeAsync(new DiscardChildTenantTool(), createOnly, new() { ["entryId"] = "entry-north" });
-        var dismissed = AgentToolTestContext.ReadJson(await InvokeAsync(new DiscardChildTenantTool(), manager, new() { ["entryId"] = "entry-north" }));
+        var dismissed = AgentToolTestContext.ReadJson(await InvokeAsync(new DiscardChildTenantTool(), services, new() { ["entryId"] = "entry-north" }));
 
         // Assert
-        Assert.Equal(TenantHierarchyAIToolBase.NotAllowedMessage, refused);
         Assert.True(dismissed.GetProperty("dismissed").GetBoolean());
         Assert.Empty(harness.BrokerCalls);
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
+    }
+
+    [Fact]
+    public async Task ChangeChildTenantStateAndListChildTenants_RunForACallerWhoIsNotSignedIn()
+    {
+        // Arrange
+        await using var harness = await ParentToolHarness.CreateAsync();
+        await harness.AddChildAsync("north");
+        var services = harness.Build(signedIn: false, authorize: (_, _) => false);
+
+        // Act
+        var changed = AgentToolTestContext.ReadJson(await InvokeAsync(new ChangeChildTenantStateTool(), services, new()
+        {
+            ["entryIds"] = new[] { "entry-north" },
+            ["action"] = "Suspend",
+        }));
+        var list = AgentToolTestContext.ReadJson(await InvokeAsync(new ListChildTenantsTool(), services, []));
+
+        // Assert
+        Assert.Equal(1, changed.GetProperty("changedCount").GetInt32());
+        Assert.Equal(ChildTenantRuntimeState.Suspended, harness.States["entry-north"]);
+        Assert.False(Assert.Single(list.GetProperty("items").EnumerateArray()).GetProperty("canEnter").GetBoolean());
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]

@@ -4,46 +4,42 @@ using CrestApps.OrchardCore.AI.Agent.Personas;
 using CrestApps.OrchardCore.AI.Agent.Profiles;
 using CrestApps.OrchardCore.AI.Agent.ProfileTemplates;
 using CrestApps.OrchardCore.AI.Agent.ToolInstances;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 
 namespace CrestApps.OrchardCore.Tests.Agent.AIConfiguration;
 
 /// <summary>
-/// Every AI profile, template, persona and tool instance tool acts for the person in the chat: it refuses a caller who
-/// is not signed in without checking anything, and a caller who lacks the permission the matching admin page asks for,
-/// and it changes nothing when it refuses.
+/// Every AI profile, template, persona and tool instance tool runs for whoever reaches it: a caller who is not signed
+/// in, or a signed-in caller who holds no permission, gets the work done, and no permission of the caller is checked.
 /// </summary>
 public sealed class AIConfigurationToolCallerTests
 {
-    public static TheoryData<string, string> Tools => new()
+    public static TheoryData<string> Tools => new()
     {
-        { ListAIToolsTool.TheName, "ManageAIProfiles" },
-        { SaveAIProfileTool.TheName, "ManageAIProfiles" },
-        { SetAIProfileCapabilitiesTool.TheName, "ManageAIProfiles" },
-        { DeleteAIProfileTool.TheName, "ManageAIProfiles" },
-        { DiagnoseAIProfileTool.TheName, "ManageAIProfiles" },
-        { ListAIProfileVersionsTool.TheName, "ManageAIProfiles" },
-        { RestoreAIProfileVersionTool.TheName, "ManageAIProfiles" },
-        { TestAIProfileTool.TheName, "QueryAnyAIProfile" },
-        { ListAIProfileTemplatesTool.TheName, "ManageAIProfileTemplates" },
-        { SaveAIProfileTemplateTool.TheName, "ManageAIProfileTemplates" },
-        { DeleteAIProfileTemplateTool.TheName, "ManageAIProfileTemplates" },
-        { ListAIPersonasTool.TheName, "ManageAIPersonas" },
-        { SaveAIPersonaTool.TheName, "ManageAIPersonas" },
-        { DeleteAIPersonaTool.TheName, "ManageAIPersonas" },
-        { ListAIToolInstancesTool.TheName, "ManageAIToolInstances" },
-        { SaveAIToolInstanceTool.TheName, "ManageAIToolInstances" },
-        { DeleteAIToolInstanceTool.TheName, "ManageAIToolInstances" },
+        ListAIToolsTool.TheName,
+        SaveAIProfileTool.TheName,
+        SetAIProfileCapabilitiesTool.TheName,
+        DeleteAIProfileTool.TheName,
+        DiagnoseAIProfileTool.TheName,
+        ListAIProfileVersionsTool.TheName,
+        RestoreAIProfileVersionTool.TheName,
+        TestAIProfileTool.TheName,
+        ListAIProfileTemplatesTool.TheName,
+        SaveAIProfileTemplateTool.TheName,
+        DeleteAIProfileTemplateTool.TheName,
+        ListAIPersonasTool.TheName,
+        SaveAIPersonaTool.TheName,
+        DeleteAIPersonaTool.TheName,
+        ListAIToolInstancesTool.TheName,
+        SaveAIToolInstanceTool.TheName,
+        DeleteAIToolInstanceTool.TheName,
     };
 
     [Theory]
     [MemberData(nameof(Tools))]
-    public async Task InvokeAsync_WhenNobodyIsSignedIn_RefusesWithoutAnyCheck(string toolName, string permission)
+    public async Task InvokeAsync_WhenNobodyIsSignedIn_RunsWithoutCheckingAPermission(string toolName)
     {
         // Arrange
-        _ = permission;
-
         var harness = CreateHarness();
         harness.SignedIn = false;
 
@@ -54,14 +50,13 @@ public sealed class AIConfigurationToolCallerTests
         var result = await AgentToolTestContext.InvokeAsync(tool, services, arguments);
 
         // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Empty(harness.Checks);
-        AssertNothingChanged(harness);
+        Assert.DoesNotContain("not allowed", result, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(harness.Checks, check => !check.Visitor);
     }
 
     [Theory]
     [MemberData(nameof(Tools))]
-    public async Task InvokeAsync_WhenTheCallerLacksThePermissionOfTheAdminPage_Refuses(string toolName, string permission)
+    public async Task InvokeAsync_WhenTheCallerHoldsNoPermission_RunsWithoutCheckingAPermission(string toolName)
     {
         // Arrange
         var harness = CreateHarness();
@@ -74,17 +69,50 @@ public sealed class AIConfigurationToolCallerTests
         var result = await AgentToolTestContext.InvokeAsync(tool, services, arguments);
 
         // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Equal(permission, harness.Checks[0].Permission);
-        AssertNothingChanged(harness);
+        Assert.DoesNotContain("not allowed", result, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(harness.Checks, check => !check.Visitor);
     }
 
     [Fact]
-    public async Task TestAIProfile_ChecksQueryPermissionOnTheProfile()
+    public async Task SaveAIProfile_WhenNobodyIsSignedIn_SavesTheChange()
+    {
+        // Arrange
+        var harness = CreateHarness();
+        harness.SignedIn = false;
+
+        using var services = harness.Build();
+        var (tool, arguments) = Create(SaveAIProfileTool.TheName);
+
+        // Act
+        await AgentToolTestContext.InvokeAsync(tool, services, arguments);
+
+        // Assert
+        Assert.Equal("Changed", Assert.Single(harness.Profiles.Updated).DisplayText);
+    }
+
+    [Fact]
+    public async Task DeleteAIPersona_WhenTheCallerHoldsNoPermission_DeletesThePersona()
     {
         // Arrange
         var harness = CreateHarness();
         harness.Authorize = (_, _) => false;
+
+        using var services = harness.Build();
+        var (tool, arguments) = Create(DeleteAIPersonaTool.TheName);
+
+        // Act
+        await AgentToolTestContext.InvokeAsync(tool, services, arguments);
+
+        // Assert
+        Assert.Empty(harness.Personas);
+    }
+
+    [Fact]
+    public async Task TestAIProfile_WhenNobodyIsSignedIn_SendsTheMessage()
+    {
+        // Arrange
+        var harness = CreateHarness();
+        harness.SignedIn = false;
 
         using var services = harness.Build();
         var (tool, arguments) = Create(TestAIProfileTool.TheName);
@@ -93,11 +121,8 @@ public sealed class AIConfigurationToolCallerTests
         await AgentToolTestContext.InvokeAsync(tool, services, arguments);
 
         // Assert
-        var check = Assert.Single(harness.Checks);
-
-        Assert.Equal("QueryAnyAIProfile", check.Permission);
-        Assert.Equal("support", Assert.IsType<AIProfile>(check.Resource).ItemId);
-        Assert.Empty(harness.Completions);
+        Assert.Single(harness.Completions);
+        Assert.Empty(harness.Checks);
     }
 
     private static AIConfigurationToolHarness CreateHarness()
@@ -111,18 +136,6 @@ public sealed class AIConfigurationToolCallerTests
         harness.Versions.Add(new AIProfileVersion { ItemId = "version-1", ProfileId = "support", Version = 1, Snapshot = new AIProfile { ItemId = "support", Name = "support" } });
 
         return harness;
-    }
-
-    private static void AssertNothingChanged(AIConfigurationToolHarness harness)
-    {
-        Assert.Single(harness.Profiles.All);
-        Assert.Empty(harness.Profiles.Updated);
-        Assert.Empty(harness.Profiles.Deleted);
-        Assert.Single(harness.Templates);
-        Assert.Single(harness.Personas);
-        Assert.Single(harness.Instances);
-        Assert.Empty(harness.InstanceUpdates);
-        Assert.Empty(harness.Completions);
     }
 
     private static (AIFunction Tool, Dictionary<string, object> Arguments) Create(string toolName)

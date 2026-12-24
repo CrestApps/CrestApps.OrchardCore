@@ -1,6 +1,5 @@
 using System.Reflection;
 using System.Text.Encodings.Web;
-using CrestApps.OrchardCore.Bookings;
 using CrestApps.OrchardCore.Bookings.AI;
 using CrestApps.OrchardCore.Bookings.Models;
 using CrestApps.OrchardCore.Bookings.Services;
@@ -29,9 +28,9 @@ using YesSqlSession = YesSql.ISession;
 namespace CrestApps.OrchardCore.Tests.Bookings.AI;
 
 /// <summary>
-/// The bookings tools need Manage bookings, build the bookings list's query, finish only a confirmed booking, cancel with
-/// exactly the refund given (in the booking's currency, never more than was paid, everything only with refundAll) under an
-/// idempotency key, charge the balance only for the amount owed under a key, and keep the dates page's rules.
+/// The bookings tools run for whoever may use the AI profile, signed in or not and without checking a permission, build
+/// the bookings list's query, finish only a confirmed booking, cancel with exactly the refund given (in the booking's
+/// currency, never more than was paid, everything only with refundAll) under an idempotency key, charge the balance only for the amount owed under a key, and keep the dates page's rules.
 /// </summary>
 public sealed class BookingAIToolTests
 {
@@ -104,45 +103,28 @@ public sealed class BookingAIToolTests
         _contentManager.Setup(manager => manager.GetAsync("tour", It.IsAny<VersionOptions>())).ReturnsAsync(product);
     }
 
-    public static TheoryData<string> ToolNames => new()
-    {
-        ListBookingsTool.TheName,
-        GetBookingTool.TheName,
-        CompleteBookingTool.TheName,
-        CancelBookingTool.TheName,
-        ChargeBookingBalanceTool.TheName,
-        ListBookingDatesTool.TheName,
-        SaveBookingDateTool.TheName,
-    };
-
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName)
+    [Fact]
+    public async Task GetBooking_RunsForACallerWhoIsNotSignedIn()
     {
         // Act
-        var result = await InvokeAsync(toolName, Build(signedIn: false), Arguments(toolName));
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(GetBookingTool.TheName, Build(signedIn: false), new() { ["bookingId"] = "booking-1" }));
 
         // Assert
-        Assert.Equal(BookingsAIToolBase.NotAllowedMessage, result);
-        Assert.Empty(_bookings.Invocations);
-        Assert.Empty(_refunder.Invocations);
+        Assert.Equal(300m, json.GetProperty("balance").GetProperty("amount").GetDecimal());
     }
 
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWithoutManageBookings(string toolName)
+    [Fact]
+    public async Task ListBookingDates_RunsForACallerWithoutAnyPermission_AndChecksNone()
     {
         // Arrange
-        var services = Build(authorize: (asked, _) => asked.Name != BookingsPermissions.ManageBookings.Name);
+        var services = Build(authorize: (_, _) => false);
 
         // Act
-        var result = await InvokeAsync(toolName, services, Arguments(toolName));
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(ListBookingDatesTool.TheName, services, new() { ["productId"] = "tour" }));
 
         // Assert
-        Assert.Equal(BookingsAIToolBase.NotAllowedMessage, result);
-        Assert.Equal(BookingsPermissions.ManageBookings.Name, Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks).Permission);
-        Assert.Empty(_bookings.Invocations);
-        Assert.Empty(_slotStore.Invocations);
+        Assert.Single(json.GetProperty("items").EnumerateArray());
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]
@@ -293,9 +275,69 @@ public sealed class BookingAIToolTests
 
         // Assert
         Assert.False(json.GetProperty("charged").GetBoolean());
-        Assert.StartsWith("The card wasn't charged", json.GetProperty("message").GetString(), StringComparison.Ordinal);
+        Assert.StartsWith("The balance wasn't charged", json.GetProperty("message").GetString(), StringComparison.Ordinal);
         Assert.StartsWith("Nothing was charged again", repeated, StringComparison.Ordinal);
         _transactions.Verify(manager => manager.FindByIdAsync("transaction-1", It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    // Paid, waived or canceled before the charge, or while it waited for its turn.
+    [Theory]
+    [InlineData("paid", false)]
+    [InlineData("paid", true)]
+    [InlineData("waived", true)]
+    [InlineData("canceled", false)]
+    [InlineData("canceled", true)]
+    [InlineData("booking canceled", true)]
+    public async Task ChargeBookingBalance_WhenNothingIsOwedAnyMore_NeverSaysThatItWasCharged(string change, bool isMeanwhile)
+    {
+        // Arrange
+        var transaction = new Transaction { ItemId = "transaction-1", TotalAmount = 300m, Currency = "USD", Status = TransactionStatus.Outstanding, AutoCharge = new TransactionAutoCharge() };
+        var stored = _balance;
+        _transactions.Setup(manager => manager.FindByIdAsync("transaction-1", It.IsAny<CancellationToken>())).ReturnsAsync(transaction);
+        _balances.Setup(store => store.FindByIdAsync("balance-1", It.IsAny<CancellationToken>())).ReturnsAsync(() => stored);
+
+        var charges = new Mock<ISavedPaymentMethodChargeService>();
+        charges.Setup(service => service.ChargeAsync("transaction-1", It.IsAny<CancellationToken>())).ReturnsAsync(() =>
+        {
+            LetGo();
+
+            return new SavedPaymentMethodChargeResult { Transaction = transaction };
+        });
+
+        if (!isMeanwhile)
+        {
+            LetGo();
+        }
+
+        var services = Build(charges: charges.Object);
+        var arguments = new Dictionary<string, object> { ["bookingId"] = "booking-1", ["amount"] = 300m, ["currency"] = "USD", ["idempotencyKey"] = "charge-1" };
+
+        // Act
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(ChargeBookingBalanceTool.TheName, services, arguments));
+
+        // Assert
+        var isCanceled = change.EndsWith("canceled", StringComparison.Ordinal);
+        Assert.False(json.GetProperty("charged").GetBoolean());
+        Assert.Equal(
+            isCanceled
+                ? "The balance was canceled and is no longer owed. Nothing was charged. Do not charge it again."
+                : "The balance is already settled. Nothing more was charged. Do not charge it again.",
+            json.GetProperty("message").GetString());
+        Assert.Equal(isCanceled ? BookingBalanceStatus.Canceled : BookingBalanceStatus.Paid, stored.Status);
+
+        void LetGo()
+        {
+            transaction.AutoCharge = null;
+            transaction.AmountPaid = change == "paid" ? 300m : 0m;
+            transaction.AmountAdjusted = change is "waived" or "booking canceled" ? 300m : 0m;
+            transaction.Status = change == "canceled" ? TransactionStatus.Canceled : TransactionStatus.Paid;
+
+            // Canceling a booking cancels its balance too, and waives what the invoice asks for.
+            if (change == "booking canceled")
+            {
+                stored = new BookingBalance { ItemId = "balance-1", OrderId = "order-1", TransactionId = "transaction-1", Amount = 300m, Currency = "USD", Status = BookingBalanceStatus.Canceled };
+            }
+        }
     }
 
     [Fact]
@@ -351,19 +393,7 @@ public sealed class BookingAIToolTests
     private void VerifyNoRefund()
         => _refunder.Verify(refunder => refunder.RefundAsync(It.IsAny<Order>(), It.IsAny<decimal>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
 
-    private static Dictionary<string, object> Arguments(string toolName)
-        => toolName switch
-        {
-            ListBookingsTool.TheName => [],
-            CompleteBookingTool.TheName => new() { ["bookingId"] = "booking-1", ["outcome"] = "completed" },
-            CancelBookingTool.TheName => new() { ["bookingId"] = "booking-1", ["refundAmount"] = 0m, ["currency"] = "USD", ["idempotencyKey"] = "key-1" },
-            ChargeBookingBalanceTool.TheName => new() { ["bookingId"] = "booking-1", ["amount"] = 300m, ["currency"] = "USD", ["idempotencyKey"] = "key-1" },
-            ListBookingDatesTool.TheName => new() { ["productId"] = "tour" },
-            SaveBookingDateTool.TheName => new() { ["dateId"] = "slot-1", ["capacity"] = 12 },
-            _ => new() { ["bookingId"] = "booking-1" },
-        };
-
-    private ServiceProvider Build(bool signedIn = true, Func<Permission, object, bool> authorize = null)
+    private ServiceProvider Build(bool signedIn = true, Func<Permission, object, bool> authorize = null, ISavedPaymentMethodChargeService charges = null)
     {
         var services = AgentToolTestContext.CreateServices(signedIn, authorize);
         var site = new Mock<ISite>();
@@ -409,7 +439,8 @@ public sealed class BookingAIToolTests
             clock.Object,
             NullLogger<BookingBalanceCharger>.Instance,
             new PassThroughStringLocalizer<BookingBalanceCharger>(),
-            Array.Empty<IBookingPaymentHandler>()));
+            Array.Empty<IBookingPaymentHandler>(),
+            charges));
         services.AddSingleton(new BookingDates(_slotStore.Object, capacity, clock.Object, new PassThroughStringLocalizer<BookingDates>()));
 
         return services.BuildServiceProvider();

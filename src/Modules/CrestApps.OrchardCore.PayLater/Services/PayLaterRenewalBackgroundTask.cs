@@ -25,7 +25,7 @@ namespace CrestApps.OrchardCore.PayLater.Services;
 /// same period twice.
 /// </remarks>
 [BackgroundTask(
-    Title = "Pay Later Renewals",
+    Title = "Pay Later renewals",
     Schedule = "*/30 * * * *",
     Description = "Creates the next outstanding balance for recurring Pay Later commitments whose billing period has ended.",
     LockTimeout = 10_000,

@@ -7,12 +7,11 @@ using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Workforce.AI;
 
 /// <summary>
-/// Lists the time-off requests of the teams the user manages, as the Time-Off Requests queue does.
+/// Lists the time-off requests, as the Time-Off Requests queue does.
 /// </summary>
 internal sealed class ListTimeOffRequestsTool : WorkforceAdminToolBase
 {
@@ -22,7 +21,7 @@ internal sealed class ListTimeOffRequestsTool : WorkforceAdminToolBase
     {
       "type": "object",
       "properties": {
-        "teamName": { "type": "string", "description": "Optional. A team the user manages, by name or ID; its sub-teams are included. Leave out for every team the user manages." },
+        "teamName": { "type": "string", "description": "Optional. A team, by name or ID; its sub-teams are included. Leave out for every team." },
         "workerId": { "type": "string", "description": "Optional. Only this worker's requests, by ID." },
         "workerName": { "type": "string", "description": "Optional. Only this worker's requests, by name." },
         "status": { "type": "string", "enum": ["Waiting", "Pending", "Waitlisted", "Approved", "Declined", "Canceled", "Withdrawn"], "description": "Which requests. Waiting (the default) is every request that waits for a decision: pending and waitlisted." },
@@ -37,15 +36,13 @@ internal sealed class ListTimeOffRequestsTool : WorkforceAdminToolBase
 
     public override string Name => ToolName;
 
-    public override string Description => "Lists time-off requests of the teams the user manages, filtered by team, worker, status and dates, with the days asked for and the balance left. Use it for \"what is waiting for me\".";
+    public override string Description => "Lists time-off requests, filtered by team, worker, status and dates, with the days asked for and the balance left. Use it for \"what is waiting for me\".";
 
     public override JsonElement JsonSchema => _schema;
 
-    protected override Permission Permission => WorkforcePermissions.ApproveTimeOff;
-
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var (teamIds, teamError) = await WorkforceAdminTools.TeamFilterAsync(services, user, arguments, cancellationToken);
+        var (teamIds, teamError) = await WorkforceAdminTools.TeamFilterAsync(services, arguments, cancellationToken);
 
         if (teamError is not null)
         {
@@ -56,7 +53,7 @@ internal sealed class ListTimeOffRequestsTool : WorkforceAdminToolBase
 
         if (WorkforceAdminTools.Has(arguments, "workerId") || WorkforceAdminTools.Has(arguments, "workerName"))
         {
-            var (worker, workerError) = await WorkforceAdminTools.FindWorkerAsync(services, user, arguments, cancellationToken);
+            var (worker, workerError) = await WorkforceAdminTools.FindWorkerAsync(services, arguments, cancellationToken);
 
             if (workerError is not null)
             {

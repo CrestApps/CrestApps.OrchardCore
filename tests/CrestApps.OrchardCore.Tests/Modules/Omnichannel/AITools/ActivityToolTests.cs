@@ -1,18 +1,18 @@
 using CrestApps.Core.Models;
-using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Managements.AI;
 using CrestApps.OrchardCore.Tests.Agent;
+using Microsoft.Extensions.DependencyInjection;
 using Moq;
-using OrchardCore.ContentManagement;
 using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Tests.Modules.Omnichannel.AITools;
 
 /// <summary>
-/// The activity tools apply the permission of the admin page they mirror, return only the listed fields of a customer
-/// work item, and complete and purge through the same rules as the Complete page and Manage Activities.
+/// The activity tools check no permission (they run for whoever may use the AI profile, signed in or not), return only
+/// the listed fields of a customer work item, and complete and purge through the same rules as the Complete page and
+/// Manage Activities. Only the caller's own list (the mine scope) needs a signed-in caller.
 /// </summary>
 public sealed class ActivityToolTests
 {
@@ -61,21 +61,34 @@ public sealed class ActivityToolTests
     }
 
     [Fact]
-    public async Task List_Contact_ChecksListContactActivitiesOnThatContact()
+    public async Task List_Mine_SaysNobodyIsSignedIn_WhenTheChatHasNoSignedInUser()
+    {
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new ListOmnichannelActivitiesTool(), _harness.Build(signedIn: false));
+
+        // Assert
+        Assert.Equal(ListOmnichannelActivitiesTool.NoSignedInUserMessage, result);
+        _harness.ActivityManager.Verify(manager => manager.PageManualScheduledAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<ListOmnichannelActivityFilter>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task List_Contact_ListsTheContactsActivitiesForACallerWhoIsNotSignedIn()
     {
         // Arrange
-        var services = _harness.Build(authorize: (permission, resource) => permission.Name == OmnichannelConstants.Permissions.ListContactActivities.Name && resource is null);
+        var activity = _harness.AddActivity("activity-1");
+        _harness.ActivityManager
+            .Setup(manager => manager.PageContactManualScheduledAsync("contact-1", 1, 20, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new PageResult<OmnichannelActivity> { Count = 1, Entries = [activity] });
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(new ListOmnichannelActivitiesTool(), services, new()
+        var result = await AgentToolTestContext.InvokeAsync(new ListOmnichannelActivitiesTool(), _harness.Build(signedIn: false), new()
         {
             ["scope"] = "contact",
             ["contactContentItemId"] = "contact-1",
         });
 
         // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        _harness.ActivityManager.Verify(manager => manager.PageContactManualScheduledAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
+        Assert.Equal("activity-1", Assert.Single(AgentToolTestContext.ReadJson(result).GetProperty("items").EnumerateArray()).GetProperty("id").GetString());
     }
 
     [Fact]
@@ -100,7 +113,7 @@ public sealed class ActivityToolTests
     }
 
     [Fact]
-    public async Task List_All_NeedsManageActivitiesAndPassesTheFilters()
+    public async Task List_All_PassesTheFilters_WithoutManageActivities()
     {
         // Arrange
         BulkManageActivityFilter filter = null;
@@ -117,11 +130,9 @@ public sealed class ActivityToolTests
         };
 
         // Act
-        var refused = await AgentToolTestContext.InvokeAsync(new ListOmnichannelActivitiesTool(), _harness.Build(authorize: Allow(OmnichannelConstants.Permissions.ListActivities)), arguments);
-        var listed = await AgentToolTestContext.InvokeAsync(new ListOmnichannelActivitiesTool(), _harness.Build(), arguments);
+        var listed = await AgentToolTestContext.InvokeAsync(new ListOmnichannelActivitiesTool(), _harness.Build(authorize: Allow(OmnichannelConstants.Permissions.ListActivities)), arguments);
 
         // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, refused);
         Assert.Equal(0, AgentToolTestContext.ReadJson(listed).GetProperty("total").GetInt32());
         Assert.Equal("campaign-1", filter.CampaignId);
         Assert.Equal("mark", Assert.Single(filter.AssignedToUserIds));
@@ -164,19 +175,16 @@ public sealed class ActivityToolTests
     }
 
     [Fact]
-    public async Task Get_HidesAnotherUsersActivityFromACallerWhoCannotListTheContactsActivities()
+    public async Task Get_ReturnsAnotherUsersActivityToACallerWhoIsNotSignedIn()
     {
         // Arrange
         _harness.AddActivity("activity-1");
-        var services = _harness.Build(authorize: (permission, resource) =>
-            permission.Name == OmnichannelConstants.Permissions.ListActivities.Name ||
-            (permission.Name == OmnichannelConstants.Permissions.ListContactActivities.Name && resource is not ContentItem));
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(new GetOmnichannelActivityTool(), services, new() { ["id"] = "activity-1" });
+        var result = await AgentToolTestContext.InvokeAsync(new GetOmnichannelActivityTool(), _harness.Build(signedIn: false), new() { ["id"] = "activity-1" });
 
         // Assert
-        Assert.Equal("No activity you can see has the ID 'activity-1'. Call listOmnichannelActivities to find it.", result);
+        Assert.Equal("activity-1", AgentToolTestContext.ReadJson(result).GetProperty("id").GetString());
     }
 
     [Fact]
@@ -186,7 +194,7 @@ public sealed class ActivityToolTests
         var result = await AgentToolTestContext.InvokeAsync(new GetOmnichannelActivityTool(), _harness.Build(), new() { ["id"] = "missing" });
 
         // Assert
-        Assert.StartsWith("No activity you can see has the ID 'missing'", result);
+        Assert.StartsWith("No activity has the ID 'missing'", result);
     }
 
     [Fact]
@@ -260,20 +268,27 @@ public sealed class ActivityToolTests
     }
 
     [Fact]
-    public async Task Complete_ChecksCompleteActivityOnTheActivity()
+    public async Task Complete_CompletesAnotherUsersActivityForACallerWhoIsNotSignedIn()
     {
-        // Arrange: the caller may complete their own activities only, and this one is someone else's.
+        // Arrange
         _harness.AddActivity("activity-1");
-        var services = _harness.Build(authorize: (permission, resource) =>
-            permission.Name == OmnichannelConstants.Permissions.CompleteOwnActivity.Name ||
-            (permission.Name == OmnichannelConstants.Permissions.CompleteActivity.Name && resource is null));
+        ActivityDispositionRequest applied = null;
+        _harness.DispositionService
+            .Setup(service => service.ApplyAsync(It.IsAny<ActivityDispositionRequest>(), It.IsAny<CancellationToken>()))
+            .Callback((ActivityDispositionRequest request, CancellationToken _) =>
+            {
+                applied = request;
+                request.Activity.Status = ActivityStatus.Completed;
+            })
+            .ReturnsAsync((ActivityDispositionRequest request, CancellationToken _) => ActivityDispositionResult.Success(request.Activity));
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(new CompleteOmnichannelActivityTool(), services, new() { ["id"] = "activity-1" });
+        var result = await AgentToolTestContext.InvokeAsync(new CompleteOmnichannelActivityTool(), _harness.Build(signedIn: false), new() { ["id"] = "activity-1" });
 
         // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        _harness.DispositionService.Verify(service => service.ApplyAsync(It.IsAny<ActivityDispositionRequest>(), It.IsAny<CancellationToken>()), Times.Never);
+        Assert.Equal("Completed", AgentToolTestContext.ReadJson(result).GetProperty("completed").GetProperty("status").GetString());
+        Assert.Null(applied.ActorId);
+        Assert.Null(applied.ActorDisplayName);
     }
 
     [Fact]
@@ -319,17 +334,18 @@ public sealed class ActivityToolTests
     }
 
     [Fact]
-    public async Task Purge_ChecksPurgeActivityOnEachActivity()
+    public async Task Purge_PurgesForACallerWithoutAnyPermission_AndChecksNone()
     {
         // Arrange
-        _harness.AddActivity("activity-1");
-        var services = _harness.Build(authorize: (permission, resource) => permission.Name == OmnichannelConstants.Permissions.PurgeActivity.Name && resource is null);
+        var pending = _harness.AddActivity("activity-1");
+        var services = _harness.Build(authorize: (_, _) => false);
 
         // Act
         var result = await AgentToolTestContext.InvokeAsync(new PurgeOmnichannelActivitiesTool(), services, new() { ["ids"] = new[] { "activity-1" } });
 
         // Assert
-        Assert.Equal(0, AgentToolTestContext.ReadJson(result).GetProperty("purgedCount").GetInt32());
-        Assert.Empty(_harness.UpdatedActivities);
+        Assert.Equal(1, AgentToolTestContext.ReadJson(result).GetProperty("purgedCount").GetInt32());
+        Assert.Equal(ActivityStatus.Purged, pending.Status);
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 }

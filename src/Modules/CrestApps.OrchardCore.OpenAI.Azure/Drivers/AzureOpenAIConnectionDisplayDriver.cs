@@ -5,7 +5,6 @@ using CrestApps.Core.Azure.Models;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.OpenAI.Azure.ViewModels;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
@@ -19,8 +18,7 @@ internal sealed class AzureOpenAIConnectionDisplayDriver : DisplayDriver<AIProvi
     private static readonly LocalizationSource _connectionSource = LocalizationSource.Create<AzureOpenAIConnectionDisplayDriver>("Connection");
     private static readonly LocalizationSource _authenticationSource = LocalizationSource.Create<AzureOpenAIConnectionDisplayDriver>("Authentication");
 
-    private readonly IDataProtectionProvider _dataProtectionProvider;
-
+    private readonly IServiceProvider _serviceProvider;
     private readonly IAIEndpointPolicy _endpointPolicy;
 
     internal readonly IStringLocalizer S;
@@ -28,15 +26,15 @@ internal sealed class AzureOpenAIConnectionDisplayDriver : DisplayDriver<AIProvi
     /// <summary>
     /// Initializes a new instance of the <see cref="AzureOpenAIConnectionDisplayDriver"/> class.
     /// </summary>
-    /// <param name="dataProtectionProvider">The data protection provider.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="endpointPolicy">The policy for the endpoints AI features call.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public AzureOpenAIConnectionDisplayDriver(
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IAIEndpointPolicy endpointPolicy,
         IStringLocalizer<AzureOpenAIConnectionDisplayDriver> stringLocalizer)
     {
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _endpointPolicy = endpointPolicy;
         S = stringLocalizer;
     }
@@ -68,7 +66,10 @@ internal sealed class AzureOpenAIConnectionDisplayDriver : DisplayDriver<AIProvi
             ];
 
         model.AuthenticationType = metadata.AuthenticationType;
-        model.HasApiKey = ProtectedSettingExtensions.HasSecret(metadata.ApiKey);
+
+        var apiKey = connection.GetStoredSecret(nameof(metadata.ApiKey), metadata.ApiKey);
+        model.ApiKey = apiKey.ToInput();
+        model.HasApiKey = apiKey.IsSet;
         model.IdentityId = metadata.IdentityId;
     }
 
@@ -84,9 +85,7 @@ internal sealed class AzureOpenAIConnectionDisplayDriver : DisplayDriver<AIProvi
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
         var metadata = connection.GetOrCreate<AzureConnectionMetadata>();
-
-        // The stored key was given for one endpoint and one way of signing in; changing either drops it.
-        var storedKey = SecretDestination.Keep(metadata.ApiKey, metadata.AuthenticationType == model.AuthenticationType);
+        var currentAddress = metadata.Endpoint?.ToString();
 
         if (model.Endpoint is null || !Uri.TryCreate(model.Endpoint, UriKind.Absolute, out var uri))
         {
@@ -98,7 +97,6 @@ internal sealed class AzureOpenAIConnectionDisplayDriver : DisplayDriver<AIProvi
         }
         else
         {
-            storedKey = SecretDestination.Keep(storedKey, SecretDestination.SameOrigin(metadata.Endpoint, uri));
             metadata.Endpoint = uri;
         }
 
@@ -107,14 +105,35 @@ internal sealed class AzureOpenAIConnectionDisplayDriver : DisplayDriver<AIProvi
         var trimmedIdentityId = model.IdentityId?.Trim();
         metadata.IdentityId = string.IsNullOrEmpty(trimmedIdentityId) ? null : trimmedIdentityId;
 
-        var hasNewKey = !string.IsNullOrWhiteSpace(model.ApiKey);
+        // The editor never shows the stored key, so whoever changes the address may not know it. Moving the connection to
+        // another server must not hand the key to that server. A first address counts too: nobody knows which server a
+        // key stored without one, as by a recipe, was entered for.
+        var moved = CredentialDestination.IsAnotherServer(currentAddress, metadata.Endpoint?.ToString());
+        var apiKey = connection.GetStoredSecret(nameof(metadata.ApiKey), metadata.ApiKey);
 
-        if (model.AuthenticationType == AzureAuthenticationType.ApiKey && string.IsNullOrEmpty(storedKey) && !hasNewKey)
+        // The key is only on screen, and only checked, for the authentication type that uses it.
+        if (model.AuthenticationType == AzureAuthenticationType.ApiKey)
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["API key is required field."]);
+            apiKey = await CredentialEditor.ApplySecretAsync(
+                context,
+                _serviceProvider,
+                AIConstants.ConnectionProtectorName,
+                apiKey,
+                model.ApiKey,
+                moved,
+                Prefix,
+                nameof(model.ApiKey),
+                S,
+                S["API key is required field."]);
+        }
+        else if (moved)
+        {
+            // No key is used now, so the one of the previous server is dropped without asking for it.
+            apiKey = default;
         }
 
-        metadata.ApiKey = _dataProtectionProvider.ApplySecret(AIConstants.ConnectionProtectorName, storedKey, model.ApiKey);
+        metadata.ApiKey = apiKey.ProtectedValue;
+        connection.SetSecretName(nameof(metadata.ApiKey), apiKey.SecretName);
 
         connection.Put(metadata);
 

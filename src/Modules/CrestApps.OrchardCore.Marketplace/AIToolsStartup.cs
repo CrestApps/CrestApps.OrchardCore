@@ -1,5 +1,6 @@
 using CrestApps.Core.AI;
 using CrestApps.Core.Models;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Records;
 using CrestApps.OrchardCore.Marketplace.AI;
 using CrestApps.OrchardCore.Marketplace.Models;
@@ -37,6 +38,8 @@ public sealed class AIToolsStartup : StartupBase
             .WithTitle(S["Get vendor"])
             .WithDescription(S["Returns one vendor with its totals per currency (held, available, paid out), its recent earnings per order and its payouts with any failure message. Use it to answer what the store owes a vendor."])
             .WithCategory(S["Marketplace"])
+            .AsRead()
+            .RequirePermission(MarketplacePermissions.ManageMarketplace)
             .Selectable();
 
         services.AddAIRecordKind<Vendor>("vendor", kind => kind

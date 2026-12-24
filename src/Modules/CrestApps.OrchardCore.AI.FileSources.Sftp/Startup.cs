@@ -1,7 +1,7 @@
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Sftp;
 using CrestApps.Core.AI.Sftp.Models;
-using CrestApps.OrchardCore.AI.Core.Recipes;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.FileSources.Sftp.Drivers;
 using CrestApps.OrchardCore.AI.FileTransfer.Core;
 using Microsoft.Extensions.DependencyInjection;
@@ -26,6 +26,9 @@ public sealed class Startup : StartupBase
         services.AddSftpIngestionEgressGuard();
 
         services.AddDisplayDriver<FileSource, SftpFileSourceDisplayDriver>();
-        services.Configure<IngestionSourceSecretOptions>(options => options.Protect<FileSource>(nameof(SftpConnectionMetadata), SftpResourceConstants.DataProtectionPurpose));
+
+        // Encrypts the credentials that a recipe or an API call brings in clear text.
+        services.Configure<ImportedSecretOptions<FileSource>>(options
+            => options.DataProtectionPurposes[nameof(SftpConnectionMetadata)] = SftpResourceConstants.DataProtectionPurpose);
     }
 }

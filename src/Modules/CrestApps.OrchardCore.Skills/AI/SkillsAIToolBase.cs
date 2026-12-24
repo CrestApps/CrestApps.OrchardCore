@@ -3,33 +3,26 @@ using System.Security.Claims;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using CrestApps.OrchardCore.Core.Security;
+using CrestApps.Core.Security;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Skills.Models;
 using CrestApps.OrchardCore.Skills.Services;
 using CrestApps.OrchardCore.Users;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 using OrchardCore.Users;
 
 namespace CrestApps.OrchardCore.Skills.AI;
 
 /// <summary>
-/// A Skills AI tool. It acts as the person using the AI: it refuses a caller who is not signed in or who lacks the tool's
-/// permission (the one the matching Skills page checks) before it reads an argument, and refuses any argument its schema
-/// does not declare. A person who holds skills is a subject: a user, or another kind such as a staff member, described by
-/// the <see cref="ISkillSubjectProvider"/> of the module that owns it.
+/// A Skills AI tool. Its registration says who may call it. It refuses any argument its schema does not declare. A
+/// person who holds skills is a subject: a user, or another kind such as a staff member, described by the <see
+/// cref="ISkillSubjectProvider"/> of the module that owns it.
 /// </summary>
 internal abstract class SkillsAIToolBase : AIFunction
 {
-    /// <summary>
-    /// The answer to a caller who is not signed in or lacks the permission.
-    /// </summary>
-    public const string NotAllowedMessage = "You are not allowed to use this function.";
-
     /// <summary>
     /// The answer to a change or delete of a certificate the site issued: the certificate editor's message, and the tool
     /// that withdraws it.
@@ -76,11 +69,6 @@ internal abstract class SkillsAIToolBase : AIFunction
         ["Strict"] = false,
     };
 
-    /// <summary>
-    /// Gets the permission the caller needs, the one the matching Skills page checks.
-    /// </summary>
-    protected abstract Permission RequiredPermission { get; }
-
     /// <inheritdoc/>
     protected override async ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
     {
@@ -88,15 +76,7 @@ internal abstract class SkillsAIToolBase : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var user = ToolCallerIdentity.GetSignedInCaller(services);
-        var authorizationService = services.GetService<IAuthorizationService>();
-
-        if (user is null ||
-            authorizationService is null ||
-            !await authorizationService.AuthorizeAsync(user, RequiredPermission))
-        {
-            return NotAllowedMessage;
-        }
+        var user = AIToolCallerPrincipal.GetSignedIn(services);
 
         _argumentNames ??= GetArgumentNames(JsonSchema);
 
@@ -109,26 +89,23 @@ internal abstract class SkillsAIToolBase : AIFunction
     }
 
     /// <summary>
-    /// Runs the tool for a signed-in caller who holds the permission.
+    /// Runs the tool.
     /// </summary>
     /// <param name="arguments">The arguments.</param>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="caller">The caller.</param>
+    /// <param name="caller">The signed-in caller, or <see langword="null"/> when nobody is signed in.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The tool's result.</returns>
     protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Finds the subject the arguments name and checks it exists. When the tool changes the subject's skills or
-    /// certificates, it also asks the subject's provider whether the caller may, such as a manager's staff scope.
+    /// Finds the subject the arguments name and checks it exists.
     /// </summary>
     /// <param name="arguments">The arguments, with <c>subjectKind</c> and <c>subjectId</c>.</param>
     /// <param name="services">The services.</param>
-    /// <param name="caller">The caller.</param>
-    /// <param name="forChange">Whether the tool changes the subject's skills or certificates.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The subject and its name, or the sentence that explains why it was not found or not allowed.</returns>
-    protected static async Task<SubjectLookup> FindSubjectAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, bool forChange, CancellationToken cancellationToken)
+    /// <returns>The subject and its name, or the sentence that explains why it was not found.</returns>
+    protected static async Task<SubjectLookup> FindSubjectAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
         var kindText = ReadString(arguments, "subjectKind");
         var id = ReadString(arguments, "subjectId");
@@ -183,27 +160,7 @@ internal abstract class SkillsAIToolBase : AIFunction
             }
         }
 
-        if (forChange && !await provider.CanManageAsync(caller, id, cancellationToken))
-        {
-            return SubjectLookup.Fail($"You are not allowed to change the skills or certificates of {name}: they are not among the people you manage.");
-        }
-
         return new SubjectLookup(new SkillSubject(kind, id), string.IsNullOrWhiteSpace(name) ? id : name, null);
-    }
-
-    /// <summary>
-    /// Gets whether the caller may change a stored certificate's holder's certificates, as for a new one.
-    /// </summary>
-    /// <param name="services">The services.</param>
-    /// <param name="caller">The caller.</param>
-    /// <param name="record">The certificate.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns><see langword="true"/> when allowed.</returns>
-    protected static async Task<bool> CanChangeAsync(IServiceProvider services, ClaimsPrincipal caller, CertificationRecord record, CancellationToken cancellationToken)
-    {
-        var provider = services.GetServices<ISkillSubjectProvider>().FirstOrDefault(item => item.Kind == record.SubjectKind);
-
-        return provider is not null && await provider.CanManageAsync(caller, record.SubjectId, cancellationToken);
     }
 
     /// <summary>
@@ -309,7 +266,7 @@ internal abstract class SkillsAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The trimmed text, or <see langword="null"/> when it is missing or blank.</returns>
-    protected static string ReadString(AIFunctionArguments arguments, string name)
+    protected internal static string ReadString(AIFunctionArguments arguments, string name)
     {
         if (arguments is null || !arguments.TryGetValue(name, out var value) || value is null)
         {

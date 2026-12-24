@@ -69,7 +69,7 @@ internal sealed class AsteriskSettingsStep : NamedRecipeStepHandler
         var previousIsEnabled = settings.IsEnabled;
         var previousBaseUrl = settings.BaseUrl;
         var previousApplicationName = settings.ApplicationName;
-        var previousPassword = settings.Password;
+        var previousPassword = settings.StoredPassword;
 
         ProtectedSettingsDeploymentSerializer.Populate(settings, data, AsteriskDeploymentSteps.ProtectedMembers, _dataProtectionProvider);
 
@@ -79,9 +79,10 @@ internal sealed class AsteriskSettingsStep : NamedRecipeStepHandler
 
         // A step that leaves the password out keeps the stored one; when it also moves the ARI address to another scheme,
         // host or port, the kept password is dropped, as the settings screen drops it.
-        if (string.Equals(settings.Password, previousPassword, StringComparison.Ordinal))
+        if (settings.StoredPassword == previousPassword && CredentialDestination.IsAnotherServer(previousBaseUrl, settings.BaseUrl))
         {
-            settings.Password = SecretDestination.Keep(settings.Password, SecretDestination.SameOrigin(previousBaseUrl, settings.BaseUrl));
+            settings.Password = null;
+            settings.PasswordSecretName = null;
         }
 
         if (previousIsEnabled &&

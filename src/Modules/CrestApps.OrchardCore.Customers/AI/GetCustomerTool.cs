@@ -7,7 +7,6 @@ using CrestApps.OrchardCore.Customers.Services;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Customers.AI;
@@ -15,7 +14,7 @@ namespace CrestApps.OrchardCore.Customers.AI;
 /// <summary>
 /// Returns what a customer's admin page shows: the profile, the address book, recent orders, merge history and privacy
 /// log (<see cref="CustomerEditorRules.GetHistoryAsync"/>), and, when those features are on, store credit balances and
-/// loyalty points. It needs <see cref="CustomerPermissions.ViewCustomers"/>.
+/// loyalty points.
 /// </summary>
 internal sealed class GetCustomerTool : CustomersAIToolBase
 {
@@ -47,9 +46,6 @@ internal sealed class GetCustomerTool : CustomersAIToolBase
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
-
-    /// <inheritdoc/>
-    protected override Permission Permission => CustomerPermissions.ViewCustomers;
 
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)

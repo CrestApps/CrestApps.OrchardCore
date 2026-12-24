@@ -6,21 +6,19 @@ using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.Security;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Core.Recipes;
-using CrestApps.OrchardCore.Core.Security;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.AI.Core;
 
 /// <summary>
 /// What the AI tools of the AI knowledge modules (data sources, documents, file sources, web crawlers) share: who is
-/// calling, the permission check for that caller, result shapes, paging, local times and the refusal of secret
+/// calling, result shapes, paging, local times and the refusal of secret
 /// arguments. The tools live in the modules that own each feature; this keeps one copy of the plumbing instead of one per
 /// module.
 /// </summary>
@@ -52,29 +50,10 @@ public static class AIModuleTools
     /// <param name="services">The services of the tool invocation.</param>
     /// <returns>The caller, or <see langword="null"/> when nobody is signed in.</returns>
     public static ClaimsPrincipal GetCaller(IServiceProvider services)
-        => ToolCallerIdentity.GetSignedInCaller(services);
-
-    /// <summary>
-    /// Whether the signed-in caller holds the permission, on the resource when one is given.
-    /// </summary>
-    /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="permission">The permission the tool needs.</param>
-    /// <param name="resource">The record the permission is checked on, or <see langword="null"/>.</param>
-    /// <returns><see langword="true"/> when a signed-in caller holds the permission.</returns>
-    public static async Task<bool> IsAuthorizedAsync(IServiceProvider services, Permission permission, object resource = null)
     {
-        ArgumentNullException.ThrowIfNull(permission);
+        ArgumentNullException.ThrowIfNull(services);
 
-        var user = GetCaller(services);
-
-        if (user is null)
-        {
-            return false;
-        }
-
-        var authorizationService = services.GetService<IAuthorizationService>();
-
-        return authorizationService is not null && await authorizationService.AuthorizeAsync(user, permission, resource);
+        return AIToolCallerPrincipal.GetSignedIn(services);
     }
 
     /// <summary>

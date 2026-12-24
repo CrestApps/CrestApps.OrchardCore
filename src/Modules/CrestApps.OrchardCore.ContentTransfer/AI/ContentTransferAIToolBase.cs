@@ -4,31 +4,24 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using CrestApps.Core.Security;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.ContentTransfer.Indexes;
-using CrestApps.OrchardCore.Core.Security;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 using YesSql;
 using YesSqlSession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.ContentTransfer.AI;
 
 /// <summary>
-/// A content transfer AI tool. It acts as the person using the AI: it refuses a caller who is not signed in, and each
-/// tool checks the permission the matching admin action asks for, per content type where the action does.
+/// A content transfer AI tool. Its registration says who may call it. Export entries belong to the user who made them,
+/// so they are shown only to that user.
 /// </summary>
 public abstract class ContentTransferAIToolBase : AIFunction
 {
-    /// <summary>
-    /// The answer to a caller who is not signed in or lacks the permission.
-    /// </summary>
-    public const string NotAllowedMessage = "You are not allowed to use this function.";
-
     /// <summary>
     /// The page size a list returns when none is asked for.
     /// </summary>
@@ -59,22 +52,15 @@ public abstract class ContentTransferAIToolBase : AIFunction
         ArgumentNullException.ThrowIfNull(arguments);
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
-        var user = GetCaller(arguments.Services);
-
-        if (user is null)
-        {
-            return NotAllowedMessage;
-        }
-
-        return await InvokeAsync(arguments, arguments.Services, user, cancellationToken);
+        return await InvokeAsync(arguments, arguments.Services, GetCaller(arguments.Services), cancellationToken);
     }
 
     /// <summary>
-    /// Runs the tool for a signed-in caller. The tool checks its own permission.
+    /// Runs the tool.
     /// </summary>
     /// <param name="arguments">The arguments.</param>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="user">The caller.</param>
+    /// <param name="user">The signed-in caller, or <see langword="null"/> when nobody is signed in.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The tool's result.</returns>
     protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken);
@@ -87,32 +73,19 @@ public abstract class ContentTransferAIToolBase : AIFunction
     /// <param name="services">The services of the tool invocation.</param>
     /// <returns>The caller, or <see langword="null"/> when nobody is signed in.</returns>
     protected static ClaimsPrincipal GetCaller(IServiceProvider services)
-        => ToolCallerIdentity.GetSignedInCaller(services);
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        return AIToolCallerPrincipal.GetSignedIn(services);
+    }
 
     /// <summary>
     /// Gets the user ID of the caller, which the export entries record as their owner.
     /// </summary>
-    /// <param name="user">The caller.</param>
-    /// <returns>The user ID.</returns>
+    /// <param name="user">The caller, or <see langword="null"/>.</param>
+    /// <returns>The user ID, or <see langword="null"/> when nobody is signed in.</returns>
     protected static string GetUserId(ClaimsPrincipal user)
         => user?.FindFirstValue(ClaimTypes.NameIdentifier);
-
-    /// <summary>
-    /// Whether the caller holds a permission, on a content type when one is given, as the admin actions check it.
-    /// </summary>
-    /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="user">The caller.</param>
-    /// <param name="permission">The permission.</param>
-    /// <param name="contentType">The content type the permission is checked on, or <see langword="null"/>.</param>
-    /// <returns><see langword="true"/> when the caller holds it.</returns>
-    protected static async Task<bool> IsAuthorizedAsync(IServiceProvider services, ClaimsPrincipal user, Permission permission, string contentType = null)
-    {
-        var authorizationService = services.GetService<IAuthorizationService>();
-
-        return user is not null && authorizationService is not null && (contentType is null
-            ? await authorizationService.AuthorizeAsync(user, permission)
-            : await authorizationService.AuthorizeAsync(user, permission, (object)contentType));
-    }
 
     /// <summary>
     /// Finds a content transfer entry by its ID.
@@ -121,7 +94,7 @@ public abstract class ContentTransferAIToolBase : AIFunction
     /// <param name="entryId">The entry's ID.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The entry, or <see langword="null"/>.</returns>
-    protected static Task<ContentTransferEntry> FindEntryAsync(IServiceProvider services, string entryId, CancellationToken cancellationToken)
+    protected internal static Task<ContentTransferEntry> FindEntryAsync(IServiceProvider services, string entryId, CancellationToken cancellationToken)
         => services.GetRequiredService<YesSqlSession>()
             .Query<ContentTransferEntry, ContentTransferEntryIndex>(index => index.EntryId == entryId)
             .FirstOrDefaultAsync(cancellationToken);
@@ -148,7 +121,7 @@ public abstract class ContentTransferAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The trimmed text, or <see langword="null"/> when it is missing or blank.</returns>
-    protected static string ReadString(AIFunctionArguments arguments, string name)
+    protected internal static string ReadString(AIFunctionArguments arguments, string name)
     {
         if (arguments is null || !arguments.TryGetValue(name, out var value) || value is null)
         {

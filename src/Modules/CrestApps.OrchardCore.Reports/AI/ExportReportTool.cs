@@ -15,9 +15,8 @@ namespace CrestApps.OrchardCore.Reports.AI;
 
 /// <summary>
 /// Returns the download link of a report export for a period and filter values. The link is the report page's own
-/// export address, which checks the permissions again and builds the file when it is opened; nothing is stored. A
-/// built-in report needs its permission and its export permission when it has one; a designed report needs to be
-/// viewable by the caller and to allow export, unless the caller may change it.
+/// export address, which checks the permissions of whoever opens it and builds the file then; nothing is stored. The
+/// tool itself checks no permission.
 /// </summary>
 public sealed class ExportReportTool : ReportsAIToolBase
 {
@@ -78,14 +77,7 @@ public sealed class ExportReportTool : ReportsAIToolBase
         var report = ReportToolCatalog.FindBuiltIn(services, id);
         ReportDesign design = null;
 
-        if (report is not null)
-        {
-            if (!await IsAuthorizedAsync(services, user, report.Permission) || !await ReportToolCatalog.CanExportAsync(services, user, report))
-            {
-                return NotAllowedMessage;
-            }
-        }
-        else
+        if (report is null)
         {
             if (ReportToolScopeChanges.Get(services).WasChanged(id))
             {
@@ -97,11 +89,6 @@ public sealed class ExportReportTool : ReportsAIToolBase
             if (design is null)
             {
                 return ReportToolCatalog.NotFoundMessage(id);
-            }
-
-            if (!await ReportToolCatalog.CanViewAsync(services, user, design) || !await ReportToolCatalog.CanExportAsync(services, user, design))
-            {
-                return NotAllowedMessage;
             }
         }
 

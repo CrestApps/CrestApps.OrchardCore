@@ -52,11 +52,6 @@ internal sealed class GetTenantHierarchyOverviewTool : TenantHierarchyAIToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        if (!await IsAuthorizedAsync(services, user, TenantHierarchyPermissions.ManageTenantHierarchy))
-        {
-            return NotAllowedMessage;
-        }
-
         var platformService = services.GetRequiredService<TenantHierarchyPlatformService>();
         var parentName = ReadString(arguments, "parent");
 

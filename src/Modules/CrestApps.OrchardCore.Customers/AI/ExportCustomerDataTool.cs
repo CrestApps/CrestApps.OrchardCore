@@ -1,16 +1,14 @@
 using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.Extensions.AI;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Customers.AI;
 
 /// <summary>
 /// Answers a data access request with the address of the customer page's Export action, which builds the file of
 /// everything the store holds on the customer when it is opened, checks <see cref="CustomerPermissions.ManageCustomers"/>
-/// again for whoever opens it, and records the export in the customer's privacy log. The personal data never passes
-/// through the conversation: the tool does not run the export. It needs <see cref="CustomerPermissions.ManageCustomers"/>
-/// and asks for approval.
+/// for whoever opens it, and records the export in the customer's privacy log. The personal data never passes through
+/// the conversation: the tool does not run the export. It asks for approval.
 /// </summary>
 internal sealed class ExportCustomerDataTool : CustomersAIToolBase
 {
@@ -38,13 +36,10 @@ internal sealed class ExportCustomerDataTool : CustomersAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Returns the link that downloads everything the store holds on a customer, for a data access request, as a JSON file. Opening the link builds the file, checks the permission again and records the export in the customer's privacy log. The data never passes through the conversation: give the link to the person handling the request.";
+    public override string Description => "Returns the link that downloads everything the store holds on a customer, for a data access request, as a JSON file. Opening the link checks the opener's permission, builds the file and records the export in the customer's privacy log. The data never passes through the conversation: give the link to the person handling the request.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
-
-    /// <inheritdoc/>
-    protected override Permission Permission => CustomerPermissions.ManageCustomers;
 
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)

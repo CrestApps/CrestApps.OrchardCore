@@ -25,9 +25,10 @@ public class AIProfileTemplateProfileFieldsViewModel
     public string PromptSubject { get; set; }
 
     /// <summary>
-    /// Gets or sets the description.
+    /// Gets or sets the description other assistants read to decide when to call the agent. It can't be named
+    /// <c>Description</c>: the template's own description is posted under that name in the same form.
     /// </summary>
-    public string Description { get; set; }
+    public string AgentDescription { get; set; }
 
     /// <summary>
     /// Gets or sets the profile type.

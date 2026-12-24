@@ -6,7 +6,6 @@ using CrestApps.OrchardCore.WorkOrders.Models;
 using CrestApps.OrchardCore.WorkOrders.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.WorkOrders.AI;
 
@@ -38,8 +37,6 @@ internal sealed class ListWorkOrderSettingsTool : WorkOrderToolBase
 
     public override JsonElement JsonSchema => _schema;
 
-    protected override Permission Permission => WorkOrdersPermissions.ManageWorkOrderSettings;
-
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var kind = WorkOrderSettingFields.ParseKind(WorkOrderToolSupport.Read(arguments, "kind"));
@@ -47,11 +44,6 @@ internal sealed class ListWorkOrderSettingsTool : WorkOrderToolBase
         if (kind is null)
         {
             return "The kind must be types, checklists, service-levels or sub-statuses.";
-        }
-
-        if (kind == WorkOrderSettingKinds.ServiceLevels && await WorkOrderToolSupport.AuthorizeServiceLevelsAsync(services, user) is { } refused)
-        {
-            return refused;
         }
 
         var search = WorkOrderToolSupport.Read(arguments, "search");

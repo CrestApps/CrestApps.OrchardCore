@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using CrestApps.OrchardCore.Transactions.Core;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
@@ -49,18 +50,69 @@ public sealed class PaymentIssueRecorderTests
         Assert.False(await recorder.RecordAsync(new PaymentIssue { Kind = PaymentIssueKinds.RefundFailed }, TestContext.Current.CancellationToken));
     }
 
-    private static IPaymentIssueRecorder CreateRecorder(IPaymentIssueStore store)
+    [Fact]
+    public async Task RecordAsync_WhenTheStoreFails_LogsTheIssueValuesWithoutTheirLineBreaks()
+    {
+        // Arrange
+        var store = new Mock<IPaymentIssueStore>();
+        store.Setup(value => value.CreateAsync(It.IsAny<PaymentIssue>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("The database is down."));
+
+        var logger = new RecordingLogger<PaymentIssueRecorderTests>();
+        var recorder = CreateRecorder(store.Object, logger);
+        var issue = new PaymentIssue
+        {
+            Kind = PaymentIssueKinds.RefundFailed,
+            ReferenceType = "Order",
+            ReferenceId = "order-1\r\nforged-reference",
+            Message = "The refund failed.\r\nERROR forged log line",
+        };
+
+        // Act
+        await recorder.RecordAsync(issue, TestContext.Current.CancellationToken);
+
+        // Assert
+        var entry = Assert.Single(logger.Entries);
+
+        Assert.Equal(LogLevel.Error, entry.Level);
+        Assert.DoesNotContain('\r', entry.Message);
+        Assert.DoesNotContain('\n', entry.Message);
+        Assert.Contains("forged log line", entry.Message, StringComparison.Ordinal);
+    }
+
+    private static IPaymentIssueRecorder CreateRecorder(IPaymentIssueStore store, ILogger logger = null)
     {
         var clock = new Mock<IClock>();
         clock.Setup(value => value.UtcNow).Returns(_now);
 
+        ILoggerFactory loggerFactory = logger is null
+            ? NullLoggerFactory.Instance
+            : new LoggerFactory([new SingleLoggerProvider(logger)]);
+
         var services = new ServiceCollection()
             .AddSingleton(store)
             .AddSingleton(clock.Object)
-            .AddSingleton<ILoggerFactory>(NullLoggerFactory.Instance)
-            .AddSingleton(typeof(ILogger<>), typeof(NullLogger<>))
+            .AddSingleton(loggerFactory)
+            .AddSingleton(typeof(ILogger<>), typeof(Logger<>))
             .AddPaymentIssues();
 
         return services.BuildServiceProvider().GetRequiredService<IPaymentIssueRecorder>();
+    }
+
+    private sealed class SingleLoggerProvider : ILoggerProvider
+    {
+        private readonly ILogger _logger;
+
+        public SingleLoggerProvider(ILogger logger)
+        {
+            _logger = logger;
+        }
+
+        public ILogger CreateLogger(string categoryName)
+            => _logger;
+
+        public void Dispose()
+        {
+        }
     }
 }

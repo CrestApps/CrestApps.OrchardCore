@@ -28,7 +28,7 @@ public sealed class StripeTerminalCancelTests
         var stripe = new StripeHandler { Status = "canceled" };
 
         // Act
-        var result = await Create(stripe).CancelAsync(Context(neverRefund: true), TestContext.Current.CancellationToken);
+        var result = await Create(stripe).CancelAsync(Context(voidOnly: true), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(result.Succeeded);
@@ -43,7 +43,7 @@ public sealed class StripeTerminalCancelTests
         var stripe = new StripeHandler { Status = status };
 
         // Act
-        var result = await Create(stripe).CancelAsync(Context(neverRefund: true), TestContext.Current.CancellationToken);
+        var result = await Create(stripe).CancelAsync(Context(voidOnly: true), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.False(result.Succeeded);
@@ -56,19 +56,19 @@ public sealed class StripeTerminalCancelTests
         var stripe = new StripeHandler { Status = "requires_payment_method" };
 
         // Act
-        var result = await Create(stripe).CancelAsync(Context(neverRefund: true), TestContext.Current.CancellationToken);
+        var result = await Create(stripe).CancelAsync(Context(voidOnly: true), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(result.Succeeded);
         Assert.Equal("canceled", stripe.Status);
     }
 
-    private static CancelPaymentContext Context(bool neverRefund)
+    private static CancelPaymentContext Context(bool voidOnly)
         => new()
         {
             Attempt = new PaymentAttempt { ItemId = "attempt-1", ProviderReference = "pi_1", State = PaymentAttemptState.Pending },
             Reason = "The checkout expired before it was completed.",
-            NeverRefund = neverRefund,
+            VoidOnly = voidOnly,
         };
 
     private static StripeTerminalPaymentProvider Create(StripeHandler handler)

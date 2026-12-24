@@ -1,22 +1,18 @@
-using System.Security.Claims;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Seo.Models;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
-using OrchardCore.Contents;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Seo.AI;
 
 /// <summary>
-/// Returns the JSON-LD a content item's page publishes, built by the structured data engine the page uses, for a caller
-/// who may view the published item (the check runs the content access handlers, so a restricted item is refused as it
-/// is on the site). Nodes that other shapes add while the page renders, such as a list's items, are not included.
+/// Returns the JSON-LD a content item's page publishes, built by the structured data engine the page uses. Its
+/// registration says who may call it. Nodes that other shapes add while the page renders, such as a list's items, are
+/// not included.
 /// </summary>
 internal sealed class GetContentItemStructuredDataTool : AIFunction
 {
@@ -24,11 +20,6 @@ internal sealed class GetContentItemStructuredDataTool : AIFunction
     /// The name of the tool.
     /// </summary>
     public const string TheName = "getContentItemStructuredData";
-
-    /// <summary>
-    /// The answer to a caller who is not signed in or may not view the item.
-    /// </summary>
-    public const string NotAllowedMessage = "You are not allowed to use this function.";
 
     private static readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -73,13 +64,6 @@ internal sealed class GetContentItemStructuredDataTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var caller = GetCaller(services);
-
-        if (caller is null)
-        {
-            return NotAllowedMessage;
-        }
-
         if (arguments.Keys.FirstOrDefault(name => name != "contentItemId") is { } unknown)
         {
             return $"'{unknown}' is not an argument of {TheName}. Give only contentItemId.";
@@ -97,15 +81,9 @@ internal sealed class GetContentItemStructuredDataTool : AIFunction
 
         if (contentItem is null)
         {
-            return await contentManager.GetAsync(contentItemId, VersionOptions.Latest) is { } draft &&
-                await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(caller, CommonPermissions.ViewContent, draft)
+            return await contentManager.GetAsync(contentItemId, VersionOptions.Latest) is not null
                 ? $"The content item '{contentItemId}' is not published, so it has no page and publishes no structured data."
                 : $"No published content item has the id '{contentItemId}'.";
-        }
-
-        if (!await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(caller, CommonPermissions.ViewContent, contentItem))
-        {
-            return NotAllowedMessage;
         }
 
         var settings = await services.GetRequiredService<ISiteService>().GetSettingsAsync<StructuredDataSettings>();
@@ -131,10 +109,7 @@ internal sealed class GetContentItemStructuredDataTool : AIFunction
         }, _jsonOptions);
     }
 
-    private static ClaimsPrincipal GetCaller(IServiceProvider services)
-        => ToolCallerIdentity.GetSignedInCaller(services);
-
-    private static string ReadText(object value)
+    internal static string ReadText(object value)
         => value switch
         {
             JsonElement { ValueKind: JsonValueKind.String } element => element.GetString()?.Trim(),

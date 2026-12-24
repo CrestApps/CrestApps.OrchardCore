@@ -1,12 +1,10 @@
 using System.Security.Claims;
 using System.Text.Json;
-using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.WorkOrders.Core.Services;
 using CrestApps.OrchardCore.WorkOrders.Models;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.WorkOrders.AI;
 
@@ -33,8 +31,6 @@ internal sealed class RunServiceAgreementTool : WorkOrderToolBase
     public override string Description => "Makes the work orders of an active agreement that are due now, once each, and returns how many were made. The background task does this hourly; use it to avoid waiting. An agreement past its end date is set to Expired instead, and one near its end raises the Service Agreement Expiring event once. With Dispatch set to create visits for new work orders, each work order gets a visit, which can lead to customer notices.";
 
     public override JsonElement JsonSchema => _schema;
-
-    protected override Permission Permission => AgreementsPermissions.ManageAgreements;
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {

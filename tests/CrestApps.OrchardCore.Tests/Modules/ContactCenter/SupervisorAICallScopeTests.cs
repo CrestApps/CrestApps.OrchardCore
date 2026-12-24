@@ -1,4 +1,6 @@
 using System.Security.Claims;
+using System.Text.Json;
+using CrestApps.Core;
 using CrestApps.Core.AI;
 using CrestApps.Core.AI.Chat;
 using CrestApps.Core.AI.Models;
@@ -10,12 +12,15 @@ using CrestApps.OrchardCore.ContactCenter.Endpoints.Api;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
+using CrestApps.OrchardCore.Omnichannel.Voice.Models;
 using CrestApps.OrchardCore.Omnichannel.Voice.Services;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.Extensions.AI;
 using Moq;
+using OrchardCore.Modules;
 using OrchardCore.Security;
 using OrchardCore.Security.Permissions;
 
@@ -25,8 +30,7 @@ namespace CrestApps.OrchardCore.Tests.Modules.ContactCenter;
 /// SEC-P7: supervision of people's calls is limited to the supervisor's queues and campaigns, but the AI-call list,
 /// transcript, note, take-over, end and listen handlers checked only the tenant-wide permissions, and the transcript
 /// answered for any activity with an AI session, live or long over. A supervisor now sees and acts on the AI calls of
-/// their campaigns (every AI call with Monitor every AI call), and a past call's transcript needs Listen to anyone's call
-/// recordings.
+/// their campaigns (every AI call with Monitor every AI call), and a past call's transcript is not read here.
 /// </summary>
 public sealed class SupervisorAICallScopeTests
 {
@@ -39,9 +43,9 @@ public sealed class SupervisorAICallScopeTests
         var harness = new Harness(MonitorAndIntervene());
 
         // Act
-        var ours = await SupervisorAICallsEndpoints.HandleTranscriptAsync("ours", null, harness.Authorization, harness.Activities.Object, harness.Prompts.Object, harness.QueueAuthorization, Harness.Request());
-        var theirs = await SupervisorAICallsEndpoints.HandleTranscriptAsync("theirs", null, harness.Authorization, harness.Activities.Object, harness.Prompts.Object, harness.QueueAuthorization, Harness.Request());
-        var unscoped = await SupervisorAICallsEndpoints.HandleTranscriptAsync("unscoped", null, harness.Authorization, harness.Activities.Object, harness.Prompts.Object, harness.QueueAuthorization, Harness.Request());
+        var ours = await SupervisorAICallsEndpoints.HandleTranscriptAsync("ours", null, harness.Authorization, harness.Activities.Object, harness.Prompts.Object, harness.QueueAuthorization, Harness.Clock, Harness.Request());
+        var theirs = await SupervisorAICallsEndpoints.HandleTranscriptAsync("theirs", null, harness.Authorization, harness.Activities.Object, harness.Prompts.Object, harness.QueueAuthorization, Harness.Clock, Harness.Request());
+        var unscoped = await SupervisorAICallsEndpoints.HandleTranscriptAsync("unscoped", null, harness.Authorization, harness.Activities.Object, harness.Prompts.Object, harness.QueueAuthorization, Harness.Clock, Harness.Request());
 
         // Assert
         Assert.Equal(200, Status(ours));
@@ -50,19 +54,32 @@ public sealed class SupervisorAICallScopeTests
     }
 
     [Fact]
-    public async Task TheTranscriptOfAnEndedCall_NeedsTheRecordingsPermission()
+    public async Task TheTranscriptOfAnEndedCall_IsNotReadOnTheDashboard()
     {
-        // Arrange
-        var withoutRecordings = new Harness(MonitorAndIntervene());
-        var withRecordings = new Harness([.. MonitorAndIntervene(), ContactCenterPermissions.ListenToAllCallRecordings.Name]);
+        // Arrange: a call that ended long ago; its conversation is read where the recordings permission is checked.
+        var harness = new Harness([.. MonitorAndIntervene(), ContactCenterPermissions.ListenToAllCallRecordings.Name]);
 
         // Act
-        var refused = await SupervisorAICallsEndpoints.HandleTranscriptAsync("ended", null, withoutRecordings.Authorization, withoutRecordings.Activities.Object, withoutRecordings.Prompts.Object, withoutRecordings.QueueAuthorization, Harness.Request());
-        var allowed = await SupervisorAICallsEndpoints.HandleTranscriptAsync("ended", null, withRecordings.Authorization, withRecordings.Activities.Object, withRecordings.Prompts.Object, withRecordings.QueueAuthorization, Harness.Request());
+        var ended = await SupervisorAICallsEndpoints.HandleTranscriptAsync("ended", null, harness.Authorization, harness.Activities.Object, harness.Prompts.Object, harness.QueueAuthorization, Harness.Clock, Harness.Request());
 
         // Assert
-        Assert.Equal(403, Status(refused));
-        Assert.Equal(200, Status(allowed));
+        var transcript = JsonSerializer.SerializeToElement(Assert.IsAssignableFrom<IValueHttpResult>(ended).Value);
+
+        Assert.Equal(1, transcript.GetProperty("Total").GetInt32());
+        Assert.Empty(transcript.GetProperty("Turns").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task TheTranscriptOfAnEndedCall_OfAnotherCampaign_IsForbidden()
+    {
+        // Arrange
+        var harness = new Harness(MonitorAndIntervene());
+
+        // Act
+        var ended = await SupervisorAICallsEndpoints.HandleTranscriptAsync("theirs-ended", null, harness.Authorization, harness.Activities.Object, harness.Prompts.Object, harness.QueueAuthorization, Harness.Clock, Harness.Request());
+
+        // Assert
+        Assert.Equal(403, Status(ended));
     }
 
     [Fact]
@@ -70,8 +87,8 @@ public sealed class SupervisorAICallScopeTests
     {
         var harness = new Harness([.. MonitorAndIntervene(), ContactCenterPermissions.MonitorAllAICalls.Name]);
 
-        var theirs = await SupervisorAICallsEndpoints.HandleTranscriptAsync("theirs", null, harness.Authorization, harness.Activities.Object, harness.Prompts.Object, harness.QueueAuthorization, Harness.Request());
-        var unscoped = await SupervisorAICallsEndpoints.HandleTranscriptAsync("unscoped", null, harness.Authorization, harness.Activities.Object, harness.Prompts.Object, harness.QueueAuthorization, Harness.Request());
+        var theirs = await SupervisorAICallsEndpoints.HandleTranscriptAsync("theirs", null, harness.Authorization, harness.Activities.Object, harness.Prompts.Object, harness.QueueAuthorization, Harness.Clock, Harness.Request());
+        var unscoped = await SupervisorAICallsEndpoints.HandleTranscriptAsync("unscoped", null, harness.Authorization, harness.Activities.Object, harness.Prompts.Object, harness.QueueAuthorization, Harness.Clock, Harness.Request());
 
         Assert.Equal(200, Status(theirs));
         Assert.Equal(200, Status(unscoped));
@@ -162,6 +179,8 @@ public sealed class SupervisorAICallScopeTests
 
     private sealed class Harness
     {
+        private static readonly DateTime _now = new(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc);
+
         private readonly Dictionary<string, OmnichannelActivity> _activities = new(StringComparer.Ordinal);
 
         public Harness(IEnumerable<string> permissions)
@@ -176,12 +195,18 @@ public sealed class SupervisorAICallScopeTests
             Add("theirs", "campaign-b", live: true);
             Add("unscoped", null, live: true);
             Add("ended", "campaign-a", live: false);
+            Add("theirs-ended", "campaign-b", live: false);
 
             Activities.Setup(store => store.FindByIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync((string id, CancellationToken _) => _activities.GetValueOrDefault(id));
-            Prompts.Setup(store => store.GetPromptsAsync(It.IsAny<string>())).ReturnsAsync(Array.Empty<AIChatSessionPrompt>());
+            Prompts.Setup(store => store.GetPromptsAsync(It.IsAny<string>())).ReturnsAsync(
+            [
+                new AIChatSessionPrompt { Role = ChatRole.User, Content = "My card number is on file.", CreatedUtc = _now.AddMinutes(-30) },
+            ]);
             Antiforgery.Setup(antiforgery => antiforgery.ValidateRequestAsync(It.IsAny<HttpContext>())).Returns(Task.CompletedTask);
         }
+
+        public static IClock Clock { get; } = Mock.Of<IClock>(clock => clock.UtcNow == _now);
 
         public IAuthorizationService Authorization { get; }
 
@@ -208,7 +233,8 @@ public sealed class SupervisorAICallScopeTests
             };
 
         private void Add(string id, string campaignId, bool live)
-            => _activities[id] = new OmnichannelActivity
+        {
+            _activities[id] = new OmnichannelActivity
             {
                 ItemId = id,
                 CampaignId = campaignId,
@@ -217,6 +243,9 @@ public sealed class SupervisorAICallScopeTests
                 InteractionType = ActivityInteractionType.Automated,
                 Status = live ? ActivityStatus.InProgress : ActivityStatus.Completed,
             };
+
+            _activities[id].Put(new AILiveCall { ProviderName = "Test", ProviderCallId = "call-" + id });
+        }
     }
 
     private sealed class GrantingAuthorizationService : IAuthorizationService

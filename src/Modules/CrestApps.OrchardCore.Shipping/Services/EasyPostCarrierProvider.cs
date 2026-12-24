@@ -3,10 +3,10 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Shipping.Models;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Settings;
@@ -24,7 +24,7 @@ public sealed class EasyPostCarrierProvider : ICarrierProvider
 
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly ISiteService _siteService;
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
@@ -32,13 +32,13 @@ public sealed class EasyPostCarrierProvider : ICarrierProvider
     public EasyPostCarrierProvider(
         IHttpClientFactory httpClientFactory,
         ISiteService siteService,
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         ILogger<EasyPostCarrierProvider> logger,
         IStringLocalizer<EasyPostCarrierProvider> stringLocalizer)
     {
         _httpClientFactory = httpClientFactory;
         _siteService = siteService;
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _logger = logger;
         S = stringLocalizer;
     }
@@ -194,7 +194,7 @@ public sealed class EasyPostCarrierProvider : ICarrierProvider
 
                 if (_logger.IsEnabled(LogLevel.Warning))
                 {
-                    _logger.LogWarning("EasyPost answered {StatusCode} to {Path}: {Error}", (int)response.StatusCode, path, error);
+                    _logger.LogWarning("EasyPost answered {StatusCode} to {Path}: {Error}", (int)response.StatusCode, path.SanitizeLogValue(), error.SanitizeLogValue());
                 }
 
                 return (null, error);
@@ -204,7 +204,7 @@ public sealed class EasyPostCarrierProvider : ICarrierProvider
         }
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or JsonException)
         {
-            _logger.LogWarning(exception, "EasyPost couldn't be reached for {Path}.", path);
+            _logger.LogWarning(exception, "EasyPost couldn't be reached for {Path}.", path.SanitizeLogValue());
 
             return (null, S["EasyPost couldn't be reached. Try again in a moment."].Value);
         }
@@ -214,11 +214,14 @@ public sealed class EasyPostCarrierProvider : ICarrierProvider
     {
         var settings = await _siteService.GetSettingsAsync<EasyPostSettings>();
 
-        return Unprotect(settings.ApiKey);
+        return await ReadApiKeyAsync(settings);
     }
 
+    internal Task<string> ReadApiKeyAsync(EasyPostSettings settings)
+        => _serviceProvider.ReadSecretAsync(ProtectionPurpose, settings.StoredApiKey, _logger);
+
     internal string Unprotect(string value)
-        => _dataProtectionProvider.UnprotectSettingOrDefault(ProtectionPurpose, value, _logger, "EasyPost key");
+        => _serviceProvider.ReadSecret(ProtectionPurpose, new StoredSecret(value, null), _logger);
 
     // EasyPost names the carrier accounts it provides itself after the carrier, such as "FedExDefault" or "UPSDAP".
     internal static string CarrierName(string carrier)

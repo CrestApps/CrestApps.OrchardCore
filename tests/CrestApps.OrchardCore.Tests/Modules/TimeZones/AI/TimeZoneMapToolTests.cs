@@ -9,7 +9,8 @@ using OrchardCore.Security.Permissions;
 namespace CrestApps.OrchardCore.Tests.Modules.TimeZones.AI;
 
 /// <summary>
-/// The time zone map tool needs <c>ManageTimeZoneMaps</c> and lists the maps as the Time Zones admin list does.
+/// The time zone map tool runs for whoever can use the AI profile, without checking permissions, and lists the maps as
+/// the Time Zones admin list does.
 /// </summary>
 public sealed class TimeZoneMapToolTests
 {
@@ -19,30 +20,32 @@ public sealed class TimeZoneMapToolTests
     ];
 
     [Fact]
-    public async Task ListTimeZoneMaps_RefusesACallerWhoIsNotSignedIn()
+    public async Task ListTimeZoneMaps_RunsForACallerWhoIsNotSignedIn()
     {
         // Arrange
         var services = Build(signedIn: false);
 
         // Act
-        var result = await InvokeAsync(services, new());
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(services, new()));
 
         // Assert
-        Assert.Equal(TimeZonesAIToolBase.NotAllowedMessage, result);
+        var item = Assert.Single(json.GetProperty("items").EnumerateArray());
+
+        Assert.Equal("Hawaii", item.GetProperty("name").GetString());
     }
 
     [Fact]
-    public async Task ListTimeZoneMaps_RefusesACallerWithoutManageTimeZoneMaps()
+    public async Task ListTimeZoneMaps_RunsForACallerWithoutPermissionsAndChecksNone()
     {
         // Arrange
-        var services = Build(authorize: (permission, _) => permission.Name != "ManageTimeZoneMaps");
+        var services = Build(authorize: (_, _) => false);
 
         // Act
-        var result = await InvokeAsync(services, new());
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(services, new()));
 
         // Assert
-        Assert.Equal(TimeZonesAIToolBase.NotAllowedMessage, result);
-        Assert.Equal("ManageTimeZoneMaps", Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks).Permission);
+        Assert.Equal(1, json.GetProperty("total").GetInt32());
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]

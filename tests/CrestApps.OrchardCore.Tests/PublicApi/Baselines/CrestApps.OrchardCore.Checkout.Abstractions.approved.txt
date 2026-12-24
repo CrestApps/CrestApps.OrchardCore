@@ -88,6 +88,7 @@ namespace CrestApps.OrchardCore.Checkout
             public const string BeginPayment = "CheckoutBeginPayment";
             public const string Confirmation = "CheckoutConfirmation";
             public const string DiscountLink = "CheckoutDiscountLink";
+            public const string PartyPaymentMethods = "CheckoutPartyPaymentMethods";
             public const string PaymentStatus = "CheckoutPaymentStatus";
             public const string Step = "CheckoutStep";
         }
@@ -377,6 +378,7 @@ namespace CrestApps.OrchardCore.Checkout
         Unknown = 0,
         Succeeded = 1,
         Failed = 2,
+        Processing = 3,
     }
     public sealed class PaymentsMetadata
     {
@@ -702,13 +704,19 @@ namespace CrestApps.OrchardCore.Checkout.Models
     public sealed class CustomerPaymentMethod
     {
         public CustomerPaymentMethod() { }
+        public string AddedById { get; set; }
         public System.DateTime CreatedUtc { get; set; }
         public long Id { get; set; }
         public bool IsDefault { get; set; }
+        public bool IsDefaultPicked { get; set; }
         public string ItemId { get; set; }
         public System.DateTime? LastChargedUtc { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore]
+        public CrestApps.OrchardCore.Parties.Models.PartyRef Owner { get; set; }
         public string OwnerId { get; set; }
+        public string OwnerKind { get; set; }
         public CrestApps.OrchardCore.Checkout.Services.SavedPaymentMethod PaymentMethod { get; set; }
+        public System.DateTime? RenewedUtc { get; set; }
         public string SourceSessionId { get; set; }
         public System.DateTime UpdatedUtc { get; set; }
     }
@@ -818,10 +826,10 @@ namespace CrestApps.OrchardCore.Checkout.Services
     {
         public CancelPaymentContext() { }
         public CrestApps.OrchardCore.Transactions.Models.PaymentAttempt Attempt { get; set; }
-        public bool NeverRefund { get; set; }
         public bool OnlyIfUnpaid { get; set; }
         public string Reason { get; set; }
         public CrestApps.OrchardCore.Checkout.CheckoutSession Session { get; set; }
+        public bool VoidOnly { get; set; }
     }
     public sealed class CancelRecurringPaymentContext
     {
@@ -1037,6 +1045,7 @@ namespace CrestApps.OrchardCore.Checkout.Services
     {
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Services.PaymentBeginOutcome> BeginPaymentAsync(string sessionId, CrestApps.OrchardCore.Checkout.Services.BeginPaymentOptions options, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Services.CheckoutCompletionResult> CancelAsync(string sessionId, string reason, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Services.CheckoutCompletionResult> CloseUnpaidAsync(string sessionId, string reason, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Services.CheckoutCompletionResult> ExpireAsync(string sessionId, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.CheckoutSession> StartAsync(CrestApps.OrchardCore.Checkout.Services.StartCheckoutRequest request, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Services.CheckoutCompletionResult> TryCompleteAsync(string sessionId, System.Threading.CancellationToken cancellationToken = default);
@@ -1047,6 +1056,11 @@ namespace CrestApps.OrchardCore.Checkout.Services
         System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Checkout.Models.CheckoutPickupOption>> GetPickupOptionsAsync(CrestApps.OrchardCore.Checkout.CheckoutFlow flow, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Models.CheckoutFulfillmentQuote> QuoteAsync(CrestApps.OrchardCore.Checkout.CheckoutFlow flow, CrestApps.OrchardCore.Addresses.Models.Address address, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Models.CheckoutStepSaveResult> SaveAsync(CrestApps.OrchardCore.Checkout.CheckoutFlow flow, CrestApps.OrchardCore.Checkout.Models.CheckoutFulfillmentChoice choice, System.Threading.CancellationToken cancellationToken = default);
+    }
+    public interface ICheckoutGatewayModeProvider
+    {
+        string Key { get; }
+        CrestApps.OrchardCore.Payments.GatewayMode Mode { get; }
     }
     public interface ICheckoutPaymentClientConfigurationProvider
     {
@@ -1068,6 +1082,12 @@ namespace CrestApps.OrchardCore.Checkout.Services
     {
         System.Threading.Tasks.Task<bool> IsHeldByAnotherAsync(CrestApps.OrchardCore.Checkout.Models.CheckoutPaymentHold hold, string sessionId, System.Func<CrestApps.OrchardCore.Transactions.Models.PaymentAttempt, bool> isApplied = null, System.Threading.CancellationToken cancellationToken = default);
         CrestApps.OrchardCore.Checkout.Models.CheckoutPaymentHold Take(CrestApps.OrchardCore.Checkout.Models.CheckoutPaymentHold current, string sessionId);
+    }
+    public interface ICheckoutPaymentMethodSetupProvider
+    {
+        string Key { get; }
+        System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Services.PaymentMethodSetupResult> BeginSetupAsync(CrestApps.OrchardCore.Checkout.Services.PaymentMethodSetupContext context, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Services.PaymentMethodSetupResult> CompleteSetupAsync(CrestApps.OrchardCore.Checkout.Services.PaymentMethodSetupContext context, System.Threading.CancellationToken cancellationToken = default);
     }
     public interface ICheckoutPaymentProvider
     {
@@ -1210,16 +1230,52 @@ namespace CrestApps.OrchardCore.Checkout.Services
     {
         System.Threading.Tasks.Task<bool> AcquireAsync(string scope, string discriminator);
     }
+    public interface IPaymentMethodOwnerResolver
+    {
+        System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Parties.Models.PartyRef>> GetOwnersAsync(CrestApps.OrchardCore.Parties.Models.PartyRef payer, System.Threading.CancellationToken cancellationToken = default);
+    }
+    public interface IPaymentResolutionService
+    {
+        System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Services.CheckoutCompletionResult> CheckAsync(string sessionId, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Services.PaymentResolutionResult> ClearedAsync(CrestApps.OrchardCore.Checkout.Services.PaymentResolutionContext payment, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Services.PaymentResolutionResult> FailedAsync(CrestApps.OrchardCore.Checkout.Services.PaymentResolutionContext payment, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<int> PostWaitingReturnsAsync(System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Services.PaymentResolutionResult> ReturnedAsync(CrestApps.OrchardCore.Checkout.Services.PaymentResolutionContext payment, System.Threading.CancellationToken cancellationToken = default);
+    }
     public interface ISavedPaymentMethodStore
     {
+        System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Models.CustomerPaymentMethod> FindAsync(CrestApps.OrchardCore.Parties.Models.PartyRef owner, string id, System.Threading.CancellationToken cancellationToken = default);
+        [System.Obsolete("Saved payment methods belong to a party. Pass a PartyRef; a user is PartyRef(Part" +
+            "yKinds.User, userId).")]
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Models.CustomerPaymentMethod> FindAsync(string ownerId, string id, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Models.CustomerPaymentMethod> FindByIdAsync(string id, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Models.CustomerPaymentMethod> GetDefaultAsync(CrestApps.OrchardCore.Parties.Models.PartyRef owner, System.Threading.CancellationToken cancellationToken = default);
+        [System.Obsolete("Saved payment methods belong to a party. Pass a PartyRef; a user is PartyRef(Part" +
+            "yKinds.User, userId).")]
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Models.CustomerPaymentMethod> GetDefaultAsync(string ownerId, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Checkout.Models.CustomerPaymentMethod>> ListAsync(CrestApps.OrchardCore.Parties.Models.PartyRef owner, System.Threading.CancellationToken cancellationToken = default);
+        [System.Obsolete("Saved payment methods belong to a party. Pass a PartyRef; a user is PartyRef(Part" +
+            "yKinds.User, userId).")]
         System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Checkout.Models.CustomerPaymentMethod>> ListAsync(string ownerId, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Checkout.Models.CustomerPaymentMethod>> ListByProviderAsync(string providerKey, int page, int pageSize, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task LockAsync(CrestApps.OrchardCore.Parties.Models.PartyRef owner, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task MarkChargedAsync(string id, System.DateTime chargedUtc, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<int> RemoveAllAsync(CrestApps.OrchardCore.Parties.Models.PartyRef owner, System.Threading.CancellationToken cancellationToken = default);
+        [System.Obsolete("Saved payment methods belong to a party. Pass a PartyRef; a user is PartyRef(Part" +
+            "yKinds.User, userId).")]
         System.Threading.Tasks.Task<int> RemoveAllAsync(string ownerId, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<bool> RemoveAsync(CrestApps.OrchardCore.Parties.Models.PartyRef owner, string id, System.Threading.CancellationToken cancellationToken = default);
+        [System.Obsolete("Saved payment methods belong to a party. Pass a PartyRef; a user is PartyRef(Part" +
+            "yKinds.User, userId).")]
         System.Threading.Tasks.Task<bool> RemoveAsync(string ownerId, string id, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<bool> RenewIdAsync(CrestApps.OrchardCore.Parties.Models.PartyRef owner, string id, System.Threading.CancellationToken cancellationToken = default);
+        [System.Obsolete("Saved payment methods belong to a party. Pass a PartyRef; a user is PartyRef(Part" +
+            "yKinds.User, userId).")]
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Models.CustomerPaymentMethod> SaveAsync(string ownerId, CrestApps.OrchardCore.Checkout.Services.SavedPaymentMethod paymentMethod, string sourceSessionId = null, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Models.CustomerPaymentMethod> SaveAsync(CrestApps.OrchardCore.Parties.Models.PartyRef owner, CrestApps.OrchardCore.Checkout.Services.SavedPaymentMethod paymentMethod, string sourceSessionId = null, string addedById = null, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<bool> SetDefaultAsync(CrestApps.OrchardCore.Parties.Models.PartyRef owner, string id, System.Threading.CancellationToken cancellationToken = default);
+        [System.Obsolete("Saved payment methods belong to a party. Pass a PartyRef; a user is PartyRef(Part" +
+            "yKinds.User, userId).")]
         System.Threading.Tasks.Task<bool> SetDefaultAsync(string ownerId, string id, System.Threading.CancellationToken cancellationToken = default);
     }
     public sealed class PauseRecurringPaymentContext
@@ -1235,7 +1291,9 @@ namespace CrestApps.OrchardCore.Checkout.Services
         public string CardBrand { get; set; }
         public bool Declined { get; set; }
         public string ErrorMessage { get; set; }
+        public string FailureKind { get; set; }
         public bool InvoiceChanged { get; set; }
+        public bool OutcomeUnknown { get; set; }
         public string ProviderErrorMessage { get; set; }
         public bool RequiresAction { get; }
         public bool RequiresAuthentication { get; set; }
@@ -1250,8 +1308,11 @@ namespace CrestApps.OrchardCore.Checkout.Services
         public string ClientSecret { get; set; }
         public bool Declined { get; set; }
         public string ErrorMessage { get; set; }
+        public string FailureKind { get; set; }
+        public bool OutcomeUnknown { get; set; }
         public string ProviderReference { get; set; }
         public string RedirectUrl { get; set; }
+        public bool RefusedBeforeCharging { get; set; }
         public bool RequiresAction { get; set; }
         public bool RequiresAuthentication { get; set; }
         public bool Succeeded { get; set; }
@@ -1259,6 +1320,7 @@ namespace CrestApps.OrchardCore.Checkout.Services
         public static CrestApps.OrchardCore.Checkout.Services.PaymentBeginResult Decline(string errorMessage, string providerReference = null) { }
         public static CrestApps.OrchardCore.Checkout.Services.PaymentBeginResult Failure(string errorMessage) { }
         public static CrestApps.OrchardCore.Checkout.Services.PaymentBeginResult Success(string providerReference) { }
+        public static CrestApps.OrchardCore.Checkout.Services.PaymentBeginResult Unresolved(string errorMessage, string providerReference = null) { }
     }
     public sealed class PaymentBeginStep
     {
@@ -1278,6 +1340,28 @@ namespace CrestApps.OrchardCore.Checkout.Services
         public static CrestApps.OrchardCore.Checkout.Services.PaymentCancelResult Failure(string errorMessage) { }
         public static CrestApps.OrchardCore.Checkout.Services.PaymentCancelResult Pending() { }
         public static CrestApps.OrchardCore.Checkout.Services.PaymentCancelResult Success() { }
+    }
+    public sealed class PaymentMethodSetupContext
+    {
+        public PaymentMethodSetupContext() { }
+        public string CancelUrl { get; init; }
+        public CrestApps.OrchardCore.Parties.Models.PartyRef Owner { get; init; }
+        public string OwnerEmail { get; init; }
+        public string OwnerName { get; init; }
+        public System.Collections.Generic.IReadOnlyDictionary<string, string> ProviderData { get; init; }
+        public string ReturnUrl { get; init; }
+        public string UserId { get; init; }
+    }
+    public sealed class PaymentMethodSetupResult
+    {
+        public PaymentMethodSetupResult() { }
+        public string ErrorMessage { get; init; }
+        public CrestApps.OrchardCore.Checkout.Services.SavedPaymentMethod PaymentMethod { get; init; }
+        public string RedirectUrl { get; init; }
+        public bool Succeeded { get; }
+        public static CrestApps.OrchardCore.Checkout.Services.PaymentMethodSetupResult Failure(string errorMessage) { }
+        public static CrestApps.OrchardCore.Checkout.Services.PaymentMethodSetupResult Kept(CrestApps.OrchardCore.Checkout.Services.SavedPaymentMethod paymentMethod) { }
+        public static CrestApps.OrchardCore.Checkout.Services.PaymentMethodSetupResult Redirect(string redirectUrl) { }
     }
     public sealed class PaymentProviderCapabilities
     {
@@ -1317,11 +1401,40 @@ namespace CrestApps.OrchardCore.Checkout.Services
         public static CrestApps.OrchardCore.Checkout.Services.PaymentRefundResult Pending(string providerRefundReference, CrestApps.OrchardCore.Payments.GatewayMode gatewayMode) { }
         public static CrestApps.OrchardCore.Checkout.Services.PaymentRefundResult Success(string providerRefundReference, decimal amount, string currency, CrestApps.OrchardCore.Payments.GatewayMode gatewayMode) { }
     }
+    public sealed class PaymentResolutionContext
+    {
+        public PaymentResolutionContext() { }
+        public string FailureKind { get; set; }
+        public System.DateTime? OccurredUtc { get; set; }
+        public string PaymentAttemptId { get; set; }
+        public string ProviderKey { get; set; }
+        public string ProviderReference { get; set; }
+        public string Reason { get; set; }
+        public string ReasonCode { get; set; }
+    }
+    public sealed class PaymentResolutionResult
+    {
+        public PaymentResolutionResult() { }
+        public bool IsHandled { get; }
+        public string PaymentAttemptId { get; set; }
+        public CrestApps.OrchardCore.Checkout.Services.PaymentResolutionStatus Status { get; set; }
+    }
+    public enum PaymentResolutionStatus
+    {
+        Applied = 0,
+        AlreadyApplied = 1,
+        Ignored = 2,
+        NotFound = 3,
+        TryAgain = 4,
+    }
     public sealed class PaymentVerificationResult
     {
         public PaymentVerificationResult() { }
         public decimal Amount { get; set; }
+        public bool CouldNotCheck { get; set; }
         public string Currency { get; set; }
+        public string FailureKind { get; set; }
+        public string FailureReason { get; set; }
         public CrestApps.OrchardCore.Payments.GatewayMode GatewayMode { get; set; }
         public bool ReportsAuthoritativeAmount { get; set; }
         public string RiskLevel { get; set; }
@@ -1405,11 +1518,18 @@ namespace CrestApps.OrchardCore.Checkout.Services
         public string CustomerReference { get; set; }
         public int? ExpirationMonth { get; set; }
         public int? ExpirationYear { get; set; }
+        public CrestApps.OrchardCore.Payments.GatewayMode? GatewayMode { get; set; }
+        public bool IsSuspended { get; set; }
         public string Last4 { get; set; }
         public string PaymentMethodReference { get; set; }
         public string ProviderKey { get; set; }
         public string Describe() { }
         public bool IsExpired(System.DateTime utcNow) { }
+    }
+    public static class SavedPaymentMethodModes
+    {
+        public static CrestApps.OrchardCore.Checkout.Models.CustomerPaymentMethod FindDefault(this System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Checkout.Models.CustomerPaymentMethod> methods, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Checkout.Services.ICheckoutGatewayModeProvider> providers) { }
+        public static bool IsOfCurrentMode(this CrestApps.OrchardCore.Checkout.Services.SavedPaymentMethod paymentMethod, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Checkout.Services.ICheckoutGatewayModeProvider> providers) { }
     }
     public sealed class StartCheckoutRequest
     {
@@ -1464,6 +1584,14 @@ namespace CrestApps.OrchardCore.Checkout.Services
         public string GetInvalidMember() { }
         public static CrestApps.OrchardCore.Checkout.Services.ThreeDSecureResult From(System.Collections.Generic.IReadOnlyDictionary<string, string> providerData) { }
         public static bool IsValidCryptogram(string value) { }
+    }
+    public static class TransactionPaymentMethodOwners
+    {
+        public static System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Parties.Models.PartyRef>> GetAsync(CrestApps.OrchardCore.Transactions.Models.Transaction transaction, CrestApps.OrchardCore.Checkout.Services.IPaymentMethodOwnerResolver resolver, System.Threading.CancellationToken cancellationToken = default) { }
+        public static System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Models.CustomerPaymentMethod> GetDefaultAsync(CrestApps.OrchardCore.Checkout.Services.ISavedPaymentMethodStore store, System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Parties.Models.PartyRef> owners, System.Threading.CancellationToken cancellationToken = default) { }
+        public static bool IsOwnedByAny(CrestApps.OrchardCore.Checkout.Models.CustomerPaymentMethod method, System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Parties.Models.PartyRef> owners) { }
+        public static System.Threading.Tasks.Task<bool> IsPaidByItsOwnerAsync(CrestApps.OrchardCore.Transactions.Models.Transaction transaction, CrestApps.OrchardCore.Checkout.Services.IPaymentMethodOwnerResolver resolver, System.Threading.CancellationToken cancellationToken = default) { }
+        public static System.Threading.Tasks.Task<bool> MayBeNamedToAsync(CrestApps.OrchardCore.Transactions.Models.Transaction transaction, CrestApps.OrchardCore.Checkout.Models.CustomerPaymentMethod method, CrestApps.OrchardCore.Customers.Models.CustomerOwner person, CrestApps.OrchardCore.Parties.Services.IPartyMembershipService membership, CrestApps.OrchardCore.Checkout.Services.IPaymentMethodOwnerResolver resolver, bool keptAtCheckout, System.Threading.CancellationToken cancellationToken = default) { }
     }
     public sealed class UpdateRecurringPaymentContext
     {

@@ -146,12 +146,6 @@ internal sealed class SaveSubjectActionTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AIModuleTools.IsAuthorizedAsync(services, OmnichannelConstants.Permissions.ManageSubjectFlows))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         var manager = services.GetRequiredService<ISourceCatalogManager<SubjectAction>>();
         var options = services.GetRequiredService<IOptions<SubjectActionOptions>>().Value;
         var crmEnabled = options.ActionTypes.ContainsKey(OmnichannelConstants.ActionTypes.ConvertLead);

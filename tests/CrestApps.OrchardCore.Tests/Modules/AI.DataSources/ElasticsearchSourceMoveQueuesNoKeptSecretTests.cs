@@ -9,7 +9,6 @@ using CrestApps.Core.AI.Services;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
-using CrestApps.OrchardCore.AI.Core.Recipes;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.DataSources.Handlers;
 using CrestApps.OrchardCore.AI.DataSources.Elasticsearch.Models;
@@ -58,9 +57,9 @@ public sealed class ElasticsearchSourceMoveQueuesNoKeptSecretTests
     }
 
     [Fact]
-    public async Task Update_ThatMovesTheSource_AndStopsSigningIn_SavesOnce_WithoutTheKeptPassword()
+    public async Task Update_ThatMovesTheSource_AndStopsSigningIn_IsRefused_AndSavesNothing()
     {
-        // Arrange: a move whose dropped copy is still valid, so the update is saved.
+        // Arrange: the password would stay on the record, for whoever turns signing in on again.
         var site = new Site(_protection, Stored());
         var body = Body("\"Url\":\"" + NewUrl + "\",\"AuthenticationType\":\"None\"");
 
@@ -68,12 +67,9 @@ public sealed class ElasticsearchSourceMoveQueuesNoKeptSecretTests
         var result = await site.UpdateAsync(body);
 
         // Assert
-        Assert.IsType<Ok<AIDataSource>>(result.Result);
-        var saved = Assert.Single(site.Saved);
-        Assert.Equal(NewUrl, Metadata(saved)["Url"].GetValue<string>());
-        Assert.Null(Metadata(saved)["Password"]);
-        var synced = Assert.Single(site.Queue.Synced);
-        Assert.Null(Metadata(synced)["Password"]);
+        Assert.IsType<ValidationProblem>(result.Result);
+        Assert.Empty(site.Saved);
+        Assert.Empty(site.Queue.Synced);
     }
 
     [Fact]
@@ -213,9 +209,8 @@ public sealed class ElasticsearchSourceMoveQueuesNoKeptSecretTests
             await using var provider = services.BuildServiceProvider();
             await using var scope = provider.CreateAsyncScope();
             var manager = new DefaultAIDataSourceManager(store.Object, scope.ServiceProvider.GetServices<ICatalogEntryHandler<AIDataSource>>(), NullLogger<DefaultAIDataSourceManager>.Instance);
-            var secrets = new AISourceSecrets(_protection, new IngestionSourceSecretOptions().Protect<AIDataSource>(MetadataName, AIDataSourceProtectionConstants.SourceSecretPurpose));
 
-            return await AISourceCatalogApi.UpdateAsync(Id, body, Context(), Authorization(), manager, secrets, AIPermissions.ManageAIDataSources);
+            return await AISourceCatalogApi.UpdateAsync(Id, body, AIPermissions.ManageAIDataSources, Context(), Authorization(), manager);
         }
 
         private static DefaultHttpContext Context()

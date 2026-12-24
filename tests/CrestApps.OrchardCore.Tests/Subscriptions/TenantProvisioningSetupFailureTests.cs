@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Subscriptions.Core.Models;
 using CrestApps.OrchardCore.Subscriptions.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Subscriptions.Fakes;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.DataProtection;
@@ -172,6 +173,7 @@ public sealed class TenantProvisioningSetupFailureTests
                 CreateFailingSetupService(shellHost, httpContextAccessor, () => harness.RegisteredStateDuringSetup = shellHost.TryGetSettings("qasite1", out var registered) ? registered.State : null),
                 _protection,
                 new LocalLock(NullLogger<LocalLock>.Instance),
+                SecretServices.Create(_protection),
                 Mock.Of<ISession>(),
                 new FixedClock(_now),
                 NullLogger<TenantProvisioningService>.Instance,

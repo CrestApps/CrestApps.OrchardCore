@@ -40,7 +40,7 @@
                 <hr />
                 <form method="get" asp-controller="InvoicesAdmin" asp-action="Detail" asp-route-itemId="@Model.Invoice.ItemId" class="row g-2 align-items-end">
                     <div class="col-12 col-md-4">
-                        <label class="form-label">@T["Time of"]</label>
+                        <label for="timeUser" class="form-label">@T["Time of"]</label>
                         @await Component.InvokeAsync("UserPicker", new
                         {
                             audience = "Staff",

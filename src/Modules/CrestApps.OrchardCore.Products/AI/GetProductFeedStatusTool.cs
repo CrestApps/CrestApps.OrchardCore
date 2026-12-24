@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Products.Core.Feeds;
 using CrestApps.OrchardCore.Products.Feeds;
@@ -6,7 +5,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Products.AI;
@@ -15,7 +13,7 @@ namespace CrestApps.OrchardCore.Products.AI;
 /// Reports what Settings › Commerce › Product feeds shows: the feed addresses, whether an access key and the site's base
 /// URL are set, how many items the feed holds (<see cref="IProductFeedService.GetAsync"/>, built fresh as the page does)
 /// and what Merchant Center would refuse. The access key is a secret: the addresses are returned without it, and the
-/// settings page, which shows them in full, is linked. It needs <c>ManageProductFeeds</c>.
+/// settings page, which shows them in full, is linked.
 /// </summary>
 internal sealed class GetProductFeedStatusTool : ProductsAIToolBase
 {
@@ -46,10 +44,7 @@ internal sealed class GetProductFeedStatusTool : ProductsAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override Permission Permission => ProductFeedPermissions.ManageProductFeeds;
-
-    /// <inheritdoc/>
-    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
         var siteService = services.GetRequiredService<ISiteService>();
         var site = await siteService.GetSiteSettingsAsync();

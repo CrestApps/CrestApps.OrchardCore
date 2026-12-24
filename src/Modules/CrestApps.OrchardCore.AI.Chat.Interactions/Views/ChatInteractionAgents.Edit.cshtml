@@ -53,7 +53,7 @@
                        data-item-id="@Model.Agents[i].ItemId"
                        data-agent-tools="@agentTools"
                        id="ci_agent_@i" />
-                <label class="form-check-label" asp-for="Agents[i].IsSelected">
+                <label class="form-check-label" for="ci_agent_@i">
                     @Model.Agents[i].DisplayText
                 </label>
                 <span class="hint dashed small">@Model.Agents[i].Description</span>

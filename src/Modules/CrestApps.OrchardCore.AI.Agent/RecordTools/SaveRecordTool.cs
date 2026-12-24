@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.Models;
 using CrestApps.OrchardCore.AI.Agent.Editors;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Records;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -16,7 +17,7 @@ namespace CrestApps.OrchardCore.AI.Agent.RecordTools;
 /// is built through its display drivers, the values are merged over the fields the editor shows and posted back
 /// through the same drivers, so their binding, normalization and validation run, then the record's own rules are
 /// checked and only then is it saved. With <c>dryRun</c> nothing is saved. A validation error returns the kind's field
-/// schema. The caller needs the kind's write permission.
+/// schema.
 /// </summary>
 internal sealed class SaveRecordTool : AIFunction
 {
@@ -81,7 +82,7 @@ internal sealed class SaveRecordTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var (kind, refusal) = await AIRecordToolSupport.ResolveKindAsync(services, _options, arguments, AIRecordAccess.Save);
+        var (kind, refusal) = AIRecordToolSupport.ResolveKind(_options, arguments, AIRecordAccess.Save);
 
         if (kind is null)
         {
@@ -150,7 +151,7 @@ internal sealed class SaveRecordTool : AIFunction
                 }
             }
 
-            var httpContext = FormValuesModelUpdater.GetHttpContext(_services, AgentToolAuthorization.GetCaller(_services));
+            var httpContext = FormValuesModelUpdater.GetHttpContext(_services, AIModuleTools.GetCaller(_services));
             var editor = await AIRecordEditor.BuildAsync(_services, httpContext, kind, displayManager, record, isNew);
 
             if (editor is null || editor.Sections.Count == 0)
@@ -177,7 +178,7 @@ internal sealed class SaveRecordTool : AIFunction
                 });
             }
 
-            var problems = EditorReplay.ValidateChanges(editor, AIRecordEditor.NormalizeValues(editor, _values), out var normalized, "the schema in this result");
+            var problems = EditorReplay.ValidateChanges(editor, AIRecordEditor.NormalizeValues(editor, _values), out var normalized, "the schema in this result", hasStoredSecrets: !isNew);
 
             if (problems.Count > 0)
             {

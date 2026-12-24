@@ -31,6 +31,7 @@
                     @await Component.InvokeAsync("ItemSelector", new
                     {
                         id = "share-users-" + level.Key,
+                        label = T["Users"].Value,
                         inputName = prefix + level.Users,
                         endpoint = Url.RouteUrl("CalendarsUserSearch"),
                         initialItemsJson = Model.InitialUsersJson.TryGetValue(level.Key, out var json) ? json : "[]",

@@ -1,6 +1,8 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Agent.Contents;
 using CrestApps.OrchardCore.AI.Agent.Taxonomies;
+using CrestApps.OrchardCore.AI.Agent.Taxonomies.Access;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
@@ -37,19 +39,25 @@ public sealed class TaxonomiesToolsStartup : StartupBase
             .WithTitle(S["Get taxonomy terms"])
             .WithDescription(S["Returns the terms of a taxonomy as a flat, ordered tree: term ID, title, parent ID, depth and full path. Use it to find term IDs before tagging content or changing the tree; the taxonomy is given by content item ID, alias or title."])
             .WithCategory(S["Content management"])
+            .AsRead()
+            .RequirePolicy<ViewTaxonomyPolicy>()
             .Selectable();
 
         services.AddCoreAITool<SaveTaxonomyTermTool>(SaveTaxonomyTermTool.TheName)
             .WithTitle(S["Save taxonomy term"])
             .WithDescription(S["Adds a term to a taxonomy, updates an existing term, or moves it under another parent or after another term, without touching the other terms. New terms use the taxonomy's term content type."])
             .WithCategory(S["Content management"])
+            .AsWrite()
+            .RequirePolicy<EditTaxonomyPolicy>()
             .Selectable();
+        services.Configure<AIToolApprovalOptions>(options => options.AskFirst(SaveTaxonomyTermTool.TheName));
 
         services.AddCoreAITool<DeleteTaxonomyTermTool>(DeleteTaxonomyTermTool.TheName)
             .WithTitle(S["Delete taxonomy term"])
             .WithDescription(S["Deletes a term and all its child terms from a taxonomy. Content items that reference the term keep the stale ID and are not updated."])
             .WithCategory(S["Content management"])
             .AsDestructive()
+            .RequirePolicy<EditTaxonomyPolicy>()
             .Selectable();
     }
 }

@@ -3,7 +3,6 @@ using System.Text.Json;
 using CrestApps.Core.AI.Mcp;
 using CrestApps.Core.AI.Mcp.Models;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
@@ -38,7 +37,7 @@ public sealed class ContentByTypeResourceTypeHandler : McpResourceTypeHandlerBas
 
     private readonly ISession _session;
     private readonly IAuthorizationService _authorizationService;
-    private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly IServiceProvider _services;
     private readonly DocumentJsonSerializerOptions _jsonOptions;
     private readonly ILogger _logger;
 
@@ -47,20 +46,20 @@ public sealed class ContentByTypeResourceTypeHandler : McpResourceTypeHandlerBas
     /// </summary>
     /// <param name="session">The session.</param>
     /// <param name="authorizationService">The authorization service.</param>
-    /// <param name="httpContextAccessor">The HTTP context accessor, whose user is the MCP caller.</param>
+    /// <param name="services">The services of the request, which know who is calling.</param>
     /// <param name="jsonOptions">The json options.</param>
     /// <param name="logger">The logger.</param>
     public ContentByTypeResourceTypeHandler(
         ISession session,
         IAuthorizationService authorizationService,
-        IHttpContextAccessor httpContextAccessor,
+        IServiceProvider services,
         IOptions<DocumentJsonSerializerOptions> jsonOptions,
         ILogger<ContentByTypeResourceTypeHandler> logger)
     : base(TypeName)
     {
         _session = session;
         _authorizationService = authorizationService;
-        _httpContextAccessor = httpContextAccessor;
+        _services = services;
         _jsonOptions = jsonOptions.Value;
         _logger = logger;
     }
@@ -98,17 +97,14 @@ public sealed class ContentByTypeResourceTypeHandler : McpResourceTypeHandlerBas
             .ListAsync(cancellationToken)).ToList();
 
         var hasNextPage = rows.Count > PageSize && page < MaxPage;
-        var user = _httpContextAccessor.HttpContext?.User;
+        var caller = McpResourceCaller.Get(_services);
         var visible = new List<ContentItem>();
 
-        if (user is not null)
+        foreach (var contentItem in rows.Take(PageSize))
         {
-            foreach (var contentItem in rows.Take(PageSize))
+            if (await McpResourceCaller.MayReadAsync(_authorizationService, caller, contentItem))
             {
-                if (await _authorizationService.AuthorizeAsync(user, CommonPermissions.ViewContent, contentItem))
-                {
-                    visible.Add(contentItem);
-                }
+                visible.Add(contentItem);
             }
         }
 

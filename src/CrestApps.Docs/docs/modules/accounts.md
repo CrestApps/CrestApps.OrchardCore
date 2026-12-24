@@ -2,7 +2,7 @@
 sidebar_label: Accounts
 sidebar_position: 15
 title: Accounts
-description: The Account content type, the one record for the businesses and households that contacts, orders, assets and work orders belong to, with the account picker, the account search, the account page and the extension points other modules use.
+description: "The Account content type, one record for the businesses and households that contacts, orders, assets and work orders belong to."
 user_manual: user-manual/accounts
 ---
 
@@ -189,16 +189,24 @@ it to the `Account` type at position 4; another account type can be given the pa
 | `Role` | `AccountMemberRole.Member`, or `Admin`: a member who also manages the account for the others. What an admin may do is up to each module; Accounts B2B lets admins see every order and approve them. |
 | `ContactContentItemId` | The account's contact with the member's email, or none. |
 
-- **Editor.** A **Members** card on the account's editor takes each member's user name or email and role. It needs
-  `ManageAccountMembers` (**Manage the users who sign in for accounts**), given to the Administrator role: adding
-  someone to an account lets them act for it, such as buying on its terms. It refuses a user who is a member of another
-  account.
+- **Editor.** Which account a user belongs to is the user's own property, so it is chosen on Orchard Core's user editor
+  (**Access control > Users**, create or edit a user): the **Account membership** card
+  (`UserAccountMembershipDisplayDriver`) has an **Account** picker, from the same account search as the other account
+  pickers, and a **Role** (Member or Admin). Choosing another account moves the user, and choosing none takes them
+  out. The change is made in the account's `AccountMembersPart`, its published version and its draft, once the user is
+  saved (`UserAccountMembershipEventHandler`), so a form that fails validation changes nothing and a new user is added
+  as soon as they are created. The card needs `ManageAccountMembers` (**Manage the users who sign in for accounts**),
+  given to the Administrator role, since adding someone to an account lets them act for it, such as buying on its
+  terms; and it changes only accounts the user may edit (`EditContent`), both the one chosen and the one the user
+  leaves. The **Members** tab of the account's editor lists the members, each with their e-mail, role and linked
+  contact and a link to their user page, and has no fields of its own; saving the account keeps its members as they
+  are. The `setAccountMembers` AI tool and the `Accounts` recipe step still set an account's whole list of members.
 - **Index.** `AccountMemberIndex` (`AccountContentItemId`, `UserId`, `Published`, `Latest`) holds one row per member
   of each version.
 - **Lookup.** `IAccountMemberService.FindAccountAsync(userId)` returns the published account a user signs in for, and
   the `FindMembershipAsync(user)` extension returns that account with the signed-in user's member entry and whether
   they are an admin (`AccountMembership`), so a page and its account menu link agree on who may open it;
-  `FindOtherAccountIdAsync(userId, exceptAccountId)` tells an editor the user already belongs to another one;
+  `FindOtherAccountIdAsync(userId, exceptAccountId)` tells the user already belongs to another one;
   `GetMemberUserIdsAsync(accountId)` returns the user ids of the members of the published account, and
   `GetMembersAsync(accountId)` its members with their roles.
 - **Party members.** The feature registers `AccountPartyMemberSource`, so `IPartyMembershipService` (see
@@ -208,6 +216,39 @@ it to the `Account` type at position 4; another account type can be given the pa
 - **Contacts.** When an account is saved, each member is linked to the account's contact with their email, through the
   registered `IAccountContactFinder`s. The CRM registers one that matches a contact's primary email among the contacts
   in the account. A member with no match, or more than one, has no contact.
+- **Admins' site role.** `AccountMembersOptions.AdministratorRoleName` (configuration `CrestApps:Accounts:Members`,
+  empty by default, so nobody is put in a role) names a site role every admin of a published account is put in, so
+  Orchard Core's own settings reach the people who manage an account, such as **Require two-factor authentication for
+  specific roles**. Whatever saves an account's members (the Account membership card, an accepted invitation, the
+  members page, the `Accounts` recipe step, an import, the `setAccountMembers` tool) runs the members part handler,
+  which notes the account's members before the save and, after it, has `AccountAdministratorRoles` set the role of
+  each of them and of each member now. The role is granted through `IRoleGrantService` with the account as its source
+  (`Account`, the account's content item id), so a user leaves it when no account makes them an admin any more, and
+  keeps it if they held it before any account granted it. Saving a user also sets it, so an admin whose role was taken
+  off on the user editor gets it back, and an admin made before the role was configured gets it the next time their
+  user is saved. The role must exist (it is not created) and grant no permissions, since what an admin may do comes
+  with the account and an account admin can make others admins: a missing role, the Administrator role, or a role with
+  permissions is logged as a warning, nobody is put in it, and the grants it already has are taken back. Grants of a
+  role the setting no longer names are taken back, so changing the setting moves the admins whose account or user is
+  saved next, and clearing it takes each one out of the old role the next time their user is saved. Two-factor sign-in
+  for account admins comes only from Orchard Core's role setting: the account has no setting of its own.
+
+  For example, in `appsettings.json` (or a tenant's own settings), with a role named **Account administrator** made under
+  **Access control > Roles**:
+
+```json
+{
+  "OrchardCore": {
+    "CrestApps": {
+      "Accounts": {
+        "Members": {
+          "AdministratorRoleName": "Account administrator"
+        }
+      }
+    }
+  }
+}
+```
 
 A module keeps its own settings for a member by user id, in a part of its own. Accounts B2B keeps each buyer's order
 limit that way:
@@ -236,7 +277,12 @@ carries the absolute link `/account/invitations/{token}` (on the site's base URL
 that sent it when no base URL is set) and the expiry in the site's time zone.
 
 **Account members** in the storefront account menu (`/account/members`) lists the members of the signed-in user's
-account; an account admin also sees the pending invitations, invites someone with a role and takes an invitation back.
+account; an account admin also sees the pending invitations, invites someone with a role, takes an invitation back,
+changes a member's role (`POST account/members/{userId}/role`) and removes a member (`POST
+account/members/{userId}/remove`). Both changes go through the service of the Account membership card, so the account's
+published version and its draft change together and the admins' site role follows; neither may leave the account
+without an admin. With Orchard Core's Rate Limits on, sending invitations is held to 30 an hour per user (rate-limit
+group `account-invitations`, `AccountsConstants.InvitationsRateLimitGroup`).
 The menu offers the page only to the members of an account, and the page is not found for anyone else. The invitation page asks the person to sign in or
 register with the invited e-mail and to accept. Workflows get the **Account Invitation Sent** and **Account Invitation
 Accepted** events and the **Invite to Account** task, and the personal-data contributor exports and deletes a person's
@@ -268,7 +314,7 @@ number, the billing e-mail and the terms.
 
 ## Account e-mail domains
 
-The **Account E-mail Domains** feature keeps the domains an account's people write from. Its migration defines `AccountEmailDomainsPart` (`Domains`, lower case, without the `@`) and gives it to the `Account` type; the editor takes one domain per line. Published accounts' domains are indexed in `AccountEmailDomainIndex`, and `IAccountEmailDomains.FindAccountIdAsync(email)` answers the one account that lists the address's domain, or nothing when none or several do. [Tickets](./tickets) files a request without an account under the account of its requester's e-mail this way. An account can't list a public mail provider's domain (gmail.com, outlook.com and some forty others in `AccountEmailDomainsOptions.BuiltInPublicDomains`; a tenant adds its own under `CrestApps:Accounts:EmailDomains:PublicDomains` in its configuration) or one another account already lists (`IAccountEmailDomains.FindClaimsAsync`); `AccountEmailDomainsPartHandler` refuses both when the account is saved in the editor or imported.
+The **Account E-mail Domains** feature keeps the domains an account's people write from. Its migration defines `AccountEmailDomainsPart` (`Domains`, lower case, without the `@`) and gives it to the `Account` type; the editor takes one domain per line. Published accounts' domains are indexed in `AccountEmailDomainIndex`, and `IAccountEmailDomains.FindAccountIdAsync(email)` answers the one account that lists the address's domain, or nothing when none or several do. [Tickets](tickets.md) files a request without an account under the account of its requester's e-mail this way. An account can't list a public mail provider's domain (gmail.com, outlook.com and some forty others in `AccountEmailDomainsOptions.BuiltInPublicDomains`; a tenant adds its own under `CrestApps:Accounts:EmailDomains:PublicDomains` in its configuration) or one another account already lists (`IAccountEmailDomains.FindClaimsAsync`); `AccountEmailDomainsPartHandler` refuses both when the account is saved in the editor or imported.
 
 ## Removing an account
 
@@ -379,8 +425,11 @@ An account's members and locations are parts of the account, so they travel with
 <YouTube video="accounts-b2b-administration" title="Video of the permissions of the Account type on a role" start={136} end={186} />
 
 Accounts use Orchard Core's content permissions. The `Account` type is securable, so a role can be given rights to
-accounts alone. Choosing an account's members also needs `ManageAccountMembers`.
+accounts alone. Choosing an account's members also needs `ManageAccountMembers`, and choosing its owner and team
+needs `ManageAccountTeams`.
 
 ## Account Team
 
 The **Account Team** feature (`CrestApps.OrchardCore.Accounts.Team`, needs [Staff](./staff.md)) adds the `AccountTeamPart` to the Account type: an **owner** (the account manager or sales rep who answers for the account) and the rest of the **account team**, both picked from staff with the `StaffPicker`. The account page shows them in its Overview tab, with links to their staff pages. The part's values are staff member ids (`OwnerStaffId`, `TeamStaffIds`).
+
+Other modules may open an account's records to the staff on its team, so the team editor shows and saves only for a user with **Choose the owner and team of accounts** (`ManageAccountTeams`, security critical, given to the Administrator role); editing the account (`EditContent`) is not enough, and the team posted by anyone else is ignored. Other ways of saving an account keep the rule: when a signed-in user without the permission saves an account through Orchard Core's content API or an import, `AccountTeamPartHandler` keeps the owner and team as they were stored (a new account gets none). Saves without a signed-in user, such as a setup recipe or a background task, set the team as given. The `setAccountTeam` AI tool asks for approval and runs only for a user with `ManageAccountTeams` who may also edit the account, as `setAccountMembers` runs only for one with `ManageAccountMembers` who may edit it.

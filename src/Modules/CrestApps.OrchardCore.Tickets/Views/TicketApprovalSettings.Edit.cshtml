@@ -24,7 +24,7 @@
             <input asp-for="Steps[i].Name" class="form-control form-control-sm" placeholder="@T["Such as manager or finance"]" />
         </div>
         <div class="col-md-6">
-            <label class="form-label small">@T["Approvers"]</label>
+            <label asp-for="Steps[i].ApproverIds" class="form-label small">@T["Approvers"]</label>
             @await Component.InvokeAsync("UserPicker", new
             {
                 name = Html.NameFor(m => m.Steps[i].ApproverIds).ToString(),

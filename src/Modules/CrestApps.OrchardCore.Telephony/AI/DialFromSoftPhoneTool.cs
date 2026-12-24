@@ -2,7 +2,6 @@ using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Telephony.Models;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Telephony.AI;
 
@@ -17,6 +16,11 @@ internal sealed class DialFromSoftPhoneTool : TelephonyToolBase
     /// The name of the tool.
     /// </summary>
     public const string TheName = "dialFromSoftPhone";
+
+    /// <summary>
+    /// The answer when nobody is signed in to the chat, so there is no soft phone of theirs to dial from.
+    /// </summary>
+    public const string NoSignedInUserMessage = "Nothing was dialed: this dials from the signed-in user's own soft phone, and nobody is signed in to this chat.";
 
     private const int MaxNumberLength = 64;
 
@@ -45,16 +49,13 @@ internal sealed class DialFromSoftPhoneTool : TelephonyToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override Permission Permission => TelephonyPermissions.UseSoftPhone;
-
-    /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(Arguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+        var userId = user?.FindFirstValue(ClaimTypes.NameIdentifier);
 
         if (string.IsNullOrEmpty(userId))
         {
-            return NotAllowedMessage;
+            return NoSignedInUserMessage;
         }
 
         var number = arguments.GetString("number");

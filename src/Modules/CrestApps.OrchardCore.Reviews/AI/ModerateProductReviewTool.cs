@@ -4,7 +4,6 @@ using CrestApps.OrchardCore.Reviews.Models;
 using CrestApps.OrchardCore.Reviews.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Reviews.AI;
 
@@ -50,9 +49,6 @@ internal sealed class ModerateProductReviewTool : ReviewsAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override Permission Permission => ReviewsPermissions.ManageReviews;
-
-    /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
         if (ReadString(arguments, "reviewId") is not { } reviewId)
@@ -89,7 +85,7 @@ internal sealed class ModerateProductReviewTool : ReviewsAIToolBase
             return $"Nothing was changed: the review of {review.ProductTitle} is already {ToCamel(status.ToString())}.";
         }
 
-        await reviews.ModerateAsync(review, status, caller.Identity?.Name, cancellationToken);
+        await reviews.ModerateAsync(review, status, caller?.Identity?.Name, cancellationToken);
 
         if (await CommitAsync(services, cancellationToken) is { } error)
         {

@@ -1,6 +1,6 @@
 using System.Globalization;
-using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
@@ -9,7 +9,6 @@ using CrestApps.OrchardCore.WorkOrders.Core.Indexes;
 using CrestApps.OrchardCore.WorkOrders.Core.Services;
 using CrestApps.OrchardCore.WorkOrders.Models;
 using CrestApps.OrchardCore.WorkOrders.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.AI;
@@ -316,15 +315,6 @@ internal static class WorkOrderToolSupport
     }
 
     /// <summary>
-    /// Checks that the user may manage service level policies, as the Service Levels page asks: work order service
-    /// levels are shared Service Levels policies. Returns the refusal, or <see langword="null"/> when the user may.
-    /// </summary>
-    public static async Task<string> AuthorizeServiceLevelsAsync(IServiceProvider services, ClaimsPrincipal user)
-        => await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, ServiceLevelsPermissions.ManageServiceLevelPolicies)
-            ? null
-            : WorkOrderToolBase.NotAllowed(ServiceLevelsPermissions.ManageServiceLevelPolicies);
-
-    /// <summary>
     /// Saves the changes of the call now, as the other field service tools do. Returns a refusal when someone else changed
     /// the same record at the same time.
     /// </summary>
@@ -349,7 +339,7 @@ internal static class WorkOrderToolSupport
     {
         if (record is not null)
         {
-            services.GetRequiredService<ISession>().Detach(record, WorkOrdersConstants.CollectionName);
+            services.GetRequiredService<ISession>().Detach(record, record is Agreement ? AgreementsConstants.CollectionName : WorkOrdersConstants.CollectionName);
         }
     }
 

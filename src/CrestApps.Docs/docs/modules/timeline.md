@@ -1,7 +1,7 @@
 ---
 sidebar_label: Timeline
 title: Timeline
-description: "The shared Timeline building block: comments, internal notes and events on any record (a RecordRef), the timeline service and entry handlers, access providers per record kind, the timeline card any module shows on its record pages, mentions through Orchard Core notifications, and the recipe and deployment step."
+description: "Comments, internal notes and events on any record, with access providers, a timeline card for record pages and mentions."
 user_manual: user-manual/administration/timeline
 ---
 

@@ -1,11 +1,7 @@
 using System.Globalization;
-using System.Security.Claims;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using CrestApps.Core.Security;
-using CrestApps.OrchardCore.Core.Security;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.AI;
@@ -15,18 +11,11 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Webhooks.AI;
 
 /// <summary>
-/// A webhooks AI tool. It acts as the person using the AI: it refuses a caller who is not signed in or lacks
-/// <see cref="WebhookPermissions.ManageWebhooks"/> (named <c>ManageCommerceWebhooks</c>), which every action of the
-/// webhooks admin page checks, and it never takes a signing secret: a secret is created and shown on the webhook's
-/// admin page only.
+/// A webhooks AI tool. Its registration says who may call it. It never takes a signing secret: a secret is created and
+/// shown on the webhook's admin page only.
 /// </summary>
 public abstract class WebhooksAIToolBase : AIFunction
 {
-    /// <summary>
-    /// The answer to a caller who is not signed in or lacks the permission.
-    /// </summary>
-    public const string NotAllowedMessage = "You are not allowed to use this function.";
-
     /// <summary>
     /// The page size a list returns when none is asked for.
     /// </summary>
@@ -68,39 +57,23 @@ public abstract class WebhooksAIToolBase : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var user = GetCaller(services);
-
-        if (user is null || !await IsAuthorizedAsync(services, user))
-        {
-            return NotAllowedMessage;
-        }
 
         if (arguments.Keys.FirstOrDefault(SecretArgumentNames.Contains) is { } secretArgument)
         {
             return $"Refused: '{secretArgument}' would carry a signing secret. A tool never takes or returns a webhook's signing secret; a person copies it from the webhook's admin page, and rotateWebhookSecret gives a webhook a new one.";
         }
 
-        return await InvokeAsync(arguments, services, user, cancellationToken);
+        return await InvokeAsync(arguments, services, cancellationToken);
     }
 
     /// <summary>
-    /// Runs the tool for a signed-in caller who may manage webhooks.
+    /// Runs the tool.
     /// </summary>
     /// <param name="arguments">The arguments.</param>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="user">The caller.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The tool's result.</returns>
-    protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// Gets the signed-in caller of the tool: the user the chat hubs publish through <see cref="IUserAccessor"/>, or the
-    /// request's user.
-    /// </summary>
-    /// <param name="services">The services of the tool invocation.</param>
-    /// <returns>The caller, or <see langword="null"/> when nobody is signed in.</returns>
-    protected static ClaimsPrincipal GetCaller(IServiceProvider services)
-        => ToolCallerIdentity.GetSignedInCaller(services);
+    protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken);
 
     /// <summary>
     /// Writes a result as JSON.
@@ -236,12 +209,5 @@ public abstract class WebhooksAIToolBase : AIFunction
         }
 
         return linkGenerator.GetPathByRouteValues(httpContext, "WebhooksEdit", new { area = WebhooksConstants.Feature.Webhooks, itemId = webhookId });
-    }
-
-    private static async Task<bool> IsAuthorizedAsync(IServiceProvider services, ClaimsPrincipal user)
-    {
-        var authorizationService = services.GetService<IAuthorizationService>();
-
-        return authorizationService is not null && await authorizationService.AuthorizeAsync(user, WebhookPermissions.ManageWebhooks);
     }
 }

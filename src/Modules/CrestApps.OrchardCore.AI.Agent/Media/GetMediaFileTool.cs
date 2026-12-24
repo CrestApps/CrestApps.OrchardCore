@@ -1,7 +1,6 @@
 using System.Text;
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -84,11 +83,6 @@ public sealed class GetMediaFileTool : AIFunction
 
         var services = arguments.Services;
 
-        if (!await MediaToolSupport.CanManageMediaAsync(services))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         if (!arguments.TryGetFirstString("path", out var givenPath))
         {
             return "The path argument is required.";
@@ -99,11 +93,6 @@ public sealed class GetMediaFileTool : AIFunction
         if (!MediaToolSupport.TryNormalizeFilePath(mediaFileStore, givenPath, out var path))
         {
             return MediaToolSupport.DescribeInvalidPath(givenPath);
-        }
-
-        if (!await MediaToolSupport.CanManagePathAsync(services, path))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
         }
 
         var file = await mediaFileStore.GetFileInfoAsync(path);

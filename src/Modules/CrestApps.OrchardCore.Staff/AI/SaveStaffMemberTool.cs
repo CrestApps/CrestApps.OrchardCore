@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Staff.Core.Services;
 using CrestApps.OrchardCore.Staff.Models;
@@ -14,10 +13,7 @@ namespace CrestApps.OrchardCore.Staff.AI;
 /// <summary>
 /// Creates or changes a staff member's core record and team memberships, with the staff editor's rules
 /// (<see cref="StaffMemberEditorRules"/>, <see cref="StaffTeamMemberships"/>) and the staff manager's validation (unique
-/// employee number and user, known teams and time zone, a manager who exists and is not in a loop). Like the editor, it
-/// needs a staff scope (<see cref="StaffPermissions.ManageStaff"/>, or <see cref="StaffPermissions.ManageOwnStaff"/> for the
-/// people one manages), adds people only to teams the caller manages, and changes the date of birth only with
-/// <see cref="StaffPermissions.ViewSensitiveStaffData"/>. Pay, badge, skills and the cards other modules add to the editor
+/// employee number and user, known teams and time zone, a manager who exists and is not in a loop). Pay, badge, skills and the cards other modules add to the editor
 /// are not changed. It never ends anyone's employment: the Terminated status and a last working day are set with
 /// <see cref="TerminateStaffMemberTool"/>, which asks for approval; this tool can only clear a planned last working day.
 /// </summary>
@@ -115,14 +111,9 @@ internal sealed class SaveStaffMemberTool : StaffManagementAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override Task<bool> IsAllowedAsync(IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
-        => ManagesAnybodyAsync(services, caller, cancellationToken);
-
-    /// <inheritdoc/>
-    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
         var manager = services.GetRequiredService<IStaffMemberManager>();
-        var scopeService = services.GetRequiredService<IStaffScopeService>();
         var staffMemberId = ReadString(arguments, "staffMemberId");
         var isNew = staffMemberId is null;
         StaffMember staff;
@@ -138,11 +129,6 @@ internal sealed class SaveStaffMemberTool : StaffManagementAIToolBase
             if (staff is null)
             {
                 return $"Nothing was saved: there is no staff member with the id '{staffMemberId}'. Use getStaffMember to find them, or leave staffMemberId out to add one.";
-            }
-
-            if (!await scopeService.CanManageAsync(caller, staff, cancellationToken))
-            {
-                return $"Nothing was saved: you are not allowed to change {staff.DisplayName}: they are not among the people you manage.";
             }
 
             if (!_fieldNames.Any(name => Has(arguments, name)))
@@ -190,11 +176,6 @@ internal sealed class SaveStaffMemberTool : StaffManagementAIToolBase
 
         if (Has(arguments, "dateOfBirth"))
         {
-            if (!await HasAsync(services, caller, StaffPermissions.ViewSensitiveStaffData))
-            {
-                return "Nothing was saved: you are not allowed to change the date of birth, which is sensitive staff data. Leave dateOfBirth out.";
-            }
-
             if (!TryParseDate(ReadString(arguments, "dateOfBirth"), out var dateOfBirth))
             {
                 return "Nothing was saved: dateOfBirth must be a date written as yyyy-MM-dd.";
@@ -328,13 +309,6 @@ internal sealed class SaveStaffMemberTool : StaffManagementAIToolBase
                 return $"Nothing was saved: {membershipError}";
             }
 
-            var scope = await scopeService.GetScopeAsync(caller, cancellationToken);
-
-            if (StaffTeamMemberships.AddsTeamOutsideScope(scope, staff, memberships))
-            {
-                return "Nothing was saved: you can only add people to the teams you manage.";
-            }
-
             StaffTeamMemberships.Apply(staff, memberships);
         }
 
@@ -410,7 +384,7 @@ internal sealed class SaveStaffMemberTool : StaffManagementAIToolBase
         return (text ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
     }
 
-    private static (List<TeamMembership> Memberships, string Error) ReadMemberships(AIFunctionArguments arguments)
+    internal static (List<TeamMembership> Memberships, string Error) ReadMemberships(AIFunctionArguments arguments)
     {
         var memberships = new List<TeamMembership>();
 

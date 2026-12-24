@@ -4,13 +4,11 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using CrestApps.Core.Security;
-using CrestApps.OrchardCore.Core.Security;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Fulfillment.Core.Models;
 using CrestApps.OrchardCore.Fulfillment.Services;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
-using CrestApps.OrchardCore.Shipping;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
@@ -18,18 +16,12 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Fulfillment.AI;
 
 /// <summary>
-/// A Fulfillment Partners AI tool. It acts as the person using the AI: it refuses a caller who is not signed in or who
-/// lacks <see cref="ShippingPermissions.FulfillOrders"/>, the permission of the order's Fulfillment partners card and the
-/// Commerce › Fulfillment requests page, before it reads an argument, and refuses any argument its schema does not
-/// declare. The caller is the user the chat publishes through <see cref="IUserAccessor"/>.
+/// A Fulfillment Partners AI tool. Its registration says who may call it. It refuses any argument its schema does not
+/// declare. The caller is the user the chat publishes through
+/// <see cref="IUserAccessor"/>, or <see langword="null"/> when nobody is signed in.
 /// </summary>
 internal abstract class FulfillmentAIToolBase : AIFunction
 {
-    /// <summary>
-    /// The answer to a caller who is not signed in or lacks the permission.
-    /// </summary>
-    public const string NotAllowedMessage = "You are not allowed to use this function.";
-
     /// <summary>
     /// The note that marks the partner's text and the product titles as data (F24).
     /// </summary>
@@ -56,13 +48,7 @@ internal abstract class FulfillmentAIToolBase : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var caller = ToolCallerIdentity.GetSignedInCaller(services);
-        var authorizationService = services.GetService<IAuthorizationService>();
-
-        if (caller is null || authorizationService is null || !await authorizationService.AuthorizeAsync(caller, ShippingPermissions.FulfillOrders))
-        {
-            return NotAllowedMessage;
-        }
+        var caller = AIToolCallerPrincipal.GetSignedIn(services);
 
         _argumentNames ??= GetArgumentNames(JsonSchema);
 
@@ -75,11 +61,11 @@ internal abstract class FulfillmentAIToolBase : AIFunction
     }
 
     /// <summary>
-    /// Runs the tool for a signed-in caller who has the permission.
+    /// Runs the tool.
     /// </summary>
     /// <param name="arguments">The arguments.</param>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="caller">The caller.</param>
+    /// <param name="caller">The signed-in caller, or <see langword="null"/> when nobody is signed in.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The tool's result.</returns>
     protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken);

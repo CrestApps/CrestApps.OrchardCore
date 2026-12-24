@@ -108,7 +108,13 @@ public sealed partial class DefaultAppointmentService : IAppointmentService
             result.Errors.Add(S["The customer's name is required."]);
         }
 
-        if (string.IsNullOrWhiteSpace(request.CustomerEmail) && string.IsNullOrWhiteSpace(request.CustomerPhone) && string.IsNullOrWhiteSpace(request.UserId))
+        // A customer who books themselves, on the public booking page or through an AI assistant, gives an email address:
+        // the confirmation goes there and the limit of upcoming appointments per customer counts by it.
+        if (request.SelfService && string.IsNullOrWhiteSpace(request.CustomerEmail))
+        {
+            result.Errors.Add(S["Your email address is required."]);
+        }
+        else if (string.IsNullOrWhiteSpace(request.CustomerEmail) && string.IsNullOrWhiteSpace(request.CustomerPhone) && string.IsNullOrWhiteSpace(request.UserId))
         {
             result.Errors.Add(S["An email address or a phone number is required."]);
         }

@@ -39,7 +39,7 @@ public sealed class GetStoreCartTool : AgentCommerceToolBase
         ArgumentNullException.ThrowIfNull(arguments);
 
         var services = arguments.Services;
-        var httpContext = GetVisitorContext(services);
+        var httpContext = GetCallerRequest(services);
 
         if (httpContext is null)
         {

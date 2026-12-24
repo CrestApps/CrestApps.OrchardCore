@@ -254,6 +254,13 @@ public static class CheckoutConstants
         /// The endpoint the client polls while a provider settles a payment.
         /// </summary>
         public const string PaymentStatus = "CheckoutPaymentStatus";
+
+        /// <summary>
+        /// The storefront page that lists the saved payment methods of a party the signed-in person pays for, such as
+        /// their account, at <c>/account/billing/{kind}/{id}/payment-methods</c>. Its route values are <c>kind</c> and
+        /// <c>id</c>.
+        /// </summary>
+        public const string PartyPaymentMethods = "CheckoutPartyPaymentMethods";
     }
 
     /// <summary>

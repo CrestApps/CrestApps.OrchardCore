@@ -4,33 +4,25 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using CrestApps.Core.Security;
-using CrestApps.OrchardCore.Core.Security;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.TenantHierarchy.Models;
 using CrestApps.OrchardCore.TenantHierarchy.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.TenantHierarchy.AI;
 
 /// <summary>
-/// A tenant hierarchy AI tool. It acts as the person using the AI: it refuses a caller who is not signed in, a tenant
-/// that is not the one the matching admin page runs in (a parent tenant, or the Default tenant), and any argument its
-/// schema does not declare, so a connection string, a host or a database can never be passed in. Each tool then checks
-/// the permission of the admin action it mirrors.
+/// A tenant hierarchy AI tool. Its registration says who may call it. It refuses a tenant that is not the one the
+/// matching admin page runs in (a parent tenant, or the Default tenant), and any argument its schema does not declare,
+/// so a connection string, a host or a database can never be passed in.
 /// </summary>
 internal abstract class TenantHierarchyAIToolBase : AIFunction
 {
-    /// <summary>
-    /// The answer to a caller who is not signed in or lacks the permission.
-    /// </summary>
-    public const string NotAllowedMessage = "You are not allowed to use this function.";
-
     /// <summary>
     /// The page size a list returns when none is asked for.
     /// </summary>
@@ -68,13 +60,6 @@ internal abstract class TenantHierarchyAIToolBase : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var user = GetCaller(services);
-
-        if (user is null)
-        {
-            return NotAllowedMessage;
-        }
-
         var shellSettings = services.GetService<ShellSettings>();
 
         if (Scope == TenantHierarchyToolScope.Parent && shellSettings?.IsParentTenant() != true)
@@ -94,15 +79,15 @@ internal abstract class TenantHierarchyAIToolBase : AIFunction
             return $"Nothing was done: '{unknown}' is not an argument of {Name}. Hosts, URL prefixes, databases, connection strings and other tenant settings are never taken; use only the arguments the tool declares.";
         }
 
-        return await InvokeAsync(arguments, services, user, cancellationToken);
+        return await InvokeAsync(arguments, services, GetCaller(services), cancellationToken);
     }
 
     /// <summary>
-    /// Runs the tool for a signed-in caller in the right tenant.
+    /// Runs the tool in the right tenant.
     /// </summary>
     /// <param name="arguments">The arguments.</param>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="user">The caller.</param>
+    /// <param name="user">The signed-in caller, or <see langword="null"/> when nobody is signed in.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The tool's result.</returns>
     protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken);
@@ -114,20 +99,10 @@ internal abstract class TenantHierarchyAIToolBase : AIFunction
     /// <param name="services">The services of the tool invocation.</param>
     /// <returns>The caller, or <see langword="null"/> when nobody is signed in.</returns>
     protected static ClaimsPrincipal GetCaller(IServiceProvider services)
-        => ToolCallerIdentity.GetSignedInCaller(services);
-
-    /// <summary>
-    /// Checks a permission for the caller.
-    /// </summary>
-    /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="user">The caller.</param>
-    /// <param name="permission">The permission.</param>
-    /// <returns><see langword="true"/> when the caller has the permission.</returns>
-    protected static async Task<bool> IsAuthorizedAsync(IServiceProvider services, ClaimsPrincipal user, Permission permission)
     {
-        var authorizationService = services.GetService<IAuthorizationService>();
+        ArgumentNullException.ThrowIfNull(services);
 
-        return authorizationService is not null && await authorizationService.AuthorizeAsync(user, permission);
+        return AIToolCallerPrincipal.GetSignedIn(services);
     }
 
     /// <summary>
@@ -152,7 +127,7 @@ internal abstract class TenantHierarchyAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The trimmed text, or <see langword="null"/> when it is missing or blank.</returns>
-    protected static string ReadString(AIFunctionArguments arguments, string name)
+    protected internal static string ReadString(AIFunctionArguments arguments, string name)
     {
         if (arguments is null || !arguments.TryGetValue(name, out var value) || value is null)
         {
@@ -329,7 +304,7 @@ internal abstract class TenantHierarchyAIToolBase : AIFunction
     /// <param name="entryId">The registry entry identifier.</param>
     /// <param name="includeChangedByPlatform">Whether an entry the platform changed is returned.</param>
     /// <returns>The child tenant, or <see langword="null"/>.</returns>
-    protected static async Task<ChildTenantInfo> FindChildAsync(IServiceProvider services, string entryId, bool includeChangedByPlatform = false)
+    protected internal static async Task<ChildTenantInfo> FindChildAsync(IServiceProvider services, string entryId, bool includeChangedByPlatform = false)
     {
         if (string.IsNullOrEmpty(entryId))
         {
@@ -377,6 +352,17 @@ internal abstract class TenantHierarchyAIToolBase : AIFunction
             createdBy = entry.CreatedByName,
             removalDate = await ToLocalAsync(services, entry.RetainUntilUtc),
             error = entry.Status == ChildTenantStatus.Failed ? entry.Error : null,
+            suspension = info.Suspension is { } suspension
+                ? new
+                {
+                    suspendedBy = suspension.ByName,
+                    suspendedAt = await ToLocalAsync(services, suspension.SuspendedUtc),
+                    reason = suspension.Reason,
+                    keptSuspendedBy = suspension.HeldByName,
+                    keptSuspendedReason = suspension.HoldReason,
+                    canBeResumedByWorkflow = suspension.CanBeLiftedByAutomation,
+                }
+                : null,
         };
     }
 

@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.Banking.AchOrigination.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<AchReturnReceivedEvent>
+
+<header><h4><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["ACH Return Received"])</h4></header>
+<p class="hint">@T["Starts once for each return the bank sends. Input: ReturnId, Kind, Status, Code, Action, TraceNumber, Name, Amount, IsDebit, OwnerKind, OwnerId, SourceKind, FileId, Note and Actor."]</p>

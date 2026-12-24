@@ -1,5 +1,6 @@
 using CrestApps.Core.AI;
 using CrestApps.OrchardCore.Users.AI;
+using CrestApps.OrchardCore.Users.AI.Access;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
@@ -32,6 +33,8 @@ public sealed class DisplayNameAIToolsStartup : StartupBase
             .WithTitle(S["Set user display name"])
             .WithDescription(S["Sets a user's first, middle, last and display name. Use it after searchForUsers; it applies the required-field rules from the 'User display name' settings and fails when a required part is missing."])
             .WithCategory(S["Users"])
+            .AsWrite()
+            .RequirePolicy<EditUserProfilePolicy>()
             .Selectable();
     }
 }
@@ -62,6 +65,8 @@ public sealed class AvatarAIToolsStartup : StartupBase
             .WithTitle(S["Set user avatar"])
             .WithDescription(S["Sets or clears a user's avatar from a media library path. The file must already be in the media library and have an allowed image extension; clearing fails when avatars are required."])
             .WithCategory(S["Users"])
+            .AsWrite()
+            .RequirePolicy<EditUserProfilePolicy>()
             .Selectable();
     }
 }
@@ -93,6 +98,8 @@ public sealed class PartiesAIToolsStartup : StartupBase
             .WithTitle(S["Find party"])
             .WithDescription(S["Finds people and organizations by name across every party kind (users, customers, business accounts, CRM contacts, staff) in one search, and says which kind each one is. Use it first when the user names someone and the kind is not clear."])
             .WithCategory(S["Users"])
+            .AsRead()
+            .RequirePolicy<FindPartyPolicy>()
             .Selectable();
     }
 }

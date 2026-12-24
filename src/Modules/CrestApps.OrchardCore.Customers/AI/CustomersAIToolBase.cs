@@ -4,12 +4,11 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using CrestApps.Core.Security;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Api;
-using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Customers.Core;
 using CrestApps.OrchardCore.Customers.Core.Models;
 using CrestApps.OrchardCore.Customers.Core.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.AI;
@@ -18,25 +17,18 @@ using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 using YesSql;
 using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Customers.AI;
 
 /// <summary>
-/// A customer AI tool. It acts as the person using the AI: it refuses a caller who is not signed in or who lacks the
-/// permission of the Customers page it stands for (<see cref="CustomerPermissions.ViewCustomers"/> to read,
-/// <see cref="CustomerPermissions.ManageCustomers"/> to change) before it reads an argument, and refuses any argument its
-/// schema does not declare. Results are built from an explicit list of fields; a customer record is never serialized.
+/// A customer AI tool. It passes the person using the AI, or <see langword="null"/> when nobody is signed in, and
+/// refuses any argument its schema does not declare. Their registrations say who may call them. Results are built from
+/// an explicit list of fields; a customer record is never serialized.
 /// </summary>
 internal abstract class CustomersAIToolBase : AIFunction
 {
-    /// <summary>
-    /// The answer to a caller who is not signed in or lacks the permission.
-    /// </summary>
-    public const string NotAllowedMessage = "You are not allowed to use this function.";
-
     /// <summary>
     /// The default number of entries a list returns.
     /// </summary>
@@ -51,6 +43,11 @@ internal abstract class CustomersAIToolBase : AIFunction
     /// The longest idempotency key a balance tool takes.
     /// </summary>
     protected const int MaxKeyLength = 128;
+
+    /// <summary>
+    /// What a tool answers when someone else saved the customer first.
+    /// </summary>
+    protected const string ConcurrentChangeMessage = "Nothing was saved: someone else changed this customer at the same time. Read it again with getCustomer and retry.";
 
     private static readonly TimeSpan _keyLifetime = TimeSpan.FromHours(24);
 
@@ -68,11 +65,6 @@ internal abstract class CustomersAIToolBase : AIFunction
         ["Strict"] = false,
     };
 
-    /// <summary>
-    /// Gets the permission the caller needs.
-    /// </summary>
-    protected abstract Permission Permission { get; }
-
     /// <inheritdoc/>
     protected override async ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
     {
@@ -80,12 +72,6 @@ internal abstract class CustomersAIToolBase : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var caller = GetCaller(services);
-
-        if (caller is null || !await IsAuthorizedAsync(services, caller, Permission))
-        {
-            return NotAllowedMessage;
-        }
 
         _argumentNames ??= GetArgumentNames(JsonSchema);
 
@@ -94,7 +80,7 @@ internal abstract class CustomersAIToolBase : AIFunction
             return DescribeUnknownArgument(unknown);
         }
 
-        return await InvokeAsync(arguments, services, caller, cancellationToken);
+        return await InvokeAsync(arguments, services, GetCaller(services), cancellationToken);
     }
 
     /// <summary>
@@ -107,11 +93,11 @@ internal abstract class CustomersAIToolBase : AIFunction
         => $"Nothing was done: '{name}' is not an argument of {Name}. Use only the arguments the tool declares.";
 
     /// <summary>
-    /// Runs the tool for a signed-in caller who has the permission.
+    /// Runs the tool.
     /// </summary>
     /// <param name="arguments">The arguments.</param>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="caller">The caller.</param>
+    /// <param name="caller">The signed-in caller, or <see langword="null"/> when nobody is signed in.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The tool's result.</returns>
     protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken);
@@ -122,20 +108,8 @@ internal abstract class CustomersAIToolBase : AIFunction
     /// <param name="services">The services of the tool invocation.</param>
     /// <returns>The caller, or <see langword="null"/> when nobody is signed in.</returns>
     protected static ClaimsPrincipal GetCaller(IServiceProvider services)
-        => ToolCallerIdentity.GetSignedInCaller(services);
-
-    /// <summary>
-    /// Checks a permission for the caller.
-    /// </summary>
-    /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="caller">The caller.</param>
-    /// <param name="permission">The permission.</param>
-    /// <returns><see langword="true"/> when the caller has the permission.</returns>
-    protected static async Task<bool> IsAuthorizedAsync(IServiceProvider services, ClaimsPrincipal caller, Permission permission)
     {
-        var authorizationService = services.GetService<IAuthorizationService>();
-
-        return authorizationService is not null && await authorizationService.AuthorizeAsync(caller, permission);
+        return AIToolCallerPrincipal.GetSignedIn(services);
     }
 
     /// <summary>
@@ -178,15 +152,15 @@ internal abstract class CustomersAIToolBase : AIFunction
         }
         catch (ConcurrencyException)
         {
-            return "Nothing was saved: someone else changed this customer at the same time. Read it again with getCustomer and retry.";
+            return ConcurrentChangeMessage;
         }
     }
 
     /// <summary>
     /// Gets the name the privacy log and the credit and points activity record the caller by.
     /// </summary>
-    /// <param name="caller">The caller.</param>
-    /// <returns>The caller's user name.</returns>
+    /// <param name="caller">The caller, or <see langword="null"/> when nobody is signed in.</param>
+    /// <returns>The caller's user name, or <see langword="null"/>.</returns>
     protected static string GetActor(ClaimsPrincipal caller)
         => caller?.Identity?.Name;
 
@@ -205,7 +179,7 @@ internal abstract class CustomersAIToolBase : AIFunction
     /// running is reported.
     /// </summary>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="caller">The caller.</param>
+    /// <param name="caller">The caller, or <see langword="null"/> when nobody is signed in.</param>
     /// <param name="key">The idempotency key, already checked.</param>
     /// <param name="fingerprint">What the call asks for, which a retry with the same key must match.</param>
     /// <param name="operation">The change; its answer says whether it is final and kept.</param>
@@ -227,7 +201,7 @@ internal abstract class CustomersAIToolBase : AIFunction
             return "Nothing was changed: the site can't keep idempotency keys right now, so a balance change from a chat can't be guarded against running twice. Change it on the customer's page.";
         }
 
-        var scope = $"{services.GetService<ShellSettings>()?.Name}|ai-tool:{Name}|{caller.FindFirstValue(ClaimTypes.NameIdentifier) ?? caller.Identity?.Name}";
+        var scope = $"{services.GetService<ShellSettings>()?.Name}|ai-tool:{Name}|{caller?.FindFirstValue(ClaimTypes.NameIdentifier) ?? caller?.Identity?.Name}";
 
         // The tool calls of one chat message share the session. Write what earlier calls saved first, so a failed change
         // below undoes only itself.

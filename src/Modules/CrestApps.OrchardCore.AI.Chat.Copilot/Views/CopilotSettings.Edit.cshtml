@@ -8,7 +8,7 @@
 </div>
 
 <div class="ocat-limited-wrapper">
-    <label asp-for="AuthenticationType" class="ocat-label">@T["Authentication type"]</label>
+    <label for="copilot-auth-type" class="ocat-label">@T["Authentication type"]</label>
     <div class="ocat-limited">
         <select asp-for="AuthenticationType" asp-items="Model.AuthenticationTypes" class="form-select" id="copilot-auth-type">
         </select>
@@ -29,7 +29,7 @@
                 <li>
                     @T["Under <strong>callback URL</strong>, enter the following value:"]
                     <div class="input-group mt-1 mb-2">
-                        <input type="text" class="form-control" readonly value="@Model.ComputedCallbackUrl" id="computed-callback-url" />
+                        <input type="text" class="form-control" readonly value="@Model.ComputedCallbackUrl" id="computed-callback-url" aria-label="@T["Callback URL"]" />
                         <button class="btn btn-outline-secondary" type="button" onclick="navigator.clipboard.writeText(document.getElementById('computed-callback-url').value)">
                             <i class="fa-regular fa-copy" aria-hidden="true"></i> @T["Copy"]
                         </button>
@@ -59,16 +59,9 @@
     <div class="ocat-wrapper" asp-validation-class-for="ClientSecret">
         <label asp-for="ClientSecret" class="ocat-label @(!Model.HasSecret ? "ocat-label-required" : "")">@T["Client secret"]</label>
         <div class="ocat-end">
-            <input asp-for="ClientSecret" type="password" class="form-control" placeholder="@T["Enter a new secret to update"]" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-bwignore="true" />
+            <secret-input asp-for="ClientSecret" secret-name="Copilot.ClientSecret" />
             <span asp-validation-for="ClientSecret" class="text-danger"></span>
-            @if (Model.HasSecret)
-            {
-                <span class="hint text-success">@T["A client secret has been securely stored. Enter a new value to replace it, or leave empty to keep the existing secret."]</span>
-            }
-            else
-            {
-                <span class="hint">@T["The client secret from your GitHub app."]</span>
-            }
+            <span class="hint">@T["The client secret from your GitHub app."]</span>
         </div>
     </div>
 </div>
@@ -84,7 +77,7 @@
     </div>
 
     <div class="ocat-limited-wrapper" asp-validation-class-for="ProviderType">
-        <label asp-for="ProviderType" class="ocat-label ocat-label-required">@T["Provider type"]</label>
+        <label for="copilot-provider-type" class="ocat-label ocat-label-required">@T["Provider type"]</label>
         <div class="ocat-limited">
             <select asp-for="ProviderType" asp-items="Model.ProviderTypes" class="form-select" id="copilot-provider-type">
             </select>
@@ -123,7 +116,7 @@
     </div>
 
     <div class="ocat-wrapper" asp-validation-class-for="BaseUrl">
-        <label asp-for="BaseUrl" class="ocat-label ocat-label-required">@T["Base URL"]</label>
+        <label for="copilot-base-url" class="ocat-label ocat-label-required">@T["Base URL"]</label>
         <div class="ocat-end">
             <input asp-for="BaseUrl" class="form-control" id="copilot-base-url" placeholder="https://api.openai.com/v1" />
             <span asp-validation-for="BaseUrl" class="text-danger"></span>
@@ -134,16 +127,16 @@
     <div class="ocat-wrapper" asp-validation-class-for="ApiKey">
         <label asp-for="ApiKey" class="ocat-label">@T["API key"]</label>
         <div class="ocat-end">
-            <input asp-for="ApiKey" type="password" class="form-control" placeholder="@T["Enter API key"]" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-bwignore="true" />
+            <secret-input asp-for="ApiKey" secret-name="Copilot.ApiKey" />
             <span asp-validation-for="ApiKey" class="text-danger"></span>
             @if (Model.HasApiKey)
             {
-                <span class="hint text-success">@T["An API key has been securely stored. Enter a new value to replace it, or leave empty to keep the existing key."]</span>
+                <div class="form-check mt-1">
+                    <input asp-for="RemoveApiKey" type="checkbox" class="form-check-input" />
+                    <label asp-for="RemoveApiKey" class="form-check-label">@T["Remove the saved key"]</label>
+                </div>
             }
-            else
-            {
-                <span class="hint">@T["The API key from your provider. Optional for local providers like Ollama."]</span>
-            }
+            <span class="hint">@T["The API key from your provider. Optional for local providers like Ollama."]</span>
         </div>
     </div>
 

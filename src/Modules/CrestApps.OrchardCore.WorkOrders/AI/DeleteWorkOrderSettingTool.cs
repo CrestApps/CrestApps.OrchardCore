@@ -3,7 +3,6 @@ using System.Text.Json;
 using CrestApps.OrchardCore.WorkOrders.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.WorkOrders.AI;
 
@@ -32,8 +31,6 @@ internal sealed class DeleteWorkOrderSettingTool : WorkOrderToolBase
 
     public override JsonElement JsonSchema => _schema;
 
-    protected override Permission Permission => WorkOrdersPermissions.ManageWorkOrderSettings;
-
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var kind = WorkOrderSettingFields.ParseKind(WorkOrderToolSupport.Read(arguments, "kind"));
@@ -47,7 +44,7 @@ internal sealed class DeleteWorkOrderSettingTool : WorkOrderToolBase
 
         if (kind == WorkOrderSettingKinds.ServiceLevels)
         {
-            return await DeletePolicyAsync(services, user, id, cancellationToken);
+            return await DeletePolicyAsync(services, id, cancellationToken);
         }
 
         var result = await services.GetRequiredService<WorkOrderSettingDeletion>().DeleteAsync(kind, id, cancellationToken);
@@ -78,15 +75,10 @@ internal sealed class DeleteWorkOrderSettingTool : WorkOrderToolBase
         });
     }
 
-    // A work order service level is a shared Service Levels policy, deleted with the Service Levels page's permission and
-    // rules: not while a record of any module names it or timers still count on it.
-    private static async Task<object> DeletePolicyAsync(IServiceProvider services, ClaimsPrincipal user, string id, CancellationToken cancellationToken)
+    // A work order service level is a shared Service Levels policy, deleted with the Service Levels page's rules: not while a
+    // record of any module names it or timers still count on it.
+    private static async Task<object> DeletePolicyAsync(IServiceProvider services, string id, CancellationToken cancellationToken)
     {
-        if (await WorkOrderToolSupport.AuthorizeServiceLevelsAsync(services, user) is { } refused)
-        {
-            return refused;
-        }
-
         var (result, usages) = await services.GetRequiredService<WorkOrderSettingDeletion>().DeletePolicyAsync(id, cancellationToken);
 
         if (result.Outcome == WorkOrderSettingDeleteOutcome.NotFound)

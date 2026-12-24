@@ -1,10 +1,8 @@
-using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Surveys.Core.Schemas;
 using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Surveys.Services;
 using Json.Schema;
-using Microsoft.AspNetCore.Authorization;
 
 namespace CrestApps.OrchardCore.Surveys.AI.Services;
 
@@ -24,11 +22,6 @@ public sealed class SurveyDraftAssistant
     /// </summary>
     public const string InvalidDraft = "The AI model did not write a valid survey definition. Try again with clearer instructions.";
 
-    /// <summary>
-    /// The user may not create surveys.
-    /// </summary>
-    public const string NotAllowed = "The user isn't allowed to create surveys.";
-
     private const int MaxInstructionsLength = 20_000;
 
     private static readonly JsonSerializerOptions _definitionOptions = new(JsonSerializerDefaults.General)
@@ -42,7 +35,6 @@ public sealed class SurveyDraftAssistant
     private readonly ISurveyControlRegistry _registry;
     private readonly ISurveyManager _surveys;
     private readonly ISurveyDefinitionValidator _validator;
-    private readonly IAuthorizationService _authorizationService;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SurveyDraftAssistant"/> class.
@@ -52,39 +44,30 @@ public sealed class SurveyDraftAssistant
     /// <param name="registry">The question type registry.</param>
     /// <param name="surveys">The survey manager.</param>
     /// <param name="validator">The definition validator.</param>
-    /// <param name="authorizationService">The authorization service.</param>
     public SurveyDraftAssistant(
         ISurveysAICompleter completer,
         SurveyDefinitionSchemaBuilder schemaBuilder,
         ISurveyControlRegistry registry,
         ISurveyManager surveys,
-        ISurveyDefinitionValidator validator,
-        IAuthorizationService authorizationService)
+        ISurveyDefinitionValidator validator)
     {
         _completer = completer;
         _schemaBuilder = schemaBuilder;
         _registry = registry;
         _surveys = surveys;
         _validator = validator;
-        _authorizationService = authorizationService;
     }
 
     /// <summary>
     /// Drafts a survey.
     /// </summary>
-    /// <param name="user">The author.</param>
     /// <param name="title">The title, or <see langword="null"/> to take the model's.</param>
     /// <param name="instructions">The instructions or document text.</param>
     /// <param name="kind">The kind of survey, or <see langword="null"/> for a survey.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The draft or the error.</returns>
-    public async Task<SurveyDraftResult> DraftAsync(ClaimsPrincipal user, string title, string instructions, string kind, CancellationToken cancellationToken)
+    public async Task<SurveyDraftResult> DraftAsync(string title, string instructions, string kind, CancellationToken cancellationToken)
     {
-        if (!await _authorizationService.AuthorizeAsync(user, SurveysPermissions.ManageOwnSurveys))
-        {
-            return new SurveyDraftResult { Error = NotAllowed };
-        }
-
         if (string.IsNullOrWhiteSpace(instructions))
         {
             return new SurveyDraftResult { Error = InvalidDraft };

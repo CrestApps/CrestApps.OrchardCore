@@ -29,6 +29,7 @@ using OrchardCore.Navigation;
 using OrchardCore.Recipes;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
+using OrchardCore.Settings.Deployment;
 using YesSql.Indexes;
 
 namespace CrestApps.OrchardCore.AgenticCommerce;
@@ -122,6 +123,9 @@ public sealed class DeploymentStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddDeployment<AgentPlatformsDeploymentSource, AgentPlatformsDeploymentStep, AgentPlatformsDeploymentStepDisplayDriver>();
+        services.AddSiteSettingsPropertyDeploymentStep<AgenticCommerceSettings, DeploymentStartup>(
+            S => S["Agentic commerce settings"],
+            S => S["How the store sells through AI agents: checkout limits, Google Pay and 3-D Secure."]);
     }
 }
 
@@ -136,5 +140,7 @@ public sealed class RecipeSchemasStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IRecipeStep, AgentPlatformsRecipeStepSchema>();
+        services.AddRecordsDeploymentStepSchema(nameof(AgentPlatformsDeploymentStep), "AI agent platforms", "Exports the AI agent platforms, without their credentials.");
+        services.AddScoped<ISiteSettingsSchemaDefinition, AgenticCommerceSettingsSchema>();
     }
 }

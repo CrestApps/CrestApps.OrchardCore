@@ -1,7 +1,7 @@
 ---
 sidebar_label: Shift Planning
 title: Shift Planning
-description: "Plan a team's shifts as a draft from templates, rotations or the auto-scheduler, see where the schedule falls short of the people needed, publish it to the team's calendar, offer the shifts with nobody as open shifts, and let workers trade shifts, with a log of every change made after publishing."
+description: "Plan shifts from templates, rotations or the auto-scheduler, spot gaps, publish, offer open shifts and let workers trade."
 technical_manual:
   - modules/workforce
   - modules/or-tools
@@ -250,6 +250,6 @@ Watch the settings being chosen:
 
 ## Ask an assistant
 
-With **AI** and **Orchard Core AI Agent** on, an AI profile can use the **Workforce scheduling agent**. Open **Artificial intelligence** → **Profiles**, edit the profile, and on its **Capabilities** tab tick the agent under **Agents**. A planner can then ask the chat to list a team's schedules, templates and coverage requirements, start a draft, add or remove draft shifts, fill it from rotations or the auto-scheduler, check it against the labor rules, publish it, find cover for a shift, and post or fill open shifts. It keeps to the teams the person manages, as the pages do. It asks you to **Allow** the action before it publishes a schedule, changes a published shift or posts an open shift. Who may use it is set with the permission **Access AI agent - Workforce Scheduling Agent** in the role editor. See [AI tools and agents](../ai/tools-and-agents.md).
+With **AI** and **Orchard Core AI Agent** on, an AI profile can use the **Workforce scheduling agent**. Open **Artificial intelligence** → **Profiles**, edit the profile, and on its **Capabilities** tab tick the agent under **Agents**. A planner can then ask the chat to list a team's schedules, templates and coverage requirements, start a draft, add or remove draft shifts, fill it from rotations or the auto-scheduler, check it against the labor rules, publish it, find cover for a shift, and post or fill open shifts. It works on that planner's teams, or on every team with **Manage the whole workforce**. It asks you to **Allow** the action before it publishes a schedule, changes a published shift or posts an open shift. Who may use it is set with the permission **Access AI agent - Workforce Scheduling Agent** in the role editor. Its tools also need the permissions of the pages, such as **Plan team schedules**, **Publish team schedules** and **Manage open shifts**. See [AI tools and agents](../ai/tools-and-agents.md).
 
 <YouTube video="workforce-scheduling-agent" title="Video overview of the Workforce Scheduling Agent: planning and publishing shifts from the chat" />

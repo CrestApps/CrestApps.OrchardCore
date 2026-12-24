@@ -19,8 +19,8 @@ using Asset = CrestApps.OrchardCore.Assets.Models.Asset;
 namespace CrestApps.OrchardCore.Tests.Assets;
 
 /// <summary>
-/// The asset AI tools for field service: they refuse a caller who is not signed in or lacks the Assets permission, list
-/// and read assets as the Assets pages do, and record meter readings through the asset service. Asset types are a
+/// The asset AI tools for field service: they run for whoever may use the AI profile, signed in or not and without
+/// checking an Assets permission, list and read assets as the Assets pages do, and record meter readings through the asset service. Asset types are a
 /// read-only record kind.
 /// </summary>
 public sealed class AssetAIToolTests
@@ -44,34 +44,39 @@ public sealed class AssetAIToolTests
 
     [Theory]
     [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName)
-    {
-        await using var harness = await CreateAsync();
-
-        var result = await InvokeAsync(harness, toolName, new ClaimsPrincipal(new ClaimsIdentity()), new() { ["asset"] = "x" });
-
-        Assert.Equal(AssetToolBase.SignInRequired, result);
-    }
-
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWithoutThePermission(string toolName)
+    public async Task Tool_RunsForACallerWithoutThePermission(string toolName)
     {
         await using var harness = await CreateAsync();
 
         var result = await InvokeAsync(harness, toolName, CalendarTestHarness.User("ana", "SomethingElse"), new() { ["asset"] = "x" });
 
-        Assert.StartsWith("The user isn't allowed to do this", result, StringComparison.Ordinal);
+        Assert.DoesNotContain("allowed", result, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
-    public async Task RecordAssetMeterReading_NeedsManageAssets()
+    public async Task GetAsset_RunsForACallerWhoIsNotSignedIn()
     {
         await using var harness = await CreateAsync();
+        var type = await AssetsTests.AddTypeAsync(harness);
+        var boiler = await AddAssetAsync(harness, type, "Boiler");
 
-        var result = await InvokeAsync(harness, RecordAssetMeterReadingTool.ToolName, Viewer(), new() { ["asset"] = "x", ["meter"] = "Hours run", ["value"] = 1 });
+        var result = JsonElement.Parse(await InvokeAsync(harness, GetAssetTool.ToolName, new ClaimsPrincipal(new ClaimsIdentity()), new() { ["asset"] = boiler.Number }));
 
-        Assert.Equal(AssetToolBase.NotAllowed(AssetsPermissions.ManageAssets), result);
+        Assert.Equal(boiler.ItemId, result.GetProperty("id").GetString());
+    }
+
+    [Fact]
+    public async Task RecordAssetMeterReading_RecordsForACallerWhoIsNotSignedIn_WithNobodyAsRecorder()
+    {
+        await using var harness = await CreateAsync();
+        var type = await AssetsTests.AddTypeAsync(harness);
+        var forklift = await AddAssetAsync(harness, type, "Forklift");
+
+        var recorded = JsonElement.Parse(await InvokeAsync(harness, RecordAssetMeterReadingTool.ToolName, new ClaimsPrincipal(new ClaimsIdentity()), new() { ["asset"] = forklift.ItemId, ["meter"] = "Hours run", ["value"] = 5 }));
+        var readings = await harness.RunAsync(services => services.GetRequiredService<AssetService>().ReadingsAsync(forklift.ItemId), commit: false);
+
+        Assert.True(recorded.GetProperty("recorded").GetBoolean());
+        Assert.Null(Assert.Single(readings).RecordedBy);
     }
 
     [Fact]

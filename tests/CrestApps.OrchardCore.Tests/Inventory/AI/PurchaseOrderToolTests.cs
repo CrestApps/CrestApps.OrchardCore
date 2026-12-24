@@ -1,4 +1,3 @@
-using CrestApps.OrchardCore.Inventory;
 using CrestApps.OrchardCore.Inventory.AI;
 using CrestApps.OrchardCore.Inventory.Core;
 using CrestApps.OrchardCore.Inventory.Core.Indexes;
@@ -26,9 +25,9 @@ using StoreFactory = YesSql.StoreFactory;
 namespace CrestApps.OrchardCore.Tests.Inventory.AI;
 
 /// <summary>
-/// The purchase order tools check the Purchase orders page's permissions first, number a new purchase order from the
+/// The purchase order tools check no permission, number a new purchase order from the
 /// locked sequence, start it with the items low on stock, change a draft's lines and only an ordered one's costs, receive
-/// stock at the order's location as movements with the caller as actor, and cancel and delete only what the page allows.
+/// stock at the order's location as movements with the caller (when one is signed in) as actor, and cancel and delete only what the page allows.
 /// </summary>
 public sealed class PurchaseOrderToolTests : IAsyncLifetime
 {
@@ -39,16 +38,16 @@ public sealed class PurchaseOrderToolTests : IAsyncLifetime
     private long _sequence;
     private IStore _store;
 
-    public static TheoryData<string, string> ToolsAndPermissions => new()
-    {
-        { ListPurchaseOrdersTool.TheName, InventoryPermissions.ViewInventory.Name },
-        { GetPurchaseOrderTool.TheName, InventoryPermissions.ViewInventory.Name },
-        { SavePurchaseOrderTool.TheName, InventoryPermissions.ManageInventory.Name },
-        { MarkPurchaseOrderOrderedTool.TheName, InventoryPermissions.ManageInventory.Name },
-        { ReceivePurchaseOrderTool.TheName, InventoryPermissions.ManageInventory.Name },
-        { CancelPurchaseOrderTool.TheName, InventoryPermissions.ManageInventory.Name },
-        { DeletePurchaseOrderTool.TheName, InventoryPermissions.ManageInventory.Name },
-    };
+    public static TheoryData<string> Tools =>
+    [
+        ListPurchaseOrdersTool.TheName,
+        GetPurchaseOrderTool.TheName,
+        SavePurchaseOrderTool.TheName,
+        MarkPurchaseOrderOrderedTool.TheName,
+        ReceivePurchaseOrderTool.TheName,
+        CancelPurchaseOrderTool.TheName,
+        DeletePurchaseOrderTool.TheName,
+    ];
 
     public async ValueTask InitializeAsync()
     {
@@ -95,36 +94,37 @@ public sealed class PurchaseOrderToolTests : IAsyncLifetime
     }
 
     [Theory]
-    [MemberData(nameof(ToolsAndPermissions))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName, string permission)
+    [MemberData(nameof(Tools))]
+    public async Task Tool_ChecksNoPermission_ForACallerWhoIsNotSignedIn(string toolName)
     {
         // Arrange
         var orderId = await CreateDraftAsync();
-
-        // Act
-        var result = await InvokeAsync(toolName, Build(signedIn: false), Arguments(toolName, orderId));
-
-        // Assert
-        Assert.Equal(InventoryAIToolBase.NotAllowedMessage, result);
-        Assert.NotNull(permission);
-        Assert.Equal(PurchaseOrderStatus.Draft, (await FindAsync(orderId)).Status);
-    }
-
-    [Theory]
-    [MemberData(nameof(ToolsAndPermissions))]
-    public async Task Tool_RefusesACallerWithoutThePermission(string toolName, string permission)
-    {
-        // Arrange
-        var orderId = await CreateDraftAsync();
-        var services = Build(authorize: (asked, _) => asked.Name != permission);
+        var services = Build(signedIn: false, authorize: (_, _) => false);
 
         // Act
         var result = await InvokeAsync(toolName, services, Arguments(toolName, orderId));
 
         // Assert
-        Assert.Equal(InventoryAIToolBase.NotAllowedMessage, result);
-        Assert.Equal(permission, Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks).Permission);
-        Assert.Equal(PurchaseOrderStatus.Draft, (await FindAsync(orderId)).Status);
+        Assert.DoesNotContain("not allowed", result, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
+    }
+
+    [Fact]
+    public async Task SavePurchaseOrder_StartsADraftForACallerWhoIsNotSignedIn_WithNoAuthor()
+    {
+        // Act
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(SavePurchaseOrderTool.TheName, Build(signedIn: false, authorize: (_, _) => false), new()
+        {
+            ["supplier"] = "Acme Supplies",
+            ["startWithLowStock"] = true,
+        }));
+
+        // Assert
+        var stored = await FindAsync(json.GetProperty("purchaseOrder").GetProperty("purchaseOrderId").GetString());
+
+        Assert.Equal(PurchaseOrderStatus.Draft, stored.Status);
+        Assert.Null(stored.Author);
+        Assert.Null(stored.OwnerId);
     }
 
     [Fact]

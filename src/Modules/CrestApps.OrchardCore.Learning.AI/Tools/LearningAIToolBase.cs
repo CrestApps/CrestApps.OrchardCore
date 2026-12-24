@@ -1,22 +1,23 @@
-using CrestApps.Core.Security;
-using CrestApps.OrchardCore.Core.Security;
 using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
+using CrestApps.OrchardCore.AI.Access;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Learning.AI.Tools;
 
 /// <summary>
-/// A Learning AI tool. It acts as the person using the AI: it refuses anyone who is not signed in or lacks its
-/// permission, and reads only what that person may read.
+/// A Learning AI tool. Its registration says who may call it; a tool that works on the signed-in
+/// learner's own learning says so when nobody is signed in.
 /// </summary>
 public abstract class LearningAIToolBase : AIFunction
 {
+    /// <summary>
+    /// The answer of a tool that works on the signed-in learner's own learning when nobody is signed in.
+    /// </summary>
+    public const string NoSignedInLearnerMessage = "Nothing was done: this works on the signed-in learner's own learning, and nobody is signed in to this chat.";
+
     /// <summary>
     /// The options the tools write their results with.
     /// </summary>
@@ -29,10 +30,10 @@ public abstract class LearningAIToolBase : AIFunction
     };
 
     /// <summary>
-    /// Gets the permission the person must hold to use the tool, or <see langword="null"/> when the tool decides from the
-    /// records it reads (the staff lists check the person's scope themselves).
+    /// Gets a value indicating whether the tool works on the signed-in learner's own learning, so it needs someone
+    /// signed in.
     /// </summary>
-    protected abstract Permission Permission { get; }
+    protected virtual bool WorksOnSignedInLearner => false;
 
     /// <inheritdoc />
     protected override async ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
@@ -40,26 +41,28 @@ public abstract class LearningAIToolBase : AIFunction
         ArgumentNullException.ThrowIfNull(arguments);
 
         var services = arguments.Services;
+        var user = services is null ? null : AIToolCallerPrincipal.GetSignedIn(services);
 
-        if (services is null || ToolCallerIdentity.GetSignedInCaller(services) is not { } user || string.IsNullOrEmpty(user.FindFirstValue(ClaimTypes.NameIdentifier)))
+        if (user?.Identity?.IsAuthenticated != true || string.IsNullOrEmpty(user.FindFirstValue(ClaimTypes.NameIdentifier)))
         {
-            return "This tool works only for a signed-in person.";
-        }
+            if (WorksOnSignedInLearner)
+            {
+                return NoSignedInLearnerMessage;
+            }
 
-        if (Permission is not null && !await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, Permission))
-        {
-            return "The user isn't allowed to use this tool.";
+            user = null;
         }
 
         return await InvokeAsync(arguments, services, user, cancellationToken);
     }
 
     /// <summary>
-    /// Runs the tool for a signed-in person who holds its permission.
+    /// Runs the tool.
     /// </summary>
     /// <param name="arguments">The arguments.</param>
     /// <param name="services">The request's services.</param>
-    /// <param name="user">The person using the AI.</param>
+    /// <param name="user">The signed-in person using the AI, or <see langword="null"/> when nobody is signed in (never
+    /// <see langword="null"/> for a tool that <see cref="WorksOnSignedInLearner"/>).</param>
     /// <param name="cancellationToken">A token to cancel the call.</param>
     /// <returns>The tool's result.</returns>
     protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken);

@@ -10,6 +10,7 @@ using CrestApps.Core.AI.Completions;
 using CrestApps.Core.AI.Deployments;
 using CrestApps.Core.AI.Models;
 using CrestApps.OrchardCore.AI.Chat.Hubs;
+using CrestApps.OrchardCore.AI.Core.Services;
 using Fluid.Values;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.AI;
@@ -60,8 +61,8 @@ public sealed class AIChatHubGeneratedPromptAGUITests
 
     private static TestAIChatHub CreateHub(IAIChatSessionPromptStore promptStore, string[] chunks)
     {
-        var liquid = new Mock<ILiquidTemplateManager>();
-        liquid.Setup(manager => manager.RenderStringAsync(It.IsAny<string>(), It.IsAny<TextEncoder>(), It.IsAny<object>(), It.IsAny<IEnumerable<KeyValuePair<string, FluidValue>>>()))
+        var renderer = new Mock<IAIProfileTextRenderer>();
+        renderer.Setup(service => service.RenderAsync(It.IsAny<string>(), It.IsAny<IReadOnlyDictionary<string, object>>()))
             .ReturnsAsync("Write a greeting.");
 
         var contextBuilder = new Mock<IAICompletionContextBuilder>();
@@ -84,7 +85,7 @@ public sealed class AIChatHubGeneratedPromptAGUITests
         var services = new ServiceCollection()
             .AddSingleton(new Mock<IAIChatSessionManager>().Object)
             .AddSingleton(promptStore)
-            .AddSingleton(liquid.Object)
+            .AddSingleton(renderer.Object)
             .AddSingleton(contextBuilder.Object)
             .AddSingleton(completionService.Object)
             .AddSingleton(deploymentManager.Object)

@@ -53,7 +53,8 @@ internal sealed class AIConfigurationToolHarness
     public Func<Permission, object, bool> AuthorizeVisitor { get; set; } = (_, _) => false;
 
     /// <summary>
-    /// Gets the tools the caller may not use.
+    /// Gets the tools the tool access evaluator denies the caller. The tools do not ask it, so a test can show that a
+    /// denial changes nothing.
     /// </summary>
     public HashSet<string> DeniedTools { get; } = new(StringComparer.OrdinalIgnoreCase);
 
@@ -75,6 +76,11 @@ internal sealed class AIConfigurationToolHarness
 
     public Dictionary<string, int> PublishedWidgets { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>
+    /// Gets the ways in other features report, such as a phone number, by profile ID.
+    /// </summary>
+    public Dictionary<string, string> OtherReach { get; } = new(StringComparer.Ordinal);
+
     public string AdminWidgetProfileId { get; set; }
 
     public List<JsonNode> InstanceUpdates { get; } = [];
@@ -84,6 +90,11 @@ internal sealed class AIConfigurationToolHarness
     public List<AICompletionContext> Completions { get; } = [];
 
     public List<(string Permission, object Resource, bool Visitor)> Checks { get; } = [];
+
+    /// <summary>
+    /// Gets or sets a last change to the services, made before the provider is built.
+    /// </summary>
+    public Action<IServiceCollection> Configure { get; set; }
 
     public ServiceProvider Build()
     {
@@ -114,9 +125,11 @@ internal sealed class AIConfigurationToolHarness
         services.AddSingleton(CreateInstanceCatalog());
         services.AddSingleton(CreateVersionStore());
         services.AddSingleton(CreateApiKeyStore());
-        services.AddSingleton<IPublishedChatWidgetFinder>(new FakeWidgetFinder(PublishedWidgets));
+        services.AddAIProfileReachProviders();
+        services.AddSingleton<IAIProfileReachProvider>(new FakeReachProvider(PublishedWidgets, OtherReach));
         services.AddSingleton(CreateSiteService());
         services.AddSingleton<IAIToolAccessEvaluator>(new FakeToolAccessEvaluator(DeniedTools));
+        services.AddSingleton<IAIToolInstanceAccessor>(new HarnessInstanceAccessor(Instances));
 
         services.AddLogging();
         services.AddSingleton<AIProfileTemplateProfileFactory>();
@@ -124,7 +137,6 @@ internal sealed class AIConfigurationToolHarness
         services.AddSingleton(CreateDeploymentManager());
         services.AddSingleton(CreateCompletionService());
 
-        services.Configure<AnonymousAIToolOptions>(options => options.MarkSafe(SafeToolName));
         services.Configure<AIOptions>(options =>
         {
             options.AddToolInstanceSource("http-api-request");
@@ -134,8 +146,10 @@ internal sealed class AIConfigurationToolHarness
             options.AddTemplateSource(AITemplateSources.SystemPrompt);
         });
 
-        services.AddCoreAITool<FakeTool>(SafeToolName).WithTitle("Safe").WithDescription("Safe").WithCategory("Test").Selectable();
+        services.AddCoreAITool<FakeTool>(SafeToolName).WithTitle("Safe").WithDescription("Safe").WithCategory("Test").AnonymousSafe().Selectable();
         services.AddCoreAITool<FakeTool>(PowerfulToolName).WithTitle("Powerful").WithDescription("Powerful").WithCategory("Test").Selectable();
+
+        Configure?.Invoke(services);
 
         return services.BuildServiceProvider();
     }
@@ -504,17 +518,52 @@ internal sealed class AIConfigurationToolHarness
             => Task.FromResult(user?.Identity?.IsAuthenticated == true && !_denied.Contains(toolName));
     }
 
-    private sealed class FakeWidgetFinder : IPublishedChatWidgetFinder
+    private sealed class FakeReachProvider : IAIProfileReachProvider
     {
         private readonly Dictionary<string, int> _widgets;
+        private readonly Dictionary<string, string> _otherReach;
 
-        public FakeWidgetFinder(Dictionary<string, int> widgets)
+        public FakeReachProvider(Dictionary<string, int> widgets, Dictionary<string, string> otherReach)
         {
             _widgets = widgets;
+            _otherReach = otherReach;
         }
 
-        public Task<int> CountAsync(string profileId)
-            => Task.FromResult(_widgets.GetValueOrDefault(profileId));
+        public Task<IReadOnlyList<string>> GetReachAsync(AIProfile profile, CancellationToken cancellationToken = default)
+        {
+            var reasons = new List<string>();
+
+            if (!string.IsNullOrEmpty(profile.ItemId) && _widgets.GetValueOrDefault(profile.ItemId) > 0)
+            {
+                reasons.Add("a published content item, such as a chat widget, shows it to visitors");
+            }
+
+            if (!string.IsNullOrEmpty(profile.ItemId) && _otherReach.TryGetValue(profile.ItemId, out var reason))
+            {
+                reasons.Add(reason);
+            }
+
+            return Task.FromResult<IReadOnlyList<string>>(reasons);
+        }
+    }
+
+    private sealed class HarnessInstanceAccessor : IAIToolInstanceAccessor
+    {
+        private readonly List<AIToolInstance> _instances;
+
+        public HarnessInstanceAccessor(List<AIToolInstance> instances)
+        {
+            _instances = instances;
+        }
+
+        public Task<IList<AIToolInstance>> GetAccessibleInstancesAsync(CancellationToken cancellationToken = default)
+            => Task.FromResult<IList<AIToolInstance>>([.. _instances]);
+
+        public Task<IList<AIToolInstance>> GetAccessibleInstancesAsync(ClaimsPrincipal user, CancellationToken cancellationToken = default)
+            => GetAccessibleInstancesAsync(cancellationToken);
+
+        public Task<IList<AIToolInstance>> GetAllInstancesAsync(CancellationToken cancellationToken = default)
+            => Task.FromResult<IList<AIToolInstance>>([.. _instances]);
     }
 
     private sealed class FakeTool : AIFunction

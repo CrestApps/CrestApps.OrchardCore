@@ -10,9 +10,9 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.WebCrawlers;
 using CrestApps.OrchardCore.AI.WebCrawlers.AI;
+using CrestApps.OrchardCore.Tests.AI.Access;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Agent.AIKnowledge;
-using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Moq;
@@ -21,8 +21,8 @@ using OrchardCore.Security.Permissions;
 namespace CrestApps.OrchardCore.Tests.Modules.AI.WebCrawlers;
 
 /// <summary>
-/// The web crawler tools check the caller's permission, apply the crawler editor's checks, report the synchronization
-/// a save queues, and run a crawler through the re-index planner.
+/// The web crawler tools check no permission (they run for whoever may use the AI profile, signed in or not), apply the
+/// crawler editor's checks, report the synchronization a save queues, and run a crawler through the re-index planner.
 /// </summary>
 public sealed class WebCrawlerAIToolTests
 {
@@ -36,44 +36,48 @@ public sealed class WebCrawlerAIToolTests
         _dataSources.Add(new AIDataSource { ItemId = "web-ds", DisplayText = "Docs", Source = AIDataSourceSourceTypes.Web });
     }
 
-    public static TheoryData<string> ToolNames => new()
-    {
-        ListAIWebCrawlersTool.TheName,
-        SaveAIWebCrawlerTool.TheName,
-        DeleteAIWebCrawlerTool.TheName,
-        RunAIWebCrawlerTool.TheName,
-    };
-
     [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName)
+    [InlineData(ListAIWebCrawlersTool.TheName)]
+    [InlineData(SaveAIWebCrawlerTool.TheName)]
+    [InlineData(DeleteAIWebCrawlerTool.TheName)]
+    [InlineData(RunAIWebCrawlerTool.TheName)]
+    public void TheRegistration_SaysWhichPermissionTheCallerNeeds(string toolName)
+    {
+        // Act & Assert
+        AIToolAccessTestServices.AssertNeeds(WebCrawlerPermissions.ManageWebCrawlers, toolName);
+    }
+
+    [Fact]
+    public async Task Run_RunsTheCrawlerForACallerWhoIsNotSignedIn()
     {
         // Arrange
         var services = BuildServices(signedIn: false);
+        var crawler = AddCrawler();
+        _planner.Setup(planner => planner.PlanAndEnqueueAsync(crawler, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new WebCrawlerReindexResult(3, 2, 1, 10) { DiscoveredCount = 16 });
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), services, new() { ["id"] = "crawler-1" });
+        var json = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new RunAIWebCrawlerTool(), services, new() { ["id"] = crawler.ItemId }));
 
         // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
+        Assert.Equal(3, json.GetProperty("newPages").GetInt32());
+        _planner.Verify(planner => planner.PlanAndEnqueueAsync(crawler, It.IsAny<CancellationToken>()), Times.Once);
     }
 
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWithoutManageWebCrawlers(string toolName)
+    [Fact]
+    public async Task Delete_DeletesTheCrawlerForACallerWithoutAnyPermission_AndChecksNone()
     {
         // Arrange
-        var services = BuildServices(authorize: (permission, _) => permission.Name != WebCrawlerPermissions.ManageWebCrawlers.Name);
-        AddCrawler();
+        var services = BuildServices(authorize: (_, _) => false);
+        var crawler = AddCrawler();
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), services, new() { ["id"] = "crawler-1" });
+        var json = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new DeleteAIWebCrawlerTool(), services, new() { ["id"] = crawler.ItemId }));
 
         // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Empty(_crawlers.Created);
-        Assert.Empty(_crawlers.Updated);
-        Assert.Empty(_crawlers.Deleted);
+        Assert.Equal(crawler.ItemId, json.GetProperty("deleted").GetProperty("id").GetString());
+        Assert.Same(crawler, Assert.Single(_crawlers.Deleted));
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]
@@ -426,13 +430,4 @@ public sealed class WebCrawlerAIToolTests
 
         return services.BuildServiceProvider();
     }
-
-    private static AIFunction CreateTool(string toolName)
-        => toolName switch
-        {
-            ListAIWebCrawlersTool.TheName => new ListAIWebCrawlersTool(),
-            SaveAIWebCrawlerTool.TheName => new SaveAIWebCrawlerTool(),
-            DeleteAIWebCrawlerTool.TheName => new DeleteAIWebCrawlerTool(),
-            _ => new RunAIWebCrawlerTool(),
-        };
 }

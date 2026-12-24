@@ -15,25 +15,42 @@ public sealed partial class DefaultCheckoutEngine
     // lock, so a retry that starts the instant this request returns sees them and resumes instead of creating a second set.
     private async Task<PaymentBeginOutcome> ProviderRefusedAsync(
         TelemetryScope telemetry,
+        CheckoutSession session,
         ICheckoutPaymentProvider provider,
-        string providerError,
-        bool declined,
-        bool requiresAuthentication,
-        string cardBrand,
+        BegunObligation begunObligation,
+        BeginPaymentOptions options,
         CancellationToken cancellationToken)
     {
+        var declined = begunObligation.Declined;
+
+        // The server asked for the money and the provider may have taken it. There is no buyer to try again, so the checkout
+        // waits for the provider from here on. (An agent's credential can be sent again, with the same idempotency key, so
+        // its checkout stays open to it.)
+        var waits = begunObligation.OutcomeUnknown && CheckoutPaymentDataKeys.IsSet(options.ProviderData, CheckoutPaymentDataKeys.OffSession);
+
+        if (waits)
+        {
+            MarkPaymentPending(session);
+
+            await _sessionStore.SaveAsync(session, cancellationToken);
+        }
+
         await _session.SaveChangesAsync(cancellationToken);
 
         var failure = PaymentBeginOutcome.Failure(declined
             ? "The payment was declined. Please try again or choose another payment method."
-            : "The payment could not be started. Please try again or choose another payment method.");
+            : waits
+                ? "The payment provider hasn't confirmed this payment yet. We'll keep checking, so please don't pay again."
+                : "The payment could not be started. Please try again or choose another payment method.");
 
-        failure.ProviderErrorMessage = providerError;
+        failure.ProviderErrorMessage = begunObligation.ProviderError;
         failure.Declined = declined;
-        failure.RequiresAuthentication = requiresAuthentication;
-        failure.CardBrand = cardBrand;
+        failure.RequiresAuthentication = begunObligation.RequiresAuthentication;
+        failure.CardBrand = begunObligation.CardBrand;
+        failure.OutcomeUnknown = begunObligation.OutcomeUnknown;
+        failure.FailureKind = begunObligation.FailureKind;
 
-        var failureOutcome = requiresAuthentication
+        var failureOutcome = begunObligation.RequiresAuthentication
             ? CheckoutTelemetry.PaymentBeginRequiresAuthentication
             : declined
                 ? CheckoutTelemetry.PaymentBeginDeclined
@@ -94,7 +111,9 @@ public sealed partial class DefaultCheckoutEngine
         var previousState = attempt.State;
 
         attempt.State = PaymentAttemptState.Failed;
+        attempt.IsUnanswered = false;
         attempt.FailureReason = result.ErrorMessage;
+        attempt.FailureKind = result.FailureKind;
 
         if (!string.IsNullOrEmpty(result.ProviderReference))
         {

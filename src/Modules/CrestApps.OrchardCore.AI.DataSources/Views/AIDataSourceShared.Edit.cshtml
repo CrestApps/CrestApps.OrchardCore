@@ -8,8 +8,7 @@
     <div class="ocat-wrapper">
         <label asp-for="AIKnowledgeBaseIndexProfileName" class="ocat-label">@T["Destination index"]</label>
         <div class="ocat-end">
-            <input type="text" class="form-control" value="@Model.AIKnowledgeBaseIndexProfileName" readonly />
-            <input type="hidden" asp-for="AIKnowledgeBaseIndexProfileName" />
+            <input asp-for="AIKnowledgeBaseIndexProfileName" class="form-control" readonly />
         </div>
     </div>
 }

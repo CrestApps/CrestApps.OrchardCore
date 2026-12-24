@@ -1,34 +1,15 @@
 using CrestApps.OrchardCore.Invoicing.AI;
-using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Models;
 
 namespace CrestApps.OrchardCore.Tests.Invoicing.AI;
 
 /// <summary>
-/// <c>previewInvoiceAction</c> changes nothing, needs the permission of the action it previews, and issues a token only
+/// <c>previewInvoiceAction</c> changes nothing and issues a token only
 /// for an action the action's tool would accept: the money rules (the owner's review, F23) refuse the rest.
 /// </summary>
 public sealed class PreviewInvoiceActionToolTests
 {
     private readonly InvoicingLifecycleToolContext _context = new();
-
-    [Fact]
-    public async Task PreviewInvoiceAction_NeedsThePermissionOfTheAction()
-    {
-        // Arrange
-        await using var harness = await InvoicingTestHarness.CreateAsync();
-        var invoice = await InvoicingLifecycleToolContext.IssueInvoiceAsync(harness);
-
-        // Act
-        var voidRefused = await _context.InvokeAsync(harness, new PreviewInvoiceActionTool(), Arguments(invoice, "void", 100m), allow: InvoicingLifecycleToolContext.AllBut(InvoicingPermissions.VoidInvoices));
-        var paymentRefused = await _context.InvokeAsync(harness, new PreviewInvoiceActionTool(), Payment(invoice, 40m), allow: InvoicingLifecycleToolContext.Only(InvoicingPermissions.VoidInvoices));
-        var anonymous = await _context.InvokeAsync(harness, new PreviewInvoiceActionTool(), Arguments(invoice, "void", 100m), signedIn: false);
-
-        // Assert
-        Assert.Contains("not allowed", voidRefused, StringComparison.Ordinal);
-        Assert.Contains("not allowed", paymentRefused, StringComparison.Ordinal);
-        Assert.Contains("not allowed", anonymous, StringComparison.Ordinal);
-    }
 
     [Fact]
     public async Task PreviewInvoiceAction_ShowsThePayment_AndChangesNothing()

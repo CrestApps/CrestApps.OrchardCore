@@ -6,7 +6,6 @@ using CrestApps.OrchardCore.Workforce.ContactCenter.Services;
 using CrestApps.OrchardCore.Workforce.ContactCenter.Services.Forecasting;
 using CrestApps.OrchardCore.Workforce.Core;
 using CrestApps.OrchardCore.Workforce.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
@@ -47,11 +46,6 @@ public sealed class ForecastSummaryTool : WorkforceAIToolBase
     /// <inheritdoc />
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        if (!await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, WorkforcePermissions.ManageForecasts))
-        {
-            return "You aren't allowed to see forecasts.";
-        }
-
         var groups = (await services.GetRequiredService<PlanningGroupManager>().GetAllAsync(cancellationToken)).OrderBy(group => group.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
         var groupName = Read(arguments, "planningGroupName");
 

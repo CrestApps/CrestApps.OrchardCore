@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.AI.Tools.Drivers;
 using CrestApps.OrchardCore.AI.Tools.Services;
 using CrestApps.OrchardCore.AI.ViewModels;
 using CrestApps.OrchardCore.Core.Http;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection;
@@ -81,7 +82,7 @@ public sealed class AIToolInstanceEgressTests
         var context = CreateContext(new HttpApiRequestToolInstanceViewModel { BaseUrl = baseUrl, HttpMethod = "GET" });
 
         // Act
-        await new HttpApiRequestToolInstanceDisplayDriver(new EphemeralDataProtectionProvider(), Policy(), new HttpApiRequestSecretPlace(), new PassThroughLocalizer<HttpApiRequestToolInstanceDisplayDriver>())
+        await new HttpApiRequestToolInstanceDisplayDriver(SecretServices.Create(new EphemeralDataProtectionProvider()), Policy(), new PassThroughLocalizer<HttpApiRequestToolInstanceDisplayDriver>())
             .UpdateAsync(instance, context);
 
         // Assert
@@ -104,7 +105,7 @@ public sealed class AIToolInstanceEgressTests
         });
 
         // Act
-        await new HttpApiRequestToolInstanceDisplayDriver(new EphemeralDataProtectionProvider(), Policy(), new HttpApiRequestSecretPlace(), new PassThroughLocalizer<HttpApiRequestToolInstanceDisplayDriver>())
+        await new HttpApiRequestToolInstanceDisplayDriver(SecretServices.Create(new EphemeralDataProtectionProvider()), Policy(), new PassThroughLocalizer<HttpApiRequestToolInstanceDisplayDriver>())
             .UpdateAsync(instance, context);
 
         // Assert
@@ -119,7 +120,7 @@ public sealed class AIToolInstanceEgressTests
         var context = CreateContext(new HttpApiRequestToolInstanceViewModel { BaseUrl = "https://api.example.com/orders", HttpMethod = "GET" });
 
         // Act
-        await new HttpApiRequestToolInstanceDisplayDriver(new EphemeralDataProtectionProvider(), Policy(), new HttpApiRequestSecretPlace(), new PassThroughLocalizer<HttpApiRequestToolInstanceDisplayDriver>())
+        await new HttpApiRequestToolInstanceDisplayDriver(SecretServices.Create(new EphemeralDataProtectionProvider()), Policy(), new PassThroughLocalizer<HttpApiRequestToolInstanceDisplayDriver>())
             .UpdateAsync(instance, context);
 
         // Assert

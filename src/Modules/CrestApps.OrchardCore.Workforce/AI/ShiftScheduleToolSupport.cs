@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Security.Claims;
 using CrestApps.Core;
 using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Calendars.Models;
@@ -39,9 +38,9 @@ internal static class ShiftScheduleToolSupport
     public const int MaxProblems = 50;
 
     /// <summary>
-    /// Finds a schedule and its team, and checks the user manages the team, as the schedule pages do.
+    /// Finds a schedule and its team, as the schedule pages do.
     /// </summary>
-    public static async Task<(SchedulePeriod Period, Team Team, string Error)> FindPeriodAsync(IServiceProvider services, ClaimsPrincipal user, string id, CancellationToken cancellationToken)
+    public static async Task<(SchedulePeriod Period, Team Team, string Error)> FindPeriodAsync(IServiceProvider services, string id, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(id))
         {
@@ -56,17 +55,13 @@ internal static class ShiftScheduleToolSupport
             return (null, null, $"No schedule has the ID '{id}'. Use listShiftSchedules to find it.");
         }
 
-        var scope = await services.GetRequiredService<IWorkforceScopeService>().GetManagedScopeAsync(user, cancellationToken);
-
-        return scope.Covers(team.ItemId)
-            ? (period, team, null)
-            : (null, null, $"The user doesn't manage {team.Name}, so its schedules can't be read or changed.");
+        return (period, team, null);
     }
 
     /// <summary>
-    /// Finds one team the user manages, by name or ID.
+    /// Finds one team, by name or ID.
     /// </summary>
-    public static async Task<(Team Team, string Error)> FindTeamAsync(IServiceProvider services, ClaimsPrincipal user, string teamName, CancellationToken cancellationToken)
+    public static async Task<(Team Team, string Error)> FindTeamAsync(IServiceProvider services, string teamName, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(teamName))
         {
@@ -82,9 +77,7 @@ internal static class ShiftScheduleToolSupport
             return (null, $"No team is called '{teamName}'.");
         }
 
-        var scope = await services.GetRequiredService<IWorkforceScopeService>().GetManagedScopeAsync(user, cancellationToken);
-
-        return scope.Covers(team.ItemId) ? (team, null) : (null, $"The user doesn't manage {team.Name}.");
+        return (team, null);
     }
 
     /// <summary>

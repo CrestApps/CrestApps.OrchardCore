@@ -4,7 +4,6 @@ using CrestApps.OrchardCore.Dispatch.Models;
 using CrestApps.OrchardCore.Dispatch.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 using YesSql;
 
 namespace CrestApps.OrchardCore.Dispatch.AI;
@@ -37,8 +36,6 @@ internal sealed class ListVisitsTool : DispatchAdminToolBase
     public override string Description => "Lists visits filtered by status (or all open), day, technician and a search on visit number, work order number or summary, with paging; also says how many work orders have no visit.";
 
     public override JsonElement JsonSchema => _schema;
-
-    protected override Permission Permission => DispatchPermissions.ViewDispatch;
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {

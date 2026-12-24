@@ -1,44 +1,47 @@
+using CrestApps.Core;
 using CrestApps.Core.AI.Ftp;
 using CrestApps.Core.AI.Ftp.Models;
 using CrestApps.OrchardCore.AI.FileTransfer.Core.ViewModels;
 using CrestApps.OrchardCore.Core.Security;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Mvc.ModelBinding;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.AI.FileTransfer.Core.Drivers;
 
 /// <summary>
 /// The base of a driver that edits an FTP or FTPS connection stored as <see cref="FtpConnectionMetadata"/>, such as an
 /// FTP file source or an FTP MCP resource. Both editors validate the connection the same way: a host is required and
-/// a port, when given, is a valid port. The password is protected, never shown, and kept when left blank while the
-/// connection signs in to the same account on the same server: a change of host, port or user name drops it.
+/// a port, when given, is a valid port. The password is protected, never shown, and kept when left blank as long as
+/// the server stays the same and the connection is not less protected.
 /// </summary>
 /// <typeparam name="TModel">The record type the driver edits.</typeparam>
 public abstract class FtpConnectionDisplayDriverBase<TModel> : DisplayDriver<TModel>
-    where TModel : class
+    where TModel : ExtensibleEntity
 {
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private const int DefaultPort = 21;
+
+    private readonly IServiceProvider _serviceProvider;
     private readonly FileTransferHostOptions _hostOptions;
     private readonly FileTransferEgressPolicy _egressPolicy;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="FtpConnectionDisplayDriverBase{TModel}"/> class.
     /// </summary>
-    /// <param name="dataProtectionProvider">The provider the password is protected with.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="stringLocalizer">The localizer of the derived driver, which owns the validation messages.</param>
     /// <param name="hostOptions">What the host's operator allows, such as accepting any FTP server certificate.</param>
     /// <param name="egressPolicy">Keeps the server off the site's own network; <see langword="null"/> checks only
     /// addresses typed as such.</param>
     protected FtpConnectionDisplayDriverBase(
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IStringLocalizer stringLocalizer,
         IOptions<FileTransferHostOptions> hostOptions,
         FileTransferEgressPolicy egressPolicy = null)
     {
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _hostOptions = hostOptions?.Value ?? new FileTransferHostOptions();
         _egressPolicy = egressPolicy ?? FileTransferEgressPolicy.AddressesOnly(hostOptions);
         S = stringLocalizer;
@@ -52,16 +55,21 @@ public abstract class FtpConnectionDisplayDriverBase<TModel> : DisplayDriver<TMo
     /// <summary>
     /// Fills the connection fields of the editor from the stored connection.
     /// </summary>
+    /// <param name="record">The record, which holds the names of the secrets the connection uses.</param>
     /// <param name="connection">The stored connection.</param>
     /// <param name="model">The editor model to fill.</param>
-    protected static void PopulateConnectionFields(FtpConnectionMetadata connection, FtpConnectionFieldsViewModel model)
+    protected static void PopulateConnectionFields(TModel record, FtpConnectionMetadata connection, FtpConnectionFieldsViewModel model)
     {
+        ArgumentNullException.ThrowIfNull(record);
         ArgumentNullException.ThrowIfNull(model);
 
         model.Host = connection?.Host;
         model.Port = connection?.Port;
         model.Username = connection?.Username;
-        model.HasPassword = ProtectedSettingExtensions.HasSecret(connection?.Password);
+
+        var password = record.GetStoredSecret(nameof(FtpConnectionMetadata.Password), connection?.Password);
+        model.Password = password.ToInput();
+        model.HasPassword = password.IsSet;
         model.EncryptionMode = connection?.EncryptionMode;
         model.DataConnectionType = connection?.DataConnectionType;
         model.ValidateAnyCertificate = connection?.ValidateAnyCertificate ?? false;
@@ -71,16 +79,18 @@ public abstract class FtpConnectionDisplayDriverBase<TModel> : DisplayDriver<TMo
     }
 
     /// <summary>
-    /// Validates the posted connection fields and builds the connection to store.
+    /// Validates the posted connection fields and applies them to the stored connection, so settings the editor does not
+    /// show, such as the size limits a recipe sets, are kept.
     /// </summary>
     /// <param name="context">The editor update context the validation errors are added to.</param>
     /// <param name="model">The posted editor model.</param>
-    /// <param name="existing">The stored connection, whose password is kept when none is posted and the host, port and
-    /// user name are unchanged.</param>
+    /// <param name="record">The record, which holds the names of the secrets the connection uses.</param>
+    /// <param name="existing">The stored connection, whose password is kept when none is posted, the server stays the same and the connection is not less protected.</param>
     /// <returns>The connection to store.</returns>
-    protected FtpConnectionMetadata ApplyConnectionFields(UpdateEditorContext context, FtpConnectionFieldsViewModel model, FtpConnectionMetadata existing)
+    protected async Task<FtpConnectionMetadata> ApplyConnectionFieldsAsync(UpdateEditorContext context, FtpConnectionFieldsViewModel model, TModel record, FtpConnectionMetadata existing)
     {
         ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(record);
         ArgumentNullException.ThrowIfNull(model);
 
         if (string.IsNullOrWhiteSpace(model.Host))
@@ -122,34 +132,45 @@ public abstract class FtpConnectionDisplayDriverBase<TModel> : DisplayDriver<TMo
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.EncryptionMode), S["Sending a user name without TLS is turned off on this site. Choose Explicit or Implicit encryption."]);
         }
 
-        var host = model.Host?.Trim();
-        var username = FileTransferFields.Trimmed(model.Username);
+        // A copy, so a refused change leaves the stored connection as it is.
+        var connection = FileTransferFields.Copy(existing);
 
-        // The stored password was given for one account on one server. A user who may edit the connection, but never saw
-        // the password, must not be able to send it to a server of their own, so another host, port or user name drops it.
-        var storedPassword = SecretDestination.Keep(existing?.Password, FileTransferFields.SameAccount(existing?.Host, existing?.Port, existing?.Username, host, model.Port, username));
+        connection.Host = model.Host?.Trim();
+        connection.Port = model.Port;
+        connection.Username = FileTransferFields.Trimmed(model.Username);
+        connection.EncryptionMode = FileTransferFields.Trimmed(model.EncryptionMode);
+        connection.DataConnectionType = FtpDataConnections.Effective(FileTransferFields.Trimmed(model.DataConnectionType), _egressPolicy.AllowPrivateNetwork);
+        connection.ValidateAnyCertificate = model.ValidateAnyCertificate;
+        connection.ConnectTimeout = model.ConnectTimeout;
+        connection.ReadTimeout = model.ReadTimeout;
+        connection.RetryAttempts = model.RetryAttempts;
 
-        if (username is not null &&
-            storedPassword is null &&
-            ProtectedSettingExtensions.HasSecret(existing?.Password) &&
-            string.IsNullOrWhiteSpace(model.Password))
+        // The stored password was entered for the stored server, and whoever weakens the connection could read it on its way.
+        var stored = record.GetStoredSecret(nameof(connection.Password), existing?.Password);
+        var sameServer = FileTransferCredentials.IsSameServer(existing, connection);
+        var password = await _serviceProvider.ApplySecretAsync(FtpResourceConstants.DataProtectionPurpose, sameServer ? stored : default, model.Password, context.Updater.ModelState, $"{Prefix}.{nameof(model.Password)}", model.RemovePassword);
+
+        // An anonymous connection sends no password, so the one of the previous server is dropped without asking for it.
+        var isAnonymous = connection.Username is null && model.Password?.Source is not SecretInputSource.Secret;
+
+        if (!sameServer && stored.IsSet && !password.IsSet && !model.RemovePassword && !isAnonymous)
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Password), S["The server or the user name changed, so enter the password again."]);
+            // A missing host has its own error, and a secret the person may not choose too.
+            if (connection.Host is { Length: > 0 } && !FileTransferFields.HasErrors(context, $"{Prefix}.{nameof(model.Password)}"))
+            {
+                context.Updater.ModelState.AddModelError(Prefix, nameof(model.Password), CredentialDestination.IsSameServer(existing?.Host, existing?.Port, connection.Host, connection.Port, DefaultPort)
+                    ? S["The connection is less protected than before, so enter the password again. The saved one is only sent over a connection as protected as the one it was entered for."]
+                    : S["The host or the port changed. Enter the password for this server, or remove the saved one."]);
+            }
+
+            // Nothing is saved, and the record still says that a password is stored, so the editor offers to remove it.
+            return existing;
         }
 
-        return new FtpConnectionMetadata
-        {
-            Host = host,
-            Port = model.Port,
-            Username = username,
-            Password = _dataProtectionProvider.ApplySecret(FtpResourceConstants.DataProtectionPurpose, storedPassword, model.Password),
-            EncryptionMode = FileTransferFields.Trimmed(model.EncryptionMode),
-            DataConnectionType = FtpDataConnections.Effective(FileTransferFields.Trimmed(model.DataConnectionType), _egressPolicy.AllowPrivateNetwork),
-            ValidateAnyCertificate = model.ValidateAnyCertificate,
-            ConnectTimeout = model.ConnectTimeout,
-            ReadTimeout = model.ReadTimeout,
-            RetryAttempts = model.RetryAttempts,
-        };
+        record.SetSecretName(nameof(connection.Password), password.SecretName);
+        connection.Password = password.ProtectedValue;
+
+        return connection;
     }
 
     // The FTP client's own rule: only Explicit and Implicit send the credentials over TLS.

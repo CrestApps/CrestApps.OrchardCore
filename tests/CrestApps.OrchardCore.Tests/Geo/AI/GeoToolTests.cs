@@ -20,51 +20,52 @@ namespace CrestApps.OrchardCore.Tests.Geo.AI;
 /// <summary>
 /// The territory tools run the territory manager's checks on a real store, merge members by kind as the editor does,
 /// move a deleted territory's children up, and find territories with the resolver; finding the territory of a street
-/// address geocodes it, which needs <c>ManageGeoSettings</c> too, and never shows a provider key.
+/// address geocodes it and never shows a provider key. The tools check no permission, so anonymous callers run them.
 /// </summary>
 public sealed class GeoToolTests
 {
     private readonly Mock<IGeoService> _geoService = new();
     private readonly GeoSettings _settings = new();
 
-    public static TheoryData<string, string> ToolPermissions => new()
+    public static TheoryData<string> ToolNames => new()
     {
-        { ListServiceTerritoriesTool.TheName, "ManageGeoTerritories" },
-        { SaveServiceTerritoryTool.TheName, "ManageGeoTerritories" },
-        { DeleteServiceTerritoryTool.TheName, "ManageGeoTerritories" },
-        { FindServiceTerritoryTool.TheName, "ManageGeoTerritories" },
+        ListServiceTerritoriesTool.TheName,
+        SaveServiceTerritoryTool.TheName,
+        DeleteServiceTerritoryTool.TheName,
+        FindServiceTerritoryTool.TheName,
     };
 
     [Theory]
-    [MemberData(nameof(ToolPermissions))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName, string permission)
+    [MemberData(nameof(ToolNames))]
+    public async Task Tool_ChecksNoPermission_ForACallerWhoIsNotSignedIn(string toolName)
     {
         // Arrange
-        await using var harness = await CreateAsync(signedIn: false);
+        await using var harness = await CreateAsync(signedIn: false, authorize: (_, _) => false);
 
         // Act
         var result = await harness.RunAsync(services => InvokeAsync(toolName, services, new()), commit: false);
 
         // Assert
-        Assert.NotNull(permission);
-        Assert.Equal(GeoAIToolBase.NotAllowedMessage, result);
-        _geoService.VerifyNoOtherCalls();
+        Assert.DoesNotContain("not allowed", result, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(harness.Services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
-    [Theory]
-    [MemberData(nameof(ToolPermissions))]
-    public async Task Tool_RefusesACallerWithoutItsPermission(string toolName, string permission)
+    [Fact]
+    public async Task SaveServiceTerritory_CreatesATerritory_ForACallerWhoIsNotSignedIn()
     {
         // Arrange
-        await using var harness = await CreateAsync(authorize: (asked, _) => asked.Name != permission);
+        await using var harness = await CreateAsync(signedIn: false, authorize: (_, _) => false);
 
         // Act
-        var result = await harness.RunAsync(services => InvokeAsync(toolName, services, new()), commit: false);
+        var saved = await harness.RunAsync(services => InvokeJsonAsync(SaveServiceTerritoryTool.TheName, services, new()
+        {
+            ["name"] = "South Austin",
+            ["postalCodes"] = new[] { "78745" },
+        }));
 
         // Assert
-        Assert.Equal(GeoAIToolBase.NotAllowedMessage, result);
-        Assert.Equal(permission, Assert.Single(harness.Services.GetRequiredService<FakeAuthorizationService>().Checks).Permission);
-        _geoService.VerifyNoOtherCalls();
+        Assert.True(saved.GetProperty("created").GetBoolean());
+        Assert.Equal("South Austin", saved.GetProperty("territory").GetProperty("name").GetString());
     }
 
     [Fact]
@@ -228,17 +229,21 @@ public sealed class GeoToolTests
     }
 
     [Fact]
-    public async Task FindServiceTerritory_ByAddress_NeedsTheGeoSettingsPermission()
+    public async Task FindServiceTerritory_ByAddress_GeocodesIt_WithoutAPermission()
     {
         // Arrange
-        await using var harness = await CreateAsync(authorize: (asked, _) => asked.Name != "ManageGeoSettings");
+        await using var harness = await CreateAsync(authorize: (_, _) => false);
+
+        _geoService.Setup(service => service.GeocodeAsync(It.IsAny<GeocodeQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new GeocodeResponse());
 
         // Act
         var result = await harness.RunAsync(services => InvokeAsync(FindServiceTerritoryTool.TheName, services, new() { ["text"] = "100 Congress Ave, Austin" }), commit: false);
 
         // Assert
-        Assert.StartsWith("Nothing was searched: finding the territory of a street address geocodes it", result, StringComparison.Ordinal);
-        _geoService.VerifyNoOtherCalls();
+        Assert.StartsWith("Nothing was searched: no geocoding provider is set up", result, StringComparison.Ordinal);
+        _geoService.Verify(service => service.GeocodeAsync(It.IsAny<GeocodeQuery>(), It.IsAny<CancellationToken>()), Times.Once());
+        Assert.Empty(harness.Services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]

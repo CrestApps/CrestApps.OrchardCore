@@ -47,11 +47,6 @@ internal sealed class DecideInvoiceApprovalTool : InvoiceAIToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
-        if (!await IsAuthorizedAsync(services, caller, InvoicingPermissions.ApproveInvoices))
-        {
-            return NotAllowedMessage;
-        }
-
         var decision = Read(arguments, "decision")?.ToLowerInvariant();
 
         if (decision is not ("approve" or "reject"))

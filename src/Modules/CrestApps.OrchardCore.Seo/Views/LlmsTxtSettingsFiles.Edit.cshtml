@@ -1,0 +1,43 @@
+@model LlmsTxtSettingsViewModel
+
+<p class="hint">@T["Offers the site to AI agents, such as assistants and coding tools, as the llms.txt proposal describes: a Markdown index of the site's key pages, and plain Markdown versions of the pages. Only published pages that anonymous visitors may view, that search engines may index and that are in the sitemaps are offered."] <a href="https://llmstxt.org" target="_blank" rel="noopener noreferrer">llmstxt.org</a></p>
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input type="checkbox" class="form-check-input" asp-for="Enabled" />
+            <label class="form-check-label" asp-for="Enabled">@T["Serve /llms.txt"]</label>
+            <span class="hint dashed">@T["A Markdown index of the site: its title, summary, key links and the most recent pages of the content types you choose."]</span>
+        </div>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input type="checkbox" class="form-check-input" asp-for="FullEnabled" />
+            <label class="form-check-label" asp-for="FullEnabled">@T["Serve /llms-full.txt"]</label>
+            <span class="hint dashed">@T["The same index with the full Markdown of each listed page, so an agent can read the site in one file. Needs /llms.txt."]</span>
+        </div>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input type="checkbox" class="form-check-input" asp-for="MarkdownPagesEnabled" />
+            <label class="form-check-label" asp-for="MarkdownPagesEnabled">@T["Serve Markdown versions of pages"]</label>
+            <span class="hint dashed">@T["Each public page is also served as Markdown at its URL with .md added (the home page at /index.md), and to requests that accept text/markdown. Search engines are asked not to index these copies."]</span>
+        </div>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input type="checkbox" class="form-check-input" asp-for="AdvertiseMarkdown" />
+            <label class="form-check-label" asp-for="AdvertiseMarkdown">@T["Point pages to their Markdown version"]</label>
+            <span class="hint dashed">@T["Adds a link element and a Link header to each public page, so an agent that opens the page finds its Markdown version."]</span>
+        </div>
+    </div>
+</div>

@@ -1,5 +1,6 @@
 using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Agent.Search;
+using CrestApps.OrchardCore.AI.Agent.Search.Access;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
@@ -30,6 +31,8 @@ public sealed class SearchToolsStartup : StartupBase
             .WithTitle(S["Search index"])
             .WithDescription(S["Runs a plain-text search against an index profile (the default site search index when none is named) the way the site's search page does, and returns the matching content items with highlights, paged. Use it to check what visitors find for a term or to verify an index after indexing."])
             .WithCategory(S["Search management"])
+            .AsRead()
+            .RequirePolicy<SearchIndexPolicy>()
             .Selectable();
     }
 }

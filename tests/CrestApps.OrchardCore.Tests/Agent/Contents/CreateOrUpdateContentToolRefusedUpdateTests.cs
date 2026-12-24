@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.AI.Agent.PublishLater;
 using CrestApps.OrchardCore.Tests.Calendars;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
@@ -15,6 +16,7 @@ using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.ContentManagement.Records;
 using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.Modules;
+using OrchardCore.Users;
 using YesSql;
 using YesSql.Sql;
 using YSession = YesSql.ISession;
@@ -217,10 +219,10 @@ public sealed class CreateOrUpdateContentToolRefusedUpdateTests
 
         return CalendarTestHarness.CreateAsync(
             services => services
-                .AddAgentToolPermissions()
                 .AddSingleton<IAuthorizationService>(new FakeAuthorizationService((_, _) => true))
                 .AddSingleton(Mock.Of<IUserAccessor>(accessor => accessor.User == CalendarTestHarness.User("editor")))
                 .AddSingleton(Mock.Of<IHttpContextAccessor>())
+                .AddSingleton(new UserManager<IUser>(Mock.Of<IUserStore<IUser>>(), null, null, null, null, null, null, null, null))
                 .AddSingleton<IContentItemPayloadAssistanceService>(new ValidPayload())
                 .AddSingleton(definitions.Object)
                 .AddSingleton(LocalClock())

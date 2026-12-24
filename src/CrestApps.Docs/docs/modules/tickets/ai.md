@@ -1,7 +1,7 @@
 ---
 sidebar_label: AI tools and assistant
 title: AI tools and assistant
-description: "The ticket AI tools AI profiles can use, and the AI assistant on a ticket: suggested replies, triage with a bounded priority, the profile it uses and what it sends to the AI provider."
+description: "The AI tools for tickets and the assistant on a ticket: suggested replies and triage, the profile it uses and what it sends the AI provider."
 user_manual: user-manual/service-desk/ai-assistant
 ---
 
@@ -17,11 +17,11 @@ The **Customer service agent** lists and makes tickets and tells how long a tick
 
 <YouTube video="service-desk-ai-assistant" title="Video of the ticket tools for chat" start={235} end={287} />
 
-With AI on, these tools can be picked on AI profiles (category **Tickets**). Each acts as the signed-in user, within their scope and permissions.
+With AI on, these tools can be picked on AI profiles (category **Tickets**). They need the ticket permissions of the person using the AI, for every desk or for the desk of the ticket: one to view the ticket, and **Reply to tickets**, **Add internal notes to tickets**, **Edit tickets** or **Assign tickets** for a change. Opening a ticket needs **Reply to tickets** on its desk. Searching needs **View all tickets**, for every desk or the desk named; anyone else who may view tickets can search the ones assigned to them. The person is recorded as the author or actor.
 
 | Tool | Does |
 | --- | --- |
-| `listTicketOptions` | Lists the desks the user may open tickets in, the statuses, the priorities and the categories of the default ticket type, with their ids |
+| `listTicketOptions` | Lists the desks, the statuses, the priorities and the categories of the default ticket type, with their ids |
 | `searchTickets` | Finds tickets by number or subject, status category, desk and assignee |
 | `getTicket` | Reads a ticket and its latest 20 entries |
 | `createTicket` | Opens a ticket on a desk, with a category |

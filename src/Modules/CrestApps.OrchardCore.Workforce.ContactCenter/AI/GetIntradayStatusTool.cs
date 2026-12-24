@@ -7,7 +7,6 @@ using CrestApps.OrchardCore.Workforce.ContactCenter.Services.Intraday;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 using static CrestApps.OrchardCore.Workforce.ContactCenter.AI.ContactCenterWorkforceTools;
 
 namespace CrestApps.OrchardCore.Workforce.ContactCenter.AI;
@@ -37,8 +36,6 @@ internal sealed class GetIntradayStatusTool : ContactCenterWorkforceToolBase
     public override string Description => "For a planning group and day, compares forecast with actual contacts and handle time, and agents needed with scheduled and available, per 15 minutes; gives the reforecast factor for the rest of the day and lists the open overtime and time-off offers.";
 
     public override JsonElement JsonSchema => _schema;
-
-    protected override Permission Permission => WorkforcePermissions.ManageForecasts;
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {

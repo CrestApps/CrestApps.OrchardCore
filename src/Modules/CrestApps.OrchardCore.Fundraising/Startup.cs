@@ -35,7 +35,8 @@ public sealed class Startup : StartupBase
         // Donations live in their own YesSql collection, which has to be declared to be stored.
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(FundraisingConstants.CollectionName));
         services.AddDataMigration<FundraisingMigrations>()
-            .AddIndexProvider<DonationIndexProvider>();
+            .AddIndexProvider<DonationIndexProvider>()
+            .AddIndexNumberReading();
         services.AddScoped<IDonationStore, DonationStore>();
         services.AddScoped<ICommercePersonalDataContributor, DonationPersonalDataContributor>();
         services.AddCommerceEmailSender()

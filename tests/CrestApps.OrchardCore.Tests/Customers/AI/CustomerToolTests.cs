@@ -2,8 +2,9 @@ using CrestApps.OrchardCore.Addresses.Core;
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Models;
-using CrestApps.OrchardCore.Customers;
+using CrestApps.OrchardCore.Consent;
 using CrestApps.OrchardCore.Customers.AI;
+using CrestApps.OrchardCore.Customers.Controllers;
 using CrestApps.OrchardCore.Customers.Core.Models;
 using CrestApps.OrchardCore.Customers.Core.Services;
 using CrestApps.OrchardCore.Customers.Models;
@@ -29,8 +30,8 @@ using OrchardCore.Settings;
 namespace CrestApps.OrchardCore.Tests.Customers.AI;
 
 /// <summary>
-/// The customer tools check the Customers pages' permissions first, apply the customer form's, the address book's and the
-/// balance cards' rules, record who changed store credit and points, change a balance once per idempotency key, never
+/// The customer tools check no permission (whoever may chat with the AI profile may use them), apply the customer form's,
+/// the address book's and the balance cards' rules, record who changed store credit and points, change a balance once per idempotency key, never
 /// put a customer's exported data in the conversation, and erase through the privacy service.
 /// </summary>
 public sealed class CustomerToolTests
@@ -43,6 +44,7 @@ public sealed class CustomerToolTests
     private readonly List<StoreCreditAccount> _credit = [];
     private readonly List<LoyaltyAccount> _points = [];
     private readonly List<string> _erased = [];
+    private readonly List<(string Channel, string Address, ConsentChange Change)> _consent = [];
 
     public CustomerToolTests()
     {
@@ -72,49 +74,6 @@ public sealed class CustomerToolTests
         _customers.Customers.Add(new Customer { ItemId = "c-guest", Email = "guest@example.com", FirstName = "Gus", LastActivityUtc = _now.AddDays(-3) });
         _customers.Customers.Add(new Customer { ItemId = "c-gone", Status = CustomerStatus.Anonymized, LastActivityUtc = _now.AddDays(-90) });
         _credit.Add(new StoreCreditAccount { ItemId = "credit-1", CustomerId = "c-dana", Currency = "USD", Balance = 10m });
-    }
-
-    public static TheoryData<string, string> ToolsAndPermissions => new()
-    {
-        { ListCustomersTool.TheName, "ViewCustomers" },
-        { GetCustomerTool.TheName, "ViewCustomers" },
-        { SaveCustomerTool.TheName, "ManageCustomers" },
-        { SaveCustomerAddressTool.TheName, "ManageCustomers" },
-        { DeleteCustomerAddressTool.TheName, "ManageCustomers" },
-        { ExportCustomerDataTool.TheName, "ManageCustomers" },
-        { EraseCustomerDataTool.TheName, "ManageCustomers" },
-        { AdjustCustomerStoreCreditTool.TheName, "ManageCustomers" },
-        { AdjustCustomerLoyaltyPointsTool.TheName, "ManageCustomers" },
-    };
-
-    [Theory]
-    [MemberData(nameof(ToolsAndPermissions))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName, string permission)
-    {
-        // Act
-        var result = await InvokeAsync(toolName, Build(signedIn: false), Arguments(toolName));
-
-        // Assert
-        Assert.Equal(CustomersAIToolBase.NotAllowedMessage, result);
-        Assert.NotNull(permission);
-        Assert.Empty(_erased);
-    }
-
-    [Theory]
-    [MemberData(nameof(ToolsAndPermissions))]
-    public async Task Tool_RefusesACallerWithoutThePermission(string toolName, string permission)
-    {
-        // Arrange
-        var services = Build(authorize: (asked, _) => asked.Name != permission);
-
-        // Act
-        var result = await InvokeAsync(toolName, services, Arguments(toolName));
-
-        // Assert
-        Assert.Equal(CustomersAIToolBase.NotAllowedMessage, result);
-        Assert.Equal(permission, Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks).Permission);
-        Assert.Empty(_erased);
-        Assert.Equal(10m, _credit[0].Balance);
     }
 
     [Fact]
@@ -182,6 +141,53 @@ public sealed class CustomerToolTests
         Assert.Equal(CustomerKind.Person, _customers.Customers.Last().Kind);
         Assert.StartsWith("Nothing was changed: the customer's personal data was erased", anonymized, StringComparison.Ordinal);
         Assert.Equal(4, _customers.Customers.Count);
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task SaveCustomer_RecordsAChangedMarketingChoice_AsTheCustomerFormDoes(bool before, bool after)
+    {
+        // Arrange
+        var dana = _customers.Customers[0];
+
+        dana.AcceptsMarketing = before;
+
+        // Act
+        var result = await InvokeAsync(SaveCustomerTool.TheName, Build(), new() { ["customerId"] = "c-dana", ["acceptsMarketing"] = after });
+
+        // Assert
+        var (channel, address, change) = Assert.Single(_consent);
+
+        Assert.False(AgentToolTestContext.ReadJson(result).GetProperty("created").GetBoolean());
+        Assert.Equal(ConsentChannels.Email, channel);
+        Assert.Equal("dana@example.com", address);
+        Assert.Equal(!after, change.OptedOut);
+        Assert.Equal(ConsentPurposes.Marketing, change.Purpose);
+        Assert.Equal(CustomersAdminController.ConsentSource, change.Source);
+        Assert.Equal(ConsentContactKinds.Customer, change.ContactKind);
+        Assert.Equal("c-dana", change.ContactId);
+        Assert.Equal(after, dana.AcceptsMarketing);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SaveCustomer_RecordsNoConsent_WhenTheMarketingChoiceStaysTheSame(bool accepts)
+    {
+        // Arrange
+        var dana = _customers.Customers[0];
+
+        dana.AcceptsMarketing = accepts;
+
+        // Act
+        await InvokeAsync(SaveCustomerTool.TheName, Build(), new() { ["customerId"] = "c-dana", ["acceptsMarketing"] = accepts });
+        await InvokeAsync(SaveCustomerTool.TheName, Build(), new() { ["customerId"] = "c-dana", ["phone"] = "+15555550123" });
+
+        // Assert
+        Assert.Empty(_consent);
+        Assert.Equal(accepts, dana.AcceptsMarketing);
+        Assert.Equal("+15555550123", dana.Phone);
     }
 
     [Theory]
@@ -393,18 +399,6 @@ public sealed class CustomerToolTests
         Assert.Single(account.Activity);
     }
 
-    private static Dictionary<string, object> Arguments(string toolName)
-        => toolName switch
-        {
-            ListCustomersTool.TheName => new(),
-            SaveCustomerTool.TheName => new() { ["firstName"] = "Ana" },
-            SaveCustomerAddressTool.TheName => new() { ["customerId"] = "c-dana", ["addressId"] = "home", ["label"] = "Home" },
-            DeleteCustomerAddressTool.TheName => new() { ["customerId"] = "c-dana", ["addressId"] = "home" },
-            AdjustCustomerStoreCreditTool.TheName => new() { ["customerId"] = "c-dana", ["amount"] = 5, ["currency"] = "USD", ["reason"] = "Thanks", ["idempotencyKey"] = "key-1" },
-            AdjustCustomerLoyaltyPointsTool.TheName => new() { ["customerId"] = "c-dana", ["points"] = 5, ["reason"] = "Thanks", ["idempotencyKey"] = "key-1" },
-            _ => new() { ["customerId"] = "c-dana" },
-        };
-
     private ServiceProvider Build(bool signedIn = true, Func<Permission, object, bool> authorize = null)
     {
         var services = AgentToolTestContext.CreateServices(signedIn, authorize);
@@ -479,6 +473,12 @@ public sealed class CustomerToolTests
             })
             .Returns(Task.CompletedTask);
         services.AddSingleton(privacy.Object);
+
+        var consent = new Mock<IConsentService>();
+        consent.Setup(service => service.RecordAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<ConsentChange>(), It.IsAny<CancellationToken>()))
+            .Callback((string channel, string address, ConsentChange change, CancellationToken _) => _consent.Add((channel, address, change)))
+            .Returns(Task.CompletedTask);
+        services.AddSingleton(consent.Object);
 
         return services.BuildServiceProvider();
     }

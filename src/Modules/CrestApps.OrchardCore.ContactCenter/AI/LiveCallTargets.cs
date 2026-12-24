@@ -1,14 +1,12 @@
-using System.Security.Claims;
 using CrestApps.Core;
+using CrestApps.OrchardCore.ContactCenter.AI.Access;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
-using CrestApps.OrchardCore.ContactCenter.Endpoints;
 using CrestApps.OrchardCore.ContactCenter.Services;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Voice.Models;
 using CrestApps.OrchardCore.Omnichannel.Voice.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.ContactCenter.AI;
@@ -44,22 +42,17 @@ internal enum LiveCallType
 internal sealed record LiveCallTarget(LiveCallType Type, string Id, OmnichannelActivity Activity = null, AILiveCall AICall = null);
 
 /// <summary>
-/// Finds the live AI call or the agent a supervision tool acts on, and refuses a call outside the supervisor's scope.
+/// Finds the live AI call or the agent a supervision tool acts on. Who may act on it is checked by the rules of the
+/// tools (<see cref="LiveAIVoiceCallPolicy"/>, <see cref="SupervisedAgentPolicy"/>), before the tools run.
 /// </summary>
-/// <remarks>
-/// Agent calls and agents' own phone calls are scoped as the live dashboard scopes them (<see cref="SupervisorCallAccess"/>),
-/// and so are AI calls (<see cref="SupervisorAICallScope"/>): the supervisor oversees the call's campaign, or may monitor
-/// every AI call.
-/// </remarks>
 internal static class LiveCallTargets
 {
     /// <summary>
-    /// Finds a live AI voice call in the supervisor's scope.
+    /// Finds a live AI voice call.
     /// </summary>
     /// <returns>The call, or the sentence that says why there is none.</returns>
     public static async Task<(LiveCallTarget Target, string Error)> FindAICallAsync(
         IServiceProvider services,
-        ClaimsPrincipal user,
         string activityId,
         CancellationToken cancellationToken)
     {
@@ -68,26 +61,13 @@ internal static class LiveCallTargets
             : await services.GetRequiredService<IOmnichannelActivityStore>().FindByIdAsync(activityId, cancellationToken);
 
         if (!VoiceAgentConversationLoop.IsLiveAICall(activity) ||
-            !activity.TryGet<AILiveCall>(out var liveCall) ||
-            !await IsAICallInScopeAsync(services, user, activity, cancellationToken))
+            !activity.TryGet<AILiveCall>(out var liveCall))
         {
-            return (null, $"No live AI call you supervise has the id '{activityId}'. Use listLiveAIVoiceCalls to find it.");
+            return (null, $"No live AI call has the id '{activityId}'. Use listLiveAIVoiceCalls to find it.");
         }
 
         return (new LiveCallTarget(LiveCallType.AICall, activity.ItemId, activity, liveCall), null);
     }
-
-    /// <summary>
-    /// Determines whether an AI call is in the supervisor's scope, as the live dashboard does.
-    /// </summary>
-    /// <returns><see langword="true"/> when the supervisor may see and act on the call.</returns>
-    private static async Task<bool> IsAICallInScopeAsync(
-        IServiceProvider services,
-        ClaimsPrincipal user,
-        OmnichannelActivity activity,
-        CancellationToken cancellationToken)
-        => services.GetService<ISupervisorQueueAuthorizationService>() is { } queueAuthorization &&
-            await SupervisorAICallScope.IsAuthorizedAsync(activity, services.GetRequiredService<IAuthorizationService>(), queueAuthorization, user, cancellationToken);
 
     /// <summary>
     /// Finds an agent by agent id or user name.

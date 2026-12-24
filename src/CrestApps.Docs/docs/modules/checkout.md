@@ -5,7 +5,7 @@ title: Checkout
 user_manual:
   - user-manual/commerce/checkout
   - user-manual/commerce/headless-api
-description: A provider-agnostic checkout and payment framework for Orchard Core, reusable by subscriptions and one-time goods purchases, with a durable payment ledger that prevents orphaned records across distributed nodes.
+description: "A provider-agnostic checkout and payment framework for subscriptions and one-time purchases, with a durable payment ledger."
 ---
 
 | | |
@@ -19,14 +19,14 @@ This video shows the cart and the checkout in use:
 
 <YouTube video="carts-checkout" title="Video overview of the cart and the checkout" />
 
-The **Checkout** feature provides a provider-agnostic checkout and payment framework. It is the reusable foundation that any purchase flow builds on — recurring [Subscriptions](subscriptions) as well as one-time goods purchases — so the steps, the invoice, taxation, and the money-handling safety guarantees are written once and shared.
+The **Checkout** feature provides a provider-agnostic checkout and payment framework. It is the reusable foundation that any purchase flow builds on — recurring [Subscriptions](subscriptions.md) as well as one-time goods purchases — so the steps, the invoice, taxation, and the money-handling safety guarantees are written once and shared.
 
 It deliberately does **not** implement a storefront. It defines the contracts and the durable, distributed-safe machinery for collecting money; a consuming module (such as Subscriptions) contributes the domain-specific steps and decides what a completed checkout means.
 
 :::warning Current status
-The framework now ships a working public checkout: a customer can walk the steps, choose a payment method, pay, and land on a confirmation. Settling an outstanding [transaction](transactions) online goes through it end to end.
+The framework now ships a working public checkout: a customer can walk the steps, choose a payment method, pay, and land on a confirmation. Settling an outstanding [transaction](transactions.md) online goes through it end to end.
 
-Not yet migrated: [Subscriptions](subscriptions) still runs its own payment pipeline rather than this one, so a subscription signup does not currently settle through the engine. Moving it across is the next planned milestone.
+Not yet migrated: [Subscriptions](subscriptions.md) still runs its own payment pipeline rather than this one, so a subscription signup does not currently settle through the engine. Moving it across is the next planned milestone.
 :::
 
 ## Why a dedicated framework
@@ -46,7 +46,7 @@ A **`CheckoutSession`** is the provider-agnostic unit of work for any purchase. 
 
 Sessions are persisted by **`ICheckoutSessionStore`**, which enforces ownership: an anonymous session is bound to its originating IP address and user agent so it cannot be resumed by a different visitor.
 
-For access and erasure requests, `ICheckoutSessionStore.GetByCustomerAsync(ownerId, email, skip, take)` returns the sessions owned by a user or whose buyer gave an email (`CheckoutContactInfo.Email`, matched without case sensitivity), oldest first, and `GetManyAsync(sessionIds)` returns sessions by id. Neither enforces ownership or runs the checkout handlers, so their sessions must never resume a customer-facing flow. They read the `CheckoutSessionCustomerIndex` (session id, owner, normalized email and creation time), created by `CheckoutSessionCustomerIndexMigrations`. A session with neither an owner nor an email is not indexed. When the table is created, the sessions saved before it are saved once more in batches of 100 after the migration commits, so they are indexed too. See [Personal data requests](commerce#personal-data-requests).
+For access and erasure requests, `ICheckoutSessionStore.GetByCustomerAsync(ownerId, email, skip, take)` returns the sessions owned by a user or whose buyer gave an email (`CheckoutContactInfo.Email`, matched without case sensitivity), oldest first, and `GetManyAsync(sessionIds)` returns sessions by id. Neither enforces ownership or runs the checkout handlers, so their sessions must never resume a customer-facing flow. They read the `CheckoutSessionCustomerIndex` (session id, owner, normalized email and creation time), created by `CheckoutSessionCustomerIndexMigrations`. A session with neither an owner nor an email is not indexed. When the table is created, the sessions saved before it are saved once more in batches of 100 after the migration commits, so they are indexed too. See [Personal data requests](commerce.md#personal-data-requests).
 
 `ICheckoutSessionStore.ListByReferenceAsync(referenceType, referenceId, skip, take)` returns every session started for a reference, oldest first, including the earlier attempts that `GetByReferenceAsync` (the newest only) does not reach. Like the lookups above, it does not enforce ownership or run the checkout handlers.
 
@@ -62,7 +62,7 @@ The reference triple is intentionally generic so any consumer can drive a checko
 
 The order owns the reverse link by storing its checkout session id, and `ICheckoutSessionStore.GetByReferenceAsync(referenceType, referenceId, referenceVersionId)` resolves the most recent session for a reference when only the order is known. Payment attempts and refunds remain owned by Checkout and correlate through the session and provider transaction references. Because payment stays authoritative in the durable attempt ledger, **an order must never be marked paid from a session status alone**.
 
-The [Orders](carts-and-orders) feature is the consumer of this reference: it checks a cart out as an order and marks the order paid in its `CompletingAsync` handler. Its billing items carry a quantity and the product's tax details; see [Checkout line details](carts-and-orders#checkout-line-details).
+The [Orders](carts-and-orders.md) feature is the consumer of this reference: it checks a cart out as an order and marks the order paid in its `CompletingAsync` handler. Its billing items carry a quantity and the product's tax details; see [Checkout line details](carts-and-orders.md#checkout-line-details).
 
 ### Checkout flow and steps
 
@@ -97,8 +97,8 @@ Capabilities let the framework select a suitable provider and enforce constraint
 
 ### Built-in payment providers
 
-- **Pay later** — provided by the standalone **[Pay Later](pay-later)** module (`CrestApps.OrchardCore.PayLater`). It records an offline commitment instead of moving money through a gateway. Because it never contacts a processor, its verification reports that it is *not* the authoritative source of a charged amount, so the checkout records the commitment on the strength of a recorded transaction id alone — without an amount cross-check — while still flowing through the exact same durable ledger and reconciliation as a real gateway. This keeps the safety guarantees intact and never fabricates a *paid* record a processor could contradict.
-- **Stripe** — provided by the **[Stripe](payments#stripe-as-a-generic-checkout-provider)** module. When both the Stripe and Checkout features are enabled, Stripe registers a generic `ICheckoutPaymentProvider` (and `ICheckoutPaymentRefundProvider`) so *any* checkout — subscriptions today, a storefront tomorrow — can collect and refund a card payment through a Stripe PaymentIntent without depending on the subscription-specific endpoints. It verifies against Stripe's authoritative API and converts every amount through `StripeCurrency`.
+- **Pay later** — provided by the standalone **[Pay Later](pay-later.md)** module (`CrestApps.OrchardCore.PayLater`). It records an offline commitment instead of moving money through a gateway. Because it never contacts a processor, its verification reports that it is *not* the authoritative source of a charged amount, so the checkout records the commitment on the strength of a recorded transaction id alone — without an amount cross-check — while still flowing through the exact same durable ledger and reconciliation as a real gateway. This keeps the safety guarantees intact and never fabricates a *paid* record a processor could contradict.
+- **Stripe** — provided by the **[Stripe](payments.md#stripe-as-a-generic-checkout-provider)** module. When both the Stripe and Checkout features are enabled, Stripe registers a generic `ICheckoutPaymentProvider` (and `ICheckoutPaymentRefundProvider`) so *any* checkout — subscriptions today, a storefront tomorrow — can collect and refund a card payment through a Stripe PaymentIntent without depending on the subscription-specific endpoints. It verifies against Stripe's authoritative API and converts every amount through `StripeCurrency`.
 - **Test payments** — the **Test payments** feature (`CrestApps.OrchardCore.Checkout.TestProvider`) in this module. It confirms every payment without moving money, for development and automated tests. See [Test payments](#test-payments).
 
 ## The durable payment ledger
@@ -124,6 +124,69 @@ The rules that prevent orphaned records:
 An attempt that ended (a declined card, or a payment canceled after too many declined cards) fails its obligation only when no newer attempt for it can still succeed: a buyer paying again with another card, still waiting on the bank, keeps the obligation outstanding.
 
 A cached webhook notification is only a hint; it never completes a checkout on its own. If the provider cannot yet confirm success, the obligation stays *outstanding* and the checkout is **not** marked paid — a later reconciliation (or webhook) settles it. This is the guarantee that our side never shows *paid* while the payment failed at the provider.
+
+### Payments that take days, and answers that never come
+
+Some payments are not decided when the provider is asked: a bank debit clears, fails or is returned days later, and a connection can break after the provider took the money and before its answer arrived. Both keep their payment attempt open, and while it is, nothing else is charged for the same debt.
+
+| What the provider says | How it says it | What happens |
+| --- | --- | --- |
+| The payment was accepted and is settling | `VerifyAsync` returns `PaymentStatus.Processing` | The attempt stays `Pending` with `SettlingUtc` set. Nothing is paid. |
+| It isn't known whether a charge was taken | `BeginAsync` returns `PaymentBeginResult.Unresolved(message)`, or throws during an off-session charge | The attempt stays `Pending` with `IsUnanswered` set. It is looked up, or repeated with **the same idempotency key**, and never replaced by a new one. |
+| It can't be asked now | `VerifyAsync` returns `PaymentStatus.Unknown` with `CouldNotCheck` set | Nothing is decided. A charge an earlier version forgot isn't replaced by another one. |
+| It was refused | `PaymentBeginResult.Decline(...)`, or `PaymentStatus.Failed` from `VerifyAsync`, with a `FailureKind` | The attempt is `Failed`. |
+| A payment that had cleared was taken back by the payer's bank | `IPaymentResolutionService.ReturnedAsync` | The attempt is `Returned`, and what it paid is owed again. |
+
+Return `PaymentBeginResult.Failure(...)` only when the provider is certain that nothing was taken. A time-out, a server error or a lost connection is `Unresolved`, and so is an answer the provider gives before it looks at the charge, such as a wrong or restricted API key, a conflict with another request, or a rate limit. A charge made without the payer that ends in `Failure` has its attempt closed as `Failed` in the same save, because nobody comes back to it.
+
+Return `PaymentStatus.Processing` from `VerifyAsync` only when nobody can still be paying in a browser, which `PaymentAttempt.IsOffSession` tells you. Charges made before the site recorded that don't have it set: read it from the provider's own record, as Stripe's provider does from the charge's metadata, and set it on the attempt.
+
+When an unanswered charge is repeated, only an answer about the money ends it: a decline of the payment method. A provider sets `RefusedBeforeCharging` on a decline that is about the request itself, such as a parameter it doesn't accept, because it may answer that without looking at the first request. The attempt then stays unanswered, as it does when a repeat is refused before the provider is asked: its checkout is locked, the provider is turned off, or an `ICheckoutPaymentGate` refuses it.
+
+`FailureKind` says what can be done about a refused payment. It is an open string; the built-in kinds are in `PaymentFailureKinds` (`Payments.Abstractions`):
+
+| Kind | Meaning | What a scheduled charge does |
+| --- | --- | --- |
+| none, or `Retryable` | It failed this time, such as a declined card or insufficient funds. | Retried on the debt's schedule: after 1, 3 and 5 days by default. |
+| `MethodInvalid` | The payment method can't be charged, such as a closed account. | Not retried. The payer is asked for another payment method. |
+| `AuthorizationRevoked` | The payer withdrew the permission to charge it. | Not retried. The payer is asked for another payment method. |
+| `AmountChanged` | The balance was paid in part, or whole, another way before anything was taken. | Not a decline: no retry is used up and nobody is told that it failed. What is still owed is charged on the next run. |
+| `NotRepeatable` | It can't be charged again by itself, and the payment method is fine. | Not retried. The payer is asked to pay, and may use the same payment method. |
+
+A provider module with other rules, such as a limit on how often a returned debit may be sent again, adds its own kind with `services.Configure<PaymentFailureRetryOptions>(options => options.RetryDays["MyKind"] = [2, 4])` (`Transactions.Core`).
+
+**A payment the payer left open.** An attempt the payer opened in their browser isn't money on its way. When the scheduled charge of the same debt is due, it waits while the payer is active: up to 30 minutes after they last opened the payment, and two hours in all. Then `ICheckoutEngine.CloseUnpaidAsync` asks the provider to cancel the payment with `CancelPaymentContext.VoidOnly`, and the saved payment method is charged only after the provider confirmed that nobody can finish it any more. Every provider must honor `VoidOnly`, since an abandoned checkout is also closed with it when it expires: it never gives money back, and answers `PaymentCancelResult.Pending()` when the payment was taken, is being processed or can't be checked. When the payment can't be closed for a day, a person is told once with a [payment issue](transactions.md#payments-and-refunds).
+
+**Reporting a late outcome.** A provider module calls `IPaymentResolutionService` (`Checkout.Abstractions`) from its webhook or its own sweep. It names the payment by its attempt's id, which exists before the provider is asked, so it is worth sending to the provider as metadata, or by its provider key and reference:
+
+```csharp
+var result = await _resolution.ReturnedAsync(new PaymentResolutionContext
+{
+    PaymentAttemptId = attemptId,
+    FailureKind = PaymentFailureKinds.Retryable,
+    ReasonCode = "R01",
+    Reason = "Insufficient funds",
+}, cancellationToken);
+
+// Anything not handled is answered with an error, so the provider delivers its notice again.
+return result.IsHandled ? Results.Ok() : Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+```
+
+| Method | What it does |
+| --- | --- |
+| `ClearedAsync` | Asks the provider with `VerifyAsync` and completes the checkout: the payment is recorded and its receipt sent. |
+| `FailedAsync` | Asks the provider with `VerifyAsync`, fails the attempt with its kind, and lets the scheduled charge retry or hand the balance over. |
+| `ReturnedAsync` | Marks the attempt `Returned`, records a payment issue, and raises `IPaymentEvent.PaymentReturnedAsync`, which takes the payment back on the transactions it paid. |
+| `CheckAsync` | Asks the providers about the open payments of one checkout. The reconciliation sweep calls it. |
+| `PostWaitingReturnsAsync` | Posts returns that were saved while the process stopped or a handler failed. The reconciliation sweep calls it. |
+
+Every call can be repeated and can come in any order. The result's `Status` says what came of it: `Applied`; `AlreadyApplied`, for a notice delivered twice; `Ignored`, for an older notice such as *cleared* after *returned*; `NotFound`, for a payment not known yet; `TryAgain`, when the payment is being worked on or `VerifyAsync` doesn't say the same yet. Let the provider deliver `NotFound` and `TryAgain` again, and let exceptions reach the webhook's caller, a `ConcurrencyException` included. An attempt is saved with a concurrency check, so an outcome that was decided on an older copy of it never replaces a newer one; `IPaymentAttemptStore.ReloadAsync` reads the current copy.
+
+:::note
+Of the providers in this repository, [bank debits](bank-debits.md) and the [test payment provider](#magic-amounts) report returned payments today. Stripe's card payments settle at once, and disputes aren't reported as returns.
+:::
+
+**A person decides in the end.** A charge that stays unanswered for a day, or a payment still settling after ten days, is recorded once as a [payment issue](transactions.md#payments-and-refunds) (`PaymentIssueKinds.PaymentUnresolved`). The charge is still not repeated with a new key. The limits are `PaymentResolutionOptions.UnansweredAfter` and `SettlingAfter` (`Checkout.Core`). A provider whose payments take longer sets its own time in `SettlingAfterByProvider`, by its key; bank debits use 45 days.
 
 ### Refunds — the durable refund ledger
 
@@ -177,7 +240,7 @@ If a completing handler throws, that transaction is discarded whole, so a half-f
 
 ## Abandoned checkouts
 
-A checkout nobody finishes still holds whatever the provider set aside for it. After **Session lifetime** (Checkout settings, default 24 hours) the sweep calls `ICheckoutEngine.ExpireAsync`, which cancels the pending attempts at the provider and marks the checkout `Expired`. A checkout waiting on its payment (`PaymentPending`), such as a card whose 3-D Secure was abandoned, is counted from when it started waiting: the sweep asking the provider again doesn't make it fresh. A checkout that has already collected money is never expired — it is an unfulfilled purchase, which the sweep finishes instead.
+A checkout nobody finishes still holds whatever the provider set aside for it. After **Session lifetime** (Checkout settings, default 24 hours) the sweep calls `ICheckoutEngine.ExpireAsync`, which cancels the pending attempts at the provider and marks the checkout `Expired`. That includes a checkout the buyer left on the payment page, counted from when they last opened the payment. It stays open while a payment is being processed, and when the provider can't confirm that a payment the buyer opened is closed. That last wait ends after 30 days, or a day after the payment's provider was first found missing: the checkout then expires, lets go of what it held, and the payment is recorded as a payment issue to check at the provider. A checkout waiting on its payment (`PaymentPending`), such as a card whose 3-D Secure was abandoned, is counted from when it started waiting: the sweep asking the provider again doesn't make it fresh. A checkout that has already collected money is never expired — it is an unfulfilled purchase, which the sweep finishes instead.
 
 ## Discounts and coupons
 
@@ -196,7 +259,7 @@ Within its bucket a discount takes off only what it can discount (`CheckoutDisco
 
 The **coupon catalog** ships in the box. Manage codes under **Commerce** → **Coupons**: percentage, fixed amount or free shipping, targeting the one-time amount or the first cycle, with an optional validity window, minimum and maximum amount, usage limit and limit per customer. A fixed-amount coupon only applies to an invoice in its own currency, because ten dollars off is not ten euros off.
 
-A **free-shipping** coupon (`CouponKind.FreeShipping`) contributes a discount aimed at `DiscountTarget.Shipping`: it takes off the shipping lines charged now, and nothing else, while its minimum and maximum count the items. A coupon can be **limited to some products or categories** (`Coupon.ProductIds`, `Coupon.CategoryIds`, taxonomy term ids): only the lines it applies to count toward its amounts, and its `DiscountLine.LineItemIds` keeps the share off the other lines. A line knows its product and categories through `BillingItem.ProductId` and `BillingItem.CategoryIds`; the [Orders](carts-and-orders) feature fills them in and adds the product and category pickers to the coupon editor (through `IDisplayManager<Coupon>`, so other modules can add editors too).
+A **free-shipping** coupon (`CouponKind.FreeShipping`) contributes a discount aimed at `DiscountTarget.Shipping`: it takes off the shipping lines charged now, and nothing else, while its minimum and maximum count the items. A coupon can be **limited to some products or categories** (`Coupon.ProductIds`, `Coupon.CategoryIds`, taxonomy term ids): only the lines it applies to count toward its amounts, and its `DiscountLine.LineItemIds` keeps the share off the other lines. A line knows its product and categories through `BillingItem.ProductId` and `BillingItem.CategoryIds`; the [Orders](carts-and-orders.md) feature fills them in and adds the product and category pickers to the coupon editor (through `IDisplayManager<Coupon>`, so other modules can add editors too).
 
 Entering a code and pressing **Apply** saves it and rebuilds the invoice immediately, so the customer sees what the code actually took off *before* they agree to pay. A discount a customer cannot see until after the charge is a discount they cannot check.
 
@@ -256,7 +319,7 @@ The **`Coupons`** recipe step adds or updates coupons by code; a deployment plan
 
 ### Coupons on a checkout that settles an existing balance
 
-A checkout that pays a balance that already exists (`CheckoutSession.SettlesExistingBalance`, set by the [Transactions](transactions) module for a checkout with `ReferenceType = "Transaction"`) has no price of its own to reduce. A discount there is only safe when the module that settles the balance also takes it off the balance, so the session carries a second flag, `CheckoutSession.AcceptsDiscountsOnBalance`:
+A checkout that pays a balance that already exists (`CheckoutSession.SettlesExistingBalance`, set by the [Transactions](transactions.md) module for a checkout with `ReferenceType = "Transaction"`) has no price of its own to reduce. A discount there is only safe when the module that settles the balance also takes it off the balance, so the session carries a second flag, `CheckoutSession.AcceptsDiscountsOnBalance`:
 
 - When it is `false`, `CouponCheckoutFlowDisplayDriver` renders no promotion code box and ignores a posted code, and `DefaultCheckoutDiscountService` applies no discounts (and clears any recorded earlier), so `InitialPaymentAmount` and `DueNow` are untouched and nothing is redeemed.
 - When it is `true`, discounts apply as on any checkout. `CouponRedemptionCheckoutHandler` still redeems nothing for a session that settles an existing balance: the settling module redeems the codes itself, once the balance is settled.
@@ -282,25 +345,25 @@ A coupon with neither a usage limit nor an end date will keep discounting until 
 
 ## Taxation
 
-The framework never calculates tax itself. It consumes the [Taxation](taxation) framework through the **`ICheckoutTaxService`** seam:
+The framework never calculates tax itself. It consumes the [Taxation](taxation.md) framework through the **`ICheckoutTaxService`** seam:
 
 - When the Taxation feature is **disabled**, a no-op implementation leaves the invoice untaxed and checkout keeps working.
 - When the **Checkout** and **Taxation** features are **both enabled**, a taxation-aware implementation is wired in automatically (via `[RequireFeatures]`, so there is no separate integration feature to switch on). It determines the tax for the amount due now, folds any exclusive tax into the charged amount, and captures an immutable snapshot. Recurring cycles are taxed with the rules effective at billing time, each carrying its own snapshot, so historical tax is never recalculated.
 
-An **`ICheckoutTaxProfileProvider`** resolves the merchant origin, customer destination, and classification from the flow, so tax is recomputed whenever a tax-relevant detail (such as the customer's address) changes. The default provider's destination is the address the order ships to (`CheckoutShippingInfo`, set by [Shipping](shipping)), else the buyer's billing address (`CheckoutContactInfo`); with neither, only rules without a jurisdiction apply.
+An **`ICheckoutTaxProfileProvider`** resolves the merchant origin, customer destination, and classification from the flow, so tax is recomputed whenever a tax-relevant detail (such as the customer's address) changes. The default provider's destination is the address the order ships to (`CheckoutShippingInfo`, set by [Shipping](shipping.md)), else the buyer's billing address (`CheckoutContactInfo`); with neither, only rules without a jurisdiction apply.
 
 The default provider then runs every **`ICheckoutTaxProfileHandler`**, at checkout and when a recurring charge is taxed, so modules add what they know without replacing it:
 
 - `TaxOriginCheckoutTaxProfileHandler` (with Taxation) sets `CheckoutTaxProfile.Origin` from the store's address under **Settings** → **Commerce** → **Tax origin** (`TaxOriginSettings`), for taxes sourced where the seller is.
-- `CustomerCheckoutTaxProfileHandler` (with [Customers](customers)) sets `CheckoutTaxProfile.Customer` for a signed-in buyer: business (`B2B`) or person, their tax id as the registration and VAT number, `IsTaxExempt`, and the ids of the exemption certificates on file for them. A rule the customer is exempt from charges nothing (`TaxTreatment.Exempt`). A guest is taxed as a person.
+- `CustomerCheckoutTaxProfileHandler` (with [Customers](customers.md)) sets `CheckoutTaxProfile.Customer` for a signed-in buyer: business (`B2B`) or person, their tax id as the registration and VAT number, `IsTaxExempt`, and the ids of the exemption certificates on file for them. A rule the customer is exempt from charges nothing (`TaxTreatment.Exempt`). A guest is taxed as a person.
 
 A billing item whose tax was already decided sets **`BillingItem.ExcludeFromTax`** and is left out of the
-determination. Settling an outstanding [transaction](transactions) does this: the transaction already carries its
+determination. Settling an outstanding [transaction](transactions.md) does this: the transaction already carries its
 own tax, and paying it is not a new sale.
 
 ## Balances that pay after tax
 
-A **tender** is part of a checkout's total paid from a balance the buyer holds rather than charged by a payment provider: a [gift card](carts-and-orders#gift-cards), [store credit](customers#store-credit) or [loyalty points](customers#loyalty-points). It is not a discount. Tax is worked out on the full price first, and a tender then pays toward the total, tax included, like a second way to pay. The seam ships with the Checkout feature and does nothing until a feature registers an `ICheckoutTenderProvider`.
+A **tender** is part of a checkout's total paid from a balance the buyer holds rather than charged by a payment provider: a [gift card](carts-and-orders.md#gift-cards), [store credit](customers.md#store-credit) or [loyalty points](customers.md#loyalty-points). It is not a discount. Tax is worked out on the full price first, and a tender then pays toward the total, tax included, like a second way to pay. The seam ships with the Checkout feature and does nothing until a feature registers an `ICheckoutTenderProvider`.
 
 | Type | Role |
 | --- | --- |
@@ -397,7 +460,7 @@ The driver adds or removes the choice on the `CheckoutTenderSelection`, puts it 
 
 ### Refunds
 
-What a balance paid is refundable too. The [Orders](carts-and-orders#managing-an-order) feature counts each redeemed hold's `Amount - ReturnedAmount` as refundable, and `OrderOperationsService.RefundAsync` refunds the card first (`RefundPaymentsAsync`, then `RefundTransactionsAsync`), and only what's left goes back on the balances (`RefundTendersAsync`, through `ICheckoutTenderLedger.ReturnAsync`).
+What a balance paid is refundable too. The [Orders](carts-and-orders.md#managing-an-order) feature counts each redeemed hold's `Amount - ReturnedAmount` as refundable, and `OrderOperationsService.RefundAsync` refunds the card first (`RefundPaymentsAsync`, then `RefundTransactionsAsync`), and only what's left goes back on the balances (`RefundTendersAsync`, through `ICheckoutTenderLedger.ReturnAsync`).
 
 ### Adding a kind of balance
 
@@ -429,7 +492,7 @@ same obligation its own idempotency key, so retrying with another card is not an
 
 A checkout can pay for several things of one reference type with one payment. **`StartCheckoutRequest.References`** lists them (`CheckoutReference`: `ReferenceType` and `ReferenceId`) instead of `ReferenceId`. The session keeps them in `CheckoutSession.References`, its `ReferenceType` is the shared type, and its `ReferenceId` is empty, so do not set `ReferenceVersionId` either. A list of one entry starts exactly the checkout `ReferenceType` and `ReferenceId` start. `StartAsync` throws `ArgumentException` before anything is created when the entries have different reference types, an id appears twice, or both `ReferenceId` and `References` are set.
 
-The handler of the reference type reads `CheckoutSession.References` in `ActivatingAsync` and contributes a billing item for each. It decides whether they can be paid together, and refuses the checkout with **`CheckoutFlowActivatingContext.Reject(error)`** otherwise, rather than by throwing (an exception a handler throws is logged and the next handler still runs). When any handler rejected it, `StartAsync` throws **`CheckoutRejectedException`**, whose `Errors` list the reasons, and saves nothing. The [Transactions](transactions) module uses this to settle several outstanding transactions of one customer at once; see [Paying several transactions at once](transactions.md#paying-several-transactions-at-once).
+The handler of the reference type reads `CheckoutSession.References` in `ActivatingAsync` and contributes a billing item for each. It decides whether they can be paid together, and refuses the checkout with **`CheckoutFlowActivatingContext.Reject(error)`** otherwise, rather than by throwing (an exception a handler throws is logged and the next handler still runs). When any handler rejected it, `StartAsync` throws **`CheckoutRejectedException`**, whose `Errors` list the reasons, and saves nothing. The [Transactions](transactions.md) module uses this to settle several outstanding transactions of one customer at once; see [Paying several transactions at once](transactions.md#paying-several-transactions-at-once).
 
 A refund of a payment that paid for several things can name the one it gives money back for: `RequestPaymentRefundContext.ReferenceType` and `ReferenceId` are copied onto the `PaymentRefund`, so the module that owns the reference records the refund against that one only.
 
@@ -456,7 +519,7 @@ var session = await checkoutEngine.StartAsync(new StartCheckoutRequest
 
 They are stored on the session as a `CheckoutReturnInfo` and read back with `CheckoutReturnInfo.GetFrom(session)`. `ReturnUrl` must be **local**: a path such as `Url.Action(...)` or `Url.RouteUrl(...)` produces (which includes the tenant's URL prefix), or an application-relative `~/` path. `StartAsync` throws `ArgumentException` for anything else, including absolute and protocol-relative (`//host`) URLs, before the session is created, so a checkout can never send a customer to another site. The rule is `CheckoutReturnInfo.IsLocalUrl`, the same one as ASP.NET Core's `IUrlHelper.IsLocalUrl`, and the pages apply it again when they render the link.
 
-The [Transactions](transactions) pay-link page passes itself as the return URL, with *Back to the payment page* and the heading *Payment received*.
+The [Transactions](transactions.md) pay-link page passes itself as the return URL, with *Back to the payment page* and the heading *Payment received*.
 
 A checkout that is no longer live still has a page rather than a `404`: a completed one redirects to its confirmation, and a canceled, expired or failed one shows *This checkout is no longer available.* with the reason and the **Back** link. The page is only shown to the visitor who owns the checkout, through the same ownership-checked lookup as every other checkout page.
 
@@ -519,7 +582,7 @@ Enabling the feature adds a customer-facing checkout at `/Checkout/{sessionId}/{
 - Each provider renders its own panel through an `IDisplayDriver<CheckoutFlowPaymentMethod>` grouped by its provider key. Only the selected panel is shown.
 - Two JSON endpoints (`checkout/{sessionId}/payment/begin` and `.../status`) carry the begin-then-poll conversation. Beginning a payment is counted per network (`payment-begin-network`) and, for an IPv6 caller, per site, its /48 (`payment-begin-site`), and the status per network and checkout (`payment-status`); both resolve the session through the ownership-checked lookup, and require a same-origin request as defense in depth.
 - The begin endpoint drops the saved-card keys (`savePaymentMethod`, `offSession`, `savedCustomerReference`, `savedPaymentMethodReference`) from the provider data the browser sends. Only server code decides whether a card is kept, and nothing a browser sends can spend a card kept earlier.
-- A session whose `CheckoutSession.SavePaymentMethod` is set (server code sets it, for example when a customer chooses to pay a balance in [installments](installment-plans#installments-at-checkout)) keeps the payment method for later charges without the customer: the payment step offers only providers with `SupportsSavedPaymentMethods`, tells the customer the card is saved, and renders each provider panel with `CheckoutFlowPaymentMethod.SavePaymentMethod`; `ICheckoutEngine.BeginPaymentAsync` refuses any other provider and adds `CheckoutPaymentDataKeys.SavePaymentMethod` to the provider data itself.
+- A session whose `CheckoutSession.SavePaymentMethod` is set (server code sets it, for example when a customer chooses to pay a balance in [installments](installment-plans.md#installments-at-checkout)) keeps the payment method for later charges without the customer: the payment step offers only providers with `SupportsSavedPaymentMethods`, tells the customer the card is saved, and renders each provider panel with `CheckoutFlowPaymentMethod.SavePaymentMethod`; `ICheckoutEngine.BeginPaymentAsync` refuses any other provider and adds `CheckoutPaymentDataKeys.SavePaymentMethod` to the provider data itself.
 
 A customer who owes nothing (a free plan, a balance already covered, or an order a gift card or a code pays in full) completes without being asked for a payment method at all; the button reads **Place order**. See [Nothing left to pay](#nothing-left-to-pay).
 
@@ -539,25 +602,66 @@ A provider can report a fraud rating with the verification (`PaymentVerification
 
 ## Kept payment methods
 
-**`ISavedPaymentMethodStore`** (in `CrestApps.OrchardCore.Checkout.Abstractions`, registered by the **Checkout** feature) holds the payment methods each customer kept for charges made without them present, whatever provider holds them. A module uses it to find a customer's cards and charge one later, for example to renew a subscription charged to the card on file, through [`ITransactionCommandService.ChargeSavedPaymentMethodAsync`](transactions.md#charging-a-kept-card).
+**`ISavedPaymentMethodStore`** (in `CrestApps.OrchardCore.Checkout.Abstractions`, registered by the **Checkout** feature) holds the payment methods each party kept for charges made without them present, whatever provider holds them. A party is a [`PartyRef`](parties.md): a user (`PartyRef(PartyKinds.User, userId)`), an account, a customer record or any other party kind. A module uses the store to find a party's payment methods and charge one later, for example to renew a subscription charged to the card on file, through [`ITransactionCommandService.ChargeSavedPaymentMethodAsync`](transactions.md#charging-a-kept-card).
 
-- **How it fills.** When a checkout whose `CheckoutSession.SavePaymentMethod` is set completes, `SavedPaymentMethodCheckoutHandler` reads back the card each confirmed attempt kept (`ICheckoutSavedPaymentMethodProvider.GetSavedPaymentMethodAsync`) and saves it for the session's owner (`CheckoutSession.OwnerId`). That covers every checkout that keeps the card, such as an [installment plan's](installment-plans.md) first payment and a booking deposit. A guest checkout keeps nothing here. A card that can't be read back is logged and skipped; it never fails the checkout.
-- **What it keeps.** One `CustomerPaymentMethod` per owner and card: `ItemId`, `OwnerId`, the provider's `SavedPaymentMethod` (provider key, customer and payment method references, brand, last four digits, expiry), `IsDefault`, `SourceSessionId`, `CreatedUtc`, `UpdatedUtc` and `LastChargedUtc`. The card itself stays with the provider. The same card kept again (same owner, provider and `PaymentMethodReference`) updates the record instead of adding another, so a renewed expiry is picked up.
-- **The default card.** The owner's first card becomes their default. `SetDefaultAsync` moves it, and removing the default makes the newest remaining card the default. `GetDefaultAsync` returns the default, or else the newest card that has not expired.
+- **How it fills.** When a checkout whose `CheckoutSession.SavePaymentMethod` is set completes, `SavedPaymentMethodCheckoutHandler` reads back the payment method each confirmed attempt kept (`ICheckoutSavedPaymentMethodProvider.GetSavedPaymentMethodAsync`) and saves it for the session's owner, the signed-in user. That covers every checkout that keeps the card, such as an [installment plan's](installment-plans.md) first payment and a booking deposit. A guest checkout keeps nothing here. A payment method that can't be read back is logged and skipped; it never fails the checkout. An account's billing admin adds payment methods for the account on its [payment methods page](#an-accounts-payment-methods).
+- **What it keeps.** One `CustomerPaymentMethod` per owner and payment method: `ItemId`, the owner (`OwnerKind` and `OwnerId`, read together as `Owner`), the provider's `SavedPaymentMethod` (provider key, customer and payment method references, brand, last four digits, expiry, `GatewayMode`, live or testing, when the provider says which, and `IsSuspended`), `IsDefault`, `SourceSessionId`, `AddedById` (the user who added it), `CreatedUtc`, `UpdatedUtc`, `RenewedUtc` (when it got its current `ItemId`, if that is not its first) and `LastChargedUtc`. The card or bank account itself stays with the provider. The same payment method kept again (same owner, provider and `PaymentMethodReference`) updates the record instead of adding another, so a renewed expiry is picked up. A provider can give it a new `ItemId` with `RenewIdAsync`, so that an authorization that names the old one no longer counts, and page through its own with `ListByProviderAsync`. Code that reads something before it changes a payment method calls `LockAsync` for the owner first.
+- **The default.** The owner's first payment method becomes their default. `SetDefaultAsync` moves it, and removing the default makes the newest remaining one the default. `GetDefaultAsync` returns the default, or else the newest one that has not expired. Every change to an owner's payment methods runs under a lock on that owner, held until the request's changes are saved, so two admins choosing at once leave one default, the later choice.
+- **Test and live.** A payment method kept in a provider's test mode can't be charged in live mode, or the other way around. A provider with two modes registers an **`ICheckoutGatewayModeProvider`** (`Key` and the current `Mode`), as Stripe does. Each mode keeps a default of its own: a payment method of the other mode is never charged and can't be made the default, the first one kept in a mode becomes that mode's default, and trying test keys on a live site leaves the live default as it was. The payment method pages still list it, marked **Test mode** or **Live mode**, so it can be removed. One whose mode was not recorded, because it was kept before this version, counts as one of the current mode, but the first payment method known to be of the current mode replaces it as the default, because it may be a test card. One somebody chose with **Make default** stays the default (`IsDefaultPicked`). A default chosen before this version isn't known as chosen, so it is replaced too.
+- **Suspended.** A provider that checks a payment method again saves it with `SavedPaymentMethod.IsSuspended`, as [Pay by Bank Account](bank-debits.md#when-an-account-is-checked-again) does. It can't be charged until the provider saves it without. It keeps its ID, so what the payer allowed for it stays. `GetDefaultAsync` returns a suspended one like any other: the default, or the newest when the default can't be charged. A [scheduled charge](transactions.md) then waits instead of taking the money from another payment method. `SetDefaultAsync` refuses a suspended one. Check `IsSuspended` before you charge a saved payment method yourself.
+- **Who added it.** `AddedById` and `CreatedUtc` record which signed-in user kept it first and when. Only the id is stored; the account's page and the **Saved payment methods** report look the name up. It is a record only: the payment method belongs to its owner.
 
 | Member | What it does |
 | --- | --- |
-| `ListAsync(ownerId)` | The owner's cards, the default first, then the newest. |
-| `FindAsync(ownerId, id)` | One of the owner's cards, or `null` when the owner has none with that id. |
-| `FindByIdAsync(id)` | A card whoever it belongs to. Server code that charges it checks `OwnerId` itself, as `ChargeSavedPaymentMethodAsync` does. |
-| `GetDefaultAsync(ownerId)` | The card to charge when none is named. |
-| `SaveAsync(ownerId, paymentMethod, sourceSessionId)` | Keeps a card for the owner, or updates it. |
-| `SetDefaultAsync(ownerId, id)` | Makes one of the owner's cards their default. |
+| `ListAsync(owner)` | The owner's payment methods, the default first, then the newest. |
+| `FindAsync(owner, id)` | One of the owner's payment methods, or `null` when the owner has none with that id. |
+| `FindByIdAsync(id)` | A payment method whoever it belongs to. Server code that charges it checks `Owner` itself, as `ChargeSavedPaymentMethodAsync` does. |
+| `GetDefaultAsync(owner)` | The payment method to charge when none is named. |
+| `SaveAsync(owner, paymentMethod, sourceSessionId, addedById)` | Keeps a payment method for the owner, or updates it. |
+| `SetDefaultAsync(owner, id)` | Makes one of the owner's payment methods their default. |
 | `MarkChargedAsync(id, chargedUtc)` | Records a successful charge without the owner present. |
-| `RemoveAsync(ownerId, id)` | Forgets one of the owner's cards. |
-| `RemoveAllAsync(ownerId)` | Forgets all of them. Erasing a customer's personal data does this. |
+| `RemoveAsync(owner, id)` | Forgets one of the owner's payment methods. |
+| `RemoveAllAsync(owner)` | Forgets all of them. Erasing a user's personal data does this for the user; an account's payment methods stay with the account. |
 
-Every lookup that takes an owner returns only that owner's cards, so an id sent from a browser can never reach someone else's card. Removing a card only stops this site from offering or charging it from the store: the provider is not asked to delete it, and a record that keeps its own copy, such as an installment plan's `InstallmentPlan.PaymentMethod`, keeps charging it.
+Every lookup that takes an owner returns only that owner's payment methods, so an id sent from a browser can never reach another party's. Removing one only stops this site from offering or charging it from the store: the provider is not asked to delete it, and a record that keeps its own copy, such as an installment plan's `InstallmentPlan.PaymentMethod`, keeps charging it.
+
+The members that take a user id as a string (`ListAsync(string ownerId)` and the rest) still work and are marked obsolete: they read and write the user's payment methods.
+
+Payment methods kept before owners had a kind belong to their user: the Checkout migration asks for a background step that gives them the `User` kind, 500 a minute, and goes on after a restart until none is left. Lookups read one it has not reached yet as its user's, so nothing is lost while it runs.
+
+### Who pays: payer resolution
+
+A charge without the payer present looks for a payment method in this order, and charges the first default it finds. Every module uses the same order (`TransactionPaymentMethodOwners` in `CrestApps.OrchardCore.Checkout.Abstractions`): the saved card charges, invoices charged automatically and the payments of an [installment plan](installment-plans.md) or an invoice's payment schedule.
+
+1. The transaction's **payer** (`Transaction.PayerKind` and `PayerId`), such as the account an invoice is billed to. Invoicing records the bill-to party as the payer when it issues an invoice.
+2. The parties that pay for the payer, from **`IPaymentMethodOwnerResolver`** (`GetOwnersAsync(payer)`). The default resolver adds the party its [billing profile](parties.md) names in `PartyBillingProfile.PaymentMethodOwner`: a customer record that belongs to a user names that user, so a customer's invoice is charged to the user's card. It also returns each kind as its party source registered it, so a payer recorded as `account` finds the payment methods kept for `Account`.
+
+The user who owns a transaction (`Transaction.OwnerId`) pays it with their own payment methods only when it names no payer, or when they are the payer or the user of the payer's customer record. A buyer who orders for an account owns the order's debt, but the account owes it: the buyer's own card is never charged for it, also when the account keeps no payment method. The invoice is then sent to the account to pay. A guest owner, such as an invoice reached by its pay link, keeps none.
+
+A charge that names no payment method is charged to the **default of the day it is charged**. **Make default** and **Remove** therefore change what charges already scheduled do. A payment method someone chose for a charge stays the one charged. An installment plan made before this version keeps charging the card it was made with.
+
+A payment method named by id (`ChargeSavedPaymentMethodAsync(id, savedPaymentMethodId)`) is charged only when it belongs to one of these parties. A charge scheduled before this version on the buyer's own card, for a debt an account owes, is therefore refused, and the payment is handed to a person to pay.
+
+### An account's payment methods
+
+Each account a signed-in user manages the billing of (`PartyAccess.Billing`, such as an account's admin) gets a payment methods page in the storefront account menu (**Account payment methods**, or **Payment methods for** and the account's name for a person who pays for several), at `account/billing/{kind}/{id}/payment-methods` (route `CheckoutPartyPaymentMethods`). The page lists the account's payment methods with their expiry, when each was added and by whom, when it was last charged, and **Make default** and **Remove**, and **Add a payment method** keeps a new one through a provider that can set one up without a payment. A user's own cards stay on their **Payment methods** page; a party whose payment methods are its user's (a customer record) gets no page of its own. Every other address answers *not found*: another account's, one the user is only a member of, and any of them without the permission.
+
+:::warning[Grant the permission on a site that already uses Checkout]
+
+The page needs the **Manage the saved payment methods of the parties you pay for** permission (`CheckoutPermissions.ManageOwnPaymentMethods`). The Authenticated role gets it only when Checkout is turned on for the first time. A site where Checkout was already on when it was updated doesn't get it: until an administrator grants it to **Authenticated** under **Access control** → **Roles**, no account admin sees the page or its menu entry. Invoices are still charged to the payment methods an account has.
+
+:::
+
+A payment method an admin added belongs to the account, not to that person. It stays, and invoices are still charged to it, when the admin leaves the account or their user is deleted. If it should not be used anymore, such as a card in that person's own name, another admin of the account removes it on this page.
+
+A provider offers itself there by implementing **`ICheckoutPaymentMethodSetupProvider`**:
+
+| Member | What it does |
+| --- | --- |
+| `BeginSetupAsync(context)` | Starts keeping a payment method for `context.Owner`. Returns `PaymentMethodSetupResult.Kept(method)` when it is kept at once, or `Redirect(url)` to send the user to the provider's page, which comes back to `context.ReturnUrl` with the provider's own reference to the setup added to its query. |
+| `CompleteSetupAsync(context)` | Finishes a setup the provider's page completed, with the query it came back with in `context.ProviderData`, and returns the payment method kept. The query comes from the browser, so the provider asks its gateway which owner and user that setup was begun for and keeps nothing when they are not `context.Owner` and `context.UserId`. |
+
+The page keeps the setup's state (owner, provider and user) in a protected value (`PaymentMethodSetupLinks`) that expires after an hour, so a return can't keep a payment method for another party. A return adds one payment method: opened again after that, for example from the browser's history, it changes nothing, so it never brings back a payment method that was removed. Finished returns are remembered in the site's distributed cache; without a shared one, each server remembers its own until it restarts. Stripe takes a card on its own page (see [A card for an account](payments.md#a-card-for-an-account)); the test payment provider keeps one at once.
 
 With Stripe enabled, the storefront account page **Payment methods** (`account/payment-methods`) lists the kept cards under **Cards for automatic payments**, from any provider, with **Make default** and **Remove**, above the cards saved for checkout. See [Payments](payments.md#saved-cards-for-the-buyers-own-purchases).
 
@@ -680,7 +784,13 @@ The last two digits of what an obligation charges, tax included, in the currency
 | `02` (for example `10.02`) | The payment is **declined** when it begins: the attempt is recorded as failed and the begin request returns an error, as a declined card does. Off-session charges and recurring agreements are declined too. |
 | `03` (for example `10.03`) | An **off-session charge** of a saved payment method is refused because the cardholder would have to approve it: the begin result is `PaymentBeginResult.AuthenticationRequired`, so `ChargeSavedPaymentMethodAsync` reports `RequiresAuthentication`. A payment the payer makes themselves succeeds. |
 | `05` (for example `10.05`) | The payment stays **pending** for two minutes (`TestCheckoutPaymentProvider.PendingSettlementDelay`) after the attempt was created. The status endpoint reports `Pending` and the browser stops waiting; the reconciliation sweep picks the attempt up once it is that old and completes the checkout. |
+| `06` (for example `10.06`) | An **off-session charge** is **processing** for two minutes, as a bank debit is for days, and then clears. |
+| `07` (for example `10.07`) | An **off-session charge** clears at once, and the payer's bank **returns** it two minutes later (`R01`, insufficient funds). The **Test payment returns** background task reports it. |
+| `08` (for example `10.08`) | An **off-session charge** is **never answered**. Close it with **Not taken** on its transaction. |
+| `09` (for example `10.09`) | An **off-session charge** is **processing** for two minutes and then **fails** because the account can't be charged (`MethodInvalid`), so it isn't retried. |
 | Anything else | The payment succeeds. |
+
+A payment that ends in `06` to `09` made by the payer themselves succeeds.
 
 ## The commerce API
 
@@ -780,14 +890,18 @@ An abandoned checkout is one with the status `Expired`: the sweep expires a chec
 | `ProviderKey` | Payment method | The provider that keeps it. |
 | `IsExpired` | Expired | Whether the card's expiry has passed when the report runs. No card detail, such as the brand, expiry or digits, is exposed. |
 | `IsDefault` | Default | |
-| `UserId` | User ID | Joins **Users**. |
-| `CreatedUtc` | Kept | The main date. |
+| `UserId` | User ID | The user who owns it; empty for another kind of party, such as an account. Joins **Users**. |
+| `OwnerKind` | Owner kind | `User`, `Account` or another party kind. |
+| `OwnerId` | Owner ID | The party that owns it. |
+| `AddedById` | Added by user ID | Joins **Users**. |
+| `AddedByName` | Added by | The name of the user who added it for another party, such as an account, looked up when the report runs. Empty for a buyer's own. |
+| `CreatedUtc` | Kept | The main date, when it was added. |
 
 The payment attempts and refunds Checkout records are in the [Transactions](transactions.md#report-builder-data-source) data source.
 
 ## Related
 
-- [Payments](payments) — the lower-level provider-agnostic payment contracts and the Stripe provider.
-- [Pay Later](pay-later) — a built-in offline payment provider packaged as its own module.
-- [Subscriptions](subscriptions) — a consumer of the checkout framework for recurring billing.
-- [Taxation](taxation) — the tax determination framework consumed through `ICheckoutTaxService`.
+- [Payments](payments.md) — the lower-level provider-agnostic payment contracts and the Stripe provider.
+- [Pay Later](pay-later.md) — a built-in offline payment provider packaged as its own module.
+- [Subscriptions](subscriptions.md) — a consumer of the checkout framework for recurring billing.
+- [Taxation](taxation.md) — the tax determination framework consumed through `ICheckoutTaxService`.

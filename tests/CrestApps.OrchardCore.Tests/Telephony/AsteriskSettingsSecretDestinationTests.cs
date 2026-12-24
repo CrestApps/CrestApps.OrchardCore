@@ -124,7 +124,7 @@ public sealed class AsteriskSettingsSecretDestinationTests
             Mock.Of<IOptionsUpdateNotifier>(),
             new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity("Test")) } },
             authorization.Object,
-            _protection,
+            SecretServices.Create(_protection),
             Mock.Of<INotifier>(),
             Array.Empty<IAsteriskChannelTenantBindingStore>(),
             Mock.Of<IHtmlLocalizer<AsteriskSettingsDisplayDriver>>(),

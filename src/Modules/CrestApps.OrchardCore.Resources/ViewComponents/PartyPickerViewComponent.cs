@@ -2,6 +2,7 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Parties.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace CrestApps.OrchardCore.Resources.ViewComponents;
 
@@ -60,7 +61,7 @@ public sealed class PartyPickerViewComponent : ViewComponent
 
         return View(new PartyPickerViewModel
         {
-            Id = $"party-picker-{name.Replace('.', '-').Replace('[', '-').Replace(']', '-')}",
+            Id = TagBuilder.CreateSanitizedId(name, "_"),
             InputName = name,
             Kinds = string.Join(',', (kinds ?? []).Where(kind => !string.IsNullOrWhiteSpace(kind))),
             Multiple = multiple,

@@ -3,7 +3,6 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Workforce.AI;
 
@@ -32,8 +31,6 @@ internal sealed class DecidePunchCorrectionTool : WorkforceAdminToolBase
 
     public override JsonElement JsonSchema => _schema;
 
-    protected override Permission Permission => WorkforcePermissions.ApproveTimesheets;
-
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var decision = WorkforceAdminTools.Read(arguments, "decision");
@@ -45,16 +42,15 @@ internal sealed class DecidePunchCorrectionTool : WorkforceAdminToolBase
         }
 
         var correctionId = WorkforceAdminTools.Read(arguments, "correctionId");
-        var scope = await services.GetRequiredService<IWorkforceScopeService>().GetManagedScopeAsync(user, cancellationToken);
         var attendance = services.GetRequiredService<IAttendanceService>();
 
-        // Only a waiting correction of a team the user manages, as the timesheet page offers them.
-        var pending = await attendance.ListPendingCorrectionsAsync(scope.All ? null : scope.TeamIds.ToArray(), null, cancellationToken);
+        // Only a waiting correction, as the timesheet page offers them.
+        var pending = await attendance.ListPendingCorrectionsAsync(null, null, cancellationToken);
         var correction = correctionId is null ? null : pending.FirstOrDefault(item => item.ItemId == correctionId);
 
-        if (correction is null || !scope.Covers(correction.TeamId))
+        if (correction is null)
         {
-            return $"No waiting punch correction with the ID '{correctionId}' is in the teams the user manages.";
+            return $"No waiting punch correction has the ID '{correctionId}'.";
         }
 
         if (!await WorkforceAdminTools.CanDecideForAsync(services, user, [correction.WorkerId], cancellationToken))
@@ -62,7 +58,7 @@ internal sealed class DecidePunchCorrectionTool : WorkforceAdminToolBase
             return WorkforceAdminTools.OwnRecord;
         }
 
-        var result = await attendance.DecideCorrectionAsync(correction.ItemId, approve, user.Identity?.Name, cancellationToken);
+        var result = await attendance.DecideCorrectionAsync(correction.ItemId, approve, user?.Identity?.Name, cancellationToken);
 
         if (!result.Succeeded)
         {

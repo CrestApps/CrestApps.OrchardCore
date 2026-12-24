@@ -71,7 +71,7 @@ internal sealed class SaveTimesheetPunchTool : TimesheetPunchToolBase
         var zone = await TimeClockAdminTools.ZoneOfAsync(services, timesheet, cancellationToken);
         var utc = CalendarTime.ToUtc(date.Value.ToDateTime(time.Value), zone);
         var punchId = WorkforceAdminTools.Read(arguments, "punchId");
-        var actor = user.Identity?.Name;
+        var actor = user?.Identity?.Name;
         PlanningResult<TimePunch> result;
 
         if (punchId is null)

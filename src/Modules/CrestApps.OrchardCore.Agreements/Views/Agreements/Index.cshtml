@@ -1,6 +1,8 @@
 @using CrestApps.OrchardCore.Core.Models
 
+@using Microsoft.AspNetCore.Authorization
 @model ListCatalogEntryViewModel
+@inject IAuthorizationService AuthorizationService
 
 <zone Name="Title">
     <breadcrumb name="AgreementsIndex" title="@T["Agreements"]" />
@@ -18,16 +20,21 @@
                         <button type="submit" name="submit.Filter" class="btn btn-outline-secondary" title="@T["Search"]" aria-label="@T["Search"]"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
                     </div>
                 </div>
-                <div class="col-auto">
-                    <a class="btn btn-secondary create" role="button" asp-action="Create">@T["Add agreement"]</a>
-                </div>
+                @if (await AuthorizationService.AuthorizeAsync(User, AgreementsPermissions.ManageAgreements))
+                {
+                    <div class="col-auto">
+                        <a class="btn btn-secondary create" role="button" asp-action="Create">@T["Add agreement"]</a>
+                    </div>
+                }
             </div>
         </div>
     </div>
 
     <admin-list name="Agreements" context="Model.List"
                 show-select-all="false"
-                empty-message="@T["<strong>Nothing here!</strong> There are no agreements at the moment."]">
+                empty-message="@(string.IsNullOrWhiteSpace(Model.Options?.Search)
+                    ? T["<strong>No agreements yet.</strong> Select <strong>Add agreement</strong> to record a support or maintenance contract with an account, or start one from an agreement type under <strong>Agreement types</strong>."]
+                    : T["No agreements match your search."])">
         <admin-list-list item-css-class="list-group-item" />
         <admin-list-grid>
             <admin-list-column name="Name" position="20" title="@T["Agreement"]" />

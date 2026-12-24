@@ -1,4 +1,3 @@
-using CrestApps.OrchardCore.Classifieds;
 using CrestApps.OrchardCore.Classifieds.AI;
 using CrestApps.OrchardCore.Classifieds.Models;
 using CrestApps.OrchardCore.Classifieds.Services;
@@ -19,9 +18,10 @@ using YesSqlSession = YesSql.ISession;
 namespace CrestApps.OrchardCore.Tests.Classifieds.AI;
 
 /// <summary>
-/// The listing tools need Moderate posted listings; moderating approves through the listing service, which publishes the
+/// The listing tools run for whoever may use the AI profile, signed in or not and without checking a permission;
+/// moderating approves through the listing service, which publishes the
 /// listing and starts its term, and refuses what is not a posted listing or not a known action. Listing the listings
-/// runs a YesSql index query and is covered by the refusal tests and the argument check only.
+/// runs a YesSql index query and is covered by the argument checks only.
 /// </summary>
 public sealed class ClassifiedsAIToolTests
 {
@@ -49,30 +49,28 @@ public sealed class ClassifiedsAIToolTests
 
     [Theory]
     [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName)
-    {
-        // Act
-        var result = await InvokeAsync(toolName, Build(signedIn: false), Arguments(toolName));
-
-        // Assert
-        Assert.Equal(ClassifiedsAIToolBase.NotAllowedMessage, result);
-        Assert.Empty(_contentManager.Invocations);
-    }
-
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWithoutModerateClassifieds(string toolName)
+    public async Task Tool_RunsForACallerWithoutAnyPermission_AndChecksNone(string toolName)
     {
         // Arrange
-        var services = Build(authorize: (asked, _) => asked.Name != ClassifiedsPermissions.ModerateClassifieds.Name);
+        var services = Build(authorize: (_, _) => false);
 
         // Act
         var result = await InvokeAsync(toolName, services, Arguments(toolName));
 
         // Assert
-        Assert.Equal(ClassifiedsAIToolBase.NotAllowedMessage, result);
-        Assert.Equal(ClassifiedsPermissions.ModerateClassifieds.Name, Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks).Permission);
-        Assert.Empty(_contentManager.Invocations);
+        Assert.StartsWith("Nothing was", result, StringComparison.Ordinal);
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
+    }
+
+    [Fact]
+    public async Task ModerateClassified_ApprovesForACallerWhoIsNotSignedIn()
+    {
+        // Act
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(ModerateClassifiedTool.TheName, Build(signedIn: false), new() { ["listingId"] = "listing-1", ["action"] = "approve" }));
+
+        // Assert
+        Assert.Equal("approved", json.GetProperty("listing").GetProperty("status").GetString());
+        _contentManager.Verify(manager => manager.PublishAsync(_listing), Times.Once);
     }
 
     [Fact]
@@ -126,8 +124,8 @@ public sealed class ClassifiedsAIToolTests
     private static Dictionary<string, object> Arguments(string toolName)
         => toolName switch
         {
-            ModerateClassifiedTool.TheName => new() { ["listingId"] = "listing-1", ["action"] = "reject" },
-            _ => [],
+            ModerateClassifiedTool.TheName => new() { ["listingId"] = "listing-1", ["action"] = "delete" },
+            _ => new() { ["status"] = "spam" },
         };
 
     private ServiceProvider Build(bool signedIn = true, Func<Permission, object, bool> authorize = null)

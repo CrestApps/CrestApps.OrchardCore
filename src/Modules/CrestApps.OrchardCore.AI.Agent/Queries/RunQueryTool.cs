@@ -1,7 +1,6 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.OrchardCore.AI.Agent.Search;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -10,7 +9,7 @@ using OrchardCore.Queries;
 namespace CrestApps.OrchardCore.AI.Agent.Queries;
 
 /// <summary>
-/// Executes a saved query by name through the query manager, with the permission check of the query API.
+/// Executes a saved query by name through the query manager.
 /// </summary>
 public sealed class RunQueryTool : AIFunction
 {
@@ -74,13 +73,6 @@ public sealed class RunQueryTool : AIFunction
 
         var services = arguments.Services;
 
-        // The permission is the one of the query, so the query is found first. Nothing is looked up for a caller who
-        // is not signed in.
-        if (AgentToolAuthorization.GetCaller(services) is null)
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         if (!arguments.TryGetFirstString("name", out var name) || string.IsNullOrWhiteSpace(name))
         {
             return "The name argument is required: the name of a saved query.";
@@ -90,13 +82,6 @@ public sealed class RunQueryTool : AIFunction
 
         var queryManager = services.GetRequiredService<IQueryManager>();
         var query = await queryManager.GetQueryAsync(name);
-
-        // The check of the query API. It is made for a name that matches no query too, so a caller who may not run
-        // queries does not learn which names exist.
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, QueryPermissions.CreatePermissionForQuery(query?.Name ?? name)))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         if (query is null)
         {
@@ -116,7 +101,7 @@ public sealed class RunQueryTool : AIFunction
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            // The caller may run the query but not necessarily read or change it, so the error stays in the log.
+            // The error can hold details of the query and the database, so it stays in the log.
             services.GetService<ILogger<RunQueryTool>>()?.LogError(exception, "The saved query '{QueryName}' failed when the runQuery AI tool ran it.", query.Name);
 
             return $"The query '{query.Name}' failed with an error. The site's log has the details. Check the parameters, or the template of the query on the Queries admin page.";

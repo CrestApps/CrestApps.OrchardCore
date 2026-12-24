@@ -2,9 +2,11 @@ using System.Globalization;
 using System.Security.Claims;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.OrchardCore.AI.Mcp.Handlers;
+using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Utilities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
@@ -105,15 +107,14 @@ public sealed class ContentByTypeResourceListTests : IAsyncLifetime
             .ReturnsAsync((ClaimsPrincipal _, object resource, IEnumerable<IAuthorizationRequirement> _) =>
                 resource is ContentItem item && deniedIds.Contains(item.ContentItemId) ? AuthorizationResult.Failed() : AuthorizationResult.Success());
 
-        var accessor = new HttpContextAccessor
-        {
-            HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "caller")], "Api")) },
-        };
+        var services = new ServiceCollection()
+            .AddCaller(new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "caller")], "Api")))
+            .BuildServiceProvider();
 
         var handler = new ContentByTypeResourceTypeHandler(
             session,
             authorization.Object,
-            accessor,
+            services,
             Options.Create(new DocumentJsonSerializerOptions()),
             NullLogger<ContentByTypeResourceTypeHandler>.Instance);
 

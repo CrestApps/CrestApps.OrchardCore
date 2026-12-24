@@ -29,6 +29,7 @@ public sealed class TelnyxSmsSettingsDisplayDriver : SiteDisplayDriver<TelnyxSms
 
     private readonly IAuthorizationService _authorizationService;
     private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly IOptionsUpdateNotifier _optionsUpdateNotifier;
     private readonly IHttpContextAccessor _httpContextAccessor;
 
@@ -37,12 +38,14 @@ public sealed class TelnyxSmsSettingsDisplayDriver : SiteDisplayDriver<TelnyxSms
     public TelnyxSmsSettingsDisplayDriver(
         IAuthorizationService authorizationService,
         IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IOptionsUpdateNotifier optionsUpdateNotifier,
         IHttpContextAccessor httpContextAccessor,
         IStringLocalizer<TelnyxSmsSettingsDisplayDriver> stringLocalizer)
     {
         _authorizationService = authorizationService;
         _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _optionsUpdateNotifier = optionsUpdateNotifier;
         _httpContextAccessor = httpContextAccessor;
         S = stringLocalizer;
@@ -68,7 +71,8 @@ public sealed class TelnyxSmsSettingsDisplayDriver : SiteDisplayDriver<TelnyxSms
         return Initialize<TelnyxSmsSettingsViewModel>(shapeType, model =>
             {
                 model.IsEnabled = settings.IsEnabled;
-                model.HasApiKey = ProtectedSettingExtensions.HasSecret(settings.ApiKey);
+                model.ApiKey = new StoredSecret(settings.ApiKey, settings.ApiKeySecretName).ToInput();
+                model.HasApiKey = new StoredSecret(settings.ApiKey, settings.ApiKeySecretName).IsSet;
                 model.MessagingProfileId = settings.MessagingProfileId;
                 model.HasWebhookPublicKey = ProtectedSettingExtensions.HasSecret(settings.WebhookPublicKey);
                 model.ApiBaseUrl = settings.ApiBaseUrl;
@@ -120,8 +124,12 @@ public sealed class TelnyxSmsSettingsDisplayDriver : SiteDisplayDriver<TelnyxSms
         settings.MessagingProfileId = model.MessagingProfileId?.Trim();
         settings.ApiBaseUrl = model.ApiBaseUrl?.Trim();
 
-        // Only overwrite a stored secret when the operator entered a new value.
-        settings.ApiKey = _dataProtectionProvider.ApplySecret(TelnyxConstants.SmsApiKeyProtectorName, settings.ApiKey, model.ApiKey);
+        // Only overwrite a stored secret when the operator entered a new value. The key is hidden while the provider is off.
+        if (settings.IsEnabled)
+        {
+            (settings.ApiKey, settings.ApiKeySecretName) = await _serviceProvider.ApplySecretAsync(TelnyxConstants.SmsApiKeyProtectorName, new StoredSecret(settings.ApiKey, settings.ApiKeySecretName), model.ApiKey, context.Updater.ModelState, $"{Prefix}.{nameof(model.ApiKey)}");
+        }
+
         settings.WebhookPublicKey = _dataProtectionProvider.ApplySecret(TelnyxConstants.SmsWebhookProtectorName, settings.WebhookPublicKey, model.WebhookPublicKey);
 
         // The API key goes to this address as a bearer token, so only an https address on telnyx.com is accepted.
@@ -131,7 +139,7 @@ public sealed class TelnyxSmsSettingsDisplayDriver : SiteDisplayDriver<TelnyxSms
         }
 
         // Validate: an enabled provider needs an API key (stored or newly entered).
-        if (settings.IsEnabled && string.IsNullOrEmpty(settings.ApiKey))
+        if (settings.IsEnabled && !new StoredSecret(settings.ApiKey, settings.ApiKeySecretName).IsSet)
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["An API key is required to enable the Telnyx SMS provider."]);
         }

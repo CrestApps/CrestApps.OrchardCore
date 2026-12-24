@@ -1,10 +1,10 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
+using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.AI.Agent.Contents.Access;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
-using OrchardCore.Contents;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.AI.Agent.Contents;
@@ -70,22 +70,17 @@ public sealed class ListContentItemVersionsTool : AIFunction
 
         var services = arguments.Services;
 
-        if (AgentToolAuthorization.GetCaller(services) is null)
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         if (!arguments.TryGetFirstString("contentItemId", out var contentItemId))
         {
             return "The contentItemId argument is required.";
         }
 
-        var contentManager = services.GetRequiredService<IContentManager>();
-
-        // Each version is its own document; a higher document ID is a newer version.
-        var versions = (await contentManager.GetAllVersionsAsync(contentItemId))
-            .OrderByDescending(version => version.Id)
-            .ToList();
+        // The policy of the tool hands over the versions the caller may see. Each version is its own document; a higher
+        // document ID is a newer version.
+        var versions = arguments.GetAuthorizedRecord<ContentItemVersions>()?.All ??
+            (await services.GetRequiredService<IContentManager>().GetAllVersionsAsync(contentItemId))
+                .OrderByDescending(version => version.Id)
+                .ToList();
 
         if (versions.Count == 0)
         {
@@ -95,11 +90,6 @@ public sealed class ListContentItemVersionsTool : AIFunction
         var current = versions.FirstOrDefault(version => version.Latest)
             ?? versions.FirstOrDefault(version => version.Published)
             ?? versions[0];
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, CommonPermissions.ViewContent, current))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         var (page, pageSize) = AgentToolResults.ReadPaging(arguments);
         var localClock = services.GetRequiredService<ILocalClock>();

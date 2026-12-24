@@ -175,6 +175,13 @@ public sealed class TimeEntry : CatalogItem
     public RecordRef ChargedTo { get; set; }
 
     /// <summary>
+    /// Gets or sets the entry this one is a piece of, when it was cut from it around other time, such as a break;
+    /// <see langword="null"/> for an entry of its own. A piece that is cut again keeps the first entry, so what counts time
+    /// by entry knows every piece as one.
+    /// </summary>
+    public string OriginId { get; set; }
+
+    /// <summary>
     /// Gets or sets a note.
     /// </summary>
     public string Note { get; set; }
@@ -211,6 +218,12 @@ public sealed class TimeEntry : CatalogItem
     /// Gets or sets the line of <see cref="BilledInvoiceId"/> that bills this time.
     /// </summary>
     public string BilledLineId { get; set; }
+
+    /// <summary>
+    /// Gets or sets when an invoice that billed this time last let it go, in UTC: until then nothing else could bill or count
+    /// it, however long ago it was recorded. Pieces of an entry that is cut around other time keep it.
+    /// </summary>
+    public DateTime? ReleasedUtc { get; set; }
 
     /// <summary>
     /// Gets whether the person is still in it.

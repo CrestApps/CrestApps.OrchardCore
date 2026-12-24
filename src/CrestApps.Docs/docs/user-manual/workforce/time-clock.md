@@ -1,7 +1,7 @@
 ---
 sidebar_label: Time Clock
 title: Time Clock
-description: "Clock in and out from My Work or a kiosk, set how time is rounded and paid with time clock policies, pay schedules and pay codes, approve timesheets, handle attendance exceptions and points, and export locked timesheets for payroll."
+description: "Clock in from My Work or a kiosk, set rounding and pay rules, approve timesheets, handle exceptions and export for payroll."
 technical_manual:
   - modules/workforce
 ---
@@ -171,8 +171,8 @@ Pay codes are kept under **Payroll** → **Management** → **Pay codes** and sh
 
 ## Ask an assistant
 
-With **AI** and **Orchard Core AI Agent** on, an AI profile can use the **Time and attendance agent**. Open **Artificial intelligence** → **Profiles**, edit the profile, and on its **Capabilities** tab tick the agent under **Agents**. A manager can then ask the chat which timesheets are still open, read one, approve or send back timesheets, prepare the timesheets of a team, add, correct or remove punches, add hours by hand under a pay code, decide the punches workers asked for, list, confirm or excuse attendance exceptions, and read a worker's time clock setup. It keeps to the teams the person manages, as the pages do, and asks you to **Allow** an action that changes a worker's punches, hours or timesheet before it runs. It never shows a kiosk PIN, and it does not lock a pay period, export payroll or change a pay rate.
+With **AI** and **Orchard Core AI Agent** on, an AI profile can use the **Time and attendance agent**. Open **Artificial intelligence** → **Profiles**, edit the profile, and on its **Capabilities** tab tick the agent under **Agents**. A manager can then ask the chat which timesheets are still open, read one, approve or send back timesheets, prepare the timesheets of a team, add, correct or remove punches, add hours by hand under a pay code, decide the punches workers asked for, list, confirm or excuse attendance exceptions, and read a worker's time clock setup. It works on that manager's teams, or on every team with **Manage the whole workforce**, and asks you to **Allow** an action that changes a worker's punches, hours or timesheet before it runs. It never shows a kiosk PIN, and it does not lock a pay period, export payroll or change a pay rate.
 
-Who may use it is set with the permission **Access AI agent - Time and attendance agent** in the role editor. Its tools still check the person: reading and deciding timesheets needs **Approve timesheets**, and changing punches needs **Edit punches** as well.
+Who may use it is set with the permission **Access AI agent - Time and attendance agent** in the role editor. Its tools also need the permissions of the pages: **Approve timesheets** for timesheets and attendance exceptions, **Edit punches** too to change a punch, and **Manage workers** to read a worker's time clock setup.
 
 <YouTube video="workforce-time-and-attendance-agent" title="Video overview of the Time and Attendance Agent: timesheets, punches and attendance from the chat" />

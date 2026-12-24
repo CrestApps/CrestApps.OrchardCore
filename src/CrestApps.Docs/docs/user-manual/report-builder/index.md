@@ -1,5 +1,5 @@
 ---
-sidebar_label: Report Builder
+sidebar_label: Report Builder Overview
 title: Report Builder
 description: Build your own reports with drag and drop, join data sets, add formulas, filters, charts and pivot tables, and share them.
 technical_manual:

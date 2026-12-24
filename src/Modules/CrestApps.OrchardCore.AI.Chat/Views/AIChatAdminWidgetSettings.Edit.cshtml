@@ -44,7 +44,7 @@
             <input type="color" class="form-control form-control-color" asp-for="PrimaryColor" />
             <input type="text" class="form-control" value="@Model.PrimaryColor"
                    data-color-input="@Html.IdFor(m => m.PrimaryColor)" oninput="document.getElementById(this.dataset.colorInput).value = this.value"
-                   placeholder="@AIChatAdminWidgetSettings.DefaultPrimaryColor" />
+                   placeholder="@AIChatAdminWidgetSettings.DefaultPrimaryColor" aria-label="@T["Primary color"]" />
         </div>
         <span asp-validation-for="PrimaryColor" class="text-danger"></span>
         <span class="hint">@T["The primary color for the admin chat widget (header, toggle button). Defaults to {0}.", AIChatAdminWidgetSettings.DefaultPrimaryColor]</span>

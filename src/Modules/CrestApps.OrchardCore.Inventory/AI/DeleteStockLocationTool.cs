@@ -5,15 +5,14 @@ using CrestApps.OrchardCore.Inventory.Core.Services;
 using CrestApps.OrchardCore.Inventory.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Inventory.AI;
 
 /// <summary>
 /// Removes a stock location from the list of Settings › Commerce › Inventory (<see cref="StockLocationEditor"/>). The
 /// default location is never removed, and a location owned by another record, such as a van, is managed with its owner.
-/// Units still at a removed location stay on their items, where they can be sold or transferred out. It needs
-/// <see cref="InventoryPermissions.ManageInventory"/> and asks for approval.
+/// Units still at a removed location stay on their items, where they can be sold or transferred out. It asks
+/// for approval.
 /// </summary>
 internal sealed class DeleteStockLocationTool : InventoryAIToolBase
 {
@@ -45,9 +44,6 @@ internal sealed class DeleteStockLocationTool : InventoryAIToolBase
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
-
-    /// <inheritdoc/>
-    protected override Permission Permission => InventoryPermissions.ManageInventory;
 
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)

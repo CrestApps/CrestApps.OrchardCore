@@ -1,11 +1,16 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
+using CrestApps.Core.Support;
+using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.AI.Core.Recipes;
+using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Core.Recipes;
-using Microsoft.AspNetCore.DataProtection;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrchardCore.Recipes.Models;
 
@@ -20,8 +25,7 @@ internal sealed class AIDataSourceStep : CatalogRecipeStepBase<AIDataSource>
 
     private readonly ISourceCatalogManager<AIDataSource> _dataManager;
     private readonly AIDataSourceSourceOptions _sourceOptions;
-    private readonly IDataProtectionProvider _dataProtectionProvider;
-    private readonly IngestionSourceSecretOptions _secretOptions;
+    private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
 
@@ -30,21 +34,18 @@ internal sealed class AIDataSourceStep : CatalogRecipeStepBase<AIDataSource>
     /// </summary>
     /// <param name="dataManager">The data manager.</param>
     /// <param name="sourceOptions">The source options.</param>
-    /// <param name="dataProtectionProvider">The data protection provider a secret given in clear text is protected with.</param>
-    /// <param name="secretOptions">The purposes the secrets of each source's settings are protected with.</param>
+    /// <param name="logger">The logger.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public AIDataSourceStep(
         ISourceCatalogManager<AIDataSource> dataManager,
         IOptions<AIDataSourceSourceOptions> sourceOptions,
-        IDataProtectionProvider dataProtectionProvider,
-        IOptions<IngestionSourceSecretOptions> secretOptions,
+        ILogger<AIDataSourceStep> logger,
         IStringLocalizer<AIDataSourceStep> stringLocalizer)
         : base(StepKey, "DataSources")
     {
         _dataManager = dataManager;
         _sourceOptions = sourceOptions.Value;
-        _dataProtectionProvider = dataProtectionProvider;
-        _secretOptions = secretOptions.Value;
+        _logger = logger;
         S = stringLocalizer;
     }
 
@@ -67,40 +68,58 @@ internal sealed class AIDataSourceStep : CatalogRecipeStepBase<AIDataSource>
 
     protected override ValueTask UpdateAsync(AIDataSource entry, JsonObject token)
     {
-        ProtectSecrets(token, RecipeSecretDestinations.Snapshot(entry));
+        RemoveProtectedSecrets(token);
 
-        // A recipe that leaves a secret out keeps the stored one; when it also changes where the entry sends it, the
-        // kept secret is dropped, as the editor drops it, before the one save that queues the data source's sync.
-        return RecipeSecretDestinations.UpdateAsync(
-            entry,
-            token,
-            async data => await _dataManager.NewAsync(entry.Source, data),
-            data => _dataManager.UpdateAsync(entry, data));
+        // The manager replaces the stored settings with the recipe's, so the credentials to keep are added to the recipe's.
+        if (token[nameof(AIDataSource.Properties)] is JsonObject brought)
+        {
+            // Two names that differ only in letter case are one to the store, so they are one to the checks below too.
+            var properties = AISourceCatalogApi.Merge([], brought);
+            token[nameof(AIDataSource.Properties)] = properties;
+
+            var stored = JsonSerializer.SerializeToNode(entry.Properties, CatalogDeploymentSerializer.Options) as JsonObject;
+
+            var given = properties.DeepClone().AsObject();
+
+            IngestionSourceSecrets.KeepStored(properties, stored);
+            SecretReferencesExtensions.KeepSecretNames(properties, stored);
+            IngestionSourceCredentials.ReplaceSecretNames(properties, given);
+
+            var removedSecrets = IngestionSourceCredentials.ClearMovedSecretNames(stored, properties, given)
+                .Concat(IngestionSourceCredentials.ClearMovedSecrets(stored, properties))
+                .ToArray();
+
+            if (removedSecrets.Length > 0)
+            {
+                _logger.LogWarning("The AI data source '{DataSourceName}' moved to another server and these credentials were not given for it: {Credentials}. The stored ones were removed, because they are not sent to a new server. Enter the credentials of the new server.", entry.DisplayText.SanitizeLogValue(), string.Join(", ", removedSecrets).SanitizeLogValue());
+            }
+        }
+
+        return _dataManager.UpdateAsync(entry, token);
     }
 
     protected override ValueTask<AIDataSource> NewAsync(JsonObject token, RecipeExecutionContext context)
     {
-        ProtectSecrets(token, stored: null);
+        RemoveProtectedSecrets(token);
 
         return _dataManager.NewAsync(GetSource(token), token);
     }
-
-    // A secret the recipe gives in clear text is protected, as the editor protects it; one that is already protected (a
-    // recipe made on this site) is kept as it is.
-    private void ProtectSecrets(JsonObject token, JsonObject stored)
-        => IngestionSourceSecretProtection.Protect(
-            typeof(AIDataSource),
-            token[nameof(AIDataSource.Properties)] as JsonObject,
-            stored?[nameof(AIDataSource.Properties)] as JsonObject,
-            _secretOptions,
-            _dataProtectionProvider,
-            refuseProtected: false);
 
     protected override ValueTask<ValidationResultDetails> ValidateAsync(AIDataSource entry)
         => _dataManager.ValidateAsync(entry);
 
     protected override ValueTask CreateAsync(AIDataSource entry)
         => _dataManager.CreateAsync(entry);
+
+    private void RemoveProtectedSecrets(JsonObject token)
+    {
+        var refused = IngestionSourceSecrets.RemoveProtected(token[nameof(AIDataSource.Properties)]);
+
+        if (refused.Count > 0)
+        {
+            _logger.LogWarning("These credentials of the AI data source '{DataSourceName}' are encrypted in the recipe, so they were left out: {Credentials}. Stored ones are kept while the server stays the same. Enter any other again.", token[nameof(AIDataSource.DisplayText)]?.ToString().SanitizeLogValue(), string.Join(", ", refused).SanitizeLogValue());
+        }
+    }
 
     private static string GetSource(JsonObject token)
     {

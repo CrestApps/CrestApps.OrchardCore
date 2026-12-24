@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Orchestration;
+using CrestApps.OrchardCore.AI.Core;
 
 namespace CrestApps.OrchardCore.AI.Agent.ChatSessions;
 
@@ -22,5 +23,5 @@ internal static class RunningChat
     /// <param name="services">The services of the tool invocation.</param>
     /// <returns>The user ID, or <see langword="null"/> when nobody is signed in.</returns>
     public static string GetCallerId(IServiceProvider services)
-        => AgentToolAuthorization.GetCaller(services)?.FindFirstValue(ClaimTypes.NameIdentifier);
+        => AIModuleTools.GetCaller(services)?.FindFirstValue(ClaimTypes.NameIdentifier);
 }

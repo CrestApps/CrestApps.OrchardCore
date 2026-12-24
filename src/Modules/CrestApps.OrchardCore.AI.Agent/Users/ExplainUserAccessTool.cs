@@ -1,16 +1,13 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.OrchardCore.AI.Agent.Roles;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore;
 using OrchardCore.ContentManagement;
-using OrchardCore.Contents;
 using OrchardCore.Modules;
-using OrchardCore.Roles;
 using OrchardCore.Security;
 using OrchardCore.Security.Services;
 using OrchardCore.Users;
@@ -82,14 +79,6 @@ public sealed class ExplainUserAccessTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var caller = AgentToolAuthorization.GetCaller(services);
-
-        // The answer shows a user's roles and what each role may do: the caller needs to see roles as well as the user.
-        if (caller is null || !await AgentToolAuthorization.IsAuthorizedAsync(services, RolesPermissions.ViewRoles))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         arguments.TryGetFirstString("userId", out var userId);
 
         var user = string.IsNullOrWhiteSpace(userId)
@@ -98,19 +87,9 @@ public sealed class ExplainUserAccessTool : AIFunction
 
         if (user is null)
         {
-            return await UserToolAccess.GetNotFoundMessageAsync(
-                services,
-                UsersPermissions.ViewUsers,
-                string.IsNullOrWhiteSpace(userId)
-                    ? "Give the userId of the user. Use listUsers to find it."
-                    : $"There is no user with the ID '{userId.Trim()}'. Use listUsers to find the ID.");
-        }
-
-        // The View page of the Users admin checks the permission on the user. A person may always read their own account.
-        if (!UserToolAccess.IsCaller(caller, user) &&
-            !await AgentToolAuthorization.IsAuthorizedAsync(services, UsersPermissions.ViewUsers, user))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
+            return string.IsNullOrWhiteSpace(userId)
+                ? "Give the userId of the user. Use listUsers to find it."
+                : $"There is no user with the ID '{userId.Trim()}'. Use listUsers to find the ID.";
         }
 
         arguments.TryGetFirstString("permission", out var permissionName);
@@ -143,13 +122,9 @@ public sealed class ExplainUserAccessTool : AIFunction
 
             contentItem = await contentManager.GetAsync(contentItemId.Trim(), VersionOptions.Latest);
 
-            // The caller must be able to see the item, so the tool cannot be used to learn about items the caller
-            // cannot open.
-            if (contentItem is null || !await AgentToolAuthorization.IsAuthorizedAsync(services, CommonPermissions.ViewContent, contentItem))
+            if (contentItem is null)
             {
-                return contentItem is null
-                    ? $"There is no content item with the ID '{contentItemId.Trim()}'. Use listContentItems to find it."
-                    : AIToolCallerAuthorization.NotAllowedMessage;
+                return $"There is no content item with the ID '{contentItemId.Trim()}'. Use listContentItems to find it.";
             }
         }
 

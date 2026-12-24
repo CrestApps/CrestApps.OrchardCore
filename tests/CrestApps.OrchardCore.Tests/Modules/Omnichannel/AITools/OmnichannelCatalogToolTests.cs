@@ -1,5 +1,4 @@
 using System.Text.Json;
-using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Managements.AI;
 using CrestApps.OrchardCore.Tests.Agent;
@@ -8,8 +7,8 @@ namespace CrestApps.OrchardCore.Tests.Modules.Omnichannel.AITools;
 
 /// <summary>
 /// The cadence tool saves through the catalog manager with the editor's fields and rules, and the delete tool deletes a
-/// cadence or a subject action after checking the permission of the kind it deletes, and leaves the kinds the generic
-/// record tools delete to <c>deleteRecord</c>. Campaigns, campaign groups and dispositions are read and written with the
+/// cadence or a subject action, checking no permission, and leaves the kinds the generic record tools delete to
+/// <c>deleteRecord</c>. Campaigns, campaign groups and dispositions are read and written with the
 /// generic record tools (see <see cref="OmnichannelRecordKindTests"/>).
 /// </summary>
 public sealed class OmnichannelCatalogToolTests
@@ -99,18 +98,17 @@ public sealed class OmnichannelCatalogToolTests
     }
 
     [Fact]
-    public async Task DeleteRecord_ChecksThePermissionOfTheKindItDeletes()
+    public async Task DeleteRecord_DeletesACadenceForACallerWhoIsNotSignedIn()
     {
         // Arrange
         _harness.Cadences.Add(new Cadence { ItemId = "cadence-1", DisplayText = "Lead nurture" });
-        var services = _harness.Build(authorize: (permission, _) => permission.Name == OmnichannelConstants.Permissions.ManageDispositions.Name);
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(new DeleteOmnichannelRecordTool(), services, new() { ["kind"] = "cadence", ["id"] = "cadence-1" });
+        var result = await AgentToolTestContext.InvokeAsync(new DeleteOmnichannelRecordTool(), _harness.Build(signedIn: false), new() { ["kind"] = "cadence", ["id"] = "cadence-1" });
 
         // Assert
-        Assert.Equal(CrestApps.OrchardCore.AI.Core.AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Single(_harness.Cadences.Items);
+        Assert.Equal("Lead nurture", AgentToolTestContext.ReadJson(result).GetProperty("deleted").GetProperty("name").GetString());
+        Assert.Empty(_harness.Cadences.Items);
     }
 
     [Theory]

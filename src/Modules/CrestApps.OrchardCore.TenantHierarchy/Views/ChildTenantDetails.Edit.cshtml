@@ -17,6 +17,13 @@
                 <dd class="col-sm-9">@((await LocalAsync(Model.Info.Entry.CreatedUtc)).ToString("f")) @if (!string.IsNullOrEmpty(Model.Info.Entry.CreatedByName)) { <span class="text-muted">@T["by {0}", Model.Info.Entry.CreatedByName]</span> }</dd>
                 <dt class="col-sm-3">@T["Setup recipe"]</dt>
                 <dd class="col-sm-9">@Model.Info.Entry.RecipeName</dd>
+                @if (Model.Owner is not null)
+                {
+                    <dt class="col-sm-3">@T["Owner"]</dt>
+                    <dd class="col-sm-9 text-break">
+                        <partial name="_ChildTenantOwner" model="Model.Owner" />
+                    </dd>
+                }
             </dl>
         </div>
     </div>

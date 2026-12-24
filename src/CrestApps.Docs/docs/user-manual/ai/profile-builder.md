@@ -1,7 +1,7 @@
 ---
 sidebar_label: Profile Builder
 title: Profile Builder
-description: Build an AI profile by playing the person it will talk to and telling the AI what it got wrong; it rewrites its own instructions until it behaves the way you want.
+description: "Build an AI profile by playing the customer and saying what it got wrong; it rewrites its instructions until it behaves as you want."
 technical_manual:
   - ai/profile-builder
 ---

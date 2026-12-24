@@ -4,7 +4,6 @@ using CrestApps.OrchardCore.Skills.Models;
 using CrestApps.OrchardCore.Skills.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Skills.AI;
 
@@ -12,7 +11,7 @@ namespace CrestApps.OrchardCore.Skills.AI;
 /// Lists the certificates people hold through <see cref="ICertificationRecordService.PageAsync"/>, with the filters of
 /// the Certificates page: text (the holder's name or the number), certification type, status and expiring within a number
 /// of days (the page's "Expiring soon" is 60 days, and like it, only valid certificates unless a status is given), plus
-/// one person. It needs <see cref="SkillsPermissions.ViewSkills"/>.
+/// one person.
 /// </summary>
 internal sealed class ListCertificatesTool : SkillsAIToolBase
 {
@@ -70,9 +69,6 @@ internal sealed class ListCertificatesTool : SkillsAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override Permission RequiredPermission => SkillsPermissions.ViewSkills;
-
-    /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
         var today = await GetTodayAsync(services);
@@ -107,7 +103,7 @@ internal sealed class ListCertificatesTool : SkillsAIToolBase
 
         if (ReadString(arguments, "subjectKind") is not null || ReadString(arguments, "subjectId") is not null)
         {
-            lookup = await FindSubjectAsync(arguments, services, caller, forChange: false, cancellationToken);
+            lookup = await FindSubjectAsync(arguments, services, cancellationToken);
 
             if (lookup.Error is not null)
             {

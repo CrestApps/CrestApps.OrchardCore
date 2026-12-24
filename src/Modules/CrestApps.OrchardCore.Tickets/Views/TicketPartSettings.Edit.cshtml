@@ -14,7 +14,7 @@
 </div>
 
 <div class="ocat-wrapper">
-    <label class="ocat-label">@T["Team"]</label>
+    <label asp-for="DefaultTeamId" class="ocat-label">@T["Team"]</label>
     <div class="ocat-end">
         @await Component.InvokeAsync("TeamPicker", new { name = Html.NameFor(m => m.DefaultTeamId).ToString(), selectedValues = string.IsNullOrEmpty(Model.DefaultTeamId) ? Array.Empty<string>() : new[] { Model.DefaultTeamId } })
         <span class="hint">@T["New tickets of this type go to this team before the desk's default team, and are assigned to its members as the desk says."]</span>

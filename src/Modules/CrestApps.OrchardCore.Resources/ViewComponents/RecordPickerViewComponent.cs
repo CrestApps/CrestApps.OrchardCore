@@ -2,6 +2,7 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Resources.Endpoints;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Localization;
 
@@ -79,7 +80,7 @@ public sealed class RecordPickerViewComponent : ViewComponent
 
         return View(new RecordPickerViewModel
         {
-            Id = $"record-picker-{name.Replace('.', '-').Replace('[', '-').Replace(']', '-')}",
+            Id = TagBuilder.CreateSanitizedId(name, "_"),
             InputName = name,
             Kind = source.Kind,
             KindDisplayName = _localizerFactory.Localize(source.DisplayName).Value,

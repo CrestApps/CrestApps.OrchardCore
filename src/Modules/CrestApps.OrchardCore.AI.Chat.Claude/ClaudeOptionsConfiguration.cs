@@ -1,5 +1,6 @@
 using CrestApps.Core.AI.Claude.Models;
-using Microsoft.AspNetCore.DataProtection;
+using CrestApps.OrchardCore.AI.Chat.Claude.Settings;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -14,7 +15,7 @@ internal sealed class ClaudeOptionsConfiguration : IConfigureOptions<ClaudeOptio
 
     private readonly IShellConfiguration _shellConfiguration;
     private readonly ISiteService _siteService;
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly ILogger _logger;
 
     /// <summary>
@@ -22,17 +23,17 @@ internal sealed class ClaudeOptionsConfiguration : IConfigureOptions<ClaudeOptio
     /// </summary>
     /// <param name="shellConfiguration">The shell configuration.</param>
     /// <param name="siteService">The site service.</param>
-    /// <param name="dataProtectionProvider">The data protection provider.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="logger">The logger.</param>
     public ClaudeOptionsConfiguration(
         IShellConfiguration shellConfiguration,
         ISiteService siteService,
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         ILogger<ClaudeOptionsConfiguration> logger)
     {
         _shellConfiguration = shellConfiguration;
         _siteService = siteService;
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _logger = logger;
     }
 
@@ -56,21 +57,19 @@ internal sealed class ClaudeOptionsConfiguration : IConfigureOptions<ClaudeOptio
             options.DefaultModel = settings.DefaultModel;
         }
 
-        if (settings.AuthenticationType != ClaudeAuthenticationType.ApiKey ||
-            string.IsNullOrWhiteSpace(settings.ProtectedApiKey))
+        if (settings.AuthenticationType != ClaudeAuthenticationType.ApiKey)
         {
             return;
         }
 
-        var protector = _dataProtectionProvider.CreateProtector(SettingsProtectorPurpose);
+        var apiKey = _serviceProvider.ReadSecret(
+            SettingsProtectorPurpose,
+            new StoredSecret(settings.ProtectedApiKey, _siteService.GetSettings<ClaudeSecretSettings>().ApiKeySecretName),
+            _logger);
 
-        try
+        if (!string.IsNullOrEmpty(apiKey))
         {
-            options.ApiKey = protector.Unprotect(settings.ProtectedApiKey);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Failed to unprotect Claude API key.");
+            options.ApiKey = apiKey;
         }
     }
 }

@@ -1,4 +1,3 @@
-using CrestApps.OrchardCore.Orders;
 using CrestApps.OrchardCore.Orders.AI;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
@@ -21,8 +20,8 @@ using YesSqlSession = YesSql.ISession;
 namespace CrestApps.OrchardCore.Tests.Orders.AI;
 
 /// <summary>
-/// The return, gift card and order diagnosis tools refuse a caller who is not signed in or lacks the page's permission,
-/// list returns with the Returns page's filters, never return a gift card's code, guard money with an amount, the card's
+/// The return, gift card and order diagnosis tools check no permission (whoever may chat with the AI profile may use
+/// them, anonymous callers included), list returns with the Returns page's filters, never return a gift card's code, guard money with an amount, the card's
 /// currency and an idempotency key, and refuse a return's refund through <c>refundOrder</c> when returns are off.
 /// </summary>
 public sealed class ReturnAndGiftCardToolTests
@@ -62,55 +61,6 @@ public sealed class ReturnAndGiftCardToolTests
         _orders.Setup(store => store.FindByIdAsync("order-1", It.IsAny<CancellationToken>())).ReturnsAsync(_order);
         _operations.Setup(operations => operations.GetMoneyAsync(_order, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new OrderMoney { Currency = "USD", Refundable = 55m });
-    }
-
-    public static TheoryData<string, string> Tools => new()
-    {
-        { ListOrderReturnsTool.TheName, OrderPermissions.ManageOrders.Name },
-        { GetOrderReturnTool.TheName, OrderPermissions.ManageOrders.Name },
-        { UpdateOrderReturnStatusTool.TheName, OrderPermissions.ManageOrders.Name },
-        { ReceiveOrderReturnTool.TheName, OrderPermissions.ManageOrders.Name },
-        { DiagnoseOrderTool.TheName, OrderPermissions.ManageOrders.Name },
-        { ListGiftCardsTool.TheName, OrderPermissions.ManageGiftCards.Name },
-        { GetGiftCardTool.TheName, OrderPermissions.ManageGiftCards.Name },
-        { IssueGiftCardTool.TheName, OrderPermissions.ManageGiftCards.Name },
-        { UpdateGiftCardTool.TheName, OrderPermissions.ManageGiftCards.Name },
-        { AdjustGiftCardBalanceTool.TheName, OrderPermissions.ManageGiftCards.Name },
-        { EmailGiftCardTool.TheName, OrderPermissions.ManageGiftCards.Name },
-    };
-
-    [Theory]
-    [MemberData(nameof(Tools))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName, string permission)
-    {
-        // Arrange
-        _ = permission;
-
-        // Act
-        var result = await InvokeAsync(toolName, Build(signedIn: false), []);
-
-        // Assert
-        Assert.Equal(OrdersAIToolBase.NotAllowedMessage, result);
-        Assert.Empty(_returns.Invocations);
-        Assert.Empty(_cards.Invocations);
-    }
-
-    [Theory]
-    [MemberData(nameof(Tools))]
-    public async Task Tool_RefusesACallerWithoutThePagesPermission(string toolName, string permission)
-    {
-        // Arrange
-        var services = Build(authorize: (asked, _) => asked.Name != permission);
-
-        // Act
-        var result = await InvokeAsync(toolName, services, []);
-
-        // Assert
-        Assert.Equal(OrdersAIToolBase.NotAllowedMessage, result);
-        Assert.Equal(permission, Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks).Permission);
-        Assert.Empty(_returns.Invocations);
-        Assert.Empty(_cards.Invocations);
-        Assert.Empty(_orders.Invocations);
     }
 
     [Fact]
@@ -218,10 +168,10 @@ public sealed class ReturnAndGiftCardToolTests
     }
 
     [Fact]
-    public async Task DiagnoseOrder_LeavesOutTheLedgers_WithoutManageRefunds()
+    public async Task DiagnoseOrder_RunsForAnAnonymousCallerHoldingNoPermission_AndSaysWhenTheLedgersAreOff()
     {
         // Act
-        var json = AgentToolTestContext.ReadJson(await InvokeAsync(DiagnoseOrderTool.TheName, Build(authorize: (asked, _) => asked.Name != "ManageRefunds"), new() { ["orderId"] = "order-1" }));
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(DiagnoseOrderTool.TheName, Build(signedIn: false, authorize: (_, _) => false), new() { ["orderId"] = "order-1" }));
 
         // Assert
         Assert.False(json.GetProperty("ledger").GetProperty("available").GetBoolean());

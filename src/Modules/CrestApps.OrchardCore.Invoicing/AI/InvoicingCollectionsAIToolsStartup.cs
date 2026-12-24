@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using CrestApps.Core.AI;
 using CrestApps.Core.Models;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Records;
 using CrestApps.OrchardCore.Invoicing.Core;
@@ -48,6 +49,7 @@ public sealed class InvoicingCollectionsAIToolsStartup : StartupBase
             .WithDescription(S["E-mails a customer their statement with its PDF, to their billing address on file: open items (what they still owe and how late) or activity over a period."])
             .WithCategory(S["Invoicing"])
             .AsExternal()
+            .RequirePermission(InvoicingPermissions.ManageInvoices)
             .Selectable();
 
         services.AddAIRecordKind<LateFeePolicy>(LateFeePolicyKind, kind => kind

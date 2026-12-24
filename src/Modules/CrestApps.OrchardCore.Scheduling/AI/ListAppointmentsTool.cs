@@ -6,7 +6,6 @@ using CrestApps.OrchardCore.Scheduling.Core.Services;
 using CrestApps.OrchardCore.Scheduling.Models;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Scheduling.AI;
 
@@ -37,8 +36,6 @@ internal sealed class ListAppointmentsTool : SchedulingAdminToolBase
     public override string Description => "Lists appointments in start time order, filtered by status, a search on the customer's name, email or phone, and a first day, with paging. Use it to find an appointment's ID.";
 
     public override JsonElement JsonSchema => _schema;
-
-    protected override Permission Permission => SchedulingPermissions.ViewAppointments;
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {

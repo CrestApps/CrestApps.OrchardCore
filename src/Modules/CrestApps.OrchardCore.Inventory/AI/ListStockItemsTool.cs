@@ -3,14 +3,12 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Inventory.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Inventory.AI;
 
 /// <summary>
 /// Lists the stock items of Commerce › Inventory (<see cref="IStockItemStore.PageAsync"/>, as the page does), searched by
-/// the start of a SKU or title and filtered by all, low, out of stock or backordered. It needs
-/// <see cref="InventoryPermissions.ViewInventory"/>.
+/// the start of a SKU or title and filtered by all, low, out of stock or backordered.
 /// </summary>
 internal sealed class ListStockItemsTool : InventoryAIToolBase
 {
@@ -55,9 +53,6 @@ internal sealed class ListStockItemsTool : InventoryAIToolBase
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
-
-    /// <inheritdoc/>
-    protected override Permission Permission => InventoryPermissions.ViewInventory;
 
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)

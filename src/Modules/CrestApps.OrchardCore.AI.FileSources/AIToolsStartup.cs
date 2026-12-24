@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.FileSources.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -32,6 +33,8 @@ public sealed class AIToolsStartup : StartupBase
             .WithTitle(S["List AI file sources"])
             .WithDescription(S["Lists the file sources that feed file AI data sources, with connector, data source, enabled state, schedule and connector settings, with optional name search or one file source by ID. Also returns the connectors enabled on this site. Passwords and keys are never returned."])
             .WithCategory(S["AI knowledge"])
+            .AsRead()
+            .RequirePermission(FileSourcePermissions.ManageFileSources)
             .Selectable();
 
         services.AddCoreAITool<SaveAIFileSourceTool>(SaveAIFileSourceTool.TheName)
@@ -40,6 +43,7 @@ public sealed class AIToolsStartup : StartupBase
             .WithCategory(S["AI knowledge"])
             .AsWrite()
             .RequireApproval()
+            .RequirePermission(FileSourcePermissions.ManageFileSources)
             .Selectable();
 
         services.AddCoreAITool<DeleteAIFileSourceTool>(DeleteAIFileSourceTool.TheName)
@@ -47,6 +51,7 @@ public sealed class AIToolsStartup : StartupBase
             .WithDescription(S["Deletes a file source and queues the removal of everything it ingested from the knowledge base."])
             .WithCategory(S["AI knowledge"])
             .AsDestructive()
+            .RequirePermission(FileSourcePermissions.ManageFileSources)
             .Selectable();
 
         services.AddCoreAITool<RunAIFileSourceTool>(RunAIFileSourceTool.TheName)
@@ -54,6 +59,7 @@ public sealed class AIToolsStartup : StartupBase
             .WithDescription(S["Queues a run that reads a file source's folder and ingests new and changed files in the background. It connects to the folder or server and spends embedding and vision tokens, and can take minutes on a large folder."])
             .WithCategory(S["AI knowledge"])
             .AsExternal()
+            .RequirePermission(FileSourcePermissions.ManageFileSources)
             .Selectable();
     }
 }

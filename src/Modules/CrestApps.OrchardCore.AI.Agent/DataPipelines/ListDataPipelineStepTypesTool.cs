@@ -1,6 +1,5 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -67,17 +66,12 @@ public sealed class ListDataPipelineStepTypesTool : AIFunction
     };
 
     /// <inheritdoc/>
-    protected override async ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
+    protected override ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(arguments);
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, OrchardCorePermissions.ViewDataPipelines))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         var categoryName = arguments.GetFirstValueOrDefault<string>("category");
         DataPipelineStepCategory? onlyCategory = null;
@@ -86,7 +80,7 @@ public sealed class ListDataPipelineStepTypesTool : AIFunction
         {
             if (!Enum.TryParse<DataPipelineStepCategory>(categoryName, ignoreCase: true, out var parsed) || !Enum.IsDefined(parsed))
             {
-                return $"There is no step category '{categoryName}'. Use Source, Transform, File or Destination.";
+                return ValueTask.FromResult<object>($"There is no step category '{categoryName}'. Use Source, Transform, File or Destination.");
             }
 
             onlyCategory = parsed;
@@ -139,12 +133,12 @@ public sealed class ListDataPipelineStepTypesTool : AIFunction
             });
         }
 
-        return AgentToolResults.Json(new
+        return ValueTask.FromResult<object>(AgentToolResults.Json(new
         {
             categories,
             total,
             note = "A step's settings are kept under its Properties, edited in the pipeline designer. Media, email, content items, FTP and SFTP steps are listed only when those features are enabled.",
-        });
+        }));
     }
 
     private static object DescribePort(DataPipelinePort port)

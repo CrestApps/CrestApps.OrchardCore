@@ -4,7 +4,6 @@ using CrestApps.OrchardCore.Customers.Core.Models;
 using CrestApps.OrchardCore.Customers.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 using YesSql;
 
 namespace CrestApps.OrchardCore.Customers.AI;
@@ -13,8 +12,8 @@ namespace CrestApps.OrchardCore.Customers.AI;
 /// Answers an erasure request as the customer page's Erase action does (<see cref="ICustomerPrivacyService.EraseAsync"/>):
 /// every module that keeps personal data about the customer erases it through its personal-data contributor, their
 /// orders keep their totals without the personal details, the customer record is anonymized and unlinked from their
-/// account, and the erasure is recorded in the privacy log under the caller's name. It cannot be undone. It needs
-/// <see cref="CustomerPermissions.ManageCustomers"/> and asks for approval.
+/// account, and the erasure is recorded in the privacy log under the caller's name, when someone is signed in. It cannot
+/// be undone. It asks for approval.
 /// </summary>
 internal sealed class EraseCustomerDataTool : CustomersAIToolBase
 {
@@ -46,9 +45,6 @@ internal sealed class EraseCustomerDataTool : CustomersAIToolBase
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
-
-    /// <inheritdoc/>
-    protected override Permission Permission => CustomerPermissions.ManageCustomers;
 
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)

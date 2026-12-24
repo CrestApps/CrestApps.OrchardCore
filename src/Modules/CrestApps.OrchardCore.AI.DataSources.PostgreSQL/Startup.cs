@@ -44,7 +44,6 @@ public sealed class Startup : StartupBase
             .Configure<IShellConfiguration>((options, configuration) => configuration.GetSection(PostgreSQLSharedConnectionOptions.SectionName).Bind(options));
         services.TryAddSingleton<PostgreSQLConnectionGuard>();
         services.AddAIDataSourceSourceHandler<PostgreSQLAIDataSourceSourceHandler>(AIDataSourceSourceTypes.PostgreSQL);
-        services.Configure<IngestionSourceSecretOptions>(options => options.Protect<AIDataSource>(nameof(PostgreSQLSourceMetadata), AIDataSourceProtectionConstants.SourceSecretPurpose));
 
         // This source reads rows it did not shape, and its handler extracts each document by the configured
         // TitleFieldName and ContentFieldName, so it has to ask which field is which.

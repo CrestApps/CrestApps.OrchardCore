@@ -1,8 +1,9 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
+using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Agent.Autoroute;
+using CrestApps.OrchardCore.AI.Agent.Contents.Access;
 using CrestApps.OrchardCore.AI.Agent.Flows;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,7 +13,6 @@ using OrchardCore.ContentLocalization.Models;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Routing;
-using OrchardCore.Contents;
 using OrchardCore.Localization;
 using OrchardCore.Settings;
 
@@ -67,7 +67,7 @@ internal sealed class GetContentItemTool : AIFunction
         "version": {
           "type": "string",
           "enum": [ "latest", "published" ],
-          "description": "Which version to read: latest (the default; a draft when there is one) or published."
+          "description": "Which version to read: latest (the default; a draft when there is one the user may see) or published."
         },
         "include": {
           "type": "array",
@@ -105,11 +105,6 @@ internal sealed class GetContentItemTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (AgentToolAuthorization.GetCaller(services) is null)
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         var hasId = arguments.TryGetFirstString("contentItemId", out var contentItemId);
         var hasHandle = arguments.TryGetFirstString("handle", out var handle);
@@ -194,13 +189,21 @@ internal sealed class GetContentItemTool : AIFunction
             contentItemId = contentItemId.Trim();
         }
 
-        var contentManager = services.GetRequiredService<IContentManager>();
-        var published = string.IsNullOrEmpty(contentItemId)
-            ? null
-            : await contentManager.GetAsync(contentItemId, VersionOptions.Published);
-        var latest = string.IsNullOrEmpty(contentItemId)
-            ? null
-            : await contentManager.GetAsync(contentItemId, VersionOptions.Latest);
+        // The policy of the tool hands over the versions the caller may see, so nothing in the answer names a draft to
+        // someone who may see only what is published.
+        var match = arguments.GetAuthorizedRecord<ContentItemMatch>();
+
+        if (match is null && !string.IsNullOrEmpty(contentItemId))
+        {
+            var contentManager = services.GetRequiredService<IContentManager>();
+
+            match = new ContentItemMatch(
+                await contentManager.GetAsync(contentItemId, VersionOptions.Latest),
+                await contentManager.GetAsync(contentItemId, VersionOptions.Published));
+        }
+
+        var published = match?.Published;
+        var latest = match?.Latest;
 
         if (latest is null && published is null)
         {
@@ -221,18 +224,7 @@ internal sealed class GetContentItemTool : AIFunction
 
         if (contentItem is null)
         {
-            // Only checked against the latest version, so a refused caller learns nothing about the item.
-            if (!await AgentToolAuthorization.IsAuthorizedAsync(services, CommonPermissions.ViewContent, latest))
-            {
-                return AIToolCallerAuthorization.NotAllowedMessage;
-            }
-
             return $"Content item '{latest.ContentItemId}' has never been published, or its published version was removed. Ask for the latest version instead.";
-        }
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, CommonPermissions.ViewContent, contentItem))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
         }
 
         return AgentToolResults.Json(new
@@ -252,7 +244,7 @@ internal sealed class GetContentItemTool : AIFunction
                 ? null
                 : "The home page is an item contained in this content item, at containedItemPath.",
             localizations = include.Contains(LocalizationsInclude)
-                ? await GetLocalizationsAsync(services, contentItem)
+                ? await GetLocalizationsAsync(services, contentItem, match.Localizations)
                 : null,
             nested = include.Contains(NestedInclude)
                 ? await GetNestedAsync(services, contentItem)
@@ -264,7 +256,7 @@ internal sealed class GetContentItemTool : AIFunction
     /// Lists the translations of a content item, one entry for each culture of the site. The content localization
     /// manager is there only when the Content Localization feature is on.
     /// </summary>
-    private static async Task<object> GetLocalizationsAsync(IServiceProvider services, ContentItem contentItem)
+    private static async Task<object> GetLocalizationsAsync(IServiceProvider services, ContentItem contentItem, IReadOnlyList<ContentItem> visibleVersions)
     {
         var contentLocalizationManager = services.GetService<IContentLocalizationManager>();
         var localizationService = services.GetService<ILocalizationService>();
@@ -289,10 +281,11 @@ internal sealed class GetContentItemTool : AIFunction
 
         var supportedCultures = await localizationService.GetSupportedCulturesAsync();
 
-        // The set holds the published and the latest version of each translation.
+        // The set holds the published and the latest version of each translation; the policy leaves out what the caller may
+        // not see.
         var versions = string.IsNullOrEmpty(localizationPart.LocalizationSet)
             ? [contentItem]
-            : (await contentLocalizationManager.GetItemsForSetAsync(localizationPart.LocalizationSet)).ToList();
+            : visibleVersions ?? (await contentLocalizationManager.GetItemsForSetAsync(localizationPart.LocalizationSet)).ToList();
 
         var localizations = versions
             .GroupBy(item => item.ContentItemId)
@@ -321,19 +314,16 @@ internal sealed class GetContentItemTool : AIFunction
                 continue;
             }
 
-            // A translation the caller may not view is reported as existing, without its details.
             var isRequestedItem = localization.ContentItemId == contentItem.ContentItemId;
-            var canView = isRequestedItem
-                || await AgentToolAuthorization.IsAuthorizedAsync(services, CommonPermissions.ViewContent, localization);
 
             items.Add(new
             {
                 culture,
                 exists = true,
-                contentItemId = canView ? localization.ContentItemId : null,
-                displayText = canView ? localization.DisplayText : null,
-                published = canView ? match.Published : (bool?)null,
-                hasDraft = canView ? !localization.Published : (bool?)null,
+                contentItemId = localization.ContentItemId,
+                displayText = localization.DisplayText,
+                published = match.Published,
+                hasDraft = !localization.Published,
                 isRequestedItem = isRequestedItem ? true : (bool?)null,
             });
         }

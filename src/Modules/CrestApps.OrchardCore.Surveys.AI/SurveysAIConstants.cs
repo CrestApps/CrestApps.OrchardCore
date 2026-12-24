@@ -21,7 +21,7 @@ public static class SurveysAIConstants
     public static class Tools
     {
         /// <summary>
-        /// Lists the surveys the user manages or reads the results of.
+        /// Lists the site's surveys.
         /// </summary>
         public const string ListSurveys = "list_surveys";
 

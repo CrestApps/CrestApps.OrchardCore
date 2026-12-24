@@ -7,6 +7,7 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Agent.Profiles;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Extensions;
+using CrestApps.OrchardCore.AI.Core.Handlers;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.DataConnectors;
 using CrestApps.OrchardCore.DataConnectors.Models;
@@ -86,11 +87,6 @@ public sealed class SaveAIDataSourceTool : AIFunction
 
         var services = arguments.Services;
 
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, AIPermissions.ManageAIDataSources))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         var manager = services.GetRequiredService<ISourceCatalogManager<AIDataSource>>();
         var id = AIModuleTools.ReadString(arguments, "id");
         AIDataSource existing = null;
@@ -157,13 +153,6 @@ public sealed class SaveAIDataSourceTool : AIFunction
                 return $"Nothing was saved: name the source type in source, one of {string.Join(", ", sources.Select(entry => entry.SourceType))}.";
             }
 
-            // As the data source editor, only a person who may manage data connections picks one.
-            if (arguments.ContainsKey("dataConnectionId") &&
-                !await AgentToolAuthorization.IsAuthorizedAsync(services, DataConnectorPermissions.ManageDataConnections))
-            {
-                return "Nothing was saved: you may not manage data connections, so you cannot pick one for a data source either.";
-            }
-
             working = await manager.NewAsync(descriptor.SourceType, cancellationToken: cancellationToken);
         }
 
@@ -182,6 +171,12 @@ public sealed class SaveAIDataSourceTool : AIFunction
         // The source's own checks, which its editor and its readers apply, such as a data connection that fits.
         if (services.GetKeyedService<IAIDataSourceSourceHandler>(working.GetSourceType()) is { } sourceHandler)
         {
+            if (existing is not null)
+            {
+                // Only a person can enter a missing credential, so it doesn't stop a change of the name.
+                AIDataSourceSecrets.FillMissing(working);
+            }
+
             await sourceHandler.ValidateAsync(working, validation, cancellationToken);
         }
 

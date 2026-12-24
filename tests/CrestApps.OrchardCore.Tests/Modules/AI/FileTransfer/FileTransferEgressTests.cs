@@ -25,6 +25,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.Tests.Modules.AI.FileTransfer;
 
@@ -51,7 +52,7 @@ public sealed class FileTransferEgressTests
     {
         var driver = Create<SftpResourceDisplayDriver>(new FileTransferHostOptions());
         var resource = new McpResource { Source = SftpResourceConstants.Type };
-        var context = Context(new SftpConnectionFieldsViewModel { Host = host, ProxyHost = proxyHost, ProxyPort = proxyHost is null ? null : 3128, Username = "deploy", Password = "s3cret", HostKeyFingerprint = Fingerprint });
+        var context = Context(new SftpConnectionFieldsViewModel { Host = host, ProxyHost = proxyHost, ProxyPort = proxyHost is null ? null : 3128, Username = "deploy", Password = new SecretInputViewModel { Value = "s3cret" }, HostKeyFingerprint = Fingerprint });
 
         await driver.UpdateAsync(resource, context);
 
@@ -63,7 +64,7 @@ public sealed class FileTransferEgressTests
     {
         var driver = Create<SftpResourceDisplayDriver>(new FileTransferHostOptions());
         var resource = new McpResource { Source = SftpResourceConstants.Type };
-        var context = Context(new SftpConnectionFieldsViewModel { Host = "sftp.example.com", Username = "deploy", Password = "s3cret", HostKeyFingerprint = Fingerprint });
+        var context = Context(new SftpConnectionFieldsViewModel { Host = "sftp.example.com", Username = "deploy", Password = new SecretInputViewModel { Value = "s3cret" }, HostKeyFingerprint = Fingerprint });
 
         await driver.UpdateAsync(resource, context);
 
@@ -75,10 +76,10 @@ public sealed class FileTransferEgressTests
     {
         var driver = Create<SftpResourceDisplayDriver>(new FileTransferHostOptions { AllowPrivateNetwork = true });
 
-        var allowed = Context(new SftpConnectionFieldsViewModel { Host = "10.0.0.5", Username = "deploy", Password = "s3cret", HostKeyFingerprint = Fingerprint });
+        var allowed = Context(new SftpConnectionFieldsViewModel { Host = "10.0.0.5", Username = "deploy", Password = new SecretInputViewModel { Value = "s3cret" }, HostKeyFingerprint = Fingerprint });
         await driver.UpdateAsync(new McpResource { Source = SftpResourceConstants.Type }, allowed);
 
-        var refused = Context(new SftpConnectionFieldsViewModel { Host = "169.254.169.254", Username = "deploy", Password = "s3cret", HostKeyFingerprint = Fingerprint });
+        var refused = Context(new SftpConnectionFieldsViewModel { Host = "169.254.169.254", Username = "deploy", Password = new SecretInputViewModel { Value = "s3cret" }, HostKeyFingerprint = Fingerprint });
         await driver.UpdateAsync(new McpResource { Source = SftpResourceConstants.Type }, refused);
 
         Assert.True(allowed.Updater.ModelState.IsValid, string.Join(", ", allowed.Updater.ModelState.Keys));

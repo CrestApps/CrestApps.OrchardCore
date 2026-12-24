@@ -8,13 +8,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrchardCore.DataSources;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.DataConnectors.AI;
 
 /// <summary>
 /// Returns the first rows of a connected data set, read the way reports and data pipelines read it, as the Preview page
-/// does: it needs the data set's read permission too, and a disabled data set is not read. The rows are capped at the
+/// does: a disabled data set is not read. The rows are capped at the
 /// site's preview size and at 20, and the text of the result at about 40,000 characters.
 /// </summary>
 public sealed class PreviewConnectedDataSetTool : DataConnectorAIToolBase
@@ -62,13 +61,10 @@ public sealed class PreviewConnectedDataSetTool : DataConnectorAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Returns the first rows of a connected data set with its field names, at most 20 rows. Use it to check that a data set reads what was intended; a disabled data set cannot be read, and the user also needs the data set's read permission.";
+    public override string Description => "Returns the first rows of a connected data set with its field names, at most 20 rows. Use it to check that a data set reads what was intended; a disabled data set cannot be read.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
-
-    /// <inheritdoc/>
-    protected override Permission RequiredPermission => DataConnectorPermissions.ManageConnectedDataSets;
 
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
@@ -90,13 +86,6 @@ public sealed class PreviewConnectedDataSetTool : DataConnectorAIToolBase
         if (dataSet is null)
         {
             return $"No connected data set has the ID '{id}'. Call listConnectedDataSets to find it.";
-        }
-
-        var readPermission = DataConnectorPermissions.CreateReadPermission(dataSet.Name);
-
-        if (!await IsAuthorizedAsync(services, user, readPermission))
-        {
-            return $"The user can manage the data set '{dataSet.DisplayText}' but not read it. A role needs the permission '{readPermission.Name}' to see its rows.";
         }
 
         if (!dataSet.IsEnabled)

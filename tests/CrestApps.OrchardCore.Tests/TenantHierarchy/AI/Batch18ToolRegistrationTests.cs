@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using OrchardCore.Modules;
 using ContentAccessAIToolsStartup = CrestApps.OrchardCore.ContentAccessControl.AIToolsStartup;
+using SeoAICrawlerToolsStartup = CrestApps.OrchardCore.Seo.AICrawlerToolsStartup;
 using SeoAIToolsStartup = CrestApps.OrchardCore.Seo.AIToolsStartup;
 
 namespace CrestApps.OrchardCore.Tests.TenantHierarchy.AI;
@@ -28,6 +29,7 @@ public sealed class Batch18ToolRegistrationTests
         typeof(AvatarAIToolsStartup),
         typeof(ContentAccessAIToolsStartup),
         typeof(SeoAIToolsStartup),
+        typeof(SeoAICrawlerToolsStartup),
         typeof(ParentAIToolsStartup),
         typeof(PlatformAIToolsStartup),
     ];
@@ -39,6 +41,14 @@ public sealed class Batch18ToolRegistrationTests
         { GetContentItemAccessRolesTool.TheName, false },
         { SetContentItemAccessRolesTool.TheName, true },
         { GetContentItemStructuredDataTool.TheName, false },
+        { AuditSeoPageTool.TheName, false },
+        { QueueSeoAuditsTool.TheName, false },
+        { ConfigureSeoAuditsTool.TheName, false },
+        { ConfigureLlmsTxtTool.TheName, false },
+        { ConfigureIndexNowTool.TheName, false },
+        { SubmitToIndexNowTool.TheName, true },
+        { SetContentItemSchemaOrgTool.TheName, false },
+        { ConfigureAICrawlersTool.TheName, false },
         { ListChildTenantsTool.TheName, false },
         { SaveChildTenantTool.TheName, true },
         { ChangeChildTenantStateTool.TheName, true },
@@ -85,7 +95,8 @@ public sealed class Batch18ToolRegistrationTests
     [InlineData(typeof(DisplayNameAIToolsStartup), 1, UsersConstants.Feature.DisplayName)]
     [InlineData(typeof(AvatarAIToolsStartup), 1, UsersConstants.Feature.Avatars)]
     [InlineData(typeof(ContentAccessAIToolsStartup), 2, null)]
-    [InlineData(typeof(SeoAIToolsStartup), 1, null)]
+    [InlineData(typeof(SeoAIToolsStartup), 15, null)]
+    [InlineData(typeof(SeoAICrawlerToolsStartup), 1, null)]
     [InlineData(typeof(ParentAIToolsStartup), 12, TenantHierarchyConstants.Features.Parent)]
     [InlineData(typeof(PlatformAIToolsStartup), 7, TenantHierarchyConstants.Features.Platform)]
     public void EachStartup_RegistersItsTools_ForItsFeature_WhenTheAIFeatureIsOn(Type startupType, int expectedCount, string featureId)

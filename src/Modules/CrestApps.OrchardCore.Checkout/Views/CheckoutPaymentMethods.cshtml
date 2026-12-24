@@ -124,8 +124,8 @@
         statusEndpoint: '@Url.RouteUrl(CheckoutConstants.RouteNames.PaymentStatus, new { sessionId = Model.Flow.Session.SessionId })',
         confirmationUrl: '@Url.RouteUrl(CheckoutConstants.RouteNames.Confirmation, new { sessionId = Model.Flow.Session.SessionId })',
         cancelUrl: '@Url.RouteUrl(CheckoutConstants.RouteNames.Step, new { sessionId = Model.Flow.Session.SessionId, step = CheckoutConstants.PaymentStepKey })',
-        genericErrorMessage: '@T["Your payment could not be completed. Please try again."]',
-        selectMethodMessage: '@T["Please choose a payment method."]',
-        stillProcessingMessage: '@T["Your payment is still being processed. You will receive a confirmation once it completes."]'
+        genericErrorMessage: @Json.Serialize(T["Your payment could not be completed. Please try again."].Value),
+        selectMethodMessage: @Json.Serialize(T["Please choose a payment method."].Value),
+        stillProcessingMessage: @Json.Serialize(T["Your payment is still being processed. You will receive a confirmation once it completes."].Value)
     });
 </script>

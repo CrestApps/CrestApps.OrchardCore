@@ -1,8 +1,10 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Agent.UrlRewriting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
+using OrchardCore.UrlRewriting;
 
 namespace CrestApps.OrchardCore.AI.Agent;
 
@@ -32,6 +34,8 @@ public sealed class UrlRewritingToolsStartup : StartupBase
             .WithTitle(S["List URL rewrite rules"])
             .WithDescription(S["Lists the URL redirect and rewrite rules in the order they are applied, with their patterns and options. Call it before adding a rule so it does not conflict with an existing one."])
             .WithCategory(S["URL rewriting"])
+            .AsRead()
+            .RequirePermission(UrlRewritingPermissions.ManageUrlRewritingRules)
             .Selectable();
 
         // One rule can redirect the whole public site, so the save asks first (review of pull request 1334, M6).
@@ -40,6 +44,7 @@ public sealed class UrlRewritingToolsStartup : StartupBase
             .WithDescription(S["Creates or updates one redirect or rewrite rule (pattern, substitution and options); a new rule is applied after the existing ones. Rules apply to live requests at once; a wrong pattern can make site pages unreachable."])
             .WithCategory(S["URL rewriting"])
             .AsSecurity()
+            .RequirePermission(UrlRewritingPermissions.ManageUrlRewritingRules)
             .Selectable();
 
         services.AddCoreAITool<DeleteUrlRewriteRuleTool>(DeleteUrlRewriteRuleTool.TheName)
@@ -47,6 +52,7 @@ public sealed class UrlRewritingToolsStartup : StartupBase
             .WithDescription(S["Deletes one or more URL rewriting rules by ID."])
             .WithCategory(S["URL rewriting"])
             .AsDestructive()
+            .RequirePermission(UrlRewritingPermissions.ManageUrlRewritingRules)
             .Selectable();
     }
 }

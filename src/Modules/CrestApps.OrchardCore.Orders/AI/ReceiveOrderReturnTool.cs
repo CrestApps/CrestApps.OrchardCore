@@ -117,7 +117,7 @@ internal sealed class ReceiveOrderReturnTool : OrdersAIToolBase
             orderReturn,
             restock,
             locationId,
-            caller.FindFirstValue(ClaimTypes.NameIdentifier),
+            caller?.FindFirstValue(ClaimTypes.NameIdentifier),
             GetActor(caller),
             cancellationToken);
 

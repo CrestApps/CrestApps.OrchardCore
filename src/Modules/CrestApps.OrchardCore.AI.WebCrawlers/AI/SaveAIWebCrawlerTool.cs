@@ -99,12 +99,6 @@ public sealed class SaveAIWebCrawlerTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AIModuleTools.IsAuthorizedAsync(services, WebCrawlerPermissions.ManageWebCrawlers))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         var secret = AIModuleTools.FindSecretArgument(arguments);
 
         if (secret is not null)

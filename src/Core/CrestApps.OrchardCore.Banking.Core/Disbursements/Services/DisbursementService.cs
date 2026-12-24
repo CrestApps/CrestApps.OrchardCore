@@ -5,9 +5,11 @@ using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.Banking.DirectDeposit;
 using CrestApps.OrchardCore.Banking.Disbursements.Models;
 using CrestApps.OrchardCore.Banking.Disbursements.Services;
+using CrestApps.OrchardCore.Locking;
 using CrestApps.OrchardCore.SourceAccess;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
 
@@ -23,12 +25,14 @@ public sealed class DisbursementService : IDisbursementService
     private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan _lockExpiration = TimeSpan.FromMinutes(2);
 
+    // The width of the index columns the name is stored in.
+    private const int MaxPayeeNameLength = 255;
+
     private readonly IDisbursementManager _manager;
     private readonly IDisbursementBatchManager _batches;
     private readonly IDisbursementBatchStore _batchStore;
     private readonly IDisbursementFileStore _files;
     private readonly IBankAccountManager _bankAccounts;
-    private readonly IBankAccountService _bankAccountService;
     private readonly IEnumerable<IDisbursementObserver> _observers;
     private readonly IEnumerable<IDisbursementBatchObserver> _batchObservers;
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -36,6 +40,7 @@ public sealed class DisbursementService : IDisbursementService
     private readonly IDisbursementCommitter _committer;
     private readonly ILocalClock _localClock;
     private readonly IClock _clock;
+    private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
 
@@ -47,11 +52,11 @@ public sealed class DisbursementService : IDisbursementService
     /// <param name="batchStore">The batch store.</param>
     /// <param name="files">The batch files.</param>
     /// <param name="bankAccounts">The bank accounts.</param>
-    /// <param name="bankAccountService">The bank account rules.</param>
     /// <param name="providers">The providers.</param>
     /// <param name="observers">The observers of changes.</param>
     /// <param name="httpContextAccessor">The HTTP context accessor, for who made a change.</param>
     /// <param name="clock">The clock.</param>
+    /// <param name="logger">The logger.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     /// <param name="batchObservers">The observers of batch changes.</param>
     public DisbursementService(
@@ -60,7 +65,6 @@ public sealed class DisbursementService : IDisbursementService
         IDisbursementBatchStore batchStore,
         IDisbursementFileStore files,
         IBankAccountManager bankAccounts,
-        IBankAccountService bankAccountService,
         IEnumerable<IDisbursementProvider> providers,
         IEnumerable<IDisbursementObserver> observers,
         IHttpContextAccessor httpContextAccessor,
@@ -68,6 +72,7 @@ public sealed class DisbursementService : IDisbursementService
         IDisbursementCommitter committer,
         ILocalClock localClock,
         IClock clock,
+        ILogger<DisbursementService> logger,
         IStringLocalizer<DisbursementService> stringLocalizer,
         IEnumerable<IDisbursementBatchObserver> batchObservers = null)
     {
@@ -76,7 +81,6 @@ public sealed class DisbursementService : IDisbursementService
         _batchStore = batchStore;
         _files = files;
         _bankAccounts = bankAccounts;
-        _bankAccountService = bankAccountService;
         Providers = providers.ToArray();
         _observers = observers;
         _batchObservers = batchObservers ?? [];
@@ -85,6 +89,7 @@ public sealed class DisbursementService : IDisbursementService
         _committer = committer;
         _localClock = localClock;
         _clock = clock;
+        _logger = logger;
         S = stringLocalizer;
     }
 
@@ -170,6 +175,10 @@ public sealed class DisbursementService : IDisbursementService
         {
             errors.Add(S["Enter who is paid."]);
         }
+        else if (request.PayeeName.Trim().Length > MaxPayeeNameLength)
+        {
+            errors.Add(S["The name of who is paid can have {0} characters at most.", MaxPayeeNameLength]);
+        }
 
         if (request.IsPrenote)
         {
@@ -182,8 +191,13 @@ public sealed class DisbursementService : IDisbursementService
         {
             errors.Add(S["The amount must be more than zero."]);
         }
+        else if (AccountCheckAmounts.AreHidden(request.SourceKind) && request.Amount >= DisbursementsConstants.AccountCheckAmountLimit)
+        {
+            errors.Add(S["A deposit that checks a bank account must be less than one dollar."]);
+        }
 
         var currency = request.Currency;
+        var checksAccount = request.IsPrenote || AccountCheckAmounts.AreHidden(request.SourceKind);
         var needsSource = request.Method is DisbursementsConstants.Methods.Ach or DisbursementsConstants.Methods.Check;
         BankAccount source = null;
 
@@ -246,10 +260,10 @@ public sealed class DisbursementService : IDisbursementService
             {
                 errors.Add(S["A bank file pays only into a checking or savings account."]);
             }
-            else if (request.IsPrenote ? destination.Status == BankAccountStatus.Closed : !destination.CanReceivePayments())
+            else if (checksAccount ? destination.Status == BankAccountStatus.Closed : !destination.CanReceivePayments())
             {
-                // A test entry is what checks an account, so it goes to one that is not verified yet.
-                errors.Add(request.IsPrenote
+                // A test entry or a small deposit is what checks an account, so it goes to one that is not verified yet.
+                errors.Add(checksAccount
                     ? S["The payee's bank account is closed."]
                     : S["The payee's bank account is not verified: no money goes to it until it is."]);
             }
@@ -341,20 +355,20 @@ public sealed class DisbursementService : IDisbursementService
         {
             if (disbursement.IsHistorical || disbursement.Status != DisbursementStatus.Pending)
             {
-                problems.Add(S["{0} to {1} is {2} and can't be batched.", CurrencyScale.Format(disbursement.Amount, disbursement.Currency), disbursement.PayeeName, disbursement.Status.ToString()]);
+                problems.Add(S["{0} to {1} is {2} and can't be batched.", Money(disbursement), disbursement.PayeeName, disbursement.Status.ToString()]);
             }
             else if (disbursement.Method != provider.Method)
             {
-                problems.Add(S["{0} to {1} is not sent by {2}.", CurrencyScale.Format(disbursement.Amount, disbursement.Currency), disbursement.PayeeName, provider.DisplayName]);
+                problems.Add(S["{0} to {1} is not sent by {2}.", Money(disbursement), disbursement.PayeeName, provider.DisplayName]);
             }
             else if (chosen.Count > 0 && (!string.Equals(chosen[0].SourceBankAccountId, disbursement.SourceBankAccountId, StringComparison.Ordinal) || chosen[0].Currency != disbursement.Currency))
             {
-                problems.Add(S["{0} to {1} leaves from another bank account or in another currency: batch it separately.", CurrencyScale.Format(disbursement.Amount, disbursement.Currency), disbursement.PayeeName]);
+                problems.Add(S["{0} to {1} leaves from another bank account or in another currency: batch it separately.", Money(disbursement), disbursement.PayeeName]);
             }
             else if (chosen.Count > 0 && !string.Equals(SourceAccessFilter.KeyOf(chosen[0].SourceKind, chosen[0].AccessScope), SourceAccessFilter.KeyOf(disbursement.SourceKind, disbursement.AccessScope), StringComparison.Ordinal))
             {
                 // One source per batch, so who may see and release it is one rule the list can query.
-                problems.Add(S["{0} to {1} pays a record of another kind or scope: batch it separately.", CurrencyScale.Format(disbursement.Amount, disbursement.Currency), disbursement.PayeeName]);
+                problems.Add(S["{0} to {1} pays a record of another kind or scope: batch it separately.", Money(disbursement), disbursement.PayeeName]);
             }
             else
             {
@@ -392,6 +406,13 @@ public sealed class DisbursementService : IDisbursementService
         batch.CreatedUtc = _clock.UtcNow;
         batch.CreatedBy = Actor().Name;
 
+        var refusals = await provider.CheckBatchAsync(batch, cancellationToken);
+
+        if (refusals.Count > 0)
+        {
+            return (null, refusals);
+        }
+
         await _batches.CreateAsync(batch, cancellationToken);
 
         foreach (var disbursement in chosen)
@@ -415,7 +436,7 @@ public sealed class DisbursementService : IDisbursementService
         ArgumentNullException.ThrowIfNull(batch);
 
         // One release at a time per batch: two clicks, or two people, send once.
-        var (locker, locked) = await _locks.TryAcquireLockAsync("Disbursements:Batch:" + batch.ItemId, _lockTimeout, _lockExpiration);
+        var (locker, locked) = await _locks.TryAcquireLockAsync(BatchLockKey(batch.ItemId), _lockTimeout, _lockExpiration);
 
         if (!locked)
         {
@@ -547,7 +568,7 @@ public sealed class DisbursementService : IDisbursementService
     {
         ArgumentNullException.ThrowIfNull(batch);
 
-        var (locker, locked) = await _locks.TryAcquireLockAsync("Disbursements:Batch:" + batch.ItemId, _lockTimeout, _lockExpiration);
+        var (locker, locked) = await _locks.TryAcquireLockAsync(BatchLockKey(batch.ItemId), _lockTimeout, _lockExpiration);
 
         if (!locked)
         {
@@ -613,22 +634,121 @@ public sealed class DisbursementService : IDisbursementService
             return 0;
         }
 
+        // A bank file that was never sent moved no money, however long ago the batch was released.
+        var check = await FindSettleProblemAsync(batch, cancellationToken);
+
+        if (check.Problem is not null)
+        {
+            return 0;
+        }
+
+        await using var locker = await _locks.LockAllAsync([check.LockKey, BatchLockKey(batch.ItemId)], _lockTimeout, _lockExpiration);
+
+        // Something is changing the batch or its file: the next time finds what became of it.
+        if (locker is null)
+        {
+            return 0;
+        }
+
+        // Saves what the caller changed and makes the session forget what it read before the locks, so everything below is
+        // as the database has it now.
+        await _committer.CommitAsync(cancellationToken);
+
+        if (await _batches.FindByIdAsync(batch.ItemId, cancellationToken) is not { } current)
+        {
+            return 0;
+        }
+
+        var count = current.Status == DisbursementBatchStatus.Released ? await SettleLockedAsync(current, check.LockKey, cancellationToken) : 0;
+
+        batch.Status = current.Status;
+
+        return count;
+    }
+
+    private async Task<int> SettleLockedAsync(DisbursementBatch batch, string lockKey, CancellationToken cancellationToken)
+    {
+        // The file was let go, rejected or recorded since the first look: another lock guards it, or a reason.
+        if (await FindSettleProblemAsync(batch, cancellationToken) is not { Problem: null } check || !string.Equals(check.LockKey, lockKey, StringComparison.Ordinal))
+        {
+            return 0;
+        }
+
+        var submitted = await SubmittedAsync(batch, cancellationToken);
+        var held = await ListHeldAsync(batch, submitted, cancellationToken);
         var count = 0;
 
-        foreach (var disbursement in await _manager.ListAsync(batch.DisbursementIds, cancellationToken))
+        foreach (var disbursement in submitted)
         {
-            if (disbursement.BatchId == batch.ItemId && disbursement.Status == DisbursementStatus.Submitted && await MarkSettledAsync(disbursement, cancellationToken))
+            if (!held.Contains(disbursement.ItemId) && await MarkSettledAsync(disbursement, cancellationToken))
             {
                 count++;
             }
         }
 
-        batch.Status = DisbursementBatchStatus.Settled;
-        await _batches.UpdateAsync(batch, cancellationToken: cancellationToken);
-        await NotifyBatchAsync(batch, DisbursementBatchChangeKind.Settled, DisbursementBatchStatus.Released, null, count, cancellationToken);
+        if (held.Count > 0)
+        {
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning("{Count} disbursements of batch {BatchId} were not recorded as paid: the bank sent a return that names them, and nobody said yet whether they came back.", held.Count, batch.ItemId);
+            }
+        }
+        else
+        {
+            batch.Status = DisbursementBatchStatus.Settled;
+            await _batches.UpdateAsync(batch, cancellationToken: cancellationToken);
+            await NotifyBatchAsync(batch, DisbursementBatchChangeKind.Settled, DisbursementBatchStatus.Released, null, count, cancellationToken);
+        }
+
+        await _committer.CommitAsync(cancellationToken);
 
         return count;
     }
+
+    private async Task<List<Disbursement>> SubmittedAsync(DisbursementBatch batch, CancellationToken cancellationToken)
+        => [.. (await _manager.ListAsync(batch.DisbursementIds, cancellationToken))
+            .Where(entry => entry.BatchId == batch.ItemId && entry.Status == DisbursementStatus.Submitted)];
+
+    private async Task<IReadOnlyCollection<string>> ListHeldAsync(DisbursementBatch batch, List<Disbursement> submitted, CancellationToken cancellationToken)
+        => submitted.Count > 0 && Providers.FirstOrDefault(entry => entry.Name == batch.Provider) is { } provider
+            ? await provider.ListHeldAsync(batch, submitted, cancellationToken)
+            : [];
+
+    private static string BatchLockKey(string batchId)
+        => "Disbursements:Batch:" + batchId;
+
+    /// <inheritdoc />
+    public async Task<string> CheckSettleAsync(DisbursementBatch batch, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+
+        if ((await FindSettleProblemAsync(batch, cancellationToken)).Problem is { } problem)
+        {
+            return problem;
+        }
+
+        var submitted = await SubmittedAsync(batch, cancellationToken);
+        var held = await ListHeldAsync(batch, submitted, cancellationToken);
+
+        if (held.Count == 0)
+        {
+            return null;
+        }
+
+        // What to search for: the return may have been imported by someone who could not see the payment.
+        var traceNumbers = string.Join(", ", submitted.Where(disbursement => held.Contains(disbursement.ItemId)).Select(disbursement => disbursement.TraceNumber ?? disbursement.ItemId).Take(3));
+
+        return S.Plural(
+            held.Count,
+            "The bank sent a return that names 1 disbursement of the batch, and nobody said yet whether it came back. Settle the return under ACH returns first. Its trace number is {1}.",
+            "The bank sent returns that name {0} disbursements of the batch, and nobody said yet whether they came back. Settle the returns under ACH returns first. The first trace numbers are {1}.",
+            traceNumbers).Value;
+    }
+
+    private async Task<DisbursementSettleCheck> FindSettleProblemAsync(DisbursementBatch batch, CancellationToken cancellationToken)
+        => Providers.FirstOrDefault(entry => entry.Name == batch.Provider) is { } provider
+            ? await provider.CheckSettleAsync(batch, cancellationToken)
+            : new DisbursementSettleCheck(S["The feature that sends this batch is off, so nothing says whether it was sent. Turn it on first."]);
 
     /// <inheritdoc />
     public async Task<int> SettleReleasedBatchesAsync(int ageInDays, CancellationToken cancellationToken = default)
@@ -642,17 +762,37 @@ public sealed class DisbursementService : IDisbursementService
 
         while (true)
         {
-            // Batches not due yet stay first in the list, in release order, so each round reads past them.
+            // Batches that don't settle now stay first in the list, in release order, so each round reads past them.
             var batches = await _batchStore.ListToSettleAsync(before, SettleBatchSize + skip, cancellationToken);
             var window = batches.Skip(skip).ToList();
 
             foreach (var batch in window)
             {
-                // Counted from the later of the arrival day and the release day: money released early has not moved yet.
-                var released = batch.ReleasedUtc is { } releasedUtc
-                    ? DateOnly.FromDateTime((await _localClock.ConvertToLocalAsync(new DateTimeOffset(DateTime.SpecifyKind(releasedUtc, DateTimeKind.Utc)))).DateTime)
-                    : batch.EffectiveDate;
-                var from = batch.EffectiveDate > released ? batch.EffectiveDate : released;
+                var check = await FindSettleProblemAsync(batch, cancellationToken);
+
+                if (check.Problem is not null)
+                {
+                    if (_logger.IsEnabled(LogLevel.Warning))
+                    {
+                        _logger.LogWarning("The disbursement batch {BatchId} was not recorded as paid: {Reason}", batch.ItemId, check.Problem);
+                    }
+
+                    skip++;
+
+                    continue;
+                }
+
+                // Counted from the latest of the arrival day, the release day and the day the batch went to the bank: money
+                // released early, or sent late, has not had its days to come back yet.
+                var from = batch.EffectiveDate;
+
+                foreach (var utc in new[] { batch.ReleasedUtc, check.SentUtc })
+                {
+                    if (utc is { } moment && await LocalDayAsync(moment) is var day && day > from)
+                    {
+                        from = day;
+                    }
+                }
 
                 if (from.AddDays(ageInDays) > today)
                 {
@@ -662,6 +802,11 @@ public sealed class DisbursementService : IDisbursementService
                 }
 
                 count += await SettleBatchAsync(batch, cancellationToken);
+
+                if (batch.Status == DisbursementBatchStatus.Released)
+                {
+                    skip++;
+                }
             }
 
             if (window.Count < SettleBatchSize)
@@ -670,6 +815,9 @@ public sealed class DisbursementService : IDisbursementService
             }
         }
     }
+
+    private async Task<DateOnly> LocalDayAsync(DateTime utc)
+        => DateOnly.FromDateTime((await _localClock.ConvertToLocalAsync(new DateTimeOffset(DateTime.SpecifyKind(utc, DateTimeKind.Utc)))).DateTime);
 
     /// <inheritdoc />
     public Task<bool> MarkSettledAsync(Disbursement disbursement, CancellationToken cancellationToken = default)
@@ -698,114 +846,36 @@ public sealed class DisbursementService : IDisbursementService
     }
 
     /// <inheritdoc />
-    public Task<DisbursementImportResult> ApplyReturnsAsync(IEnumerable<DisbursementReturn> returns, CancellationToken cancellationToken = default)
-        => ApplyReturnsAsync(returns, SourceAccessFilter.Unrestricted, cancellationToken);
-
-    /// <inheritdoc />
-    public async Task<DisbursementImportResult> ApplyReturnsAsync(IEnumerable<DisbursementReturn> returns, SourceAccessFilter access, CancellationToken cancellationToken = default)
+    public async Task<bool> RejectBatchAsync(DisbursementBatch batch, string reason, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(returns);
+        ArgumentNullException.ThrowIfNull(batch);
 
-        access ??= SourceAccessFilter.Unrestricted;
-
-        var result = new DisbursementImportResult();
-
-        foreach (var entry in returns)
+        if (batch.Status is not (DisbursementBatchStatus.Released or DisbursementBatchStatus.Settled))
         {
-            var disbursement = string.IsNullOrEmpty(entry.TraceNumber) ? null : await _manager.FindByTraceNumberAsync(entry.TraceNumber, cancellationToken);
+            return false;
+        }
 
-            // A return of a disbursement the person may not act on reads as one this site doesn't have.
-            if (disbursement is null || !access.Allows(disbursement.SourceKind, disbursement.AccessScope))
+        foreach (var disbursement in await _manager.ListAsync(batch.DisbursementIds, cancellationToken))
+        {
+            if (disbursement.BatchId != batch.ItemId)
             {
-                result.Problems.Add(S["No disbursement you may act on has the trace number {0}.", entry.TraceNumber]);
+                continue;
             }
-            else if (await MarkClosedAsync(disbursement, DisbursementStatus.Returned, entry.Code, null, cancellationToken))
+
+            // One taken as paid can't fail any more: its money came back, which is what returned says.
+            if (disbursement.Status is DisbursementStatus.Submitted or DisbursementStatus.Settled)
             {
-                result.Returned++;
-            }
-            else if (disbursement.Status != DisbursementStatus.Returned)
-            {
-                result.Problems.Add(S["The disbursement with trace number {0} is {1} and can't be returned.", entry.TraceNumber, disbursement.Status.ToString()]);
+                await MarkClosedAsync(disbursement, disbursement.Status == DisbursementStatus.Submitted ? DisbursementStatus.Failed : DisbursementStatus.Returned, null, reason, cancellationToken);
             }
         }
 
-        if (result.Returned > 0 || result.Problems.Count > 0)
-        {
-            var actor = Actor().Name;
+        var previous = batch.Status;
 
-            foreach (var observer in _batchObservers)
-            {
-                await observer.OnReturnsAppliedAsync(result, actor, cancellationToken);
-            }
-        }
+        batch.Status = DisbursementBatchStatus.Canceled;
+        await _batches.UpdateAsync(batch, cancellationToken: cancellationToken);
+        await NotifyBatchAsync(batch, DisbursementBatchChangeKind.Canceled, previous, reason.NullIfEmpty(), 0, cancellationToken);
 
-        return result;
-    }
-
-    /// <inheritdoc />
-    public Task<DisbursementImportResult> ApplyChangeNoticesAsync(IEnumerable<DisbursementChangeNotice> notices, CancellationToken cancellationToken = default)
-        => ApplyChangeNoticesAsync(notices, SourceAccessFilter.Unrestricted, true, cancellationToken);
-
-    /// <inheritdoc />
-    public async Task<DisbursementImportResult> ApplyChangeNoticesAsync(IEnumerable<DisbursementChangeNotice> notices, SourceAccessFilter access, bool canChangeBankAccounts, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(notices);
-
-        access ??= SourceAccessFilter.Unrestricted;
-
-        var result = new DisbursementImportResult();
-
-        foreach (var notice in notices)
-        {
-            var found = string.IsNullOrEmpty(notice.TraceNumber) ? null : await _manager.FindByTraceNumberAsync(notice.TraceNumber, cancellationToken);
-            var disbursement = found is not null && access.Allows(found.SourceKind, found.AccessScope) ? found : null;
-
-            if (disbursement is not null && !canChangeBankAccounts)
-            {
-                // A notice rewrites a payee's bank numbers: only someone who may change bank accounts applies it.
-                result.Problems.Add(S["The notice of change {0} for trace number {1} corrects a payee's bank account: someone who may manage bank accounts imports it.", notice.Code, notice.TraceNumber]);
-
-                continue;
-            }
-            var account = disbursement is null || string.IsNullOrEmpty(disbursement.DestinationBankAccountId)
-                ? null
-                : await _bankAccounts.FindByIdAsync(disbursement.DestinationBankAccountId, cancellationToken);
-
-            if (account is null)
-            {
-                result.Problems.Add(S["No bank account matches the notice of change for trace number {0}.", notice.TraceNumber]);
-
-                continue;
-            }
-
-            var correction = NachaChangeCorrection.Parse(notice.Code, notice.CorrectedData);
-
-            if (correction is null)
-            {
-                result.Problems.Add(S["The notice of change {0} for trace number {1} is not one this site applies: change the bank account by hand.", notice.Code, notice.TraceNumber]);
-
-                continue;
-            }
-
-            var errors = _bankAccountService.ApplyNumbers(account, correction.RoutingNumber, correction.AccountNumber);
-
-            if (errors.Count > 0)
-            {
-                result.Problems.Add(S["The corrected numbers for trace number {0} were refused: {1}", notice.TraceNumber, string.Join(" ", errors.Select(error => error.Message))]);
-
-                continue;
-            }
-
-            if (correction.Kind is { } kind)
-            {
-                account.Kind = kind;
-            }
-
-            await _bankAccounts.UpdateAsync(account, cancellationToken: cancellationToken);
-            result.Corrected++;
-        }
-
-        return result;
+        return true;
     }
 
     private async Task<bool> MoveAsync(Disbursement disbursement, DisbursementStatus status, DisbursementChangeKind kind, CancellationToken cancellationToken, Action<Disbursement> apply = null)
@@ -868,6 +938,9 @@ public sealed class DisbursementService : IDisbursementService
 
     private async Task<DateOnly> TodayAsync()
         => DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
+
+    private static string Money(Disbursement disbursement)
+        => AccountCheckAmounts.AreHidden(disbursement.SourceKind) ? AccountCheckAmounts.Mask : CurrencyScale.Format(disbursement.Amount, disbursement.Currency);
 
     private (string Name, string Id) Actor()
     {

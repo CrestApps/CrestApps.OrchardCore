@@ -1,5 +1,4 @@
 using CrestApps.OrchardCore.AI.Agent.Contents;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
@@ -11,8 +10,8 @@ namespace CrestApps.OrchardCore.Tests.Agent.Contents;
 
 /// <summary>
 /// The owner tool sets the owner of a content item to a user it finds by name, ID or email, on the latest version and
-/// on the published version when the latest is a draft. As the edit page does, it needs the permission to edit the
-/// item as well as the one to set its owner, and the permission to publish it when the published version changes.
+/// on the published version when the latest is a draft. It checks no permission: whoever may chat with the profile
+/// that includes it can use it, signed in or not.
 /// </summary>
 public sealed class ChangeContentItemOwnerToolTests
 {
@@ -47,39 +46,11 @@ public sealed class ChangeContentItemOwnerToolTests
         contentManager.Verify(manager => manager.UpdateAsync(draft), Times.Once);
         contentManager.Verify(manager => manager.UpdateAsync(published), Times.Once);
 
-        var checks = services.GetRequiredService<FakeAuthorizationService>().Checks;
-
-        Assert.Equal(["EditContent", "EditContentOwner", "PublishContent"], checks.Select(check => check.Permission));
-        Assert.Same(draft, checks[0].Resource);
-        Assert.Same(draft, checks[1].Resource);
-        Assert.Same(published, checks[2].Resource);
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]
-    public async Task InvokeAsync_WithoutEditContentOnTheItem_RefusesAndChangesNothing()
-    {
-        // Arrange
-        var contentItem = CreateVersion("version-1", published: true);
-        var contentManager = new Mock<IContentManager>();
-        contentManager.Setup(manager => manager.GetAsync("item-1", VersionOptions.Latest)).ReturnsAsync(contentItem);
-        var services = CreateServices(contentManager.Object, CreateUserManager(), (permission, _) => permission.Name != "EditContent");
-
-        // Act
-        var result = await AgentToolTestContext.InvokeAsync(new ChangeContentItemOwnerTool(), services, new()
-        {
-            ["contentItemId"] = "item-1",
-            ["userName"] = "jane",
-        });
-
-        // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Equal("old-owner", contentItem.Owner);
-        Assert.Contains(services.GetRequiredService<FakeAuthorizationService>().Checks, check => check.Permission == "EditContent" && ReferenceEquals(check.Resource, contentItem));
-        contentManager.Verify(manager => manager.UpdateAsync(It.IsAny<ContentItem>()), Times.Never);
-    }
-
-    [Fact]
-    public async Task InvokeAsync_WithoutPublishContent_RefusesWhenThePublishedVersionWouldChange()
+    public async Task InvokeAsync_WhenNobodyIsSignedInAndNoPermissionIsGranted_SetsTheOwnerOnTheDraftAndThePublishedVersion()
     {
         // Arrange
         var draft = CreateVersion("version-2", published: false);
@@ -87,7 +58,7 @@ public sealed class ChangeContentItemOwnerToolTests
         var contentManager = new Mock<IContentManager>();
         contentManager.Setup(manager => manager.GetAsync("item-1", VersionOptions.Latest)).ReturnsAsync(draft);
         contentManager.Setup(manager => manager.GetAsync("item-1", VersionOptions.Published)).ReturnsAsync(published);
-        var services = CreateServices(contentManager.Object, CreateUserManager(), (permission, _) => permission.Name != "PublishContent");
+        var services = CreateServices(contentManager.Object, CreateUserManager(), (_, _) => false, signedIn: false);
 
         // Act
         var result = await AgentToolTestContext.InvokeAsync(new ChangeContentItemOwnerTool(), services, new()
@@ -97,37 +68,14 @@ public sealed class ChangeContentItemOwnerToolTests
         });
 
         // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Equal("old-owner", draft.Owner);
-        Assert.Equal("old-owner", published.Owner);
-        Assert.Contains(services.GetRequiredService<FakeAuthorizationService>().Checks, check => check.Permission == "PublishContent" && ReferenceEquals(check.Resource, published));
-        contentManager.Verify(manager => manager.UpdateAsync(It.IsAny<ContentItem>()), Times.Never);
+        Assert.True(AgentToolTestContext.ReadJson(result).GetProperty("changed").GetBoolean());
+        Assert.Equal("jane-id", draft.Owner);
+        Assert.Equal("jane-id", published.Owner);
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]
-    public async Task InvokeAsync_WithoutPublishContent_RefusesWhenTheLatestVersionIsThePublishedOne()
-    {
-        // Arrange
-        var contentItem = CreateVersion("version-1", published: true);
-        var contentManager = new Mock<IContentManager>();
-        contentManager.Setup(manager => manager.GetAsync("item-1", VersionOptions.Latest)).ReturnsAsync(contentItem);
-        var services = CreateServices(contentManager.Object, CreateUserManager(), (permission, _) => permission.Name != "PublishContent");
-
-        // Act
-        var result = await AgentToolTestContext.InvokeAsync(new ChangeContentItemOwnerTool(), services, new()
-        {
-            ["contentItemId"] = "item-1",
-            ["userName"] = "jane",
-        });
-
-        // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Equal("old-owner", contentItem.Owner);
-        contentManager.Verify(manager => manager.UpdateAsync(It.IsAny<ContentItem>()), Times.Never);
-    }
-
-    [Fact]
-    public async Task InvokeAsync_OnADraftThatWasNeverPublished_DoesNotNeedPublishContent()
+    public async Task InvokeAsync_OnADraftThatWasNeverPublished_UpdatesOnlyTheDraft()
     {
         // Arrange
         var draft = CreateVersion("version-1", published: false);
@@ -148,7 +96,6 @@ public sealed class ChangeContentItemOwnerToolTests
         Assert.True(json.GetProperty("changed").GetBoolean());
         Assert.Equal(1, json.GetProperty("updatedVersionIds").GetArrayLength());
         Assert.Equal("jane-id", draft.Owner);
-        Assert.DoesNotContain(services.GetRequiredService<FakeAuthorizationService>().Checks, check => check.Permission == "PublishContent");
         contentManager.Verify(manager => manager.UpdateAsync(draft), Times.Once);
     }
 
@@ -201,9 +148,9 @@ public sealed class ChangeContentItemOwnerToolTests
         return userManager.Object;
     }
 
-    private static ServiceProvider CreateServices(IContentManager contentManager, UserManager<IUser> userManager, Func<Permission, object, bool> authorize = null)
+    private static ServiceProvider CreateServices(IContentManager contentManager, UserManager<IUser> userManager, Func<Permission, object, bool> authorize = null, bool signedIn = true)
     {
-        var services = AgentToolTestContext.CreateServices(authorize: authorize);
+        var services = AgentToolTestContext.CreateServices(signedIn, authorize);
 
         services.AddSingleton(contentManager);
         services.AddSingleton(userManager);

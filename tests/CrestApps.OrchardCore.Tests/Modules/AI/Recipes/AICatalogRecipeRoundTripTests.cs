@@ -8,13 +8,15 @@ using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.AI.Tooling.Instances;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Core.Extensions;
 using CrestApps.OrchardCore.AI.DataSources.Deployments;
 using CrestApps.OrchardCore.AI.DataSources.Recipes;
 using CrestApps.OrchardCore.AI.Deployments.Sources;
 using CrestApps.OrchardCore.AI.Deployments.Steps;
 using CrestApps.OrchardCore.AI.Core.Recipes;
 using CrestApps.OrchardCore.AI.Recipes;
-using Microsoft.AspNetCore.DataProtection;
+using CrestApps.OrchardCore.Core.Handlers;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -122,7 +124,7 @@ public sealed class AICatalogRecipeRoundTripTests
 
         var options = new AIOptions();
         options.AddConnectionSource("OpenAI", _ => { });
-        var handler = new AIProviderConnectionsStep(manager.Object, Options.Create(options), Policy(), new PassThroughLocalizer<AIProfileStep>());
+        var handler = new AIProviderConnectionsStep(manager.Object, Options.Create(options), NullLogger<AIProviderConnectionsStep>.Instance, Policy(), new PassThroughLocalizer<AIProfileStep>());
         var context = CreateContext(step);
 
         // Act
@@ -140,7 +142,7 @@ public sealed class AICatalogRecipeRoundTripTests
         // Arrange
         var step = GetStep(OpenAIProviderRecipe, AIDeploymentStep.StepKey);
         var manager = CreateDeploymentManager();
-        var handler = new AIDeploymentStep(manager.Object, Options.Create(CreateDeploymentOptions("OpenAI")), Policy(), new PassThroughLocalizer<AIDeploymentStep>());
+        var handler = new AIDeploymentStep(manager.Object, Options.Create(CreateDeploymentOptions("OpenAI")), NullLogger<AIDeploymentStep>.Instance, Policy(), new PassThroughLocalizer<AIDeploymentStep>());
         var context = CreateContext(step);
 
         // Act
@@ -157,7 +159,7 @@ public sealed class AICatalogRecipeRoundTripTests
     {
         // Arrange
         var manager = CreateDeploymentManager();
-        var handler = new AIDeploymentStep(manager.Object, Options.Create(CreateDeploymentOptions("OpenAI")), Policy(), new PassThroughLocalizer<AIDeploymentStep>());
+        var handler = new AIDeploymentStep(manager.Object, Options.Create(CreateDeploymentOptions("OpenAI")), NullLogger<AIDeploymentStep>.Instance, Policy(), new PassThroughLocalizer<AIDeploymentStep>());
         var context = CreateContext(new JsonObject
         {
             ["name"] = AIDeploymentStep.StepKey,
@@ -260,7 +262,7 @@ public sealed class AICatalogRecipeRoundTripTests
         var result = new DeploymentPlanResult(Mock.Of<IFileBuilder>(), new RecipeDescriptor());
 
         var manager = CreateDeploymentManager();
-        var handler = new AIDeploymentStep(manager.Object, Options.Create(CreateDeploymentOptions("OpenAI")), Policy(), new PassThroughLocalizer<AIDeploymentStep>());
+        var handler = new AIDeploymentStep(manager.Object, Options.Create(CreateDeploymentOptions("OpenAI")), NullLogger<AIDeploymentStep>.Instance, Policy(), new PassThroughLocalizer<AIDeploymentStep>());
 
         // Act
         await source.ProcessDeploymentStepAsync(new AIDeploymentDeploymentStep { DeploymentNames = ["gpt-4o"] }, result);
@@ -277,6 +279,36 @@ public sealed class AICatalogRecipeRoundTripTests
         Assert.Equal("gpt-4o-2024", entry["ModelName"]!.GetValue<string>());
         Assert.Empty(context.Errors);
         manager.Verify(x => x.CreateAsync(It.Is<AIDeployment>(d => d.Name == "gpt-4o" && d.Source == "OpenAI" && d.ItemId == deployment.ItemId), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    // Another site can't decrypt the key, and it would replace the secret the deployment uses there.
+    [Fact]
+    public async Task AIDeploymentDeploymentSource_LeavesTheApiKeyOut_SoTheDestinationKeepsItsSecret()
+    {
+        // Arrange
+        var deployment = new AIDeployment { ItemId = "1", Name = "voices", Source = "ElevenLabs" };
+        deployment.SetStoredApiKey(new StoredSecret("protected-here", null));
+        deployment.Properties["Region"] = "eu";
+
+        var catalog = new Mock<INamedSourceCatalog<AIDeployment>>();
+        catalog
+            .Setup(x => x.GetAllAsync(It.IsAny<CancellationToken>()))
+            .Returns(() => ValueTask.FromResult<IReadOnlyCollection<AIDeployment>>([deployment]));
+
+        var result = new DeploymentPlanResult(Mock.Of<IFileBuilder>(), new RecipeDescriptor());
+        var destination = new AIDeployment { ItemId = "2", Name = "voices", Source = "ElevenLabs" };
+        destination.SetStoredApiKey(new StoredSecret(null, "ElevenLabs.ApiKey"));
+
+        // Act
+        await new AIDeploymentDeploymentSource(catalog.Object).ProcessDeploymentStepAsync(new AIDeploymentDeploymentStep { IncludeAll = true }, result);
+
+        var exported = Assert.Single(Assert.Single(result.Steps)["Deployments"]!.AsArray())!;
+        await new ImportedCredentialHandler<AIDeployment>().UpdatingAsync(new UpdatingContext<AIDeployment>(destination, exported), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.DoesNotContain("protected-here", exported.ToJsonString(), StringComparison.Ordinal);
+        Assert.Equal("eu", exported["Properties"]!["Region"]!.GetValue<string>());
+        Assert.Equal(new StoredSecret(null, "ElevenLabs.ApiKey"), destination.GetStoredApiKey());
     }
 
     [Fact]
@@ -309,7 +341,7 @@ public sealed class AICatalogRecipeRoundTripTests
         var options = new AIDataSourceSourceOptions();
         options.AddOrUpdate("SearchIndexProfile", new("Search index profile", "Search index profile"), new("Index profile.", "Index profile."));
         options.AddOrUpdate("AzureAISearch", new("Azure AI Search", "Azure AI Search"), new("Azure AI Search index.", "Azure AI Search index."));
-        var handler = new AIDataSourceStep(manager.Object, Options.Create(options), new EphemeralDataProtectionProvider(), Options.Create(new IngestionSourceSecretOptions()), new PassThroughLocalizer<AIDataSourceStep>());
+        var handler = new AIDataSourceStep(manager.Object, Options.Create(options), NullLogger<AIDataSourceStep>.Instance, new PassThroughLocalizer<AIDataSourceStep>());
 
         // Act
         await source.ProcessDeploymentStepAsync(new AIDataSourceDeploymentStep { IncludeAll = true }, result);
@@ -377,7 +409,7 @@ public sealed class AICatalogRecipeRoundTripTests
 
         var options = new AIOptions();
         options.AddConnectionSource("OpenAI", _ => { });
-        var handler = new AIProviderConnectionsStep(manager.Object, Options.Create(options), Policy(), new PassThroughLocalizer<AIProfileStep>());
+        var handler = new AIProviderConnectionsStep(manager.Object, Options.Create(options), NullLogger<AIProviderConnectionsStep>.Instance, Policy(), new PassThroughLocalizer<AIProfileStep>());
         var context = CreateContext(step);
 
         // Act
@@ -404,7 +436,7 @@ public sealed class AICatalogRecipeRoundTripTests
 
                 return ValueTask.FromResult(deployment);
             });
-        var handler = new AIDeploymentStep(manager.Object, Options.Create(CreateDeploymentOptions("OpenAI")), Policy(), new PassThroughLocalizer<AIDeploymentStep>());
+        var handler = new AIDeploymentStep(manager.Object, Options.Create(CreateDeploymentOptions("OpenAI")), NullLogger<AIDeploymentStep>.Instance, Policy(), new PassThroughLocalizer<AIDeploymentStep>());
         var context = CreateContext(step);
 
         // Act

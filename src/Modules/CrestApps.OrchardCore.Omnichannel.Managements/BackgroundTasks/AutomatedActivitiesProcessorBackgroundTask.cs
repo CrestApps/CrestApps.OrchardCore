@@ -17,7 +17,7 @@ using YesSql.Services;
 namespace CrestApps.OrchardCore.Omnichannel.Managements.BackgroundTasks;
 
 [BackgroundTask(
-    Title = "Omnichannel Automated Activities Processor",
+    Title = "Omnichannel automated activities processor",
     Schedule = "* * * * *",
     Description = "Processes omnichannel activities.",
     LockTimeout = 5_000,

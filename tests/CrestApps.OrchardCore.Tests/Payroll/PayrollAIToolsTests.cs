@@ -16,8 +16,8 @@ namespace CrestApps.OrchardCore.Tests.Payroll;
 
 /// <summary>
 /// The Payroll AI tools: a person's own statement explained with what changed since their pay before it, and a pay run
-/// compared with the run before it, each refused without the permission of the page it mirrors and never with a tax id
-/// or an account number.
+/// compared with the run before it, never with a tax id or an account number. The tools check no permission: whoever may
+/// chat with the AI profile may use them, and only the own statement needs somebody signed in.
 /// </summary>
 public sealed class PayrollAIToolsTests
 {
@@ -57,7 +57,7 @@ public sealed class PayrollAIToolsTests
     }
 
     [Fact]
-    public async Task Tools_ExplainOwnPayAndTheRunsChange_OnlyWithThePagesPermission()
+    public async Task Tools_ExplainOwnPayAndTheRunsChange_ForACallerHoldingNoPermission_AndOwnPayNeedsASignedInCaller()
     {
         var context = new DisbursementsTestContext();
         var origin = await context.Checks.BusinessAccountAsync();
@@ -108,8 +108,9 @@ public sealed class PayrollAIToolsTests
         var notStaff = CalendarTestHarness.User("nobody-user", PayrollPermissions.ViewOwnPay.Name);
         var viewer = CalendarTestHarness.User("viewer", PayrollPermissionTemplates.For(PayrollPermissions.ViewPayRuns, setup.EmployerId).Name);
         var stranger = CalendarTestHarness.User("stranger", PayrollPermissionTemplates.For(PayrollPermissions.ViewPayRuns, "fabrikam").Name);
+        var anonymous = new ClaimsPrincipal(new ClaimsIdentity());
 
-        var (own, refused, unlinked, changes, hidden, first, missing) = await harness.RunAsync(async services =>
+        var (own, ownWithoutPermission, unlinked, changes, strangerChanges, first, missing, anonymousOwn, anonymousChanges) = await harness.RunAsync(async services =>
         {
             var runs = services.GetRequiredService<IPayRunManager>();
             var number = (await runs.FindByIdAsync(nextNumber)).Number;
@@ -121,7 +122,9 @@ public sealed class PayrollAIToolsTests
                 await InvokeAsync(new PayRunChangesTool(), services, viewer, ("run", number)),
                 await InvokeAsync(new PayRunChangesTool(), services, stranger, ("run", number)),
                 await InvokeAsync(new PayRunChangesTool(), services, viewer, ("run", setup.RunNumber)),
-                await InvokeAsync(new PayRunChangesTool(), services, viewer));
+                await InvokeAsync(new PayRunChangesTool(), services, viewer),
+                await InvokeAsync(new MyPayStatementTool(), services, anonymous),
+                await InvokeAsync(new PayRunChangesTool(), services, anonymous, ("run", number)));
         }, commit: false);
 
         // Lee's own statement: the lines and how it was paid, never the tax id.
@@ -137,7 +140,8 @@ public sealed class PayrollAIToolsTests
 
         Assert.DoesNotContain("123456789", own, StringComparison.Ordinal);
         Assert.DoesNotContain("6789", own, StringComparison.Ordinal);
-        Assert.Equal("You may not see pay statements.", refused);
+        Assert.Equal(1600m, JsonElement.Parse(ownWithoutPermission).GetProperty("gross").GetDecimal());
+        Assert.Equal("Nothing was done: this explains the signed-in person's own pay statement, and nobody is signed in to this chat.", anonymousOwn);
         Assert.Contains("isn't linked to a staff member", unlinked, StringComparison.Ordinal);
 
         // The new run against the paid one: 10 more hours at 20.00.
@@ -152,7 +156,8 @@ public sealed class PayrollAIToolsTests
             Assert.Empty(root.GetProperty("joined").EnumerateArray());
         }
 
-        Assert.StartsWith("There's no pay run numbered", hidden, StringComparison.Ordinal);
+        Assert.Equal(200m, JsonElement.Parse(strangerChanges).GetProperty("change").GetProperty("gross").GetDecimal());
+        Assert.Equal(200m, JsonElement.Parse(anonymousChanges).GetProperty("change").GetProperty("gross").GetDecimal());
         Assert.Contains("nothing to compare it with", first, StringComparison.Ordinal);
         Assert.Equal("Say which pay run, by its number.", missing);
     }

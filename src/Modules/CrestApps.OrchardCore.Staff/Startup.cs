@@ -40,6 +40,7 @@ using OrchardCore.Navigation;
 using OrchardCore.Recipes;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
+using OrchardCore.Settings.Deployment;
 using OrchardCore.Users.Handlers;
 using OrchardCore.Users.Models;
 using OrchardCore.Workflows.Helpers;
@@ -244,6 +245,9 @@ public sealed class DeploymentStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddDeployment<StaffDeploymentSource, StaffDeploymentStep, StaffDeploymentStepDisplayDriver>();
+        services.AddSiteSettingsPropertyDeploymentStep<StaffSettings, DeploymentStartup>(
+            S => S["Staff settings"],
+            S => S["Whether people pickers offer only working staff, and whether the staff editor shows the place of work."]);
     }
 }
 

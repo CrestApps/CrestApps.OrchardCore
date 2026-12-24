@@ -1,12 +1,9 @@
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
-using CrestApps.OrchardCore.Omnichannel.Messaging.Core;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels;
-using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -15,8 +12,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.AI;
 /// <summary>
 /// Sends a message to a customer through the conversation service the workspace sends with: a reply in an existing
 /// conversation, or a new conversation to one recipient checked as the composer checks it. The service refuses a
-/// contact who opted out of the channel on every send. Unlike the workspace, which only warns, the tool refuses to send
-/// outside the queue's business hours unless the caller may send during quiet hours.
+/// contact who opted out of the channel on every send.
 /// </summary>
 internal sealed class SendMessagingMessageTool : MessagingAIToolBase
 {
@@ -56,7 +52,7 @@ internal sealed class SendMessagingMessageTool : MessagingAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Sends a message to a customer, either as a reply in an existing conversation or as a new conversation from a chosen address to one recipient. Refused when the recipient opted out, the address is invalid, or quiet hours apply and the user may not send during them. Reaches a real customer and costs carrier fees.";
+    public override string Description => "Sends a message to a customer, either as a reply in an existing conversation or as a new conversation from a chosen address to one recipient. Refused when the recipient opted out or the address is invalid. Reaches a real customer and costs carrier fees.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -86,33 +82,19 @@ internal sealed class SendMessagingMessageTool : MessagingAIToolBase
 
     private static async Task<string> ReplyAsync(IServiceProvider services, ClaimsPrincipal user, string conversationId, string body, CancellationToken cancellationToken)
     {
-        var workspaceBuilder = services.GetRequiredService<MessagingWorkspaceBuilder>();
         var conversation = await services.GetRequiredService<IMessagingConversationStore>().FindByIdAsync(conversationId, cancellationToken);
 
-        if (conversation is null || !await workspaceBuilder.AuthorizeAsync(user, conversation, ConversationOperation.View))
+        if (conversation is null)
         {
-            return "Nothing was sent: no conversation you may open has that ID. Call listMessagingConversations to find it.";
+            return "Nothing was sent: no conversation has that ID. Call listMessagingConversations to find it.";
         }
 
-        if (!await workspaceBuilder.AuthorizeAsync(user, conversation, ConversationOperation.Send))
-        {
-            return "Nothing was sent: you are not allowed to send on this conversation; a colleague or another queue handles it.";
-        }
-
-        var quietHours = await CheckQuietHoursAsync(services, user, conversation, cancellationToken);
-
-        if (quietHours is not null)
-        {
-            return quietHours;
-        }
-
-        var agent = await workspaceBuilder.GetCurrentAgentAsync(user);
+        var agent = await GetCurrentAgentAsync(services, user);
         var result = await services.GetRequiredService<IMessagingConversationService>().SendAsync(new MessagingSendRequest
         {
             ConversationId = conversation.ItemId,
             Body = body,
             ActingAgentId = agent?.ItemId,
-            Principal = user,
         }, cancellationToken);
 
         return Describe(result, conversation.ItemId);
@@ -142,12 +124,14 @@ internal sealed class SendMessagingMessageTool : MessagingAIToolBase
             endpointId = items[0].Value;
         }
 
+        // The rules also find the recipients whose existing conversation the user may not send on. The tool checks no
+        // permission, so it does not refuse them.
         var check = await MessagingRecipientRules.CheckAsync(
             services.GetRequiredService<IOmnichannelChannelEndpointManager>(),
             services.GetRequiredService<IMessagingChannelResolver>(),
             services.GetRequiredService<MessagingContactSearch>(),
             workspaceBuilder,
-            user,
+            OrAnonymous(user),
             endpointId,
             recipientsText: null,
             [to],
@@ -172,51 +156,12 @@ internal sealed class SendMessagingMessageTool : MessagingAIToolBase
                 : $"Nothing was sent: {string.Join(", ", check.UnlistedAddresses)} is not in your contacts and is not a valid {channel.DisplayName.Value} address.";
         }
 
-        if (check.UnreachableRecipients.Count > 0)
-        {
-            return "Nothing was sent: this recipient already has a conversation you cannot send on, handled by a colleague or another queue.";
-        }
-
         var recipient = check.Recipients[0];
-
-        // A recipient with a conversation is written to in it, so it is held to that conversation's business hours.
-        var existing = await services.GetRequiredService<IMessagingConversationStore>().FindByContactAsync(channel.Name, recipient, cancellationToken);
-
-        if (existing is not null)
-        {
-            var quietHours = await CheckQuietHoursAsync(services, user, existing, cancellationToken);
-
-            if (quietHours is not null)
-            {
-                return quietHours;
-            }
-        }
-
-        var agent = await workspaceBuilder.GetCurrentAgentAsync(user);
+        var agent = await GetCurrentAgentAsync(services, user);
         var result = await services.GetRequiredService<IMessagingConversationService>()
             .SendDirectAsync(channel.Name, check.Endpoint.Value, recipient, body, agent?.ItemId, cancellationToken);
 
         return Describe(result, result.Message?.ConversationId);
-    }
-
-    private static async Task<string> CheckQuietHoursAsync(IServiceProvider services, ClaimsPrincipal user, MessagingConversation conversation, CancellationToken cancellationToken)
-    {
-        var channel = services.GetRequiredService<IMessagingChannelResolver>().Get(conversation.Channel);
-
-        if (channel?.Capabilities.ObservesQuietHours != true)
-        {
-            return null;
-        }
-
-        var decision = await services.GetRequiredService<MessagingQuietHoursGuard>().EvaluateAsync(conversation, cancellationToken);
-
-        if (!decision.IsQuietHours ||
-            await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, MessagingPermissions.SendDuringQuietHours))
-        {
-            return null;
-        }
-
-        return $"Nothing was sent: {decision.Reason} Sending outside business hours needs the Send messages outside business hours permission; try again when the queue is open.";
     }
 
     private static string Describe(MessagingSendResult result, string conversationId)

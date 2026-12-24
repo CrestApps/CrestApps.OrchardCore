@@ -50,30 +50,46 @@ namespace CrestApps.OrchardCore.Transactions.Models
     public sealed class PaymentAttempt : CrestApps.Core.Models.CatalogItem, CrestApps.OrchardCore.Models.ITimestampedModel
     {
         public PaymentAttempt() { }
+        public System.DateTime? AskedUtc { get; set; }
         public decimal ConfirmedAmount { get; set; }
         public decimal ConfirmedTaxAmount { get; set; }
         public System.DateTime CreatedUtc { get; set; }
         public string Currency { get; set; }
+        public string CustomerReference { get; set; }
         public decimal ExpectedAmount { get; set; }
         public decimal ExpectedTaxAmount { get; set; }
+        public string FailureKind { get; set; }
         public string FailureReason { get; set; }
         public CrestApps.OrchardCore.Payments.GatewayMode GatewayMode { get; set; }
         public long Id { get; set; }
         public string IdempotencyKey { get; set; }
         public bool IsOffSession { get; set; }
         public bool IsSuperseded { get; set; }
+        public bool IsUnanswered { get; set; }
         public string ObligationId { get; set; }
+        public string PaymentMethodReference { get; set; }
         public string ProviderKey { get; set; }
         public string ProviderReference { get; set; }
         public string ReferenceId { get; set; }
         public string ReferenceType { get; set; }
+        public System.Collections.Generic.IList<string> ReportedIssues { get; set; }
+        public string ReturnCode { get; set; }
+        public System.DateTime? ReturnPostedUtc { get; set; }
+        public System.DateTime? ReturnedUtc { get; set; }
         public string RiskLevel { get; set; }
         public int? RiskScore { get; set; }
         public string SessionId { get; set; }
+        public System.DateTime? SettlingUtc { get; set; }
         public CrestApps.OrchardCore.Transactions.Models.PaymentAttemptState State { get; set; }
         public CrestApps.OrchardCore.Taxation.Models.TaxSnapshot TaxSnapshot { get; set; }
         public string TransactionId { get; set; }
         public System.DateTime UpdatedUtc { get; set; }
+        public long Version { get; set; }
+    }
+    public static class PaymentAttemptExtensions
+    {
+        public static bool IsInFlight(this CrestApps.OrchardCore.Transactions.Models.PaymentAttempt attempt) { }
+        public static bool IsOpen(this CrestApps.OrchardCore.Transactions.Models.PaymentAttempt attempt) { }
     }
     public enum PaymentAttemptState
     {
@@ -82,6 +98,7 @@ namespace CrestApps.OrchardCore.Transactions.Models
         Succeeded = 2,
         Failed = 3,
         Canceled = 4,
+        Returned = 5,
     }
     public sealed class PaymentIssue : CrestApps.Core.Models.CatalogItem
     {
@@ -110,9 +127,12 @@ namespace CrestApps.OrchardCore.Transactions.Models
         public const string DeclineSpike = "DeclineSpike";
         public const string DiscountRedemptionFailed = "DiscountRedemptionFailed";
         public const string GatewaySubscriptionChangeFailed = "GatewaySubscriptionChangeFailed";
+        public const string PayerNotTold = "PayerNotTold";
         public const string PaymentNotApplied = "PaymentNotApplied";
         public const string PaymentNotConfirmed = "PaymentNotConfirmed";
+        public const string PaymentReturned = "PaymentReturned";
         public const string PaymentShortOfInvoice = "PaymentShortOfInvoice";
+        public const string PaymentUnresolved = "PaymentUnresolved";
         public const string RefundFailed = "RefundFailed";
         public const string SoldWithoutStock = "SoldWithoutStock";
         public const string SuspectedCardTesting = "SuspectedCardTesting";
@@ -214,6 +234,7 @@ namespace CrestApps.OrchardCore.Transactions.Models
         public CrestApps.OrchardCore.Addresses.Models.ContactInfo PayerContact { get; set; }
         public string PayerId { get; set; }
         public string PayerKind { get; set; }
+        public System.DateTime? PayerNotToldUtc { get; set; }
         public string PaymentAttemptId { get; set; }
         public CrestApps.OrchardCore.Transactions.Models.TransactionRecurrence Recurrence { get; set; }
         public string ReferenceId { get; set; }
@@ -245,19 +266,36 @@ namespace CrestApps.OrchardCore.Transactions.Models
     {
         public TransactionAutoCharge() { }
         public int Attempts { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore]
+        public bool ChargesDefaultPaymentMethod { get; }
+        public System.DateTime? HeldSinceUtc { get; set; }
         public System.DateTime? LastAttemptUtc { get; set; }
         public string LastFailure { get; set; }
         public System.DateTime NextAttemptUtc { get; set; }
+        public System.DateTime? PlannedUtc { get; set; }
+        public string ProcessingAttemptId { get; set; }
+        public System.DateTime? ProcessingSinceUtc { get; set; }
         public int[] RetryDays { get; set; }
         public string SavedPaymentMethodId { get; set; }
         public string SourceSessionId { get; set; }
+        public System.DateTime? SuspendedSinceUtc { get; set; }
+        public System.DateTime? SuspensionReportedUtc { get; set; }
+        public System.DateTime? WaitingReportedUtc { get; set; }
+        public System.DateTime? WaitingSinceUtc { get; set; }
         public System.TimeSpan? GetRetryDelay(int declinedSoFar) { }
     }
     public sealed class TransactionAutoCollection
     {
         public TransactionAutoCollection() { }
+        public bool KeptAtCheckout { get; set; }
         public string PaymentMethodDescription { get; set; }
         public string ProviderKey { get; set; }
+    }
+    public sealed class TransactionBillingContact : System.IEquatable<CrestApps.OrchardCore.Transactions.Models.TransactionBillingContact>
+    {
+        public TransactionBillingContact(CrestApps.OrchardCore.Customers.Models.CustomerOwner Owner, CrestApps.OrchardCore.Customers.Models.ICustomerContact Contact = null) { }
+        public CrestApps.OrchardCore.Customers.Models.ICustomerContact Contact { get; init; }
+        public CrestApps.OrchardCore.Customers.Models.CustomerOwner Owner { get; init; }
     }
     public enum TransactionCreditState
     {
@@ -281,6 +319,7 @@ namespace CrestApps.OrchardCore.Transactions.Models
         public string DocumentKind { get; set; }
         public string DocumentNumber { get; set; }
         public string Id { get; set; }
+        public bool IsAnnouncementPending { get; set; }
         public string Message { get; set; }
         public string Method { get; set; }
         public string PaymentAttemptId { get; set; }
@@ -314,6 +353,7 @@ namespace CrestApps.OrchardCore.Transactions.Models
     public static class TransactionPayerExtensions
     {
         public static CrestApps.OrchardCore.Parties.Models.PartyRef GetPayer(this CrestApps.OrchardCore.Transactions.Models.Transaction transaction) { }
+        public static bool IsOwnerThePayersContact(this CrestApps.OrchardCore.Transactions.Models.Transaction transaction) { }
         public static void SetPayer(this CrestApps.OrchardCore.Transactions.Models.Transaction transaction, CrestApps.OrchardCore.Parties.Models.PartyRef payer) { }
     }
     public sealed class TransactionRecurrence
@@ -331,6 +371,10 @@ namespace CrestApps.OrchardCore.Transactions.Models
         public System.DateTime PeriodStartUtc { get; set; }
         public System.DateTime Advance(System.DateTime from) { }
         public System.DateTime? GetNextCycleUtc() { }
+    }
+    public static class TransactionReturnExtensions
+    {
+        public static CrestApps.OrchardCore.Transactions.Models.TransactionEvent GetReturnedPayment(this CrestApps.OrchardCore.Transactions.Models.Transaction transaction) { }
     }
     public enum TransactionStatus
     {
@@ -357,8 +401,10 @@ namespace CrestApps.OrchardCore.Transactions.Services
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Transactions.Models.PaymentAttempt> GetByIdempotencyKeyAsync(string idempotencyKey, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Transactions.Models.PaymentAttempt>> GetByReferenceAsync(string referenceType, string referenceId, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Transactions.Models.PaymentAttempt>> GetBySessionAsync(string sessionId, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Transactions.Models.PaymentAttempt>> GetOpenAsync(string referenceType, bool withoutReferenceId, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Transactions.Models.PaymentAttempt>> GetPendingAsync(System.DateTime olderThanUtc, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.Core.Models.PageResult<CrestApps.OrchardCore.Transactions.Models.PaymentAttempt>> PageAsync(int page, int pageSize, CrestApps.OrchardCore.Transactions.Services.PaymentAttemptQuery query, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<CrestApps.OrchardCore.Transactions.Models.PaymentAttempt> ReloadAsync(string id, System.Threading.CancellationToken cancellationToken = default);
     }
     public interface IPaymentIssueRecorder
     {
@@ -390,13 +436,24 @@ namespace CrestApps.OrchardCore.Transactions.Services
     {
         System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Transactions.Models.PaymentTerm>> GetEnabledAsync(System.Threading.CancellationToken cancellationToken = default);
     }
+    public interface IPaymentsInFlight
+    {
+        System.Threading.Tasks.Task<CrestApps.OrchardCore.Transactions.Models.PaymentAttempt> FindAsync(string transactionId, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<string, CrestApps.OrchardCore.Transactions.Models.PaymentAttempt>> ListAsync(System.Threading.CancellationToken cancellationToken = default);
+    }
     public interface ISavedPaymentMethodChargeService
     {
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Transactions.Services.SavedPaymentMethodChargeResult> CancelAsync(string transactionId, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Transactions.Services.SavedPaymentMethodChargeResult> ChargeAsync(string transactionId, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<int> ChargeDueAsync(System.DateTime utcNow, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<CrestApps.OrchardCore.Transactions.Services.SavedPaymentMethodChargeResult> ChargeIfDueAsync(string transactionId, System.DateTime utcNow, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<CrestApps.OrchardCore.Transactions.Services.SavedPaymentMethodChargeResult> ResolveAsync(string transactionId, string paymentAttemptId, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Transactions.Services.SavedPaymentMethodChargeResult> ScheduleAsync(CrestApps.OrchardCore.Transactions.Services.SavedPaymentMethodChargeRequest request, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Transactions.Services.SavedPaymentMethodChargeResult> ScheduleAsync(string transactionId, string savedPaymentMethodId, System.DateTime chargeOnUtc, System.Threading.CancellationToken cancellationToken = default);
+    }
+    public interface ITransactionChargeHold
+    {
+        System.Threading.Tasks.Task<string> GetReasonAsync(CrestApps.OrchardCore.Transactions.Models.Transaction transaction, System.Threading.CancellationToken cancellationToken = default);
     }
     public interface ITransactionCommandService
     {
@@ -407,10 +464,14 @@ namespace CrestApps.OrchardCore.Transactions.Services
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Transactions.Services.TransactionCommandResult> CancelUnpaidAsync(string transactionId, string reason, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Transactions.Services.TransactionCommandResult> ChargeKeptPaymentMethodAsync(string transactionId, string sourceSessionId, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Transactions.Services.TransactionCommandResult> ChargeSavedPaymentMethodAsync(string transactionId, string savedPaymentMethodId, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<CrestApps.OrchardCore.Transactions.Services.TransactionCommandResult> ConfirmPaymentNotTakenAsync(string transactionId, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<CrestApps.OrchardCore.Transactions.Services.TransactionCommandResult> FinishChargeAsync(string transactionId, string paymentAttemptId, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Transactions.Services.TransactionCommandResult> MarkPaidAsync(string transactionId, string note, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Transactions.Services.TransactionCommandResult> ReconcileCreditAsync(string transactionId, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<CrestApps.OrchardCore.Transactions.Services.TransactionCommandResult> RecordChargeOutcomeAsync(string transactionId, string paymentAttemptId, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Transactions.Services.TransactionCommandResult> RecordOfflinePaymentAsync(string transactionId, decimal amount, string reference, string note, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Transactions.Services.TransactionCommandResult> RecordPaymentAsync(string transactionId, CrestApps.OrchardCore.Transactions.Services.TransactionPaymentRequest request, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<CrestApps.OrchardCore.Transactions.Services.TransactionCommandResult> RecordPaymentReturnAsync(string transactionId, string paymentAttemptId, string reasonCode, string reason, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Transactions.Services.TransactionCommandResult> RefundAsync(string transactionId, decimal? amount, string reason, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Transactions.Services.TransactionCommandResult> ReverseAsync(string transactionId, string eventId, string reason, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Transactions.Services.TransactionCommandResult> SendInvoiceAsync(string transactionId, System.Threading.CancellationToken cancellationToken = default);
@@ -432,9 +493,11 @@ namespace CrestApps.OrchardCore.Transactions.Services
     {
         System.Threading.Tasks.Task AutoChargeAbandonedAsync(CrestApps.OrchardCore.Transactions.Models.Transaction transaction, string reason, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task AutoChargeDeclinedAsync(CrestApps.OrchardCore.Transactions.Models.Transaction transaction, string reason, System.DateTime nextAttemptUtc, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task AutoChargeHeldAsync(CrestApps.OrchardCore.Transactions.Models.Transaction transaction, string reason, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task BecameOverdueAsync(CrestApps.OrchardCore.Transactions.Models.Transaction transaction, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task CanceledAsync(CrestApps.OrchardCore.Transactions.Models.Transaction transaction, string reason, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task CreatedAsync(CrestApps.OrchardCore.Transactions.Models.Transaction transaction, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task PaymentReturnedAsync(CrestApps.OrchardCore.Transactions.Models.Transaction transaction, CrestApps.OrchardCore.Transactions.Models.TransactionEvent reversal, CrestApps.OrchardCore.Transactions.Models.TransactionEvent payment, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task RefundedAsync(CrestApps.OrchardCore.Transactions.Models.Transaction transaction, CrestApps.OrchardCore.Transactions.Models.TransactionEvent refund, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task ReversedAsync(CrestApps.OrchardCore.Transactions.Models.Transaction transaction, CrestApps.OrchardCore.Transactions.Models.TransactionEvent reversal, CrestApps.OrchardCore.Transactions.Models.TransactionEvent reversed, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task StatusChangedAsync(CrestApps.OrchardCore.Transactions.Models.Transaction transaction, CrestApps.OrchardCore.Transactions.Models.TransactionStatus previous, CrestApps.OrchardCore.Transactions.Models.TransactionStatus current, System.Threading.CancellationToken cancellationToken = default);
@@ -502,6 +565,10 @@ namespace CrestApps.OrchardCore.Transactions.Services
         System.Threading.Tasks.Task<bool> CanViewAsync(CrestApps.OrchardCore.Transactions.Models.Transaction transaction, string userId, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Transactions.Services.TransactionQuery> CreateQueryAsync(string userId, System.Threading.CancellationToken cancellationToken = default);
     }
+    public interface IUnreachablePayerReporter
+    {
+        System.Threading.Tasks.Task<bool> ReportAsync(CrestApps.OrchardCore.Transactions.Models.Transaction transaction, System.Threading.CancellationToken cancellationToken = default);
+    }
     public sealed class PartyCollectionExclusions
     {
         public PartyCollectionExclusions(System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Transactions.Models.PartyCollectionSettings> settings) { }
@@ -527,6 +594,7 @@ namespace CrestApps.OrchardCore.Transactions.Services
     {
         public SavedPaymentMethodChargeRequest() { }
         public System.DateTime ChargeOnUtc { get; set; }
+        public System.DateTime? PlannedUtc { get; set; }
         public int[] RetryDays { get; set; }
         public string SavedPaymentMethodId { get; set; }
         public string SourceSessionId { get; set; }
@@ -538,6 +606,7 @@ namespace CrestApps.OrchardCore.Transactions.Services
         public CrestApps.OrchardCore.Transactions.Services.SavedPaymentMethodChargeStatus? ChargeStatus { get; set; }
         public System.Collections.Generic.IList<string> Errors { get; }
         public bool HandedOver { get; set; }
+        public string HeldReason { get; set; }
         public System.DateTime? NextAttemptUtc { get; set; }
         public bool Succeeded { get; }
         public CrestApps.OrchardCore.Transactions.Models.Transaction Transaction { get; set; }
@@ -562,13 +631,22 @@ namespace CrestApps.OrchardCore.Transactions.Services
         public CrestApps.OrchardCore.Transactions.Models.TransactionAdjustmentKind Kind { get; set; }
         public string Reason { get; set; }
     }
+    public static class TransactionBillingContacts
+    {
+        public static System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Transactions.Models.TransactionBillingContact>> GetAsync(CrestApps.OrchardCore.Transactions.Models.Transaction transaction, CrestApps.OrchardCore.Parties.Services.IPartyMembershipService membership, CrestApps.OrchardCore.Parties.Services.IPartyBillingProfileService billingProfiles, System.Threading.CancellationToken cancellationToken = default) { }
+    }
     public sealed class TransactionCommandResult
     {
         public TransactionCommandResult() { }
+        public CrestApps.OrchardCore.Transactions.Models.PaymentAttempt BlockingAttempt { get; set; }
         public CrestApps.OrchardCore.Transactions.Services.SavedPaymentMethodChargeStatus ChargeStatus { get; set; }
         public decimal CreditedAmount { get; set; }
         public System.Collections.Generic.IList<string> Errors { get; }
         public CrestApps.OrchardCore.Transactions.Models.TransactionEvent Event { get; set; }
+        public string FailureKind { get; set; }
+        public CrestApps.OrchardCore.Transactions.Models.PaymentAttempt InFlightAttempt { get; set; }
+        public bool IsEarlierPayment { get; set; }
+        public bool IsMethodSuspended { get; set; }
         public System.Collections.Generic.IList<CrestApps.OrchardCore.Transactions.Models.PaymentRefund> Refunds { get; }
         public bool Succeeded { get; }
         public CrestApps.OrchardCore.Transactions.Models.Transaction Transaction { get; set; }
@@ -597,9 +675,11 @@ namespace CrestApps.OrchardCore.Transactions.Services
         protected TransactionEventHandlerBase() { }
         public virtual System.Threading.Tasks.Task AutoChargeAbandonedAsync(CrestApps.OrchardCore.Transactions.Models.Transaction transaction, string reason, System.Threading.CancellationToken cancellationToken = default) { }
         public virtual System.Threading.Tasks.Task AutoChargeDeclinedAsync(CrestApps.OrchardCore.Transactions.Models.Transaction transaction, string reason, System.DateTime nextAttemptUtc, System.Threading.CancellationToken cancellationToken = default) { }
+        public virtual System.Threading.Tasks.Task AutoChargeHeldAsync(CrestApps.OrchardCore.Transactions.Models.Transaction transaction, string reason, System.Threading.CancellationToken cancellationToken = default) { }
         public virtual System.Threading.Tasks.Task BecameOverdueAsync(CrestApps.OrchardCore.Transactions.Models.Transaction transaction, System.Threading.CancellationToken cancellationToken = default) { }
         public virtual System.Threading.Tasks.Task CanceledAsync(CrestApps.OrchardCore.Transactions.Models.Transaction transaction, string reason, System.Threading.CancellationToken cancellationToken = default) { }
         public virtual System.Threading.Tasks.Task CreatedAsync(CrestApps.OrchardCore.Transactions.Models.Transaction transaction, System.Threading.CancellationToken cancellationToken = default) { }
+        public virtual System.Threading.Tasks.Task PaymentReturnedAsync(CrestApps.OrchardCore.Transactions.Models.Transaction transaction, CrestApps.OrchardCore.Transactions.Models.TransactionEvent reversal, CrestApps.OrchardCore.Transactions.Models.TransactionEvent payment, System.Threading.CancellationToken cancellationToken = default) { }
         public virtual System.Threading.Tasks.Task RefundedAsync(CrestApps.OrchardCore.Transactions.Models.Transaction transaction, CrestApps.OrchardCore.Transactions.Models.TransactionEvent refund, System.Threading.CancellationToken cancellationToken = default) { }
         public virtual System.Threading.Tasks.Task ReversedAsync(CrestApps.OrchardCore.Transactions.Models.Transaction transaction, CrestApps.OrchardCore.Transactions.Models.TransactionEvent reversal, CrestApps.OrchardCore.Transactions.Models.TransactionEvent reversed, System.Threading.CancellationToken cancellationToken = default) { }
         public virtual System.Threading.Tasks.Task StatusChangedAsync(CrestApps.OrchardCore.Transactions.Models.Transaction transaction, CrestApps.OrchardCore.Transactions.Models.TransactionStatus previous, CrestApps.OrchardCore.Transactions.Models.TransactionStatus current, System.Threading.CancellationToken cancellationToken = default) { }
@@ -667,6 +747,7 @@ namespace CrestApps.OrchardCore.Transactions
     }
     public static class TransactionsConstants
     {
+        public const string ChargeLockPrefix = "Transactions:Charge:";
         public const string CollectionName = "Transaction";
         public const string CustomerPagesConfigurationSection = "CrestApps:Transactions:CustomerPages";
         public const string RecordKind = "Transaction";
@@ -730,6 +811,7 @@ namespace CrestApps.OrchardCore.Transactions
             public const string EntryReversed = "transaction.entry-reversed";
             public const string Overdue = "transaction.overdue";
             public const string PaymentRecorded = "transaction.payment-recorded";
+            public const string PaymentReturned = "transaction.payment-returned";
             public const string Refunded = "transaction.refunded";
             public const string Settled = "transaction.settled";
         }

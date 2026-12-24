@@ -4,7 +4,6 @@ using CrestApps.OrchardCore.Marketplace.Models;
 using CrestApps.OrchardCore.Marketplace.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Marketplace.AI;
 
@@ -49,8 +48,6 @@ internal sealed class GetVendorTool : MarketplaceAIToolBase
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
 
-    /// <inheritdoc/>
-    protected override Permission Permission => MarketplacePermissions.ManageMarketplace;
 
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)

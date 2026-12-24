@@ -38,7 +38,7 @@ This part of the video makes a key for a CRM that starts AI calls.
 1. Open **Artificial Intelligence** → **API keys** and click **Add API key**. (If the menu is missing, ask your administrator to turn on the **AI Chat WebAPI** feature.)
 2. In the **General** card, type a **Name** that says what the key is for, such as `Contoso CRM`, and choose **Server key** under **Kind**.
 3. In the **Access** card, tick the **Areas** the key may use, such as the one for starting, watching and controlling AI calls and texts. Each area has a code name and a one-line description. Tick only what the system needs.
-4. Under **Roles**, choose the roles whose permissions the key acts with. A key can never do more than these roles allow.
+4. Under **Roles**, choose the roles whose permissions the key acts with. A key can never do more than these roles allow, and it never gets the **Authenticated** role's permissions. Only roles whose every permission you hold are offered, and never the **Administrator** role or a role that can change security or run the site; make a role for the key with only what it needs.
 5. In the **Availability** card, set **Expires** if the key should stop working on a date (leave it empty for no end date), and leave **Enabled** ticked.
 6. Click **Save**.
 

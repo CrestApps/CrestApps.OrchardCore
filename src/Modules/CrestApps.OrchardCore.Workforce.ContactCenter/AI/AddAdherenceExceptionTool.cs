@@ -6,14 +6,13 @@ using CrestApps.OrchardCore.Workforce.ContactCenter.Services;
 using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 using YesSql;
 using static CrestApps.OrchardCore.Workforce.ContactCenter.AI.ContactCenterWorkforceTools;
 
 namespace CrestApps.OrchardCore.Workforce.ContactCenter.AI;
 
 /// <summary>
-/// Records an adherence exception for an agent of a team the user manages, as the Add exception page does, and can
+/// Records an adherence exception for an agent, as the Add exception page does, and can
 /// compute and save the worker's day again, as the worker's adherence page's Save button does.
 /// </summary>
 internal sealed class AddAdherenceExceptionTool : ContactCenterWorkforceToolBase
@@ -44,11 +43,9 @@ internal sealed class AddAdherenceExceptionTool : ContactCenterWorkforceToolBase
 
     public override JsonElement JsonSchema => _schema;
 
-    protected override Permission Permission => WorkforcePermissions.ManageAdherence;
-
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var (worker, error) = await FindWorkerAsync(services, user, arguments, cancellationToken);
+        var (worker, error) = await FindWorkerAsync(services, arguments, cancellationToken);
 
         if (worker is null)
         {
@@ -85,7 +82,7 @@ internal sealed class AddAdherenceExceptionTool : ContactCenterWorkforceToolBase
             EndUtc = CalendarTime.ToUtc(endLocal, zone),
             Reason = reason,
             Note = Read(arguments, "note"),
-            RecordedBy = user.Identity?.Name,
+            RecordedBy = user?.Identity?.Name,
         };
         var errors = await adherence.AddExceptionAsync(exception, cancellationToken);
 

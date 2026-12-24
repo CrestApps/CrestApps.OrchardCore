@@ -2,7 +2,6 @@ using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.OrchardCore.AI.Agent.Indexing;
 using CrestApps.OrchardCore.AI.Agent.Queries;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -86,13 +85,6 @@ public sealed class SearchIndexTool : AIFunction
 
         var services = arguments.Services;
 
-        // The permission is checked on the index, so the index is found first. Nothing is looked up for a caller who
-        // is not signed in.
-        if (AgentToolAuthorization.GetCaller(services) is null)
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         if (!arguments.TryGetFirstString("terms", out var terms) || string.IsNullOrWhiteSpace(terms))
         {
             return "The terms argument is required: the text to search for.";
@@ -125,12 +117,6 @@ public sealed class SearchIndexTool : AIFunction
             {
                 return "The search was not run: no default search index is configured in the site search settings. Name an index profile in the index argument; listIndexProfiles lists them.";
             }
-        }
-
-        // The check of the search page: the permission to query any index, or the one of this index.
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, IndexingPermissions.QuerySearchIndex, indexProfile))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
         }
 
         var searchService = services.GetKeyedService<ISearchService>(indexProfile.ProviderName);

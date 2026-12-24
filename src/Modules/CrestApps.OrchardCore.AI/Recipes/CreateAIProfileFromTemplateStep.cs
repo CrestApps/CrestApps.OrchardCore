@@ -25,7 +25,6 @@ internal sealed class CreateAIProfileFromTemplateStep : NamedRecipeStepHandler
     private readonly IAIProfileManager _profileManager;
     private readonly INamedSourceCatalogManager<AIProfileTemplate> _templateManager;
     private readonly IEnumerable<IAIProfileTemplateApplicationHandler> _handlers;
-    private readonly AIProfileToolExposureValidator _exposureValidator;
     private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
@@ -34,7 +33,6 @@ internal sealed class CreateAIProfileFromTemplateStep : NamedRecipeStepHandler
         IAIProfileManager profileManager,
         INamedSourceCatalogManager<AIProfileTemplate> templateManager,
         IEnumerable<IAIProfileTemplateApplicationHandler> handlers,
-        AIProfileToolExposureValidator exposureValidator,
         ILogger<CreateAIProfileFromTemplateStep> logger,
         IStringLocalizer<CreateAIProfileFromTemplateStep> stringLocalizer)
         : base(StepKey)
@@ -42,7 +40,6 @@ internal sealed class CreateAIProfileFromTemplateStep : NamedRecipeStepHandler
         _profileManager = profileManager;
         _templateManager = templateManager;
         _handlers = handlers;
-        _exposureValidator = exposureValidator;
         _logger = logger;
         S = stringLocalizer;
     }
@@ -98,19 +95,13 @@ internal sealed class CreateAIProfileFromTemplateStep : NamedRecipeStepHandler
                 candidate.ItemId = id;
             }
 
-            // SEC-A3: as the profile editor, the API and the AI profile step, a profile doesn't save with a tool that
-            // people who can use it may not use.
             var validationResult = await _profileManager.ValidateAsync(candidate);
-            var errors = validationResult.Errors
-                .Select(error => error.ErrorMessage)
-                .Concat(await _exposureValidator.GetErrorsAsync(candidate))
-                .ToList();
 
-            if (!validationResult.Succeeded || errors.Count > 0)
+            if (!validationResult.Succeeded)
             {
-                foreach (var error in errors)
+                foreach (var error in validationResult.Errors)
                 {
-                    context.Errors.Add(error);
+                    context.Errors.Add(error.ErrorMessage);
                 }
 
                 continue;

@@ -8,13 +8,9 @@ using CrestApps.Core.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Models;
-using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Recipes;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.Recipes.Models;
 using OrchardCore.Recipes.Services;
@@ -135,18 +131,10 @@ public sealed class CreateAIProfileFromTemplateStepTests
         templates.Setup(m => m.FindByIdAsync("template", It.IsAny<CancellationToken>()))
             .ReturnsAsync(new AIProfileTemplate { ItemId = "template", Name = "template", Source = AITemplateSources.Profile });
 
-        // No tool has a permission here, so the exposure check finds nothing to refuse.
-        var exposureValidator = new AIProfileToolExposureValidator(
-            Mock.Of<IAuthorizationService>(),
-            Options.Create(new AIToolPermissionOptions()),
-            Options.Create(new IdentityOptions()),
-            new PassThroughStringLocalizer<AIProfileToolExposureValidator>());
-
         return new CreateAIProfileFromTemplateStep(
             manager,
             templates.Object,
             handlers,
-            exposureValidator,
             NullLogger<CreateAIProfileFromTemplateStep>.Instance,
             new PassThroughStringLocalizer<CreateAIProfileFromTemplateStep>());
     }

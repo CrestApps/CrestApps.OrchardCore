@@ -1,7 +1,7 @@
 ---
 sidebar_label: Running a Store
 title: Running a Store
-description: What a store needs in production — the features for each kind of store, background tasks, what to back up, hosting on several nodes, throttling, and the permissions for store staff.
+description: "Run a store in production: features by store type, background tasks, backups, multiple nodes, throttling and staff permissions."
 user_manual: user-manual/commerce/index
 ---
 

@@ -9,9 +9,8 @@ using OrchardCore.ContentManagement;
 namespace CrestApps.OrchardCore.KnowledgeBase.AI;
 
 /// <summary>
-/// Reads one published help article the user may open, in full, as its page shows it: the published version, with
-/// <c>ViewContent</c> on it. A draft, an item that is not an article and an article the user may not open get the same
-/// answer as an id that does not exist, so nothing tells a restricted article exists.
+/// Reads one published help article, in full, as its page shows it: the published version. A draft and an item that
+/// is not an article get the same answer as an id that does not exist.
 /// </summary>
 internal sealed class GetKnowledgeArticleTool : KnowledgeBaseAIToolBase
 {
@@ -26,9 +25,9 @@ internal sealed class GetKnowledgeArticleTool : KnowledgeBaseAIToolBase
     public const int MaxBodyLength = 20000;
 
     /// <summary>
-    /// The answer for an id that is not a published article the user may open.
+    /// The answer for an id that is not a published article.
     /// </summary>
-    public const string NotFoundMessage = "No published article the user may read has that id. Find articles with searchKnowledgeBase.";
+    public const string NotFoundMessage = "No published article has that id. Find articles with searchKnowledgeBase.";
 
     /// <summary>
     /// Initializes a new instance of the <see cref="GetKnowledgeArticleTool"/> class.
@@ -54,7 +53,7 @@ internal sealed class GetKnowledgeArticleTool : KnowledgeBaseAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Reads one published help article the user may read, in full: title, summary, category, link and body. Use it after searchKnowledgeBase when the passage is not enough to answer.";
+    public override string Description => "Reads one published help article, in full: title, summary, category, link and body. Use it after searchKnowledgeBase when the passage is not enough to answer.";
 
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
@@ -66,9 +65,7 @@ internal sealed class GetKnowledgeArticleTool : KnowledgeBaseAIToolBase
 
         var article = await services.GetRequiredService<IContentManager>().GetAsync(articleId, VersionOptions.Published);
 
-        if (article is null
-            || !article.TryGet<KnowledgeArticlePart>(out var part)
-            || !await CanViewAsync(services, caller, article))
+        if (article is null || !article.TryGet<KnowledgeArticlePart>(out var part))
         {
             return NotFoundMessage;
         }

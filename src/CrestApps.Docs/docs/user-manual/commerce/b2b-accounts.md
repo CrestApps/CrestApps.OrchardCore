@@ -1,7 +1,7 @@
 ---
 sidebar_label: B2B Accounts
 title: B2B Accounts
-description: "Sell to businesses: let an account buy as a business, with several buyers and admins, the places it ships to, payment terms with a deposit and an invoice due in net days, purchase order numbers, price lists, order limits and monthly budgets that need an admin's approval, and punchout from its procurement system."
+description: "Sell to businesses with shared accounts, buyers, payment terms, purchase orders, price lists, budgets, approvals and punchout."
 technical_manual:
   - modules/accounts-b2b
 ---
@@ -11,7 +11,7 @@ A business you sell to is an [account](../accounts.md), the same account your sa
 | | |
 | --- | --- |
 | **Menu** | **Commerce** → **B2B accounts**, **Commerce** → **Price lists** |
-| **Permission** | Manage B2B accounts (the **Members** card also needs Manage the users who sign in for accounts) |
+| **Permission** | Manage B2B accounts (choosing who buys for an account needs Manage the users who sign in for accounts) |
 | **Feature** | Accounts B2B (it needs Accounts and Orders) |
 
 <AskYourAdmin />
@@ -24,8 +24,8 @@ A business you sell to is an [account](../accounts.md), the same account your sa
 
 1. Open the account, or create one, and click **Edit**.
 2. Under **Business buying**, switch on **This account buys as a business**. If you like, enter its **Tax or VAT number** (printed on its invoices) and a **Billing email** that gets its invoices too.
-3. Under **Members**, enter each person who buys for it by their **User name or email** (they need a user account first), and choose **Member** or **Admin**. An admin sees all of the account's orders and approves orders. See [the people who sign in for an account](../accounts.md#the-people-who-sign-in-for-an-account).
-4. Fill in **Payment terms** and the other sections below, and click **Publish**.
+3. Fill in **Payment terms** and the other sections below, and click **Publish**.
+4. Add the people who buy for it: on each person's user page, pick the account on the **Account membership** card and choose **Member** or **Admin** (they need a user account first). An admin sees all of the account's orders and approves orders. See [the people who sign in for an account](../accounts.md#the-people-who-sign-in-for-an-account).
 5. Once the members are saved, give a buyer an **Order limit** under **Buyers** if their bigger orders need approval.
 
 **Commerce** → **B2B accounts** lists the accounts that buy as a business. Its search box holds the term `b2b:true`; change it to `b2b:false` to list the accounts that do not, or add a name after it to find one account. A user is a member of one account, and buys for it. Switch **This account buys as a business** off to let its buyers buy for themselves again; its orders keep the account.
@@ -115,7 +115,7 @@ Buyers can ask for a quote from their cart, with their purchase order number, wh
 
 **Punchout** lets an account's procurement system, such as SAP, open your store: the buyer fills a cart, and it goes back to their system, where it's approved and ordered. Your store speaks OCI.
 
-1. Add a user who only buys for the account (not a site administrator), add them under **Members**, and save.
+1. Add a user who only buys for the account (not a site administrator), and on their user page pick the account on the **Account membership** card as a **Member**, and save.
 2. Under **Punchout (OCI)**, tick **Its procurement system shops here by punchout**, and choose that member as the **Punchout buyer**.
 3. Click **Publish**. A message shows the account's new **punchout key** and its **punchout address**. Copy the key now: it isn't shown again.
 4. Give the address and key to the business to set up in their procurement system. It sends the key as *PASSWORD* and the address to send carts back to as *HOOK_URL*.

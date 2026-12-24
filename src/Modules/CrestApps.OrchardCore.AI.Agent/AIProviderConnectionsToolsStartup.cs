@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Agent.AIModels;
 using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.DependencyInjection;
@@ -31,6 +32,8 @@ public sealed class AIProviderConnectionsToolsStartup : StartupBase
             .WithTitle(S["List AI provider connections"])
             .WithDescription(S["Lists provider connections with provider, name, title, endpoint, authentication type, whether a key is stored, whether the connection comes from configuration (read-only) and which deployments use it. With includeProviders it lists the providers a connection can be created for."])
             .WithCategory(S["AI models"])
+            .AsRead()
+            .RequirePermission(AIPermissions.ManageProviderConnections)
             .Selectable();
     }
 }

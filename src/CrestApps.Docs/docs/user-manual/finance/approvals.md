@@ -1,7 +1,7 @@
 ---
 sidebar_label: Approvals
 title: Approvals
-description: "Decide what others ask you to approve, such as a pay run or a ticket, from Waiting for me; set up who approves each type of request, in what stages and for which amounts; and remind approvers while a request waits."
+description: "Approve pay runs, tickets and other requests, set who approves each type, in what stages and amounts, and remind approvers."
 technical_manual:
   - modules/approvals
 ---

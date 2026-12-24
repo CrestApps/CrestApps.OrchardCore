@@ -73,12 +73,6 @@ internal sealed class SetNumberNotInServiceTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AIModuleTools.IsAuthorizedAsync(services, OmnichannelConstants.Permissions.ManageActivities))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         var numbers = OmnichannelToolSupport.ReadStrings(arguments, "phoneNumbers");
 
         if (numbers is not { Length: > 0 })

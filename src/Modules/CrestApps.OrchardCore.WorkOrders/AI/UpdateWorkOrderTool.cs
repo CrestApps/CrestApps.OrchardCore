@@ -10,7 +10,6 @@ using CrestApps.OrchardCore.WorkOrders.ViewModels;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.WorkOrders.AI;
 
@@ -91,8 +90,6 @@ internal sealed class UpdateWorkOrderTool : WorkOrderToolBase
 
     public override JsonElement JsonSchema => _schema;
 
-    protected override Permission Permission => WorkOrdersPermissions.ManageWorkOrders;
-
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var workOrder = await WorkOrderToolSupport.FindWorkOrderAsync(services, WorkOrderToolSupport.Read(arguments, "number"), cancellationToken);
@@ -119,7 +116,7 @@ internal sealed class UpdateWorkOrderTool : WorkOrderToolBase
 
         if (note is not null)
         {
-            var noted = await service.AddNoteAsync(workOrder.ItemId, note, user.Identity?.Name, cancellationToken);
+            var noted = await service.AddNoteAsync(workOrder.ItemId, note, user?.Identity?.Name, cancellationToken);
 
             if (!noted.Succeeded)
             {
@@ -167,7 +164,7 @@ internal sealed class UpdateWorkOrderTool : WorkOrderToolBase
         // recordWorkOrderPartUsed takes it, so two lines with the same description can be told apart.
         GiveLinesIds(workOrder);
 
-        var result = await service.UpdateAsync(workOrder, user.Identity?.Name, cancellationToken);
+        var result = await service.UpdateAsync(workOrder, user?.Identity?.Name, cancellationToken);
 
         if (!result.Succeeded)
         {

@@ -1,15 +1,12 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.OrchardCore.AI.Agent.Contents;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using OrchardCore.Autoroute;
 using OrchardCore.Autoroute.Models;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Routing;
-using OrchardCore.Contents;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.AI.Agent.Autoroute;
@@ -65,11 +62,6 @@ public sealed class SetHomepageTool : AIFunction
 
         var services = arguments.Services;
 
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, AutoroutePermissions.SetHomepage))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         if (!arguments.TryGetFirstString("contentItemId", out var contentItemId))
         {
             return "The contentItemId argument is required.";
@@ -81,11 +73,6 @@ public sealed class SetHomepageTool : AIFunction
         if (latest is null)
         {
             return $"No content item with the ID '{contentItemId}' was found.";
-        }
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, CommonPermissions.PublishContent, latest))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
         }
 
         // Setting the home page publishes the content item, so an unpublished draft would go live with it.

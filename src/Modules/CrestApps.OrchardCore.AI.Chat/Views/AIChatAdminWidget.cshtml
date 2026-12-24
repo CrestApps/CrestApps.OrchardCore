@@ -427,7 +427,7 @@
      data-coreai-chat-widget-config="@widgetConfigJson"></div>
 <template id="@($"{baseId}_MessageTemplate")">
     <div class="ai-chat-messages">
-        <div v-for="(message, index) in messages" :key="index" class="ai-chat-message-item">
+        <div v-for="(message, index) in messages" :key="messageKey(message)" class="ai-chat-message-item">
             <div>
                 <div v-if="message.role === 'user'" class="ai-chat-msg-role ai-chat-msg-role-user">@T["You"]</div>
                 <div v-else-if="message.role !== 'indicator'" class="ai-chat-msg-role ai-chat-msg-role-assistant">

@@ -97,7 +97,7 @@ internal abstract class TransactionMoneyAIToolBase : TransactionAIToolBase
     /// Issues a preview's token for an action, bound to the tenant, the caller and the action's fingerprint.
     /// </summary>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="caller">The caller.</param>
+    /// <param name="caller">The caller, or <see langword="null"/> when nobody is signed in.</param>
     /// <param name="fingerprint">The action's fingerprint.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The token and when it expires in local time, or the sentence that says why none can be issued.</returns>
@@ -119,7 +119,7 @@ internal abstract class TransactionMoneyAIToolBase : TransactionAIToolBase
     /// have expired or been used.
     /// </summary>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="caller">The caller.</param>
+    /// <param name="caller">The caller, or <see langword="null"/> when nobody is signed in.</param>
     /// <param name="token">The token given.</param>
     /// <param name="fingerprint">The action's fingerprint, written as the preview wrote it.</param>
     /// <param name="refused">How a refusal starts, such as "Nothing was taken back".</param>
@@ -433,7 +433,7 @@ internal abstract class TransactionMoneyAIToolBase : TransactionAIToolBase
     }
 
     private static string GetPreviewScope(IServiceProvider services, ClaimsPrincipal caller)
-        => $"{services.GetService<ShellSettings>()?.Name}|ai-tool:transactions-money|{caller.FindFirstValue(ClaimTypes.NameIdentifier) ?? caller.Identity?.Name}";
+        => $"{services.GetService<ShellSettings>()?.Name}|ai-tool:transactions-money|{caller?.FindFirstValue(ClaimTypes.NameIdentifier) ?? caller?.Identity?.Name}";
 }
 
 /// <summary>

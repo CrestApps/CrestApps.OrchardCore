@@ -215,7 +215,7 @@ public sealed class PaymentVelocityGateTests
 
         await using var session = store.CreateSession();
         var transaction = await session.BeginTransactionAsync(TestContext.Current.CancellationToken);
-        var migration = new CrestApps.OrchardCore.Checkout.Migrations.CheckoutMigrations { SchemaBuilder = new SchemaBuilder(store.Configuration, transaction) };
+        var migration = CheckoutMigrationTestHelper.Create(new SchemaBuilder(store.Configuration, transaction));
         await migration.CreateAsync();
         await transaction.CommitAsync(TestContext.Current.CancellationToken);
 

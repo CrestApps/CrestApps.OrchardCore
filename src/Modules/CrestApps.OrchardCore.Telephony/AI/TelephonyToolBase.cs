@@ -3,26 +3,19 @@ using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core.Security;
-using CrestApps.OrchardCore.Core.Security;
-using Microsoft.AspNetCore.Authorization;
+using CrestApps.OrchardCore.AI.Access;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Telephony.AI;
 
 /// <summary>
-/// A Telephony AI tool: it acts as the person using the AI, so it refuses a caller who is not signed in or lacks the
-/// permission the matching Telephony page or endpoint checks.
+/// A Telephony AI tool. Its registration says who may call it. It hands the signed-in caller, when there is one, to the
+/// tool, which acts on that person's own phone.
 /// </summary>
 internal abstract class TelephonyToolBase : AIFunction
 {
-    /// <summary>
-    /// The answer to a caller who is not signed in or lacks the permission.
-    /// </summary>
-    public const string NotAllowedMessage = "You are not allowed to use this function.";
-
     /// <summary>
     /// The page size a list returns when none is asked for.
     /// </summary>
@@ -41,11 +34,6 @@ internal abstract class TelephonyToolBase : AIFunction
         ["Strict"] = false,
     };
 
-    /// <summary>
-    /// Gets the permission the caller needs before the tool runs.
-    /// </summary>
-    protected abstract Permission Permission { get; }
-
     /// <inheritdoc/>
     protected override async ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
     {
@@ -54,23 +42,11 @@ internal abstract class TelephonyToolBase : AIFunction
 
         var user = GetCaller(arguments.Services);
 
-        if (user is null)
-        {
-            return NotAllowedMessage;
-        }
-
-        var authorizationService = arguments.Services.GetService<IAuthorizationService>();
-
-        if (authorizationService is null || !await authorizationService.AuthorizeAsync(user, Permission))
-        {
-            return NotAllowedMessage;
-        }
-
         return await InvokeAsync(new Arguments(arguments), arguments.Services, user, cancellationToken);
     }
 
     /// <summary>
-    /// Runs the tool for a signed-in caller who holds the tool's permission.
+    /// Runs the tool. The user is the signed-in caller, or <see langword="null"/> when nobody is signed in.
     /// </summary>
     protected abstract Task<object> InvokeAsync(Arguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken);
 
@@ -80,7 +56,9 @@ internal abstract class TelephonyToolBase : AIFunction
     /// </summary>
     /// <returns>The caller, or <see langword="null"/> when nobody is signed in.</returns>
     internal static ClaimsPrincipal GetCaller(IServiceProvider services)
-        => ToolCallerIdentity.GetSignedInCaller(services);
+    {
+        return AIToolCallerPrincipal.GetSignedIn(services);
+    }
 
     /// <summary>
     /// Parses a JSON schema.

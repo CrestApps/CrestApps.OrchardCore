@@ -1,6 +1,5 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -12,13 +11,11 @@ using OrchardCore.Contents.ViewModels;
 using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.Json;
 using OrchardCore.Navigation;
-using YesSql.Filters.Query;
-using YesSql.Filters.Query.Services;
 
 namespace CrestApps.OrchardCore.AI.Agent.Contents;
 
 /// <summary>
-/// Represents the search for contents tool.
+/// Searches content items by title, with the parser and the query service of the admin Content Items page.
 /// </summary>
 public sealed class SearchForContentsTool : AIFunction
 {
@@ -31,7 +28,7 @@ public sealed class SearchForContentsTool : AIFunction
       "properties": {
         "term": {
           "type": "string",
-          "description": "The query string to search for."
+          "description": "The text to find in the title of the items: words, AND, OR and NOT, and a phrase in double quotes that is matched whole."
         },
         "pageNumber": {
           "type": "integer",
@@ -48,7 +45,7 @@ public sealed class SearchForContentsTool : AIFunction
 
     public override string Name => TheName;
 
-    public override string Description => "Search for content items that match the given query along with a way to paginate the results.";
+    public override string Description => "Search for content items whose title matches the given text, along with a way to paginate the results. It returns the latest version of each item, which can be a draft: Published says whether that version is the published one.";
 
     public override JsonElement JsonSchema => _jsonSchema;
 
@@ -63,11 +60,6 @@ public sealed class SearchForContentsTool : AIFunction
 
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
-        if (!await AIToolCallerAuthorization.IsAuthorizedForToolAsync(arguments.Services, Name))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         var logger = arguments.Services.GetRequiredService<ILogger<SearchForContentsTool>>();
 
         if (logger.IsEnabled(LogLevel.Debug))
@@ -76,13 +68,12 @@ public sealed class SearchForContentsTool : AIFunction
         }
 
         var contentManager = arguments.Services.GetRequiredService<IContentManager>();
-        var contentsAdminListQueryService = arguments.Services.GetRequiredService<IContentsAdminListQueryService>();
-        var updateModelAccessor = arguments.Services.GetRequiredService<IUpdateModelAccessor>();
+        var contentsAdminListQueryService = CallerContentsListQuery.GetQueryService(arguments.Services);
 
         var options = arguments.Services.GetRequiredService<IOptions<DocumentJsonSerializerOptions>>().Value;
         var pagerOptions = arguments.Services.GetRequiredService<IOptions<PagerOptions>>().Value;
 
-        if (!arguments.TryGetFirstString("term", out var term))
+        if (!arguments.TryGetFirstString("term", out var term) || AdminListSearchText.AsTyped(term) is not { } searchText)
         {
             logger.LogWarning("AI tool '{ToolName}': Unable to find a term argument in the function arguments.", TheName);
 
@@ -93,30 +84,26 @@ public sealed class SearchForContentsTool : AIFunction
 
         var startingIndex = (Math.Max(1, page) - 1) * pagerOptions.PageSize;
 
-        var query = await contentsAdminListQueryService.QueryAsync(new ContentOptionsViewModel()
+        // The query service runs the parsed filter only, so the text has to be in it to filter anything.
+        var listOptions = new ContentOptionsViewModel
         {
-            SearchText = term,
-            OriginalSearchText = term,
-            StartIndex = startingIndex,
-            FilterResult = new QueryFilterResult<ContentItem>(new Dictionary<string, QueryTermOption<ContentItem>>()),
-        }, updateModelAccessor.ModelUpdater);
+            FilterResult = arguments.Services.GetRequiredService<IContentsAdminListFilterParser>().Parse(searchText),
+        };
+
+        if (!listOptions.FilterResult.Any(node => string.Equals(node.TermName, ContentsAdminListFilterOptions.DefaultTermName, StringComparison.OrdinalIgnoreCase)))
+        {
+            return "Nothing was searched: the term could not be read. Use plain words, or put a phrase in double quotes.";
+        }
+
+        listOptions.FilterResult.MapTo(listOptions);
+
+        var query = await contentsAdminListQueryService.QueryAsync(listOptions, new NullModelUpdater());
 
         var contentItemsCount = await query.CountAsync(cancellationToken);
 
-        var found = await query.Skip(startingIndex)
+        var contentItems = await query.Skip(startingIndex)
             .Take(pagerOptions.PageSize)
             .ListAsync(contentManager);
-
-        // Only the items the caller may view are returned, as Orchard Core decides for each one.
-        var contentItems = new List<ContentItem>();
-
-        foreach (var contentItem in found)
-        {
-            if (await AIToolCallerAuthorization.IsAuthorizedAsync(arguments.Services, CommonPermissions.ViewContent, contentItem))
-            {
-                contentItems.Add(contentItem);
-            }
-        }
 
         if (logger.IsEnabled(LogLevel.Debug))
         {

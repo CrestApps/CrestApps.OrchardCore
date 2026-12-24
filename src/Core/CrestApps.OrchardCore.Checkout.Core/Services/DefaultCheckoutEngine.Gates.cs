@@ -67,19 +67,22 @@ public sealed partial class DefaultCheckoutEngine
             : null;
     }
 
-    // A checkout waiting on its payment is expired only once the provider canceled every payment still open: one the
-    // provider is still processing, such as a bank debit, must be left to finish. What was canceled is saved either way.
-    // The wait is bounded: a payment whose provider is gone (turned off or uninstalled) can never be finished or canceled,
-    // and one whose cancel keeps failing would otherwise hold the stock, coupon and tender for good. Such a payment is
-    // recorded for staff to check at the gateway, and the checkout expires.
+    // A checkout is expired only once the provider canceled every payment still open. Money that was taken, or that may be
+    // taken without the payer, such as a bank debit still settling, always keeps the checkout: a person decides about one
+    // that never gets an answer (IPaymentResolutionService). For a payment the payer only opened, the wait is bounded: one
+    // whose provider is gone (turned off or uninstalled) can never be finished or canceled, and one whose cancel keeps
+    // failing would otherwise hold the stock, coupon and tender for good. Such a payment is recorded for staff to check at
+    // the gateway, and the checkout expires.
     private async Task<bool> KeepWhileStillPayingAsync(CheckoutSession session, CancellationToken cancellationToken)
     {
-        if (session.Status != CheckoutSessionStatus.PaymentPending)
+        var attempts = (await _attemptStore.GetBySessionAsync(session.SessionId, cancellationToken)).ToList();
+
+        if (attempts.Any(attempt => attempt.State == PaymentAttemptState.Succeeded || attempt.IsInFlight()))
         {
-            return false;
+            return true;
         }
 
-        var open = (await _attemptStore.GetBySessionAsync(session.SessionId, cancellationToken))
+        var open = attempts
             .Where(attempt => attempt.State is PaymentAttemptState.Created or PaymentAttemptState.Pending)
             .ToList();
 

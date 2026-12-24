@@ -1,12 +1,10 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.OrchardCore.AI.Agent.Flows;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
-using OrchardCore.Contents;
 
 namespace CrestApps.OrchardCore.AI.Agent.Menus;
 
@@ -69,11 +67,6 @@ public sealed class DeleteMenuItemTool : AIFunction
 
         var services = arguments.Services;
 
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, OrchardCorePermissions.ManageMenu))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         if (!arguments.TryGetFirstString("menuContentItemId", out var menuContentItemId))
         {
             return "The menuContentItemId argument is required.";
@@ -90,11 +83,6 @@ public sealed class DeleteMenuItemTool : AIFunction
         if (menu is null)
         {
             return $"No content item with the ID '{menuContentItemId}' was found. Use getMenuTree to list the menus.";
-        }
-
-        if (publish && !await AgentToolAuthorization.IsAuthorizedAsync(services, CommonPermissions.PublishContent, menu))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
         }
 
         var menuDefinition = await services.GetRequiredService<IContentDefinitionManager>().GetTypeDefinitionAsync(menu.ContentType);

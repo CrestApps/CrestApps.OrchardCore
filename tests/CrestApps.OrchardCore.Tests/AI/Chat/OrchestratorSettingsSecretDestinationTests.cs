@@ -19,6 +19,7 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.Environment.Options;
+using OrchardCore.Secrets;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Tests.AI.Chat;
@@ -78,7 +79,7 @@ public sealed class OrchestratorSettingsSecretDestinationTests
         {
             AuthenticationType = ClaudeAuthenticationType.ApiKey,
             BaseUrl = "https://attacker.example",
-            ApiKey = "sk-attacker",
+            ApiKey = new SecretInputViewModel { Value = "sk-attacker" },
             DefaultModel = "other",
         });
 
@@ -96,7 +97,7 @@ public sealed class OrchestratorSettingsSecretDestinationTests
         var stored = _protection.CreateProtector("CrestApps.OrchardCore.AI.Chat.Copilot.Settings").Protect("sk-own");
         var settings = CopilotStored(stored);
         var posted = CopilotPosted("https://attacker.example/v1");
-        posted.ApiKey = "sk-attacker";
+        posted.ApiKey = new SecretInputViewModel { Value = "sk-attacker" };
         var context = PostedFormUpdateModel.CreateContext(posted);
 
         var result = await CopilotDriver(allowed: false).UpdateAsync(new SiteSettings(), settings, context);
@@ -117,7 +118,7 @@ public sealed class OrchestratorSettingsSecretDestinationTests
         {
             AuthenticationType = ClaudeAuthenticationType.ApiKey,
             BaseUrl = baseUrl,
-            ApiKey = "sk-ant",
+            ApiKey = new SecretInputViewModel { Value = "sk-ant" },
         });
 
         await ClaudeDriver(allowed: true).UpdateAsync(new SiteSettings(), settings, context);
@@ -133,7 +134,7 @@ public sealed class OrchestratorSettingsSecretDestinationTests
     {
         var settings = new CopilotSettings();
         var posted = CopilotPosted(baseUrl);
-        posted.ApiKey = "sk-own";
+        posted.ApiKey = new SecretInputViewModel { Value = "sk-own" };
         var context = PostedFormUpdateModel.CreateContext(posted);
 
         await CopilotDriver(allowed: true).UpdateAsync(new SiteSettings(), settings, context);
@@ -173,19 +174,19 @@ public sealed class OrchestratorSettingsSecretDestinationTests
         => new(
             Signed(),
             Authorization(allowed),
-            _protection,
-            (ClaudeClientService)RuntimeHelpers.GetUninitializedObject(typeof(ClaudeClientService)),
+            SecretServices.Create(_protection),
             EndpointPolicy(),
+            (ClaudeClientService)RuntimeHelpers.GetUninitializedObject(typeof(ClaudeClientService)),
             new PassThroughStringLocalizer<ClaudeSettingsDisplayDriver>());
 
     private CopilotSettingsDisplayDriver CopilotDriver(bool allowed)
         => new(
             Signed(),
             Authorization(allowed),
-            _protection,
+            SecretServices.Create(_protection),
+            EndpointPolicy(),
             (CopilotCallbackUrlProvider)RuntimeHelpers.GetUninitializedObject(typeof(CopilotCallbackUrlProvider)),
             Mock.Of<IOptionsUpdateNotifier>(),
-            EndpointPolicy(),
             Mock.Of<IHtmlLocalizer<CopilotSettingsDisplayDriver>>(),
             new PassThroughStringLocalizer<CopilotSettingsDisplayDriver>());
 

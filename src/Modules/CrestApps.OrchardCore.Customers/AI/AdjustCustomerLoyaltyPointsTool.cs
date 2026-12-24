@@ -6,7 +6,6 @@ using CrestApps.OrchardCore.Customers.Models;
 using CrestApps.OrchardCore.Customers.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Customers.AI;
 
@@ -16,8 +15,7 @@ namespace CrestApps.OrchardCore.Customers.AI;
 /// reason), the same change under the checkout's lock (<see cref="LoyaltyService.ChangeAsync"/>, as an adjustment), and
 /// the same record: the reason and the caller's user name are kept with the points' activity. Points never go below
 /// zero, so the change made can be smaller than the one asked for; the result says what changed. Every call carries an
-/// idempotency key (<see cref="IdempotentOperation"/>) so a retry never changes the points twice. It needs
-/// <see cref="CustomerPermissions.ManageCustomers"/> and asks for approval.
+/// idempotency key (<see cref="IdempotentOperation"/>) so a retry never changes the points twice. It asks for approval.
 /// </summary>
 internal sealed class AdjustCustomerLoyaltyPointsTool : CustomersAIToolBase
 {
@@ -61,9 +59,6 @@ internal sealed class AdjustCustomerLoyaltyPointsTool : CustomersAIToolBase
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
-
-    /// <inheritdoc/>
-    protected override Permission Permission => CustomerPermissions.ManageCustomers;
 
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)

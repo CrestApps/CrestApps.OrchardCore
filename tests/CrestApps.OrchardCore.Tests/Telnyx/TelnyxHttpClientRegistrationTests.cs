@@ -5,6 +5,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;
+using Moq;
+using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Tests.Telnyx;
 
@@ -23,6 +25,7 @@ public sealed class TelnyxHttpClientRegistrationTests
         // Arrange
         var services = new ServiceCollection();
         services.AddLogging();
+        services.AddSingleton(Mock.Of<IClock>());
         new global::CrestApps.OrchardCore.Telnyx.Startup().ConfigureServices(services);
 
         // The site settings the options are read from aren't part of this test.

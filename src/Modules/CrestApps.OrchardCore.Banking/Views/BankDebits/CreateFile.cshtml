@@ -1,0 +1,33 @@
+@using CrestApps.OrchardCore.Currencies
+@using Microsoft.AspNetCore.Mvc.Localization
+
+@model BankDebitFileViewModel
+
+<zone Name="Title">
+    <breadcrumb name="BankDebitsFile" title="@T["Make a bank file"]">
+        <breadcrumb-item id="BankDebits" action="Index" controller="BankDebits" area="CrestApps.OrchardCore.Banking" permission="@BankDebitsPermissions.ViewBankDebits.Name">@T["Bank debits"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<div class="alert alert-info">
+    @if (Model.WaitingCount == 0)
+    {
+        @T["No debit waits for a bank file."]
+    }
+    else
+    {
+        @T.Plural(Model.WaitingCount, "One debit of {1} waits.", "{0} debits of {1} together wait.", CurrencyScale.FormatForDisplay(Model.WaitingTotal, BankDebitsConstants.Currency) + " " + BankDebitsConstants.Currency)
+        <text> </text>
+        @T["Each account and authorization is checked again. The file takes as many as the originator's limits allow; the others wait for the next one."]
+    }
+</div>
+
+<form method="post" class="no-multisubmit">
+    @Html.ValidationSummary()
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit">@T["Make the file"]</button>
+        <a class="btn btn-secondary cancel" role="button" asp-action="Index">@T["Cancel"]</a>
+    </div>
+</form>

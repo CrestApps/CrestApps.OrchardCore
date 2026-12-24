@@ -19,6 +19,7 @@ using CrestApps.OrchardCore.PersonalData.Core;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Workflows;
 using CrestApps.OrchardCore.Timeline;
+using CrestApps.OrchardCore.Users.Core;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
@@ -38,9 +39,12 @@ using OrchardCore.Environment.Shell.Configuration;
 using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
+using OrchardCore.RateLimits;
 using OrchardCore.Recipes;
 using OrchardCore.Recipes.Services;
 using OrchardCore.Security.Permissions;
+using OrchardCore.Users.Handlers;
+using OrchardCore.Users.Models;
 using OrchardCore.Workflows.Helpers;
 
 namespace CrestApps.OrchardCore.Accounts;
@@ -104,12 +108,30 @@ public sealed class Startup : StartupBase
 [Feature(AccountsConstants.MembersFeature)]
 public sealed class MembersStartup : StartupBase
 {
+    private readonly IShellConfiguration _shellConfiguration;
+
+    public MembersStartup(IShellConfiguration shellConfiguration)
+    {
+        _shellConfiguration = shellConfiguration;
+    }
+
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddContentPart<AccountMembersPart>()
             .UseDisplayDriver<AccountMembersPartDisplayDriver>()
             .AddHandler<AccountMembersPartHandler>();
+
+        // The admins of the accounts are put in a site role (none unless configured), so Orchard Core's settings, such
+        // as two-factor sign-in for specific roles, reach them. The role is granted with the account as its source.
+        services.Configure<AccountMembersOptions>(_shellConfiguration.GetSection("CrestApps:Accounts:Members"));
+        services.AddRoleGrants();
+        services.AddScoped<AccountAdministratorRoles>();
+
+        // A user's account is chosen on the user editor, and changed once the user is saved.
+        services.AddScoped<UserAccountMembershipService>();
+        services.AddDisplayDriver<User, UserAccountMembershipDisplayDriver>();
+        services.AddScoped<IUserEventHandler, UserAccountMembershipEventHandler>();
 
         services.AddScoped<IAccountMemberService, AccountMemberService>();
 
@@ -128,6 +150,26 @@ public sealed class MembersStartup : StartupBase
         services.AddPersonalDataContributor<AccountInvitationsPersonalDataContributor>();
         services.AddSingleton<IBackgroundTask, AccountInvitationExpiryBackgroundTask>();
     }
+}
+
+/// <summary>
+/// Holds each signed-in user to a number of account invitations from the members page when Orchard Core's Rate Limits
+/// feature is on: each one sends an e-mail to an address the inviter typed.
+/// </summary>
+[Feature(AccountsConstants.MembersFeature)]
+[RequireFeatures(OrchardCoreFeatureIds.RateLimits)]
+public sealed class InvitationRateLimitsStartup : StartupBase
+{
+    /// <summary>
+    /// The invitations one user may send in an hour.
+    /// </summary>
+    public const int InvitationsPerHour = 30;
+
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+        => services.Configure<RateLimitsOptions>(options => options.AddGroupRateLimit(
+            AccountsConstants.InvitationsRateLimitGroup,
+            RateLimitPartitionHelpers.CreateFixedWindowPolicy(AccountsConstants.InvitationsRateLimitGroup, InvitationsPerHour, TimeSpan.FromHours(1), RateLimitPartitionHelpers.GetClientPartitionKey)));
 }
 
 /// <summary>

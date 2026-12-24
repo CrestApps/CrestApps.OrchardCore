@@ -19,7 +19,7 @@ Out of the box an assistant can only talk. **Tools** let it act: look up an orde
 | | |
 | --- | --- |
 | **Menu** | **Artificial intelligence** → **Tool instances**; **Artificial intelligence** → **Model context protocol** → **MCP hosts**; **Artificial intelligence** → **Agent to agent hosts** |
-| **Permission** | Manage AI tool instances; Manage MCP Connections; Manage Agent-to-Agent Connections; Access any AI tool, or Access AI tool - *tool name*, to use a tool; Access any AI agent, or Access AI agent - *agent name*, to use an agent |
+| **Permission** | Manage AI tool instances; Manage MCP Connections; Manage Agent-to-Agent Connections; Access any AI tool, the permission a tool needs, or Access AI tool - *tool name*, to pick a tool; Access any AI agent, or Access AI agent - *agent name*, to use an agent |
 | **Feature** | Orchard Core AI Agent (every built-in tool and agent, with the feature of its area), AI Tool Instances, Model Context Protocol (MCP) Client, Agent-to-Agent (A2A) Client |
 
 <AskYourAdmin />
@@ -64,14 +64,14 @@ Who can use a tool depends on where it is ticked.
 
 <YouTube video="ai-tools-and-tool-instances" title="Video of who can use a tool, and granting the permissions" start={120} end={200} />
 
-- **On an AI profile** (and on the agents it calls), the profile decides. Everyone who can chat with the profile gets every tool ticked on it, including visitors who are not signed in. The built-in site tools act for the person who is signed in and check the permission that the matching admin page checks, so a tool that changes content refuses a visitor who is not signed in. A tool instance calls another system, which does not know who is chatting: only tick it on a profile whose every user may see what it returns. Only tick tools that are safe for everyone the profile serves.
-- **In a chat interaction**, the person chooses the tools, so each one needs a permission. A person can only use a tool when their role has **Access any AI tool**, or the permission for that one tool, **Access AI tool - *tool name***. A tool the person may not use is quietly left out, and the assistant answers without it. That often looks like a vague answer or "I can't do that".
+- **On an AI profile** (and on the agents it calls), the profile decides which tools the assistant has, and each tool checks the person who is chatting. A tool needs the same permission as the page it works for: someone who may not manage orders can't list orders by asking. A few tools are for everyone, such as searching the knowledge base or booking an appointment. Visitors who are not signed in can use only those, and the ones for what every visitor may do on the site. A tool instance calls another system, which does not know who is chatting, so only tick the ones that are safe for everyone the profile serves.
+- **In a chat interaction**, the person chooses the tools, so each one needs a permission. A person can only pick a tool when their role has the permission the tool needs, or **Access any AI tool**. A tool instance follows its own **Who may use it** card: left on its default, it needs its own permission, **Access AI tool - *tool name***, which the role list shows only while the card is left that way. A tool the person may not use is quietly left out, and the assistant answers without it. That often looks like a vague answer or "I can't do that".
 
-When a chat interaction works for an administrator but not for someone else, check that person's role under **Access control** → **Roles**. **Access any AI tool** is a powerful permission and is given only to administrators by default; prefer granting the individual tools.
+When a chat interaction works for an administrator but not for someone else, check that person's role under **Access control** → **Roles**. **Access any AI tool** is a powerful permission and is given only to administrators by default; prefer granting the permissions the tools need. It lets a person pick every tool, but a tool still refuses someone who lacks its own permission.
 
 ## Tool instances
 
-A tool instance is a tool that you set up yourself, from a ready-made kind, without code. For example, an *Order lookup* that calls your order system's web service, or a *Product docs search* that searches your public documentation site. Each instance becomes its own tool, with its own permission.
+A tool instance is a tool that you set up yourself, from a ready-made kind, without code. For example, an *Order lookup* that calls your order system's web service, or a *Product docs search* that searches your public documentation site. Each instance becomes its own tool, and its **Who may use it** card says who may use it.
 
 <YouTube video="ai-tools-and-tool-instances" title="Video of creating an HTTP API Request tool instance" start={200} end={290} />
 
@@ -118,7 +118,7 @@ A data source search tool cannot force the AI to answer only from your data. Whe
 
 <YouTube video="ai-tools-and-tool-instances" title="Video of giving a tool instance to a profile" start={290} end={307} />
 
-Tick the instance under **Tool instances** on the **Capabilities** tab of a profile, a profile template or a chat interaction, and save. People also need permission to use it (see [Who can use tools](#who-can-use-tools)).
+Tick the instance under **Tool instances** on the **Capabilities** tab of a profile, a profile template or a chat interaction, and save. In a chat interaction, people also need permission to use it (see [Who can use tools](#who-can-use-tools)).
 
 ## Agents
 
@@ -160,7 +160,7 @@ Each of these agents looks after one part of the site and carries at most 20 too
 
 The workforce agents are named on screen **Workforce scheduling agent**, **Workforce requests agent**, **Time and attendance agent** and **My work agent**. They show with **Workforce** and **Orchard Core AI Agent** on, and the timesheet and attendance tools of the Time and Attendance Agent only with **Workforce Time Clock**. This video gives an assistant the Time and Attendance Agent and asks it about timesheets:
 
-<YouTube video="workforce-time-and-attendance-agent" title="Video of the Time and Attendance Agent answering questions about timesheets" start={116} end={179} />
+<YouTube video="workforce-time-and-attendance-agent" title="Video of the Time and Attendance Agent answering questions about timesheets" start={131} end={193} />
 
 The five **AI** agents each look after one part of the AI setup: **AI profiles** makes, changes and checks profiles, **AI models** works with deployments and their prices, **AI Integrations** adds MCP connections, **AI Operations** reads conversations and the chat figures, and **AI knowledge** works with data sources. **AI knowledge** needs a search service for the knowledge base index, such as Elasticsearch or Azure AI Search.
 
@@ -218,17 +218,17 @@ When you tick an agent on the **Capabilities** tab, the tools it already has lea
 
 <YouTube video="ai-agents" title="Video of who can use an agent" start={181} end={226} />
 
-Being allowed to chat with an assistant does not give a person its agents. Each agent has its own permission, **Access AI agent - *agent name***, under **Access Control** → **Roles**, and **Access any AI agent** gives all of them.
+Being allowed to chat with an assistant does not give a person its agents. Each agent's **Who may use it** card says who may use it. Left on its default, the agent needs its own permission, **Access AI agent - *agent name***, under **Access Control** → **Roles**; that permission is listed only while the card is left that way. **Access any AI agent** gives all of them.
 
 - When someone chats, the assistant only offers the agents ticked on it that the person's role may use. A role that may only ask the assistant questions, for example about knowledge base articles, gets no agent until you grant its permission.
 - Visitors who are not signed in get the agents allowed for the **Anonymous** role, such as **Visitor Help** or **Shop**. So do callers and texters who reach an assistant by phone or SMS: grant those agents to **Anonymous** too.
 - On the **Capabilities** tab, people only see the agents they may use. An agent someone else ticked stays ticked when they save.
-- A workflow or background task that runs an assistant has no person chatting, so it uses every agent ticked on the profile.
+- A workflow or background task that runs an assistant has no person chatting, so it uses every agent ticked on the profile, but only the tools that are for everyone run.
 - An agent set to **Always available** is not ticked anywhere, so it has no permission of its own and runs for everyone.
 
 <YouTube video="ai-agents-ai-setup" title="Video of who may use the AI agents" start={381} end={415} />
 
-You set permissions per agent, not per tool. The tools inside an agent still check that the person may change the item they work on, so there is nothing else to set up.
+The agent permission lets a person use the agent, and each tool inside it still checks the person. Someone with **View staff** but not **Manage staff** gets answers from the **Staff** agent, and a request to change a record is refused. So give a role the agent's permission and the permissions of the work it does. Give such a permission only to the roles that do that work, never to **Anonymous**.
 
 **Access any AI agent** is a powerful permission and is given only to administrators by default; prefer granting the individual agents.
 
@@ -259,7 +259,7 @@ With the **Model Context Protocol (MCP) Server** feature on, AI apps outside the
 
 1. Open **Settings** → **Artificial intelligence** and find the **Authentication** and **Exposed tools** cards.
 2. Choose the **Authentication type** your technical team asks for: **OpenID Connect**, **API key** or **None (Anonymous access)**. Use **None** only for testing.
-3. Tick the tools and tool instances to share under **Tools** and **Tool instances**. Nothing is shared until you pick it. **Expose all tools** shares every tool; use it only when you trust every app that connects.
+3. Tick the tools and tool instances to share under **Tools** and **Tool instances**. Nothing is shared until you pick it. **Expose all tools except destructive and security ones** shares every tool and tool instance except the ones that delete data or change security settings; use it only when you trust every app that connects. Only a user with **Access any AI tool** can change it. A tool that needs an approval is never shared and isn't in the lists, because nobody can approve an outside app's call.
 4. Click **Save**. The site reloads its settings.
 
 You need the **Manage the MCP Server settings** permission. How outside apps connect is described in the [Technical Manual](../../ai/mcp/server.md).

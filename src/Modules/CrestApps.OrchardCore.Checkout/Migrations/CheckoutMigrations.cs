@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Checkout.Indexes;
 using CrestApps.OrchardCore.Transactions.Core.Indexes;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.YesSql.Core.Migrations;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using OrchardCore.Data.Migration;
 using YesSql.Sql;
 
@@ -10,10 +11,19 @@ namespace CrestApps.OrchardCore.Checkout.Migrations;
 
 /// <summary>
 /// Creates the index tables that back checkout sessions, the lookup of a person's checkout sessions, the durable
-/// payment attempt ledger, the durable refund ledger, and the payment methods customers kept.
+/// payment attempt ledger, the durable refund ledger, and the payment methods parties kept.
 /// </summary>
 internal sealed class CheckoutMigrations : DataMigration
 {
+    private const int OwnerKindLength = 64;
+
+    private readonly ResumableSteps _steps;
+
+    public CheckoutMigrations(ResumableSteps steps)
+    {
+        _steps = steps;
+    }
+
     /// <summary>
     /// Creates the initial schema.
     /// </summary>
@@ -98,10 +108,11 @@ internal sealed class CheckoutMigrations : DataMigration
             table.CreateIndex("IDX_PaymentRefundIndex_Idempotency", "IdempotencyKey");
         });
 
-        // The payment methods customers kept for charges made without them: listed per owner, and found again by the
-        // provider's reference so keeping the same card twice updates it.
+        // The payment methods parties kept for charges made without them: listed per owner (a party of any kind), and
+        // found again by the provider's reference so keeping the same method twice updates it.
         await SchemaBuilder.CreateMapIndexTableAsync<CustomerPaymentMethodIndex>(table => table
             .Column<string>("ItemId", column => column.WithLength(26))
+            .Column<string>("OwnerKind", column => column.Nullable().WithLength(OwnerKindLength))
             .Column<string>("OwnerId", column => column.WithLength(64))
             .Column<string>("ProviderKey", column => column.WithLength(64))
             .Column<string>("PaymentMethodReference", column => column.WithLength(255))
@@ -118,7 +129,7 @@ internal sealed class CheckoutMigrations : DataMigration
 
         await CreateReportIndexesAsync();
 
-        return 3;
+        return 4;
     }
 
     /// <summary>
@@ -134,12 +145,29 @@ internal sealed class CheckoutMigrations : DataMigration
     }
 
     /// <summary>
+    /// Keys the kept payment methods by party: adds the owner's kind, and gives every method kept before (each a user's)
+    /// the user kind in the background, a batch a minute until none is left (<see cref="CustomerPaymentMethodOwnerStep"/>).
+    /// The request is saved with this migration, so a restart does not lose it; until then the store reads a method with no
+    /// kind as a user's.
+    /// </summary>
+    /// <returns>The migration version number.</returns>
+    public async Task<int> UpdateFrom2Async()
+    {
+        await SchemaBuilder.AlterIndexTableAsync<CustomerPaymentMethodIndex>(table => table
+            .AddColumn<string>("OwnerKind", column => column.Nullable().WithLength(OwnerKindLength)));
+
+        await _steps.RequestAsync(CustomerPaymentMethodOwnerStep.StepName);
+
+        return 3;
+    }
+
+    /// <summary>
     /// Adds the hash of the client key a checkout's payment was begun from, so the card-testing protection finds the live
     /// checkouts of an agent buyer it blocked and cancels their payments. A checkout begun before has none, and is left to
     /// the check made on each of its declines.
     /// </summary>
     /// <returns>The migration version number.</returns>
-    public async Task<int> UpdateFrom2Async()
+    public async Task<int> UpdateFrom3Async()
     {
         await IndexTableColumnCreation.AddIfMissingAsync<CheckoutSessionIndex>(
             SchemaBuilder,
@@ -153,7 +181,7 @@ internal sealed class CheckoutMigrations : DataMigration
             null,
             "ClientNetworkHash", "Status");
 
-        return 3;
+        return 4;
     }
 
     private async Task CreateReportIndexesAsync()

@@ -5,7 +5,6 @@ using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Dispatch.Reports;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 using IClock = OrchardCore.Modules.IClock;
 
 namespace CrestApps.OrchardCore.Dispatch.AI;
@@ -38,8 +37,6 @@ internal sealed class GetFieldServiceKpisTool : DispatchAdminToolBase
     public override string Description => "Gives the field-service KPIs for a date range: finished visits, first-time fix, on-time arrival, travel and on-site time, jobs per technician day, repeat work, SLA compliance, hours to repair, revenue per work order and parts used.";
 
     public override JsonElement JsonSchema => _schema;
-
-    protected override Permission Permission => DispatchPermissions.ViewDispatch;
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {

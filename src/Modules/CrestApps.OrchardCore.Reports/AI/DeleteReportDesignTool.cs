@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using System.Text.Json;
-using CrestApps.OrchardCore.Reports.Designer;
 using CrestApps.OrchardCore.Reports.Designer.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,8 +8,8 @@ namespace CrestApps.OrchardCore.Reports.AI;
 
 /// <summary>
 /// Deletes a designed report with its share links, draft and versions, or a report that was never published, as the
-/// Report Builder list's Delete actions do. It needs the permission that changes the report, with the report as the
-/// resource.
+/// Report Builder list's Delete actions do. A report that was never published is deleted only for a signed-in caller,
+/// whom the deletion records.
 /// </summary>
 public sealed class DeleteReportDesignTool : ReportsAIToolBase
 {
@@ -65,11 +64,6 @@ public sealed class DeleteReportDesignTool : ReportsAIToolBase
 
         if (design is not null)
         {
-            if (!await ReportToolCatalog.CanManageAsync(services, user, design))
-            {
-                return NotAllowedMessage;
-            }
-
             await history.DeleteAsync(design, user);
             changes.Record(id);
 
@@ -94,9 +88,10 @@ public sealed class DeleteReportDesignTool : ReportsAIToolBase
             return ReportToolCatalog.NotFoundMessage(id);
         }
 
-        if (!await ReportToolCatalog.CanManageAsync(services, user, draft.Design))
+        // The deletion of a draft is recorded with the person who deletes it.
+        if (user is null)
         {
-            return NotAllowedMessage;
+            return NoSignedInUserMessage;
         }
 
         var result = await history.DeleteUnpublishedAsync(id, draft.Revision, force: true, user);

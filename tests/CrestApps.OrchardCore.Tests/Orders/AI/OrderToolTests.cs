@@ -2,7 +2,6 @@ using System.Security.Claims;
 using CrestApps.Core.Security;
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Commerce.Emails;
-using CrestApps.OrchardCore.Orders;
 using CrestApps.OrchardCore.Orders.AI;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
@@ -27,10 +26,11 @@ using YesSqlSession = YesSql.ISession;
 namespace CrestApps.OrchardCore.Tests.Orders.AI;
 
 /// <summary>
-/// The order tools need Manage orders, build the orders list's query, return only the listed fields of an order (no
-/// phone, pay link or tender reference), preview a refund without moving money, refund only a stated amount in the
-/// order's currency with an idempotency key and the token of a preview of the same refund by the same user, cancel
-/// without refunding, and send emails only when the order page would offer it.
+/// The order tools check no permission (whoever may chat with the AI profile may use them), build the orders list's
+/// query, return only the listed fields of an order (no phone, pay link or tender reference), preview a refund without
+/// moving money, refund only a stated amount in the order's currency with an idempotency key and the token of a preview
+/// of the same refund by the same caller, cancel without refunding, and send emails only when the order page would offer
+/// it.
 /// </summary>
 public sealed class OrderToolTests
 {
@@ -84,46 +84,16 @@ public sealed class OrderToolTests
             .ReturnsAsync([]);
     }
 
-    public static TheoryData<string> ToolNames => new()
-    {
-        ListOrdersTool.TheName,
-        GetOrderTool.TheName,
-        PreviewRefundTool.TheName,
-        RefundOrderTool.TheName,
-        CancelOrderTool.TheName,
-        ResendOrderConfirmationTool.TheName,
-        SaveDraftOrderTool.TheName,
-        SendOrderInvoiceTool.TheName,
-    };
-
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName)
+    [Fact]
+    public async Task GetOrder_RunsForAnAnonymousCaller_AndForACallerHoldingNoPermission()
     {
         // Act
-        var result = await InvokeAsync(toolName, Build(signedIn: false), Arguments(toolName));
+        var anonymous = AgentToolTestContext.ReadJson(await InvokeAsync(GetOrderTool.TheName, Build(signedIn: false), new() { ["orderNumber"] = "1042" }));
+        var denied = AgentToolTestContext.ReadJson(await InvokeAsync(GetOrderTool.TheName, Build(authorize: (_, _) => false), new() { ["orderNumber"] = "1042" }));
 
         // Assert
-        Assert.Equal(OrdersAIToolBase.NotAllowedMessage, result);
-        Assert.Empty(_operations.Invocations);
-        Assert.Empty(_orderService.Invocations);
-    }
-
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWithoutManageOrders(string toolName)
-    {
-        // Arrange
-        var services = Build(authorize: (asked, _) => asked.Name != OrderPermissions.ManageOrders.Name);
-
-        // Act
-        var result = await InvokeAsync(toolName, services, Arguments(toolName));
-
-        // Assert
-        Assert.Equal(OrdersAIToolBase.NotAllowedMessage, result);
-        Assert.Equal(OrderPermissions.ManageOrders.Name, Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks).Permission);
-        Assert.Empty(_orders.Invocations);
-        Assert.Empty(_operations.Invocations);
+        Assert.Equal("order-1", anonymous.GetProperty("orderId").GetString());
+        Assert.Equal("order-1", denied.GetProperty("orderId").GetString());
     }
 
     [Fact]
@@ -611,16 +581,6 @@ public sealed class OrderToolTests
 
     private void VerifyNoRefund()
         => _operations.Verify(operations => operations.RefundAsync(It.IsAny<Order>(), It.IsAny<decimal?>(), It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never);
-
-    private static Dictionary<string, object> Arguments(string toolName)
-        => toolName switch
-        {
-            ListOrdersTool.TheName => [],
-            PreviewRefundTool.TheName => new() { ["orderId"] = "order-1", ["amount"] = 20m, ["currency"] = "USD" },
-            RefundOrderTool.TheName => new() { ["orderId"] = "order-1", ["amount"] = 20m, ["currency"] = "USD", ["previewToken"] = "token-1", ["idempotencyKey"] = "refund-1" },
-            SaveDraftOrderTool.TheName => new() { ["customerEmail"] = "jane@example.com", ["priceOnly"] = true },
-            _ => new() { ["orderId"] = "order-1" },
-        };
 
     // Previews a refund of order 1042 and returns the token refundOrder needs.
     private async Task<string> PreviewAsync(decimal amount, bool refundAll = false, IClock clock = null)

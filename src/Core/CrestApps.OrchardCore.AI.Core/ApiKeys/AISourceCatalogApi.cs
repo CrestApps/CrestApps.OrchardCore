@@ -6,14 +6,13 @@ using CrestApps.Core.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core.Recipes;
 using CrestApps.OrchardCore.AI.Core.Services;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.Options;
 using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.AI.Core.ApiKeys;
@@ -22,10 +21,17 @@ namespace CrestApps.OrchardCore.AI.Core.ApiKeys;
 /// Maps list, get, create, update and delete endpoints for records kept by source, such as data sources, file sources
 /// and web crawlers, in the shape their recipe steps take.
 /// </summary>
+/// <remarks>
+/// A record is never returned with its secrets, not even protected ones; an update that leaves them out keeps them, unless
+/// it moves the record to another server.
+/// </remarks>
 public static class AISourceCatalogApi
 {
-    // A JSON object that matches property names without regard to case, as a bound request body does.
-    private static readonly JsonNodeOptions _caseInsensitiveNodes = new() { PropertyNameCaseInsensitive = true };
+    private static readonly HashSet<string> _settingObjects = new(StringComparer.OrdinalIgnoreCase)
+    {
+        nameof(ExtensibleEntity.Properties),
+        "Settings",
+    };
 
     /// <summary>
     /// Maps the endpoints under <c>api/ai/v1/{path}</c>.
@@ -45,33 +51,33 @@ public static class AISourceCatalogApi
             .DisableAntiforgery()
             .WithTags("AI Knowledge");
 
-        group.MapGet(string.Empty, (string source, HttpContext httpContext, IAuthorizationService authorizationService, ISourceCatalogManager<T> manager)
-            => ListAsync(source, httpContext, authorizationService, manager, permission))
+        group.MapGet(string.Empty, (string source, HttpContext httpContext, IAuthorizationService authorizationService, ISourceCatalogManager<T> manager) =>
+            ListAsync(source, permission, httpContext, authorizationService, manager))
             .WithName($"List{entityName}s")
             .ProducesProblem(StatusCodes.Status403Forbidden)
-            .WithSummary($"Lists every {displayName}, optionally of one source. Secrets are left out.");
+            .WithSummary($"Lists every {displayName}, optionally of one source.");
 
-        group.MapGet("{id}", (string id, HttpContext httpContext, IAuthorizationService authorizationService, ISourceCatalogManager<T> manager)
-            => GetAsync(id, httpContext, authorizationService, manager, permission))
+        group.MapGet("{id}", (string id, HttpContext httpContext, IAuthorizationService authorizationService, ISourceCatalogManager<T> manager) =>
+            GetAsync(id, permission, httpContext, authorizationService, manager))
             .WithName($"Get{entityName}")
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
-            .WithSummary($"Gets a {displayName}. Secrets are left out.");
+            .WithSummary($"Gets a {displayName}.");
 
-        group.MapPost(string.Empty, (JsonObject body, HttpContext httpContext, IAuthorizationService authorizationService, ISourceCatalogManager<T> manager, IDataProtectionProvider dataProtectionProvider, IOptions<IngestionSourceSecretOptions> secretOptions, [FromServices] AIDataSourceConnectionPicker connectionPicker = null)
-            => CreateAsync(body, httpContext, authorizationService, manager, new AISourceSecrets(dataProtectionProvider, secretOptions.Value), path, displayName, permission, connectionPicker))
+        group.MapPost(string.Empty, (JsonObject body, HttpContext httpContext, IAuthorizationService authorizationService, ISourceCatalogManager<T> manager, [FromServices] AIDataSourceConnectionPicker connectionPicker = null) =>
+            CreateAsync(body, path, displayName, permission, httpContext, authorizationService, manager, connectionPicker))
             .WithName($"Create{entityName}")
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesValidationProblem()
             .WithSummary($"Creates a {displayName} from the JSON its recipe step takes, with its Source.");
 
-        group.MapPut("{id}", (string id, JsonObject body, HttpContext httpContext, IAuthorizationService authorizationService, ISourceCatalogManager<T> manager, IDataProtectionProvider dataProtectionProvider, IOptions<IngestionSourceSecretOptions> secretOptions, [FromServices] AIDataSourceConnectionPicker connectionPicker = null)
-            => UpdateAsync(id, body, httpContext, authorizationService, manager, new AISourceSecrets(dataProtectionProvider, secretOptions.Value), permission, connectionPicker))
+        group.MapPut("{id}", (string id, JsonObject body, HttpContext httpContext, IAuthorizationService authorizationService, ISourceCatalogManager<T> manager, [FromServices] AIDataSourceConnectionPicker connectionPicker = null) =>
+            UpdateAsync(id, body, permission, httpContext, authorizationService, manager, connectionPicker))
             .WithName($"Update{entityName}")
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesValidationProblem()
-            .WithSummary($"Updates a {displayName} with the given settings, leaving the rest as they are.");
+            .WithSummary($"Updates a {displayName} with the given settings, leaving the rest as they are. Its credentials must be sent again to move it to another server.");
 
         group.MapDelete("{id}", async Task<Results<NoContent, ProblemHttpResult>> (string id, HttpContext httpContext, IAuthorizationService authorizationService, ISourceCatalogManager<T> manager) =>
         {
@@ -99,10 +105,12 @@ public static class AISourceCatalogApi
         return routes;
     }
 
-    /// <summary>
-    /// Lists the records, optionally of one source, with their secrets left out.
-    /// </summary>
-    internal static async Task<Results<Ok<IReadOnlyList<T>>, ProblemHttpResult>> ListAsync<T>(string source, HttpContext httpContext, IAuthorizationService authorizationService, ISourceCatalogManager<T> manager, Permission permission)
+    internal static async Task<Results<Ok<IReadOnlyList<T>>, ProblemHttpResult>> ListAsync<T>(
+        string source,
+        Permission permission,
+        HttpContext httpContext,
+        IAuthorizationService authorizationService,
+        ISourceCatalogManager<T> manager)
         where T : CatalogItem, ISourceAwareModel
     {
         if (!await AIApiKeys.AuthorizeAsync(authorizationService, httpContext, AIApiKeys.Scopes.Knowledge, permission))
@@ -114,13 +122,15 @@ public static class AISourceCatalogApi
             ? await manager.GetAllAsync(httpContext.RequestAborted)
             : await manager.GetAsync(source, httpContext.RequestAborted);
 
-        return TypedResults.Ok<IReadOnlyList<T>>(items.Select(WithoutSecrets).ToList());
+        return TypedResults.Ok<IReadOnlyList<T>>(items.Select(item => WithoutSecrets(item)).ToList());
     }
 
-    /// <summary>
-    /// Gets a record with its secrets left out.
-    /// </summary>
-    internal static async Task<Results<Ok<T>, ProblemHttpResult>> GetAsync<T>(string id, HttpContext httpContext, IAuthorizationService authorizationService, ISourceCatalogManager<T> manager, Permission permission)
+    internal static async Task<Results<Ok<T>, ProblemHttpResult>> GetAsync<T>(
+        string id,
+        Permission permission,
+        HttpContext httpContext,
+        IAuthorizationService authorizationService,
+        ISourceCatalogManager<T> manager)
         where T : CatalogItem, ISourceAwareModel
     {
         if (!await AIApiKeys.AuthorizeAsync(authorizationService, httpContext, AIApiKeys.Scopes.Knowledge, permission))
@@ -133,15 +143,25 @@ public static class AISourceCatalogApi
         return item is null ? NotFound() : TypedResults.Ok(WithoutSecrets(item));
     }
 
-    /// <summary>
-    /// Creates a record from the JSON its recipe step takes, with its source.
-    /// </summary>
-    internal static async Task<Results<Created<T>, ValidationProblem, ProblemHttpResult>> CreateAsync<T>(JsonObject body, HttpContext httpContext, IAuthorizationService authorizationService, ISourceCatalogManager<T> manager, AISourceSecrets secrets, string path, string displayName, Permission permission, AIDataSourceConnectionPicker connectionPicker = null)
+    internal static async Task<Results<Created<T>, ValidationProblem, ProblemHttpResult>> CreateAsync<T>(
+        JsonObject body,
+        string path,
+        string displayName,
+        Permission permission,
+        HttpContext httpContext,
+        IAuthorizationService authorizationService,
+        ISourceCatalogManager<T> manager,
+        AIDataSourceConnectionPicker connectionPicker = null)
         where T : CatalogItem, ISourceAwareModel
     {
         if (!await AIApiKeys.AuthorizeAsync(authorizationService, httpContext, AIApiKeys.Scopes.Knowledge, permission))
         {
             return Forbidden();
+        }
+
+        if (body is not null && RefuseUnclear(body) is { } unclear)
+        {
+            return unclear;
         }
 
         var source = body?["Source"]?.GetValue<string>();
@@ -151,21 +171,26 @@ public static class AISourceCatalogApi
             return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["source"] = [$"Name the {displayName}'s source."] });
         }
 
-        body.Remove(nameof(CatalogItem.ItemId));
-
-        if (RefuseProtectedSecrets<T>(body, stored: null, secrets) is { } refused)
+        if (RefuseProtectedSecrets(body) is { } problem)
         {
-            return refused;
+            return problem;
         }
 
+        body.Remove(nameof(CatalogItem.ItemId));
         var item = await manager.NewAsync(source, body, httpContext.RequestAborted);
+        var stored = AsStored(item);
 
-        if (!await MayBindConnectionAsync(stored: null, item, connectionPicker))
+        if (stored.ReferencesOtherSecretsThan(null) && !await MayChooseSecretsAsync(authorizationService, httpContext))
+        {
+            return SecretForbidden();
+        }
+
+        if (!await MayBindConnectionAsync(null, stored, connectionPicker))
         {
             return ConnectionForbidden();
         }
 
-        var validation = await manager.ValidateAsync(item, httpContext.RequestAborted);
+        var validation = await manager.ValidateAsync(stored, httpContext.RequestAborted);
 
         if (!validation.Succeeded)
         {
@@ -177,25 +202,14 @@ public static class AISourceCatalogApi
         return TypedResults.Created($"/api/ai/v1/{path}/{item.ItemId}", WithoutSecrets(item));
     }
 
-    /// <summary>
-    /// Updates a record with the given settings, leaving the rest, its other properties included, as they are. A secret
-    /// given in clear text is protected; one that is already protected is refused, unless it is the stored one. A stored
-    /// secret, such as a data source's API key, is kept when the body leaves it out or sends it blank; when the update
-    /// also moves the record to another address or way of signing in, that kept secret is dropped, as the record's editor
-    /// and recipe step drop it, so it must be given again.
-    /// </summary>
-    /// <typeparam name="T">The record type.</typeparam>
-    /// <param name="id">The record's id.</param>
-    /// <param name="body">The settings to change, in the shape the record's recipe step takes.</param>
-    /// <param name="httpContext">The request.</param>
-    /// <param name="authorizationService">The authorization service.</param>
-    /// <param name="manager">The records' manager.</param>
-    /// <param name="secrets">What protects the secrets the body gives.</param>
-    /// <param name="permission">The permission to manage the records.</param>
-    /// <param name="connectionPicker">The data source editors' connection picker, which says whether the caller may bind a data
-    /// source to a data connection; <see langword="null"/> while no editor can pick one.</param>
-    /// <returns>The updated record, or why it was not updated.</returns>
-    internal static async Task<Results<Ok<T>, ValidationProblem, ProblemHttpResult>> UpdateAsync<T>(string id, JsonObject body, HttpContext httpContext, IAuthorizationService authorizationService, ISourceCatalogManager<T> manager, AISourceSecrets secrets, Permission permission, AIDataSourceConnectionPicker connectionPicker = null)
+    internal static async Task<Results<Ok<T>, ValidationProblem, ProblemHttpResult>> UpdateAsync<T>(
+        string id,
+        JsonObject body,
+        Permission permission,
+        HttpContext httpContext,
+        IAuthorizationService authorizationService,
+        ISourceCatalogManager<T> manager,
+        AIDataSourceConnectionPicker connectionPicker = null)
         where T : CatalogItem, ISourceAwareModel
     {
         if (!await AIApiKeys.AuthorizeAsync(authorizationService, httpContext, AIApiKeys.Scopes.Knowledge, permission))
@@ -210,31 +224,58 @@ public static class AISourceCatalogApi
             return NotFound();
         }
 
-        var before = RecipeSecretDestinations.Snapshot(item);
+        body ??= [];
 
-        // The body is bound without regard to case, while the record's own JSON is not: its keys take the record's
-        // spelling first, so the copy that is validated and the update that is saved read the same values.
-        var current = JsonSerializer.SerializeToNode(item) as JsonObject ?? [];
-        var changes = NormalizeKeys(body, current);
-        changes.Remove(nameof(CatalogItem.ItemId));
-        changes.Remove("Source");
-
-        if (RefuseProtectedSecrets<T>(changes, current, secrets) is { } refused)
+        if (RefuseUnclear(body) is { } unclear)
         {
-            return refused;
+            return unclear;
         }
 
-        KeepStoredProperties(changes, current);
+        body.Remove(nameof(CatalogItem.ItemId));
+        body.Remove("Source");
 
-        // Validate a copy first: the manager saves as it updates. The copy drops the secrets the update would drop, so a
-        // required one that must be given again is reported, and the changes drop them too, so the record is saved once
-        // without them: a save queues a data source's sync, which must never see the new address with a kept secret
-        // (review 9, K1).
-        var copy = await manager.NewAsync(item.Source, Merge(current, changes), httpContext.RequestAborted);
+        if (RefuseProtectedSecrets(body) is { } problem)
+        {
+            return problem;
+        }
+
+        // Validate a copy first: the manager saves as it updates.
+        var current = JsonSerializer.SerializeToNode(item) as JsonObject ?? [];
+        var stored = current[nameof(ExtensibleEntity.Properties)]?.DeepClone() as JsonObject;
+
+        // What the caller gives, under the names the record uses, to tell it from what the merge keeps.
+        var given = Merge(new JsonObject { [nameof(ExtensibleEntity.Properties)] = new JsonObject() }, body)[nameof(ExtensibleEntity.Properties)] as JsonObject;
+
+        Merge(current, body);
+
+        var changed = current[nameof(ExtensibleEntity.Properties)] as JsonObject;
+        IngestionSourceCredentials.ReplaceSecretNames(changed, given);
+
+        var movedSecrets = IngestionSourceCredentials.GetMovedSecrets(stored, changed);
+
+        // A caller of the API never sees a stored secret, so whoever moves the record may not know it.
+        if (movedSecrets.Count > 0)
+        {
+            return TypedResults.ValidationProblem(movedSecrets.ToDictionary(
+                secret => $"{nameof(ExtensibleEntity.Properties)}.{secret}",
+                _ => new[] { IngestionSourceCredentials.MovedMessage }));
+        }
+
+        KeepUnsentProperties(body, changed);
+
+        var copy = await manager.NewAsync(item.Source, current, httpContext.RequestAborted);
         copy.ItemId = item.ItemId;
-        RecipeSecretDestinations.DropKeptSecrets(changes, copy, before);
+        copy = AsStored(copy);
 
-        if (!await MayBindConnectionAsync(item, copy, connectionPicker))
+        // A record that moves to another server sends its secrets there, so keeping one is choosing it again.
+        var known = IngestionSourceCredentials.Moves(stored, changed) ? null : AsStored(item);
+
+        if (copy.ReferencesOtherSecretsThan(known) && !await MayChooseSecretsAsync(authorizationService, httpContext))
+        {
+            return SecretForbidden();
+        }
+
+        if (!await MayBindConnectionAsync(AsStored(item), copy, connectionPicker))
         {
             return ConnectionForbidden();
         }
@@ -246,14 +287,88 @@ public static class AISourceCatalogApi
             return Invalid(validation);
         }
 
-        await RecipeSecretDestinations.UpdateAsync(item, changes, data => manager.UpdateAsync(item, data, httpContext.RequestAborted));
+        await manager.UpdateAsync(item, body, httpContext.RequestAborted);
 
         return TypedResults.Ok(WithoutSecrets(item));
     }
 
     /// <summary>
-    /// Merges changes into a JSON object, object by object. A change whose key differs from one of the target's only in
-    /// case changes that key, so the target never holds the same name twice.
+    /// Refuses JSON that the save would read in another way than the checks made before it: <c>Properties</c> or
+    /// <c>Settings</c> that is not an object, which the save skips and the checks would take for empty, and a name given
+    /// twice, in different casing or not, of which each could read another one.
+    /// </summary>
+    /// <param name="body">The JSON a caller sent.</param>
+    /// <returns>The problem, or <see langword="null"/> when the JSON is clear.</returns>
+    public static ValidationProblem RefuseUnclear(JsonObject body)
+    {
+        ArgumentNullException.ThrowIfNull(body);
+
+        // Before anything reads the body: reading an object that gives a name twice throws.
+        if (RepeatedJsonNames.Find(body) is { } repeated)
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]> { [repeated] = ["This name is given more than once in the same object. Send it once."] });
+        }
+
+        foreach (var (name, value) in body)
+        {
+            if (value is not JsonObject && _settingObjects.Contains(name))
+            {
+                return TypedResults.ValidationProblem(new Dictionary<string, string[]> { [name] = ["Send an object with the settings to change, or leave it out to keep them all."] });
+            }
+        }
+
+        return null;
+    }
+
+    private static ValidationProblem RefuseProtectedSecrets(JsonObject body)
+    {
+        var refused = IngestionSourceSecrets.RemoveProtected(body);
+
+        return refused.Count == 0
+            ? null
+            : TypedResults.ValidationProblem(refused.Distinct(StringComparer.Ordinal).ToDictionary(
+                secret => secret,
+                _ => new[] { IngestionSourceCredentials.ProtectedMessage }));
+    }
+
+    // Not every record's handler merges the extension data it is given: a data source replaces its own. The caller was never
+    // shown the secrets, so what is saved is the merged data that was checked, with the secrets and settings not sent.
+    private static void KeepUnsentProperties(JsonObject body, JsonObject changed)
+    {
+        var names = body
+            .Where(property => string.Equals(property.Key, nameof(ExtensibleEntity.Properties), StringComparison.OrdinalIgnoreCase))
+            .Select(property => property.Key)
+            .ToArray();
+
+        if (names.Length == 0 || changed is null)
+        {
+            return;
+        }
+
+        foreach (var name in names)
+        {
+            body.Remove(name);
+        }
+
+        body[nameof(ExtensibleEntity.Properties)] = changed.DeepClone();
+    }
+
+    // A copy, so the secrets stay on the record that is stored.
+    private static T WithoutSecrets<T>(T item)
+        where T : CatalogItem
+    {
+        var options = ExtensibleEntityExtensions.JsonSerializerOptions;
+        var node = JsonSerializer.SerializeToNode(item, options);
+
+        IngestionSourceSecrets.Remove(node[nameof(ExtensibleEntity.Properties)]);
+
+        return node.Deserialize<T>(options);
+    }
+
+    /// <summary>
+    /// Merges changes into a JSON object, object by object. Names are matched ignoring case, as the record's JSON is read
+    /// when it is saved: a change sent as <c>properties</c> changes the record's <c>Properties</c>, so the copy that is
+    /// checked holds what is saved.
     /// </summary>
     /// <param name="target">The object changed.</param>
     /// <param name="changes">The changes.</param>
@@ -264,7 +379,7 @@ public static class AISourceCatalogApi
 
         foreach (var (key, value) in changes ?? [])
         {
-            var targetKey = FindKey(target, key) ?? key;
+            var targetKey = FindKey(target, key);
 
             if (value is JsonObject child && target[targetKey] is JsonObject existing)
             {
@@ -273,44 +388,52 @@ public static class AISourceCatalogApi
                 continue;
             }
 
-            target[targetKey] = value?.DeepClone();
+            // An object can give a name twice too, in different casing, so it is merged into an empty one.
+            target[targetKey] = value is JsonObject added ? Merge([], added) : value?.DeepClone();
         }
 
         return target;
     }
 
     /// <summary>
-    /// Returns a copy of posted changes whose keys, at every depth, are spelled as the record's are, and in which two keys
-    /// that differ only in case are one. A request body is bound without regard to case but a record's own JSON is not,
-    /// so without this a check made on the merged record and the update that is saved could read different values. The
-    /// copy matches keys without regard to case, as the bound body did, so a handler that reads a flat key in its own
-    /// spelling finds one posted in another.
+    /// Gets a copy of a record as it reads once it is saved and read back: through the same JSON converters, which build
+    /// its <c>Properties</c> and <c>Settings</c> ignoring the case of their names. A change sent as
+    /// <c>aiAgentAccessMetadata</c> may sit beside the typed name in memory, where a check reading the typed name misses
+    /// it, yet apply once the record is read back; a check run on this copy sees it.
     /// </summary>
-    /// <param name="changes">The posted changes.</param>
-    /// <param name="reference">The record's current JSON, or <see langword="null"/>.</param>
-    /// <returns>The normalized changes, a new object.</returns>
-    public static JsonObject NormalizeKeys(JsonObject changes, JsonObject reference)
+    /// <typeparam name="T">The type of the record.</typeparam>
+    /// <param name="item">The record.</param>
+    /// <returns>The copy, or <see langword="null"/>.</returns>
+    public static T AsStored<T>(T item)
+        where T : class
     {
-        var result = new JsonObject(_caseInsensitiveNodes);
-
-        foreach (var (key, value) in changes ?? [])
+        if (item is null)
         {
-            var canonical = FindKey(reference, key) ?? FindKey(result, key) ?? key;
-            var normalized = value is JsonObject child
-                ? NormalizeKeys(child, reference?[canonical] as JsonObject)
-                : value?.DeepClone();
-
-            if (normalized is JsonObject normalizedObject && result[canonical] is JsonObject existing)
-            {
-                Merge(existing, normalizedObject);
-
-                continue;
-            }
-
-            result[canonical] = normalized;
+            return null;
         }
 
-        return result;
+        var options = ExtensibleEntityExtensions.JsonSerializerOptions;
+
+        return JsonSerializer.Deserialize<T>(JsonSerializer.Serialize(item, options), options);
+    }
+
+    // The target's own name for a key, matched ignoring case, or the key itself when the target has none.
+    private static string FindKey(JsonObject target, string key)
+    {
+        if (target.ContainsKey(key))
+        {
+            return key;
+        }
+
+        foreach (var (existingKey, _) in target)
+        {
+            if (string.Equals(existingKey, key, StringComparison.OrdinalIgnoreCase))
+            {
+                return existingKey;
+            }
+        }
+
+        return key;
     }
 
     /// <summary>
@@ -325,53 +448,6 @@ public static class AISourceCatalogApi
         return TypedResults.ValidationProblem(validation.Errors
             .GroupBy(error => error.MemberNames?.FirstOrDefault() ?? string.Empty)
             .ToDictionary(group => group.Key, group => group.Select(error => error.ErrorMessage).ToArray()));
-    }
-
-    // A read, and the answer to a create or an update, leaves the secrets out (review 8, G2): the protected value is not bound to a record or an address, so whoever holds it could
-    // give it to another record that sends it to a host they chose (review 7, F9).
-    private static T WithoutSecrets<T>(T item)
-        where T : CatalogItem
-    {
-        var json = JsonSerializer.SerializeToNode(item, item.GetType());
-        IngestionSourceSecrets.Remove(json);
-
-        return (T)json.Deserialize(item.GetType());
-    }
-
-    // A secret the body gives in clear text is protected as the record's editor protects it; one that already reads back
-    // under its purpose is refused, since a caller can only have it from another record.
-    private static ValidationProblem RefuseProtectedSecrets<T>(JsonObject body, JsonObject stored, AISourceSecrets secrets)
-    {
-        var refused = IngestionSourceSecretProtection.Protect(
-            typeof(T),
-            Child(body, nameof(ExtensibleEntity.Properties)),
-            Child(stored, nameof(ExtensibleEntity.Properties)),
-            secrets.Options,
-            secrets.DataProtectionProvider,
-            refuseProtected: true);
-
-        return refused.Count == 0
-            ? null
-            : TypedResults.ValidationProblem(refused.ToDictionary(
-                member => member,
-                member => new[] { "Send the secret itself. A protected value is not accepted: a read never returns one, so it can only come from another record." }));
-    }
-
-    // The package's handler replaces every property with the posted ones, so the posted properties are merged into the
-    // stored ones: what the body leaves out stays, and a secret it leaves out or sends blank keeps the stored one. The rule
-    // that drops a kept secret when the record's address changes then applies to it.
-    private static void KeepStoredProperties(JsonObject changes, JsonObject current)
-    {
-        var key = FindKey(changes, nameof(ExtensibleEntity.Properties));
-
-        if (key is null || changes[key] is not JsonObject posted || Child(current, nameof(ExtensibleEntity.Properties)) is not { } stored)
-        {
-            return;
-        }
-
-        var merged = Merge(stored.DeepClone().AsObject(), posted);
-        IngestionSourceSecrets.KeepStored(merged, stored);
-        changes[key] = merged;
     }
 
     // A data source that uses a data connection reads with the connection's credentials, so binding one, or changing which
@@ -392,39 +468,18 @@ public static class AISourceCatalogApi
         return connectionPicker is not null && await connectionPicker.CanPickAsync();
     }
 
-    private static JsonObject Child(JsonObject node, string name)
-        => FindKey(node, name) is { } key ? node[key] as JsonObject : null;
+    // Without this check, whoever may manage these records could send any secret of the site to an address of their own.
+    private static Task<bool> MayChooseSecretsAsync(IAuthorizationService authorizationService, HttpContext httpContext)
+        => AIApiKeys.AuthorizeAsync(authorizationService, httpContext, AIApiKeys.Scopes.Knowledge, SecretPermissions.ViewSecrets);
 
-    private static string FindKey(JsonObject node, string key)
-    {
-        if (node is null)
-        {
-            return null;
-        }
-
-        string match = null;
-
-        foreach (var (name, _) in node)
-        {
-            if (string.Equals(name, key, StringComparison.Ordinal))
-            {
-                return name;
-            }
-
-            if (match is null && string.Equals(name, key, StringComparison.OrdinalIgnoreCase))
-            {
-                match = name;
-            }
-        }
-
-        return match;
-    }
-
-    private static ProblemHttpResult Forbidden()
-        => TypedResults.Problem(statusCode: StatusCodes.Status403Forbidden, title: "Forbidden");
+    private static ProblemHttpResult SecretForbidden()
+        => TypedResults.Problem(statusCode: StatusCodes.Status403Forbidden, title: "Forbidden", detail: "Naming a secret, or moving a record that uses one to another server, takes the 'View secrets' permission.");
 
     private static ProblemHttpResult ConnectionForbidden()
         => TypedResults.Problem(statusCode: StatusCodes.Status403Forbidden, title: "Forbidden", detail: "Binding a data source to a data connection takes the permission to manage data connections.");
+
+    private static ProblemHttpResult Forbidden()
+        => TypedResults.Problem(statusCode: StatusCodes.Status403Forbidden, title: "Forbidden");
 
     private static ProblemHttpResult NotFound()
         => TypedResults.Problem(statusCode: StatusCodes.Status404NotFound, title: "Not found");

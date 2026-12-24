@@ -21,7 +21,7 @@ Enabling a feature of this module enables the features it depends on:
 
 ## Content resources
 
-- The content item and content type resources return only published items the MCP caller may view (`ViewContent` per item); a draft or older version answers "not found".
+- The content item and content type resources return only published items the MCP caller may view (`ViewContent` per item); a draft or older version is returned only to a caller who may also preview or edit the item, and answers "not found" to anyone else.
 - The content type resource lists 50 items a page; pass the page in a `{page}` variable of the URI template.
 
 ## Documentation

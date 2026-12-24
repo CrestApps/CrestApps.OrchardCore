@@ -1,9 +1,8 @@
-using System.Security.Cryptography;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Telephony;
 using CrestApps.OrchardCore.Telnyx.Models;
 using CrestApps.OrchardCore.Telnyx.Services;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
@@ -25,7 +24,7 @@ public sealed class TelnyxConnectController : Controller
 {
     private readonly IAuthorizationService _authorizationService;
     private readonly ISiteService _siteService;
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly ITelnyxProvisioningApiService _provisioningApiService;
     private readonly IOptionsUpdateNotifier _optionsUpdateNotifier;
     private readonly ShellSettings _shellSettings;
@@ -39,7 +38,7 @@ public sealed class TelnyxConnectController : Controller
     public TelnyxConnectController(
         IAuthorizationService authorizationService,
         ISiteService siteService,
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         ITelnyxProvisioningApiService provisioningApiService,
         IOptionsUpdateNotifier optionsUpdateNotifier,
         ShellSettings shellSettings,
@@ -48,7 +47,7 @@ public sealed class TelnyxConnectController : Controller
     {
         _authorizationService = authorizationService;
         _siteService = siteService;
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _provisioningApiService = provisioningApiService;
         _optionsUpdateNotifier = optionsUpdateNotifier;
         _shellSettings = shellSettings;
@@ -77,7 +76,7 @@ public sealed class TelnyxConnectController : Controller
             return BadRequest(new { success = false, message = S["Enable and save the Telnyx provider with an API key before connecting."].Value });
         }
 
-        var apiKey = Unprotect(settings.ApiKey);
+        var apiKey = await ReadApiKeyAsync(settings);
 
         if (string.IsNullOrWhiteSpace(apiKey))
         {
@@ -139,7 +138,7 @@ public sealed class TelnyxConnectController : Controller
         }
 
         var settings = (await _siteService.GetSiteSettingsAsync()).GetOrCreate<TelnyxSettings>();
-        var apiKey = Unprotect(settings.ApiKey);
+        var apiKey = await ReadApiKeyAsync(settings);
 
         if (string.IsNullOrWhiteSpace(apiKey))
         {
@@ -199,7 +198,7 @@ public sealed class TelnyxConnectController : Controller
 
         var site = await _siteService.LoadSiteSettingsAsync();
         var settings = site.GetOrCreate<TelnyxSettings>();
-        var apiKey = Unprotect(settings.ApiKey);
+        var apiKey = await ReadApiKeyAsync(settings);
 
         if (!string.IsNullOrWhiteSpace(apiKey))
         {
@@ -225,24 +224,8 @@ public sealed class TelnyxConnectController : Controller
         return Ok(new { success = true, message = S["Disconnected from Telnyx. The provisioned resources were removed."].Value });
     }
 
-    private string Unprotect(string protectedValue)
-    {
-        if (string.IsNullOrEmpty(protectedValue))
-        {
-            return null;
-        }
-
-        try
-        {
-            return _dataProtectionProvider.CreateProtector(TelnyxConstants.ProtectorName).Unprotect(protectedValue);
-        }
-        catch (CryptographicException exception)
-        {
-            _logger.LogError(exception, "Unable to decrypt the Telnyx API key.");
-
-            return null;
-        }
-    }
+    private Task<string> ReadApiKeyAsync(TelnyxSettings settings)
+        => _serviceProvider.ReadSecretAsync(TelnyxConstants.ProtectorName, new StoredSecret(settings.ApiKey, settings.ApiKeySecretName), _logger);
 
     // Only an https address on telnyx.com: the API key goes to it as a bearer token.
     private static string ResolveApiBaseUrl(TelnyxSettings settings)

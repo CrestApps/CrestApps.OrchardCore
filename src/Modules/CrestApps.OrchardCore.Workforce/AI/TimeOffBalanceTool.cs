@@ -39,6 +39,11 @@ public sealed class TimeOffBalanceTool : WorkforceAIToolBase
     /// <inheritdoc />
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
+        if (user is null)
+        {
+            return NoSignedInUserMessage;
+        }
+
         var worker = await WorkerOfAsync(services, user);
 
         if (worker is null)

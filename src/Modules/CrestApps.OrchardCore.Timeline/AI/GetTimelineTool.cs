@@ -11,9 +11,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.Timeline.AI;
 
 /// <summary>
-/// Reads one record's timeline, newest first and a page at a time, as the timeline card shows it: only the entries the
-/// user may read (<see cref="ITimelineAccessService.CanViewAsync"/> for public and for internal entries), with author
-/// names, local times, the changes an event records and the names of the attached files. A redacted entry has no text
+/// Reads one record's timeline, newest first and a page at a time, as the timeline card shows it: public and internal
+/// entries alike (the tool checks no permissions), with author names, local times, the changes an event records and the names of the attached files. A redacted entry has no text
 /// and no files. What people wrote is returned as data.
 /// </summary>
 internal sealed class GetTimelineTool : TimelineAIToolBase
@@ -27,11 +26,6 @@ internal sealed class GetTimelineTool : TimelineAIToolBase
     /// The most characters of an entry's text returned.
     /// </summary>
     public const int MaxTextLength = 2_000;
-
-    /// <summary>
-    /// What the tool says when the user may not read the record's timeline, or the record does not exist.
-    /// </summary>
-    public const string NotAllowed = "The user may not read this record's timeline, or the record does not exist.";
 
     /// <summary>
     /// The note that marks what people wrote as data.
@@ -81,7 +75,7 @@ internal sealed class GetTimelineTool : TimelineAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Reads the history of one record, newest first: its notes, comments, replies and events (what changed), with who wrote them and when. Works for an account, contact or lead (kind Content), an order, a ticket, a work order or any record with a timeline, and returns only the entries the user may read.";
+    public override string Description => "Reads the history of one record, newest first: its notes, comments, replies and events (what changed), with who wrote them and when. Works for an account, contact or lead (kind Content), an order, a ticket, a work order or any record with a timeline, public and internal entries alike.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -97,16 +91,6 @@ internal sealed class GetTimelineTool : TimelineAIToolBase
         }
 
         var record = lookup.Record;
-        var access = services.GetRequiredService<ITimelineAccessService>();
-        var canViewPublic = await access.CanViewAsync(user, record, TimelineVisibility.Public, cancellationToken);
-        var canViewInternal = await access.CanViewAsync(user, record, TimelineVisibility.Internal, cancellationToken);
-
-        // The same answer for a record that doesn't exist, so the tool says nothing about records the user can't see.
-        if (!canViewPublic && !canViewInternal)
-        {
-            return NotAllowed;
-        }
-
         var page = Math.Max(1, ReadInt(arguments, "page") ?? 1);
         var pageSize = Math.Clamp(ReadInt(arguments, "pageSize") ?? DefaultPageSize, 1, MaxPageSize);
         var skip = (page - 1) * pageSize;
@@ -115,16 +99,12 @@ internal sealed class GetTimelineTool : TimelineAIToolBase
         {
             Subject = record,
             Kinds = ReadList(arguments, "entryKinds"),
-            IncludeInternal = canViewInternal,
+            IncludeInternal = true,
             Skip = skip,
             Take = pageSize,
         }, cancellationToken);
 
-        // As on the card: a user who may read only internal entries doesn't see the public ones. The service's total then
-        // counts entries the user can't see, so it isn't given.
-        var entries = canViewPublic
-            ? result.Entries
-            : [.. result.Entries.Where(entry => entry.Visibility == TimelineVisibility.Internal)];
+        var entries = result.Entries;
 
         var names = await GetAuthorNamesAsync(services, entries, cancellationToken);
         var files = await GetFileNamesAsync(services, entries, cancellationToken);
@@ -164,7 +144,7 @@ internal sealed class GetTimelineTool : TimelineAIToolBase
         {
             record = await DescribeRecordAsync(services, record, cancellationToken),
             items,
-            total = canViewPublic ? result.Total : (int?)null,
+            total = result.Total,
             page,
             pageSize,
             truncated = skip + result.Entries.Count < result.Total,

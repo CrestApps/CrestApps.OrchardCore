@@ -7,13 +7,11 @@ using CrestApps.OrchardCore.ContactCenter.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.ContactCenter.AI;
 
 /// <summary>
-/// Searches the recorded calls the caller may hear, as the Call recordings page does: someone who may only hear their
-/// own calls is only ever searched their own, whatever the arguments say.
+/// Searches the recorded calls, as the Call recordings page does for someone who may hear every recorded call.
 /// </summary>
 internal sealed class ListCallRecordingsTool : ContactCenterSetupToolBase
 {
@@ -51,7 +49,7 @@ internal sealed class ListCallRecordingsTool : ContactCenterSetupToolBase
         },
         "agentUserId": {
           "type": "string",
-          "description": "Only calls this agent took, by user id or user name. Ignored for a caller who may only hear their own calls."
+          "description": "Only calls this agent took, by user id or user name."
         },
         "page": {
           "type": "integer",
@@ -74,24 +72,15 @@ internal sealed class ListCallRecordingsTool : ContactCenterSetupToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Lists call recordings filtered by date range, customer number, direction, source and agent, with duration and agent, newest first. Callers without the all-recordings permission only get their own calls. Customer numbers are shown by their last four digits; getCallRecording returns one recording in full.";
+    public override string Description => "Lists call recordings filtered by date range, customer number, direction, source and agent, with duration and agent, newest first. Customer numbers are shown by their last four digits; getCallRecording returns one recording in full.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
 
-    // The caller needs one of the two recording permissions; the access evaluator decides which.
-    /// <inheritdoc/>
-    protected override Permission Permission => null;
-
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var access = await services.GetRequiredService<CallRecordingAccessEvaluator>().GetAccessAsync(user);
-
-        if (!access.CanListOwn || string.IsNullOrEmpty(access.UserId))
-        {
-            return NotAllowedMessage;
-        }
+        var access = ContactCenterOperationsSupport.GetRecordingAccess(user);
 
         var reader = new ContactCenterToolArguments(arguments);
         var (page, pageSize) = ReadPaging(reader);

@@ -1,11 +1,9 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore.ContentManagement;
-using OrchardCore.Contents;
 
 namespace CrestApps.OrchardCore.AI.Agent.Contents;
 
@@ -50,12 +48,6 @@ public sealed class UnpublishContentTool : AIFunction
 
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
-        // Nobody signed in means no, before the item is looked up, so the answer says nothing about it.
-        if (AgentToolAuthorization.GetCaller(arguments.Services) is null)
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         var logger = arguments.Services.GetRequiredService<ILogger<UnpublishContentTool>>();
 
         if (logger.IsEnabled(LogLevel.Debug))
@@ -81,12 +73,6 @@ public sealed class UnpublishContentTool : AIFunction
             logger.LogWarning("AI tool '{ToolName}': Unable to find a content item with ContentItemId '{ContentItemId}'.", TheName, contentItemId);
 
             return $"Unable to find a content item that match the ContentItemId: {contentItemId}";
-        }
-
-        // The permission the Unpublish action of the Content Items page checks, on the same version.
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(arguments.Services, CommonPermissions.PublishContent, contentItem))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
         }
 
         if (!contentItem.Published && await contentManager.GetAsync(contentItemId, VersionOptions.Published) is null)

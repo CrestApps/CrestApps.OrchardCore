@@ -35,6 +35,11 @@ export function manualOfDoc(docId) {
   return docId.startsWith(USER_MANUAL_PREFIX) ? MANUALS.user : MANUALS.technical;
 }
 
+/** The manual of a page that is not a doc, such as a category page: every User Manual address holds user-manual. */
+export function manualOfPath(pathname) {
+  return pathname.includes('/user-manual') ? MANUALS.user : MANUALS.technical;
+}
+
 function asList(value) {
   if (!value) {
     return [];

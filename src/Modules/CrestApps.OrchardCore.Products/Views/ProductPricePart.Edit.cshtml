@@ -25,7 +25,7 @@
                             <label asp-for="Prices[i].Amount" class="form-label">@T["Amount"]</label>
                             <div class="input-group">
                                 <input type="number" min="0" step="0.01" asp-for="Prices[i].Amount" class="form-control" />
-                                <select asp-for="Prices[i].Currency" asp-items="Model.Currencies" class="form-select">
+                                <select asp-for="Prices[i].Currency" asp-items="Model.Currencies" class="form-select" aria-label="@T["Currency"]">
                                     <option value="">@T["Default"]</option>
                                 </select>
                             </div>

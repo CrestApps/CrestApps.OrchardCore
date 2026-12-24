@@ -4,7 +4,6 @@ using CrestApps.OrchardCore.WorkOrders.Core.Services;
 using CrestApps.OrchardCore.WorkOrders.Models;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.WorkOrders.AI;
 
@@ -33,8 +32,6 @@ internal sealed class CompleteWorkOrderTool : WorkOrderToolBase
 
     public override JsonElement JsonSchema => _schema;
 
-    protected override Permission Permission => WorkOrdersPermissions.ManageWorkOrders;
-
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var workOrder = await WorkOrderToolSupport.FindWorkOrderAsync(services, WorkOrderToolSupport.Read(arguments, "number"), cancellationToken);
@@ -46,7 +43,7 @@ internal sealed class CompleteWorkOrderTool : WorkOrderToolBase
 
         var service = services.GetRequiredService<WorkOrderService>();
         var alreadyBilled = !string.IsNullOrEmpty(workOrder.InvoiceTransactionId);
-        var result = await service.CompleteAsync(workOrder.ItemId, user.Identity?.Name, cancellationToken);
+        var result = await service.CompleteAsync(workOrder.ItemId, user?.Identity?.Name, cancellationToken);
 
         if (!result.Succeeded)
         {
@@ -81,7 +78,7 @@ internal sealed class CompleteWorkOrderTool : WorkOrderToolBase
             status = result.WorkOrder.Status.ToString(),
             completedAt = await WorkOrderToolSupport.LocalAsync(services, result.WorkOrder.CompletedUtc),
             billableAmount = billable ? amount : 0,
-            currency = type?.Currency ?? "USD",
+            currency = WorkOrderService.CurrencyOf(result.WorkOrder, type),
             billingRequested,
             adminPath = WorkOrderToolSupport.WorkOrderPath(services, result.WorkOrder.ItemId),
         });

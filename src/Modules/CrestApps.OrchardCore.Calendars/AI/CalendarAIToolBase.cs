@@ -1,15 +1,15 @@
 using System.Security.Claims;
 using System.Text.Json;
-using CrestApps.OrchardCore.Core.Security;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
+using CrestApps.Core.Security;
+using CrestApps.OrchardCore.AI.Access;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.Calendars.AI;
 
 /// <summary>
-/// A calendar AI tool. It acts as the person using the AI, so it can do only what that person can do in the calendar.
+/// A calendar AI tool. It works on the calendars of the person signed in to the chat: their personal calendar and the
+/// calendars shared with them. Its registration says who may call it.
 /// </summary>
 public abstract class CalendarAIToolBase : AIFunction
 {
@@ -17,6 +17,11 @@ public abstract class CalendarAIToolBase : AIFunction
     /// The options the tools write their results with.
     /// </summary>
     protected static readonly JsonSerializerOptions JsonOptions = JsonSerializerOptions.Web;
+
+    /// <summary>
+    /// The answer when nobody is signed in to the chat.
+    /// </summary>
+    public const string NoSignedInUserMessage = "Nothing was done: the calendar tools work on the signed-in user's own calendars and the calendars shared with them, and nobody is signed in to this chat.";
 
     /// <inheritdoc />
     public override IReadOnlyDictionary<string, object> AdditionalProperties { get; } = new Dictionary<string, object>
@@ -29,19 +34,13 @@ public abstract class CalendarAIToolBase : AIFunction
     {
         ArgumentNullException.ThrowIfNull(arguments);
 
-        // The chat hubs publish the caller through IUserAccessor for the whole invocation; the request's user is the fallback.
-        var user = arguments.Services is null ? null : ToolCallerIdentity.GetCaller(arguments.Services);
+        // The caller the chat hubs and channels publish through IUserAccessor, or the request's user.
+        var user = arguments.Services is null ? null : AIToolCallerPrincipal.GetSignedIn(arguments.Services);
 
-        if (!ToolCallerIdentity.IsSignedIn(user))
+        // Calendars belong to people and are shared with people, so the tools need someone signed in to work on.
+        if (user?.Identity?.IsAuthenticated != true)
         {
-            return "The calendar can only be used by a signed-in person.";
-        }
-
-        // The same permission every calendar screen and the calendars API ask for: without it, a tool must not even create
-        // the person's own calendar or read anyone's busy time.
-        if (!await arguments.Services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, CalendarPermissions.AccessCalendars))
-        {
-            return "The user isn't allowed to use calendars.";
+            return NoSignedInUserMessage;
         }
 
         return await InvokeAsync(arguments, arguments.Services, user, cancellationToken);

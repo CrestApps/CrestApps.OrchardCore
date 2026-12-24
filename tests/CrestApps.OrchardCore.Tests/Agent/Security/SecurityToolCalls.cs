@@ -34,31 +34,6 @@ internal static class SecurityToolCalls
     ];
 
     /// <summary>
-    /// Gets the name of the permission the admin action of a tool asks for.
-    /// </summary>
-    /// <param name="toolName">The name of the tool.</param>
-    /// <returns>The name of the permission.</returns>
-    public static string GetPermission(string toolName)
-    {
-        return toolName switch
-        {
-            ListOpenIdApplicationsTool.TheName or
-            GetOpenIdApplicationTool.TheName => "ManageApplications",
-            ListOpenIdScopesTool.TheName => "ManageScopes",
-            ListRateLimitPoliciesTool.TheName or
-            SetRateLimitPolicyEnabledTool.TheName => "ManageRateLimits",
-            ListSecretsTool.TheName => "ViewSecrets",
-            ListAuditTrailEventsTool.TheName or
-            GetAuditTrailEventTool.TheName => "ViewAuditTrail",
-            ListNotificationsTool.TheName or
-            MarkNotificationsTool.TheName => "ManageNotifications",
-            SendTestEmailTool.TheName => "ManageEmailSettings",
-            SendTestSmsTool.TheName => "ManageSmsSettings",
-            _ => throw new ArgumentOutOfRangeException(nameof(toolName), toolName, "The tool has no permission in the test."),
-        };
-    }
-
-    /// <summary>
     /// Creates a tool with arguments that make it do its work on the fixture: where a record holds a secret, the
     /// call acts on that record.
     /// </summary>

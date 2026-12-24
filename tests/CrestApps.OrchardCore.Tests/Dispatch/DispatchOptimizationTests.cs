@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Dispatch.Models;
 using CrestApps.OrchardCore.Dispatch.Services;
 using CrestApps.OrchardCore.Geo.Models;
 using CrestApps.OrchardCore.Staff.Models;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Workforce;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -159,7 +160,7 @@ public sealed class DispatchOptimizationTests
         await kit.MoveAsync(visit, VisitStatus.Completed);
 
         var expired = await kit.Harness.RunAsync(services => services.GetRequiredService<IVisitTrackingLinks>().ReadAsync(token), commit: false);
-        var tampered = await kit.Harness.RunAsync(services => services.GetRequiredService<IVisitTrackingLinks>().ReadAsync(token[..^2] + "xx"), commit: false);
+        var tampered = await kit.Harness.RunAsync(services => services.GetRequiredService<IVisitTrackingLinks>().ReadAsync(AlteredToken.Of(token)), commit: false);
 
         // Assert
         Assert.Equal(DispatchKit.Monday(9, 50), enRoute.Visit.EtaUtc);

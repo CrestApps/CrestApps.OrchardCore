@@ -1,8 +1,6 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
-using OrchardCore.Roles;
 using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.AI.Agent.Roles;
@@ -70,11 +68,6 @@ public sealed class ListPermissionsTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, RolesPermissions.ViewRoles))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         arguments.TryGetFirstString("filter", out var filter);
         filter = filter?.Trim();

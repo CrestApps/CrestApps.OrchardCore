@@ -48,7 +48,7 @@ public sealed class Batch19ToolRegistrationTests
         { SetAccountMembersTool.TheName, true },
         { SaveAccountLocationTool.TheName, false },
         { DeleteAccountLocationTool.TheName, true },
-        { SetAccountTeamTool.TheName, false },
+        { SetAccountTeamTool.TheName, true },
     };
 
     [Theory]

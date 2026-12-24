@@ -138,10 +138,10 @@ internal abstract class OrderRefundAIToolBase : OrdersAIToolBase
     /// to, on the site it was issued on.
     /// </summary>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="caller">The caller.</param>
+    /// <param name="caller">The caller, or <see langword="null"/> when nobody is signed in.</param>
     /// <returns>The scope of the caller's preview tokens.</returns>
     protected static string GetPreviewScope(IServiceProvider services, ClaimsPrincipal caller)
-        => $"{services.GetService<ShellSettings>()?.Name}|ai-tool:previewRefund|{caller.FindFirstValue(ClaimTypes.NameIdentifier) ?? caller.Identity?.Name}";
+        => $"{services.GetService<ShellSettings>()?.Name}|ai-tool:previewRefund|{caller?.FindFirstValue(ClaimTypes.NameIdentifier) ?? caller?.Identity?.Name}";
 }
 
 /// <summary>

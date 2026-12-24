@@ -1,7 +1,8 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.OrchardCore.AI.Agent.Editors;
-using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.AccessChanges;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,9 +14,8 @@ using OrchardCore.Settings;
 namespace CrestApps.OrchardCore.AI.Agent.Settings;
 
 /// <summary>
-/// Changes fields of one site settings page the way the Settings admin page saves it: the same permission check with
-/// the group ID, then the site display drivers bind and validate the posted values, apply their own permission,
-/// protect credentials, run their side effects and ask for the tenant reload. Nothing is saved when a driver reports
+/// Changes fields of one site settings page the way the Settings admin page saves it: the site display drivers bind and
+/// validate the posted values, protect credentials, run their side effects and ask for the tenant reload. Nothing is saved when a driver reports
 /// an error, and the errors are returned as the drivers wrote them.
 /// </summary>
 public sealed class UpdateSiteSettingsTool : AIFunction
@@ -26,24 +26,54 @@ public sealed class UpdateSiteSettingsTool : AIFunction
     public const string TheName = "updateSiteSettings";
 
     // The settings pages a chat never changes: user registration, user login (the Login page of the Users settings,
-    // LoginSettingsDisplayDriver.GroupId), HTTPS and the reverse proxy.
+    // LoginSettingsDisplayDriver.GroupId, which also holds the two-factor and external sign-in settings), password reset,
+    // change of e-mail, reCaptcha, the security headers, HTTPS and the reverse proxy.
     private static readonly HashSet<string> _deniedGroups = new(StringComparer.OrdinalIgnoreCase)
     {
         "userRegistration",
         "userLogin",
+        "userResetPassword",
+        "userChangeEmail",
+        "recaptcha",
+        "SecurityHeaders",
         "Https",
         "ReverseProxy",
     };
 
-    // The settings sections a chat never changes on any page: the admin chat widget, the MCP server, WebMCP, and the AI
-    // profile that replies to and triages tickets on every desk that names none (Settings › Service Desk).
+    // The settings sections a chat never changes on any page: the admin chat widget, the MCP server, the A2A host, WebMCP,
+    // how AI visitors are told apart (the limits on visitors count by it), the AI profile that replies to and triages
+    // tickets on every desk that names none (Settings › Service Desk), the roles a subscriber gets at checkout, and the
+    // applications people sign in with whose sections have none of the words below.
     private static readonly HashSet<string> _deniedSections = new(StringComparer.OrdinalIgnoreCase)
     {
         "AIChatAdminWidgetSettings",
         "McpServerSettings",
+        "A2AHostSettings",
         "WebMcpSettings",
+        "AIVisitorIdentityOptions",
         "TicketAISettings",
+        "SubscriptionRoleSettings",
+        "AzureADSettings",
+        "MicrosoftAccountSettings",
+        "FacebookSettings",
+        "TwitterSettings",
     };
+
+    // A section with one of these words in its name protects the site or the assistant, such as PromptSecurityOptions, or
+    // decides who signs in, such as GoogleAuthenticationSettings, so it is refused on any page. A new section of this kind
+    // is refused too, without being listed here.
+    private static readonly string[] _deniedSectionWords =
+    [
+        "Security",
+        "Password",
+        "TwoFactor",
+        "Captcha",
+        "RateLimit",
+        "Authentication",
+        "Login",
+        "Signin",
+        "OpenId",
+    ];
 
     private static readonly JsonElement _jsonSchema = JsonSerializer.Deserialize<JsonElement>(
     """
@@ -90,11 +120,6 @@ public sealed class UpdateSiteSettingsTool : AIFunction
 
         var services = arguments.Services;
 
-        if (AgentToolAuthorization.GetCaller(services) is null)
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         if (!arguments.TryGetFirstString("groupId", out var groupId) || string.IsNullOrWhiteSpace(groupId))
         {
             return "Nothing was saved: give the groupId of a settings page. Use listSiteSettingsGroups to find it.";
@@ -102,17 +127,11 @@ public sealed class UpdateSiteSettingsTool : AIFunction
 
         groupId = groupId.Trim();
 
-        // As the settings page does: the permission to manage this group, with the group ID as the resource.
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, SettingsPermissions.ManageGroupSettings, groupId))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         // One wrong value on these pages locks people out or hands the site to someone else, so a chat never changes them
         // (review of pull request 1334, F4).
         if (_deniedGroups.Contains(groupId))
         {
-            return $"Nothing was saved: the '{groupId}' settings decide who can sign up and how the site is reached, and one wrong value can lock everyone out, so they are not changed from the chat. A person changes them on the settings page.";
+            return $"Nothing was saved: the '{groupId}' settings decide who can sign up and sign in, how the site is reached or what protects it, and one wrong value can lock everyone out or let someone in, so they are not changed from the chat. A person changes them on the settings page.";
         }
 
         if (!AgentToolArguments.TryReadJsonObject(arguments, "changes", out var changes) || changes is null || changes.Count == 0)
@@ -148,15 +167,36 @@ public sealed class UpdateSiteSettingsTool : AIFunction
             return $"Nothing was saved: {string.Join(" ", problems)}";
         }
 
-        // The settings that decide which assistant the admin widget runs and what outside clients reach through MCP and
-        // WebMCP: changing them from the chat would let the assistant rewire itself (review of pull request 1334, F4).
+        // The settings that decide which assistant the admin widget runs, what outside clients reach through MCP, A2A and
+        // WebMCP, and what protects the assistant: changing them from the chat would let the assistant rewire itself
+        // (review of pull request 1334, F4).
         var denied = normalized.Keys.Where(IsDeniedSection).ToList();
 
         if (denied.Count > 0)
         {
-            return $"Nothing was saved: the settings {string.Join(", ", denied)} decide which assistant runs and what outside clients can reach, so they are not changed from the chat. A person changes them on the settings page.";
+            return $"Nothing was saved: the settings {string.Join(", ", denied)} decide which assistant runs, what outside clients can reach, who can sign in or what protects the site and the assistant, so they are not changed from the chat. A person changes them on the settings page.";
         }
 
+        // The settings editors keep what they changed about who may use a tool until the save is known, as the settings page
+        // does: SaveAsync records it as soon as the settings are saved, and what it did not record is dropped here.
+        try
+        {
+            return await SaveAsync(services, httpContext, siteService, groupId, before, normalized);
+        }
+        finally
+        {
+            await AIToolAccessSettingsChanges.FlushAsync(httpContext, saved: false, CancellationToken.None);
+        }
+    }
+
+    private static async Task<object> SaveAsync(
+        IServiceProvider services,
+        HttpContext httpContext,
+        ISiteService siteService,
+        string groupId,
+        SettingsEditor before,
+        Dictionary<string, JsonObject> normalized)
+    {
         var formValues = SiteSettingsEditor.BuildFormValues(before, normalized);
         var site = await siteService.LoadSiteSettingsAsync();
         var protectedValues = ReadProtectedValues(site);
@@ -217,15 +257,16 @@ public sealed class UpdateSiteSettingsTool : AIFunction
         {
             shellReleaseManager.SuspendReleaseRequest();
 
-            return "Nothing was saved: saving this page would change the super user, the site salt or the home route, which these tools never change.";
+            return "Nothing was saved: saving this page would change the super user, the site salt, the home route, or the address or CDN address of the site, which these tools never change. A person changes them on the settings page.";
         }
 
         await siteService.UpdateSiteSettingsAsync(site);
+        await AIToolAccessSettingsChanges.FlushAsync(httpContext, saved: true, CancellationToken.None);
 
         // Read the page back from the saved settings, as reopening it would: the editor shapes the update returned can
         // still hold the values from before the save, which made the tool answer "changed: []" with the old values.
-        after = await SiteSettingsEditor.BuildAsync(services, httpContext, site, groupId) is { Sections.Count: > 0 } saved
-            ? saved
+        after = await SiteSettingsEditor.BuildAsync(services, httpContext, site, groupId) is { Sections.Count: > 0 } reopened
+            ? reopened
             : after;
 
         return AgentToolResults.Json(new
@@ -243,17 +284,17 @@ public sealed class UpdateSiteSettingsTool : AIFunction
             reloadRequested = after.ReloadsTenant ? true : (bool?)null,
             note = after.ReloadsTenant
                 ? "The settings are saved and the site reloads when this request ends; the chat may reconnect."
-                : "The settings are saved. Some settings pages (external sign-in providers, for example) also reload the site after a save without saying so; the chat may then reconnect.",
+                : "The settings are saved. Some settings pages also reload the site after a save without saying so; the chat may then reconnect.",
         });
     }
 
     // A section is named after its form prefix, such as ISite.McpServerSettings.
-    private static bool IsDeniedSection(string sectionName)
+    internal static bool IsDeniedSection(string sectionName)
     {
         var separator = sectionName.LastIndexOf('.');
         var name = separator < 0 ? sectionName : sectionName[(separator + 1)..];
 
-        return _deniedSections.Contains(name);
+        return _deniedSections.Contains(name) || _deniedSectionWords.Any(word => name.Contains(word, StringComparison.OrdinalIgnoreCase));
     }
 
     // The values a settings page never changes; a save that changes one of them is refused.
@@ -262,6 +303,9 @@ public sealed class UpdateSiteSettingsTool : AIFunction
         {
             site.SuperUser,
             site.SiteSalt,
+            // Every page loads its scripts from the CDN address, and the links in e-mails start with the site's address.
+            site.CdnBaseUrl,
+            site.BaseUrl,
             HomeRoute = site.HomeRoute?.OrderBy(value => value.Key, StringComparer.Ordinal).Select(value => $"{value.Key}={value.Value}").ToArray(),
         });
 }

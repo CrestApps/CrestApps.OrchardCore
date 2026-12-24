@@ -1,22 +1,16 @@
 using CrestApps.OrchardCore.Currencies;
-using CrestApps.OrchardCore.Transactions.Core;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 using YesSql;
 
 namespace CrestApps.OrchardCore.Transactions.AI;
 
 /// <summary>
-/// A tool of Commerce › Transactions: it needs <see cref="TransactionsPermissions.ManageTransactions"/>, as the
-/// transactions list and a transaction's page.
+/// A tool of Commerce › Transactions, as the transactions list and a transaction's page.
 /// </summary>
 internal abstract class TransactionAIToolBase : TransactionsAIToolBase
 {
-    /// <inheritdoc/>
-    protected override Permission Permission => TransactionsPermissions.ManageTransactions;
-
     /// <summary>
     /// Finds a transaction by the <c>transactionId</c> argument.
     /// </summary>

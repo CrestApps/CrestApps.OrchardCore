@@ -1,4 +1,5 @@
 ﻿using CrestApps.OrchardCore.AI.Mcp.Core;
+using CrestApps.OrchardCore.AI.Mcp.Deployments.Steps;
 using CrestApps.OrchardCore.AI.Mcp.Recipes.Schemas;
 using CrestApps.OrchardCore.Recipes.Core;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,6 +18,8 @@ public sealed class ServerRecipeSchemasStartup : StartupBase
     {
         services.AddScoped<IRecipeStep, McpPromptRecipeStep>();
         services.AddScoped<IRecipeStep, McpResourceRecipeStep>();
+        services.AddRecordsDeploymentStepSchema(nameof(McpPromptDeploymentStep), "MCP prompts", "Exports MCP prompts.", nameof(McpPromptDeploymentStep.PromptIds));
+        services.AddRecordsDeploymentStepSchema(nameof(McpResourceDeploymentStep), "MCP resources", "Exports MCP resources.", nameof(McpResourceDeploymentStep.ResourceIds));
         services.AddScoped<ISiteSettingsSchemaDefinition, McpServerSettingsSchema>();
     }
 }

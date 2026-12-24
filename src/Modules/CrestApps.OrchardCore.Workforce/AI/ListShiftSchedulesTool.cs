@@ -5,12 +5,11 @@ using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Workforce.AI;
 
 /// <summary>
-/// Lists the schedules of the teams the user manages, newest first, as the Shift Schedules page does.
+/// Lists the schedules, newest first, as the Shift Schedules page does.
 /// </summary>
 internal sealed class ListShiftSchedulesTool : WorkforceAdminToolBase
 {
@@ -20,7 +19,7 @@ internal sealed class ListShiftSchedulesTool : WorkforceAdminToolBase
     {
       "type": "object",
       "properties": {
-        "teamName": { "type": "string", "description": "Optional. A team the user manages, by name or ID; its sub-teams are included. Leave out for every team the user manages." },
+        "teamName": { "type": "string", "description": "Optional. A team, by name or ID; its sub-teams are included. Leave out for every team." },
         "page": { "type": "integer", "minimum": 1, "description": "The page, from 1." },
         "pageSize": { "type": "integer", "minimum": 1, "maximum": 50, "description": "Schedules per page, 20 by default, at most 50." }
       },
@@ -30,15 +29,13 @@ internal sealed class ListShiftSchedulesTool : WorkforceAdminToolBase
 
     public override string Name => ToolName;
 
-    public override string Description => "Lists the schedule periods of the teams the user manages, newest first, with team, dates, name and whether each is a draft or published. Use the ID with getShiftSchedule.";
+    public override string Description => "Lists the schedule periods, newest first, with team, dates, name and whether each is a draft or published. Use the ID with getShiftSchedule.";
 
     public override JsonElement JsonSchema => _schema;
 
-    protected override Permission Permission => WorkforcePermissions.ManageSchedules;
-
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var (teamIds, teamError) = await WorkforceAdminTools.TeamFilterAsync(services, user, arguments, cancellationToken);
+        var (teamIds, teamError) = await WorkforceAdminTools.TeamFilterAsync(services, arguments, cancellationToken);
 
         if (teamError is not null)
         {

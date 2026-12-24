@@ -32,21 +32,36 @@ public sealed partial class DefaultCheckoutEngine
     // against it named an attempt nothing counted. A payment the buyer finished in another tab is never dropped.
     private async Task<bool> TrySupersedeAsync(CheckoutSession session, PaymentAttempt attempt, CancellationToken cancellationToken)
     {
+        // A payment that may be taken without anyone doing anything more is never set aside.
+        if (attempt.IsInFlight())
+        {
+            return false;
+        }
+
         if (_providerResolver.GetProvider(attempt.ProviderKey) is { } provider)
         {
             try
             {
                 // A provider that defers payment says "succeeded" as soon as it is begun, though no money moved.
-                if (attempt.State == PaymentAttemptState.Pending && provider.Capabilities?.DefersPayment != true &&
-                    (await provider.VerifyAsync(new VerifyPaymentContext { Session = session, Attempt = attempt }, cancellationToken)).Status == PaymentStatus.Succeeded)
+                if (attempt.State == PaymentAttemptState.Pending && provider.Capabilities?.DefersPayment != true)
                 {
-                    _logger.LogWarning("Attempt '{AttemptId}' of checkout '{SessionId}' was paid before the total changed, so it stands.", attempt.ItemId, session.SessionId);
+                    var verification = await provider.VerifyAsync(new VerifyPaymentContext { Session = session, Attempt = attempt }, cancellationToken);
 
-                    return false;
+                    if (verification.Status == PaymentStatus.Succeeded)
+                    {
+                        _logger.LogWarning("Attempt '{AttemptId}' of checkout '{SessionId}' was paid before the total changed, so it stands.", attempt.ItemId, session.SessionId);
+
+                        return false;
+                    }
+
+                    if (verification.Status == PaymentStatus.Processing)
+                    {
+                        return false;
+                    }
                 }
 
                 // Never refunds: a payment the buyer finished between the check above and this cancel stands.
-                var canceled = await provider.CancelAsync(new CancelPaymentContext { Session = session, Attempt = attempt, Reason = SupersededReason, NeverRefund = true }, cancellationToken);
+                var canceled = await provider.CancelAsync(new CancelPaymentContext { Session = session, Attempt = attempt, Reason = SupersededReason, VoidOnly = true }, cancellationToken);
 
                 if (!canceled.Succeeded)
                 {
@@ -55,7 +70,7 @@ public sealed partial class DefaultCheckoutEngine
                     return false;
                 }
             }
-            catch (Exception exception) when (exception is not OperationCanceledException)
+            catch (Exception exception) when (exception is not (OperationCanceledException or global::YesSql.ConcurrencyException))
             {
                 _logger.LogWarning(exception, "Could not check attempt '{AttemptId}' of checkout '{SessionId}' before setting it aside, so it stands.", attempt.ItemId, session.SessionId);
 
@@ -115,6 +130,11 @@ public sealed partial class DefaultCheckoutEngine
 
                         return false;
                     }
+
+                    if (verification.Status == PaymentStatus.Processing)
+                    {
+                        return false;
+                    }
                 }
 
                 var canceled = await otherProvider.CancelAsync(
@@ -125,7 +145,7 @@ public sealed partial class DefaultCheckoutEngine
                         Reason = "The buyer paid with another payment method.",
 
                         // A payment taken between the check above and this cancel stands; it is never refunded here.
-                        NeverRefund = true,
+                        VoidOnly = true,
                     },
                     cancellationToken);
 
@@ -152,12 +172,54 @@ public sealed partial class DefaultCheckoutEngine
         return true;
     }
 
+    // A checkout that ended while its provider wouldn't confirm the cancellation still has a payment that may settle. The
+    // provider is asked to cancel it again, which voids it, or gives the money back when it was taken meanwhile, so nothing
+    // is ever kept for a checkout that ended.
+    private async Task ReleaseEndedAsync(CheckoutSession session, CancellationToken cancellationToken)
+    {
+        var attempts = await _attemptStore.GetBySessionAsync(session.SessionId, cancellationToken);
+
+        if (attempts?.Any(attempt => attempt.IsOpen()) != true)
+        {
+            return;
+        }
+
+        await CancelAttemptsAsync(session, "The checkout ended before the payment was confirmed.", voidOnly: false, cancellationToken);
+        await _session.SaveChangesAsync(cancellationToken);
+    }
+
+    // Cancels what the customer began and didn't pay, and says whether nothing is left open. Nothing is touched when money
+    // was taken or may have been. What was canceled is kept even when something else of the checkout stays open, and the
+    // checkout then goes to the back of the sweep's queue, so one that can't be closed doesn't keep the others from it.
+    private async Task<bool> TryVoidAttemptsAsync(CheckoutSession session, string reason, CancellationToken cancellationToken)
+    {
+        var attempts = await _attemptStore.GetBySessionAsync(session.SessionId, cancellationToken) ?? [];
+
+        if (attempts.Any(attempt => attempt.State == PaymentAttemptState.Succeeded || attempt.IsInFlight()))
+        {
+            return false;
+        }
+
+        if (await CancelAttemptsAsync(session, reason, voidOnly: true, cancellationToken))
+        {
+            return true;
+        }
+
+        session.ModifiedUtc = _clock.UtcNow;
+
+        await _sessionStore.SaveAsync(session, cancellationToken);
+        await _session.SaveChangesAsync(cancellationToken);
+
+        return false;
+    }
+
     // Releases remote resources for a checkout the customer abandoned. A provider that reports the
     // cancellation as unconfirmed leaves the attempt pending for the reconciliation sweep rather than being
     // recorded as canceled on our word alone.
-    private async Task CancelAttemptsAsync(CheckoutSession session, string reason, CancellationToken cancellationToken, bool neverRefund = false)
+    private async Task<bool> CancelAttemptsAsync(CheckoutSession session, string reason, bool voidOnly, CancellationToken cancellationToken)
     {
         var attempts = await _attemptStore.GetBySessionAsync(session.SessionId, cancellationToken);
+        var allClosed = true;
 
         foreach (var attempt in attempts)
         {
@@ -170,6 +232,8 @@ public sealed partial class DefaultCheckoutEngine
 
             if (provider is null)
             {
+                allClosed = false;
+
                 continue;
             }
 
@@ -181,12 +245,14 @@ public sealed partial class DefaultCheckoutEngine
                         Session = session,
                         Attempt = attempt,
                         Reason = reason,
-                        NeverRefund = neverRefund,
+                        VoidOnly = voidOnly,
                     },
                     cancellationToken);
 
                 if (!result.Succeeded)
                 {
+                    allClosed = false;
+
                     continue;
                 }
 
@@ -195,11 +261,15 @@ public sealed partial class DefaultCheckoutEngine
 
                 await _attemptStore.UpdateAsync(attempt, cancellationToken);
             }
-            catch (Exception exception)
+            catch (Exception exception) when (exception is not global::YesSql.ConcurrencyException)
             {
+                allClosed = false;
+
                 _logger.LogError(exception, "Failed to cancel attempt '{AttemptId}' of checkout '{SessionId}'.", attempt.ItemId, session.SessionId);
             }
         }
+
+        return allClosed;
     }
 
     private async Task SupersedeAsync(PaymentAttempt attempt, CancellationToken cancellationToken)

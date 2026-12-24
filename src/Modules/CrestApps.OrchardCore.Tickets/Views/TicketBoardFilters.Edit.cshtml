@@ -20,7 +20,7 @@
 </div>
 
 <div class="ocat-wrapper">
-    <label class="ocat-label">@T["Teams"]</label>
+    <label asp-for="TeamIds" class="ocat-label">@T["Teams"]</label>
     <div class="ocat-end">
         @await Component.InvokeAsync("TeamPicker", new { name = Html.NameFor(m => m.TeamIds).ToString(), selectedValues = Model.TeamIds, multiple = true, buttonText = T["Every team"].Value })
         <span class="hint">@T["Leave empty to show the tickets of every team."]</span>

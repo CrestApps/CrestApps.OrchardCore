@@ -7,6 +7,7 @@ using CrestApps.Core.Models;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.DataSources.PostgreSQL.Models;
 using CrestApps.OrchardCore.AI.DataSources.PostgreSQL.Services;
+using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -120,7 +121,7 @@ public sealed class PostgreSQLConnectionGuardTests
         listener.Start();
         var port = ((IPEndPoint)listener.LocalEndpoint).Port;
         var handler = new PostgreSQLAIDataSourceSourceHandler(
-            _protection,
+            SecretServices.Create(_protection),
             Options.Create(new PostgreSQLDataSourceOptions()),
             NullLogger<PostgreSQLAIDataSourceSourceHandler>.Instance,
             CreateGuard(ShellSettings.DefaultShellName));
@@ -144,7 +145,7 @@ public sealed class PostgreSQLConnectionGuardTests
     {
         // Arrange
         var handler = new PostgreSQLAIDataSourceSourceHandler(
-            _protection,
+            SecretServices.Create(_protection),
             Options.Create(new PostgreSQLDataSourceOptions()),
             NullLogger<PostgreSQLAIDataSourceSourceHandler>.Instance,
             CreateGuard(ShellSettings.DefaultShellName));

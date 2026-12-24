@@ -48,6 +48,7 @@ namespace CrestApps.OrchardCore.Payments
         System.Threading.Tasks.Task PaymentFailedAsync(CrestApps.OrchardCore.Payments.PaymentFailedContext context, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task PaymentIntentSucceededAsync(CrestApps.OrchardCore.Payments.PaymentIntentSucceededContext context, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task PaymentRefundedAsync(CrestApps.OrchardCore.Payments.PaymentRefundedContext context, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task PaymentReturnedAsync(CrestApps.OrchardCore.Payments.PaymentReturnedContext context, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task PaymentSucceededAsync(CrestApps.OrchardCore.Payments.PaymentSucceededContext context, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task SubscriptionPaymentFailedAsync(CrestApps.OrchardCore.Payments.SubscriptionPaymentFailedContext context, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task SubscriptionStatusChangedAsync(CrestApps.OrchardCore.Payments.SubscriptionStatusChangedContext context, System.Threading.CancellationToken cancellationToken = default);
@@ -107,6 +108,7 @@ namespace CrestApps.OrchardCore.Payments
         public virtual System.Threading.Tasks.Task PaymentFailedAsync(CrestApps.OrchardCore.Payments.PaymentFailedContext context, System.Threading.CancellationToken cancellationToken = default) { }
         public virtual System.Threading.Tasks.Task PaymentIntentSucceededAsync(CrestApps.OrchardCore.Payments.PaymentIntentSucceededContext context, System.Threading.CancellationToken cancellationToken = default) { }
         public virtual System.Threading.Tasks.Task PaymentRefundedAsync(CrestApps.OrchardCore.Payments.PaymentRefundedContext context, System.Threading.CancellationToken cancellationToken = default) { }
+        public virtual System.Threading.Tasks.Task PaymentReturnedAsync(CrestApps.OrchardCore.Payments.PaymentReturnedContext context, System.Threading.CancellationToken cancellationToken = default) { }
         public virtual System.Threading.Tasks.Task PaymentSucceededAsync(CrestApps.OrchardCore.Payments.PaymentSucceededContext context, System.Threading.CancellationToken cancellationToken = default) { }
         public virtual System.Threading.Tasks.Task SubscriptionPaymentFailedAsync(CrestApps.OrchardCore.Payments.SubscriptionPaymentFailedContext context, System.Threading.CancellationToken cancellationToken = default) { }
         public virtual System.Threading.Tasks.Task SubscriptionStatusChangedAsync(CrestApps.OrchardCore.Payments.SubscriptionStatusChangedContext context, System.Threading.CancellationToken cancellationToken = default) { }
@@ -127,6 +129,14 @@ namespace CrestApps.OrchardCore.Payments
         public string FailureCode { get; set; }
         public string FailureReason { get; set; }
         public string TransactionId { get; set; }
+    }
+    public static class PaymentFailureKinds
+    {
+        public const string AmountChanged = "AmountChanged";
+        public const string AuthorizationRevoked = "AuthorizationRevoked";
+        public const string MethodInvalid = "MethodInvalid";
+        public const string NotRepeatable = "NotRepeatable";
+        public const string Retryable = "Retryable";
     }
     public sealed class PaymentIntentSucceededContext : CrestApps.OrchardCore.Payments.PaymentEventContextBase
     {
@@ -153,6 +163,20 @@ namespace CrestApps.OrchardCore.Payments
         public string Reason { get; set; }
         public string RefundStatus { get; set; }
         public decimal RefundedAmount { get; set; }
+    }
+    public sealed class PaymentReturnedContext : CrestApps.OrchardCore.Payments.PaymentEventContextBase
+    {
+        public PaymentReturnedContext() { }
+        public decimal Amount { get; set; }
+        public string CheckoutSessionId { get; set; }
+        public string Currency { get; set; }
+        public string FailureKind { get; set; }
+        public string OriginalTransactionId { get; set; }
+        public string PaymentAttemptId { get; set; }
+        public string Reason { get; set; }
+        public string ReasonCode { get; set; }
+        public decimal RefundedAmount { get; set; }
+        public System.DateTime ReturnedUtc { get; set; }
     }
     public sealed class PaymentSucceededContext : CrestApps.OrchardCore.Payments.PaymentEventContextBase
     {

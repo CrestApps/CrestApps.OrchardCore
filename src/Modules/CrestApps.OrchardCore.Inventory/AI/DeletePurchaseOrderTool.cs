@@ -3,14 +3,12 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Inventory.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Inventory.AI;
 
 /// <summary>
 /// Deletes a draft purchase order, as the Delete button of Commerce › Purchase orders does. A purchase order already
-/// ordered is a record of what was asked of the supplier: it can be canceled, not deleted. It asks for approval and
-/// needs <see cref="InventoryPermissions.ManageInventory"/>.
+/// ordered is a record of what was asked of the supplier: it can be canceled, not deleted. It asks for approval.
 /// </summary>
 internal sealed class DeletePurchaseOrderTool : PurchaseOrderAIToolBase
 {
@@ -42,9 +40,6 @@ internal sealed class DeletePurchaseOrderTool : PurchaseOrderAIToolBase
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
-
-    /// <inheritdoc/>
-    protected override Permission Permission => InventoryPermissions.ManageInventory;
 
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)

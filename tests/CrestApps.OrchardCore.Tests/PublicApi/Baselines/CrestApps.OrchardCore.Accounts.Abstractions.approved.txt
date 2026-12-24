@@ -28,9 +28,11 @@ namespace CrestApps.OrchardCore.Accounts
     }
     public static class AccountsConstants
     {
+        public const string AdministratorRoleGrantSource = "Account";
         public const string EmailDomainsFeature = "CrestApps.OrchardCore.Accounts.EmailDomains";
         public const string Feature = "CrestApps.OrchardCore.Accounts";
         public const string InvitationsCollectionName = "AccountInvitations";
+        public const string InvitationsRateLimitGroup = "account-invitations";
         public const string LocationsFeature = "CrestApps.OrchardCore.Accounts.Locations";
         public const string MembersFeature = "CrestApps.OrchardCore.Accounts.Members";
         public const string TeamFeature = "CrestApps.OrchardCore.Accounts.Team";
@@ -126,6 +128,11 @@ namespace CrestApps.OrchardCore.Accounts.Models
         Member = 0,
         Admin = 1,
     }
+    public sealed class AccountMembersOptions
+    {
+        public AccountMembersOptions() { }
+        public string AdministratorRoleName { get; set; }
+    }
     public sealed class AccountMembersPart : OrchardCore.ContentManagement.ContentPart
     {
         public AccountMembersPart() { }
@@ -187,6 +194,15 @@ namespace CrestApps.OrchardCore.Accounts.Services
         public static bool HasPart(OrchardCore.ContentManagement.Metadata.Models.ContentTypeDefinition definition, string partName) { }
         public static bool IsAccount(OrchardCore.ContentManagement.Metadata.Models.ContentTypeDefinition definition) { }
     }
+    public sealed class AccountScope
+    {
+        public AccountScope() { }
+        public System.Collections.Generic.IReadOnlyCollection<string> AccountIds { get; init; }
+        public bool All { get; init; }
+        public static CrestApps.OrchardCore.Accounts.Services.AccountScope Everything { get; }
+        public bool Includes(string accountId) { }
+        public static CrestApps.OrchardCore.Accounts.Services.AccountScope Of(System.Collections.Generic.IEnumerable<string> accountIds) { }
+    }
     public interface IAccountChildTypeRule
     {
         bool CanBelongToAccount(OrchardCore.ContentManagement.Metadata.Models.ContentTypeDefinition definition);
@@ -233,5 +249,9 @@ namespace CrestApps.OrchardCore.Accounts.Services
         System.Threading.Tasks.Task<string> FindOtherAccountIdAsync(string userId, string exceptAccountId, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string>> GetMemberUserIdsAsync(string accountId, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Accounts.Models.AccountMember>> GetMembersAsync(string accountId, System.Threading.CancellationToken cancellationToken = default);
+    }
+    public interface IAccountScopeService
+    {
+        System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyCollection<string>> GetAccountIdsAsync(string userId, System.Threading.CancellationToken cancellationToken = default);
     }
 }

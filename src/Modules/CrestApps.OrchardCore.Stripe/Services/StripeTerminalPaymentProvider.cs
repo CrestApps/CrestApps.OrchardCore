@@ -157,7 +157,7 @@ public sealed class StripeTerminalPaymentProvider : ICheckoutPaymentProvider, IC
         {
             _logger.LogWarning(exception, "The Stripe reader payment '{PaymentIntentId}' couldn't be checked.", attempt.ProviderReference);
 
-            return new PaymentVerificationResult { Status = PaymentStatus.Unknown, Currency = attempt.Currency };
+            return new PaymentVerificationResult { Status = PaymentStatus.Unknown, CouldNotCheck = true, Currency = attempt.Currency };
         }
     }
 
@@ -183,11 +183,11 @@ public sealed class StripeTerminalPaymentProvider : ICheckoutPaymentProvider, IC
             // Stripe refuses to cancel a reader payment that succeeded or is processing, and one canceled already. A caller
             // that must never lose a payment the buyer made learns that it stands; one canceled already (on the reader,
             // say) is simply canceled.
-            if (context.NeverRefund || context.OnlyIfUnpaid)
+            if (context.VoidOnly || context.OnlyIfUnpaid)
             {
                 return await IsCanceledAsync(service, context.Attempt.ProviderReference, cancellationToken)
                     ? PaymentCancelResult.Success()
-                    : PaymentCancelResult.Failure("The Stripe reader payment could not be canceled; it may have been taken.");
+                    : PaymentCancelResult.Pending();
             }
         }
 

@@ -10,6 +10,7 @@ using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Handlers;
 using OrchardCore.ContentManagement.Routing;
 using OrchardCore.Json;
+using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
 using YSession = YesSql.ISession;
 
@@ -55,11 +56,26 @@ public sealed class AutorouteToolsTests
         // The tool does not write the home route itself; the Autoroute feature does when the item is published.
         harness.SiteService.Verify(service => service.UpdateSiteSettingsAsync(It.IsAny<ISite>()), Times.Never);
 
-        var checks = harness.Services.GetRequiredService<FakeAuthorizationService>().Checks;
+        // The tool checks no permission: who may use it is decided by the profile that includes it.
+        Assert.Empty(harness.Services.GetRequiredService<FakeAuthorizationService>().Checks);
+    }
 
-        Assert.Equal(new[] { "SetHomepage", "PublishContent" }, checks.Select(check => check.Permission));
-        Assert.Null(checks[0].Resource);
-        Assert.Same(harness.Page, checks[1].Resource);
+    [Fact]
+    public async Task SetHomepage_WhenNobodyIsSignedInAndNoPermissionIsGranted_SetsTheHomePage()
+    {
+        // Arrange
+        var harness = new Harness(signedIn: false, authorize: (_, _) => false);
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SetHomepageTool(), harness.Services, new()
+        {
+            ["contentItemId"] = "page-1",
+        });
+
+        // Assert
+        Assert.True(AgentToolTestContext.ReadJson(result).GetProperty("changed").GetBoolean());
+        harness.ContentManager.Verify(manager => manager.PublishAsync(harness.Page), Times.Once);
+        Assert.Empty(harness.Services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Theory]
@@ -172,7 +188,9 @@ public sealed class AutorouteToolsTests
         public Harness(
             string page = """{"Published": true, "AutoroutePart": {"Path": "about-us"}}""",
             string homeContentItemId = "home-1",
-            bool publishSetsHomeRoute = true)
+            bool publishSetsHomeRoute = true,
+            bool signedIn = true,
+            Func<Permission, object, bool> authorize = null)
         {
             Page = JsonSerializer.Deserialize<ContentItem>(page, _serializerOptions);
             Page.ContentItemId = "page-1";
@@ -216,7 +234,7 @@ public sealed class AutorouteToolsTests
             HandleManager.Setup(manager => manager.GetContentItemIdAsync("alias:main-menu")).ReturnsAsync("page-1");
             HandleManager.Setup(manager => manager.GetContentItemIdAsync("contentitemid:page-1")).ReturnsAsync("page-1");
 
-            var services = AgentToolTestContext.CreateServices();
+            var services = AgentToolTestContext.CreateServices(signedIn, authorize);
 
             services.AddSingleton(ContentManager.Object);
             services.AddSingleton(HandleManager.Object);

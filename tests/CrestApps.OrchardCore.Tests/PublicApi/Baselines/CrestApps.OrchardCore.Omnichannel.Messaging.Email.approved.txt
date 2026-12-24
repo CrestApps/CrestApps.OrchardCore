@@ -10,14 +10,14 @@
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("CrestApps.OrchardCore.Tests")]
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.BackgroundTasks
 {
-    [OrchardCore.BackgroundTasks.BackgroundTask(Description="Deletes email delivery log entries older than 30 days.", LockExpiration=600000, LockTimeout=3000, Schedule="*/10 * * * *", Title="Email Delivery Log Pruning")]
+    [OrchardCore.BackgroundTasks.BackgroundTask(Description="Deletes email delivery log entries older than 30 days.", LockExpiration=600000, LockTimeout=3000, Schedule="*/10 * * * *", Title="Email delivery log pruning")]
     public sealed class EmailDeliveryLogPruningBackgroundTask : OrchardCore.BackgroundTasks.IBackgroundTask
     {
         public EmailDeliveryLogPruningBackgroundTask() { }
         public System.Threading.Tasks.Task DoWorkAsync(System.IServiceProvider serviceProvider, System.Threading.CancellationToken cancellationToken) { }
     }
     [OrchardCore.BackgroundTasks.BackgroundTask(Description="Receives new mail from the mailboxes of the email addresses that read their mailb" +
-        "ox over IMAP.", LockExpiration=600000, LockTimeout=5000, Schedule="* * * * *", Title="Email Mailbox Reader")]
+        "ox over IMAP.", LockExpiration=600000, LockTimeout=5000, Schedule="* * * * *", Title="Email mailbox reader")]
     public sealed class EmailMailboxBackgroundTask : OrchardCore.BackgroundTasks.IBackgroundTask
     {
         public EmailMailboxBackgroundTask() { }
@@ -57,14 +57,12 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Controllers
 }
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Deployments
 {
-    public sealed class EmailSuppressionsDeploymentStep : OrchardCore.Deployment.DeploymentStep
+    public sealed class EmailSuppressionsDeploymentStep : OrchardCore.Deployment.DeploymentStep, OrchardCore.Deployment.IDeploymentStepDescriptor
     {
         public EmailSuppressionsDeploymentStep() { }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Category { get; }
-        public override string Name { get; }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Title { get; }
+        public static OrchardCore.Localization.LocalizationSource Category { get; }
+        public static string Name { get; }
+        public static OrchardCore.Localization.LocalizationSource Title { get; }
     }
 }
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email
@@ -141,7 +139,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.ViewModels
         public System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string, string>> DeliveryEventUrls { get; set; }
         [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
         public bool HasMailgunSigningKey { get; set; }
-        public string MailgunSigningKey { get; set; }
+        public OrchardCore.Secrets.SecretInputViewModel MailgunSigningKey { get; set; }
         public bool RegenerateWebhookKey { get; set; }
         [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
         public System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string, string>> WebhookUrls { get; set; }

@@ -15,9 +15,9 @@ namespace CrestApps.OrchardCore.Tests.Modules.AI;
 public sealed class RateLimitGroupRegistrationTests
 {
     [Theory]
-    [InlineData(typeof(ApiChatRateLimitsStartup), "ai-completion")]
+    [InlineData(typeof(ChatApiRateLimitsStartup), "ai-chat-api")]
     [InlineData(typeof(ChatSessionDocumentsRateLimitsStartup), "ai-chat-documents")]
-    [InlineData(typeof(A2AHostRateLimitsStartup), "a2a-host")]
+    [InlineData(typeof(A2AHostRateLimitsStartup), "ai-a2a-host")]
     [InlineData(typeof(CrestApps.OrchardCore.Wizard.RateLimitsStartup), "wizard")]
     [InlineData(typeof(CrestApps.OrchardCore.Bookings.RateLimitsStartup), "booking-waitlist")]
     [InlineData(typeof(CrestApps.OrchardCore.Memberships.RateLimitsStartup), "membership-people")]

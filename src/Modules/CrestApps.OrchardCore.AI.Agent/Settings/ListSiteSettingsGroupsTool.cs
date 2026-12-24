@@ -1,17 +1,14 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Admin;
 
 namespace CrestApps.OrchardCore.AI.Agent.Settings;
 
 /// <summary>
-/// Lists the site settings pages the caller can open, from the admin menu the caller sees: every settings page is a
-/// menu item of the Settings module with the group ID in its route, and the menu already leaves out the pages the
-/// caller may not manage.
+/// Lists the site settings pages from the admin menu: every settings page is a menu item of the Settings module with the
+/// group ID in its route.
 /// </summary>
 public sealed class ListSiteSettingsGroupsTool : AIFunction
 {
@@ -70,11 +67,6 @@ public sealed class ListSiteSettingsGroupsTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, AdminPermissions.AccessAdminPanel))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         arguments.TryGetFirstString("search", out var search);
         search = search?.Trim();

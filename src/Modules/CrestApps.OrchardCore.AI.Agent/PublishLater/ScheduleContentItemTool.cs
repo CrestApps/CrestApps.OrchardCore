@@ -4,12 +4,10 @@ using System.Text.Json.Nodes;
 using System.Text.Json.Settings;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.OrchardCore.AI.Agent.Contents;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
-using OrchardCore.Contents;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.AI.Agent.PublishLater;
@@ -100,11 +98,6 @@ public sealed class ScheduleContentItemTool : AIFunction
 
         var services = arguments.Services;
 
-        if (AgentToolAuthorization.GetCaller(services) is null)
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         if (!arguments.TryGetFirstString("contentItemId", out var contentItemId))
         {
             return "The contentItemId argument is required.";
@@ -131,11 +124,6 @@ public sealed class ScheduleContentItemTool : AIFunction
         if (contentItem is null)
         {
             return $"No content item with the ID '{contentItemId}' was found.";
-        }
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, CommonPermissions.PublishContent, contentItem))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
         }
 
         // The parts are in the Publish Later and Archive Later modules, so the stored JSON is written by name.

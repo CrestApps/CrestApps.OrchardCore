@@ -1,9 +1,10 @@
+using System.Security.Claims;
 using CrestApps.OrchardCore.AI.Agent.ContentTypes;
 using CrestApps.OrchardCore.AI.Agent.Recipes;
 using CrestApps.OrchardCore.AI.Agent.Workflows;
-using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Services;
+using CrestApps.OrchardCore.Tests.AI.Access;
 using Json.Schema;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
@@ -23,8 +24,8 @@ using OrchardCore.Recipes.Services;
 namespace CrestApps.OrchardCore.Tests.Agent.Recipes;
 
 /// <summary>
-/// SEC-A3: the recipe tools run for whoever drives the chat. A tool gated by a narrower permission than
-/// <c>ManageRecipes</c> may import only its own steps, and the tool that runs a named recipe needs <c>ManageRecipes</c>.
+/// SEC-A3: the recipe tools run for whoever drives the chat. A tool gated by a narrower permission than the general import
+/// may import only its own steps, and the tool that runs a named recipe is refused to a visitor.
 /// </summary>
 public sealed class RecipeToolScopeTests
 {
@@ -130,35 +131,16 @@ public sealed class RecipeToolScopeTests
     }
 
     [Fact]
-    public async Task ExecuteNonStartupRecipe_WithAnAnonymousCaller_RunsNothing()
+    public async Task ExecuteNonStartupRecipe_IsRefusedToAnAnonymousCaller()
     {
-        var recipe = new RecipeDescriptor { Name = "blog", DisplayName = "Blog", BasePath = "Modules/Blog" };
-        var harvester = new Mock<IRecipeHarvester>();
-        harvester.Setup(x => x.HarvestRecipesAsync()).ReturnsAsync([recipe]);
-        var executor = new Mock<IRecipeExecutor>();
-        var shellHost = new Mock<IShellHost>();
-
-        var services = new ServiceCollection()
-            .AddSingleton<IEnumerable<IRecipeHarvester>>([harvester.Object])
-            .AddSingleton<IEnumerable<IRecipeEnvironmentProvider>>([])
-            .AddSingleton(executor.Object)
-            .AddSingleton(Mock.Of<IShellFeaturesManager>())
-            .AddSingleton(shellHost.Object)
-            .AddSingleton(new ShellSettings())
-            .AddSingleton<ILogger<ExecuteStartupRecipesTool>>(NullLogger<ExecuteStartupRecipesTool>.Instance)
-            .AddSingleton<IHttpContextAccessor>(new HttpContextAccessor { HttpContext = new DefaultHttpContext() })
+        using var services = new ServiceCollection()
+            .AddAuthorizedCaller()
+            .AddCaller(new ClaimsPrincipal(new ClaimsIdentity()))
             .BuildServiceProvider();
 
-        var arguments = new AIFunctionArguments(new Dictionary<string, object> { ["recipeName"] = "blog" })
-        {
-            Services = services,
-        };
+        var decision = await AIToolAccessTestServices.DecideAsync(ExecuteStartupRecipesTool.TheName, services, new() { ["recipeName"] = "blog" });
 
-        var result = await new ExecuteStartupRecipesTool().InvokeAsync(arguments, TestContext.Current.CancellationToken);
-
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        executor.VerifyNoOtherCalls();
-        shellHost.VerifyNoOtherCalls();
+        Assert.False(decision.IsAllowed);
     }
 
     /// <summary>
@@ -171,33 +153,25 @@ public sealed class RecipeToolScopeTests
     public async Task WorkflowTool_ImportsAnAICompletionTaskOnlyWithToolsTheCallerMayUse(string toolName, bool imported)
     {
         // Arrange
-        var handler = new Mock<IDeploymentTargetHandler>();
         var evaluator = new Mock<CrestApps.Core.AI.Tooling.IAIToolAccessEvaluator>();
         evaluator.Setup(e => e.IsAuthorizedAsync(It.IsAny<System.Security.Claims.ClaimsPrincipal>(), It.IsAny<string>()))
             .ReturnsAsync((System.Security.Claims.ClaimsPrincipal _, string tool) => tool == "allowed");
-        var services = CreateRecipeServices(evaluator.Object, handler.Object);
+        var services = CreatePolicyServices(evaluator.Object);
         var recipe = $$$$"""
             {"steps":[{"name":"WorkflowType","data":[{"WorkflowTypeId":"w1","Name":"Summarize","Activities":[
               {"ActivityId":"a1","Name":"AICompletionWithConfigTask","Properties":{"PromptTemplate":"Hi","ResultPropertyName":"r","Interaction":{"toolNames":["{{{{toolName}}}}"]}}}
             ]}]}]}
             """;
-        var arguments = new AIFunctionArguments(new Dictionary<string, object> { ["recipe"] = recipe }) { Services = services };
 
         // Act
-        var result = await new CreateOrUpdateWorkflowTool().InvokeAsync(arguments, TestContext.Current.CancellationToken);
+        var decision = await AIToolAccessTestServices.DecideAsync(CreateOrUpdateWorkflowTool.TheName, services, new() { ["recipe"] = recipe });
 
         // Assert
-        var text = Assert.IsType<string>(result);
+        Assert.Equal(imported, decision.IsAllowed);
 
-        if (imported)
+        if (!imported)
         {
-            Assert.Equal("Recipe was successfully imported", text);
-            handler.Verify(target => target.ImportFromFileAsync(It.IsAny<IFileProvider>()), Times.Once);
-        }
-        else
-        {
-            Assert.Contains("secret", text, StringComparison.Ordinal);
-            handler.Verify(target => target.ImportFromFileAsync(It.IsAny<IFileProvider>()), Times.Never);
+            Assert.Contains("secret", decision.Reason, StringComparison.Ordinal);
         }
     }
 
@@ -213,49 +187,32 @@ public sealed class RecipeToolScopeTests
     public async Task WorkflowTool_ImportsAnAICompletionTaskOnlyWithToolInstancesTheCallerMayUse(string instanceName, bool imported)
     {
         // Arrange: the caller may use the "allowed-instance" instance only.
-        var handler = new Mock<IDeploymentTargetHandler>();
         var evaluator = new Mock<CrestApps.Core.AI.Tooling.IAIToolAccessEvaluator>();
         var instances = new Mock<CrestApps.OrchardCore.AI.Core.Services.IAIToolInstanceAccessor>();
         instances.Setup(accessor => accessor.GetAccessibleInstancesAsync(It.IsAny<System.Security.Claims.ClaimsPrincipal>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync([new CrestApps.Core.AI.Tooling.AIToolInstance { Name = "allowed-instance" }]);
-        var services = CreateRecipeServices(evaluator.Object, handler.Object, instances.Object);
+        var services = CreatePolicyServices(evaluator.Object, instances.Object);
         var recipe = $$$$$$"""
             {"steps":[{"name":"WorkflowType","data":[{"WorkflowTypeId":"w1","Name":"Summarize","Activities":[
               {"ActivityId":"a1","Name":"AICompletionWithConfigTask","Properties":{"PromptTemplate":"Hi","ResultPropertyName":"r","Interaction":{"properties":{"aiToolInstanceMetadata":{"toolInstanceNames":["{{{{{{instanceName}}}}}}"]}}}}}
             ]}]}]}
             """;
-        var arguments = new AIFunctionArguments(new Dictionary<string, object> { ["recipe"] = recipe }) { Services = services };
 
         // Act
-        var result = await new CreateOrUpdateWorkflowTool().InvokeAsync(arguments, TestContext.Current.CancellationToken);
+        var decision = await AIToolAccessTestServices.DecideAsync(CreateOrUpdateWorkflowTool.TheName, services, new() { ["recipe"] = recipe });
 
         // Assert
-        var text = Assert.IsType<string>(result);
+        Assert.Equal(imported, decision.IsAllowed);
 
-        if (imported)
+        if (!imported)
         {
-            Assert.Equal("Recipe was successfully imported", text);
-            handler.Verify(target => target.ImportFromFileAsync(It.IsAny<IFileProvider>()), Times.Once);
-        }
-        else
-        {
-            Assert.Contains(instanceName, text, StringComparison.Ordinal);
-            handler.Verify(target => target.ImportFromFileAsync(It.IsAny<IFileProvider>()), Times.Never);
+            Assert.Contains(instanceName, decision.Reason, StringComparison.Ordinal);
         }
     }
 
-    private static ServiceProvider CreateRecipeServices(CrestApps.Core.AI.Tooling.IAIToolAccessEvaluator evaluator, IDeploymentTargetHandler targetHandler, CrestApps.OrchardCore.AI.Core.Services.IAIToolInstanceAccessor instanceAccessor = null)
+    private static ServiceProvider CreatePolicyServices(CrestApps.Core.AI.Tooling.IAIToolAccessEvaluator evaluator, CrestApps.OrchardCore.AI.Core.Services.IAIToolInstanceAccessor instanceAccessor = null)
     {
-        IRecipeStep[] steps = [CreateStep("WorkflowType")];
-        var tempDirectoryProvider = new Mock<ITempDirectoryProvider>();
-        tempDirectoryProvider
-            .Setup(provider => provider.GetTempFileName(It.IsAny<string>()))
-            .Returns((string extension) => Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + (extension ?? string.Empty)));
-
         var services = new ServiceCollection()
-            .AddSingleton(new RecipeSchemaService(steps))
-            .AddSingleton(new RecipeExecutionService([targetHandler], Options.Create(new DocumentJsonSerializerOptions()), tempDirectoryProvider.Object, NullLogger<RecipeExecutionService>.Instance))
-            .AddSingleton<ILogger<CreateOrUpdateWorkflowTool>>(NullLogger<CreateOrUpdateWorkflowTool>.Instance)
             .AddSingleton(evaluator)
             .AddAuthorizedCaller();
 

@@ -524,7 +524,7 @@ public sealed class ProfileBuilderController : Controller
     /// <param name="id">The session identifier.</param>
     /// <param name="request">Where to save, and the new profile's name and title.</param>
     [HttpPost]
-    public async Task<IActionResult> SaveProfile(string id, [FromBody] ProfileBuilderSaveProfileRequest request, [FromServices] AIProfileToolExposureValidator exposureValidator)
+    public async Task<IActionResult> SaveProfile(string id, [FromBody] ProfileBuilderSaveProfileRequest request)
     {
         var (session, interaction, denied) = await LoadAsync(id);
 
@@ -575,16 +575,24 @@ public sealed class ProfileBuilderController : Controller
             }
         }
 
+        var before = isNew ? null : profile.Clone();
+
         ProfileBuilderProfileMapper.CopyToProfile(interaction, session, profile);
+
+        // The builder applies the rule of the profile editors and the profiles API: the user adds or removes only the
+        // tools, tool instances, agents and connections they may pick.
+        var refusal = await CheckCapabilitiesAsync(HttpContext.RequestServices, before, profile, User, HttpContext.RequestAborted);
+
+        if (refusal is not null)
+        {
+            return Json(new { succeeded = false, error = refusal });
+        }
 
         var validation = await _profileManager.ValidateAsync(profile);
 
-        // SEC-A3: as the profile editor does, a profile doesn't save with a tool that people who can use it may not use.
-        var saveErrors = validation.Errors.Select(error => error.ErrorMessage).Concat(await exposureValidator.GetErrorsAsync(profile)).ToList();
-
-        if (!validation.Succeeded || saveErrors.Count > 0)
+        if (!validation.Succeeded)
         {
-            return Json(new { succeeded = false, error = string.Join(' ', saveErrors) });
+            return Json(new { succeeded = false, error = string.Join(' ', validation.Errors.Select(error => error.ErrorMessage)) });
         }
 
         if (isNew)
@@ -721,6 +729,23 @@ public sealed class ProfileBuilderController : Controller
 
     private string GetUserId()
         => User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+    /// <summary>
+    /// Checks what a Profile Builder save changes on a profile: the tools, tool instances, agents, MCP and A2A connections
+    /// and the post-session role a user adds or removes must be ones they may pick.
+    /// </summary>
+    /// <param name="services">The services.</param>
+    /// <param name="before">The profile before the save, or <see langword="null"/> for a new profile.</param>
+    /// <param name="profile">The profile the save writes.</param>
+    /// <param name="user">The user saving it.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The refusal to show, or <see langword="null"/> when the save is allowed.</returns>
+    internal static async Task<string> CheckCapabilitiesAsync(IServiceProvider services, AIProfile before, AIProfile profile, ClaimsPrincipal user, CancellationToken cancellationToken)
+    {
+        var errors = await AIProfileCapabilityAccess.CheckAsync(services, before, profile, user, cancellationToken);
+
+        return errors.Count > 0 ? AIProfileCapabilityAccess.ToRefusal(errors) : null;
+    }
 }
 
 /// <summary>

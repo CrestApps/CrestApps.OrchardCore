@@ -65,11 +65,7 @@ internal sealed class McpConnectionStep : CatalogRecipeStepBase<McpConnection>
         => _manager.FindByIdAsync(id);
 
     protected override ValueTask UpdateAsync(McpConnection entry, JsonObject token)
-    {
-        // A recipe that leaves a secret out keeps the stored one; when it also changes where the entry sends it, the
-        // kept secret is dropped, as the editor drops it.
-        return RecipeSecretDestinations.UpdateAsync(entry, token, data => _manager.UpdateAsync(entry, data));
-    }
+        => _manager.UpdateAsync(entry, token);
 
     protected override async ValueTask<McpConnection> PrepareUpdateAsync(McpConnection entry, JsonObject token)
     {

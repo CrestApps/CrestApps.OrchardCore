@@ -52,7 +52,7 @@
                 <div class="input-group">
                     <input asp-for="SmtpHost" class="form-control" placeholder="smtp.office365.com" data-email-smtp-host />
                     <input asp-for="SmtpPort" type="number" min="0" max="65535" class="form-control w-auto flex-grow-0" title="@T["Port; 0 for the default"]" data-email-smtp-port />
-                    <select asp-for="SmtpSecurity" class="form-select w-auto mw-100 flex-grow-0" data-email-smtp-security>
+                    <select asp-for="SmtpSecurity" class="form-select w-auto mw-100 flex-grow-0" data-email-smtp-security aria-label="@T["SMTP security"]">
                         <option value="@EmailConnectionSecurity.Auto">@T["Automatic"]</option>
                         <option value="@EmailConnectionSecurity.StartTls">@T["STARTTLS"]</option>
                         <option value="@EmailConnectionSecurity.SslOnConnect">@T["SSL/TLS"]</option>
@@ -303,7 +303,7 @@
                 <div class="input-group">
                     <input asp-for="ImapHost" class="form-control" placeholder="outlook.office365.com" data-email-imap-host />
                     <input asp-for="ImapPort" type="number" min="0" max="65535" class="form-control w-auto flex-grow-0" title="@T["Port; 0 for the default"]" data-email-imap-port />
-                    <select asp-for="ImapSecurity" class="form-select w-auto mw-100 flex-grow-0" data-email-imap-security>
+                    <select asp-for="ImapSecurity" class="form-select w-auto mw-100 flex-grow-0" data-email-imap-security aria-label="@T["IMAP security"]">
                         <option value="@EmailConnectionSecurity.Auto">@T["Automatic"]</option>
                         <option value="@EmailConnectionSecurity.SslOnConnect">@T["SSL/TLS"]</option>
                         <option value="@EmailConnectionSecurity.StartTls">@T["STARTTLS"]</option>
@@ -349,7 +349,7 @@
                     <option value="@EmailMailboxAfterProcessing.MarkAsRead">@T["Mark it as read"]</option>
                     <option value="@EmailMailboxAfterProcessing.MoveToFolder">@T["Mark it as read and move it to a folder"]</option>
                 </select>
-                <input asp-for="ProcessedFolder" class="form-control mt-2 @(Model.AfterProcessing == EmailMailboxAfterProcessing.MoveToFolder ? string.Empty : "d-none")" placeholder="@T["Folder name, such as processed"]" data-email-processed-folder />
+                <input asp-for="ProcessedFolder" class="form-control mt-2 @(Model.AfterProcessing == EmailMailboxAfterProcessing.MoveToFolder ? string.Empty : "d-none")" placeholder="@T["Folder name, such as processed"]" data-email-processed-folder aria-label="@T["Folder for received mail"]" />
                 <span asp-validation-for="ProcessedFolder" class="text-danger"></span>
             </div>
         </div>

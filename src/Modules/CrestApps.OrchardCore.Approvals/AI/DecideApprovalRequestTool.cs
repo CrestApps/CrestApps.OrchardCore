@@ -1,20 +1,17 @@
 using System.Security.Claims;
 using System.Text.Json;
-using CrestApps.OrchardCore.Approvals.Core.Services;
 using CrestApps.OrchardCore.Approvals.Models;
 using CrestApps.OrchardCore.Approvals.Services;
-using CrestApps.OrchardCore.SourceAccess;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.Approvals.AI;
 
 /// <summary>
-/// Approves or rejects one approval request as the user, as the Approve and Reject buttons of its page do: the request
-/// must open for the user at the Manage level (<see cref="ApprovalRequestAccess.CanSeeAsync"/>), and
-/// <see cref="IApprovalService.DecideAsync"/> then checks, under the request's lock, that the user may decide it, that a
-/// rejection has a note and that the subject's type accepts the decision; it records the decision, tells the subject's
-/// handler (an approved pay run becomes Approved) and commits. A decision cannot be undone, so the tool asks for
+/// Approves or rejects one approval request as the signed-in user, as the Approve and Reject buttons of its page do.
+/// It does not check permissions; <see cref="IApprovalService.DecideAsync"/> checks, under the request's lock, that the
+/// approval rules let the user decide it, that a rejection has a note and that the subject's type accepts the decision;
+/// it records the decision, tells the subject's handler (an approved pay run becomes Approved) and commits. A decision cannot be undone, so the tool asks for
 /// approval.
 /// </summary>
 internal sealed class DecideApprovalRequestTool : ApprovalsAIToolBase
@@ -79,11 +76,14 @@ internal sealed class DecideApprovalRequestTool : ApprovalsAIToolBase
                 return "Nothing was decided: decision must be approve or reject.";
         }
 
-        // As the page: a request the user may not act on is answered as one that does not exist.
-        if (await services.GetRequiredService<IApprovalRequestManager>().FindByIdAsync(requestId, cancellationToken) is not { } request
-            || !await services.GetRequiredService<ApprovalRequestAccess>().CanSeeAsync(request, caller, SourceAccessLevel.Manage, cancellationToken))
+        if (caller is null)
         {
-            return $"Nothing was decided: no approval request has the id '{requestId}' that you can act on. Use listApprovalRequests to find it.";
+            return "Nothing was decided: a decision is recorded as the signed-in user's own, and nobody is signed in to this chat.";
+        }
+
+        if (await services.GetRequiredService<IApprovalRequestManager>().FindByIdAsync(requestId, cancellationToken) is not { } request)
+        {
+            return $"Nothing was decided: no approval request has the id '{requestId}'. Use listApprovalRequests to find it.";
         }
 
         var result = await services.GetRequiredService<IApprovalService>().DecideAsync(request, caller, kind, ReadString(arguments, "note"), cancellationToken);

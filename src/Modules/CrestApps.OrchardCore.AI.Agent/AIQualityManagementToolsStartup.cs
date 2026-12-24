@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Agent.Quality;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Models;
@@ -37,12 +38,16 @@ public sealed class AIQualityManagementToolsStartup : StartupBase
             .WithTitle(S["List AI test runs"])
             .WithDescription(S["Lists test runs of a batch or a test case with status, score, pass or fail, the judge's findings, the pass rate and how many are still pending. Use it after runAITests."])
             .WithCategory(S["AI quality"])
+            .AsRead()
+            .RequirePermission(AIPermissions.ManageAIQuality)
             .Selectable();
 
         services.AddCoreAITool<CreateAITestCaseFromConversationTool>(CreateAITestCaseFromConversationTool.TheName)
             .WithTitle(S["Create AI test case from conversation"])
             .WithDescription(S["Turns a real conversation into a simulation test case, so a conversation that went wrong can be replayed until the AI handles it: the customer's lines become the scenario and the conversation's profile and variables are kept. Change the test later with saveRecord (kind aiTestCase); saving runs nothing, so run it with runAITests."])
             .WithCategory(S["AI quality"])
+            .AsWrite()
+            .RequirePermission(AIPermissions.ManageAIQuality)
             .Selectable();
 
         // The alert rules, QA cohorts and test cases are kept in stores, not behind a catalog manager, so every hook

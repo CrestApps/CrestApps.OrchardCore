@@ -1,18 +1,16 @@
-using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Accounts.Models;
 using CrestApps.OrchardCore.Staff.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
-using OrchardCore.Contents;
 
 namespace CrestApps.OrchardCore.Accounts.AI;
 
 /// <summary>
 /// Sets the staff who look after an account as the account team editor does: the owner, and the rest of the team without
 /// the owner and without repeats. Stricter than the editor, whose pickers only offer staff: every id must be a staff
-/// member. It needs <c>EditContent</c> on the account.
+/// member.
 /// </summary>
 internal sealed class SetAccountTeamTool : AccountsAIToolBase
 {
@@ -59,18 +57,13 @@ internal sealed class SetAccountTeamTool : AccountsAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
         var (account, error) = await LoadAccountAsync(services, ReadString(arguments, "contentItemId"), AccountsConstants.ContentParts.Team);
 
         if (account is null)
         {
             return error;
-        }
-
-        if (!await IsAuthorizedAsync(services, caller, CommonPermissions.EditContent, account))
-        {
-            return NotAllowedMessage;
         }
 
         if (!Has(arguments, "ownerStaffId") && !Has(arguments, "teamStaffIds"))
@@ -110,7 +103,7 @@ internal sealed class SetAccountTeamTool : AccountsAIToolBase
             return $"Nothing was changed: '{unknown}' is not a staff member id. Find the ids with the staff search tool.";
         }
 
-        var (item, published, saveError) = await SaveAccountAsync(services, caller, account, ReadBool(arguments, "saveAsDraft") == true, version =>
+        var (item, published, saveError) = await SaveAccountAsync(services, account, ReadBool(arguments, "saveAsDraft") == true, version =>
             version.Alter<AccountTeamPart>(part =>
             {
                 part.OwnerStaffId = ownerStaffId;

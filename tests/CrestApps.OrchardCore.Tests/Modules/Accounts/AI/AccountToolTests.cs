@@ -33,8 +33,8 @@ namespace CrestApps.OrchardCore.Tests.Modules.Accounts.AI;
 
 /// <summary>
 /// The account tools run the rules the account editor's parts run (members, locations, team), which saving an account
-/// through the content tools skips; they check the editor's permissions with the account as the resource and save the
-/// change the way the editor's buttons do, never publishing someone's pending draft, never taking a published account
+/// through the content tools skips; they check no permission (whoever may chat with the AI profile may use them) and
+/// save the change the way the editor's buttons do, never publishing someone's pending draft, never taking a published account
 /// offline to make a draft its type does not keep, and saving nothing of a change that is not valid.
 /// </summary>
 public sealed class AccountToolTests : IAsyncLifetime
@@ -54,16 +54,6 @@ public sealed class AccountToolTests : IAsyncLifetime
 
     // Set by a test that checks what the tool does to the session; the other tests use the database's own.
     private Mock<ISession> _session;
-
-    public static TheoryData<string> ToolNames => new()
-    {
-        ListAccountsTool.TheName,
-        GetAccountTool.TheName,
-        SetAccountMembersTool.TheName,
-        SaveAccountLocationTool.TheName,
-        DeleteAccountLocationTool.TheName,
-        SetAccountTeamTool.TheName,
-    };
 
     public async ValueTask InitializeAsync()
     {
@@ -111,57 +101,13 @@ public sealed class AccountToolTests : IAsyncLifetime
         return ValueTask.CompletedTask;
     }
 
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName)
-    {
-        // Act
-        var result = await InvokeAsync(toolName, Build(signedIn: false), Arguments(toolName));
-
-        // Assert
-        Assert.Equal(AccountsAIToolBase.NotAllowedMessage, result);
-        Assert.Empty(_actions);
-    }
-
-    [Theory]
-    [InlineData(ListAccountsTool.TheName, "ListContent", false)]
-    [InlineData(GetAccountTool.TheName, "AccessAdminPanel", false)]
-    [InlineData(GetAccountTool.TheName, "ListContent", false)]
-    [InlineData(GetAccountTool.TheName, "ViewContent", true)]
-    [InlineData(SetAccountMembersTool.TheName, "ManageAccountMembers", false)]
-    [InlineData(SetAccountMembersTool.TheName, "EditContent", true)]
-    [InlineData(SaveAccountLocationTool.TheName, "EditContent", true)]
-    [InlineData(DeleteAccountLocationTool.TheName, "EditContent", true)]
-    [InlineData(SetAccountTeamTool.TheName, "EditContent", true)]
-    public async Task Tool_RefusesACallerWithoutThePermission(string toolName, string permission, bool onTheAccount)
-    {
-        // Arrange
-        var services = Build(authorize: (asked, _) => asked.Name != permission);
-
-        // Act
-        var result = await InvokeAsync(toolName, services, Arguments(toolName));
-
-        // Assert
-        var check = services.GetRequiredService<FakeAuthorizationService>().Checks.Last();
-
-        Assert.Equal(AccountsAIToolBase.NotAllowedMessage, result);
-        Assert.Equal(permission, check.Permission);
-
-        if (onTheAccount)
-        {
-            Assert.Same(_latest, check.Resource);
-        }
-
-        Assert.Empty(_actions);
-    }
-
     [Fact]
-    public async Task ListAccounts_FindsAccountsByName_InTheTypesTheCallerMayView()
+    public async Task ListAccounts_FindsAccountsByName_InEveryAccountType_ForACallerHoldingNoPermission()
     {
         // Act
         var all = AgentToolTestContext.ReadJson(await InvokeAsync(ListAccountsTool.TheName, Build(), new()));
         var named = AgentToolTestContext.ReadJson(await InvokeAsync(ListAccountsTool.TheName, Build(), new() { ["name"] = "north" }));
-        var hidden = AgentToolTestContext.ReadJson(await InvokeAsync(ListAccountsTool.TheName, Build(authorize: (asked, _) => asked.Name != "ViewContent"), new()));
+        var denied = AgentToolTestContext.ReadJson(await InvokeAsync(ListAccountsTool.TheName, Build(authorize: (_, _) => false), new()));
 
         // Assert
         var account = Assert.Single(named.GetProperty("items").EnumerateArray());
@@ -171,7 +117,7 @@ public sealed class AccountToolTests : IAsyncLifetime
         Assert.Equal(1, account.GetProperty("memberCount").GetInt32());
         Assert.Equal("Head office", Assert.Single(account.GetProperty("locations").EnumerateArray()).GetProperty("name").GetString());
         Assert.Equal("Sam Carter", account.GetProperty("ownerName").GetString());
-        Assert.Equal(0, hidden.GetProperty("total").GetInt32());
+        Assert.Equal(2, denied.GetProperty("total").GetInt32());
     }
 
     [Fact]
@@ -398,7 +344,7 @@ public sealed class AccountToolTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task AChange_NeverPublishesAPendingDraft_AndNeedsPublishContentToPublish()
+    public async Task AChange_NeverPublishesAPendingDraft_AndPublishesForAnAnonymousCallerHoldingNoPermission()
     {
         // Arrange
         _latest = Account("v2", published: false);
@@ -410,13 +356,13 @@ public sealed class AccountToolTests : IAsyncLifetime
         _latest = _published;
         _actions.Clear();
 
-        var noPublish = await InvokeAsync(SetAccountTeamTool.TheName, Build(authorize: (asked, _) => asked.Name != "PublishContent"), new() { ["contentItemId"] = AccountId, ["ownerStaffId"] = "s-ann" });
+        var anonymous = AgentToolTestContext.ReadJson(await InvokeAsync(SetAccountTeamTool.TheName, Build(signedIn: false, authorize: (_, _) => false), new() { ["contentItemId"] = AccountId, ["ownerStaffId"] = "s-ann" }));
 
         // Assert
         Assert.Contains("unpublished changes", refused, StringComparison.Ordinal);
         Assert.True(draft.GetProperty("savedAsDraft").GetBoolean());
-        Assert.Contains("permission to publish", noPublish, StringComparison.Ordinal);
-        Assert.Empty(_actions);
+        Assert.True(anonymous.GetProperty("published").GetBoolean());
+        Assert.Equal(new[] { "update", "validate", "publish" }, _actions);
     }
 
     [Fact]
@@ -424,12 +370,9 @@ public sealed class AccountToolTests : IAsyncLifetime
     {
         // Act
         var draft = await InvokeAsync(SetAccountTeamTool.TheName, Build(), new() { ["contentItemId"] = AccountId, ["ownerStaffId"] = "s-ann", ["saveAsDraft"] = true });
-        var noPublish = await InvokeAsync(SetAccountTeamTool.TheName, Build(authorize: (asked, _) => asked.Name != "PublishContent"), new() { ["contentItemId"] = AccountId, ["ownerStaffId"] = "s-ann" });
 
         // Assert
         Assert.StartsWith("Nothing was changed: the account type 'Account' keeps no drafts", draft, StringComparison.Ordinal);
-        Assert.Contains("permission to publish", noPublish, StringComparison.Ordinal);
-        Assert.DoesNotContain("saveAsDraft", noPublish, StringComparison.Ordinal);
         Assert.Empty(_actions);
         Assert.Null(_draft);
     }
@@ -441,11 +384,9 @@ public sealed class AccountToolTests : IAsyncLifetime
         _versionable = true;
 
         // Act
-        var noPublish = await InvokeAsync(SetAccountTeamTool.TheName, Build(authorize: (asked, _) => asked.Name != "PublishContent"), new() { ["contentItemId"] = AccountId, ["ownerStaffId"] = "s-ann" });
         var draft = AgentToolTestContext.ReadJson(await InvokeAsync(SetAccountTeamTool.TheName, Build(), new() { ["contentItemId"] = AccountId, ["ownerStaffId"] = "s-ann", ["saveAsDraft"] = true }));
 
         // Assert
-        Assert.Contains("Pass saveAsDraft: true", noPublish, StringComparison.Ordinal);
         Assert.True(draft.GetProperty("savedAsDraft").GetBoolean());
         Assert.Equal(new[] { "update", "validate", "saveDraft" }, _actions);
     }
@@ -501,17 +442,6 @@ public sealed class AccountToolTests : IAsyncLifetime
         // Assert
         Assert.StartsWith("Nothing was done: no account has the id 'lead-1'.", result, StringComparison.Ordinal);
     }
-
-    private static Dictionary<string, object> Arguments(string toolName)
-        => toolName switch
-        {
-            GetAccountTool.TheName => new() { ["contentItemId"] = AccountId },
-            SetAccountMembersTool.TheName => new() { ["contentItemId"] = AccountId, ["members"] = new object[] { new { user = "tom" } } },
-            SaveAccountLocationTool.TheName => new() { ["contentItemId"] = AccountId, ["name"] = "HQ" },
-            DeleteAccountLocationTool.TheName => new() { ["contentItemId"] = AccountId, ["locationId"] = "hq" },
-            SetAccountTeamTool.TheName => new() { ["contentItemId"] = AccountId, ["ownerStaffId"] = "s-ann" },
-            _ => new(),
-        };
 
     private static ContentItem Account(string versionId, bool published)
     {

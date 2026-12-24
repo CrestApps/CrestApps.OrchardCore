@@ -1,13 +1,9 @@
-using CrestApps.OrchardCore.Core.Security;
 using System.Text.Json;
 using CrestApps.OrchardCore.Seo.Drivers;
 using CrestApps.OrchardCore.Seo.Models;
 using CrestApps.OrchardCore.Seo.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Localization;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Seo.AI;
 
@@ -21,11 +17,6 @@ public sealed class ConfigureContentTypeSchemaOrgTool : AIFunction
     /// The name of the tool.
     /// </summary>
     public const string TheName = "configureContentTypeSchemaOrg";
-
-    /// <summary>
-    /// Orchard Core's permission to edit content types, which changing a type's schema.org settings needs.
-    /// </summary>
-    internal static readonly Permission EditContentTypes = new("EditContentTypes", LocalizationSource.Create<ConfigureContentTypeSchemaOrgTool>("Edit content types."), isSecurityCritical: true);
 
     private static readonly JsonElement _jsonSchema = JsonSerializer.Deserialize<JsonElement>(
     """
@@ -96,14 +87,6 @@ public sealed class ConfigureContentTypeSchemaOrgTool : AIFunction
     {
         ArgumentNullException.ThrowIfNull(arguments);
         ArgumentNullException.ThrowIfNull(arguments.Services);
-
-        // A caller signed in with a key that stands for no one (a browser key, the A2A host's key) has a visitor's rights.
-        var user = ToolCallerIdentity.GetRightsHolder(arguments.Services);
-
-        if (user is null || !await arguments.Services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, EditContentTypes))
-        {
-            return "You do not have permission to edit content types.";
-        }
 
         var contentType = SchemaOrgToolArguments.GetString(arguments, "contentType");
         var schemaType = SchemaOrgToolArguments.GetString(arguments, "schemaType");

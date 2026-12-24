@@ -1,9 +1,7 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.OpenId;
 using OrchardCore.OpenId.Abstractions.Managers;
 
 namespace CrestApps.OrchardCore.AI.Agent.OpenId;
@@ -67,11 +65,6 @@ public sealed class ListOpenIdApplicationsTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, OpenIdPermissions.ManageApplications))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         var manager = services.GetRequiredService<IOpenIdApplicationManager>();
         var (page, pageSize) = AgentToolResults.ReadPaging(arguments);

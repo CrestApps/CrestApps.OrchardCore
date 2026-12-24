@@ -1,4 +1,3 @@
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -9,8 +8,8 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.AI.Agent.Media;
 
 /// <summary>
-/// What the media tools share: the permission pair every Media Library action checks, the check of a media path, the
-/// check of a file extension, and the fields a tool returns for a file.
+/// What the media tools share: the check of a media path, the check of a file extension, and the fields a tool returns
+/// for a file.
 /// </summary>
 internal static class MediaToolSupport
 {
@@ -45,36 +44,9 @@ internal static class MediaToolSupport
     private static readonly char[] _pathSeparators = ['/', '\\'];
 
     /// <summary>
-    /// Whether the signed-in caller may use the Media Library at all. Every Media Library action checks it first.
-    /// </summary>
-    /// <param name="services">The services of the tool invocation.</param>
-    /// <returns><see langword="true"/> when a signed-in caller holds the permission to manage media.</returns>
-    public static Task<bool> CanManageMediaAsync(IServiceProvider services)
-        => AgentToolAuthorization.IsAuthorizedAsync(services, MediaPermissions.ManageMedia);
-
-    /// <summary>
-    /// Whether the signed-in caller may manage a folder or a file of the media library. The path is the resource, as in
-    /// the Media Library: Orchard Core maps it to the permission for normal folders, the attached media folder, the
-    /// caller's own folder or the folders of other users, and to the view permission of the folder with Secure Media.
-    /// </summary>
-    /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="path">The checked media path. An empty path is the root folder.</param>
-    /// <returns><see langword="true"/> when a signed-in caller may manage the path.</returns>
-    public static Task<bool> CanManagePathAsync(IServiceProvider services, string path)
-        => AgentToolAuthorization.IsAuthorizedAsync(services, MediaPermissions.ManageMediaFolder, (object)(path ?? string.Empty));
-
-    /// <summary>
-    /// Whether the signed-in caller may store files with a restricted extension.
-    /// </summary>
-    /// <param name="services">The services of the tool invocation.</param>
-    /// <returns><see langword="true"/> when a signed-in caller holds the permission to upload restricted media.</returns>
-    public static Task<bool> CanUploadRestrictedMediaAsync(IServiceProvider services)
-        => AgentToolAuthorization.IsAuthorizedAsync(services, MediaPermissions.UploadRestrictedMedia);
-
-    /// <summary>
     /// Checks the path of a media folder the model gave and puts it in the form of the media store: forward slashes, no
-    /// slash at either end. A path that could mean another place to the permission check than to the store is refused:
-    /// a drive or scheme, a <c>.</c> or <c>..</c> segment, an empty segment, and URL-encoded characters.
+    /// slash at either end. A path that could mean another place than the one the model named is refused: a drive or
+    /// scheme, a <c>.</c> or <c>..</c> segment, an empty segment, and URL-encoded characters.
     /// </summary>
     /// <param name="mediaFileStore">The media store.</param>
     /// <param name="path">The path the model gave. Nothing means the root folder.</param>
@@ -121,14 +93,13 @@ internal static class MediaToolSupport
     }
 
     /// <summary>
-    /// Whether the site accepts a file extension from the caller: an allowed extension, or a restricted one when the
-    /// caller may upload restricted media. This is the rule of the Media Library upload.
+    /// Whether the site accepts a file extension: an allowed extension or a restricted one. The tools do not check
+    /// permissions, so they accept what a Media Library user who may upload restricted media can upload.
     /// </summary>
     /// <param name="mediaOptions">The media options.</param>
     /// <param name="extension">The extension, with its leading dot.</param>
-    /// <param name="canUploadRestrictedMedia">Whether the caller may upload restricted media.</param>
     /// <returns><see langword="true"/> when the extension is accepted.</returns>
-    public static bool IsExtensionAllowed(MediaOptions mediaOptions, string extension, bool canUploadRestrictedMedia)
+    public static bool IsExtensionAllowed(MediaOptions mediaOptions, string extension)
     {
         ArgumentNullException.ThrowIfNull(mediaOptions);
 
@@ -138,7 +109,7 @@ internal static class MediaToolSupport
         }
 
         return mediaOptions.AllowedFileExtensions?.Contains(extension) == true ||
-            (canUploadRestrictedMedia && mediaOptions.RestrictedFileExtensions?.Contains(extension) == true);
+            mediaOptions.RestrictedFileExtensions?.Contains(extension) == true;
     }
 
     /// <summary>
@@ -156,22 +127,19 @@ internal static class MediaToolSupport
             return "the file name needs an extension, for example .png.";
         }
 
-        return mediaOptions.RestrictedFileExtensions?.Contains(extension) == true
-            ? $"the extension '{extension}' is restricted on this site and you do not hold the permission to upload restricted media."
-            : $"the extension '{extension}' is not allowed on this site. The allowed extensions are set in the Media settings of the admin.";
+        return $"the extension '{extension}' is not allowed on this site. The allowed extensions are set in the Media settings of the admin.";
     }
 
     /// <summary>
     /// Checks the path a file is moved or copied to, with the rules of the Media Library: the extension is accepted
-    /// from the caller and nothing is stored at the path yet. The folder must exist, because a file is moved or copied
+    /// and nothing is stored at the path yet. The folder must exist, because a file is moved or copied
     /// into a folder of the library.
     /// </summary>
     /// <param name="mediaFileStore">The media store.</param>
     /// <param name="mediaOptions">The media options.</param>
     /// <param name="newPath">The checked media path of the new file.</param>
-    /// <param name="canUploadRestrictedMedia">Whether the caller may upload restricted media.</param>
     /// <returns>What is wrong with the path as a sentence, or <see langword="null"/> when the path can be used.</returns>
-    public static async Task<string> CheckNewFilePathAsync(IMediaFileStore mediaFileStore, MediaOptions mediaOptions, string newPath, bool canUploadRestrictedMedia)
+    public static async Task<string> CheckNewFilePathAsync(IMediaFileStore mediaFileStore, MediaOptions mediaOptions, string newPath)
     {
         ArgumentNullException.ThrowIfNull(mediaFileStore);
         ArgumentNullException.ThrowIfNull(mediaOptions);
@@ -179,7 +147,7 @@ internal static class MediaToolSupport
 
         var extension = Path.GetExtension(newPath);
 
-        if (!IsExtensionAllowed(mediaOptions, extension, canUploadRestrictedMedia))
+        if (!IsExtensionAllowed(mediaOptions, extension))
         {
             return $"'{newPath}' cannot be used: {DescribeRefusedExtension(mediaOptions, extension)}";
         }
@@ -296,8 +264,8 @@ internal static class MediaToolSupport
             return false;
         }
 
-        // The permission check decodes the path and the store does not. A folder must read the same to both, so that a
-        // permission is never checked on one folder and used on another.
+        // A decoded path and the path the store uses must name the same folder, so that a tool never reports or changes
+        // another folder than the one the model named.
         var folder = isFile
             ? GetFolder(normalized)
             : normalized;

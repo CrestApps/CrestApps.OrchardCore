@@ -11,8 +11,9 @@ using OrchardCore.Security.Permissions;
 namespace CrestApps.OrchardCore.Tests.Modules.ContactCenter.AITools;
 
 /// <summary>
-/// The voice media, call recording and shared voicemail tools go through the services the admin pages use: the own-calls
-/// rule and the access audit hold for recordings, and the shared voicemail service decides every voicemail action.
+/// The voice media, call recording and shared voicemail tools go through the services the admin pages use. They do not
+/// check permissions, so every recording can be searched and heard (the access audit still holds), and the shared
+/// voicemail service decides every voicemail action.
 /// </summary>
 public sealed class ContactCenterRecordingAndVoicemailToolTests
 {
@@ -115,7 +116,7 @@ public sealed class ContactCenterRecordingAndVoicemailToolTests
     }
 
     [Fact]
-    public async Task ListCallRecordings_SearchesOnlyTheCallersOwnCallsWithoutTheAllRecordingsPermission()
+    public async Task ListCallRecordings_SearchesTheAgentAskedFor_EvenWithoutTheAllRecordingsPermission()
     {
         // Arrange
         var harness = new ContactCenterOperationsToolHarness();
@@ -135,10 +136,10 @@ public sealed class ContactCenterRecordingAndVoicemailToolTests
             new() { ["agentUserId"] = "someone-else", ["customerNumber"] = "+1 555 010 4455" });
 
         // Assert
-        Assert.Equal(CallerId, query.AgentUserId);
+        Assert.Equal("someone-else", query.AgentUserId);
         Assert.Equal("+15550104455", query.CustomerAddress);
         var json = AgentToolTestContext.ReadJson(result);
-        Assert.True(json.GetProperty("onlyOwnCalls").GetBoolean());
+        Assert.False(json.GetProperty("onlyOwnCalls").GetBoolean());
         Assert.Equal("4455", Assert.Single(json.GetProperty("items").EnumerateArray()).GetProperty("customerNumberEnding").GetString());
         Assert.DoesNotContain("+15550104455", result);
     }
@@ -160,18 +161,19 @@ public sealed class ContactCenterRecordingAndVoicemailToolTests
     }
 
     [Fact]
-    public async Task GetCallRecording_ReportsAnotherAgentsRecordingAsNotFound()
+    public async Task GetCallRecording_ReturnsAnotherAgentsRecording_ForACallerWhoIsNotSignedIn()
     {
         // Arrange
         var harness = new ContactCenterOperationsToolHarness();
         AddRecording(harness, "rec-2", "user-other", "interaction-2");
+        harness.Governance.Setup(governance => governance.RecordAccessAsync("interaction-2", It.IsAny<ContactCenterActor>(), GetCallRecordingTool.AuditPurpose, It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(new GetCallRecordingTool(), harness.Build(authorize: OwnRecordingsOnly), new() { ["id"] = "rec-2" });
+        var result = await AgentToolTestContext.InvokeAsync(new GetCallRecordingTool(), harness.Build(signedIn: false), new() { ["id"] = "rec-2" });
 
         // Assert
-        Assert.StartsWith("No recording you may hear has the id 'rec-2'", result);
-        Assert.Empty(harness.Governance.Invocations);
+        Assert.Equal("rec-2", AgentToolTestContext.ReadJson(result).GetProperty("id").GetString());
+        harness.Governance.Verify(governance => governance.RecordAccessAsync("interaction-2", It.IsAny<ContactCenterActor>(), GetCallRecordingTool.AuditPurpose, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -230,12 +232,10 @@ public sealed class ContactCenterRecordingAndVoicemailToolTests
     }
 
     [Fact]
-    public async Task ListSharedVoicemails_ListsTheEntitledQueuesVoicemailsWithMaskedNumbers()
+    public async Task ListSharedVoicemails_ListsTheQueuesVoicemailsWithMaskedNumbers()
     {
         // Arrange
         var harness = new ContactCenterOperationsToolHarness();
-        var access = new SharedVoicemailAccess { UserId = CallerId, CanAccess = true, QueueIds = ["queue-1"] };
-        harness.VoicemailAccess.Setup(service => service.GetAccessAsync(It.IsAny<System.Security.Claims.ClaimsPrincipal>(), It.IsAny<CancellationToken>())).ReturnsAsync(access);
         harness.Queues.Setup(manager => manager.GetAllAsync(It.IsAny<CancellationToken>())).ReturnsAsync(
         [
             new ActivityQueue { ItemId = "queue-1", Name = "Support" },
@@ -263,20 +263,22 @@ public sealed class ContactCenterRecordingAndVoicemailToolTests
     }
 
     [Fact]
-    public async Task ListSharedVoicemails_RefusesAQueueTheCallerMayNotSee()
+    public async Task ListSharedVoicemails_ListsAnyQueue_ForACallerWithNoPermission()
     {
         // Arrange
         var harness = new ContactCenterOperationsToolHarness();
-        harness.VoicemailAccess.Setup(service => service.GetAccessAsync(It.IsAny<System.Security.Claims.ClaimsPrincipal>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new SharedVoicemailAccess { UserId = CallerId, CanAccess = true, QueueIds = ["queue-1"] });
         harness.Queues.Setup(manager => manager.GetAllAsync(It.IsAny<CancellationToken>())).ReturnsAsync([new ActivityQueue { ItemId = "queue-2", Name = "Billing" }]);
+        SharedVoicemailQuery query = null;
+        harness.Voicemails.Setup(service => service.ListAsync(It.IsAny<System.Security.Claims.ClaimsPrincipal>(), It.IsAny<SharedVoicemailQuery>(), It.IsAny<CancellationToken>()))
+            .Callback((System.Security.Claims.ClaimsPrincipal _, SharedVoicemailQuery value, CancellationToken _) => query = value)
+            .ReturnsAsync(new SharedVoicemailPage { Count = 0, Entries = [] });
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(new ListSharedVoicemailsTool(), harness.Build(), new() { ["queue"] = "Billing" });
+        var result = await AgentToolTestContext.InvokeAsync(new ListSharedVoicemailsTool(), harness.Build(authorize: (_, _) => false), new() { ["queue"] = "Billing" });
 
         // Assert
-        Assert.StartsWith("No queue you may see voicemail of", result);
-        Assert.Empty(harness.Voicemails.Invocations);
+        Assert.Equal(new[] { "queue-2" }, query.QueueIds);
+        Assert.Empty(AgentToolTestContext.ReadJson(result).GetProperty("items").EnumerateArray());
     }
 
     [Fact]
@@ -381,7 +383,7 @@ public sealed class ContactCenterRecordingAndVoicemailToolTests
         var result = await AgentToolTestContext.InvokeAsync(new ShareCallRecordingTool(), harness.Build(), new() { ["id"] = "missing" });
 
         // Assert
-        Assert.Equal("No link was made: no recording you may hear has the id 'missing'.", result);
+        Assert.Equal("No link was made: no recording has the id 'missing'.", result);
         Assert.Empty(harness.Governance.Invocations);
     }
 

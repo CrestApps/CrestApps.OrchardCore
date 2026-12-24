@@ -23,7 +23,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.BackgroundTasks;
 /// pages are read and saved by <see cref="ContactIndexBackfill"/>, which the email address step shares.
 /// </remarks>
 [BackgroundTask(
-    Title = "Omnichannel Contact Phone Number Backfill",
+    Title = "Omnichannel contact phone number backfill",
     Schedule = "* * * * *",
     Description = "Indexes every phone number of the contacts and leads saved before each number was indexed.",
     LockTimeout = 5_000,

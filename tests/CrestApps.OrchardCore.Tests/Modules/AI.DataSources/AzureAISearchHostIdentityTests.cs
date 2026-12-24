@@ -11,6 +11,7 @@ using CrestApps.OrchardCore.DataConnectors;
 using CrestApps.OrchardCore.DataConnectors.Http;
 using CrestApps.OrchardCore.DataConnectors.Models;
 using CrestApps.OrchardCore.Tests.DataConnectors;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Configuration;
@@ -204,7 +205,7 @@ public sealed class AzureAISearchHostIdentityTests
 
     private static AzureAISearchAIDataSourceSourceHandler Handler(string tenant, IDataConnectionResolver resolver, params AzureAISearchHostIdentityIndex[] approved)
         => new(
-            new EphemeralDataProtectionProvider(),
+            SecretServices.Create(new EphemeralDataProtectionProvider()),
             NullLogger<AzureAISearchAIDataSourceSourceHandler>.Instance,
             resolver,
             new AIEndpointPolicy(Mock.Of<IHostEnvironment>(), Options.Create(new AIEgressOptions()), _ => [System.Net.IPAddress.Parse("203.0.113.10")]),

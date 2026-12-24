@@ -6,7 +6,6 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 using OrchardCore.Users;
 
 namespace CrestApps.OrchardCore.TimeTracker.AI;
@@ -42,8 +41,6 @@ internal sealed class SaveTimeEntryTool : TimeTrackerToolBase
     public override string Description => "Adds a time entry for a user, or changes an entry's stage, start, end or note. A reason is required and is kept in the entry's history. Time kept by another clock (such as the Workforce time clock) is corrected there instead.";
 
     public override JsonElement JsonSchema => _schema;
-
-    protected override Permission Permission => TimeTrackerPermissions.ManageTimeEntries;
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
@@ -104,7 +101,7 @@ internal sealed class SaveTimeEntryTool : TimeTrackerToolBase
                 EndUtc = end,
                 Note = note,
                 Source = TimeTrackerConstants.Sources.Manager,
-            }, user.Identity?.Name, reason, cancellationToken);
+            }, user?.Identity?.Name, reason, cancellationToken);
             created = true;
         }
         else
@@ -122,7 +119,7 @@ internal sealed class SaveTimeEntryTool : TimeTrackerToolBase
                 start ?? entry.StartUtc,
                 TimeTrackerTools.Has(arguments, "end") ? end : entry.EndUtc,
                 TimeTrackerTools.Has(arguments, "note") ? note : entry.Note,
-                user.Identity?.Name,
+                user?.Identity?.Name,
                 reason,
                 cancellationToken);
             created = false;

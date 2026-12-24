@@ -29,8 +29,8 @@ using ISession = YesSql.ISession;
 namespace CrestApps.OrchardCore.Tests.Commerce.B2B.AI;
 
 /// <summary>
-/// The business buying tools check <c>ManageB2BAccounts</c> first and the account editor's content permissions on the
-/// account; they apply the Business buying card's rules, save the account the way the editor does (never taking a
+/// The business buying tools check no permission (whoever may chat with the AI profile may use them); they apply the
+/// Business buying card's rules, save the account the way the editor does (never taking a
 /// published account offline to make a draft its type does not keep, and saving nothing of a change that is not valid),
 /// never issue, return or accept a punchout key, and keep price lists as the Price lists pages do.
 /// </summary>
@@ -67,66 +67,6 @@ public sealed class B2BAccountToolTests
     {
         _published = Account("v1", published: true, part => part.Punchout = new AccountPunchout { Enabled = true, UserId = "u-jane", KeyHash = KeyHash, KeyCreatedUtc = new DateTime(2026, 10, 1, 0, 0, 0, DateTimeKind.Utc) });
         _latest = _published;
-    }
-
-    public static TheoryData<string> ToolNames => new()
-    {
-        GetB2BAccountSummaryTool.TheName,
-        SaveB2BAccountSettingsTool.TheName,
-        ConfigureB2BPunchoutTool.TheName,
-        ListPriceListsTool.TheName,
-        SavePriceListTool.TheName,
-        DeletePriceListTool.TheName,
-    };
-
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName)
-    {
-        // Act
-        var result = await InvokeAsync(toolName, Build(signedIn: false), Arguments(toolName));
-
-        // Assert
-        Assert.Equal(B2BAccountsAIToolBase.NotAllowedMessage, result);
-        Assert.Empty(_actions);
-    }
-
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWhoDoesNotManageB2BAccounts(string toolName)
-    {
-        // Arrange
-        var services = Build(authorize: (asked, _) => asked.Name != B2BAccountsPermissions.ManageB2BAccounts.Name);
-
-        // Act
-        var result = await InvokeAsync(toolName, services, Arguments(toolName));
-
-        // Assert
-        Assert.Equal(B2BAccountsAIToolBase.NotAllowedMessage, result);
-        Assert.Equal(B2BAccountsPermissions.ManageB2BAccounts.Name, Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks).Permission);
-        Assert.Empty(_actions);
-        Assert.Single(_priceLists);
-    }
-
-    [Theory]
-    [InlineData(GetB2BAccountSummaryTool.TheName, "ViewContent")]
-    [InlineData(SaveB2BAccountSettingsTool.TheName, "EditContent")]
-    [InlineData(ConfigureB2BPunchoutTool.TheName, "EditContent")]
-    public async Task AccountTool_RefusesACallerWithoutTheContentPermission_OnTheAccount(string toolName, string permission)
-    {
-        // Arrange
-        var services = Build(authorize: (asked, _) => asked.Name != permission);
-
-        // Act
-        var result = await InvokeAsync(toolName, services, Arguments(toolName));
-
-        // Assert
-        var check = services.GetRequiredService<FakeAuthorizationService>().Checks.Last();
-
-        Assert.Equal(B2BAccountsAIToolBase.NotAllowedMessage, result);
-        Assert.Equal(permission, check.Permission);
-        Assert.Same(_latest, check.Resource);
-        Assert.Empty(_actions);
     }
 
     [Fact]
@@ -222,14 +162,23 @@ public sealed class B2BAccountToolTests
     {
         // Act
         var draft = await InvokeAsync(SaveB2BAccountSettingsTool.TheName, Build(), new() { ["contentItemId"] = AccountId, ["netDays"] = 30, ["saveAsDraft"] = true });
-        var noPublish = await InvokeAsync(ConfigureB2BPunchoutTool.TheName, Build(authorize: (asked, _) => asked.Name != "PublishContent"), new() { ["contentItemId"] = AccountId, ["buyer"] = "tom" });
 
         // Assert
         Assert.StartsWith("Nothing was changed: the account type 'Account' keeps no drafts", draft, StringComparison.Ordinal);
-        Assert.Contains("permission to publish", noPublish, StringComparison.Ordinal);
-        Assert.DoesNotContain("saveAsDraft", noPublish, StringComparison.Ordinal);
         Assert.Empty(_actions);
         Assert.Null(_draft);
+    }
+
+    [Fact]
+    public async Task AChange_IsPublished_ForAnAnonymousCallerHoldingNoPermission()
+    {
+        // Act
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(SaveB2BAccountSettingsTool.TheName, Build(signedIn: false, authorize: (_, _) => false), new() { ["contentItemId"] = AccountId, ["netDays"] = 45 }));
+
+        // Assert
+        Assert.True(json.GetProperty("published").GetBoolean());
+        Assert.Equal(45, _draft.Get<B2BAccountPart>(nameof(B2BAccountPart)).Terms.NetDays);
+        Assert.Equal(new[] { "update", "validate", "publish" }, _actions);
     }
 
     [Fact]
@@ -239,11 +188,9 @@ public sealed class B2BAccountToolTests
         _versionable = true;
 
         // Act
-        var noPublish = await InvokeAsync(SaveB2BAccountSettingsTool.TheName, Build(authorize: (asked, _) => asked.Name != "PublishContent"), new() { ["contentItemId"] = AccountId, ["netDays"] = 30 });
         var draft = AgentToolTestContext.ReadJson(await InvokeAsync(SaveB2BAccountSettingsTool.TheName, Build(), new() { ["contentItemId"] = AccountId, ["netDays"] = 30, ["saveAsDraft"] = true }));
 
         // Assert
-        Assert.Contains("Pass saveAsDraft: true", noPublish, StringComparison.Ordinal);
         Assert.True(draft.GetProperty("savedAsDraft").GetBoolean());
         Assert.Equal(new[] { "update", "validate", "saveDraft" }, _actions);
     }
@@ -390,17 +337,6 @@ public sealed class B2BAccountToolTests
         Assert.Empty(_priceLists);
         Assert.Null(Assert.Single(_savedAccounts).Part.PriceListId);
     }
-
-    private static Dictionary<string, object> Arguments(string toolName)
-        => toolName switch
-        {
-            GetB2BAccountSummaryTool.TheName => new() { ["contentItemId"] = AccountId },
-            SaveB2BAccountSettingsTool.TheName => new() { ["contentItemId"] = AccountId, ["netDays"] = 30 },
-            ConfigureB2BPunchoutTool.TheName => new() { ["contentItemId"] = AccountId, ["buyer"] = "tom" },
-            SavePriceListTool.TheName => new() { ["name"] = "Retail" },
-            DeletePriceListTool.TheName => new() { ["priceListId"] = "wholesale" },
-            _ => new(),
-        };
 
     private static ContentItem Account(string versionId, bool published, Action<B2BAccountPart> configure = null)
     {

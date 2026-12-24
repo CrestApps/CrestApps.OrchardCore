@@ -1,23 +1,22 @@
 ﻿using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.Navigation;
-using OrchardCore.Users;
 using OrchardCore.Users.Models;
 using OrchardCore.Users.Services;
 using OrchardCore.Users.ViewModels;
-using YesSql.Filters.Query;
-using YesSql.Filters.Query.Services;
+using YesSql;
 
 namespace CrestApps.OrchardCore.AI.Agent.Users;
 
 /// <summary>
-/// Represents the search for users tool.
+/// Searches users by user name, or by email when no user name matches, with the parser and the query service of the Users
+/// admin page. It returns the fields listUsers returns and never the stored user, which holds the password hash and the
+/// sign-in tokens.
 /// </summary>
 public sealed class SearchForUsersTool : AIFunction
 {
@@ -30,7 +29,7 @@ public sealed class SearchForUsersTool : AIFunction
       "properties": {
         "term": {
           "type": "string",
-          "description": "The query string to search for."
+          "description": "The text to find in the user name or, when no user name has it, in the email address."
         },
         "pageNumber": {
           "type": "integer",
@@ -48,7 +47,7 @@ public sealed class SearchForUsersTool : AIFunction
 
     public override string Name => TheName;
 
-    public override string Description => "Search for users that match the given query along with a way to paginate the results.";
+    public override string Description => "Search for users whose user name or email contains the given text, along with a way to paginate the results. It returns the id, user name, email, roles and status of each user.";
 
     public override JsonElement JsonSchema => _jsonSchema;
 
@@ -62,11 +61,6 @@ public sealed class SearchForUsersTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments);
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
-        if (!await AIToolCallerAuthorization.IsAuthorizedForToolAsync(arguments.Services, Name))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         var logger = arguments.Services.GetRequiredService<ILogger<SearchForUsersTool>>();
 
         if (logger.IsEnabled(LogLevel.Debug))
@@ -74,12 +68,9 @@ public sealed class SearchForUsersTool : AIFunction
             logger.LogDebug("AI tool '{ToolName}' invoked.", Name);
         }
 
-        var usersAdminListQueryService = arguments.Services.GetRequiredService<IUsersAdminListQueryService>();
-        var updateModelAccessor = arguments.Services.GetRequiredService<IUpdateModelAccessor>();
-
         var pagerOptions = arguments.Services.GetRequiredService<IOptions<PagerOptions>>().Value;
 
-        if (!arguments.TryGetFirstString("term", out var term))
+        if (!arguments.TryGetFirstString("term", out var term) || AdminListSearchText.AsPhrase(term) is not { } phrase)
         {
             logger.LogWarning("AI tool '{ToolName}' missing required argument '{ArgumentName}'.", Name, "term");
 
@@ -95,45 +86,58 @@ public sealed class SearchForUsersTool : AIFunction
 
         var startingIndex = (page - 1) * pagerOptions.PageSize;
 
-        var query = await usersAdminListQueryService.QueryAsync(new UserIndexOptions()
+        var query = await QueryAsync(arguments.Services, UsersAdminListFilterOptions.DefaultTermName, phrase);
+        var usersCount = query is null
+            ? 0
+            : await query.CountAsync(cancellationToken);
+
+        if (usersCount == 0)
         {
-            SearchText = term,
-            OriginalSearchText = term,
-            StartIndex = startingIndex,
-            FilterResult = new QueryFilterResult<User>(new Dictionary<string, QueryTermOption<User>>()),
-        }, updateModelAccessor.ModelUpdater);
-
-        var contentItemsCount = await query.CountAsync(cancellationToken);
-
-        var contentItems = await query.Skip(startingIndex)
-            .Take(pagerOptions.PageSize)
-            .ListAsync(cancellationToken);
-
-        // Only the fields an admin list shows go to the model; the stored user document also holds the password hash,
-        // the security stamp, reset tokens, authenticator keys, recovery codes, passkeys and external logins.
-        var users = new List<object>();
-
-        foreach (var user in contentItems)
-        {
-            if (await AIToolCallerAuthorization.IsAuthorizedAsync(arguments.Services, UsersPermissions.ListUsers, user))
-            {
-                users.Add(user.AsSearchResultAIObject());
-            }
+            query = await QueryAsync(arguments.Services, "email", $"email:{phrase}");
+            usersCount = query is null
+                ? 0
+                : await query.CountAsync(cancellationToken);
         }
+
+        IEnumerable<User> users = usersCount == 0
+            ? []
+            : await query
+                .Skip(startingIndex)
+                .Take(pagerOptions.PageSize)
+                .ListAsync(cancellationToken);
 
         if (logger.IsEnabled(LogLevel.Debug))
         {
             logger.LogDebug("AI tool '{ToolName}' completed.", Name);
         }
 
-        return
-        $$"""
-{
-"users": {{JsonSerializer.Serialize(users)}},
-"usersCount": {{contentItemsCount}},
-"totalPages": {{Math.Ceiling((double)contentItemsCount / pagerOptions.PageSize)}},
-"pageSize": {{pagerOptions.PageSize}}
-}
-""";
+        return AgentToolResults.Json(new
+        {
+            users = users.Select(UserToolProjection.Summarize),
+            usersCount,
+            totalPages = (int)Math.Ceiling((double)usersCount / pagerOptions.PageSize),
+            pageSize = pagerOptions.PageSize,
+        });
+    }
+
+    /// <summary>
+    /// Runs one filter of the Users admin page. The query service runs the parsed filter only, so a text the parser did not
+    /// keep would list every user; there is no query for it.
+    /// </summary>
+    private static async Task<IQuery<User>> QueryAsync(IServiceProvider services, string termName, string filterText)
+    {
+        var options = new UserIndexOptions
+        {
+            FilterResult = services.GetRequiredService<IUsersAdminListFilterParser>().Parse(filterText),
+        };
+
+        if (!options.FilterResult.Any(node => string.Equals(node.TermName, termName, StringComparison.OrdinalIgnoreCase)))
+        {
+            return null;
+        }
+
+        options.FilterResult.MapTo(options);
+
+        return await services.GetRequiredService<IUsersAdminListQueryService>().QueryAsync(options, new NullModelUpdater());
     }
 }

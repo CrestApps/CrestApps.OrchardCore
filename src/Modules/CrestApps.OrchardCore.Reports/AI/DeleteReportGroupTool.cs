@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using System.Text.Json;
-using CrestApps.OrchardCore.Reports.Designer;
 using CrestApps.OrchardCore.Reports.Designer.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,7 +8,7 @@ namespace CrestApps.OrchardCore.Reports.AI;
 
 /// <summary>
 /// Deletes an empty report group through the same service as the Report Groups page, which keeps a group that still
-/// holds groups or reports and says what it holds. It needs the permission that manages report groups.
+/// holds groups or reports and says what it holds.
 /// </summary>
 public sealed class DeleteReportGroupTool : ReportsAIToolBase
 {
@@ -45,11 +44,6 @@ public sealed class DeleteReportGroupTool : ReportsAIToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        if (!await IsAuthorizedAsync(services, user, ReportDesignerPermissions.ManageReportGroups))
-        {
-            return NotAllowedMessage;
-        }
-
         var id = ReadString(arguments, "id");
 
         if (id is null)

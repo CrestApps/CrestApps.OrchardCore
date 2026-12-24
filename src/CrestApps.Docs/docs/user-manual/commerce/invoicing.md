@@ -160,13 +160,15 @@ An estimate that asked for a deposit works the same way: the deposit invoice mad
 
 <YouTube video="invoicing-invoices" title="Video of splitting an invoice into payments" start={231} end={262} />
 
-With **Installment plans** enabled, an invoice can be paid in parts that fall due on their own dates. In the invoice editor, under **Payment schedule**, choose once whether the parts are **Amounts** or **Percents of the total**, then click **Add payment** for each part and give it a **Due** date and its value; the cross removes a part. Below the parts, **Allocated** and **Left to allocate** show what is still to share out (amounts must add up to the total, percents to 100). When you issue the invoice, each part becomes a payment of its own: the customer can pay it from its pay link, is reminded about it, and, if you ticked **Charge the customer's saved card**, it is charged on its date. The invoice's page lists the parts and their status, the PDF prints them, and the invoice is partly paid as each part is paid. To stop the schedule, void the invoice while nothing is paid.
+With **Installment plans** enabled, an invoice can be paid in parts that fall due on their own dates. In the invoice editor, under **Payment schedule**, choose once whether the parts are **Amounts** or **Percents of the total**, then click **Add payment** for each part and give it a **Due** date and its value; the cross removes a part. Below the parts, **Allocated** and **Left to allocate** show what is still to share out (amounts must add up to the total, percents to 100). When you issue the invoice, each part becomes a payment of its own: the customer can pay it from its pay link, is reminded about it, and, if you ticked **Charge the customer's saved payment method**, it is charged on its date. The invoice's page lists the parts and their status, the PDF prints them, and the invoice is partly paid as each part is paid. To stop the schedule, void the invoice while nothing is paid.
 
 ## Charge an invoice to the customer's saved card
 
 <YouTube video="invoicing-sending-and-payments" title="Video of recording a payment and charging the saved card" start={221} end={265} />
 
-Tick **Charge the customer's saved card** in the invoice editor, or choose **Issues the invoice and charges the customer's saved payment method** on a recurring plan. When the invoice is issued, it is charged to the customer's default saved card: at once when it is due, or on the morning of its due date. A declined card is tried again on the retry schedule set under **Settings** → **Commerce** → **Transactions**. When the customer has no saved card (customers billed by name and e-mail only never do), or every try is declined, the invoice is e-mailed to them to pay instead. The invoice's transaction shows the scheduled charge; see [Transactions](transactions.md#a-balance-charged-to-a-saved-card).
+Tick **Charge the customer's saved payment method** in the invoice editor, or choose **Issues the invoice and charges the customer's saved payment method** on a recurring plan. When the invoice is issued, it is charged to the customer's default saved card: at once when it is due, or on the morning of its due date. A declined card is tried again on the retry schedule set under **Settings** → **Commerce** → **Transactions**. When the customer has no saved card (customers billed by name and e-mail only never do), or every try is declined, the invoice is e-mailed to them to pay instead. The invoice's transaction shows the scheduled charge; see [Transactions](transactions.md#a-balance-charged-to-a-saved-card).
+
+A payment that takes a few days shows as **Payment processing** on the invoice, and as **Processing** on the customer's **My invoices** page. The customer can't pay the invoice again meanwhile, and no reminder or late fee goes out. When the customer's bank takes a payment back, the invoice shows **Payment returned** and is owed again. See [A payment being processed](transactions.md#a-payment-being-processed).
 
 ## Estimates
 
@@ -178,6 +180,10 @@ With **Invoicing Estimates** enabled, **Commerce** → **Estimates** lists the q
 2. Click **Save and send**. The estimate gets its number, such as **EST-1001**, and can no longer be changed. With e-mail set up, **Send to the customer** e-mails it with its PDF; otherwise copy the **Link for the customer** from its page.
 3. The customer opens the link, reads the estimate, and types their name to **Accept** it, or **Decline** it. If they answer by phone or e-mail, use **Mark accepted** or **Mark declined** on its page. **E-mail it again** sends it once more, and **Cancel the estimate** cancels it.
 4. **Make the invoice** puts the estimate on a draft invoice; **Invoice the deposit** makes a deposit invoice first. Check the draft and issue it.
+
+To group the lines, add a **Section heading** line: the lines under it are its section. For a service you bill each month, quarter or year, set the line to **Recurring**. Recurring lines are shown under the one-time total and are never on the invoice of the estimate.
+
+To have the customer sign online and to get an agreement from the recurring lines, send it as a [proposal](proposals.md).
 
 To bill a large job as it goes, use **Invoice in part** on the estimate's page: enter the percent of each line done (for example 30), and click **Invoice these percents**. A draft invoice bills that share; the card shows how much of each line is invoiced, and no line can be billed past 100%. Voiding one of these invoices makes its share billable again.
 
@@ -199,7 +205,7 @@ A subscription paid with **Pay later** is invoiced for its first period when the
 
 <YouTube video="invoicing-settings-and-automation" title="Video of the Invoicing tools of an AI profile and an answer in the admin chat" start={262} end={304} />
 
-With AI on, open an AI profile's **Capabilities** tab and, in the card **Agents and tools**, tick the tools of the category **Invoicing**, or use **Select All in Invoicing**. The assistant can then find an invoice and read it in full (for example *which invoices are overdue?*), sum up what customers owe and how late it is (**Summarize receivables**), draft an invoice or an estimate, issue an invoice, approve or reject one waiting for approval, void or write off an invoice, record a payment, preview and issue a credit note, send an estimate, a reminder or a statement, convert an estimate to an invoice, and pause or resume a recurring invoice plan. It acts as you, with your permissions. Preview tools show what a credit note, or a void, write-off or payment, would do before anything is changed.
+With AI on, open an AI profile's **Capabilities** tab and, in the card **Agents and tools**, tick the tools of the category **Invoicing**, or use **Select All in Invoicing**. The assistant can then find an invoice and read it in full (for example *which invoices are overdue?*), sum up what customers owe and how late it is (**Summarize receivables**), draft an invoice or an estimate, issue an invoice, approve or reject one waiting for approval, void or write off an invoice, record a payment, preview and issue a credit note, send an estimate, a reminder or a statement, convert an estimate to an invoice, and pause or resume a recurring invoice plan. The person chatting needs the same permissions as on the pages, such as **View invoices**, **Create invoices and change drafts**, **Issue invoices** or **Record invoice payments**. Preview tools show what a credit note, or a void, write-off or payment, would do before anything is changed.
 
 ## Approve large invoices
 
@@ -226,7 +232,7 @@ A charge or hours on an invoice are billed: they aren't offered again, and bille
 
 ## Invoices in other currencies
 
-With **Exchange rates** on and a reporting currency set (see [Exchange rates](exchange-rates)), an invoice issued in another currency records the rate of its issue day, and reports on invoices can total in your reporting currency.
+With **Exchange rates** on and a reporting currency set (see [Exchange rates](exchange-rates.md)), an invoice issued in another currency records the rate of its issue day, and reports on invoices can total in your reporting currency.
 
 ## Bill usage
 

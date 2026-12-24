@@ -39,10 +39,10 @@
                                 <span data-agent-membership-name>@(row.QueueName ?? row.QueueId)</span>
                             </td>
                             <td>
-                                <input type="number" min="0" name="@(membershipsPrefix)[@row.QueueId].Priority" value="@row.Priority" class="form-control form-control-sm" />
+                                <input type="number" min="0" name="@(membershipsPrefix)[@row.QueueId].Priority" value="@row.Priority" class="form-control form-control-sm" aria-label="@T["Priority"]" />
                             </td>
                             <td>
-                                <input type="number" min="0" name="@(membershipsPrefix)[@row.QueueId].DelaySeconds" value="@row.DelaySeconds" class="form-control form-control-sm" />
+                                <input type="number" min="0" name="@(membershipsPrefix)[@row.QueueId].DelaySeconds" value="@row.DelaySeconds" class="form-control form-control-sm" aria-label="@T["Delay (seconds)"]" />
                             </td>
                         </tr>
                     }
@@ -56,10 +56,10 @@
                         <span data-agent-membership-name></span>
                     </td>
                     <td>
-                        <input type="number" min="0" name="@(membershipsPrefix)[__QUEUE_ID__].Priority" value="0" class="form-control form-control-sm" />
+                        <input type="number" min="0" name="@(membershipsPrefix)[__QUEUE_ID__].Priority" value="0" class="form-control form-control-sm" aria-label="@T["Priority"]" />
                     </td>
                     <td>
-                        <input type="number" min="0" name="@(membershipsPrefix)[__QUEUE_ID__].DelaySeconds" value="0" class="form-control form-control-sm" />
+                        <input type="number" min="0" name="@(membershipsPrefix)[__QUEUE_ID__].DelaySeconds" value="0" class="form-control form-control-sm" aria-label="@T["Delay (seconds)"]" />
                     </td>
                 </tr>
             </template>

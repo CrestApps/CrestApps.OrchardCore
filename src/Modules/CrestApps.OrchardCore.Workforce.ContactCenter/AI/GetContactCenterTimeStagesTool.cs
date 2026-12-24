@@ -7,7 +7,6 @@ using CrestApps.OrchardCore.TimeTracker.Services;
 using CrestApps.OrchardCore.Workforce.ContactCenter.TimeTracking;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
 using static CrestApps.OrchardCore.Workforce.ContactCenter.AI.ContactCenterWorkforceTools;
 
@@ -33,8 +32,6 @@ internal sealed class GetContactCenterTimeStagesTool : ContactCenterWorkforceToo
     public override string Description => "Gets which Time Tracker stage each contact center agent state (available, on a call, wrap-up...) and each not-ready reason is recorded in, and the stages that can be chosen. A reason's stage comes before its state's; a state or reason with no stage isn't tracked.";
 
     public override JsonElement JsonSchema => _schema;
-
-    protected override Permission Permission => TimeTrackerPermissions.ManageTimeTrackerSettings;
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {

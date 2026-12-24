@@ -8,6 +8,7 @@ using CrestApps.Core.AI.Tooling.Instances.DataSources;
 using CrestApps.Core.Data.YesSql;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Handlers;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Core.Workflows;
 using CrestApps.OrchardCore.AI.DataSources.BackgroundTasks;
@@ -19,6 +20,7 @@ using CrestApps.OrchardCore.AI.DataSources.Migrations;
 using CrestApps.OrchardCore.AI.DataSources.Recipes;
 using CrestApps.OrchardCore.AI.DataSources.Services;
 using CrestApps.OrchardCore.AI.Services;
+using CrestApps.OrchardCore.Core.Handlers;
 using CrestApps.OrchardCore.Core.Migrations;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
@@ -52,10 +54,14 @@ public sealed class Startup : StartupBase
         services.AddCoreAIDataSourceRag()
             .AddCoreAIDataSourceStoresYesSql();
 
+        // After CrestApps.Core's handler, which copies the settings a recipe or the API gives.
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<AIDataSource>, AIDataSourceSecretsHandler>());
+
         services.AddTransient<IConfigureOptions<AIDataSourceOptions>, AIDataSourceOptionsConfiguration>();
         services.AddSignalOptionsChangeTokenSource<AIDataSourceOptions>();
         services.AddDataMigration<AIDataSourceIndexMigrations>();
         services.AddDataMigration<DataSourceMetadataMigrations>();
+        services.AddScoped<ICatalogEntryHandler<AIDataSource>, ImportedCredentialHandler<AIDataSource>>();
         services.AddDisplayDriver<AIDataSource, AIDataSourceDisplayDriver>();
         services.AddDisplayDriver<AIDataSource, AIDataSourceSearchIndexProfileDisplayDriver>();
         services.AddDisplayDriver<AIDataSource, AIDataSourceExternalFieldsDisplayDriver>();

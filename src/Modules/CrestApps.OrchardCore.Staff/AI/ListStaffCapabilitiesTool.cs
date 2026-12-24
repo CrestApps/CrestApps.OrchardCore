@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Staff.Services;
 using Microsoft.Extensions.AI;
@@ -8,8 +7,7 @@ namespace CrestApps.OrchardCore.Staff.AI;
 
 /// <summary>
 /// Lists the capabilities through <see cref="IStaffCapabilityService.ListAsync"/>, built-in and custom, enabled or not,
-/// as Staff &gt; Capabilities does. It needs <see cref="StaffPermissions.ViewStaff"/>, the permission of the staff list
-/// whose capability filter offers them; the Capabilities page itself needs <see cref="StaffPermissions.ManageStaff"/>.
+/// as Staff &gt; Capabilities does.
 /// </summary>
 internal sealed class ListStaffCapabilitiesTool : StaffManagementAIToolBase
 {
@@ -43,11 +41,7 @@ internal sealed class ListStaffCapabilitiesTool : StaffManagementAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override Task<bool> IsAllowedAsync(IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
-        => HasAsync(services, caller, StaffPermissions.ViewStaff);
-
-    /// <inheritdoc/>
-    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
         var capabilities = await services.GetRequiredService<IStaffCapabilityService>().ListAsync(ReadBool(arguments, "includeDisabled") ?? true, cancellationToken);
 

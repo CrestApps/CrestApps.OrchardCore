@@ -1,7 +1,7 @@
 ---
 sidebar_label: Payroll
 title: Payroll
-description: "Payroll for Orchard Core. Pay Setup owns pay schedules (periods, the overtime week and pay dates) and pay codes (class, open kind, multiplier, premium, export code), shared by Workforce's time clock, with usage checks, recipe and deployment steps, and the migration that moved the time clock's pay periods and pay codes."
+description: "Payroll for Orchard Core: pay schedules and pay codes, shared with the Workforce time clock, with recipe and deployment steps."
 user_manual:
   - user-manual/finance/pay-setup
   - user-manual/finance/payroll-employers
@@ -111,7 +111,7 @@ Workforce's `WorkforceTimeClock` step still reads its `PayPeriods` and `PayCodes
 
 The **Payroll sample** recipe (`PayrollSample`, `payroll-sample.recipe.json`) sets up a payroll to try a pay run on. It turns on Payroll, United States Payroll Filings, Garnishments, My Pay and Banking's Bank Accounts, Checks, Disbursements and Direct Deposit, runs the **United States Income Tax: federal rules for 2026** recipe through Orchard's `Recipes` step, adds the income tax rule **Texas unemployment (SUI)** (`US-TX-SUI`: the employer, at the rate of its `US-TX` registration, on the first 9,000 of a year's wages), and then adds, with fixed ids so a second run updates instead of duplicating:
 
-- the employer **Contoso** in Austin, Texas, with its `US` and `US-TX` registrations and a 2.7% assigned rate for Texas unemployment (`US-TX-SUI`) and the funding account **Contoso operating account**, a business account with **Bank file (ACH)** settings (`NachaOriginSettings`) of test values;
+- the employer **Contoso** in Austin, Texas, with its `US` and `US-TX` registrations and a 2.7% assigned rate for Texas unemployment (`US-TX-SUI`) and the funding account **Contoso operating account**, a business account with an [ACH originator](./ach-origination.md) of test values;
 - the check layout **Contoso paychecks** (blank stock, check on top, no check line until a font is uploaded);
 - the pay schedule **Every two weeks** (anchored on 4 January 2026, paid six days after the period, on Fridays) and the pay codes `401K` (a deduction exempt from income tax, a percent of earnings, with a limit of 24,500 a year and W-2 box 12D) and `CSUP` (child support, a garnishment);
 - four staff members with their pay (Staff Compensation) and pay profiles: Avery Lee (salary), Jordan Smith (paid by the hour, overtime eligible), Riley Chen (salary, a 401(k) item with a 50% employer match up to 3% of pay, and a child support order of 150 each pay paid by check) and Sam Rivera (salary, paid by check); the others are paid by deposit to verified accounts of their own.
@@ -334,7 +334,7 @@ The **My Pay** feature (`CrestApps.OrchardCore.Payroll.SelfService`, depends on 
 
   <YouTube video="payroll-automation-and-deployment" title="Video of the payroll events and tasks" start={172} end={218} />
 - **Data source** `Payroll` (with Data Pipelines Core): the data sets Pay inputs, Employees, Pay runs, Pay statements, Earnings, Deductions, Taxes, Employer contributions, Payments of net pay (no bank account) and Year-to-date balances, read by `PayrollReportReader` for the employers in the user's `ViewPayrollReports` scope (implied by `ExportPayrollData`; seeing runs on their pages is not enough), filtered by pay date, and Journal entries for the user's `ExportPayrollData` scope (see [Payroll journal](#payroll-journal)).
-- **Reports** (Workforce & Payroll, with Reports on): Payroll Register, Payroll Summary, Cash Requirement, Deductions and Contributions, Labor Distribution and Year-to-date Earnings, for `ViewPayRuns`, exported or attached to a subscription only with `ExportPayrollData` (an export reads only the employers of both scopes). A report runs for `ReportContext.User` when it has one (a subscription runs as its owner, and is not sent once the owner may no longer view it) and otherwise for the request's user; with neither it reads nothing. The dashboard widgets **Payroll Cash Requirement** and **Payroll Summary**.
+- **Reports** (Workforce and payroll, with Reports on): Payroll Register, Payroll Summary, Cash Requirement, Deductions and Contributions, Labor Distribution and Year-to-date Earnings, for `ViewPayRuns`, exported or attached to a subscription only with `ExportPayrollData` (an export reads only the employers of both scopes). A report runs for `ReportContext.User` when it has one (a subscription runs as its owner, and is not sent once the owner may no longer view it) and otherwise for the request's user; with neither it reads nothing. The dashboard widgets **Payroll Cash Requirement** and **Payroll Summary**.
 - **Webhooks** (with Webhooks on): `payroll.payrun.approved`, `payroll.payrun.processed` (ids, dates, status and the number of statements, never an amount), `payroll.statement.issued` and `payroll.statement.voided` (ids and dates, never a person's pay).
 
   <YouTube video="payroll-automation-and-deployment" title="Video of webhooks and deployment" start={346} end={404} />
@@ -447,12 +447,12 @@ With **Employees review their coming pay before the run is submitted** (`Payroll
 
 The **Payroll AI Tools** feature (`CrestApps.OrchardCore.Payroll.AI`, depends on Payroll and AI Services) is off by default: once on, pay goes to the site's AI provider whenever a profile uses a tool. The tools are registered only with the AI Agent feature on (`AIFeatureIds.Agent`), and are chosen on the **Capabilities** tab of an AI profile. It registers two tools with `AddCoreAITool`, in the **Payroll** category of an AI profile's tools:
 
-| Tool | Name | Mirrors | Answers |
+| Tool | Name | Mirrors, with its permission | Answers |
 | --- | --- | --- | --- |
 | Explain my pay statement | `payrollMyPayStatement` | My Pay, `ViewOwnPay` | The person's own final statement (the latest, or `number`): each line with its code, type, hours, rate and amount, gross and net, how net pay was paid (deposit or check, never the account), the balances, and the change of each kind of line since their statement before it (`PayStatementComparison`). |
-| What changed since the last pay run | `payrollPayRunChanges` | The pay run page, `ViewPayRuns` for its employer | A run (`run`, its number) against the latest paid run before it of the same employer and pay schedule: the change in totals, who joined or left, and whose net pay changed most (25 at most) with the lines that made the difference. A run of an employer the person may not see is not found. |
+| What changed since the last pay run | `payrollPayRunChanges` | The pay run page, `ViewPayRuns` for its employer | A run (`run`, its number) against the latest paid run before it of the same employer and pay schedule: the change in totals, who joined or left, and whose net pay changed most (25 at most) with the lines that made the difference. |
 
-Neither tool returns a tax id or a bank account number, and both run as the signed-in person.
+Neither tool returns a tax id or a bank account number. `payrollMyPayStatement` needs **View own pay** and explains the signed-in person's own statement. `payrollPayRunChanges` needs **View pay runs**, for every employer or for the employer of the run.
 
 ## Payroll journal
 

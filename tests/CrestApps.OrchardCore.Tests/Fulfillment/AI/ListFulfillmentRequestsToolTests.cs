@@ -4,7 +4,6 @@ using CrestApps.OrchardCore.Fulfillment.Core.Models;
 using CrestApps.OrchardCore.Fulfillment.Core.Services;
 using CrestApps.OrchardCore.Fulfillment.Models;
 using CrestApps.OrchardCore.Orders.Core.Models;
-using CrestApps.OrchardCore.Shipping;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Workforce;
 using FulfillmentAIToolsStartup = CrestApps.OrchardCore.Fulfillment.AIToolsStartup;
@@ -12,7 +11,7 @@ using FulfillmentAIToolsStartup = CrestApps.OrchardCore.Fulfillment.AIToolsStart
 namespace CrestApps.OrchardCore.Tests.Fulfillment.AI;
 
 /// <summary>
-/// <c>listFulfillmentRequests</c> refuses a caller who is not signed in or lacks Ship orders, shows an order's requests
+/// <c>listFulfillmentRequests</c> checks no permission and runs for a caller who is not signed in, shows an order's requests
 /// as its Fulfillment partners card does, lists the requests of a status a page at a time, and returns no buyer details,
 /// with the partner's message as data.
 /// </summary>
@@ -33,7 +32,7 @@ public sealed class ListFulfillmentRequestsToolTests : IAsyncLifetime
         => _harness.DisposeAsync();
 
     [Fact]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn()
+    public async Task Tool_RunsForACallerWhoIsNotSignedIn()
     {
         // Arrange
         await _harness.RecordAsync();
@@ -42,12 +41,12 @@ public sealed class ListFulfillmentRequestsToolTests : IAsyncLifetime
         var (result, authorization) = await FulfillmentToolServices.InvokeAsync(_harness, new ListFulfillmentRequestsTool(), new() { ["orderId"] = _harness.Order.ItemId }, FulfillmentToolServices.Anonymous());
 
         // Assert
-        Assert.Equal(FulfillmentAIToolBase.NotAllowedMessage, result);
+        Assert.Equal(_harness.Order.ItemId, AgentToolTestContext.ReadJson(result).GetProperty("order").GetProperty("id").GetString());
         Assert.Empty(authorization.Checks);
     }
 
     [Fact]
-    public async Task Tool_RefusesACallerWithoutShipOrders()
+    public async Task Tool_RunsForACallerWhoHoldsNoPermission()
     {
         // Arrange
         await _harness.RecordAsync();
@@ -57,11 +56,11 @@ public sealed class ListFulfillmentRequestsToolTests : IAsyncLifetime
             _harness,
             new ListFulfillmentRequestsTool(),
             new() { ["orderId"] = _harness.Order.ItemId },
-            authorize: (permission, _) => permission.Name != ShippingPermissions.FulfillOrders.Name);
+            authorize: (_, _) => false);
 
         // Assert
-        Assert.Equal(FulfillmentAIToolBase.NotAllowedMessage, result);
-        Assert.Equal(ShippingPermissions.FulfillOrders.Name, Assert.Single(authorization.Checks).Permission);
+        Assert.Equal(_harness.Order.ItemId, AgentToolTestContext.ReadJson(result).GetProperty("order").GetProperty("id").GetString());
+        Assert.Empty(authorization.Checks);
     }
 
     [Fact]

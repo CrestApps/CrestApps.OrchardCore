@@ -1,0 +1,51 @@
+@using System.Text.Json
+@using CrestApps.Core.AI.Mcp.Models
+@using OrchardCore.DisplayManagement.Views
+
+@model ShapeViewModel<McpToolReviewItem>
+
+@{
+    var tool = Model.Value.Change.Tool;
+    var parameters = new List<string>();
+    string schemaJson = null;
+
+    if (tool?.InputSchema is JsonElement fullSchema && fullSchema.ValueKind != JsonValueKind.Undefined)
+    {
+        schemaJson = JsonSerializer.Serialize(fullSchema, new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+    }
+
+    if (tool?.InputSchema is JsonElement schema
+        && schema.ValueKind == JsonValueKind.Object
+        && schema.TryGetProperty("properties", out var properties)
+        && properties.ValueKind == JsonValueKind.Object)
+    {
+        parameters.AddRange(properties.EnumerateObject().Select(property => property.Name));
+    }
+}
+
+<div class="admin-list-secondary">
+    @if (Model.Value.Change.State == McpToolPinState.Changed && !Model.Value.IsUnknown)
+    {
+        <div class="text-warning-emphasis">@T["The server changed this tool's description or input since it was accepted. Read them again before you accept it."]</div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(tool?.Description))
+    {
+        <div>@tool.Description</div>
+    }
+
+    @if (parameters.Count > 0)
+    {
+        <div>@T["Input:"] <span class="font-monospace">@string.Join(", ", parameters)</span></div>
+    }
+
+    @* The pin covers the whole input schema: descriptions, enums and defaults can carry instructions to the AI too, so
+       the reviewer can read all of it. Razor encodes the text, so the relaxed JSON escaping only keeps it readable. *@
+    @if (!string.IsNullOrEmpty(schemaJson))
+    {
+        <details class="mt-1">
+            <summary>@T["Full input schema"]</summary>
+            <pre class="mb-0 small"><code>@schemaJson</code></pre>
+        </details>
+    }
+</div>

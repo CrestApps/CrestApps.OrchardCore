@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Core.Recipes;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Deployment;
@@ -120,8 +119,8 @@ internal sealed class EFileSubmissionsRecipeStepSchema : RecordsRecipeStepSchema
             ("TargetType", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The kind of document filed, such as TaxReturn.")),
             ("TargetId", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The id of the document filed.")),
             ("TargetDisplayText", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("What people see of the document, as it was when it was submitted.")),
-            ("Format", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The name of the file format.")),
-            ("Transport", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The name of the filing channel.")),
+            ("Format", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The name of the file format.")),
+            ("Transport", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The name of the filing channel.")),
             ("IsManual", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether a person files the file and records the answer.")),
             ("IsTest", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether the submission went to the agency's test system (acceptance testing).")),
             ("Options", new JsonSchemaBuilder().Type(SchemaValueType.Object).AdditionalProperties(new JsonSchemaBuilder().Type(SchemaValueType.String)).Description("The choices made when the document was submitted, by name, such as whether the agency debits the payment.")),
@@ -138,41 +137,37 @@ internal sealed class EFileSubmissionsRecipeStepSchema : RecordsRecipeStepSchema
 /// <summary>
 /// Exports every tax return as a <c>TaxReturns</c> recipe step.
 /// </summary>
-public sealed class TaxReturnsDeploymentStep : DeploymentStep
+public sealed class TaxReturnsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<TaxReturnsDeploymentStep>("Taxation");
     private static readonly LocalizationSource _title = LocalizationSource.Create<TaxReturnsDeploymentStep>("Tax returns");
 
     /// <inheritdoc />
-    public override string Name => TaxReturnsRecipeStepNames.TaxReturns;
+    public static string Name => TaxReturnsRecipeStepNames.TaxReturns;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 /// <summary>
 /// Exports every e-file submission as an <c>EFileSubmissions</c> recipe step.
 /// </summary>
-public sealed class EFileSubmissionsDeploymentStep : DeploymentStep
+public sealed class EFileSubmissionsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<EFileSubmissionsDeploymentStep>("Taxation");
     private static readonly LocalizationSource _title = LocalizationSource.Create<EFileSubmissionsDeploymentStep>("E-file submissions");
 
     /// <inheritdoc />
-    public override string Name => TaxReturnsRecipeStepNames.EFileSubmissions;
+    public static string Name => TaxReturnsRecipeStepNames.EFileSubmissions;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 internal sealed class TaxReturnsDeploymentSource : CatalogDeploymentSource<TaxReturnsDeploymentStep, TaxReturn>

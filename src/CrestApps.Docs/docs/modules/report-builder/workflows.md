@@ -1,7 +1,7 @@
 ---
 sidebar_label: Workflows and Report Events
 title: Report Builder Workflows and Report Events
-description: The report workflow events and tasks, their inputs and outputs, and the IReportEventHandler extension point for reacting to report runs, exports and publishes in code.
+description: "The report workflow events and tasks with their inputs and outputs, and IReportEventHandler to react to runs, exports and publishes in code."
 user_manual:
   - user-manual/report-builder/workflows
 ---

@@ -22,7 +22,7 @@ Accepting any server certificate lets anyone on the network path read the creden
 
 ## Stored password
 
-The editor never shows the stored password and keeps it when the field is left blank, but only while the connection signs in to the same account on the same server. Changing the host, the port or the user name drops it (`FileTransferFields.SameAccount`, using `SecretDestination` from `CrestApps.OrchardCore.Core`), and the editor asks for it again when a user name is set, so a user who may edit the connection but never saw the password can't send it to a server of their own. Recipes apply the same rule through `RecipeSecretDestinations`.
+The editor never shows the stored password and keeps it when the field is left blank, but only while the connection goes to the same server and is not less protected. Changing the host or the port, or weakening the encryption, asks for the password again (`FileTransferCredentials`), so a user who may edit the connection but never saw the password can't send it to a server of their own. Recipes and the API apply the same rule.
 
 ## Documentation
 

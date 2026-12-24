@@ -1,9 +1,7 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Sitemaps;
 using OrchardCore.Sitemaps.Cache;
 using OrchardCore.Sitemaps.Services;
 
@@ -69,11 +67,6 @@ public sealed class ListSitemapsTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, SitemapsPermissions.ManageSitemaps))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         // The sitemaps as this scope has them: GetSitemapsAsync reads the cached document, which doesn't have a sitemap
         // saveSitemap stored earlier in the same message until that message ends.

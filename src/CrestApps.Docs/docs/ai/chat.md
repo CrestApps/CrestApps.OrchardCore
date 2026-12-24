@@ -30,7 +30,7 @@ The video shows how an administrator and staff use the chat page, the admin chat
 
 The **AI Chat** feature adds profile-driven chat capabilities to **AI Services**. Once enabled, any chat-type AI profile with the **Show On Admin Menu** option appears under **Artificial Intelligence** in the admin menu. The menu entry requires `QueryAnyAIProfile` (or the per-profile `QueryAIProfile_{profileName}` permission), and the menu is cached and invalidated whenever a profile is saved.
 
-AI profiles are source-agnostic in the admin UI. **Add profile** opens the **New AI profile** picker: **Blank profile** opens the profile editor directly, and every other card creates the profile from a profile template (see [Creating a profile from a starting point](profile-templates#creating-a-profile-from-a-starting-point)). Either way, the selected chat and utility deployments determine which client and model are used.
+AI profiles are source-agnostic in the admin UI. **Add profile** opens the **New AI profile** picker: **Blank profile** opens the profile editor directly, and every other card creates the profile from a profile template (see [Creating a profile from a starting point](profile-templates.md#creating-a-profile-from-a-starting-point)). Either way, the selected chat and utility deployments determine which client and model are used.
 
 ### AI Profile and Template Editor Layout
 
@@ -183,22 +183,23 @@ The chat page, the admin widget, the frontend widget and the profile test page r
 - **Tool calls.** Each tool the assistant calls shows as a card in its message, with the tool's title, its input and its result, while it runs and after the chat reloads. The cards use the titles the tools are registered with (`.WithTitle(...)`), and every text is localized through `AIChatUIConfiguration`.
 - **Tool approvals.** Tools that delete, send outside the site, or change access, sign-in or what the site runs ask the user first (see [Tool approvals](#tool-approvals)).
 - **Page context.** The admin widget tells the assistant which page the user is on (see [Page context](#page-context)).
-- **Page tools.** With the [WebMCP](mcp/webmcp.md) module and a profile that has **Allow page tools**, the assistant reads the page (`page_read_content` reads the text and tables it shows), fills in forms without submitting them and opens other pages of the site.
+- **Page tools.** With the [WebMCP](mcp/webmcp.md) module and a profile that has **Allow page tools**, the assistant reads the page, outlines the field, button or record it means, fills in forms, opens other pages of the site, and saves a form once the user allows it. While something is outlined, the answer shows a **Clear highlight** button.
 
 #### Tool approvals
 
-A tool registered with `.RequireApproval()` does not run until the user answers. The run ends with an interrupt, the tool card shows **Allow** and **Deny**, and the answer starts a new run that makes the call, or tells the assistant it was denied. The tool's own permission checks still run when it executes. Where nobody can answer, such as in an SMS or voice conversation, a workflow or an MCP client, a tool that asks does not run.
+A tool registered with `.RequireApproval()` does not run until the user answers. The run ends with an interrupt, the tool card shows **Allow** and **Deny**, and the answer starts a new run that makes the call, or tells the assistant it was denied. The tool's [access rule](tools.md#who-may-call-a-tool) is still checked before it runs. Where nobody can answer, such as in an SMS or voice conversation, a workflow or an MCP client, a tool that asks does not run.
 
-Most **Orchard Core AI Agent** tools ask first because of their kind: they delete something (Destructive), send something outside the site or call a paid service (External), or change access, sign-in, secrets or what the site runs (Security). [AI Tools](tools.md) marks each tool that asks, and the card shows the tool's title, such as **Delete content item**. Mark your own tools the same way:
+Most **Orchard Core AI Agent** tools ask first because of their kind: they delete something (Destructive), send something outside the site or call a paid service (External), or change access, sign-in, secrets or what the site runs (Security). [AI Tools](tools.md) marks each tool that asks, and the card shows the tool's title, such as **Delete content item**. Mark your own tools the same way, and declare who may call them, because a tool without a rule is refused:
 
 ```csharp
 services.AddCoreAITool<ArchiveOrdersTool>(ArchiveOrdersTool.TheName)
     .WithTitle(S["Archive Orders"])
+    .RequirePermission(OrdersPermissions.ManageOrders)
     .RequireApproval()
     .Selectable();
 ```
 
-WebMCP page tools marked `consequentialHint` ask too, unless the profile has **Allow consequential page tools**.
+WebMCP page tools marked `consequentialHint` ask too, such as the one that saves the form on the page, unless the profile has **Allow consequential page tools**. The card of that tool also shows **What changes**: every visible field that changed, with its old and its new value. When the page changes before the user answers, nothing is saved and the card asks again. See [Saving a form](mcp/webmcp.md#saving-a-form).
 
 #### Page context
 
@@ -231,11 +232,13 @@ services.AddScoped<IAIChatPageContextProvider, OrderPageContextProvider>();
 
 #### Runs that continue on the next page
 
-When the assistant opens another page with `page_navigate`, its turn ends there, and the widget on the new page continues it with that page's tools, up to five pages in a row. The next message the user sends starts a new chain. A run also keeps going on the server for two minutes after its page closed, so its answer is saved and shown on the next page.
+When the assistant opens another page with `page_navigate`, or saves a form that loads one, its turn ends there, and the widget on the new page continues it with that page's tools, up to five pages in a row. Then the assistant asks whether to go on, with a **Keep going** button. The next message the user sends starts a new chain. A run also keeps going on the server for two minutes after its page closed, so its answer is saved and shown on the next page.
 
 #### The AG-UI endpoint
 
 With the **AI Chat API** feature (`CrestApps.OrchardCore.AI.Chat.Api`), any AG-UI client, such as a CopilotKit front end, runs the chat profiles over HTTP: `POST /api/ai/v1/agui` with a `RunAgentInput`, answered with the run's events as Server-Sent Events. Send the profile id in `forwardedProps.profileId` and the chat session id in `threadId` (empty starts a session). The caller authenticates like the other AI APIs, with an [AI API key](conversations-api.md#api-keys) whose areas include `ai.chat` (in the `X-Api-Key` header or as a bearer token) or an OpenID bearer token, and gets 401 otherwise. A key or token whose areas leave out `ai.chat` gets 403, and each caller shares the completion API's quota of model calls (attempt policy `ai-api-completions`) and its `ai-completion` rate-limit group. The chat hub then authorizes the profile and the session as it does for the widget. The endpoint reads JSON only, so it needs no antiforgery token.
+
+An AG-UI client can declare tools of its own, which it runs itself (in the browser for a web page). The model is offered them only by a chat profile whose **Allow tools declared by the browser** box (on its **Tools of the client** card, `AIClientToolSettings.AllowClientTools` in its settings) is ticked. It is off by default, including for existing profiles. Turn it on only for a client you trust: the client decides what those tools do. Profile templates have the same box and give it to the profiles made from them.
 
 ### Frontend Chat Widget
 

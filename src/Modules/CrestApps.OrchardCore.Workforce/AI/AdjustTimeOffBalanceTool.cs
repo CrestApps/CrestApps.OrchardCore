@@ -8,7 +8,6 @@ using CrestApps.OrchardCore.Workforce.Models;
 using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Workforce.AI;
 
@@ -52,11 +51,9 @@ internal sealed class AdjustTimeOffBalanceTool : WorkforceAdminToolBase
 
     public override JsonElement JsonSchema => _schema;
 
-    protected override Permission Permission => WorkforcePermissions.AdjustTimeOffBalances;
-
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var (worker, error) = await WorkforceAdminTools.FindWorkerAsync(services, user, arguments, cancellationToken);
+        var (worker, error) = await WorkforceAdminTools.FindWorkerAsync(services, arguments, cancellationToken);
 
         if (error is not null)
         {
@@ -115,7 +112,7 @@ internal sealed class AdjustTimeOffBalanceTool : WorkforceAdminToolBase
             // A retried tool call carries the same arguments, so it finds the entry the first call wrote and adds nothing.
             IdempotencyKey = "ai:" + KeyOf(worker.ItemId, policy.ItemId, kind, amount.Value, effectiveDate, expiresOn, note),
         };
-        var result = await services.GetRequiredService<ITimeOffBalanceService>().AdjustAsync(adjustment, user.Identity?.Name, cancellationToken);
+        var result = await services.GetRequiredService<ITimeOffBalanceService>().AdjustAsync(adjustment, user?.Identity?.Name, cancellationToken);
 
         if (!result.Succeeded)
         {

@@ -3,7 +3,6 @@
 @{
     var columnsName = Html.NameFor(m => m.Columns).ToString();
     var columnsId = Html.IdFor(m => m.Columns).ToString();
-    var teamFieldId = Html.IdFor(m => m.SharedWithTeamId).ToString();
 }
 
 <style asp-name="bootstrap-select"></style>
@@ -23,7 +22,7 @@
             <label class="form-check-label" for="board-sharing-team">@T["A team"]</label>
         </div>
         <div class="ms-4 mb-2" data-board-team>
-            <label class="visually-hidden" for="@teamFieldId">@T["Team"]</label>
+            <label class="visually-hidden" asp-for="SharedWithTeamId">@T["Team"]</label>
             @await Component.InvokeAsync("TeamPicker", new { name = Html.NameFor(m => m.SharedWithTeamId).ToString(), selectedValues = string.IsNullOrEmpty(Model.SharedWithTeamId) ? Array.Empty<string>() : new[] { Model.SharedWithTeamId } })
             <span asp-validation-for="SharedWithTeamId" class="text-danger"></span>
         </div>

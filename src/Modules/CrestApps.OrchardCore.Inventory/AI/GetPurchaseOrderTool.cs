@@ -3,13 +3,11 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Inventory.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Inventory.AI;
 
 /// <summary>
-/// Returns one purchase order with its details and lines, as its page on Commerce › Purchase orders shows it. It needs
-/// <see cref="InventoryPermissions.ViewInventory"/>.
+/// Returns one purchase order with its details and lines, as its page on Commerce › Purchase orders shows it.
 /// </summary>
 internal sealed class GetPurchaseOrderTool : PurchaseOrderAIToolBase
 {
@@ -41,9 +39,6 @@ internal sealed class GetPurchaseOrderTool : PurchaseOrderAIToolBase
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
-
-    /// <inheritdoc/>
-    protected override Permission Permission => InventoryPermissions.ViewInventory;
 
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)

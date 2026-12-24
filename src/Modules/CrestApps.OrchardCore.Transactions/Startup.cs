@@ -7,9 +7,11 @@ using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Core.ModelBinding;
 using CrestApps.OrchardCore.Customers.Core;
 using CrestApps.OrchardCore.Customers.PersonalData;
+using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Receipts.Core;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Transactions.Core;
+using CrestApps.OrchardCore.Transactions.Core.Models;
 using CrestApps.OrchardCore.Transactions.Core.Services;
 using CrestApps.OrchardCore.Transactions.Drivers;
 using CrestApps.OrchardCore.Transactions.Migrations;
@@ -62,6 +64,7 @@ public sealed class Startup : StartupBase
             .AddCustomersCore()
             .AddDataMigration<TransactionMigrations>()
             .AddIndexProvider<TransactionIndexProvider>()
+            .AddIndexNumberReading()
             .AddIndexProvider<PartyCollectionSettingsIndexProvider>();
 
         // The ledger travels between sites in the Transactions recipe step.
@@ -79,6 +82,17 @@ public sealed class Startup : StartupBase
         services.AddScoped<TransactionDisplayText>();
         services.AddScoped<ITransactionCommandService, DefaultTransactionCommandService>();
         services.AddScoped<ISavedPaymentMethodChargeService, DefaultSavedPaymentMethodChargeService>();
+        services.AddScoped<IPaymentsInFlight, PaymentsInFlight>();
+        services.AddScoped<TransactionsBeingCharged>();
+        services.Configure<PaymentFailureRetryOptions>(options =>
+        {
+            // Charging these again can't work, so the payer is asked for another payment method at once.
+            options.RetryDays[PaymentFailureKinds.MethodInvalid] = [];
+            options.RetryDays[PaymentFailureKinds.AuthorizationRevoked] = [];
+
+            // The payer is asked to pay, with whatever they like.
+            options.RetryDays[PaymentFailureKinds.NotRepeatable] = [];
+        });
 
         // The rows of the transactions report and of the customer's own statement.
         services
@@ -105,7 +119,10 @@ public sealed class CheckoutStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<ICheckoutHandler, TransactionSettlementCheckoutHandler>();
+        // The gate that only looks runs before the one that leaves a hold on the transaction.
+        services.AddScoped<ICheckoutPaymentGate, PaymentInFlightGate>();
         services.AddScoped<ICheckoutPaymentGate, TransactionSettlementPaymentGate>();
+        services.AddScoped<IPaymentEvent, TransactionPaymentReturnedHandler>();
         services.AddNavigationProvider<PaymentLedgerAdminMenu>();
 
         // The rows of the payments and refunds ledgers.

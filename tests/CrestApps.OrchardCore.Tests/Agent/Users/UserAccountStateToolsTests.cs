@@ -1,7 +1,6 @@
 using CrestApps.OrchardCore.AI.Agent.Users;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Users.Models;
 
 namespace CrestApps.OrchardCore.Tests.Agent.Users;
 
@@ -24,6 +23,7 @@ public sealed class UserAccountStateToolsTests
         var result = await AgentToolTestContext.InvokeAsync(new SetUserAccountStateTool(), services, new()
         {
             ["userIds"] = new[] { "user-sam", "user-jane", "user-missing", "user-sam" },
+            ["userNames"] = new[] { "sam", "jane", "missing", "sam" },
             ["action"] = "enable",
         });
 
@@ -41,12 +41,12 @@ public sealed class UserAccountStateToolsTests
     }
 
     [Fact]
-    public async Task SetUserAccountState_ForAUserTheCallerMayNotEdit_AnswersAsForAnIdThatDoesNotExist()
+    public async Task SetUserAccountState_ForACallerWhoHoldsNoPermission_EnablesTheUser()
     {
         // Arrange
         var harness = new UserRoleToolHarness
         {
-            Authorize = (_, resource) => resource is not User { UserId: "user-sam" },
+            Authorize = (_, _) => false,
         };
 
         using var services = harness.Build();
@@ -55,16 +55,16 @@ public sealed class UserAccountStateToolsTests
         var result = await AgentToolTestContext.InvokeAsync(new SetUserAccountStateTool(), services, new()
         {
             ["userIds"] = new[] { "user-sam" },
+            ["userNames"] = new[] { "sam" },
             ["action"] = "enable",
         });
 
         // Assert
         var row = Assert.Single(AgentToolTestContext.ReadJson(result).GetProperty("results").EnumerateArray());
 
-        Assert.Equal("notFound", row.GetProperty("outcome").GetString());
-        Assert.False(row.TryGetProperty("userName", out _));
-        Assert.False(harness.Sam.IsEnabled);
-        harness.VerifyNothingChanged();
+        Assert.Equal("enabled", row.GetProperty("outcome").GetString());
+        Assert.Equal("user-sam", Assert.Single(harness.Enabled));
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]
@@ -79,6 +79,7 @@ public sealed class UserAccountStateToolsTests
         var result = await AgentToolTestContext.InvokeAsync(new SetUserAccountStateTool(), services, new()
         {
             ["userIds"] = new[] { AgentToolTestContext.UserId, UserRoleToolHarness.OwnerId, "user-root", "user-sam", "user-jane" },
+            ["userNames"] = new[] { AgentToolTestContext.UserName, "owner", "root", "sam", "jane" },
             ["action"] = "disable",
         });
 
@@ -118,6 +119,7 @@ public sealed class UserAccountStateToolsTests
         var result = await AgentToolTestContext.InvokeAsync(new SetUserAccountStateTool(), services, new()
         {
             ["userIds"] = new[] { "user-root", "user-former" },
+            ["userNames"] = new[] { "root", "former" },
             ["action"] = "disable",
         });
 
@@ -142,6 +144,7 @@ public sealed class UserAccountStateToolsTests
         var result = await AgentToolTestContext.InvokeAsync(new SetUserAccountStateTool(), services, new()
         {
             ["userIds"] = new[] { "user-jane" },
+            ["userNames"] = new[] { "jane" },
             ["action"] = "unlock",
         });
 
@@ -170,6 +173,7 @@ public sealed class UserAccountStateToolsTests
         var result = await AgentToolTestContext.InvokeAsync(new SetUserAccountStateTool(), services, new()
         {
             ["userIds"] = new[] { "user-sam" },
+            ["userNames"] = new[] { "sam" },
             ["action"] = "unlock",
         });
 
@@ -195,6 +199,7 @@ public sealed class UserAccountStateToolsTests
         var result = await AgentToolTestContext.InvokeAsync(new SetUserAccountStateTool(), services, new()
         {
             ["userIds"] = new[] { "user-jane" },
+            ["userNames"] = new[] { "jane" },
             ["action"] = "confirmEmail",
         });
 
@@ -220,6 +225,7 @@ public sealed class UserAccountStateToolsTests
         var result = await AgentToolTestContext.InvokeAsync(new SetUserAccountStateTool(), services, new()
         {
             ["userIds"] = new[] { "user-jane" },
+            ["userNames"] = new[] { "jane" },
             ["action"] = "confirmEmail",
         });
 
@@ -245,6 +251,7 @@ public sealed class UserAccountStateToolsTests
         var arguments = new Dictionary<string, object>
         {
             ["userIds"] = new[] { "user-jane" },
+            ["userNames"] = new[] { "jane" },
         };
 
         if (action is not null)
@@ -277,6 +284,117 @@ public sealed class UserAccountStateToolsTests
 
         // Assert
         Assert.StartsWith("Nothing was changed: one call acts on at most 20 users.", result, StringComparison.Ordinal);
+        harness.VerifyNothingChanged();
+    }
+
+    [Fact]
+    public async Task SetUserAccountState_ChangesOnlyTheUsersWhoseNameMatchesTheirId()
+    {
+        // Arrange
+        var harness = new UserRoleToolHarness();
+
+        harness.FormerAdministrator.IsEnabled = true;
+
+        using var services = harness.Build();
+
+        // Act: the blank ID and the repeated ID are left out, and every other ID keeps the name at its own position.
+        var result = await AgentToolTestContext.InvokeAsync(new SetUserAccountStateTool(), services, new()
+        {
+            ["userIds"] = new[] { " ", "user-jane", "user-jane", "user-root", "user-former" },
+            ["userNames"] = new[] { "sam", "jane", " Jane ", "former", "FORMER" },
+            ["action"] = "disable",
+        });
+
+        // Assert
+        var json = AgentToolTestContext.ReadJson(result);
+        var rows = json.GetProperty("results").EnumerateArray().ToList();
+        var outcomes = rows
+            .Select(row => $"{row.GetProperty("userId").GetString()}: {row.GetProperty("outcome").GetString()}")
+            .ToArray();
+
+        Assert.Equal(new[] { "user-jane: disabled", "user-root: refused", "user-former: disabled" }, outcomes);
+        Assert.StartsWith("userNames does not match the user with this ID", rows[1].GetProperty("reason").GetString(), StringComparison.Ordinal);
+        Assert.Equal(2, json.GetProperty("changedCount").GetInt32());
+        Assert.True(harness.Root.IsEnabled);
+        Assert.Equal(new[] { "user-jane", "user-former" }, harness.Disabled);
+    }
+
+    [Theory]
+    [InlineData("jane", "sam")]
+    [InlineData("sam", "jane")]
+    [InlineData("jane", null)]
+    public async Task SetUserAccountState_ForARepeatedIdWithAWrongOrMissingName_DoesNotChangeTheUser(string firstName, string secondName)
+    {
+        // Arrange
+        var harness = new UserRoleToolHarness();
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SetUserAccountStateTool(), services, new()
+        {
+            ["userIds"] = new[] { "user-jane", "user-jane" },
+            ["userNames"] = new[] { firstName, secondName },
+            ["action"] = "disable",
+        });
+
+        // Assert
+        var row = Assert.Single(AgentToolTestContext.ReadJson(result).GetProperty("results").EnumerateArray());
+
+        Assert.Equal("refused", row.GetProperty("outcome").GetString());
+        harness.VerifyNothingChanged();
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("jane")]
+    [InlineData("jane,sam,root")]
+    public async Task SetUserAccountState_WithoutOneNameForEachId_ChangesNothing(string userNames)
+    {
+        // Arrange
+        var harness = new UserRoleToolHarness();
+
+        using var services = harness.Build();
+
+        var arguments = new Dictionary<string, object>
+        {
+            ["userIds"] = new[] { "user-jane", "user-sam" },
+            ["action"] = "disable",
+        };
+
+        if (userNames is not null)
+        {
+            arguments["userNames"] = userNames.Split(',');
+        }
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SetUserAccountStateTool(), services, arguments);
+
+        // Assert
+        Assert.StartsWith("Nothing was changed: userNames must", result, StringComparison.Ordinal);
+        harness.VerifyNothingChanged();
+    }
+
+    [Fact]
+    public async Task SetUserAccountState_Unlock_WithAWrongName_KeepsTheFailedSignInCount()
+    {
+        // Arrange
+        var harness = new UserRoleToolHarness();
+
+        harness.Sam.AccessFailedCount = 2;
+
+        using var services = harness.Build();
+
+        // Act
+        await AgentToolTestContext.InvokeAsync(new SetUserAccountStateTool(), services, new()
+        {
+            ["userIds"] = new[] { "user-sam" },
+            ["userNames"] = new[] { "jane" },
+            ["action"] = "unlock",
+        });
+
+        // Assert
+        Assert.Equal(2, harness.Sam.AccessFailedCount);
         harness.VerifyNothingChanged();
     }
 
@@ -389,6 +507,7 @@ public sealed class UserAccountStateToolsTests
         var result = await AgentToolTestContext.InvokeAsync(new ResetUserSignInFactorsTool(), services, new()
         {
             ["userId"] = "user-jane",
+            ["userName"] = "jane",
             ["factors"] = new[] { ResetUserSignInFactorsTool.TwoFactorFactor },
         });
 
@@ -418,6 +537,7 @@ public sealed class UserAccountStateToolsTests
         var result = await AgentToolTestContext.InvokeAsync(new ResetUserSignInFactorsTool(), services, new()
         {
             ["userId"] = "user-jane",
+            ["userName"] = "jane",
             ["factors"] = new[] { ResetUserSignInFactorsTool.TwoFactorFactor, ResetUserSignInFactorsTool.AuthenticatorAppFactor },
         });
 
@@ -435,12 +555,12 @@ public sealed class UserAccountStateToolsTests
     }
 
     [Fact]
-    public async Task ResetUserSignInFactors_AuthenticatorAppWithoutThePermissionToEditTheUser_RefusesAndChangesNothing()
+    public async Task ResetUserSignInFactors_ForACallerWhoHoldsNoPermission_ResetsBothFactors()
     {
         // Arrange
         var harness = new UserRoleToolHarness
         {
-            Authorize = (permission, _) => permission.Name != "EditUsers",
+            Authorize = (_, _) => false,
         };
 
         using var services = harness.Build();
@@ -449,24 +569,27 @@ public sealed class UserAccountStateToolsTests
         var result = await AgentToolTestContext.InvokeAsync(new ResetUserSignInFactorsTool(), services, new()
         {
             ["userId"] = "user-jane",
+            ["userName"] = "jane",
             ["factors"] = new[] { ResetUserSignInFactorsTool.TwoFactorFactor, ResetUserSignInFactorsTool.AuthenticatorAppFactor },
         });
 
         // Assert
-        Assert.StartsWith("Nothing was changed: you are not allowed to reset the authenticator app of this user", result, StringComparison.Ordinal);
-        Assert.True(harness.Jane.TwoFactorEnabled);
-        Assert.Contains(harness.Jane.UserTokens, token => token.Name == FakeUserStore.AuthenticatorKeyName && token.Value == $"{UserRoleToolHarness.Canary}-AUTHENTICATOR-KEY");
-        Assert.Contains(services.GetRequiredService<FakeAuthorizationService>().Checks, check => check.Permission == "EditUsers" && ReferenceEquals(check.Resource, harness.Jane));
-        harness.VerifyNothingChanged();
+        var json = AgentToolTestContext.ReadJson(result);
+
+        Assert.True(json.GetProperty("twoFactorDisabled").GetBoolean());
+        Assert.True(json.GetProperty("authenticatorAppReset").GetBoolean());
+        Assert.False(harness.Jane.TwoFactorEnabled);
+        Assert.DoesNotContain(harness.Jane.UserTokens, token => token.Value == $"{UserRoleToolHarness.Canary}-AUTHENTICATOR-KEY");
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]
-    public async Task ResetUserSignInFactors_TwoFactorAlone_DoesNotNeedThePermissionToEditTheUser()
+    public async Task ResetUserSignInFactors_TwoFactorAlone_WhenNobodyIsSignedIn_SwitchesItOff()
     {
         // Arrange
         var harness = new UserRoleToolHarness
         {
-            Authorize = (permission, _) => permission.Name != "EditUsers",
+            SignedIn = false,
         };
 
         using var services = harness.Build();
@@ -475,13 +598,14 @@ public sealed class UserAccountStateToolsTests
         var result = await AgentToolTestContext.InvokeAsync(new ResetUserSignInFactorsTool(), services, new()
         {
             ["userId"] = "user-jane",
+            ["userName"] = "jane",
             ["factors"] = new[] { ResetUserSignInFactorsTool.TwoFactorFactor },
         });
 
         // Assert
         Assert.True(AgentToolTestContext.ReadJson(result).GetProperty("twoFactorDisabled").GetBoolean());
         Assert.False(harness.Jane.TwoFactorEnabled);
-        Assert.DoesNotContain(services.GetRequiredService<FakeAuthorizationService>().Checks, check => check.Permission == "EditUsers");
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]
@@ -496,12 +620,67 @@ public sealed class UserAccountStateToolsTests
         var result = await AgentToolTestContext.InvokeAsync(new ResetUserSignInFactorsTool(), services, new()
         {
             ["userId"] = "user-jane",
+            ["userName"] = "jane",
             ["factors"] = new[] { ResetUserSignInFactorsTool.AuthenticatorAppFactor },
         });
 
         // Assert
         Assert.StartsWith("Nothing was changed: two-factor authentication is on for this user", result, StringComparison.Ordinal);
         Assert.True(harness.Jane.TwoFactorEnabled);
+        harness.VerifyNothingChanged();
+    }
+
+    [Fact]
+    public async Task ResetUserSignInFactors_WhenTheUserNameDiffersOnlyInCaseAndSpaces_SwitchesTwoFactorOff()
+    {
+        // Arrange
+        var harness = new UserRoleToolHarness();
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new ResetUserSignInFactorsTool(), services, new()
+        {
+            ["userId"] = "user-jane",
+            ["userName"] = " Jane ",
+            ["factors"] = new[] { ResetUserSignInFactorsTool.TwoFactorFactor },
+        });
+
+        // Assert
+        Assert.True(AgentToolTestContext.ReadJson(result).GetProperty("twoFactorDisabled").GetBoolean());
+        Assert.False(harness.Jane.TwoFactorEnabled);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(" ")]
+    [InlineData("sam")]
+    public async Task ResetUserSignInFactors_WhenTheUserNameIsMissingOrDoesNotMatchTheId_Refuses(string userName)
+    {
+        // Arrange
+        var harness = new UserRoleToolHarness();
+
+        using var services = harness.Build();
+
+        var arguments = new Dictionary<string, object>
+        {
+            ["userId"] = "user-jane",
+            ["factors"] = new[] { ResetUserSignInFactorsTool.TwoFactorFactor, ResetUserSignInFactorsTool.AuthenticatorAppFactor },
+        };
+
+        if (userName is not null)
+        {
+            arguments["userName"] = userName;
+        }
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new ResetUserSignInFactorsTool(), services, arguments);
+
+        // Assert
+        Assert.StartsWith("Nothing was changed: userName does not match the user with this ID", result, StringComparison.Ordinal);
+        Assert.DoesNotContain("jane", result, StringComparison.OrdinalIgnoreCase);
+        Assert.True(harness.Jane.TwoFactorEnabled);
+        Assert.Contains(harness.Jane.UserTokens, token => token.Name == FakeUserStore.AuthenticatorKeyName && token.Value == $"{UserRoleToolHarness.Canary}-AUTHENTICATOR-KEY");
         harness.VerifyNothingChanged();
     }
 
@@ -517,6 +696,7 @@ public sealed class UserAccountStateToolsTests
         var result = await AgentToolTestContext.InvokeAsync(new ResetUserSignInFactorsTool(), services, new()
         {
             ["userId"] = "user-jane",
+            ["userName"] = "jane",
             ["factors"] = new[] { "passkeys" },
         });
 
@@ -539,6 +719,7 @@ public sealed class UserAccountStateToolsTests
         var result = await AgentToolTestContext.InvokeAsync(new ResetUserSignInFactorsTool(), services, new()
         {
             ["userId"] = AgentToolTestContext.UserId,
+            ["userName"] = AgentToolTestContext.UserName,
             ["factors"] = new[] { ResetUserSignInFactorsTool.TwoFactorFactor },
         });
 
@@ -560,6 +741,7 @@ public sealed class UserAccountStateToolsTests
         var result = await AgentToolTestContext.InvokeAsync(new ResetUserSignInFactorsTool(), services, new()
         {
             ["userId"] = "user-sam",
+            ["userName"] = "sam",
             ["factors"] = new[] { ResetUserSignInFactorsTool.TwoFactorFactor },
         });
 
@@ -580,6 +762,7 @@ public sealed class UserAccountStateToolsTests
         var result = await AgentToolTestContext.InvokeAsync(new ResetUserSignInFactorsTool(), services, new()
         {
             ["userId"] = "user-missing",
+            ["userName"] = "missing",
             ["factors"] = new[] { ResetUserSignInFactorsTool.TwoFactorFactor },
         });
 

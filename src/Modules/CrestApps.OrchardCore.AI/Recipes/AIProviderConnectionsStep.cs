@@ -3,10 +3,12 @@ using CrestApps.Core.AI;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
-using CrestApps.OrchardCore.AI.Core.Recipes;
+using CrestApps.Core.Support;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Recipes;
 using CrestApps.OrchardCore.Core.Recipes;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrchardCore.Recipes.Models;
 
@@ -24,6 +26,7 @@ internal sealed class AIProviderConnectionsStep : CatalogRecipeStepBase<AIProvid
 
     private readonly INamedSourceCatalogManager<AIProviderConnection> _manager;
     private readonly AIOptions _aiOptions;
+    private readonly ILogger _logger;
     private readonly IAIEndpointPolicy _endpointPolicy;
 
     internal readonly IStringLocalizer S;
@@ -33,16 +36,19 @@ internal sealed class AIProviderConnectionsStep : CatalogRecipeStepBase<AIProvid
     /// </summary>
     /// <param name="manager">The AI provider connection manager.</param>
     /// <param name="aiOptions">The AI configuration options.</param>
+    /// <param name="logger">The logger, to warn about encrypted credentials that are left out.</param>
     /// <param name="stringLocalizer">The string localizer for error messages.</param>
     public AIProviderConnectionsStep(
         INamedSourceCatalogManager<AIProviderConnection> manager,
         IOptions<AIOptions> aiOptions,
+        ILogger<AIProviderConnectionsStep> logger,
         IAIEndpointPolicy endpointPolicy,
         IStringLocalizer<AIProfileStep> stringLocalizer)
         : base(StepKey, "Connections")
     {
         _manager = manager;
         _aiOptions = aiOptions.Value;
+        _logger = logger;
         _endpointPolicy = endpointPolicy;
         S = stringLocalizer;
     }
@@ -68,9 +74,9 @@ internal sealed class AIProviderConnectionsStep : CatalogRecipeStepBase<AIProvid
 
     protected override ValueTask UpdateAsync(AIProviderConnection entry, JsonObject token)
     {
-        // A recipe that leaves a secret out keeps the stored one; when it also changes where the entry sends it, the
-        // kept secret is dropped, as the editor drops it.
-        return RecipeSecretDestinations.UpdateAsync(entry, token, data => _manager.UpdateAsync(entry, data));
+        RemoveProtectedSecrets(token);
+
+        return _manager.UpdateAsync(entry, token);
     }
 
     protected override ValueTask<AIProviderConnection> PrepareUpdateAsync(AIProviderConnection entry, JsonObject token)
@@ -96,6 +102,8 @@ internal sealed class AIProviderConnectionsStep : CatalogRecipeStepBase<AIProvid
             return null;
         }
 
+        RemoveProtectedSecrets(token);
+
         return await _manager.NewAsync(source, token);
     }
 
@@ -114,6 +122,17 @@ internal sealed class AIProviderConnectionsStep : CatalogRecipeStepBase<AIProvid
 
     protected override ValueTask CreateAsync(AIProviderConnection entry)
         => _manager.CreateAsync(entry);
+
+    // Whoever has the encrypted text of a key, such as from an old export, may not know the key.
+    private void RemoveProtectedSecrets(JsonObject token)
+    {
+        var refused = IngestionSourceSecrets.RemoveProtected(token);
+
+        if (refused.Count > 0)
+        {
+            _logger.LogWarning("These credentials of the AI provider connection '{ConnectionName}' are encrypted in the recipe, so they were left out: {Credentials}. Stored ones are kept while the server stays the same. Enter any other again.", token[nameof(AIProviderConnection.Name)]?.ToString().SanitizeLogValue(), string.Join(", ", refused).SanitizeLogValue());
+        }
+    }
 
     private static string GetSource(JsonObject token)
         => token[nameof(AIProviderConnection.Source)]?.GetValue<string>();

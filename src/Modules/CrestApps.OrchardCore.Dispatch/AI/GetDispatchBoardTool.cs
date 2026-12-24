@@ -7,7 +7,6 @@ using CrestApps.OrchardCore.Dispatch.Services;
 using CrestApps.OrchardCore.Teams.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 using IClock = OrchardCore.Modules.IClock;
 
 namespace CrestApps.OrchardCore.Dispatch.AI;
@@ -40,8 +39,6 @@ internal sealed class GetDispatchBoardTool : DispatchAdminToolBase
     public override string Description => "Gives a day's dispatch picture: each technician with their shift, time off and visits in order, and the visits waiting for a time; optionally for one team or capability. Use it to answer \"what does tomorrow look like\".";
 
     public override JsonElement JsonSchema => _schema;
-
-    protected override Permission Permission => DispatchPermissions.ViewDispatch;
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {

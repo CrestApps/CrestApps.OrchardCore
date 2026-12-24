@@ -352,7 +352,7 @@ public sealed class TransactionPayLinkDoublePaymentTests
                 AttemptStore,
                 providerResolver,
                 new CheckoutRecurringPaymentProviderResolver([provider], NullLogger<CheckoutRecurringPaymentProviderResolver>.Instance),
-                new CheckoutReconciliationService(AttemptStore, providerResolver, NullLogger<CheckoutReconciliationService>.Instance),
+                new CheckoutReconciliationService(AttemptStore, providerResolver, Clock, NullLogger<CheckoutReconciliationService>.Instance),
                 Mock.Of<ICheckoutRefundService>(),
                 [settlementHandler],
                 distributedLock,

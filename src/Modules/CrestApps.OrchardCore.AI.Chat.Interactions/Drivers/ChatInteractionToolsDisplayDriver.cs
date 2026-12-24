@@ -1,7 +1,7 @@
-﻿using CrestApps.OrchardCore.AI.Core;
-using CrestApps.Core.AI.Models;
+﻿using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Chat.Interactions.ViewModels;
+using CrestApps.OrchardCore.AI.Core.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
@@ -48,27 +48,25 @@ internal sealed class ChatInteractionToolsDisplayDriver : DisplayDriver<ChatInte
             return null;
         }
 
-        // Filter tools based on user permissions
-        var user = _httpContextAccessor.HttpContext.User;
-        var accessibleTools = new Dictionary<string, AIToolDefinitionEntry>();
+        // The editor lists the tools the user may pick, and shows the ones someone with more access chose without letting
+        // the user change them.
+        var user = _httpContextAccessor.HttpContext?.User;
+        var accessibleTools = await _toolAccessEvaluator.GetPickableToolsAsync(user, _toolDefinitions);
+        var ticked = AIToolPicker.GetTicked(interaction.ToolNames, _toolDefinitions);
+        var keptTools = AIToolPicker.GetKeptEntries(interaction.ToolNames, accessibleTools.Keys, _toolDefinitions.GetSelectableToolNames(), _toolDefinitions);
+        var unavailableTools = AIToolPicker.GetUnavailableTools(interaction.ToolNames, _toolDefinitions);
 
-        foreach (var tool in _toolDefinitions.GetSelectableTools())
-        {
-            // Check if user has access to this tool
-
-            if (await _toolAccessEvaluator.IsAuthorizedAsync(user, tool.Key))
-            {
-                accessibleTools[tool.Key] = tool.Value;
-            }
-        }
-
-        if (accessibleTools.Count == 0)
+        if (accessibleTools.Count == 0 && keptTools.Length == 0 && unavailableTools.Length == 0)
         {
             return null;
         }
 
         return Initialize<EditChatInteractionToolsViewModel>("ChatInteractionTools_Edit", model =>
         {
+            model.KeptTools = keptTools;
+            // The chat interaction saves through its hub, which posts only the ticked tools it lists, so the tools that
+            // can't be picked at all are shown and always kept.
+            model.UnavailableToolNames = unavailableTools;
             model.Tools = accessibleTools
             .GroupBy(tool => tool.Value.Category ?? S["Miscellaneous"].Value)
             .OrderBy(group => group.Key)
@@ -77,7 +75,7 @@ internal sealed class ChatInteractionToolsDisplayDriver : DisplayDriver<ChatInte
                 ItemId = entry.Key,
                 DisplayText = entry.Value.Title,
                 Description = entry.Value.Description,
-                IsSelected = interaction.ToolNames?.Contains(entry.Key) ?? false,
+                IsSelected = ticked.Contains(entry.Key),
             }).OrderBy(entry => entry.DisplayText).ToArray());
         }).Location(l => l.Zone("Parameters", "7").Tab(_capabilitiesSource, "3").Card(_agentsAndToolsSource, "10"));
     }
@@ -93,14 +91,16 @@ internal sealed class ChatInteractionToolsDisplayDriver : DisplayDriver<ChatInte
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        var selectedToolKeys = model.GetSelectedToolNames();
+        // A user changes only the tools they may pick; the ones someone with more access chose stay.
+        var user = _httpContextAccessor.HttpContext?.User;
+        var accessibleTools = await _toolAccessEvaluator.GetPickableToolsAsync(user, _toolDefinitions);
 
-        // Filtered on save as on render; tools already on the interaction that the user can't see are kept.
-        interaction.ToolNames = [.. await AIToolSelectionFilter.FilterAsync(
-            selectedToolKeys,
+        interaction.ToolNames = [.. AIToolPicker.MergeTools(
+            model.GetSelectedToolNames(),
             interaction.ToolNames,
-            _toolDefinitions.GetSelectableTools().Keys,
-            tool => _toolAccessEvaluator.IsAuthorizedAsync(_httpContextAccessor.HttpContext?.User, tool))];
+            accessibleTools.Keys,
+            _toolDefinitions,
+            mayRemoveUnavailable: false)];
 
         return await EditAsync(interaction, context);
     }

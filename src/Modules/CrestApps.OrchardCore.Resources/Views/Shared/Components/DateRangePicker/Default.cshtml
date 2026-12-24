@@ -12,10 +12,10 @@
     }
     @if (!string.IsNullOrEmpty(Model.Label))
     {
-        <label class="@Model.LabelCssClass">@Model.Label</label>
+        <label for="@(Model.PickerId)-toggle" class="@Model.LabelCssClass">@Model.Label</label>
     }
     <div class="dropdown">
-        <button type="button" class="@Model.ToggleCssClass text-start text-truncate" data-drp-toggle data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+        <button type="button" id="@(Model.PickerId)-toggle" class="@Model.ToggleCssClass text-start text-truncate" data-drp-toggle data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
             <span data-drp-label data-placeholder="@(Model.Placeholder ?? T["Select range"].Value)">@(Model.Placeholder ?? T["Select range"].Value)</span>
         </button>
         <div class="dropdown-menu p-2 shadow" style="min-width: 26rem;">

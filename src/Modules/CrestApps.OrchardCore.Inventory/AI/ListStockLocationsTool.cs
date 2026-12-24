@@ -4,14 +4,13 @@ using CrestApps.OrchardCore.Inventory.Core;
 using CrestApps.OrchardCore.Inventory.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Inventory.AI;
 
 /// <summary>
 /// Lists the stock locations (<see cref="IInventoryLocationService.GetLocationsAsync"/>) in the order orders take units
 /// from them: the site's own first, then those owned by another record, such as a van, which are managed with their
-/// owner. It needs <see cref="InventoryPermissions.ViewInventory"/>.
+/// owner.
 /// </summary>
 internal sealed class ListStockLocationsTool : InventoryAIToolBase
 {
@@ -38,9 +37,6 @@ internal sealed class ListStockLocationsTool : InventoryAIToolBase
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
-
-    /// <inheritdoc/>
-    protected override Permission Permission => InventoryPermissions.ViewInventory;
 
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)

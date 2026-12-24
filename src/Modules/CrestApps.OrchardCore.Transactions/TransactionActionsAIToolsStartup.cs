@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Records;
 using CrestApps.OrchardCore.Customers.Core;
 using CrestApps.OrchardCore.Transactions.AI;
@@ -41,6 +42,8 @@ public sealed class TransactionActionsAIToolsStartup : StartupBase
             .WithTitle(S["Preview transaction action"])
             .WithDescription(S["Shows what taking back an entry, paying with customer credit or adjusting a transaction would do, without changing anything, and returns the token the action needs."])
             .WithCategory(S["Payments"])
+            .AsRead()
+            .RequirePermission(TransactionsPermissions.ManageTransactions)
             .Selectable();
 
         services.AddCoreAITool<ReverseTransactionEntryTool>(ReverseTransactionEntryTool.TheName)
@@ -48,6 +51,7 @@ public sealed class TransactionActionsAIToolsStartup : StartupBase
             .WithDescription(S["Takes back a payment recorded by hand, or an adjustment, so it is owed again; needs the previewToken from previewTransactionAction."])
             .WithCategory(S["Payments"])
             .AsExternal()
+            .RequirePermission(TransactionsPermissions.ManageTransactions)
             .Selectable();
 
         services.AddCoreAITool<CancelTransactionAutoChargeTool>(CancelTransactionAutoChargeTool.TheName)
@@ -55,12 +59,15 @@ public sealed class TransactionActionsAIToolsStartup : StartupBase
             .WithDescription(S["Cancels the saved-card charge scheduled on a transaction, so the owner pays the balance themselves."])
             .WithCategory(S["Payments"])
             .AsDestructive()
+            .RequirePermission(TransactionsPermissions.ManageTransactions)
             .Selectable();
 
         services.AddCoreAITool<SetPartyCollectionSettingsTool>(SetPartyCollectionSettingsTool.TheName)
             .WithTitle(S["Set party collection settings"])
             .WithDescription(S["Sets whether a business account or customer gets the scheduled payment reminders and is charged late fees."])
             .WithCategory(S["Payments"])
+            .AsWrite()
+            .RequirePermission(TransactionsPermissions.ManageTransactions)
             .Selectable();
 
         // Read-only: the collection card on an account's or a customer's page posts to PartyCollectionSettingsController,
@@ -104,6 +111,7 @@ public sealed class TransactionCreditAIToolsStartup : StartupBase
             .WithDescription(S["Pays toward a transaction with its payer's customer credit; needs the previewToken from previewTransactionAction and a new idempotencyKey."])
             .WithCategory(S["Payments"])
             .AsExternal()
+            .RequirePermission(TransactionsPermissions.ManageTransactions)
             .Selectable();
     }
 }

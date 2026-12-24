@@ -1189,6 +1189,10 @@
 			label: "US East"
 		},
 		{
+			value: "sv",
+			label: "Silicon Valley"
+		},
+		{
 			value: "ca-central",
 			label: "Canada Central"
 		},
@@ -2614,7 +2618,7 @@
 			action = strings.mergeCalls || "Merge Calls";
 		} else if (merge.addsToConference) {
 			summary = format$4(strings.addToConferenceSummary || "Add {0} to the conference.", names);
-			action = strings.addToConference || "Add to Conference";
+			action = strings.addToConference || "Add to conference";
 		} else {
 			summary = format$4(strings.mergeSummary || "Join {0} in one conference.", names);
 			action = format$4(strings.mergeSelectedCalls || "Merge {0} calls", merge.selectedCount);
@@ -9183,13 +9187,13 @@
 					dom.keypadToggle.title = controls.keypad.pressed ? strings.hideKeypad || "Hide the keypad" : strings.showKeypad || "Show the keypad to send digits";
 				}
 				var leave = controls.hangup.kind === "leave";
-				var hangupText = leave ? strings.leaveConference || "Leave" : strings.hangup || "Hang Up";
+				var hangupText = leave ? strings.leaveConference || "Leave" : strings.hangup || "Hang up";
 				if (dom.hangup) {
 					dom.hangup.setAttribute("aria-label", hangupText);
 					dom.hangup.title = leave ? strings.leaveConferenceTitle || "Leave the conference. The others stay connected." : hangupText;
 				}
 				if (dom.hangupLabel) dom.hangupLabel.textContent = hangupText;
-				var endAllText = inConference ? strings.endForAll || "End for All" : strings.endAllCalls || "End All";
+				var endAllText = inConference ? strings.endForAll || "End for all" : strings.endAllCalls || "End all";
 				if (dom.hangupAll) {
 					dom.hangupAll.setAttribute("aria-label", endAllText);
 					dom.hangupAll.title = inConference ? strings.endForAllTitle || "End the conference for everyone in it" : strings.endAllCallsTitle || "Hang up every call";
@@ -9628,7 +9632,7 @@
 				var message = conference ? String(strings.endForAllConfirm || "End the call for everyone? All {0} participants will be disconnected.").replace("{0}", conference.partyCount) : String(strings.endAllCallsConfirm || "Hang up all {0} calls?").replace("{0}", calls.length);
 				return showInAppConfirm(dom.panel, {
 					message,
-					confirmLabel: conference ? strings.endForAll || "End for All" : strings.endAllCalls || "End All",
+					confirmLabel: conference ? strings.endForAll || "End for all" : strings.endAllCalls || "End all",
 					cancelLabel: strings.keepTalking || "Keep Talking",
 					before: dom.body,
 					focusCancel: true

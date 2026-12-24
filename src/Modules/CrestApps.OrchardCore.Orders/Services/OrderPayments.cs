@@ -49,6 +49,15 @@ public sealed class OrderPayments
         => _paymentProviders.GetProvider(providerKey);
 
     /// <summary>
+    /// Returns whether the order's checkout has a payment on its way: taken, but not cleared or failed yet.
+    /// </summary>
+    /// <param name="order">The order.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    public async Task<bool> HasPaymentInFlightAsync(Order order, CancellationToken cancellationToken)
+        => !string.IsNullOrEmpty(order.CheckoutSessionId) &&
+            (await _attemptStore.GetBySessionAsync(order.CheckoutSessionId, cancellationToken) ?? []).Any(attempt => attempt.IsInFlight());
+
+    /// <summary>
     /// Returns the refunds recorded against a payment.
     /// </summary>
     /// <param name="transactionId">The payment's transaction id at its provider.</param>

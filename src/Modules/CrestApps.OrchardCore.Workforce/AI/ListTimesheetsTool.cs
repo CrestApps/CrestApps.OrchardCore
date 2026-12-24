@@ -7,12 +7,11 @@ using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Workforce.AI;
 
 /// <summary>
-/// Lists the timesheets of the teams the user manages, as the Timesheets page does.
+/// Lists the timesheets, as the Timesheets page does.
 /// </summary>
 internal sealed class ListTimesheetsTool : WorkforceAdminToolBase
 {
@@ -22,7 +21,7 @@ internal sealed class ListTimesheetsTool : WorkforceAdminToolBase
     {
       "type": "object",
       "properties": {
-        "teamName": { "type": "string", "description": "Optional. A team the user manages, by name or ID; its sub-teams are included. Leave out for every team the user manages." },
+        "teamName": { "type": "string", "description": "Optional. A team, by name or ID; its sub-teams are included. Leave out for every team." },
         "workerId": { "type": "string", "description": "Optional. Only this worker's timesheets, by ID." },
         "workerName": { "type": "string", "description": "Optional. Only this worker's timesheets, by name." },
         "status": { "type": "string", "enum": ["Open", "Submitted", "Rejected", "Approved", "Reopened", "Locked"], "description": "Optional. Only timesheets in this status. Submitted ones wait for approval; Rejected ones were sent back to the worker." },
@@ -41,11 +40,9 @@ internal sealed class ListTimesheetsTool : WorkforceAdminToolBase
 
     public override JsonElement JsonSchema => _schema;
 
-    protected override Permission Permission => WorkforcePermissions.ApproveTimesheets;
-
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var (teamIds, teamError) = await WorkforceAdminTools.TeamFilterAsync(services, user, arguments, cancellationToken);
+        var (teamIds, teamError) = await WorkforceAdminTools.TeamFilterAsync(services, arguments, cancellationToken);
 
         if (teamError is not null)
         {
@@ -56,7 +53,7 @@ internal sealed class ListTimesheetsTool : WorkforceAdminToolBase
 
         if (WorkforceAdminTools.Has(arguments, "workerId") || WorkforceAdminTools.Has(arguments, "workerName"))
         {
-            var (worker, workerError) = await WorkforceAdminTools.FindWorkerAsync(services, user, arguments, cancellationToken);
+            var (worker, workerError) = await WorkforceAdminTools.FindWorkerAsync(services, arguments, cancellationToken);
 
             if (workerError is not null)
             {

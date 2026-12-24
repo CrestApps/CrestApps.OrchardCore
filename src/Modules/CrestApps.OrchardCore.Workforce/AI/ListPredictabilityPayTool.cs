@@ -7,12 +7,11 @@ using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Workforce.AI;
 
 /// <summary>
-/// Lists the predictability pay entries of the teams the user manages, as the Predictability Pay page does.
+/// Lists the predictability pay entries, as the Predictability Pay page does.
 /// </summary>
 internal sealed class ListPredictabilityPayTool : WorkforceAdminToolBase
 {
@@ -22,7 +21,7 @@ internal sealed class ListPredictabilityPayTool : WorkforceAdminToolBase
     {
       "type": "object",
       "properties": {
-        "teamName": { "type": "string", "description": "Optional. A team the user manages, by name or ID; its sub-teams are included. Leave out for every team the user manages." },
+        "teamName": { "type": "string", "description": "Optional. A team, by name or ID; its sub-teams are included. Leave out for every team." },
         "workerId": { "type": "string", "description": "Optional. Only this worker's entries, by ID." },
         "workerName": { "type": "string", "description": "Optional. Only this worker's entries, by name." },
         "status": { "type": "string", "enum": ["Pending", "Approved", "Waived", "Exported", "All"], "description": "Which entries: Pending (the default) waits for a decision; All shows every status." },
@@ -39,11 +38,9 @@ internal sealed class ListPredictabilityPayTool : WorkforceAdminToolBase
 
     public override JsonElement JsonSchema => _schema;
 
-    protected override Permission Permission => WorkforcePermissions.ApprovePredictabilityPay;
-
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var (teamIds, teamError) = await WorkforceAdminTools.TeamFilterAsync(services, user, arguments, cancellationToken);
+        var (teamIds, teamError) = await WorkforceAdminTools.TeamFilterAsync(services, arguments, cancellationToken);
 
         if (teamError is not null)
         {
@@ -54,7 +51,7 @@ internal sealed class ListPredictabilityPayTool : WorkforceAdminToolBase
 
         if (WorkforceAdminTools.Has(arguments, "workerId") || WorkforceAdminTools.Has(arguments, "workerName"))
         {
-            var (worker, workerError) = await WorkforceAdminTools.FindWorkerAsync(services, user, arguments, cancellationToken);
+            var (worker, workerError) = await WorkforceAdminTools.FindWorkerAsync(services, arguments, cancellationToken);
 
             if (workerError is not null)
             {

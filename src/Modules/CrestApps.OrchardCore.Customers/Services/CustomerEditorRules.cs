@@ -1,4 +1,6 @@
 using System.ComponentModel.DataAnnotations;
+using CrestApps.OrchardCore.Consent;
+using CrestApps.OrchardCore.Customers.Controllers;
 using CrestApps.OrchardCore.Customers.Core.Models;
 using CrestApps.OrchardCore.Customers.Core.Services;
 using CrestApps.OrchardCore.Customers.ViewModels;
@@ -130,6 +132,43 @@ internal static class CustomerEditorRules
         }
 
         customer.ModifiedUtc = now;
+    }
+
+    /// <summary>
+    /// Copies a checked form onto a customer who is already stored, and records a changed marketing choice through the
+    /// consent service, so every place consent is kept hears it: the customer's <c>AcceptsMarketing</c>, and the opt-outs
+    /// kept for the address (a yes here lifts the address's own "stop all marketing"). An unchanged choice records nothing.
+    /// </summary>
+    /// <param name="model">The form.</param>
+    /// <param name="customer">The customer.</param>
+    /// <param name="now">The current time.</param>
+    /// <param name="consentService">The consent service.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    public static async Task ApplyChangesAsync(CustomerEditViewModel model, Customer customer, DateTime now, IConsentService consentService, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        ArgumentNullException.ThrowIfNull(customer);
+        ArgumentNullException.ThrowIfNull(consentService);
+
+        var marketingChanged = customer.AcceptsMarketing != model.AcceptsMarketing;
+
+        Apply(model, customer, now);
+
+        if (!marketingChanged)
+        {
+            return;
+        }
+
+        await consentService.RecordAsync(ConsentChannels.Email, customer.Email, new ConsentChange
+        {
+            OptedOut = !model.AcceptsMarketing,
+            Purpose = ConsentPurposes.Marketing,
+            Source = CustomersAdminController.ConsentSource,
+            ContactKind = ConsentContactKinds.Customer,
+            ContactId = customer.ItemId,
+        }, cancellationToken);
+
+        customer.AcceptsMarketing = model.AcceptsMarketing;
     }
 
     /// <summary>

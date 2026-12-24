@@ -54,7 +54,8 @@ public sealed class GeneratedImagesMediaStartup : StartupBase
         services.AddCoreAITool<MediaGenerateImageTool>(GenerateImageTool.TheName)
             .WithTitle("Generate Image")
             .WithDescription("Generates an image from a text description using an AI image generation model.")
-            .WithPurpose(AIToolPurposes.ContentGeneration);
+            .WithPurpose(AIToolPurposes.ContentGeneration)
+            .AnonymousSafe();
 
         // Each caller may generate, and so store, only so many images an hour, and so may the whole tenant.
         services

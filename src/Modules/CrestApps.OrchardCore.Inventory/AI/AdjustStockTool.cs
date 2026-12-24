@@ -4,7 +4,6 @@ using CrestApps.OrchardCore.Inventory.Core.Models;
 using CrestApps.OrchardCore.Inventory.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Inventory.AI;
 
@@ -14,7 +13,6 @@ namespace CrestApps.OrchardCore.Inventory.AI;
 /// and <see cref="IInventoryService.SetCountAsync(string, string, int, string, StockActor, CancellationToken)"/>): each
 /// change is a movement recorded with the caller and the reason, and is committed at once. Stricter than the forms: a
 /// reason is required, and a location the store does not list is refused instead of being replaced by the default one.
-/// It needs <see cref="InventoryPermissions.ManageInventory"/>.
 /// </summary>
 internal sealed class AdjustStockTool : InventoryAIToolBase
 {
@@ -65,9 +63,6 @@ internal sealed class AdjustStockTool : InventoryAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override Permission Permission => InventoryPermissions.ManageInventory;
-
-    /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
         var (item, error) = await FindItemAsync(services, ReadString(arguments, "stockItemId"), cancellationToken);
@@ -108,7 +103,7 @@ internal sealed class AdjustStockTool : InventoryAIToolBase
         }
 
         var inventory = services.GetRequiredService<IInventoryService>();
-        var actor = StockActor.ForUser(caller);
+        var actor = GetActor(caller);
         var (result, changeError) = await ChangeStockAsync(services, () => kind == "count"
             ? inventory.SetCountAsync(item.ItemId, locationId, quantity.Value, reason, actor, cancellationToken)
             : inventory.AdjustAsync(item.ItemId, locationId, kind == "receive" ? StockMovementKind.Received : StockMovementKind.Adjusted, quantity.Value, reason, actor, cancellationToken), cancellationToken);

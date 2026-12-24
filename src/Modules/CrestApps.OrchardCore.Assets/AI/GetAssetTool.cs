@@ -4,7 +4,6 @@ using CrestApps.OrchardCore.Assets.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Assets.AI;
 
@@ -34,8 +33,6 @@ internal sealed class GetAssetTool : AssetToolBase
     public override string Description => "Gets one asset: type and attributes, owner, location, status, warranty and whether it covers today, the assets it sits in and those inside it, its latest meter readings and, with Fleet, its vehicle details and calendar. Use it for \"is it still under warranty?\".";
 
     public override JsonElement JsonSchema => _schema;
-
-    protected override Permission Permission => AssetsPermissions.ViewAssets;
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {

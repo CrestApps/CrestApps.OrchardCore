@@ -9,12 +9,13 @@ using OrchardCore.Localization;
 namespace CrestApps.OrchardCore.Tests.Agent.ContentLocalization;
 
 /// <summary>
-/// The tool that creates a translation of a content item. Listing the translations is tested with getContentItem.
+/// The tool that creates a translation of a content item. Listing the translations is tested with getContentItem. The
+/// tool checks no permission: whoever may chat with the profile that includes it can use it.
 /// </summary>
 public sealed class ContentLocalizationToolsTests
 {
     [Fact]
-    public async Task LocalizeContentItem_CreatesTheTranslationAndChecksBothPermissionsOfTheLocalizeAction()
+    public async Task LocalizeContentItem_CreatesTheTranslationWithoutCheckingAnyPermission()
     {
         // Arrange
         var english = CreateItem("item-en", "en", published: true);
@@ -39,10 +40,29 @@ public sealed class ContentLocalizationToolsTests
         Assert.Equal("fr", json.GetProperty("culture").GetString());
         Assert.False(json.GetProperty("published").GetBoolean());
 
-        var checks = services.GetRequiredService<FakeAuthorizationService>().Checks;
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
+    }
 
-        Assert.Equal(new[] { "LocalizeContent", "EditContent" }, checks.Select(check => check.Permission));
-        Assert.Same(english, checks[0].Resource);
+    [Fact]
+    public async Task LocalizeContentItem_WhenNobodyIsSignedInAndNoPermissionIsGranted_CreatesTheTranslation()
+    {
+        // Arrange
+        var english = CreateItem("item-en", "en", published: true);
+        var french = CreateItem("item-fr", "fr", published: false);
+        var contentLocalizationManager = new Mock<IContentLocalizationManager>();
+        contentLocalizationManager.Setup(manager => manager.LocalizeAsync(english, "fr")).ReturnsAsync(french);
+        var services = CreateServices(english, contentLocalizationManager.Object, signedIn: false);
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new LocalizeContentItemTool(), services, new()
+        {
+            ["contentItemId"] = "item-en",
+            ["targetCulture"] = "fr",
+        });
+
+        // Assert
+        Assert.Equal("item-fr", AgentToolTestContext.ReadJson(result).GetProperty("contentItemId").GetString());
+        contentLocalizationManager.Verify(manager => manager.LocalizeAsync(english, "fr"), Times.Once);
     }
 
     [Theory]
@@ -89,7 +109,7 @@ public sealed class ContentLocalizationToolsTests
         return contentItem;
     }
 
-    private static ServiceProvider CreateServices(ContentItem contentItem, IContentLocalizationManager contentLocalizationManager)
+    private static ServiceProvider CreateServices(ContentItem contentItem, IContentLocalizationManager contentLocalizationManager, bool signedIn = true)
     {
         var contentManager = new Mock<IContentManager>();
         contentManager.Setup(manager => manager.GetAsync(contentItem.ContentItemId, VersionOptions.Latest)).ReturnsAsync(contentItem);
@@ -98,7 +118,7 @@ public sealed class ContentLocalizationToolsTests
         localizationService.Setup(service => service.GetSupportedCulturesAsync()).ReturnsAsync(["en", "fr"]);
         localizationService.Setup(service => service.GetDefaultCultureAsync()).ReturnsAsync("en");
 
-        var services = AgentToolTestContext.CreateServices();
+        var services = AgentToolTestContext.CreateServices(signedIn, (_, _) => false);
 
         services.AddSingleton(contentManager.Object);
         services.AddSingleton(localizationService.Object);

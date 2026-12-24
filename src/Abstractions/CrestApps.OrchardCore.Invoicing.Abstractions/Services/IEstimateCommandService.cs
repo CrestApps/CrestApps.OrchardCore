@@ -2,6 +2,7 @@ using CrestApps.Core.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Signatures.Models;
 
 namespace CrestApps.OrchardCore.Invoicing.Services;
 
@@ -36,6 +37,11 @@ public sealed class EstimateQuery
     /// Gets or sets the parties billed, when only theirs are shown.
     /// </summary>
     public IList<PartyRef> BillTo { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the opportunity whose quotes are shown, when only its are.
+    /// </summary>
+    public string OpportunityId { get; set; }
 }
 
 /// <summary>
@@ -101,6 +107,17 @@ public interface IEstimateCommandService
     /// Expires the sent estimates whose expiry date is before <paramref name="today"/>, and returns how many.
     /// </summary>
     Task<int> ExpireDueAsync(DateOnly today, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Turns a section of an accepted estimate into the record a conversion target makes, such as an agreement, in its own
+    /// unit of work under the estimate's lock, once: a section already converted returns what it made.
+    /// A target that makes nothing is recorded as failed on the estimate and can be tried again.
+    /// </summary>
+    /// <param name="estimateId">The estimate.</param>
+    /// <param name="sectionId">The section's id.</param>
+    /// <param name="targetName">The target's name, or <see langword="null"/> for the one the section names.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task<EstimateCommandResult> ConvertSectionAsync(string estimateId, string sectionId, string targetName, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -119,14 +136,46 @@ public sealed class EstimateAcceptanceRequest
     public string IpAddress { get; set; }
 
     /// <summary>
-    /// Gets or sets the signed-in user, if any.
+    /// Gets or sets the signed-in user, if any. The evidence names them as the signer only when the estimate is billed to
+    /// them; otherwise it says that another account was signed in.
     /// </summary>
     public string UserId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the user agent of the browser they accepted with.
+    /// </summary>
+    public string UserAgent { get; set; }
+
+    /// <summary>
+    /// Gets or sets the staff member who records an acceptance the customer gave somewhere else, such as on the phone.
+    /// The evidence then keeps neither the staff member's address nor their browser.
+    /// </summary>
+    public string RecordedByUserId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the statement the page showed next to the accept button, exactly as shown, such as that accepting means
+    /// agreeing to the terms. The evidence keeps it with the estimate's terms. Leave it empty when the customer was shown
+    /// none: the evidence then says so. It is ignored for an acceptance staff record, which no page showed the customer.
+    /// </summary>
+    public string StatementShown { get; set; }
+
+    /// <summary>
+    /// Gets or sets the SHA-256 of the text the page showed, when the page sends it back. The acceptance is refused when the
+    /// estimate would show another text now, so the evidence never holds something the customer did not read.
+    /// </summary>
+    public string DocumentShownSha256 { get; set; }
 
     /// <summary>
     /// Gets or sets the day it is in the site's time zone, which decides whether the estimate has expired.
     /// </summary>
     public DateOnly Today { get; set; }
+
+    /// <summary>
+    /// Gets or sets the evidence of the signature that accepts the estimate, for a module that collected one. It is
+    /// recorded as it is. Never take it from a request: whoever sets it says the customer signed. The time it was signed
+    /// decides whether the estimate had expired.
+    /// </summary>
+    public AssentEvidence Evidence { get; set; }
 }
 
 /// <summary>
@@ -159,6 +208,17 @@ public sealed class EstimateCommandResult
     /// Gets or sets whether the command had been done already.
     /// </summary>
     public bool AlreadyDone { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the command was refused only because somebody else holds a lock it needs. Nothing was done, and
+    /// the same command can be given again.
+    /// </summary>
+    public bool IsBusy { get; set; }
+
+    /// <summary>
+    /// Gets or sets the conversion of a section the command made, or found made.
+    /// </summary>
+    public EstimateConversionRecord Conversion { get; set; }
 
     /// <summary>
     /// Gets why the command was refused.
@@ -209,5 +269,17 @@ public interface IEstimateObserver
     /// Called after an estimate is turned into an invoice.
     /// </summary>
     Task ConvertedAsync(Estimate estimate, Invoice invoice, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+
+    /// <summary>
+    /// Called after an estimate is canceled, or replaced by a revision (<see cref="Estimate.ReplacedById"/>).
+    /// </summary>
+    Task CanceledAsync(Estimate estimate, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+
+    /// <summary>
+    /// Called after a section of an estimate is turned into a record by a conversion target.
+    /// </summary>
+    Task SectionConvertedAsync(Estimate estimate, EstimateConversionRecord conversion, CancellationToken cancellationToken = default)
         => Task.CompletedTask;
 }

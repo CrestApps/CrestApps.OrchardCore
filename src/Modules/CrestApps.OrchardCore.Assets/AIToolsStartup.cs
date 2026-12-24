@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Records;
 using CrestApps.OrchardCore.Assets.AI;
 using CrestApps.OrchardCore.Assets.Core.Services;
@@ -36,18 +37,24 @@ public sealed class AIToolsStartup : StartupBase
             .WithTitle(S["List assets"])
             .WithDescription(S["Lists assets filtered by type, owner, status and a search on name, number or serial number, with paging."])
             .WithCategory(S["Field service"])
+            .AsRead()
+            .RequirePermission(AssetsPermissions.ViewAssets)
             .Selectable();
 
         services.AddCoreAITool<GetAssetTool>(GetAssetTool.ToolName)
             .WithTitle(S["Get asset"])
             .WithDescription(S["Gets one asset: type and attributes, owner, location, status, warranty and whether it covers today, the assets it sits in and those inside it, its latest meter readings and, with Fleet, its vehicle details and calendar."])
             .WithCategory(S["Field service"])
+            .AsRead()
+            .RequirePermission(AssetsPermissions.ViewAssets)
             .Selectable();
 
         services.AddCoreAITool<RecordAssetMeterReadingTool>(RecordAssetMeterReadingTool.ToolName)
             .WithTitle(S["Record asset meter reading"])
             .WithDescription(S["Records a reading of one of an asset's meters (such as hours or kilometres) at a time. A cumulative meter cannot go down."])
             .WithCategory(S["Field service"])
+            .AsWrite()
+            .RequirePermission(AssetsPermissions.ManageAssets)
             .Selectable();
 
         // The Asset Types page binds its own form (no display driver), so asset types are read-only here.

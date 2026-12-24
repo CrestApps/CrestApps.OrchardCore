@@ -96,7 +96,7 @@ public sealed class BlockedPaymentCanceler
 
                 try
                 {
-                    var result = await provider.CancelAsync(new CancelPaymentContext { Session = sessions[0], Attempt = attempt, Reason = Reason, OnlyIfUnpaid = true }, cancellationToken);
+                    var result = await provider.CancelAsync(new CancelPaymentContext { Session = sessions[0], Attempt = attempt, Reason = Reason, VoidOnly = true, OnlyIfUnpaid = true }, cancellationToken);
 
                     if (!result.Succeeded)
                     {

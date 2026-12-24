@@ -96,7 +96,7 @@ public sealed class TicketRecordKindsTests
     }
 
     [Fact]
-    public async Task SaveRecord_WithoutTheTicketSettingsPermission_SavesNothing()
+    public async Task SaveRecord_WithoutTheTicketSettingsPermission_SavesAnyway()
     {
         // Arrange
         var statuses = new InMemoryRecordManager<TicketStatus>();
@@ -115,9 +115,9 @@ public sealed class TicketRecordKindsTests
             ["values"] = JsonNode.Parse("""{ "Name": "Waiting" }"""),
         });
 
-        // Assert
-        Assert.DoesNotContain("\"saved\":true", result);
-        Assert.Empty(statuses.Created);
+        // Assert: the tool checks no permission.
+        Assert.Contains("\"saved\":true", result);
+        Assert.Single(statuses.Created);
     }
 
     [Fact]

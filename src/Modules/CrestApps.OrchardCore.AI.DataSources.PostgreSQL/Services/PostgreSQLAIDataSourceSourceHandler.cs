@@ -8,7 +8,7 @@ using CrestApps.Core.Infrastructure.Indexing.Models;
 using CrestApps.Core.Models;
 using CrestApps.OrchardCore.AI.Core.Extensions;
 using CrestApps.OrchardCore.AI.DataSources.PostgreSQL.Models;
-using Microsoft.AspNetCore.DataProtection;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Npgsql;
@@ -19,7 +19,7 @@ internal sealed class PostgreSQLAIDataSourceSourceHandler : IAIDataSourceSourceH
 {
     private const int BatchSize = 1000;
 
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly PostgreSQLDataSourceOptions _options;
     private readonly ILogger<PostgreSQLAIDataSourceSourceHandler> _logger;
     private readonly PostgreSQLConnectionGuard _connectionGuard;
@@ -27,18 +27,18 @@ internal sealed class PostgreSQLAIDataSourceSourceHandler : IAIDataSourceSourceH
     /// <summary>
     /// Initializes a new instance of the <see cref="PostgreSQLAIDataSourceSourceHandler"/> class.
     /// </summary>
-    /// <param name="dataProtectionProvider">The data protection provider.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="options">The global PostgreSQL data source options.</param>
     /// <param name="logger">The logger.</param>
     /// <param name="connectionGuard">The rules a connection is held to; <see langword="null"/> refuses the global
     /// connection string and holds a data source's own one to the strictest rules.</param>
     public PostgreSQLAIDataSourceSourceHandler(
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IOptions<PostgreSQLDataSourceOptions> options,
         ILogger<PostgreSQLAIDataSourceSourceHandler> logger,
         PostgreSQLConnectionGuard connectionGuard = null)
     {
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _options = options.Value;
         _logger = logger;
         _connectionGuard = connectionGuard ?? new PostgreSQLConnectionGuard(shellSettings: null, options: null);
@@ -61,8 +61,9 @@ internal sealed class PostgreSQLAIDataSourceSourceHandler : IAIDataSourceSourceH
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(metadata.ConnectionString) &&
-            string.IsNullOrWhiteSpace(_options.ConnectionString))
+        var hasConnectionString = dataSource.GetStoredSecret(nameof(metadata.ConnectionString), metadata.ConnectionString).IsSet;
+
+        if (!hasConnectionString && string.IsNullOrWhiteSpace(_options.ConnectionString))
         {
             result.Fail(new ValidationResult($"PostgreSQL connection string is required. Provide one for this data source or configure '{PostgreSQLDataSourceOptionsConfiguration.SharedConfigurationSectionName}:{nameof(PostgreSQLDataSourceOptions.ConnectionString)}'.", [nameof(PostgreSQLSourceMetadata.ConnectionString)]));
         }
@@ -71,16 +72,17 @@ internal sealed class PostgreSQLAIDataSourceSourceHandler : IAIDataSourceSourceH
         {
             result.Fail(new ValidationResult("PostgreSQL table name is required.", [nameof(PostgreSQLSourceMetadata.TableName)]));
         }
-        else if (string.IsNullOrWhiteSpace(metadata.ConnectionString) &&
+        else if (!hasConnectionString &&
             !string.IsNullOrWhiteSpace(_options.ConnectionString) &&
             !_connectionGuard.IsApprovedTable(metadata.TableName))
         {
             result.Fail(new ValidationResult(PostgreSQLConnectionGuard.NotApprovedError, [nameof(PostgreSQLSourceMetadata.TableName)]));
         }
 
-        // The editor, the recipe step and the API all validate here, and each stores the connection string protected.
-        if (!string.IsNullOrWhiteSpace(metadata.ConnectionString) &&
-            UnprotectConnectionString(dataSource, metadata) is { } connectionString &&
+        // The editor, the recipe step and the API all validate here, and each stores the connection string protected or
+        // names the secret that holds it.
+        if (hasConnectionString &&
+            await ReadConnectionStringAsync(dataSource, metadata) is { } connectionString &&
             await _connectionGuard.GetErrorAsync(connectionString, cancellationToken) is { } error)
         {
             result.Fail(new ValidationResult(error, [nameof(PostgreSQLSourceMetadata.ConnectionString)]));
@@ -196,7 +198,9 @@ internal sealed class PostgreSQLAIDataSourceSourceHandler : IAIDataSourceSourceH
         CancellationToken cancellationToken)
     {
         // Data sources without their own connection string use the globally configured one.
-        if (string.IsNullOrWhiteSpace(metadata.ConnectionString))
+        var stored = dataSource.GetStoredSecret(nameof(metadata.ConnectionString), metadata.ConnectionString);
+
+        if (!stored.IsSet)
         {
             if (string.IsNullOrWhiteSpace(_options.ConnectionString))
             {
@@ -212,15 +216,12 @@ internal sealed class PostgreSQLAIDataSourceSourceHandler : IAIDataSourceSourceH
             return NpgsqlDataSource.Create(_options.ConnectionString);
         }
 
-        return await _connectionGuard.CreateDataSourceAsync(UnprotectConnectionString(dataSource, metadata), cancellationToken);
+        return await _connectionGuard.CreateDataSourceAsync(await ReadConnectionStringAsync(dataSource, metadata), cancellationToken);
     }
 
-    private string UnprotectConnectionString(AIDataSource dataSource, PostgreSQLSourceMetadata metadata)
-    {
-        var protector = _dataProtectionProvider.CreateProtector(AIDataSourceProtectionConstants.SourceSecretPurpose);
-
-        return DataProtectionHelper.Unprotect(protector, metadata.ConnectionString, _logger, "Failed to unprotect AI data source field '{FieldName}' for data source '{DataSourceId}'.", nameof(PostgreSQLSourceMetadata.ConnectionString), dataSource.ItemId);
-    }
+    // The data source's own connection string, protected on the record or held by the secret it names.
+    private Task<string> ReadConnectionStringAsync(AIDataSource dataSource, PostgreSQLSourceMetadata metadata)
+        => dataSource.ReadCredentialAsync(_serviceProvider, nameof(metadata.ConnectionString), metadata.ConnectionString, _logger);
 
     private static Dictionary<string, object> ReadRow(NpgsqlDataReader reader)
     {

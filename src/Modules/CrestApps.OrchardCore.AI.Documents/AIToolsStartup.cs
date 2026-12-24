@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Documents.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -32,6 +33,8 @@ public sealed class AIToolsStartup : StartupBase
             .WithTitle(S["List AI profile documents"])
             .WithDescription(S["Lists the documents an AI profile answers from, with file name, type and size. Use it to see what knowledge a profile has before adding or removing a document."])
             .WithCategory(S["AI knowledge"])
+            .AsRead()
+            .RequirePermission(AIPermissions.ManageAIProfiles)
             .Selectable();
     }
 }

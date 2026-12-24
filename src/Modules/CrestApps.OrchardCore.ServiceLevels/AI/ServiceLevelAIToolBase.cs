@@ -3,15 +3,16 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.Security;
-using CrestApps.OrchardCore.Core.Security;
+using CrestApps.OrchardCore.AI.Access;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.ServiceLevels.AI;
 
 /// <summary>
-/// A service-level AI tool. It acts as the signed-in user, read from <see cref="IUserAccessor"/> (which the chat hubs set
-/// for the whole invocation), and sees only the timers that user may see.
+/// A service-level AI tool. It sees every timer. Its registration says who may call it. The caller, read from <see
+/// cref="IUserAccessor"/> (which the chat hubs set for the whole invocation), only decides which records' titles and
+/// links are given.
 /// </summary>
 internal abstract class ServiceLevelAIToolBase : AIFunction
 {
@@ -46,22 +47,17 @@ internal abstract class ServiceLevelAIToolBase : AIFunction
     {
         ArgumentNullException.ThrowIfNull(arguments);
 
-        var user = arguments.Services is null ? null : ToolCallerIdentity.GetSignedInCaller(arguments.Services);
-
-        if (user is null)
-        {
-            return "Only a signed-in user can read service-level timers.";
-        }
+        var user = arguments.Services is null ? null : AIToolCallerPrincipal.GetSignedIn(arguments.Services);
 
         return await InvokeAsync(arguments, arguments.Services, user, cancellationToken);
     }
 
     /// <summary>
-    /// Runs the tool for a signed-in user.
+    /// Runs the tool.
     /// </summary>
     /// <param name="arguments">The arguments.</param>
     /// <param name="services">The services of the tool call.</param>
-    /// <param name="user">The signed-in user.</param>
+    /// <param name="user">The signed-in caller, or <see langword="null"/> when nobody is signed in.</param>
     /// <param name="cancellationToken">A token to cancel the call.</param>
     /// <returns>The tool's result.</returns>
     protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken);

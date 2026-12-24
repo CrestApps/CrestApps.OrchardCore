@@ -62,7 +62,7 @@ internal sealed class ResolvePaymentIssueTool : PaymentLedgerAIToolBase
 
         var utcNow = services.GetRequiredService<IClock>().UtcNow;
 
-        if (!await TransactionAdminActions.ResolveIssueAsync(issueStore, issue, ReadString(arguments, "note"), caller.Identity?.Name, utcNow, cancellationToken))
+        if (!await TransactionAdminActions.ResolveIssueAsync(issueStore, issue, ReadString(arguments, "note"), caller?.Identity?.Name, utcNow, cancellationToken))
         {
             return "Nothing was resolved: the payment issue is already resolved.";
         }

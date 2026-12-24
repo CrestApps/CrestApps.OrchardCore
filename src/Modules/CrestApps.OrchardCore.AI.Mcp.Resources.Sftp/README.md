@@ -24,7 +24,7 @@ Every SFTP connection names the server's host key fingerprint, as `ssh-keygen -l
 
 ## Stored secrets
 
-The editor never shows the stored password, private key or passphrase and keeps them when the fields are left blank, but only while the connection signs in to the same account on the server the host key identifies. Changing the host, the port, the user name or the host key fingerprint drops all three and asks for a password or a key again (`FileTransferFields.SameAccount` and `SecretDestination`), so a user who may edit the connection but never saw them can't send the password to a server of their own or sign in with the key to another server or account. The host key counts because trusting another key lets a server that stands in for the host receive the password. The proxy password is kept while the proxy's type, host, port and user name are the same. Recipes apply the same rule through `RecipeSecretDestinations`.
+The editor never shows the stored password, private key or passphrase and keeps them when the fields are left blank, but only while the connection goes to the server the host key identifies. Changing the host, the port, the host key fingerprint or the proxy asks for a password or a key again (`FileTransferCredentials`), so a user who may edit the connection but never saw them can't send the password to a server of their own or sign in with the key to another server. The host key counts because trusting another key lets a server that stands in for the host receive the password. The proxy password is kept while the proxy's type, host and port are the same. Recipes and the API apply the same rule.
 
 ## Documentation
 

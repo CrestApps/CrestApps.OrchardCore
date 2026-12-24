@@ -1,5 +1,5 @@
 using System.Text.Json;
-using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.AccessChanges;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -60,11 +60,6 @@ public sealed class DeleteAIApiKeyTool : AIFunction
 
         var services = arguments.Services;
 
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, AIPermissions.ManageAIApiKeys))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         if (!AgentToolArguments.TryReadStrings(arguments, "apiKeyIds", out var keyIds) || keyIds is not { Count: > 0 })
         {
             return "Nothing was deleted: give the IDs of the keys to delete in apiKeyIds.";
@@ -76,6 +71,7 @@ public sealed class DeleteAIApiKeyTool : AIFunction
         }
 
         var store = services.GetRequiredService<IAIApiKeyStore>();
+        var recorder = services.GetService<AIToolAccessChangeRecorder>();
         var deleted = new List<object>();
         var skipped = new List<object>();
 
@@ -95,6 +91,11 @@ public sealed class DeleteAIApiKeyTool : AIFunction
                 skipped.Add(new { id = key.ItemId, name = key.Name, reason = "The key store did not delete it." });
 
                 continue;
+            }
+
+            if (recorder is not null)
+            {
+                await recorder.RemovedAsync(AIApiKeyAccessSettings.ResourceType, key.ItemId, key.Name, AIApiKeyAccessSettings.Get(key), cancellationToken);
             }
 
             deleted.Add(new { id = key.ItemId, name = key.Name, kind = key.Kind.ToString(), prefix = key.Prefix });

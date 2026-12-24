@@ -9,7 +9,6 @@ using CrestApps.OrchardCore.Workforce.ContactCenter.TimeTracking;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Entities;
-using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
 using static CrestApps.OrchardCore.Workforce.ContactCenter.AI.ContactCenterWorkforceTools;
 
@@ -63,8 +62,6 @@ internal sealed class SaveContactCenterTimeStagesTool : ContactCenterWorkforceTo
     public override string Description => "Sets which Time Tracker stage agent states and not-ready reasons are recorded in. Only the states and reasons given change. Only existing stages are accepted (by ID or name); an empty stage stops tracking a state, or makes a reason use its state's stage.";
 
     public override JsonElement JsonSchema => _schema;
-
-    protected override Permission Permission => TimeTrackerPermissions.ManageTimeTrackerSettings;
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {

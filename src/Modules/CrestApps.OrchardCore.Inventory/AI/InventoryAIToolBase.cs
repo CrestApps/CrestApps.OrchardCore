@@ -4,36 +4,27 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using CrestApps.Core.Security;
-using CrestApps.OrchardCore.Core.Security;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Inventory.Core;
 using CrestApps.OrchardCore.Inventory.Core.Models;
 using CrestApps.OrchardCore.Inventory.Core.Services;
 using CrestApps.OrchardCore.Inventory.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 using YesSql;
 using YesSqlSession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Inventory.AI;
 
 /// <summary>
-/// An inventory AI tool. It acts as the person using the AI: it refuses a caller who is not signed in or who lacks the
-/// permission of the Inventory page it stands for (<see cref="InventoryPermissions.ViewInventory"/> to read,
-/// <see cref="InventoryPermissions.ManageInventory"/> to change) before it reads an argument, and refuses any argument its
-/// schema does not declare. A stock change is recorded as a movement with the caller as its actor and the reason given,
-/// and is committed at once, as the Inventory page does, so a checkout changing the same stock at the same moment is
-/// never overwritten.
+/// An inventory AI tool. Its registration says who may call it. It refuses any argument its schema does not declare. A
+/// stock change is recorded as a movement with the signed-in caller as its actor (or none when nobody is signed in) and
+/// the reason given, and is committed at once, as the Inventory page does, so a checkout changing the same stock at the
+/// same moment is never overwritten.
 /// </summary>
 internal abstract class InventoryAIToolBase : AIFunction
 {
-    /// <summary>
-    /// The answer to a caller who is not signed in or lacks the permission.
-    /// </summary>
-    public const string NotAllowedMessage = "You are not allowed to use this function.";
-
     /// <summary>
     /// The default number of entries a list returns.
     /// </summary>
@@ -58,11 +49,6 @@ internal abstract class InventoryAIToolBase : AIFunction
         ["Strict"] = false,
     };
 
-    /// <summary>
-    /// Gets the permission the caller needs.
-    /// </summary>
-    protected abstract Permission Permission { get; }
-
     /// <inheritdoc/>
     protected override async ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
     {
@@ -71,12 +57,6 @@ internal abstract class InventoryAIToolBase : AIFunction
 
         var services = arguments.Services;
         var caller = GetCaller(services);
-        var authorizationService = services.GetService<IAuthorizationService>();
-
-        if (caller is null || authorizationService is null || !await authorizationService.AuthorizeAsync(caller, Permission))
-        {
-            return NotAllowedMessage;
-        }
 
         _argumentNames ??= GetArgumentNames(JsonSchema);
 
@@ -89,11 +69,11 @@ internal abstract class InventoryAIToolBase : AIFunction
     }
 
     /// <summary>
-    /// Runs the tool for a signed-in caller who has the permission.
+    /// Runs the tool.
     /// </summary>
     /// <param name="arguments">The arguments.</param>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="caller">The caller.</param>
+    /// <param name="caller">The signed-in caller, or <see langword="null"/> when nobody is signed in.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The tool's result.</returns>
     protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken);
@@ -104,7 +84,19 @@ internal abstract class InventoryAIToolBase : AIFunction
     /// <param name="services">The services of the tool invocation.</param>
     /// <returns>The caller, or <see langword="null"/> when nobody is signed in.</returns>
     protected static ClaimsPrincipal GetCaller(IServiceProvider services)
-        => ToolCallerIdentity.GetSignedInCaller(services);
+    {
+        return AIToolCallerPrincipal.GetSignedIn(services);
+    }
+
+    /// <summary>
+    /// Gets who a stock change is recorded as made by.
+    /// </summary>
+    /// <param name="caller">The signed-in caller, or <see langword="null"/> when nobody is signed in.</param>
+    /// <returns>The caller as the actor, or <see langword="null"/> when nobody is signed in.</returns>
+    protected static StockActor GetActor(ClaimsPrincipal caller)
+        => caller is null
+            ? null
+            : StockActor.ForUser(caller);
 
     /// <summary>
     /// Finds a stock item by its id.

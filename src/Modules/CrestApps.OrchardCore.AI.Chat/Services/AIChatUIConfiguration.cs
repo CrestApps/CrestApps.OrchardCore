@@ -1,25 +1,22 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Core.Services;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
-using Microsoft.Extensions.Options;
 
 namespace CrestApps.OrchardCore.AI.Chat.Services;
 
 /// <summary>
 /// Serializes the configuration of a chat surface for <c>ai-chat.js</c> with the AG-UI texts in the user's language: the
-/// approval buttons, the tool states, the page context labels, and a friendly name for every tool, so the tool cards
-/// show "Delete Content Item" rather than <c>deleteContent</c>. A chat that uploads or removes session documents also gets
+/// approval prompt, the tool cards, and a friendly name for every page tool. The page names no other tool; the chat hub
+/// sends the title of one with its call, when the caller may use it. A chat that uploads or removes session documents also gets
 /// the request's antiforgery token, which the package's document endpoints require, except in a frame on another site,
 /// where it offers no session documents. It also names the hosts, besides the site, whose images an answer may show:
 /// the image sources and the media CDN of <see cref="ChatImageContentSecurityPolicyOptions"/>.
 /// </summary>
 public sealed class AIChatUIConfiguration
 {
-    private readonly AIToolDefinitionOptions _toolDefinitions;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAntiforgery _antiforgery;
     private readonly ChatImageContentSecurityPolicy _imagePolicy;
@@ -29,19 +26,16 @@ public sealed class AIChatUIConfiguration
     /// <summary>
     /// Initializes a new instance of the <see cref="AIChatUIConfiguration"/> class.
     /// </summary>
-    /// <param name="toolDefinitions">The registered AI tools.</param>
     /// <param name="httpContextAccessor">The HTTP context accessor.</param>
     /// <param name="antiforgery">The antiforgery service.</param>
     /// <param name="imagePolicy">The image policy, which names the hosts whose images an answer may show.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public AIChatUIConfiguration(
-        IOptions<AIToolDefinitionOptions> toolDefinitions,
         IHttpContextAccessor httpContextAccessor,
         IAntiforgery antiforgery,
         ChatImageContentSecurityPolicy imagePolicy,
         IStringLocalizer<AIChatUIConfiguration> stringLocalizer)
     {
-        _toolDefinitions = toolDefinitions.Value;
         _httpContextAccessor = httpContextAccessor;
         _antiforgery = antiforgery;
         _imagePolicy = imagePolicy;
@@ -95,15 +89,44 @@ public sealed class AIChatUIConfiguration
         Set(chatConfig, "aguiThinkingLabel", S["Thinking"]);
         Set(chatConfig, "aguiInputLabel", S["Input"]);
         Set(chatConfig, "aguiResultLabel", S["Result"]);
+        Set(chatConfig, "aguiLoadingDetailsLabel", S["Loading details…"]);
+        Set(chatConfig, "aguiDetailsFailedLabel", S["The details could not be loaded. Close and open this to try again."]);
         Set(chatConfig, "aguiApprovalPrompt", S["Allow this action?"]);
         Set(chatConfig, "aguiAllowLabel", S["Allow"]);
         Set(chatConfig, "aguiDenyLabel", S["Deny"]);
+        Set(chatConfig, "aguiChangesLabel", S["What changes"]);
+        Set(chatConfig, "aguiNoChangesLabel", S["No field of this form was changed."]);
+        Set(chatConfig, "aguiNotOnPageLabel", S["This is not on the page you have open, so nothing would change."]);
+        Set(chatConfig, "aguiNoMatchLabel", S["The page has no field or button that clearly fits this, so nothing would change."]);
+        Set(chatConfig, "aguiReadOnlyLabel", S["This field is read-only, so nothing would change."]);
+        Set(chatConfig, "aguiCannotFillLabel", S["This field has an editor the chat cannot fill in, so nothing would change."]);
+        Set(chatConfig, "aguiMaySubmitLabel", S["The page may submit the whole form as soon as this field changes, with everything listed here."]);
+        Set(chatConfig, "aguiChangedAgainLabel", S["The page changed after this was shown. Please check it again."]);
+        Set(chatConfig, "aguiOnLabel", S["On"]);
+        Set(chatConfig, "aguiOffLabel", S["Off"]);
+        Set(chatConfig, "aguiEmptyLabel", S["empty"]);
+        Set(chatConfig, "aguiClearHighlightLabel", S["Clear highlight"]);
         Set(chatConfig, "aguiAllowedLabel", S["Allowed"]);
         Set(chatConfig, "aguiDeniedLabel", S["Denied"]);
         Set(chatConfig, "aguiWaitingLabel", S["Waiting for your answer"]);
         Set(chatConfig, "aguiRunningLabel", S["Running"]);
+        Set(chatConfig, "aguiSkippedLabel", S["Skipped"]);
+        Set(chatConfig, "aguiKeepGoingLabel", S["Keep going"]);
         Set(chatConfig, "aguiCurrentPageLabel", S["Current page"]);
         Set(chatConfig, "aguiSelectedTextLabel", S["Text the user selected on the page"]);
+
+        // After a reply the user left the page during, the hub sends only the newest messages. The chat then offers
+        // the earlier ones.
+        Set(chatConfig, "earlierMessagesLabel", S["Load earlier messages"]);
+        Set(chatConfig, "loadingMessagesLabel", S["Loading messages…"]);
+        Set(chatConfig, "loadingEarlierMessagesLabel", S["Loading earlier messages…"]);
+        Set(chatConfig, "messagesFailedLabel", S["The messages could not be loaded. Try again"]);
+
+        // The chat script puts the value in place of {0}, so these texts reach it with the placeholder.
+        Set(chatConfig, "aguiAgentApprovalPrompt", S["Allow {0} to do this?"]);
+        Set(chatConfig, "aguiAgentLabel", S["by {0}"]);
+        Set(chatConfig, "aguiSubmitsToLabel", S["The form goes to {0}"]);
+        Set(chatConfig, "aguiKeepGoingPrompt", S["I opened {0} pages in a row. Should I keep going?"]);
 
         if (chatConfig["aguiToolLabels"] is null)
         {
@@ -179,7 +202,7 @@ public sealed class AIChatUIConfiguration
 
     private JsonObject GetToolLabels()
     {
-        var labels = new JsonObject
+        return new JsonObject
         {
             ["page_get_info"] = S["Reading the page"].Value,
             ["page_read_content"] = S["Reading the page's content"].Value,
@@ -187,18 +210,13 @@ public sealed class AIChatUIConfiguration
             ["page_navigate"] = S["Opening a page"].Value,
             ["page_list_form_fields"] = S["Reading the form"].Value,
             ["page_set_form_field"] = S["Filling in a field"].Value,
+            ["page_set_live_field"] = S["Changing a setting"].Value,
+            ["page_submit_form"] = S["Submitting the form"].Value,
+            ["page_highlight_field"] = S["Highlighting a field"].Value,
+            ["page_highlight_element"] = S["Highlighting on the page"].Value,
+            ["page_clear_highlights"] = S["Clearing the highlights"].Value,
             ["update_shared_state"] = S["Updating what you share"].Value,
         };
-
-        foreach (var (name, tool) in _toolDefinitions.Tools)
-        {
-            if (!string.IsNullOrWhiteSpace(tool.Title) && !labels.ContainsKey(name))
-            {
-                labels[name] = tool.Title;
-            }
-        }
-
-        return labels;
     }
 
     private static void Set(JsonObject config, string name, LocalizedString value)

@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core;
@@ -6,8 +5,9 @@ using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.AI.Tooling.Instances;
 using CrestApps.Core.AI.Tooling.Instances.DataSources;
 using CrestApps.Core.AI.Tooling.Instances.Documentation;
-using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Handlers;
 using CrestApps.OrchardCore.Core.Http;
+using CrestApps.OrchardCore.Core.Security;
 
 namespace CrestApps.OrchardCore.AI.Agent.ToolInstances;
 
@@ -136,10 +136,10 @@ internal static class ToolInstanceSettings
             var http = instance.TryGet<HttpApiRequestToolSettings>(out var httpSettings) ? httpSettings : null;
             var tokens = instance.TryGet<HttpApiRequestTokenState>(out var tokenState) ? tokenState : null;
 
-            credentials["hasApiKey"] = !string.IsNullOrEmpty(http?.ApiKey);
-            credentials["hasBearerToken"] = !string.IsNullOrEmpty(http?.BearerToken);
-            credentials["hasPassword"] = !string.IsNullOrEmpty(http?.Password);
-            credentials["hasClientSecret"] = !string.IsNullOrEmpty(http?.ClientSecret);
+            credentials["hasApiKey"] = instance.GetStoredSecret(nameof(http.ApiKey), http?.ApiKey).IsSet;
+            credentials["hasBearerToken"] = instance.GetStoredSecret(nameof(http.BearerToken), http?.BearerToken).IsSet;
+            credentials["hasPassword"] = instance.GetStoredSecret(nameof(http.Password), http?.Password).IsSet;
+            credentials["hasClientSecret"] = instance.GetStoredSecret(nameof(http.ClientSecret), http?.ClientSecret).IsSet;
             credentials["hasAccessToken"] = !string.IsNullOrEmpty(tokens?.AccessToken) || !string.IsNullOrEmpty(tokens?.RefreshToken);
 
             // Header values can carry a token, so only their names are shown.
@@ -150,7 +150,9 @@ internal static class ToolInstanceSettings
         }
         else if (string.Equals(instance.Source, DocumentationToolConstants.AlgoliaSourceName, StringComparison.OrdinalIgnoreCase))
         {
-            credentials["hasApiKey"] = instance.TryGet<AlgoliaDocumentationToolSettings>(out var algolia) && !string.IsNullOrEmpty(algolia.ApiKey);
+            var algolia = instance.TryGet<AlgoliaDocumentationToolSettings>(out var algoliaSettings) ? algoliaSettings : null;
+
+            credentials["hasApiKey"] = instance.GetStoredSecret(nameof(algolia.ApiKey), algolia?.ApiKey).IsSet;
         }
 
         return (settings, credentials);
@@ -161,9 +163,10 @@ internal static class ToolInstanceSettings
     /// one: a header such as Authorization carries a token.
     /// </summary>
     /// <param name="instance">The tool instance as stored.</param>
-    /// <returns><see langword="true"/> when a credential or a default header is stored.</returns>
+    /// <returns><see langword="true"/> when a credential, a secret parameter or a default header is stored.</returns>
     public static bool HasStoredCredential(AIToolInstance instance)
         => Read(instance).Credentials.Values.Any(stored => stored) ||
+            ToolInstanceCredentialServers.GetSecretParameters(instance).Count > 0 ||
             (string.Equals(instance.Source, HttpApiRequestToolConstants.SourceName, StringComparison.OrdinalIgnoreCase) &&
             instance.TryGet<HttpApiRequestToolSettings>(out var http) &&
             http.DefaultHeaders is { Count: > 0 });
@@ -231,30 +234,6 @@ internal static class ToolInstanceSettings
         };
 
         return null;
-    }
-
-    /// <summary>
-    /// Whether the caller may change or delete a tool instance: the permission, and the permission over other people's
-    /// instances when someone else owns it, as the admin page checks.
-    /// </summary>
-    /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="instance">The tool instance.</param>
-    /// <returns><see langword="true"/> when the caller may manage it.</returns>
-    public static async Task<bool> CanManageAsync(IServiceProvider services, AIToolInstance instance)
-    {
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, AIPermissions.ManageAIToolInstances))
-        {
-            return false;
-        }
-
-        var callerId = AgentToolAuthorization.GetCaller(services)?.FindFirstValue(ClaimTypes.NameIdentifier);
-
-        if (!string.IsNullOrEmpty(instance.OwnerId) && !string.Equals(instance.OwnerId, callerId, StringComparison.Ordinal))
-        {
-            return await AgentToolAuthorization.IsAuthorizedAsync(services, AIPermissions.ManageAIToolInstancesCreatedByOthers);
-        }
-
-        return true;
     }
 
     private static string CheckAddress(string address)

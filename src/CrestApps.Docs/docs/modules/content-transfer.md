@@ -66,7 +66,7 @@ Enable **Content Transfer (OpenXml)** feature to add Excel workbook support (`.x
 ## Import processing
 
 An upload is stored through the content transfer file store and saved as a `ContentTransferEntry` with the
-**Pending** status, and processing is triggered right away. The **Imported Files Processor** background task
+**Pending** status, and processing is triggered right away. The **Imported files processor** background task
 (every 10 minutes) is the safety net that picks up pending entries and resumes stalled ones.
 
 Large files are supported. When a file exceeds the configured chunk size it is uploaded to the server in chunks, and the import UI reports a clear, specific message when an upload is rejected (for example when a file exceeds the maximum allowed size). See [Large file uploads](#large-file-uploads) to tune the limits.
@@ -98,7 +98,7 @@ Imports save drafts by default. When **Publish imported content** is checked, it
 
 ### Omnichannel contact imports
 
-For Omnichannel contacts, the import UI can also expose duplicate-phone filtering, a lead-country selector for phone normalization, and national do-not-call registry checks (the options are contributed by **Omnichannel Management** through `IDisplayDriver<ImportContent>`). Duplicate-phone filtering is enabled by default, skipped duplicate rows are recorded in the error export with the reason, and duplicate detection checks both the current import batch and existing contact phone numbers already stored in Orchard before the batch commits. When a row includes an existing `ContentItemId`, duplicate detection treats matching phone numbers on that same content item as an update instead of a conflict. The database lookup also falls back to older stored phone values that predate the normalized-phone index columns, so re-importing the same contact list is still rejected while older tenants finish reindexing. See [DNC Registry](./dnc-registry) for registry configuration and global enforcement.
+For Omnichannel contacts, the import UI can also expose duplicate-phone filtering, a lead-country selector for phone normalization, and national do-not-call registry checks (the options are contributed by **Omnichannel Management** through `IDisplayDriver<ImportContent>`). Duplicate-phone filtering is enabled by default, skipped duplicate rows are recorded in the error export with the reason, and duplicate detection checks both the current import batch and existing contact phone numbers already stored in Orchard before the batch commits. When a row includes an existing `ContentItemId`, duplicate detection treats matching phone numbers on that same content item as an update instead of a conflict. The database lookup also falls back to older stored phone values that predate the normalized-phone index columns, so re-importing the same contact list is still rejected while older tenants finish reindexing. See [DNC Registry](dnc-registry.md) for registry configuration and global enforcement.
 
 For content types that attach `OmnichannelContactPart`, each import file should contain leads from a single country unless every phone number in the file already uses E.164. Selecting that lead country in the import UI is required so non-E.164 values are normalized before duplicate checks, before DNC registry providers receive the lookup values, and before contact-method storage runs. The picker shows the same `Country (+calling code)` labels used by the Local DNC import UI.
 
@@ -215,9 +215,9 @@ Export supports:
 - queued background processing for larger exports
 - extra options contributed by other modules for the selected content type (see [Contributing export options](#contributing-export-options))
 
-An export whose item count exceeds `ExportQueueThreshold` (default `500`), or whose contributed options set `ExportRequest.RequiresQueue`, is saved as a queued entry and processed in the background by the **Export Files Processor** task (every 5 minutes, and also triggered immediately). Smaller exports stream straight to the response. When notifications are enabled, users receive an in-app notification when a queued export is ready.
+An export whose item count exceeds `ExportQueueThreshold` (default `500`), or whose contributed options set `ExportRequest.RequiresQueue`, is saved as a queued entry and processed in the background by the **Export files processor** task (every 5 minutes, and also triggered immediately). Smaller exports stream straight to the response. When notifications are enabled, users receive an in-app notification when a queued export is ready.
 
-Modules can add their own options to the export form for specific content types. For example, when the Omnichannel management feature is enabled and you export a contact content type, the form shows a **CRM last activity** section that appends each contact's most recent completed activity to the export. See [Omnichannel management](../omnichannel/management#export-contacts-with-their-last-activity) for that feature, and [Contributing export options](#contributing-export-options) to add your own.
+Modules can add their own options to the export form for specific content types. For example, when the Omnichannel management feature is enabled and you export a contact content type, the form shows a **CRM last activity** section that appends each contact's most recent completed activity to the export. See [Omnichannel management](../omnichannel/management.md#export-contacts-with-their-last-activity) for that feature, and [Contributing export options](#contributing-export-options) to add your own.
 
 The export pipeline initializes missing parts on the parent content item before part handlers run, so Open XML (`.xlsx`) exports do not fail with a JSON node cycle when a type includes a part that is not yet materialized on a specific content item.
 

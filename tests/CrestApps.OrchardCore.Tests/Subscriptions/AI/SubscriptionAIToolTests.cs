@@ -1,10 +1,14 @@
 using CrestApps.Core.Models;
+using CrestApps.OrchardCore.Checkout.Models;
+using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Subscriptions.AI;
-using CrestApps.OrchardCore.Subscriptions.Core;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Agent.Indexing;
+using CrestApps.OrchardCore.Transactions.Models;
+using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
@@ -19,8 +23,8 @@ using YesSqlSession = YesSql.ISession;
 namespace CrestApps.OrchardCore.Tests.Subscriptions.AI;
 
 /// <summary>
-/// The subscription, site provisioning and installment plan tools need the permission of the page they mirror, call the
-/// services those pages call, say when nothing changed, never refund, queue a site retry for the background task, and
+/// The subscription, site provisioning and installment plan tools run for whoever may chat with the AI, signed in or not,
+/// without checking permissions, call the services the pages they mirror call, say when nothing changed, never refund, queue a site retry for the background task, and
 /// charge an installment only with its exact amount, currency and an unused idempotency key.
 /// </summary>
 public sealed class SubscriptionAIToolTests
@@ -80,6 +84,8 @@ public sealed class SubscriptionAIToolTests
     private readonly Mock<ITenantProvisioningJobStore> _jobs = new();
     private readonly Mock<IInstallmentPlanStore> _plans = new();
     private readonly Mock<IInstallmentPlanService> _planService = new();
+    private readonly Mock<ITransactionManager> _transactions = new();
+    private readonly Mock<ISavedPaymentMethodStore> _cards = new();
     private readonly MemoryDistributedCache _cache = new(Options.Create(new MemoryDistributedCacheOptions()));
     private SubscriptionQuery _subscriptionQuery;
     private CreateInstallmentPlanRequest _createRequest;
@@ -103,6 +109,10 @@ public sealed class SubscriptionAIToolTests
         _jobs.Setup(store => store.GetAllAsync(It.IsAny<CancellationToken>())).ReturnsAsync([_abandoned]);
 
         _plans.Setup(store => store.FindByIdAsync("plan-1", It.IsAny<CancellationToken>())).ReturnsAsync(_plan);
+        _plans.Setup(store => store.PageAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<InstallmentPlanQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new PageResult<InstallmentPlan> { Count = 1, Entries = [_plan] });
+        _planService.Setup(service => service.CancelAsync("plan-1", It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => InstallmentPlanResult.Success(_plan));
         _planService.Setup(service => service.ChargeAsync("plan-1", 2, It.IsAny<CancellationToken>()))
             .ReturnsAsync(() => InstallmentPlanResult.Success(_plan));
         _planService.Setup(service => service.CreateAsync(It.IsAny<CreateInstallmentPlanRequest>(), It.IsAny<CancellationToken>()))
@@ -110,53 +120,47 @@ public sealed class SubscriptionAIToolTests
             .ReturnsAsync(() => new InstallmentPlanResult().Fail(nameof(CreateInstallmentPlanRequest.InstallmentCount), "The balance is too small to split into that many payments."));
     }
 
-    public static TheoryData<string, string> Tools => new()
+    public static TheoryData<string> Tools => new()
     {
-        { ListSubscriptionsTool.TheName, SubscriptionPermissions.ManageSubscriptions.Name },
-        { GetSubscriptionTool.TheName, SubscriptionPermissions.ManageSubscriptions.Name },
-        { CancelSubscriptionTool.TheName, SubscriptionPermissions.ManageSubscriptions.Name },
-        { SetSubscriptionPausedTool.TheName, SubscriptionPermissions.ManageSubscriptions.Name },
-        { ListSiteProvisioningJobsTool.TheName, SubscriptionPermissions.ManageSubscriptions.Name },
-        { ResolveSiteProvisioningJobTool.TheName, SubscriptionPermissions.ManageSubscriptions.Name },
-        { ListInstallmentPlansTool.TheName, SubscriptionPermissions.ManageInstallmentPlans.Name },
-        { GetInstallmentPlanTool.TheName, SubscriptionPermissions.ManageInstallmentPlans.Name },
-        { CreateInstallmentPlanTool.TheName, SubscriptionPermissions.ManageInstallmentPlans.Name },
-        { ChargeInstallmentPaymentTool.TheName, SubscriptionPermissions.ManageInstallmentPlans.Name },
-        { CancelInstallmentPlanTool.TheName, SubscriptionPermissions.ManageInstallmentPlans.Name },
+        ListSubscriptionsTool.TheName,
+        GetSubscriptionTool.TheName,
+        CancelSubscriptionTool.TheName,
+        SetSubscriptionPausedTool.TheName,
+        ListSiteProvisioningJobsTool.TheName,
+        ResolveSiteProvisioningJobTool.TheName,
+        ListInstallmentPlansTool.TheName,
+        GetInstallmentPlanTool.TheName,
+        CreateInstallmentPlanTool.TheName,
+        ChargeInstallmentPaymentTool.TheName,
+        CancelInstallmentPlanTool.TheName,
     };
 
     [Theory]
     [MemberData(nameof(Tools))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName, string permission)
+    public async Task Tool_RunsForACallerWhoIsNotSignedIn(string toolName)
     {
         // Act
         var result = await InvokeAsync(toolName, Build(signedIn: false), Arguments(toolName));
 
         // Assert
-        Assert.NotNull(permission);
-        Assert.Equal(SubscriptionsAIToolBase.NotAllowedMessage, result);
-        Assert.Empty(_subscriptions.Invocations);
-        Assert.Empty(_lifecycle.Invocations);
-        Assert.Empty(_planService.Invocations);
+        Assert.DoesNotContain("not allowed", result, StringComparison.OrdinalIgnoreCase);
+        Assert.NotEmpty(ServiceInvocations());
     }
 
     [Theory]
     [MemberData(nameof(Tools))]
-    public async Task Tool_RefusesACallerWithoutThePagesPermission(string toolName, string permission)
+    public async Task Tool_RunsForACallerHoldingNoPermission_AndChecksNone(string toolName)
     {
         // Arrange
-        var services = Build(authorize: (asked, _) => asked.Name != permission);
+        var services = Build(authorize: (_, _) => false);
 
         // Act
         var result = await InvokeAsync(toolName, services, Arguments(toolName));
 
         // Assert
-        Assert.Equal(SubscriptionsAIToolBase.NotAllowedMessage, result);
-        Assert.Equal(permission, Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks).Permission);
-        Assert.Empty(_subscriptions.Invocations);
-        Assert.Empty(_jobs.Invocations);
-        Assert.Empty(_plans.Invocations);
-        Assert.Empty(_planService.Invocations);
+        Assert.DoesNotContain("not allowed", result, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
+        Assert.NotEmpty(ServiceInvocations());
     }
 
     [Fact]
@@ -326,6 +330,50 @@ public sealed class SubscriptionAIToolTests
         Assert.DoesNotContain("thompson@example.com", result, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(null, "1881")]
+    [InlineData("card-1", "4242")]
+    public async Task GetInstallmentPlan_APlanThatFollowsTheDefault_NamesTodaysDefault(string savedPaymentMethodId, string expected)
+    {
+        // Arrange: the plan last read another card, which has expired since.
+        SeedDefault(new SavedPaymentMethod { ProviderKey = "stripe", Brand = "visa", Last4 = "1881" });
+        _plan.SavedPaymentMethodId = savedPaymentMethodId;
+
+        // Act
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(GetInstallmentPlanTool.TheName, Build(), new() { ["planId"] = "plan-1" }));
+
+        // Assert
+        Assert.Contains(expected, json.GetProperty("savedCard").GetString(), StringComparison.Ordinal);
+        Assert.True(json.GetProperty("hasSavedCard").GetBoolean());
+    }
+
+    [Fact]
+    public async Task GetInstallmentPlan_APlanThatFollowsTheDefault_WithNoneLeft_SaysThereIsNoCard()
+    {
+        // Arrange
+        SeedDefault(null);
+
+        // Act
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(GetInstallmentPlanTool.TheName, Build(), new() { ["planId"] = "plan-1" }));
+
+        // Assert
+        Assert.False(json.GetProperty("hasSavedCard").GetBoolean());
+    }
+
+    // The account that pays the plan keeps this payment method as its default today.
+    private void SeedDefault(SavedPaymentMethod paymentMethod)
+    {
+        var account = new PartyRef(PartyKinds.Account, "acme");
+        var transaction = new Transaction { ItemId = "tx-2", OwnerId = "customer-1" };
+        transaction.SetPayer(account);
+
+        _plan.CollectionMethod = InstallmentCollectionMethod.AutoCharge;
+        _plan.Payments[1].TransactionId = "tx-2";
+        _transactions.Setup(manager => manager.FindByIdAsync("tx-2", It.IsAny<CancellationToken>())).ReturnsAsync(transaction);
+        _cards.Setup(store => store.GetDefaultAsync(account, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(paymentMethod is null ? null : new CustomerPaymentMethod { ItemId = "card-2", Owner = account, PaymentMethod = paymentMethod });
+    }
+
     [Fact]
     public async Task CreateInstallmentPlan_PassesTheDateAsEntered_AndRelaysTheServicesErrors()
     {
@@ -448,6 +496,8 @@ public sealed class SubscriptionAIToolTests
         services.AddSingleton(_jobs.Object);
         services.AddSingleton(_plans.Object);
         services.AddSingleton(_planService.Object);
+        services.AddSingleton(_transactions.Object);
+        services.AddSingleton(_cards.Object);
         services.AddSingleton(clock.Object);
         services.AddSingleton(Mock.Of<YesSqlSession>());
         services.AddSingleton<IDistributedCache>(_cache);
@@ -455,6 +505,14 @@ public sealed class SubscriptionAIToolTests
 
         return services.BuildServiceProvider();
     }
+
+    private IEnumerable<object> ServiceInvocations()
+        => _subscriptions.Invocations
+            .Concat(_lifecycle.Invocations)
+            .Concat(_jobs.Invocations)
+            .Concat(_plans.Invocations)
+            .Concat(_planService.Invocations)
+            .Cast<object>();
 
     private static Task<string> InvokeAsync(string toolName, IServiceProvider services, Dictionary<string, object> arguments)
     {

@@ -123,7 +123,7 @@
                                 <input id="member-name" name="name" class="form-control" maxlength="255" autocomplete="off" />
                             </div>
                             <div class="col-md">
-                                <span class="form-label d-block">@T["Who they are"]</span>
+                                <label for="party" class="form-label d-block">@T["Who they are"]</label>
                                 @await Component.InvokeAsync("PartyPicker", new { name = "party", selectedValues = Array.Empty<string>(), buttonText = T["Choose a record"].Value, smallButton = true })
                             </div>
                             <div class="col-md-auto">

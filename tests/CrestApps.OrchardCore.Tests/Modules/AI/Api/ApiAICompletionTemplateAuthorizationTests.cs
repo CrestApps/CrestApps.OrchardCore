@@ -60,6 +60,6 @@ public sealed class ApiAICompletionTemplateAuthorizationTests
 
         var result = await (Task<IResult>)method.Invoke(null, arguments);
 
-        Assert.IsType<ForbidHttpResult>(result);
+        Assert.Equal(StatusCodes.Status403Forbidden, Assert.IsType<ProblemHttpResult>(result).StatusCode);
     }
 }

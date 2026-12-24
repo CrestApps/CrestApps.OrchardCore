@@ -4,22 +4,16 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using CrestApps.Core.Security;
-using CrestApps.OrchardCore.Core.Security;
-using Microsoft.AspNetCore.Authorization;
+using CrestApps.OrchardCore.AI.Access;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.ContentManagement;
-using OrchardCore.Contents;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.KnowledgeBase.AI;
 
 /// <summary>
-/// A Knowledge Base AI tool. It acts as the person using the AI, read through <see cref="IUserAccessor"/>, and as a
-/// visitor when nobody is signed in (a profile offered to anonymous users grants every tool it includes): it refuses any
-/// argument its schema does not declare, and it only returns articles the caller may open, as the help center does
-/// (Content Access Control's roles) and with <c>ViewContent</c> on each article, as the article's page and its "was this
-/// helpful?" answer check.
+/// A Knowledge Base AI tool. Searches read the published articles through the help center's own search, with the roles
+/// of the person using the AI (read through <see cref="IUserAccessor"/>), or a visitor's when nobody is signed in.
 /// </summary>
 internal abstract class KnowledgeBaseAIToolBase : AIFunction
 {
@@ -62,9 +56,9 @@ internal abstract class KnowledgeBaseAIToolBase : AIFunction
         ArgumentNullException.ThrowIfNull(arguments);
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
-        // Nobody signed in is a visitor, who reads the articles for everyone. So is a caller with a key that stands for no
-        // one (a browser key, the A2A host's key), whom Orchard Core would give the Authenticated role's articles.
-        var caller = ToolCallerIdentity.GetRightsHolder(arguments.Services);
+        // The caller the chat hubs and channels publish through IUserAccessor, or the request's user. Nobody signed in is a
+        // visitor, who reads the articles for everyone, and so is a key that stands for no one, such as a browser key.
+        var caller = AIToolCallerPrincipal.GetRightsHolder(arguments.Services);
 
         if (arguments.Keys.FirstOrDefault(name => !_argumentNames.Contains(name)) is { } unknown)
         {
@@ -79,22 +73,11 @@ internal abstract class KnowledgeBaseAIToolBase : AIFunction
     /// </summary>
     /// <param name="arguments">The arguments.</param>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="caller">The caller.</param>
+    /// <param name="caller">The caller: an unauthenticated user when nobody is signed in.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The tool's result.</returns>
     protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken);
 
-    /// <summary>
-    /// Whether the caller may open an article: <c>ViewContent</c> on it, which Content Access Control refuses to anyone
-    /// outside the article's roles.
-    /// </summary>
-    /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="caller">The caller.</param>
-    /// <param name="article">The published article.</param>
-    /// <returns><see langword="true"/> when the caller may open it.</returns>
-    protected static async Task<bool> CanViewAsync(IServiceProvider services, ClaimsPrincipal caller, ContentItem article)
-        => services.GetService<IAuthorizationService>() is { } authorizationService
-            && await authorizationService.AuthorizeAsync(caller, CommonPermissions.ViewContent, article);
 
     /// <summary>
     /// Converts a stored UTC time to the user's or the site's time zone.

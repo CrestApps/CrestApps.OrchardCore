@@ -10,7 +10,6 @@ using CrestApps.OrchardCore.WorkOrders.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.WorkOrders.AI;
 
@@ -30,8 +29,6 @@ internal sealed class SaveWorkOrderSettingTool : WorkOrderToolBase
     public override string Description => "Creates or updates a work order type, checklist, service level or sub-status; only the fields given change. Each field says which kinds it belongs to; getWorkOrderSetting gives a kind's fields. A type refers to checklists, a service level, skills, certifications and appointment types by ID, so create those first.";
 
     public override JsonElement JsonSchema => _schema;
-
-    protected override Permission Permission => WorkOrdersPermissions.ManageWorkOrderSettings;
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
@@ -84,7 +81,7 @@ internal sealed class SaveWorkOrderSettingTool : WorkOrderToolBase
                     cancellationToken);
 
             case WorkOrderSettingKinds.ServiceLevels:
-                return await SavePolicyAsync(arguments, services, user, id, cancellationToken);
+                return await SavePolicyAsync(arguments, services, id, cancellationToken);
 
             default:
                 return await SaveAsync<WorkOrderSubStatus, ViewModels.WorkOrderSubStatusEditViewModel>(
@@ -171,14 +168,9 @@ internal sealed class SaveWorkOrderSettingTool : WorkOrderToolBase
     }
 
     // Work order service levels are shared Service Levels policies of the Work orders scope, made and changed on the
-    // Service Levels page with its permission; the policy manager's handler validates them as it validates that page.
-    private static async Task<object> SavePolicyAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, string id, CancellationToken cancellationToken)
+    // Service Levels page; the policy manager's handler validates them as it validates that page.
+    private static async Task<object> SavePolicyAsync(AIFunctionArguments arguments, IServiceProvider services, string id, CancellationToken cancellationToken)
     {
-        if (await WorkOrderToolSupport.AuthorizeServiceLevelsAsync(services, user) is { } refused)
-        {
-            return refused;
-        }
-
         var manager = services.GetRequiredService<IServiceLevelPolicyManager>();
         var isNew = id is null;
         var policy = isNew ? await manager.NewAsync(cancellationToken: cancellationToken) : await manager.FindByIdAsync(id, cancellationToken);

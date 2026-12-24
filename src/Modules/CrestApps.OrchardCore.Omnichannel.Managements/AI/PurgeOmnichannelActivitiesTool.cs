@@ -1,11 +1,9 @@
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.AI.Core;
-using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Managements.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
@@ -14,7 +12,8 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.AI;
 
 /// <summary>
 /// Purges activities by ID, as the Purge bulk action of Manage Activities does: only activities a bulk action may
-/// change, never one the dialer or an agent is on a call for, and each one checked with Purge activity.
+/// change, and never one the dialer or an agent is on a call for. The signed-in caller, when there is one, is recorded as
+/// the person who purged them.
 /// </summary>
 public sealed class PurgeOmnichannelActivitiesTool : AIFunction
 {
@@ -68,12 +67,6 @@ public sealed class PurgeOmnichannelActivitiesTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AIModuleTools.IsAuthorizedAsync(services, OmnichannelConstants.Permissions.PurgeActivity))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         var ids = OmnichannelToolSupport.ReadStrings(arguments, "ids");
 
         if (ids is null || ids.Length == 0)
@@ -86,8 +79,6 @@ public sealed class PurgeOmnichannelActivitiesTool : AIFunction
             return $"Nothing was purged: at most {MaxIds} activities can be purged in one call.";
         }
 
-        var caller = AIModuleTools.GetCaller(services);
-        var authorizationService = services.GetRequiredService<IAuthorizationService>();
         var manager = services.GetRequiredService<IOmnichannelActivityManager>();
         var activities = new List<OmnichannelActivity>();
         var skipped = new List<object>();
@@ -99,15 +90,6 @@ public sealed class PurgeOmnichannelActivitiesTool : AIFunction
             if (activity is null)
             {
                 skipped.Add(new { id, reason = "No activity has this ID." });
-
-                continue;
-            }
-
-            // The single purge on a contact's page checks the permission on the activity; the bulk action checks it once.
-            // The stricter of the two is applied.
-            if (!await authorizationService.AuthorizeAsync(caller, OmnichannelConstants.Permissions.PurgeActivity, activity))
-            {
-                skipped.Add(new { id, reason = "You are not allowed to purge this activity." });
 
                 continue;
             }
@@ -132,8 +114,9 @@ public sealed class PurgeOmnichannelActivitiesTool : AIFunction
         }
 
         var purgedAtUtc = services.GetRequiredService<IClock>().UtcNow;
-        var purgedById = caller.FindFirstValue(ClaimTypes.NameIdentifier);
-        var purgedByUsername = caller.Identity?.Name;
+        var caller = AIModuleTools.GetCaller(services);
+        var purgedById = caller?.FindFirstValue(ClaimTypes.NameIdentifier);
+        var purgedByUsername = caller?.Identity?.Name;
 
         foreach (var activity in activities)
         {

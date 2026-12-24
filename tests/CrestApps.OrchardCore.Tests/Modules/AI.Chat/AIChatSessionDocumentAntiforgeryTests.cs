@@ -202,7 +202,6 @@ public sealed class AIChatSessionDocumentAntiforgeryTests
 
     private static AIChatUIConfiguration CreateConfiguration(IServiceProvider services, DefaultHttpContext page)
         => new(
-            services.GetRequiredService<IOptions<AIToolDefinitionOptions>>(),
             new HttpContextAccessor { HttpContext = page },
             services.GetRequiredService<IAntiforgery>(),
             new ChatImageContentSecurityPolicy(Options.Create(new ChatImageContentSecurityPolicyOptions()), NullLogger<ChatImageContentSecurityPolicy>.Instance),

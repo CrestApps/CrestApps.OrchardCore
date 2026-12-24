@@ -2,19 +2,14 @@ using CrestApps.OrchardCore.Subscriptions.Core;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Subscriptions.AI;
 
 /// <summary>
-/// A subscription agreement tool: it needs <see cref="SubscriptionPermissions.ManageSubscriptions"/>, the permission of
-/// Subscriptions › Agreements, and shares finding an agreement and describing it from an explicit list of fields.
+/// A subscription agreement tool, as Subscriptions › Agreements: it shares finding an agreement and describing it from an explicit list of fields.
 /// </summary>
 internal abstract class SubscriptionAgreementToolBase : SubscriptionsAIToolBase
 {
-    /// <inheritdoc/>
-    protected override Permission Permission => SubscriptionPermissions.ManageSubscriptions;
-
     /// <summary>
     /// Finds an agreement by its id.
     /// </summary>

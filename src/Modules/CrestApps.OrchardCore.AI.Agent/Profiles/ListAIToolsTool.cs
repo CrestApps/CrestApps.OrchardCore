@@ -4,8 +4,10 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Core;
-using CrestApps.OrchardCore.AI.Core.Models;
+using CrestApps.OrchardCore.AI.Core.Extensions;
+using CrestApps.OrchardCore.AI.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -13,8 +15,9 @@ using Microsoft.Extensions.Options;
 namespace CrestApps.OrchardCore.AI.Agent.Profiles;
 
 /// <summary>
-/// Lists what can be attached to an AI profile: the registered tools, the tool instances and the agent profiles. Like
-/// the profile editor, it only lists the tools and tool instances the caller may use.
+/// Lists what the caller may attach to an AI profile, by the rules of the profile editor: the registered tools, the tool
+/// instances and the agent profiles. Anything else is not mentioned, so the model never learns about a tool the caller
+/// can't use.
 /// </summary>
 public sealed class ListAIToolsTool : AIFunction
 {
@@ -61,7 +64,7 @@ public sealed class ListAIToolsTool : AIFunction
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Lists what can be attached to an AI profile: registered tools by category (with whether they ask for approval and whether they are safe for visitors who are not signed in), tool instances, and agent profiles. Only tools and tool instances the current user may attach are returned.";
+    public override string Description => "Lists what the user may attach to an AI profile: registered tools by category (with whether they ask for approval and whether they are safe for visitors who are not signed in), tool instances, and agent profiles.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -80,11 +83,6 @@ public sealed class ListAIToolsTool : AIFunction
 
         var services = arguments.Services;
 
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, AIPermissions.ManageAIProfiles))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         arguments.TryGetFirstString("kind", out var kind);
         arguments.TryGetFirstString("category", out var category);
         arguments.TryGetFirstString("search", out var search);
@@ -95,16 +93,16 @@ public sealed class ListAIToolsTool : AIFunction
             return $"Nothing was listed: '{kind}' is not a kind. Use tool, toolInstance or agent.";
         }
 
-        var caller = AgentToolAuthorization.GetCaller(services);
-        var evaluator = services.GetService<IAIToolAccessEvaluator>();
-        var anonymousTools = services.GetService<IOptions<AnonymousAIToolOptions>>()?.Value;
+        var user = AIModuleTools.GetCaller(services);
+        var toolAccessEvaluator = services.GetRequiredService<IAIToolAccessEvaluator>();
         var items = new List<object>();
 
         if (string.IsNullOrWhiteSpace(kind) || kind == "tool")
         {
             var definitions = services.GetService<IOptions<AIToolDefinitionOptions>>()?.Value;
+            var approvalOptions = services.GetService<IOptions<AIToolApprovalOptions>>()?.Value;
 
-            foreach (var (name, entry) in (definitions?.GetSelectableTools() ?? new Dictionary<string, AIToolDefinitionEntry>())
+            foreach (var (name, entry) in (definitions is null ? [] : await toolAccessEvaluator.GetPickableToolsAsync(user, definitions))
                 .OrderBy(tool => tool.Value.Category, StringComparer.OrdinalIgnoreCase)
                 .ThenBy(tool => tool.Key, StringComparer.OrdinalIgnoreCase))
             {
@@ -113,8 +111,7 @@ public sealed class ListAIToolsTool : AIFunction
                     continue;
                 }
 
-                if (!Matches(search, name, entry.Title, entry.Description) ||
-                    evaluator is null || !await evaluator.IsAuthorizedAsync(caller, name))
+                if (!Matches(search, name, entry.Title, entry.Description))
                 {
                     continue;
                 }
@@ -126,8 +123,8 @@ public sealed class ListAIToolsTool : AIFunction
                     title = entry.Title,
                     description = entry.Description,
                     category = entry.Category,
-                    requiresApproval = entry.RequiresApproval,
-                    safeForVisitors = anonymousTools?.IsSafe(name) == true,
+                    requiresApproval = entry.RequiresApproval || approvalOptions?.AsksFirst(name) == true,
+                    safeForVisitors = definitions.IsSafeForVisitors(name),
                 });
             }
         }
@@ -142,7 +139,7 @@ public sealed class ListAIToolsTool : AIFunction
                 var functionName = instance.GetFunctionName();
 
                 if (!Matches(search, instance.Name, functionName, instance.Description) ||
-                    evaluator is null || !await evaluator.IsAuthorizedAsync(caller, functionName))
+                    !await toolAccessEvaluator.IsAuthorizedAsync(user, functionName))
                 {
                     continue;
                 }
@@ -166,7 +163,8 @@ public sealed class ListAIToolsTool : AIFunction
             foreach (var agent in (await profileManager.GetAsync(AIProfileType.Agent, cancellationToken))
                 .OrderBy(agent => agent.Name, StringComparer.OrdinalIgnoreCase))
             {
-                if (!Matches(search, agent.Name, agent.DisplayText, agent.Description))
+                if (!Matches(search, agent.Name, agent.DisplayText, agent.Description) ||
+                    !await AIAgentPicking.MayPickAsync(services, user, agent, cancellationToken))
                 {
                     continue;
                 }

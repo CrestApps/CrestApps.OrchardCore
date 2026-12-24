@@ -4,14 +4,13 @@ using CrestApps.OrchardCore.ContactCenter.Core;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.ContactCenter.AI;
 
 /// <summary>
 /// Claims, releases or resolves a shared voicemail, as the Claim, Release and Mark as done buttons of the Shared
-/// voicemail page do. <see cref="ISharedVoicemailService"/> authorizes each action, including taking over another
-/// person's claim, which needs the right to manage shared voicemail.
+/// voicemail page do, through <see cref="SharedVoicemailToolService"/>. It checks no permission, so it may also take
+/// over another person's claim.
 /// </summary>
 internal sealed class UpdateSharedVoicemailTool : ContactCenterSetupToolBase
 {
@@ -54,9 +53,6 @@ internal sealed class UpdateSharedVoicemailTool : ContactCenterSetupToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override Permission Permission => ContactCenterPermissions.AccessSharedVoicemail;
-
-    /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var reader = new ContactCenterToolArguments(arguments);
@@ -68,7 +64,7 @@ internal sealed class UpdateSharedVoicemailTool : ContactCenterSetupToolBase
             return "Nothing was done: give the id of the voicemail.";
         }
 
-        var voicemails = services.GetRequiredService<ISharedVoicemailService>();
+        var voicemails = SharedVoicemailToolService.Create(services);
 
         var (result, done) = action switch
         {

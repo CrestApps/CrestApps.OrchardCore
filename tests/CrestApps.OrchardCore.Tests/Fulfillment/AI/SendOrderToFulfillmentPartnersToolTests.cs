@@ -3,7 +3,6 @@ using CrestApps.OrchardCore.Fulfillment.AI;
 using CrestApps.OrchardCore.Fulfillment.Core.Models;
 using CrestApps.OrchardCore.Fulfillment.Models;
 using CrestApps.OrchardCore.Orders.Core.Models;
-using CrestApps.OrchardCore.Shipping;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Workforce;
 using FulfillmentAIToolsStartup = CrestApps.OrchardCore.Fulfillment.AIToolsStartup;
@@ -11,7 +10,7 @@ using FulfillmentAIToolsStartup = CrestApps.OrchardCore.Fulfillment.AIToolsStart
 namespace CrestApps.OrchardCore.Tests.Fulfillment.AI;
 
 /// <summary>
-/// <c>sendOrderToFulfillmentPartners</c> refuses a caller who is not signed in or lacks Ship orders, queues a paid order
+/// <c>sendOrderToFulfillmentPartners</c> checks no permission and runs for a caller who is not signed in, queues a paid order
 /// for the background sender instead of calling the partner, refuses an order that is not paid (also for one request),
 /// never queues again what a partner has, queues a request the partner may already have only when the user checked with
 /// the partner, leaves an order another worker is sending alone, and asks for approval.
@@ -33,32 +32,32 @@ public sealed class SendOrderToFulfillmentPartnersToolTests : IAsyncLifetime
         => _harness.DisposeAsync();
 
     [Fact]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn()
+    public async Task Tool_QueuesTheOrder_ForACallerWhoIsNotSignedIn()
     {
         // Act
         var (result, authorization) = await FulfillmentToolServices.InvokeAsync(_harness, new SendOrderToFulfillmentPartnersTool(), new() { ["orderId"] = _harness.Order.ItemId }, FulfillmentToolServices.Anonymous());
 
         // Assert
-        Assert.Equal(FulfillmentAIToolBase.NotAllowedMessage, result);
+        Assert.True(AgentToolTestContext.ReadJson(result).GetProperty("queued").GetBoolean());
         Assert.Empty(authorization.Checks);
-        Assert.Empty(await _harness.LoadRequestsAsync());
+        Assert.Equal(FulfillmentRequestStatus.Pending, Assert.Single(await _harness.LoadRequestsAsync()).Status);
         Assert.Equal(0, _provider.Calls);
     }
 
     [Fact]
-    public async Task Tool_RefusesACallerWithoutShipOrders()
+    public async Task Tool_QueuesTheOrder_ForACallerWhoHoldsNoPermission()
     {
         // Act
         var (result, authorization) = await FulfillmentToolServices.InvokeAsync(
             _harness,
             new SendOrderToFulfillmentPartnersTool(),
             new() { ["orderId"] = _harness.Order.ItemId },
-            authorize: (permission, _) => permission.Name != ShippingPermissions.FulfillOrders.Name);
+            authorize: (_, _) => false);
 
         // Assert
-        Assert.Equal(FulfillmentAIToolBase.NotAllowedMessage, result);
-        Assert.Equal(ShippingPermissions.FulfillOrders.Name, Assert.Single(authorization.Checks).Permission);
-        Assert.Empty(await _harness.LoadRequestsAsync());
+        Assert.True(AgentToolTestContext.ReadJson(result).GetProperty("queued").GetBoolean());
+        Assert.Empty(authorization.Checks);
+        Assert.Single(await _harness.LoadRequestsAsync());
     }
 
     [Fact]

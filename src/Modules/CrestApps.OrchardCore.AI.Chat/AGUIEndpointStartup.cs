@@ -1,5 +1,7 @@
 using CrestApps.Core.AI.Chat.AGUI;
+using CrestApps.Core.AI.Models;
 using CrestApps.OrchardCore.AI.Chat.Core.Hubs;
+using CrestApps.OrchardCore.AI.Chat.Drivers;
 using CrestApps.OrchardCore.AI.Chat.Hubs;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
@@ -7,6 +9,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Modules;
 using OrchardCore.RateLimits;
 
@@ -24,6 +28,14 @@ public sealed class AGUIEndpointStartup : StartupBase
     /// </summary>
     public const string RoutePattern = "api/ai/v1/agui";
 
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        // Tools an AG-UI client declares are offered only by the profiles that allow them.
+        services
+            .AddDisplayDriver<AIProfile, AIProfileClientToolsDisplayDriver>()
+            .AddDisplayDriver<AIProfileTemplate, AIProfileTemplateClientToolsDisplayDriver>();
+    }
+
     public override void Configure(IApplicationBuilder app, IEndpointRouteBuilder routes, IServiceProvider serviceProvider)
     {
         // The hub authorizes the profile and the session; the endpoint needs an authenticated API caller (an AI API key
@@ -34,7 +46,7 @@ public sealed class AGUIEndpointStartup : StartupBase
         routes.MapAGUIChat<AIChatHub, CrestApps.OrchardCore.AI.Chat.Hubs.IAIChatHubClient>(RoutePattern)
             .AddEndpointFilter(RequireChatScopeAsync)
             .AddEndpointFilter<IEndpointConventionBuilder, AICompletionQuotaFilter>()
-            .WithRateLimitGroup(AICompletionQuotaFilter.RateLimitGroup)
+            .WithRateLimitGroup(AIConstants.RateLimitGroups.ChatApi)
             .RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = AIApiKeys.ApiSchemes });
     }
 

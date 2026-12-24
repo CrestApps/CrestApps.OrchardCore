@@ -1,12 +1,12 @@
 ---
 sidebar_label: Learning AI
 title: Learning AI
-description: "AI for Learning: a tutor that answers learners only from the lessons of their own courses and never from exam content, Learning AI tools, author prompts that draft for review, and scoring help for graders."
+description: "An AI tutor that answers only from a learner's own lessons, never exam content, plus drafting tools for authors and scoring help."
 user_manual:
   - user-manual/learning/learning-assistant
 ---
 
-**Learning AI** (`CrestApps.OrchardCore.Learning.AI`, with `Learning.AI.Abstractions`) adds AI to [Learning](./learning) on top of the AI building blocks, and reuses them as they are: AI profiles and profile templates, prompt templates rendered with `ITemplateService`, the front-end chat widget and chat sessions of AI Chat, per-user memory, profile documents, AI data sources for retrieval, usage metering (every model call of the module is labelled with the usage purpose `Learning`), chat analytics, the AI workflow activities and the MCP server. It adds no chat interface, memory or metering of its own.
+**Learning AI** (`CrestApps.OrchardCore.Learning.AI`, with `Learning.AI.Abstractions`) adds AI to [Learning](learning.md) on top of the AI building blocks, and reuses them as they are: AI profiles and profile templates, prompt templates rendered with `ITemplateService`, the front-end chat widget and chat sessions of AI Chat, per-user memory, profile documents, AI data sources for retrieval, usage metering (every model call of the module is labelled with the usage purpose `Learning`), chat analytics, the AI workflow activities and the MCP server. It adds no chat interface, memory or metering of its own.
 
 | Feature | Id | Depends on |
 | --- | --- | --- |
@@ -48,17 +48,17 @@ Keep quizzes out of AI knowledge base indexes all the same: the filter drops the
 
 ## Learning AI tools
 
-The tools are registered with `AddCoreAITool` and can be picked on any AI profile (category **Learning**). Each acts as the signed-in person and refuses anyone who is not signed in. Times are written in the person's time zone through `ILocalClock`.
+The tools are registered with `AddCoreAITool` and can be picked on any AI profile (category **Learning**). The three learner tools need **Access learning** and work on the signed-in person's own learning. The two staff tools need **View learner records** and list learners across every course. Times are written in the person's time zone through `ILocalClock`.
 
-| Tool | Permission and scope | Returns |
+| Tool | Scope | Returns |
 | --- | --- | --- |
-| `getMyLearningProgress` | Access learning; the person's own enrollments only | Each course with its status, progress, required items completed, due date, access end, completion and course grade. Argument `courseId` (optional). |
-| `getMyNextLesson` | Access learning; own enrollments | The first item, in outline order, of an active course that the learner has not completed and may open now, with its player link. Argument `courseId` (optional). |
-| `explainMyQuizResult` | Access learning; own attempts, read by the person's user id | The attempt's score when the quiz's review policy shows it, and the questions, answers, right answers and feedback only when the policy lets the learner review it (`AttemptReviewPolicy`). An attempt waiting for a grader or cancelled has no result. Registered when Learning Assessments is on. Arguments `quiz` (id or part of the title) and `attempt` (optional). |
-| `listOverdueLearners` | Scope below | Active enrollments past their due date, soonest due first: learner, course, enrollment number, due date and progress. Never answers or grades. Argument `take` (1 to 50). |
-| `listLearnersExpiringSoon` | Scope below | Active enrollments whose access ends within `days` (1 to 90, default 14), soonest first. Argument `take`. |
+| `getMyLearningProgress` | The person's own enrollments only | Each course with its status, progress, required items completed, due date, access end, completion and course grade. Argument `courseId` (optional). |
+| `getMyNextLesson` | Own enrollments | The first item, in outline order, of an active course that the learner has not completed and may open now, with its player link. Argument `courseId` (optional). |
+| `explainMyQuizResult` | Own attempts, read by the person's user id | The attempt's score when the quiz's review policy shows it, and the questions, answers, right answers and feedback only when the policy lets the learner review it (`AttemptReviewPolicy`). An attempt waiting for a grader or cancelled has no result. Registered when Learning Assessments is on. Arguments `quiz` (id or part of the title) and `attempt` (optional). |
+| `listOverdueLearners` | Every course | Active enrollments past their due date, soonest due first: learner, course, enrollment number, due date and progress. Never answers or grades. Argument `take` (1 to 50). |
+| `listLearnersExpiringSoon` | Every course | Active enrollments whose access ends within `days` (1 to 90, default 14), soonest first. Argument `take`. |
 
-The scope of the two staff tools is everyone for a person who holds **View learner records** on its own; otherwise the learners of the courses the person is on the staff of, with **Manage the courses you teach** (the rule of the Learning record authorization handler); and, when Staff is on, the people the person manages (`IStaffScopeService`: their reports and the members of teams they manage). A person with none of these is refused. When the scope is a set of people, the tools read at most 1,000 matching enrollments and say when there may be more.
+The two staff tools do not narrow the list to the learners of the person asking: they read the matching enrollments of every course.
 
 <YouTube video="learning-ai-tools-for-staff" title="Video of asking the staff tools as a training manager" start={132} end={178} />
 

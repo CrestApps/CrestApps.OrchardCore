@@ -5,13 +5,11 @@ using CrestApps.OrchardCore.Orders.Core.Services;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Orders.AI;
 
 /// <summary>
-/// A gift card AI tool: it needs <see cref="OrderPermissions.ManageGiftCards"/>, the permission of Commerce › Gift cards.
-/// A card's code is a bearer credential worth money, so no tool returns it or takes it: cards are shown by the last
+/// A gift card AI tool. A card's code is a bearer credential worth money, so no tool returns it or takes it: cards are shown by the last
 /// characters of their code only.
 /// </summary>
 internal abstract class GiftCardAIToolBase : OrdersAIToolBase
@@ -25,9 +23,6 @@ internal abstract class GiftCardAIToolBase : OrdersAIToolBase
     /// How long an idempotency key is kept.
     /// </summary>
     protected static readonly TimeSpan KeyLifetime = TimeSpan.FromHours(24);
-
-    /// <inheritdoc/>
-    protected override Permission Permission => OrderPermissions.ManageGiftCards;
 
     /// <summary>
     /// Finds a gift card by the <c>giftCardId</c> argument.
@@ -125,10 +120,10 @@ internal abstract class GiftCardAIToolBase : OrdersAIToolBase
     /// </summary>
     /// <param name="services">The services of the tool invocation.</param>
     /// <param name="toolName">The tool's name.</param>
-    /// <param name="caller">The caller.</param>
+    /// <param name="caller">The caller, or <see langword="null"/> when nobody is signed in.</param>
     /// <returns>The scope.</returns>
     protected static string KeyScope(IServiceProvider services, string toolName, ClaimsPrincipal caller)
-        => $"{services.GetService<ShellSettings>()?.Name}|ai-tool:{toolName}|{caller.FindFirstValue(ClaimTypes.NameIdentifier) ?? caller.Identity?.Name}";
+        => $"{services.GetService<ShellSettings>()?.Name}|ai-tool:{toolName}|{caller?.FindFirstValue(ClaimTypes.NameIdentifier) ?? caller?.Identity?.Name}";
 
     /// <summary>
     /// Writes an amount for a fingerprint.

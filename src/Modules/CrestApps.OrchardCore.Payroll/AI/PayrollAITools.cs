@@ -1,22 +1,18 @@
-using CrestApps.Core.Security;
-using CrestApps.OrchardCore.Core.Security;
 using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Payroll.Core.Services;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Staff.Services;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.Payroll.AI;
 
 /// <summary>
-/// A Payroll AI tool: it runs for the signed-in person and checks the permission of the page it mirrors. A tool never
-/// returns a tax id or a bank account number.
+/// A Payroll AI tool. Its registration says who may call it. A tool never returns a tax id or a bank account number.
 /// </summary>
 public abstract class PayrollAIToolBase : AIFunction
 {
@@ -36,23 +32,22 @@ public abstract class PayrollAIToolBase : AIFunction
     {
         ArgumentNullException.ThrowIfNull(arguments);
 
-        if (arguments.Services is null || ToolCallerIdentity.GetSignedInCaller(arguments.Services) is not { } user)
-        {
-            return "Payroll tools can only be used by a signed-in person.";
-        }
+        var user = arguments.Services is { } services
+            ? AIModuleTools.GetCaller(services)
+            : null;
 
         return await InvokeAsync(arguments, arguments.Services, user, cancellationToken);
     }
 
     /// <summary>
-    /// Runs the tool for a signed-in person.
+    /// Runs the tool. The user is the signed-in person, or <see langword="null"/> when nobody is signed in.
     /// </summary>
     protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken);
 
     /// <summary>
     /// Reads a text argument.
     /// </summary>
-    protected static string Read(AIFunctionArguments arguments, string name)
+    protected internal static string Read(AIFunctionArguments arguments, string name)
     {
         if (arguments is null || !arguments.TryGetValue(name, out var value) || value is null)
         {
@@ -95,7 +90,7 @@ public abstract class PayrollAIToolBase : AIFunction
 
 /// <summary>
 /// Explains the signed-in person's own pay statement, the latest or one by number, and what changed since their pay
-/// before it. It mirrors My Pay and needs <see cref="PayrollPermissions.ViewOwnPay"/>.
+/// before it. It mirrors My Pay, so it needs someone signed in to know whose pay to explain.
 /// </summary>
 public sealed class MyPayStatementTool : PayrollAIToolBase
 {
@@ -126,9 +121,9 @@ public sealed class MyPayStatementTool : PayrollAIToolBase
     /// <inheritdoc />
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        if (!await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, PayrollPermissions.ViewOwnPay))
+        if (user is null)
         {
-            return "You may not see pay statements.";
+            return "Nothing was done: this explains the signed-in person's own pay statement, and nobody is signed in to this chat.";
         }
 
         var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -194,8 +189,7 @@ public sealed class MyPayStatementTool : PayrollAIToolBase
 
 /// <summary>
 /// Says what changed in a pay run since the run before it of the same employer and pay schedule: the totals, who joined
-/// or left, and whose net pay changed and why. It mirrors the pay run page and needs
-/// <see cref="PayrollPermissions.ViewPayRuns"/> for the run's employer.
+/// or left, and whose net pay changed and why. It mirrors the pay run page.
 /// </summary>
 public sealed class PayRunChangesTool : PayrollAIToolBase
 {
@@ -235,23 +229,12 @@ public sealed class PayRunChangesTool : PayrollAIToolBase
         }
 
         var runs = services.GetRequiredService<PayRunStore>();
-        var scope = services.GetRequiredService<IPayrollScopeService>();
-        PayRun run = null;
+        var matches = await runs.ListAsync(index => index.Number == number, cancellationToken);
+        var run = matches.Count > 0 ? matches[0] : null;
 
-        foreach (var candidate in await runs.ListAsync(index => index.Number == number, cancellationToken))
-        {
-            if (await scope.AuthorizeAsync(user, PayrollPermissions.ViewPayRuns, candidate.EmployerId))
-            {
-                run = candidate;
-
-                break;
-            }
-        }
-
-        // A run of an employer the person may not see is never found.
         if (run is null)
         {
-            return $"There's no pay run numbered {number} that you may see.";
+            return $"There's no pay run numbered {number}.";
         }
 
         var employerId = run.EmployerId;

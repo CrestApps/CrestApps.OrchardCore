@@ -4,7 +4,6 @@ using CrestApps.Core.AI.A2A.Models;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.Services;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
@@ -70,11 +69,6 @@ public sealed class ListA2AConnectionsTool : AIFunction
 
         var services = arguments.Services;
 
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, AIModulePermissions.ManageA2AConnections))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         arguments.TryGetFirstString("search", out var search);
         var (page, pageSize) = AgentToolResults.ReadPaging(arguments);
 
@@ -103,7 +97,7 @@ public sealed class ListA2AConnectionsTool : AIFunction
                 id = connection.ItemId,
                 title = connection.DisplayText,
                 endpoint = connection.Endpoint,
-                authentication = RemoteConnectionAuth.Describe(metadata),
+                authentication = RemoteConnectionAuth.Describe(connection, metadata),
                 usedBy = users.GetValueOrDefault(connection.ItemId) ?? [],
                 created = await AgentToolResults.ToLocalAsync(localClock, connection.CreatedUtc == default ? null : connection.CreatedUtc),
                 modified = await AgentToolResults.ToLocalAsync(localClock, connection.ModifiedUtc),

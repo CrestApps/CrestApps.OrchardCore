@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.BackgroundTasks;
 /// keeps its progress, so a restart resumes without re-sending. The sweep is a no-op when no broadcast is waiting.
 /// </summary>
 [BackgroundTask(
-    Title = "Messaging Broadcast Fan-out",
+    Title = "Messaging broadcast fan-out",
     Schedule = "* * * * *",
     Description = "Starts sending queued broadcasts through the outreach engine; each recipient gets the message on their own, and a conversation opens when one replies.",
     LockTimeout = 5_000,

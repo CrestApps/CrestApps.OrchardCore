@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.AI.Agent.Contents;
 using CrestApps.OrchardCore.AI.Agent.Flows;
+using CrestApps.OrchardCore.Tests.AI.Access;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Moq;
@@ -14,13 +15,14 @@ using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.ContentManagement.Metadata.Settings;
 using OrchardCore.Flows.Models;
 using OrchardCore.Json;
+using OrchardCore.Security.Permissions;
 using YSession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Tests.Agent.Flows;
 
 /// <summary>
 /// The tools that list (getContentItem with include nested), add, update, move and remove the content items nested in a page's Flow and Bag parts. They
-/// change one nested item and leave the rest of the page as it was.
+/// change one nested item and leave the rest of the page as it was, for any caller, anonymous or holding no permission.
 /// </summary>
 public sealed class NestedContentItemToolsTests
 {
@@ -52,6 +54,28 @@ public sealed class NestedContentItemToolsTests
         Assert.Equal(0, column.GetProperty("position").GetInt32());
         Assert.Equal("section-1", column.GetProperty("parentNestedContentItemId").GetString());
         Assert.Equal(1, items[1].GetProperty("position").GetInt32());
+    }
+
+    [Theory]
+    [InlineData("""{ "ContentType": "Quote", "LiquidPart": { "Liquid": "{{ 1 }}" } }""", "LiquidPart")]
+    [InlineData("""{ "ContentType": "Quote", "QuotePart": { "Text": "a", "text": "b" } }""", "text")]
+    public async Task SaveNestedContentItem_WithContentItsTypeHasNoPlaceFor_SavesNothing(string payload, string named)
+    {
+        // Arrange
+        var harness = new Harness();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveNestedContentItemTool(), harness.Services, new()
+        {
+            ["contentItemId"] = "page-1",
+            ["contentItem"] = JsonNode.Parse(payload),
+        });
+
+        // Assert
+        Assert.StartsWith("Nothing was saved", result, StringComparison.Ordinal);
+        Assert.Contains($"'{named}'", result, StringComparison.Ordinal);
+        Assert.Equal(2, harness.Widgets.Count);
+        harness.ContentManager.Verify(manager => manager.UpdateAsync(It.IsAny<ContentItem>()), Times.Never);
     }
 
     [Fact]
@@ -136,10 +160,6 @@ public sealed class NestedContentItemToolsTests
         Assert.Equal("First paragraph", harness.Widgets[0]["ParagraphPart"]["Text"].GetValue<string>());
         harness.ContentManager.Verify(manager => manager.PublishAsync(harness.Page), Times.Once);
         harness.ContentManager.Verify(manager => manager.SaveDraftAsync(It.IsAny<ContentItem>()), Times.Never);
-
-        var permissions = harness.Services.GetRequiredService<FakeAuthorizationService>().Checks.Select(check => check.Permission);
-
-        Assert.Equal(new[] { "EditContent", "PublishContent" }, permissions);
     }
 
     [Fact]
@@ -291,6 +311,56 @@ public sealed class NestedContentItemToolsTests
     }
 
     [Fact]
+    public async Task RemoveNestedContentItem_WhenNobodyIsSignedIn_RemovesTheItemAndPublishesThePage()
+    {
+        // Arrange
+        var harness = new Harness(signedIn: false);
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new RemoveNestedContentItemTool(), harness.Services, new()
+        {
+            ["contentItemId"] = "page-1",
+            ["nestedContentItemId"] = "widget-1",
+            ["isDraft"] = false,
+        });
+
+        // Assert
+        var json = AgentToolTestContext.ReadJson(result);
+
+        Assert.True(json.GetProperty("removed").GetBoolean());
+        Assert.Equal("section-1", Assert.Single(harness.Widgets)["ContentItemId"].GetValue<string>());
+        harness.ContentManager.Verify(manager => manager.PublishAsync(harness.Page), Times.Once);
+    }
+
+    [Fact]
+    public async Task SaveNestedContentItem_WhenTheCallerHoldsNoPermission_UpdatesTheNestedItem()
+    {
+        // Arrange
+        var harness = new Harness(authorize: (_, _) => false);
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveNestedContentItemTool(), harness.Services, new()
+        {
+            ["contentItemId"] = "page-1",
+            ["nestedContentItemId"] = "widget-1",
+            ["contentItem"] = new JsonObject
+            {
+                ["ParagraphPart"] = new JsonObject
+                {
+                    ["Text"] = "Changed paragraph",
+                },
+            },
+        });
+
+        // Assert
+        var json = AgentToolTestContext.ReadJson(result);
+
+        Assert.Equal("updated", json.GetProperty("action").GetString());
+        Assert.Equal("Changed paragraph", harness.Widgets[0]["ParagraphPart"]["Text"].GetValue<string>());
+        harness.ContentManager.Verify(manager => manager.SaveDraftAsync(harness.Page), Times.Once);
+    }
+
+    [Fact]
     public async Task RemoveNestedContentItem_WhenTheNestedItemIsNotOnThePage_RemovesNothing()
     {
         // Arrange
@@ -309,6 +379,252 @@ public sealed class NestedContentItemToolsTests
         harness.VerifyNothingSaved();
     }
 
+    [Fact]
+    public async Task TheContentOfTheCall_CountsForThePermissionOnThePage()
+    {
+        // Arrange: as Orchard Core's rule for Liquid, which refuses the page by the types of the items nested in it.
+        var harness = new Harness(authorize: (_, resource) =>
+            resource is not ContentItem { ContentType: "Page" } page ||
+            !((JsonObject)page.Content).ToJsonString().Contains("\"ContentType\":\"Article\"", StringComparison.Ordinal));
+
+        // Act
+        var paragraph = await AIToolAccessTestServices.DecideAsync(SaveNestedContentItemTool.TheName, harness.Services, new() { ["contentItemId"] = "page-1", ["contentItem"] = """{ "ContentType": "Paragraph" }""" });
+        var article = await AIToolAccessTestServices.DecideAsync(SaveNestedContentItemTool.TheName, harness.Services, new() { ["contentItemId"] = "page-1", ["contentItem"] = """{ "contentType": "Article" }""" });
+
+        // Assert
+        Assert.True(paragraph.IsAllowed);
+        Assert.False(article.IsAllowed);
+    }
+
+    [Fact]
+    public async Task SaveNestedContentItem_ForAnExistingNestedItem_KeepsItsOwnerAndTheItemsNestedInIt()
+    {
+        // Arrange
+        var harness = new Harness();
+        harness.Widgets[1]["Owner"] = "owner-1";
+        harness.Widgets[1]["Columns"]["ContentItems"][0]["Owner"] = "owner-2";
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveNestedContentItemTool(), harness.Services, new()
+        {
+            ["contentItemId"] = "page-1",
+            ["nestedContentItemId"] = "section-1",
+            ["contentItem"] = JsonNode.Parse(
+                """
+                {
+                  "owner": "user-1",
+                  "Owner": "user-1",
+                  "TitlePart": { "Title": "Three columns" },
+                  "Columns": {
+                    "ContentItems": [
+                      { "ContentItemId": "column-1", "ContentType": "Paragraph", "Owner": "user-1", "ParagraphPart": { "Text": "Changed column" } },
+                      { "ContentItemId": "column-1", "ContentType": "Paragraph", "ParagraphPart": { "Text": "A copy" } }
+                    ]
+                  }
+                }
+                """),
+        });
+
+        // Assert
+        Assert.True(AgentToolTestContext.ReadJson(result).GetProperty("saved").GetBoolean());
+
+        var section = harness.Widgets[1];
+        var columns = section["Columns"]["ContentItems"].AsArray();
+
+        Assert.Equal("section-1", section["ContentItemId"].GetValue<string>());
+        Assert.Equal("owner-1", section["Owner"].GetValue<string>());
+        Assert.Equal("Three columns", section["DisplayText"].GetValue<string>());
+        Assert.Single(section.AsObject(), property => string.Equals(property.Key, "Owner", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(new[] { "column-1", "new-2" }, columns.Select(column => column["ContentItemId"].GetValue<string>()));
+        Assert.Equal("owner-2", columns[0]["Owner"].GetValue<string>());
+        Assert.Equal("Changed column", columns[0]["ParagraphPart"]["Text"].GetValue<string>());
+    }
+
+    [Fact]
+    public async Task SaveNestedContentItem_ForANewNestedItem_NeverTakesAnIdFromThePayload()
+    {
+        // Arrange
+        var harness = new Harness();
+
+        // Act
+        await AgentToolTestContext.InvokeAsync(new SaveNestedContentItemTool(), harness.Services, new()
+        {
+            ["contentItemId"] = "page-1",
+            ["contentItem"] = JsonNode.Parse("""{ "contentItemId": "none", "ContentItemId": "widget-1", "ContentType": "Quote" }"""),
+        });
+
+        // Assert
+        Assert.Equal(new[] { "widget-1", "section-1", "new-1" }, harness.Widgets.Select(widget => widget["ContentItemId"].GetValue<string>()));
+        harness.ContentManager.Verify(manager => manager.GetAsync("widget-1", It.IsAny<VersionOptions>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ANestedItemOfASecurableType_NeedsThePermissionOnThatItem()
+    {
+        // Arrange: the caller may edit the page, but no quote, and delete no section.
+        var harness = new Harness(authorize: (permission, resource) => (resource as ContentItem)?.ContentType switch
+        {
+            "Quote" => false,
+            "Section" => permission.Name != "DeleteContent",
+            _ => true,
+        });
+
+        // Act
+        var addQuote = await AIToolAccessTestServices.DecideAsync(SaveNestedContentItemTool.TheName, harness.Services, new() { ["contentItemId"] = "page-1", ["contentItem"] = """{ "ContentType": "Quote" }""" });
+        var addParagraph = await AIToolAccessTestServices.DecideAsync(SaveNestedContentItemTool.TheName, harness.Services, new() { ["contentItemId"] = "page-1", ["contentItem"] = """{ "contentType": "Paragraph" }""" });
+        var addQuoteInside = await AIToolAccessTestServices.DecideAsync(SaveNestedContentItemTool.TheName, harness.Services, new() { ["contentItemId"] = "page-1", ["contentItem"] = """{ "ContentType": "Section", "Columns": { "ContentItems": [ { "contentType": "Quote" } ] } }""" });
+        var removeSection = await AIToolAccessTestServices.DecideAsync(RemoveNestedContentItemTool.TheName, harness.Services, new() { ["contentItemId"] = "page-1", ["nestedContentItemId"] = "section-1" });
+        var editSection = await AIToolAccessTestServices.DecideAsync(SaveNestedContentItemTool.TheName, harness.Services, new() { ["contentItemId"] = "page-1", ["nestedContentItemId"] = "section-1" });
+        var removeParagraph = await AIToolAccessTestServices.DecideAsync(RemoveNestedContentItemTool.TheName, harness.Services, new() { ["contentItemId"] = "page-1", ["nestedContentItemId"] = "widget-1" });
+
+        // Assert
+        Assert.False(addQuote.IsAllowed);
+        Assert.True(addParagraph.IsAllowed);
+        Assert.False(addQuoteInside.IsAllowed);
+        Assert.False(removeSection.IsAllowed);
+        Assert.True(editSection.IsAllowed);
+        Assert.True(removeParagraph.IsAllowed);
+    }
+
+    [Theory]
+    [InlineData("section-1", "afterId", "missing", "is not a nested item of the target list")]
+    [InlineData("section-1", "part", "Missing", "no list that matches")]
+    [InlineData("section-1", "parentNestedContentItemId", "missing", "there is no nested item with the ID")]
+    [InlineData("section-1", "parentNestedContentItemId", "section-1", "cannot be moved into itself")]
+    [InlineData(null, "afterId", "missing", "is not a nested item of the target list")]
+    [InlineData(null, "part", "Missing", "no list that matches")]
+    public async Task SaveNestedContentItem_WhenThePlaceIsNotValid_ChangesNoContentItemOfItsOwn(string nestedContentItemId, string argument, string value, string expected)
+    {
+        // Arrange
+        var harness = new Harness();
+        var article = harness.AddArticle();
+        var arguments = new Dictionary<string, object>
+        {
+            ["contentItemId"] = "page-1",
+            ["contentItem"] = CreateSectionWithTheArticle(),
+            [argument] = value,
+        };
+
+        if (nestedContentItemId is not null)
+        {
+            arguments["nestedContentItemId"] = nestedContentItemId;
+        }
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveNestedContentItemTool(), harness.Services, arguments);
+
+        // Assert
+        Assert.StartsWith("Nothing was saved", result);
+        Assert.Contains(expected, result);
+        Assert.Null(((JsonObject)article.Content)["TitlePart"]);
+        harness.VerifyNothingSaved();
+    }
+
+    [Fact]
+    public async Task SaveNestedContentItem_ThatUpdatesAndMovesTheItem_SavesBoth()
+    {
+        // Arrange
+        var harness = new Harness();
+        var article = harness.AddArticle();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveNestedContentItemTool(), harness.Services, new()
+        {
+            ["contentItemId"] = "page-1",
+            ["nestedContentItemId"] = "section-1",
+            ["afterId"] = string.Empty,
+            ["contentItem"] = CreateSectionWithTheArticle(),
+        });
+
+        // Assert
+        var json = AgentToolTestContext.ReadJson(result);
+
+        Assert.True(json.GetProperty("saved").GetBoolean());
+        Assert.Equal("updatedAndMoved", json.GetProperty("action").GetString());
+        Assert.Equal(0, json.GetProperty("position").GetInt32());
+        Assert.Equal(new[] { "section-1", "widget-1" }, harness.Widgets.Select(widget => widget["ContentItemId"].GetValue<string>()));
+        Assert.Equal("article-1", harness.Widgets[0]["Columns"]["ContentItems"][0]["ContentItemId"].GetValue<string>());
+        Assert.Equal("Changed", ((JsonObject)article.Content)["TitlePart"]["Title"].GetValue<string>());
+    }
+
+    [Theory]
+    [InlineData("section-1", """{ "TitlePart": { "Title": "No type" } }""", "must include its ContentType")]
+    [InlineData("section-1", """{ "ContentType": "Missing" }""", "no content type named 'Missing'")]
+    [InlineData(null, """{ "TitlePart": { "Title": "No type" } }""", "must include its ContentType")]
+    [InlineData(null, """{ "ContentType": "Missing" }""", "no content type named 'Missing'")]
+    public async Task SaveNestedContentItem_WhenANestedItemHasNoValidType_ChangesNoContentItemOfItsOwn(string nestedContentItemId, string nestedItem, string expected)
+    {
+        // Arrange
+        var harness = new Harness();
+        var article = harness.AddArticle();
+        var section = CreateSectionWithTheArticle();
+        section["Columns"]["ContentItems"].AsArray().Add(JsonNode.Parse(nestedItem));
+
+        var arguments = new Dictionary<string, object>
+        {
+            ["contentItemId"] = "page-1",
+            ["contentItem"] = section,
+        };
+
+        if (nestedContentItemId is not null)
+        {
+            arguments["nestedContentItemId"] = nestedContentItemId;
+        }
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveNestedContentItemTool(), harness.Services, arguments);
+
+        // Assert
+        Assert.StartsWith("Nothing was saved", result, StringComparison.Ordinal);
+        Assert.Contains(expected, result, StringComparison.Ordinal);
+        Assert.Null(((JsonObject)article.Content)["TitlePart"]);
+        harness.VerifyNothingSaved();
+    }
+
+    [Fact]
+    public async Task SaveNestedContentItem_WithAnUnchangedCopy_KeepsTheTitleThatDiffersFromTheDisplayText()
+    {
+        // Arrange
+        var harness = new Harness();
+        harness.Widgets[1]["TitlePart"] = new JsonObject { ["Title"] = "Three columns" };
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveNestedContentItemTool(), harness.Services, new()
+        {
+            ["contentItemId"] = "page-1",
+            ["nestedContentItemId"] = "section-1",
+            ["contentItem"] = JsonNode.Parse("""{ "DisplayText": "Two columns", "TitlePart": { "Title": "Three columns" } }"""),
+        });
+
+        // Assert
+        Assert.Contains("\"saved\":true", result, StringComparison.Ordinal);
+        Assert.Equal("Three columns", harness.Widgets[1]["DisplayText"].GetValue<string>());
+        Assert.Equal("Three columns", harness.Widgets[1]["TitlePart"]["Title"].GetValue<string>());
+    }
+
+    [Fact]
+    public async Task SaveNestedContentItem_WithADisplayTextOnly_RenamesTheItemAndItsTitle()
+    {
+        // Arrange
+        var harness = new Harness();
+
+        // Act
+        await AgentToolTestContext.InvokeAsync(new SaveNestedContentItemTool(), harness.Services, new()
+        {
+            ["contentItemId"] = "page-1",
+            ["nestedContentItemId"] = "section-1",
+            ["contentItem"] = JsonNode.Parse("""{ "DisplayText": "Three columns" }"""),
+        });
+
+        // Assert
+        Assert.Equal("Three columns", harness.Widgets[1]["DisplayText"].GetValue<string>());
+        Assert.Equal("Three columns", harness.Widgets[1]["TitlePart"]["Title"].GetValue<string>());
+        Assert.Single(harness.Widgets[1]["Columns"]["ContentItems"].AsArray());
+    }
+
+    private static JsonNode CreateSectionWithTheArticle()
+        => JsonNode.Parse("""{ "ContentType": "Section", "Columns": { "ContentItems": [{ "ContentItemId": "article-1", "ContentType": "Article", "TitlePart": { "Title": "Changed" } }] } }""");
+
     /// <summary>
     /// A page with a Flow part that holds a paragraph and a section; the section has a Bag part named Columns that
     /// takes paragraphs only and holds one.
@@ -317,15 +633,15 @@ public sealed class NestedContentItemToolsTests
     {
         private static readonly JsonSerializerOptions _serializerOptions = new DocumentJsonSerializerOptions().SerializerOptions;
 
-        public Harness()
+        public Harness(bool signedIn = true, Func<Permission, object, bool> authorize = null)
         {
             var definitions = new[]
             {
                 new ContentTypeDefinitionBuilder().WithName("Page").WithPart("TitlePart").WithPart("FlowPart").Build(),
                 new ContentTypeDefinitionBuilder().WithName("Paragraph").Stereotype("Widget").WithPart("ParagraphPart").Build(),
-                new ContentTypeDefinitionBuilder().WithName("Quote").Stereotype("Widget").WithPart("QuotePart").Build(),
+                new ContentTypeDefinitionBuilder().WithName("Quote").Stereotype("Widget").Securable().WithPart("QuotePart").Build(),
                 new ContentTypeDefinitionBuilder().WithName("Article").WithPart("TitlePart").Build(),
-                new ContentTypeDefinitionBuilder().WithName("Section").Stereotype("Widget")
+                new ContentTypeDefinitionBuilder().WithName("Section").Stereotype("Widget").Securable().WithPart("TitlePart")
                     .WithPart("Columns", "BagPart", part => part.WithSettings(new BagPartSettings
                     {
                         ContainedContentTypes = ["Paragraph"],
@@ -397,7 +713,7 @@ public sealed class NestedContentItemToolsTests
                 .Setup(manager => manager.GetTypeDefinitionAsync(It.IsAny<string>()))
                 .ReturnsAsync((string name) => definitions.FirstOrDefault(definition => string.Equals(definition.Name, name, StringComparison.OrdinalIgnoreCase)));
 
-            var services = AgentToolTestContext.CreateServices();
+            var services = AgentToolTestContext.CreateServices(signedIn, authorize);
 
             services.AddSingleton(ContentManager.Object);
             services.AddSingleton(contentDefinitionManager.Object);
@@ -422,6 +738,22 @@ public sealed class NestedContentItemToolsTests
 
         public JsonArray Widgets
             => ((JsonObject)Page.Content)[nameof(FlowPart)][nameof(FlowPart.Widgets)].AsArray();
+
+        /// <summary>
+        /// Adds a content item of its own, which a payload can name by its ID.
+        /// </summary>
+        public ContentItem AddArticle()
+        {
+            var article = new ContentItem
+            {
+                ContentItemId = "article-1",
+                ContentType = "Article",
+            };
+
+            ContentManager.Setup(manager => manager.GetAsync("article-1", It.IsAny<VersionOptions>())).ReturnsAsync(article);
+
+            return article;
+        }
 
         public void VerifyNothingSaved()
         {

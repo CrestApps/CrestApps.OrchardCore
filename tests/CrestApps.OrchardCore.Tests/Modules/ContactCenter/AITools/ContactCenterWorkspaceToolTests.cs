@@ -20,7 +20,7 @@ namespace CrestApps.OrchardCore.Tests.Modules.ContactCenter.AITools;
 /// <summary>
 /// The agent's own workspace tools act on the caller only and keep the memberships an agent already has; the interval
 /// statistics tools read the status the page reads and only queue a rebuild; the health tool runs only the dependency
-/// checks. Every tool refuses a caller who is not signed in or lacks its permission before anything is read.
+/// checks. No tool checks permissions; the agent's own tools say so when nobody is signed in, before anything is read.
 /// </summary>
 public sealed class ContactCenterWorkspaceToolTests
 {
@@ -38,38 +38,30 @@ public sealed class ContactCenterWorkspaceToolTests
         _queues.Setup(manager => manager.GetAllAsync(It.IsAny<CancellationToken>())).ReturnsAsync(() => _knownQueues.ToList());
     }
 
-    public static TheoryData<string> ToolNames
-        => new()
-        {
-            GetMyAgentWorkStateTool.TheName,
-            SetContactCenterAgentStateTool.TheName,
-            GetIntervalStatisticsStatusTool.TheName,
-            RebuildIntervalStatisticsTool.TheName,
-            GetContactCenterHealthTool.TheName,
-        };
-
     [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName)
+    [InlineData(GetMyAgentWorkStateTool.TheName)]
+    [InlineData(SetContactCenterAgentStateTool.TheName)]
+    public async Task OwnStateTool_SaysNobodyIsSignedIn_WhenTheCallerIsNotSignedIn(string toolName)
     {
+        // Arrange
         var services = Build(signedIn: false);
 
+        // Act
         var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), services, Arguments());
 
-        Assert.Equal(ContactCenterSetupToolBase.NotAllowedMessage, result);
+        // Assert
+        Assert.Equal(ContactCenterSetupToolBase.NoSignedInUserMessage, result);
         AssertNothingReached();
     }
 
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWithoutItsPermission(string toolName)
+    [Fact]
+    public async Task GetContactCenterHealth_RunsForACallerWhoIsNotSignedIn()
     {
-        var services = Build(authorize: (_, _) => false);
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new GetContactCenterHealthTool(), Build(signedIn: false));
 
-        var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), services, Arguments());
-
-        Assert.Equal(ContactCenterSetupToolBase.NotAllowedMessage, result);
-        AssertNothingReached();
+        // Assert
+        Assert.StartsWith("The health checks are not available", result);
     }
 
     [Fact]
@@ -220,12 +212,12 @@ public sealed class ContactCenterWorkspaceToolTests
     }
 
     [Fact]
-    public async Task SetContactCenterAgentState_Self_NeedsOnlySignIntoQueues()
+    public async Task SetContactCenterAgentState_Self_RunsForACallerWithNoPermission()
     {
         _presence.Setup(manager => manager.SetPresenceAsync(UserId, AgentPresenceStatus.Away, null, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new AgentProfile { ItemId = "agent-1", UserId = UserId, PresenceStatus = AgentPresenceStatus.Away, QueueIds = ["q1"] });
         SetUpSnapshot();
-        var services = Build(authorize: (permission, _) => permission.Name == ContactCenterPermissions.SignIntoQueues.Name);
+        var services = Build(authorize: (_, _) => false);
 
         var result = await AgentToolTestContext.InvokeAsync(new SetContactCenterAgentStateTool(), services, new Dictionary<string, object>
         {

@@ -1,14 +1,12 @@
 using System.Text.Json;
-using CrestApps.OrchardCore.AI.Core;
-using CrestApps.OrchardCore.Telephony;
 using CrestApps.OrchardCore.Telnyx.Services;
 using Microsoft.Extensions.AI;
 
 namespace CrestApps.OrchardCore.Telnyx.AI;
 
 /// <summary>
-/// What the Telnyx tools share: the base of every tool (the caller must hold <b>Manage telephony settings</b>, as every
-/// Telnyx page checks), finding a number the account owns, and relaying a refusal from Telnyx.
+/// What the Telnyx tools share: the base of every tool, finding a number the account owns, and relaying a refusal from
+/// Telnyx. Their registrations say who may call them.
 /// </summary>
 internal abstract class TelnyxToolBase : AIFunction
 {
@@ -26,16 +24,11 @@ internal abstract class TelnyxToolBase : AIFunction
         ArgumentNullException.ThrowIfNull(arguments);
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
-        if (!await AIModuleTools.IsAuthorizedAsync(arguments.Services, TelephonyPermissions.ManageTelephonySettings))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         return await InvokeAsync(arguments, arguments.Services, cancellationToken);
     }
 
     /// <summary>
-    /// Runs the tool for a signed-in caller who may manage the telephony settings.
+    /// Runs the tool.
     /// </summary>
     protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken);
 

@@ -1,34 +1,23 @@
 using System.Globalization;
-using System.Security.Claims;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Staff.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Staff.AI;
 
 /// <summary>
-/// A staff management AI tool. It acts as the person using the AI: it refuses a caller who is not signed in, or whom the
-/// tool's gate refuses, before it reads an argument, and refuses any argument its schema does not declare. Unlike the
-/// older <see cref="StaffAIToolBase"/>, the gate is the tool's own, so the people a manager manages (their staff scope)
-/// can be reached without the <see cref="StaffPermissions.ViewStaff"/> permission, as on the staff pages.
+/// A staff management AI tool. It refuses any argument its schema does not declare. The tools apply no staff scope
+/// themselves. Their registrations say who may call them.
 /// </summary>
 internal abstract class StaffManagementAIToolBase : AIFunction
 {
-    /// <summary>
-    /// The answer to a caller who is not signed in or whom the gate refuses.
-    /// </summary>
-    public const string NotAllowedMessage = "You are not allowed to use this function.";
-
     /// <summary>
     /// The default number of entries a list returns.
     /// </summary>
@@ -60,14 +49,6 @@ internal abstract class StaffManagementAIToolBase : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var user = ToolCallerIdentity.GetSignedInCaller(services);
-
-        if (user is null ||
-            services.GetService<IAuthorizationService>() is null ||
-            !await IsAllowedAsync(services, user, cancellationToken))
-        {
-            return NotAllowedMessage;
-        }
 
         _argumentNames ??= GetArgumentNames(JsonSchema);
 
@@ -76,48 +57,17 @@ internal abstract class StaffManagementAIToolBase : AIFunction
             return $"Nothing was done: '{unknown}' is not an argument of {Name}. Use only the arguments the tool declares.";
         }
 
-        return await InvokeAsync(arguments, services, user, cancellationToken);
+        return await InvokeAsync(arguments, services, cancellationToken);
     }
 
     /// <summary>
-    /// Gets whether a signed-in caller may use the tool at all, the gate the matching staff page applies first.
-    /// </summary>
-    /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="caller">The caller.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns><see langword="true"/> when the caller may use the tool.</returns>
-    protected abstract Task<bool> IsAllowedAsync(IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// Runs the tool for a caller the gate allows.
+    /// Runs the tool.
     /// </summary>
     /// <param name="arguments">The arguments.</param>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="caller">The caller.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The tool's result.</returns>
-    protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// Checks a permission for the caller.
-    /// </summary>
-    /// <param name="services">The services.</param>
-    /// <param name="caller">The caller.</param>
-    /// <param name="permission">The permission.</param>
-    /// <returns><see langword="true"/> when granted.</returns>
-    protected static async Task<bool> HasAsync(IServiceProvider services, ClaimsPrincipal caller, Permission permission)
-        => await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(caller, permission);
-
-    /// <summary>
-    /// Gets whether the caller manages somebody, the gate of the staff editor (everybody with
-    /// <see cref="StaffPermissions.ManageStaff"/>; their reports and teams with <see cref="StaffPermissions.ManageOwnStaff"/>).
-    /// </summary>
-    /// <param name="services">The services.</param>
-    /// <param name="caller">The caller.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns><see langword="true"/> when the caller's staff scope is not empty.</returns>
-    protected static async Task<bool> ManagesAnybodyAsync(IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
-        => !(await services.GetRequiredService<IStaffScopeService>().GetScopeAsync(caller, cancellationToken)).IsEmpty;
+    protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken);
 
     /// <summary>
     /// Finds the staff member the arguments name: <c>staffMemberId</c>, else <c>employeeNumber</c>, else <c>name</c> (an
@@ -125,28 +75,24 @@ internal abstract class StaffManagementAIToolBase : AIFunction
     /// </summary>
     /// <param name="arguments">The arguments.</param>
     /// <param name="services">The services.</param>
-    /// <param name="canSee">Whether the caller may see a staff member. People the caller may not see are never named or
-    /// listed, and the answer is the same whether such a person exists or not.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The staff member, or the sentence that explains why none was found.</returns>
-    protected static async Task<(StaffMember Staff, string Error)> FindStaffAsync(AIFunctionArguments arguments, IServiceProvider services, Func<StaffMember, Task<bool>> canSee, CancellationToken cancellationToken)
+    protected internal static async Task<(StaffMember Staff, string Error)> FindStaffAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(canSee);
-
         var manager = services.GetRequiredService<IStaffMemberManager>();
 
         if (ReadString(arguments, "staffMemberId") is { } id)
         {
-            return await manager.FindByIdAsync(id, cancellationToken) is { } byId && await canSee(byId)
+            return await manager.FindByIdAsync(id, cancellationToken) is { } byId
                 ? (byId, null)
-                : (null, $"No staff member you may see has the id '{id}'. Use getStaffMember with a name to find them.");
+                : (null, $"No staff member has the id '{id}'. Use getStaffMember with a name to find them.");
         }
 
         if (ReadString(arguments, "employeeNumber") is { } number)
         {
-            return await manager.FindByEmployeeNumberAsync(number, cancellationToken) is { } byNumber && await canSee(byNumber)
+            return await manager.FindByEmployeeNumberAsync(number, cancellationToken) is { } byNumber
                 ? (byNumber, null)
-                : (null, $"No staff member you may see has the employee number '{number}'.");
+                : (null, $"No staff member has the employee number '{number}'.");
         }
 
         if (ReadString(arguments, "name") is not { } name)
@@ -155,15 +101,7 @@ internal abstract class StaffManagementAIToolBase : AIFunction
         }
 
         var (_, found) = await manager.SearchAsync(new StaffQuery { Search = name }, 0, MaxPageSize, cancellationToken);
-        var matches = new List<StaffMember>();
-
-        foreach (var staff in found)
-        {
-            if (await canSee(staff))
-            {
-                matches.Add(staff);
-            }
-        }
+        var matches = found.ToList();
 
         var exact = matches.Where(staff => string.Equals(staff.DisplayName, name, StringComparison.OrdinalIgnoreCase)).ToArray();
 
@@ -179,7 +117,7 @@ internal abstract class StaffManagementAIToolBase : AIFunction
 
         if (matches.Count == 0)
         {
-            return (null, $"No staff member you may see matches '{name}'.");
+            return (null, $"No staff member matches '{name}'.");
         }
 
         var candidates = (exact.Length > 1 ? exact : matches.Take(10)).Select(staff => $"{staff.DisplayName} ({staff.JobTitle ?? "no job title"}, id {staff.ItemId})");
@@ -266,7 +204,7 @@ internal abstract class StaffManagementAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns><see langword="true"/> when the argument was given.</returns>
-    protected static bool Has(AIFunctionArguments arguments, string name)
+    protected internal static bool Has(AIFunctionArguments arguments, string name)
         => arguments is not null && arguments.ContainsKey(name);
 
     /// <summary>
@@ -275,7 +213,7 @@ internal abstract class StaffManagementAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The trimmed text, or <see langword="null"/> when it is missing or blank.</returns>
-    protected static string ReadString(AIFunctionArguments arguments, string name)
+    protected internal static string ReadString(AIFunctionArguments arguments, string name)
     {
         if (arguments is null || !arguments.TryGetValue(name, out var value) || value is null)
         {

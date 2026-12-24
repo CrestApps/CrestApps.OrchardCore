@@ -1,6 +1,8 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Records;
 using CrestApps.OrchardCore.TimeTracker.AI;
+using CrestApps.OrchardCore.TimeTracker.AI.Access;
 using CrestApps.OrchardCore.TimeTracker.Models;
 using CrestApps.OrchardCore.TimeTracker.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -37,36 +39,47 @@ public sealed class AIToolsStartup : StartupBase
             .WithTitle(S["My time status"])
             .WithDescription(S["Says whether the user is clocked in, in which stage and since when, with today's entries, the week's hours by category and the stages they can switch to."])
             .WithCategory(S["Time tracker"])
+            .AsRead()
+            .RequirePolicy<OwnTimePolicy>()
             .Selectable();
 
         services.AddCoreAITool<ClockMyTimeTool>(ClockMyTimeTool.ToolName)
             .WithTitle(S["Clock my time"])
             .WithDescription(S["Clocks the user in or switches them to another stage (such as work, break or lunch), or clocks them out. When the Workforce time clock keeps their time, it punches there, with that clock's rules."])
             .WithCategory(S["Time tracker"])
+            .AsWrite()
+            .RequirePolicy<OwnTimePolicy>()
             .Selectable();
 
         services.AddCoreAITool<ListTimeEntriesTool>(ListTimeEntriesTool.ToolName)
             .WithTitle(S["List time entries"])
             .WithDescription(S["Lists anyone's time entries filtered by user, stage and a date range, with who changed each and why."])
             .WithCategory(S["Time tracker"])
+            .AsRead()
+            .RequirePermission(TimeTrackerPermissions.ViewTimeEntries)
             .Selectable();
 
         services.AddCoreAITool<GetTimeTotalsTool>(GetTimeTotalsTool.ToolName)
             .WithTitle(S["Get time totals"])
             .WithDescription(S["Totals tracked time per person, optionally per day, by category (such as payable or billable) and by stage for a date range. Use it for \"how many hours did X work\"."])
             .WithCategory(S["Time tracker"])
+            .AsRead()
+            .RequirePermission(TimeTrackerPermissions.ViewTimeEntries)
             .Selectable();
 
         services.AddCoreAITool<SaveTimeEntryTool>(SaveTimeEntryTool.ToolName)
             .WithTitle(S["Save time entry"])
             .WithDescription(S["Adds a time entry for a user or changes one's stage, start, end or note. A reason is required and is kept in the entry's history."])
             .WithCategory(S["Time tracker"])
+            .AsWrite()
+            .RequirePermission(TimeTrackerPermissions.ManageTimeEntries)
             .Selectable();
 
         services.AddCoreAITool<DeleteTimeEntryTool>(DeleteTimeEntryTool.ToolName)
             .WithTitle(S["Delete time entry"])
             .WithDescription(S["Deletes a time entry, with a reason."])
             .WithCategory(S["Time tracker"])
+            .RequirePermission(TimeTrackerPermissions.ManageTimeEntries)
             .Selectable()
             .AsDestructive();
 

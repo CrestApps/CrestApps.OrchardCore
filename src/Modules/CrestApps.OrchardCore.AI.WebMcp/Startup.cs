@@ -6,6 +6,7 @@ using CrestApps.Core.AI.WebMcp.Models;
 using CrestApps.Core.AI.WebMcp.Services;
 using CrestApps.OrchardCore.AI.Chat.Hubs;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.AccessChanges;
 using CrestApps.OrchardCore.AI.Services;
 using CrestApps.OrchardCore.AI.WebMcp.Drivers;
 using CrestApps.OrchardCore.AI.WebMcp.Endpoints;
@@ -58,6 +59,9 @@ public sealed class Startup : StartupBase
             .AddSiteDisplayDriver<WebMcpSettingsDisplayDriver>()
             .AddNavigationProvider<AISiteSettingsAdminMenu>();
         services.AddSiteSettingsPermission(AIConstants.AISettingsGroupId, WebMcpPermissionsProvider.ManageWebMcpSettings);
+
+        // A recipe that changes which tools pages offer is recorded as the settings page records it.
+        services.AddAIToolAccessSettingsRecipeEvents<CrestApps.OrchardCore.AI.WebMcp.Models.WebMcpSettings>("WebMcp", "WebMCP", WebMcpSettingsDisplayDriver.GetAccessSettings);
 
         services.Configure<MvcOptions>(options =>
         {

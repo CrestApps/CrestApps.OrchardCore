@@ -5,7 +5,6 @@ using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.OpenAI.Core;
 using CrestApps.OrchardCore.OpenAI.ViewModels;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
@@ -18,8 +17,7 @@ internal sealed class OpenAIProviderConnectionDisplayDriver : DisplayDriver<AIPr
 {
     private static readonly LocalizationSource _connectionSource = LocalizationSource.Create<OpenAIProviderConnectionDisplayDriver>("Connection");
 
-    private readonly IDataProtectionProvider _dataProtectionProvider;
-
+    private readonly IServiceProvider _serviceProvider;
     private readonly IAIEndpointPolicy _endpointPolicy;
 
     internal readonly IStringLocalizer S;
@@ -27,16 +25,17 @@ internal sealed class OpenAIProviderConnectionDisplayDriver : DisplayDriver<AIPr
     /// <summary>
     /// Initializes a new instance of the <see cref="OpenAIProviderConnectionDisplayDriver"/> class.
     /// </summary>
-    /// <param name="dataProtectionProvider">The data protection provider.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
+    /// <param name="endpointPolicy">The policy for the endpoints AI features call.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public OpenAIProviderConnectionDisplayDriver(
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IAIEndpointPolicy endpointPolicy,
         IStringLocalizer<OpenAIProviderConnectionDisplayDriver> stringLocalizer)
     {
-        _dataProtectionProvider = dataProtectionProvider;
-        S = stringLocalizer;
+        _serviceProvider = serviceProvider;
         _endpointPolicy = endpointPolicy;
+        S = stringLocalizer;
     }
 
     public override IDisplayResult Edit(AIProviderConnection connection, BuildEditorContext context)
@@ -51,7 +50,10 @@ internal sealed class OpenAIProviderConnectionDisplayDriver : DisplayDriver<AIPr
             var metadata = connection.GetOrCreate<OpenAIConnectionMetadata>();
 
             model.Endpoint = metadata.Endpoint?.ToString();
-            model.HasApiKey = ProtectedSettingExtensions.HasSecret(metadata.ApiKey);
+
+            var apiKey = connection.GetStoredSecret(nameof(metadata.ApiKey), metadata.ApiKey);
+            model.ApiKey = apiKey.ToInput();
+            model.HasApiKey = apiKey.IsSet;
         }).Location(l => l.Zone("Content", "5").Card(_connectionSource, "20"));
     }
 
@@ -67,9 +69,7 @@ internal sealed class OpenAIProviderConnectionDisplayDriver : DisplayDriver<AIPr
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
         var metadata = connection.GetOrCreate<OpenAIConnectionMetadata>();
-
-        // The stored key was given for one endpoint; pointing the connection elsewhere drops it.
-        var storedKey = metadata.ApiKey;
+        var currentAddress = metadata.Endpoint?.ToString();
 
         if (string.IsNullOrEmpty(model.Endpoint))
         {
@@ -85,18 +85,29 @@ internal sealed class OpenAIProviderConnectionDisplayDriver : DisplayDriver<AIPr
         }
         else
         {
-            storedKey = SecretDestination.Keep(storedKey, SecretDestination.SameOrigin(metadata.Endpoint, endpoint));
             metadata.Endpoint = endpoint;
         }
 
-        var hasNewKey = !string.IsNullOrWhiteSpace(model.ApiKey);
+        // The editor never shows the stored key, so whoever changes the address may not know it. Moving the connection to
+        // another server must not hand the key to that server. A first address counts too: nobody knows which server a
+        // key stored without one, as by a recipe, was entered for.
+        var moved = CredentialDestination.IsAnotherServer(currentAddress, metadata.Endpoint?.ToString());
+        var apiKey = connection.GetStoredSecret(nameof(metadata.ApiKey), metadata.ApiKey);
 
-        if (string.IsNullOrEmpty(storedKey) && !hasNewKey)
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["API key is required field."]);
-        }
+        apiKey = await CredentialEditor.ApplySecretAsync(
+            context,
+            _serviceProvider,
+            AIConstants.ConnectionProtectorName,
+            apiKey,
+            model.ApiKey,
+            moved,
+            Prefix,
+            nameof(model.ApiKey),
+            S,
+            S["API key is required field."]);
 
-        metadata.ApiKey = _dataProtectionProvider.ApplySecret(AIConstants.ConnectionProtectorName, storedKey, model.ApiKey);
+        metadata.ApiKey = apiKey.ProtectedValue;
+        connection.SetSecretName(nameof(metadata.ApiKey), apiKey.SecretName);
 
         connection.Put(metadata);
 

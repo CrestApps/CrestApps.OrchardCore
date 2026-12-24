@@ -3,7 +3,6 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Scheduling.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Scheduling.AI;
 
@@ -30,8 +29,6 @@ internal sealed class DeleteAppointmentTypeTool : SchedulingAdminToolBase
     public override string Description => "Deletes an appointment type. Appointments already booked keep pointing at it, so turn the type off instead (saveAppointmentType with enabled false) when it has appointments.";
 
     public override JsonElement JsonSchema => _schema;
-
-    protected override Permission Permission => SchedulingPermissions.ManageScheduling;
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {

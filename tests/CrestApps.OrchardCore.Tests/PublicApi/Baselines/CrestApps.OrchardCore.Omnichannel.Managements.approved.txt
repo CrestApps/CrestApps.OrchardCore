@@ -362,6 +362,14 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements
         public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
     }
     [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Omnichannel.Activities")]
+    [OrchardCore.Modules.RequireFeatures(new string[] {
+            "CrestApps.OrchardCore.Recipes"})]
+    public sealed class OmnichannelActivitiesRecipesSchemaStartup : OrchardCore.Modules.StartupBase
+    {
+        public OmnichannelActivitiesRecipesSchemaStartup() { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
+    [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Omnichannel.Activities")]
     public sealed class OmnichannelActivitiesStartup : OrchardCore.Modules.StartupBase
     {
         public OmnichannelActivitiesStartup(Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Omnichannel.Managements.OmnichannelActivitiesStartup> stringLocalizer) { }
@@ -398,34 +406,34 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements
 namespace CrestApps.OrchardCore.Omnichannel.Managements.BackgroundTasks
 {
     [OrchardCore.BackgroundTasks.BackgroundTask(Description="Resumes activity loads that stopped part-way, for example because the server rest" +
-        "arted.", LockExpiration=1800000, LockTimeout=5000, Schedule="* * * * *", Title="Omnichannel Activity Load Watchdog")]
+        "arted.", LockExpiration=1800000, LockTimeout=5000, Schedule="* * * * *", Title="Omnichannel activity load watchdog")]
     public sealed class ActivityBatchLoadWatchdogBackgroundTask : OrchardCore.BackgroundTasks.IBackgroundTask
     {
         public ActivityBatchLoadWatchdogBackgroundTask() { }
         public System.Threading.Tasks.Task DoWorkAsync(System.IServiceProvider serviceProvider, System.Threading.CancellationToken cancellationToken) { }
     }
     [OrchardCore.BackgroundTasks.BackgroundTask(Description="Indexes the dialer profile of open dialer activities saved before the index carri" +
-        "ed it.", LockExpiration=300000, LockTimeout=5000, Schedule="* * * * *", Title="Omnichannel Activity Dialer Profile Backfill")]
+        "ed it.", LockExpiration=300000, LockTimeout=5000, Schedule="* * * * *", Title="Omnichannel activity dialer profile backfill")]
     public sealed class ActivityDialerProfileIndexBackfillBackgroundTask : OrchardCore.BackgroundTasks.IBackgroundTask
     {
         public ActivityDialerProfileIndexBackfillBackgroundTask() { }
         public System.Threading.Tasks.Task DoWorkAsync(System.IServiceProvider serviceProvider, System.Threading.CancellationToken cancellationToken) { }
     }
-    [OrchardCore.BackgroundTasks.BackgroundTask(Description="Processes omnichannel activities.", LockExpiration=600000, LockTimeout=5000, Schedule="* * * * *", Title="Omnichannel Automated Activities Processor")]
+    [OrchardCore.BackgroundTasks.BackgroundTask(Description="Processes omnichannel activities.", LockExpiration=600000, LockTimeout=5000, Schedule="* * * * *", Title="Omnichannel automated activities processor")]
     public sealed class AutomatedActivitiesProcessorBackgroundTask : OrchardCore.BackgroundTasks.IBackgroundTask
     {
         public AutomatedActivitiesProcessorBackgroundTask() { }
         public System.Threading.Tasks.Task DoWorkAsync(System.IServiceProvider serviceProvider, System.Threading.CancellationToken cancellationToken) { }
     }
     [OrchardCore.BackgroundTasks.BackgroundTask(Description="Indexes every phone number of the contacts and leads saved before each number was" +
-        " indexed.", LockExpiration=300000, LockTimeout=5000, Schedule="* * * * *", Title="Omnichannel Contact Phone Number Backfill")]
+        " indexed.", LockExpiration=300000, LockTimeout=5000, Schedule="* * * * *", Title="Omnichannel contact phone number backfill")]
     public sealed class ContactPhoneNumberIndexBackfillBackgroundTask : OrchardCore.BackgroundTasks.IBackgroundTask
     {
         public ContactPhoneNumberIndexBackfillBackgroundTask() { }
         public System.Threading.Tasks.Task DoWorkAsync(System.IServiceProvider serviceProvider, System.Threading.CancellationToken cancellationToken) { }
     }
     [OrchardCore.BackgroundTasks.BackgroundTask(Description="Records past file imports on the leads they wrote, so activity loads can filter b" +
-        "y imported file.", LockExpiration=300000, LockTimeout=5000, Schedule="* * * * *", Title="Omnichannel Lead Import Backfill")]
+        "y imported file.", LockExpiration=300000, LockTimeout=5000, Schedule="* * * * *", Title="Omnichannel lead import backfill")]
     public sealed class LeadImportBackfillBackgroundTask : OrchardCore.BackgroundTasks.IBackgroundTask
     {
         public LeadImportBackfillBackgroundTask() { }
@@ -879,77 +887,61 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.Deployments
 }
 namespace CrestApps.OrchardCore.Omnichannel.Managements.Deployments.Steps
 {
-    public sealed class CadenceDeploymentStep : OrchardCore.Deployment.DeploymentStep
+    public sealed class CadenceDeploymentStep : OrchardCore.Deployment.DeploymentStep, OrchardCore.Deployment.IDeploymentStepDescriptor
     {
         public CadenceDeploymentStep() { }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Category { get; }
-        public override string Name { get; }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Title { get; }
+        public static OrchardCore.Localization.LocalizationSource Category { get; }
+        public static string Name { get; }
+        public static OrchardCore.Localization.LocalizationSource Title { get; }
     }
-    public sealed class LeadStatusDeploymentStep : OrchardCore.Deployment.DeploymentStep
+    public sealed class LeadStatusDeploymentStep : OrchardCore.Deployment.DeploymentStep, OrchardCore.Deployment.IDeploymentStepDescriptor
     {
         public LeadStatusDeploymentStep() { }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Category { get; }
-        public override string Name { get; }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Title { get; }
+        public static OrchardCore.Localization.LocalizationSource Category { get; }
+        public static string Name { get; }
+        public static OrchardCore.Localization.LocalizationSource Title { get; }
     }
-    public sealed class OmnichannelCampaignDeploymentStep : OrchardCore.Deployment.DeploymentStep
+    public sealed class OmnichannelCampaignDeploymentStep : OrchardCore.Deployment.DeploymentStep, OrchardCore.Deployment.IDeploymentStepDescriptor
     {
         public OmnichannelCampaignDeploymentStep() { }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Category { get; }
-        public override string Name { get; }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Title { get; }
+        public static OrchardCore.Localization.LocalizationSource Category { get; }
+        public static string Name { get; }
+        public static OrchardCore.Localization.LocalizationSource Title { get; }
     }
-    public sealed class OmnichannelCampaignGroupDeploymentStep : OrchardCore.Deployment.DeploymentStep
+    public sealed class OmnichannelCampaignGroupDeploymentStep : OrchardCore.Deployment.DeploymentStep, OrchardCore.Deployment.IDeploymentStepDescriptor
     {
         public OmnichannelCampaignGroupDeploymentStep() { }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Category { get; }
-        public override string Name { get; }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Title { get; }
+        public static OrchardCore.Localization.LocalizationSource Category { get; }
+        public static string Name { get; }
+        public static OrchardCore.Localization.LocalizationSource Title { get; }
     }
-    public sealed class OmnichannelChannelEndpointDeploymentStep : OrchardCore.Deployment.DeploymentStep
+    public sealed class OmnichannelChannelEndpointDeploymentStep : OrchardCore.Deployment.DeploymentStep, OrchardCore.Deployment.IDeploymentStepDescriptor
     {
         public OmnichannelChannelEndpointDeploymentStep() { }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Category { get; }
-        public override string Name { get; }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Title { get; }
+        public static OrchardCore.Localization.LocalizationSource Category { get; }
+        public static string Name { get; }
+        public static OrchardCore.Localization.LocalizationSource Title { get; }
     }
-    public sealed class OmnichannelDispositionDeploymentStep : OrchardCore.Deployment.DeploymentStep
+    public sealed class OmnichannelDispositionDeploymentStep : OrchardCore.Deployment.DeploymentStep, OrchardCore.Deployment.IDeploymentStepDescriptor
     {
         public OmnichannelDispositionDeploymentStep() { }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Category { get; }
-        public override string Name { get; }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Title { get; }
+        public static OrchardCore.Localization.LocalizationSource Category { get; }
+        public static string Name { get; }
+        public static OrchardCore.Localization.LocalizationSource Title { get; }
     }
-    public sealed class OmnichannelSubjectActionDeploymentStep : OrchardCore.Deployment.DeploymentStep
+    public sealed class OmnichannelSubjectActionDeploymentStep : OrchardCore.Deployment.DeploymentStep, OrchardCore.Deployment.IDeploymentStepDescriptor
     {
         public OmnichannelSubjectActionDeploymentStep() { }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Category { get; }
-        public override string Name { get; }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Title { get; }
+        public static OrchardCore.Localization.LocalizationSource Category { get; }
+        public static string Name { get; }
+        public static OrchardCore.Localization.LocalizationSource Title { get; }
     }
-    public sealed class OpportunityStageDeploymentStep : OrchardCore.Deployment.DeploymentStep
+    public sealed class OpportunityStageDeploymentStep : OrchardCore.Deployment.DeploymentStep, OrchardCore.Deployment.IDeploymentStepDescriptor
     {
         public OpportunityStageDeploymentStep() { }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Category { get; }
-        public override string Name { get; }
-        [System.Text.Json.Serialization.JsonIgnore]
-        public override OrchardCore.Localization.LocalizationSource Title { get; }
+        public static OrchardCore.Localization.LocalizationSource Category { get; }
+        public static string Name { get; }
+        public static OrchardCore.Localization.LocalizationSource Title { get; }
     }
 }
 namespace CrestApps.OrchardCore.Omnichannel.Managements.Drivers
@@ -1276,6 +1268,35 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.Models.Reports
         public long InProgress { get; set; }
         public long Pending { get; set; }
         public long Total { get; set; }
+    }
+}
+namespace CrestApps.OrchardCore.Omnichannel.Managements.Quotes
+{
+    public sealed class OpportunityQuoteService
+    {
+        public const int MaxQuotes = 100;
+        public OpportunityQuoteService(CrestApps.OrchardCore.Invoicing.Services.IEstimateManager estimates, OrchardCore.ContentManagement.IContentManager contentManager, OrchardCore.Settings.ISiteService siteService) { }
+        public System.Threading.Tasks.Task<CrestApps.OrchardCore.Invoicing.Models.Estimate> CreateQuoteAsync(OrchardCore.ContentManagement.ContentItem opportunity, System.Threading.CancellationToken cancellationToken = default) { }
+        public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Invoicing.Models.Estimate>> ListQuotesAsync(string opportunityId, System.Threading.CancellationToken cancellationToken = default) { }
+        public System.Threading.Tasks.Task<bool> SyncAsync(string opportunityId, System.Threading.CancellationToken cancellationToken = default) { }
+        public static CrestApps.OrchardCore.Invoicing.Models.Estimate PrimaryOf(System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Invoicing.Models.Estimate> quotes) { }
+        public static void SyncLater(string opportunityId) { }
+    }
+    [OrchardCore.Admin.Admin("opportunities/{opportunityId}/quotes/{action}", "OpportunityQuotes{action}")]
+    [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Omnichannel.Crm")]
+    public sealed class OpportunityQuotesController : Microsoft.AspNetCore.Mvc.Controller
+    {
+        public OpportunityQuotesController(OrchardCore.ContentManagement.IContentManager contentManager, Microsoft.AspNetCore.Authorization.IAuthorizationService authorizationService, OrchardCore.DisplayManagement.Notify.INotifier notifier, Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrestApps.OrchardCore.Omnichannel.Managements.Quotes.OpportunityQuotesController> htmlLocalizer) { }
+        [Microsoft.AspNetCore.Mvc.HttpPost]
+        public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Create(string opportunityId) { }
+    }
+    [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Omnichannel.Crm")]
+    [OrchardCore.Modules.RequireFeatures(new string[] {
+            "CrestApps.OrchardCore.Invoicing.Estimates"})]
+    public sealed class OpportunityQuotesStartup : OrchardCore.Modules.StartupBase
+    {
+        public OpportunityQuotesStartup() { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
     }
 }
 namespace CrestApps.OrchardCore.Omnichannel.Managements.Reports
@@ -2565,6 +2586,17 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.ViewModels
         public string StageName { get; set; }
         [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
         public System.Collections.Generic.IList<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> Stages { get; set; }
+    }
+    public class OpportunityQuotesViewModel
+    {
+        public OpportunityQuotesViewModel() { }
+        public bool CanCreate { get; set; }
+        public string Currency { get; set; }
+        public decimal? OneTimeAmount { get; set; }
+        public string OpportunityId { get; set; }
+        public string PrimaryQuoteId { get; set; }
+        public System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Invoicing.Models.Estimate> Quotes { get; set; }
+        public decimal? RecurringAmount { get; set; }
     }
     public class OpportunityStageViewModel
     {

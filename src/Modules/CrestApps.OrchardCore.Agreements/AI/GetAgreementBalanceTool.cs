@@ -1,20 +1,15 @@
 using System.Globalization;
-using System.Security.Claims;
 using System.Text.Json;
-using CrestApps.Core.Security;
 using CrestApps.OrchardCore.Accounts.Models;
 using CrestApps.OrchardCore.Agreements.Core.Indexes;
 using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
-using CrestApps.OrchardCore.Core.Security;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
-using OrchardCore.Contents;
 using OrchardCore.Modules;
 using YesSql;
 using YesSqlSession = YesSql.ISession;
@@ -22,11 +17,10 @@ using YesSqlSession = YesSql.ISession;
 namespace CrestApps.OrchardCore.Agreements.AI;
 
 /// <summary>
-/// Gets how the hours of agreements with accounts stand, as the agreement's editor and the account's Agreements tab show
-/// them (<see cref="IAgreementBalanceService.GetBalanceAsync"/>): the hours covered, used, left and over in a period, and
-/// the time entries counted. The period's day follows the agreement reports: a day before the agreement starts has no
-/// balance, and a day after it ends is the last day. It needs the permission the tab and the reports ask for,
-/// <see cref="AgreementsPermissions.ViewAgreements"/>.
+/// Gets how the hours of agreements with accounts stand, as the agreement's editor and the account's Agreements tab
+/// show them (<see cref="IAgreementBalanceService.GetBalanceAsync"/>): the hours covered, used, left and over in a
+/// period, and the time entries counted. The period's day follows the agreement reports: a day before the agreement
+/// starts has no balance, and a day after it ends is the last day. Its registration says who may call it.
 /// </summary>
 internal sealed class GetAgreementBalanceTool : AIFunction
 {
@@ -34,11 +28,6 @@ internal sealed class GetAgreementBalanceTool : AIFunction
     /// The name of the tool.
     /// </summary>
     public const string TheName = "getAgreementBalance";
-
-    /// <summary>
-    /// What the tool says when nobody is signed in.
-    /// </summary>
-    public const string SignInRequired = "Only a signed-in person who may view agreements can use this tool.";
 
     /// <summary>
     /// The most time entries returned.
@@ -103,33 +92,12 @@ internal sealed class GetAgreementBalanceTool : AIFunction
         ["Strict"] = false,
     };
 
-    /// <summary>
-    /// Gets what the tool says when the person lacks the permission.
-    /// </summary>
-    public static string NotAllowed
-        => $"The user isn't allowed to do this: it needs the '{AgreementsPermissions.ViewAgreements.Name}' permission.";
-
     /// <inheritdoc/>
     protected override async ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(arguments);
 
         var services = arguments.Services;
-
-        // The chat hubs publish the caller through IUserAccessor for the whole invocation.
-        var user = services is null ? null : ToolCallerIdentity.GetSignedInCaller(services);
-
-        // Refused before the permission check, so a permission granted to the Anonymous role never opens the tool.
-        if (user is null)
-        {
-            return SignInRequired;
-        }
-
-        if (!await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, AgreementsPermissions.ViewAgreements))
-        {
-            return NotAllowed;
-        }
-
         var agreementId = Read(arguments, "agreementId");
         var agreementNumber = Read(arguments, "agreementNumber");
         var accountId = Read(arguments, "accountId");
@@ -155,7 +123,7 @@ internal sealed class GetAgreementBalanceTool : AIFunction
 
         if (accountId is not null)
         {
-            return await DescribeAccountAsync(services, user, accountId, date, cancellationToken);
+            return await DescribeAccountAsync(services, accountId, date, cancellationToken);
         }
 
         var agreement = agreementId is not null
@@ -174,13 +142,13 @@ internal sealed class GetAgreementBalanceTool : AIFunction
 
         return Json(new
         {
-            agreement = await DescribeAsync(services, agreement, date, withBalance: true, includeEntries, await GetAccountNameAsync(services, user, agreement.AccountId), cancellationToken),
+            agreement = await DescribeAsync(services, agreement, date, withBalance: true, includeEntries, await GetAccountNameAsync(services, agreement.AccountId), cancellationToken),
             note = UntrustedNote,
         });
     }
 
     // Every agreement of an account, as its Agreements tab lists them: newest number first, the balance of active ones.
-    private static async Task<string> DescribeAccountAsync(IServiceProvider services, ClaimsPrincipal user, string accountId, DateOnly? date, CancellationToken cancellationToken)
+    private static async Task<string> DescribeAccountAsync(IServiceProvider services, string accountId, DateOnly? date, CancellationToken cancellationToken)
     {
         var ids = (await services.GetRequiredService<YesSqlSession>()
             .QueryIndex<AgreementIndex>(index => index.AccountId == accountId, collection: AgreementsConstants.CollectionName)
@@ -191,7 +159,7 @@ internal sealed class GetAgreementBalanceTool : AIFunction
             .ToList();
 
         var manager = services.GetRequiredService<IAgreementManager>();
-        var accountName = await GetAccountNameAsync(services, user, accountId);
+        var accountName = await GetAccountNameAsync(services, accountId);
         var agreements = new List<object>();
 
         foreach (var id in ids.Take(MaxAccountAgreements))
@@ -223,7 +191,7 @@ internal sealed class GetAgreementBalanceTool : AIFunction
         List<object> entries = null;
         var entriesTruncated = false;
 
-        if (hours.Kind == AgreementHoursKind.None)
+        if (!AgreementEntitlementMapping.CoversHours(agreement))
         {
             balanceNote = "The agreement covers no hours.";
         }
@@ -306,6 +274,7 @@ internal sealed class GetAgreementBalanceTool : AIFunction
             },
             hours = hours.Hours,
             roundingMinutes = hours.RoundingMinutes,
+            entitlements = AgreementRecordKind.EntitlementsOf(agreement),
             balance,
             balanceNote,
             entries,
@@ -318,22 +287,48 @@ internal sealed class GetAgreementBalanceTool : AIFunction
     private static async Task<Agreement> FindByNumberAsync(IServiceProvider services, string number, CancellationToken cancellationToken)
         => await services.GetRequiredService<AgreementStore>().FindByNumberAsync(number, cancellationToken);
 
-    // The account's name, only for an account the caller may view: an ID of another kind of content item, or of an
-    // account the caller may not see, gives no name, so the tool never reads out a title the caller can't.
-    private static async Task<string> GetAccountNameAsync(IServiceProvider services, ClaimsPrincipal user, string accountId)
+    // The account's name, only for an account: an ID of another kind of content item gives no name, so the tool never
+    // reads out the title of something that is not an account.
+    private static async Task<string> GetAccountNameAsync(IServiceProvider services, string accountId)
+        => (await LoadAccountAsync(services, accountId))?.DisplayText;
+
+    /// <summary>
+    /// Finds the account whose name the answer shows, as the tool finds it: the account the call names, or the account of
+    /// the agreement it names.
+    /// </summary>
+    /// <param name="services">The services of the call.</param>
+    /// <param name="arguments">The arguments of the call.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The account, or <see langword="null"/> when the call names none that exists.</returns>
+    internal static async Task<ContentItem> FindAccountAsync(IServiceProvider services, AIFunctionArguments arguments, CancellationToken cancellationToken)
+    {
+        if (Read(arguments, "accountId") is { } accountId)
+        {
+            return await LoadAccountAsync(services, accountId);
+        }
+
+        var agreement = Read(arguments, "agreementId") is { } agreementId
+            ? await services.GetRequiredService<IAgreementManager>().FindByIdAsync(agreementId, cancellationToken)
+            : Read(arguments, "agreementNumber") is { } agreementNumber
+                ? await FindByNumberAsync(services, agreementNumber, cancellationToken)
+                : null;
+
+        return await LoadAccountAsync(services, agreement?.AccountId);
+    }
+
+    private static async Task<ContentItem> LoadAccountAsync(IServiceProvider services, string accountId)
     {
         if (string.IsNullOrEmpty(accountId)
             || await services.GetRequiredService<IContentManager>().GetAsync(accountId, VersionOptions.Latest) is not { } account
-            || !account.Has<AccountPart>()
-            || !await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, CommonPermissions.ViewContent, account))
+            || !account.Has<AccountPart>())
         {
             return null;
         }
 
-        return account.DisplayText;
+        return account;
     }
 
-    // The agreement's editor. The request only gives the link the tenant's path base; the caller comes from IUserAccessor.
+    // The agreement's editor. The request only gives the link the tenant's path base.
     private static string AdminPath(IServiceProvider services, string id)
     {
         var httpContext = services.GetService<IHttpContextAccessor>()?.HttpContext;

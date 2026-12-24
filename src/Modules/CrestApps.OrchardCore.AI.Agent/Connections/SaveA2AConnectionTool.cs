@@ -5,7 +5,6 @@ using CrestApps.Core.AI.A2A.Models;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Agent.Profiles;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -71,11 +70,6 @@ public sealed class SaveA2AConnectionTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, AIModulePermissions.ManageA2AConnections))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         var manager = services.GetRequiredService<ICatalogManager<A2AConnection>>();
         var isNew = !arguments.TryGetFirstString("connectionId", out var connectionId) || string.IsNullOrWhiteSpace(connectionId);
@@ -152,13 +146,13 @@ public sealed class SaveA2AConnectionTool : AIFunction
                 return ConnectionToolSupport.InternalAddressRefusal(adminPath);
             }
 
-            if (!isNew && RemoteConnectionAuth.MovesCredentials(stored, connection.Endpoint, endpoint))
+            if (!isNew && RemoteConnectionAuth.MovesCredentials(stored, RemoteAuthFields.From(connection, stored).Secrets, connection.Endpoint, endpoint))
             {
                 return $"Nothing was saved: the connection stores credentials, and moving it to another host would send them there. Change the address on the admin page, where the credentials are entered again: {adminPath}";
             }
         }
 
-        var fields = RemoteAuthFields.From(stored);
+        var fields = RemoteAuthFields.From(connection, stored);
         var auth = RemoteConnectionAuth.Apply(arguments, fields, isNew);
 
         if (auth.Error is not null)
@@ -212,7 +206,7 @@ public sealed class SaveA2AConnectionTool : AIFunction
         }
 
         var metadata = new A2AConnectionMetadata();
-        fields.WriteTo(metadata);
+        fields.WriteTo(connection, metadata);
         connection.Put(metadata);
 
         var validation = await manager.ValidateAsync(connection, cancellationToken);
@@ -238,7 +232,7 @@ public sealed class SaveA2AConnectionTool : AIFunction
             title = connection.DisplayText,
             endpoint = connection.Endpoint,
             changed = isNew ? null : changes,
-            authentication = RemoteConnectionAuth.Describe(metadata),
+            authentication = RemoteConnectionAuth.Describe(connection, metadata),
             editPath = ConnectionToolSupport.GetA2AConnectionEditPath(services, connection.ItemId),
             note = isNew
                 ? "The connection was created with anonymous access. If the host needs a key or other credential, a person enters it on the editPath page. Tick the connection on a profile's Capabilities tab to use its agents."

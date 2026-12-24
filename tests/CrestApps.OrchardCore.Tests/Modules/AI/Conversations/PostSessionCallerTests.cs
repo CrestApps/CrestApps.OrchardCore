@@ -1,12 +1,10 @@
 using System.Security.Claims;
 using CrestApps.Core.Security;
 using CrestApps.Core.Services;
-using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Services;
-using CrestApps.OrchardCore.Tests.Agent;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Tests.Modules.AI.Conversations;
 
@@ -50,18 +48,19 @@ public sealed class PostSessionCallerTests
         userAccessor.User = administrator;
         using var services = new ServiceCollection()
             .AddSingleton<IUserAccessor>(userAccessor)
-            .AddAllowingAuthorization()
             .BuildServiceProvider();
-        var allowed = true;
+        var signedIn = administrator;
 
         // Act: no request, as in a hub invocation over a transport that leaves HttpContext empty.
-        await PostSessionCaller.RunAsNoOneAsync(null, userAccessor, async () =>
+        await PostSessionCaller.RunAsNoOneAsync(null, userAccessor, () =>
         {
-            allowed = await AIToolCallerAuthorization.IsAuthorizedAsync(services, new Permission("AnyToolPermission"));
+            signedIn = AIToolCallerPrincipal.GetSignedIn(services);
+
+            return Task.CompletedTask;
         });
 
         // Assert
-        Assert.False(allowed);
+        Assert.Null(signedIn);
     }
 
     [Fact]

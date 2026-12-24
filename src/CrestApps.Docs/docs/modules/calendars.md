@@ -1,7 +1,7 @@
 ---
 sidebar_label: Calendars
 title: Calendars
-description: "A shared calendar foundation for Orchard Core: calendar types registered in code, events with time zones, repeats and attendees, conflict limits for rooms and desks, free/busy, sharing, reminders, iCalendar feeds and subscriptions, workflows, an HTTP API and AI tools."
+description: "Shared calendars with time zones, repeating events, attendees, booking limits, free/busy, reminders, iCalendar feeds, workflows and an API."
 user_manual:
   - user-manual/calendars/calendars
 ---
@@ -410,7 +410,7 @@ The user search behind the calendar user pickers (`users/search`, route name `Ca
 
 The **Calendar agent** carries these tools, and the **Calendar setup agent** makes calendars and appointment types; the **Calendar agent** profile template still works, but tick these agents instead on a site that has both. Each needs its own **Access AI agent** permission.
 
-With `CrestApps.OrchardCore.AI` enabled, Calendars registers these tools in the **Calendar** category (an `AIToolsStartup` with `[RequireFeatures("CrestApps.OrchardCore.AI")]`). They act for the signed-in person using the AI, with that person's calendar access, and refuse anonymous callers and callers without **Use calendars** (`AccessCalendars`). Without that permission, `createCalendarEvent` doesn't create the person's personal calendar either.
+With `CrestApps.OrchardCore.AI` enabled, Calendars registers these tools in the **Calendar** category (an `AIToolsStartup` with `[RequireFeatures("CrestApps.OrchardCore.AI")]`). They need **Use calendars** (`AccessCalendars`) and work on the calendars of the person signed in to the chat. Which calendars and events the person reaches is still decided by `ICalendarAccessService`, the calendar access rules the calendar pages use.
 
 | Function | Title | Description |
 | --- | --- | --- |

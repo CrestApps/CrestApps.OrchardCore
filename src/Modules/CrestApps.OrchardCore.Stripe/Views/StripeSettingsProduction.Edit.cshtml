@@ -18,7 +18,7 @@
         <div class="ocat-end">
             @if (Model.LivePublishableKeyFromConfiguration)
             {
-                <input class="form-control" type="text" value="@Model.LivePublishableKey" readonly disabled />
+                <input class="form-control" type="text" value="@Model.LivePublishableKey" readonly disabled aria-label="@T["Production publishable key"]" />
                 <span class="hint">@T["Configured from the application settings."]</span>
             }
             else
@@ -35,12 +35,14 @@
         <div class="ocat-end">
             @if (Model.LivePrivateSecretFromConfiguration)
             {
-                <input class="form-control" type="text" placeholder="@T["Configured from the application settings."]" readonly disabled />
+                <input class="form-control" type="text" placeholder="@T["Configured from the application settings."]" readonly disabled aria-label="@T["Production secret key"]" />
                 <span class="hint">@T["Configured from the application settings. The key is never shown."]</span>
             }
             else
             {
-                <input asp-for="LivePrivateSecret" class="form-control" secret-input secret-saved="@Model.HasLivePrivateSecret" placeholder="@(Model.HasLivePrivateSecret ? T["A secret key is stored. Provide a new value to replace it."].Value : "sk_live_...")" data-stripe-secret />
+                <div data-stripe-secret>
+                    <secret-input asp-for="LivePrivateSecret" secret-name="Stripe.LiveSecretKey" placeholder="sk_live_..." />
+                </div>
                 <span asp-validation-for="LivePrivateSecret"></span>
             }
         </div>
@@ -79,13 +81,20 @@
             <div class="ocat-end">
                 @if (Model.LiveWebhookSecretFromConfiguration)
                 {
-                    <input class="form-control" type="text" placeholder="@T["Configured from the application settings."]" readonly disabled />
+                    <input class="form-control" type="text" placeholder="@T["Configured from the application settings."]" readonly disabled aria-label="@T["Production webhook signing secret"]" />
                     <span class="hint">@T["Configured from the application settings. Connect does not create a webhook while it is set, so register the webhook in the Stripe dashboard with this signing secret."]</span>
                 }
                 else
                 {
-                    <input asp-for="LiveWebhookSecret" class="form-control" secret-input secret-saved="@Model.HasLiveWebhookSecret" placeholder="@(Model.HasLiveWebhookSecret ? T["A signing secret is stored. Provide a new value to replace it."].Value : "whsec_...")" />
+                    <secret-input asp-for="LiveWebhookSecret" secret-name="Stripe.LiveWebhookSecret" placeholder="whsec_..." />
                     <span asp-validation-for="LiveWebhookSecret"></span>
+                    @if (Model.HasLiveWebhookSecret)
+                    {
+                        <div class="form-check mt-1">
+                            <input asp-for="RemoveLiveWebhookSecret" type="checkbox" class="form-check-input" />
+                            <label asp-for="RemoveLiveWebhookSecret" class="form-check-label">@T["Remove the saved secret"]</label>
+                        </div>
+                    }
                     <span class="hint">@T["Filled in automatically when you connect. Set it manually only for local development with the Stripe CLI."]</span>
                 }
             </div>

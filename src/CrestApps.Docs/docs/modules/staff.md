@@ -1,7 +1,7 @@
 ---
 sidebar_label: Staff
 title: Staff
-description: "One record for the people who work for the business: the staff member with or without a user account, employment details, the reporting line, dated team memberships, capabilities other modules register, the staff directory and picker, manager scoping, time zones, employment history, lifecycle observers, badges and PINs, pay rates, the Staff role, reports, workflow events, AI tools, recipes, and how Workforce, Contact Center, field service, Scheduling, Point of Sale and Accounts build on it."
+description: "One record for the people who work for the business: employment details, reporting line, teams, pay rates, roles and the staff directory."
 ---
 
 The **Staff** module keeps one record for every person who works for the business: an employee, a contractor or a crew member, with or without a user account. Other modules build on it instead of keeping their own people records. Workforce schedules staff members, Contact Center agents and Point of Sale cashiers are staff members, Dispatch sends staff members to jobs, Scheduling books them, and Accounts names the staff who look after each account. Each of those modules adds its own card to the staff editor and its own capability to the record.

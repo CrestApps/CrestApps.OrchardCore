@@ -2,6 +2,7 @@ using System.Text.Json;
 using CrestApps.OrchardCore.AI.Agent.Roles;
 using CrestApps.OrchardCore.Tests.Agent.Users;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Security;
 
 namespace CrestApps.OrchardCore.Tests.Agent.Roles;
@@ -54,7 +55,7 @@ public sealed class RoleToolsTests
         var harness = new UserRoleToolHarness
         {
             // What the authorization service answers for a user who holds only the Editor role.
-            Authorize = (permission, _) => permission.Name is "ViewRoles" or "EditContent" or "ViewContent" or "ViewOwnProfile",
+            Authorize = (permission, _) => permission.Name is "EditContent" or "ViewContent" or "ViewOwnProfile",
         };
 
         using var services = harness.Build();
@@ -84,7 +85,7 @@ public sealed class RoleToolsTests
         // Arrange
         var harness = new UserRoleToolHarness
         {
-            Authorize = (permission, _) => permission.Name is "ViewRoles" or "ManageUsers" or "EditUsers" or "View Users",
+            Authorize = (permission, _) => permission.Name is "ManageUsers" or "EditUsers" or "View Users",
         };
 
         using var services = harness.Build();
@@ -315,6 +316,30 @@ public sealed class RoleToolsTests
         Assert.Equal(new[] { "EditContent", "RetiredPermission", "PublishContent" }, harness.GetPermissions("Editor"));
         Assert.Equal("Edits and publishes content.", harness.GetRole("Editor").RoleDescription);
         Assert.Equal("Editor", Assert.Single(harness.Roles.Updated));
+    }
+
+    [Fact]
+    public async Task SaveRole_WhenNobodyIsSignedIn_AddsPermissionsWithoutAnyPermissionCheck()
+    {
+        // Arrange
+        var harness = new UserRoleToolHarness
+        {
+            SignedIn = false,
+        };
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveRoleTool(), services, new()
+        {
+            ["roleName"] = "Editor",
+            ["permissions"] = new[] { "PublishContent" },
+        });
+
+        // Assert
+        Assert.True(AgentToolTestContext.ReadJson(result).GetProperty("saved").GetBoolean());
+        Assert.Contains("PublishContent", harness.GetPermissions("Editor"));
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]

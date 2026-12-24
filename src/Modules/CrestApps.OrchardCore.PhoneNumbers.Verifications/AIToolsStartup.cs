@@ -1,4 +1,6 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.PhoneNumbers.Core.Permissions;
 using CrestApps.OrchardCore.PhoneNumbers.Verifications.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -32,6 +34,8 @@ public sealed class AIToolsStartup : StartupBase
             .WithTitle(S["List phone number verifications"])
             .WithDescription(S["Lists the phone numbers queued for or checked by verification, with status, provider, attempts, last error and next due date, and the count per status; filter by number, status and sort. Use it to find failed or stuck verifications."])
             .WithCategory(S["Phone numbers"])
+            .AsRead()
+            .RequirePermission(PhoneNumberVerificationsPermissions.RunPhoneNumberVerificationsReport)
             .Selectable();
 
         services.AddCoreAITool<RetryPhoneNumberVerificationsTool>(RetryPhoneNumberVerificationsTool.TheName)
@@ -39,6 +43,7 @@ public sealed class AIToolsStartup : StartupBase
             .WithDescription(S["Re-queues phone verifications for the given content item ids, or for all failed ones, and runs them against the enabled lookup provider. Each lookup is a billable provider call; fails when no provider is enabled."])
             .WithCategory(S["Phone numbers"])
             .AsExternal()
+            .RequirePermission(PhoneNumberVerificationsPermissions.VerifyPhoneNumbers)
             .Selectable();
     }
 }

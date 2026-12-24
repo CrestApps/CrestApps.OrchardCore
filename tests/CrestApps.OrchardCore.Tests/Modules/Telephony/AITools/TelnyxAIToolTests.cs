@@ -1,7 +1,6 @@
 using System.Net;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
-using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Telnyx;
 using CrestApps.OrchardCore.Telnyx.AI;
@@ -9,7 +8,6 @@ using CrestApps.OrchardCore.Telnyx.Models;
 using CrestApps.OrchardCore.Telnyx.Services;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
-using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -22,8 +20,8 @@ namespace CrestApps.OrchardCore.Tests.Modules.Telephony.AITools;
 
 /// <summary>
 /// The Telnyx tools call the same API client as the Telnyx numbers page, never return a key, and change only a number
-/// the account owns. Every tool refuses a caller who is not signed in or lacks <b>Manage telephony settings</b> before
-/// Telnyx is called.
+/// the account owns. The tools check no permission: they run for a caller who is not signed in or who holds no
+/// permission, since whoever may use the AI profile may run its tools.
 /// </summary>
 public sealed class TelnyxAIToolTests
 {
@@ -34,35 +32,35 @@ public sealed class TelnyxAIToolTests
     private readonly TelnyxCallerNumberReputationDocument _reputation = new();
     private readonly TelnyxSettings _settings = new();
 
-    public static TheoryData<string> ToolNames
-        => new()
-        {
-            GetTelnyxConnectionStatusTool.TheName,
-            ListTelnyxNumbersTool.TheName,
-            SearchTelnyxAvailableNumbersTool.TheName,
-            SetTelnyxNumberCallerNameTool.TheName,
-        };
-
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName)
+    [Fact]
+    public async Task GetTelnyxConnectionStatus_RunsForACallerWhoIsNotSignedIn()
     {
-        var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), Build(signedIn: false), Arguments());
+        // Arrange
+        _settings.IsEnabled = true;
+        _settings.ApiKey = "protected-api-key-value";
+        _settings.DefaultOutboundCallerId = "+17025550100";
 
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Empty(_telnyx.Requests);
-        Assert.Empty(_addresses.Invocations);
+        // Act
+        var result = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new GetTelnyxConnectionStatusTool(), Build(signedIn: false)));
+
+        // Assert
+        Assert.True(result.GetProperty("hasApiKey").GetBoolean());
+        Assert.Equal("+17025550100", result.GetProperty("defaultCallerId").GetString());
     }
 
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWithoutItsPermission(string toolName)
+    [Fact]
+    public async Task ListTelnyxNumbers_RunsForACallerWithoutAnyPermission_AndChecksNone()
     {
-        var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), Build(authorize: (_, _) => false), Arguments());
+        // Arrange
+        _telnyx.RespondWith(HttpStatusCode.OK, OwnedNumbers());
+        var services = Build(authorize: (_, _) => false);
 
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Empty(_telnyx.Requests);
-        Assert.Empty(_addresses.Invocations);
+        // Act
+        var result = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new ListTelnyxNumbersTool(), services));
+
+        // Assert
+        Assert.Equal(2, result.GetProperty("total").GetInt32());
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]
@@ -175,24 +173,6 @@ public sealed class TelnyxAIToolTests
               { "id": "pn-2", "phone_number": "+17025550155", "status": "active" }
             ] }
             """;
-
-    private static AIFunction CreateTool(string toolName)
-        => toolName switch
-        {
-            GetTelnyxConnectionStatusTool.TheName => new GetTelnyxConnectionStatusTool(),
-            ListTelnyxNumbersTool.TheName => new ListTelnyxNumbersTool(),
-            SearchTelnyxAvailableNumbersTool.TheName => new SearchTelnyxAvailableNumbersTool(),
-            _ => new SetTelnyxNumberCallerNameTool(),
-        };
-
-    private static Dictionary<string, object> Arguments()
-        => new()
-        {
-            ["phoneNumber"] = "+17025550199",
-            ["number"] = "pn-1",
-            ["callerName"] = "Acme",
-            ["areaCode"] = "702",
-        };
 
     private ServiceProvider Build(bool signedIn = true, Func<Permission, object, bool> authorize = null)
     {

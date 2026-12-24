@@ -13,7 +13,7 @@ namespace CrestApps.OrchardCore.Asterisk.BackgroundTasks;
 /// it is stored or dead-lettered. The sweep is a no-op for tenants with no pending recording ingest jobs.
 /// </summary>
 [BackgroundTask(
-    Title = "Asterisk Recording Ingest",
+    Title = "Asterisk recording ingest",
     Schedule = "* * * * *",
     Description = "Securely ingests completed Asterisk recordings into the encrypted media store with retry and dead-lettering.",
     LockTimeout = 5_000,

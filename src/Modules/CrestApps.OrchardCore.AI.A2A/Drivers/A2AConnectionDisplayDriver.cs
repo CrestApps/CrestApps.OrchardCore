@@ -1,10 +1,7 @@
-using CrestApps.OrchardCore.AI.Core;
 using CrestApps.Core;
 using CrestApps.Core.AI.A2A.Models;
 using CrestApps.OrchardCore.AI.A2A.ViewModels;
 using CrestApps.OrchardCore.AI.Core.Drivers;
-using CrestApps.OrchardCore.Core.Security;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Localization;
 using OrchardCore;
@@ -17,23 +14,18 @@ namespace CrestApps.OrchardCore.AI.A2A.Drivers;
 
 internal sealed class A2AConnectionDisplayDriver : ConnectionAuthDisplayDriverBase<A2AConnection>
 {
-    private readonly IAIEndpointPolicy _endpointPolicy;
-
     private static readonly LocalizationSource _authenticationSource = LocalizationSource.Create<A2AConnectionDisplayDriver>("Authentication");
 
     /// <summary>
     /// Initializes a new instance of the <see cref="A2AConnectionDisplayDriver"/> class.
     /// </summary>
-    /// <param name="dataProtectionProvider">The data protection provider.</param>
-    /// <param name="endpointPolicy">Decides whether an endpoint may be saved.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public A2AConnectionDisplayDriver(
-        IDataProtectionProvider dataProtectionProvider,
-        IAIEndpointPolicy endpointPolicy,
+        IServiceProvider serviceProvider,
         IStringLocalizer<A2AConnectionDisplayDriver> stringLocalizer)
-        : base(dataProtectionProvider, A2AConstants.DataProtectionPurpose, stringLocalizer, endpointPolicy)
+        : base(serviceProvider, A2AConstants.DataProtectionPurpose, stringLocalizer)
     {
-        _endpointPolicy = endpointPolicy;
     }
 
     public override Task<IDisplayResult> DisplayAsync(A2AConnection connection, BuildDisplayContext context)
@@ -77,7 +69,7 @@ internal sealed class A2AConnectionDisplayDriver : ConnectionAuthDisplayDriverBa
         model.DisplayText = connection.DisplayText;
         model.Endpoint = connection.Endpoint;
 
-        PopulateAuthFields(connection.GetOrCreate<A2AConnectionMetadata>(), model, JSOptions.Indented);
+        PopulateAuthFields(connection, connection.GetOrCreate<A2AConnectionMetadata>(), model, JSOptions.Indented);
     }
 
     public override async Task<IDisplayResult> UpdateAsync(A2AConnection connection, UpdateEditorContext context)
@@ -91,6 +83,8 @@ internal sealed class A2AConnectionDisplayDriver : ConnectionAuthDisplayDriverBa
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.DisplayText), S["The title is required."]);
         }
 
+        string endpoint = null;
+
         if (string.IsNullOrWhiteSpace(model.Endpoint))
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.Endpoint), S["The endpoint is required."]);
@@ -100,21 +94,24 @@ internal sealed class A2AConnectionDisplayDriver : ConnectionAuthDisplayDriverBa
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.Endpoint), S["The endpoint must be a valid HTTP or HTTPS URL."]);
         }
-        else if (!_endpointPolicy.IsAllowed(model.Endpoint))
+        else if (!IsAllowedEndpoint(model.Endpoint))
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.Endpoint), S["This address is on the site's own network. Use a public address, or ask the host to allow a private network for AI connections."]);
         }
-
-        var samePlace = SecretDestination.SameOrigin(connection.Endpoint, model.Endpoint);
+        else
+        {
+            endpoint = model.Endpoint;
+        }
 
         connection.DisplayText = model.DisplayText;
-        connection.Endpoint = model.Endpoint;
 
         var metadata = connection.GetOrCreate<A2AConnectionMetadata>();
 
-        ApplyAuthFields(context, model, metadata, samePlace);
-
-        connection.Put(metadata);
+        if (await ApplyAuthFieldsAsync(context, model, connection, metadata, connection.Endpoint, endpoint))
+        {
+            connection.Endpoint = model.Endpoint;
+            connection.Put(metadata);
+        }
 
         return Edit(connection, context);
     }

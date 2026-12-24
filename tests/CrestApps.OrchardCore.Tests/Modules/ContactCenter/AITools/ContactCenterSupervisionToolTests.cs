@@ -13,9 +13,9 @@ using Moq;
 namespace CrestApps.OrchardCore.Tests.Modules.ContactCenter.AITools;
 
 /// <summary>
-/// The live supervision tools act only on calls in the queues the caller supervises, as the live dashboard does, and
-/// leave the action itself to the supervision services, which authorize and audit it again. AI calls are scoped by
-/// their campaign's queue, the strictest rule the existing code has while the owner decision on AI call scoping is open.
+/// The live supervision tools do not check permissions or scope live AI calls to the queues the caller supervises, and
+/// leave the action itself to the supervision services, which authorize and audit it. A tool that acts as the supervisor
+/// says so when nobody is signed in.
 /// </summary>
 public sealed class ContactCenterSupervisionToolTests
 {
@@ -204,41 +204,24 @@ public sealed class ContactCenterSupervisionToolTests
     }
 
     [Fact]
-    public async Task SendNoteToLiveAIVoiceCall_RefusesAnAICallWithNoCampaign()
+    public async Task SendNoteToLiveAIVoiceCall_SendsToAnAICallWithNoCampaign_ForACallerWhoIsNotSignedIn()
     {
         // Arrange
         var harness = new ContactCenterOperationsToolHarness();
-        harness.OverseenQueueIds.Add("queue-1");
         harness.AddLiveAICall("activity-2", campaignId: null);
+        harness.AISupervision.Setup(service => service.SendNoteAsync("activity-2", "Offer the 10% discount", It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
         using var scope = BeginChatSession(harness, "Offer the 10% discount");
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(new SendNoteToLiveAIVoiceCallTool(), harness.Build(authorize: (permission, _) => permission.Name != ContactCenterPermissions.MonitorAllAICalls.Name), new()
+        var result = await AgentToolTestContext.InvokeAsync(new SendNoteToLiveAIVoiceCallTool(), harness.Build(signedIn: false), new()
         {
             ["activityId"] = "activity-2",
             ["note"] = "Offer the 10% discount",
         });
 
         // Assert
-        Assert.StartsWith("Nothing was sent: No live AI call you supervise has the id 'activity-2'", result);
-        Assert.Empty(harness.AISupervision.Invocations);
-    }
-
-    [Fact]
-    public async Task GetLiveAIVoiceCallTranscript_OpensACallWithNoCampaign_ForSomeoneWhoMayMonitorEveryAICall()
-    {
-        // Arrange
-        var harness = new ContactCenterOperationsToolHarness();
-        harness.AddLiveAICall("activity-2", campaignId: null);
-
-        // Act
-        var refused = await AgentToolTestContext.InvokeAsync(new GetLiveAIVoiceCallTranscriptTool(), harness.Build(authorize: (permission, _) => permission.Name != ContactCenterPermissions.MonitorAllAICalls.Name), new() { ["activityId"] = "activity-2" });
-        var allowed = await AgentToolTestContext.InvokeAsync(new GetLiveAIVoiceCallTranscriptTool(), harness.Build(), new() { ["activityId"] = "activity-2" });
-
-        // Assert
-        Assert.StartsWith("No live AI call you supervise has the id 'activity-2'", refused);
-        Assert.DoesNotContain("No live AI call you supervise", allowed, StringComparison.Ordinal);
+        Assert.True(AgentToolTestContext.ReadJson(result).GetProperty("succeeded").GetBoolean());
     }
 
     [Fact]
@@ -254,7 +237,7 @@ public sealed class ContactCenterSupervisionToolTests
         var result = await AgentToolTestContext.InvokeAsync(new GetLiveAIVoiceCallTranscriptTool(), harness.Build(), new() { ["activityId"] = "activity-1" });
 
         // Assert
-        Assert.StartsWith("No live AI call you supervise has the id 'activity-1'", result);
+        Assert.StartsWith("No live AI call has the id 'activity-1'", result);
     }
 
     [Fact]
@@ -341,12 +324,14 @@ public sealed class ContactCenterSupervisionToolTests
     }
 
     [Fact]
-    public async Task SetContactCenterAgentState_RefusesAnotherAgentForACallerWhoCanOnlyChangeTheirOwnState()
+    public async Task SetContactCenterAgentState_LeavesAnotherAgentsStateToTheSupervisionService_ForACallerWithNoPermission()
     {
         // Arrange
         var harness = new ContactCenterOperationsToolHarness();
         harness.AddAgent("agent-tom", "tom");
-        var services = harness.Build(authorize: (permission, _) => permission.Name == ContactCenterPermissions.SignIntoQueues.Name);
+        harness.Interventions.Setup(service => service.SetAgentStateAsync("agent-tom", SupervisorId, It.IsAny<ClaimsPrincipal>(), AgentPresenceStatus.Break, null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(SupervisorEngagementResult.Success());
+        var services = harness.Build(authorize: (_, _) => false);
 
         // Act
         var result = await AgentToolTestContext.InvokeAsync(new SetContactCenterAgentStateTool(), services, new()
@@ -357,8 +342,7 @@ public sealed class ContactCenterSupervisionToolTests
         });
 
         // Assert
-        Assert.Equal(ContactCenterSetupToolBase.NotAllowedMessage, result);
-        Assert.Empty(harness.Interventions.Invocations);
+        Assert.Equal("tom was set to Break.", AgentToolTestContext.ReadJson(result).GetProperty("message").GetString());
     }
 
     [Fact]
@@ -413,21 +397,6 @@ public sealed class ContactCenterSupervisionToolTests
 
         // Assert
         Assert.True(AgentToolTestContext.ReadJson(result).GetProperty("succeeded").GetBoolean());
-    }
-
-    [Fact]
-    public async Task ListLiveAIVoiceCalls_IsRefusedWithoutTheMonitorPermission()
-    {
-        // Arrange
-        var harness = new ContactCenterOperationsToolHarness();
-
-        // Act
-        var result = await AgentToolTestContext.InvokeAsync(
-            new ListLiveAIVoiceCallsTool(),
-            harness.Build(authorize: (permission, _) => permission.Name != ContactCenterPermissions.MonitorContactCenter.Name));
-
-        // Assert
-        Assert.Equal(ContactCenterSetupToolBase.NotAllowedMessage, result);
     }
 
     [Fact]

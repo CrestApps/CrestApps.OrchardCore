@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Core.Throttling;
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.NLWeb.AI;
 using CrestApps.OrchardCore.NLWeb.Drivers;
@@ -99,6 +100,8 @@ public sealed class AIToolsStartup : StartupBase
             .WithTitle(S["Ask the site (NLWeb)"])
             .WithDescription(S["Asks the site a question in natural language and returns the matching content items as schema.org objects."])
             .WithCategory(S["Content management"])
+            .AsRead()
+            .RequirePermission(NLWebPermissionsProvider.QueryNLWeb)
             .Selectable();
     }
 }

@@ -5,12 +5,14 @@ using CrestApps.OrchardCore.DataConnectors.Http;
 using CrestApps.OrchardCore.DataConnectors.Models;
 using CrestApps.OrchardCore.DataConnectors.Services;
 using CrestApps.OrchardCore.DataConnectors.ViewModels;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.DataConnectors.Drivers;
 
@@ -23,16 +25,19 @@ internal sealed class HttpConnectionDisplayDriver : DisplayDriver<DataConnection
     private static readonly LocalizationSource _connectionSource = LocalizationSource.Create<HttpConnectionDisplayDriver>("Connection");
     private static readonly LocalizationSource _authenticationSource = LocalizationSource.Create<HttpConnectionDisplayDriver>("Authentication");
 
+    private readonly IDataConnectorManager _connectorManager;
     private readonly IDataConnectionSecretManager _secretManager;
     private readonly DataConnectionEditor _editor;
 
     internal readonly IStringLocalizer S;
 
     public HttpConnectionDisplayDriver(
+        IDataConnectorManager connectorManager,
         IDataConnectionSecretManager secretManager,
         DataConnectionEditor editor,
         IStringLocalizer<HttpConnectionDisplayDriver> stringLocalizer)
     {
+        _connectorManager = connectorManager;
         _secretManager = secretManager;
         _editor = editor;
         S = stringLocalizer;
@@ -75,9 +80,13 @@ internal sealed class HttpConnectionDisplayDriver : DisplayDriver<DataConnection
             model.Audience = authentication.Audience;
             model.GrantType = authentication.GrantType;
             model.ClientAuthentication = authentication.ClientAuthentication;
+            model.ApiKey = _secretManager.GetStored(connection, HttpAuthenticationSecrets.ApiKey).ToInput();
             model.HasApiKey = _secretManager.Has(connection, HttpAuthenticationSecrets.ApiKey);
+            model.Password = _secretManager.GetStored(connection, HttpAuthenticationSecrets.Password).ToInput();
             model.HasPassword = _secretManager.Has(connection, HttpAuthenticationSecrets.Password);
+            model.BearerToken = _secretManager.GetStored(connection, HttpAuthenticationSecrets.BearerToken).ToInput();
             model.HasBearerToken = _secretManager.Has(connection, HttpAuthenticationSecrets.BearerToken);
+            model.ClientSecret = _secretManager.GetStored(connection, HttpAuthenticationSecrets.ClientSecret).ToInput();
             model.HasClientSecret = _secretManager.Has(connection, HttpAuthenticationSecrets.ClientSecret);
             model.IsElasticsearch = isElasticsearch;
             model.AuthenticationTypes = GetAuthenticationTypes(isElasticsearch);
@@ -94,59 +103,61 @@ internal sealed class HttpConnectionDisplayDriver : DisplayDriver<DataConnection
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        // A stored secret was given for one host and one way of signing in. When the connection now sends its requests or
-        // its token requests to another host, or signs in another way, the secrets are dropped and must be entered again,
-        // so an edit can't hand them to a new server.
-        var dropped = SendsSecretsElsewhere(connection.GetOrCreate<HttpConnectionSettings>(), model.BaseUrl, model.TokenUrl, model.Authority, model.AuthenticationType, model.GrantType);
-        var droppedPassword = dropped && _secretManager.Has(connection, HttpAuthenticationSecrets.Password);
-        var droppedClientSecret = dropped && _secretManager.Has(connection, HttpAuthenticationSecrets.ClientSecret);
-
-        if (dropped)
-        {
-            foreach (var secret in new[] { HttpAuthenticationSecrets.ApiKey, HttpAuthenticationSecrets.Password, HttpAuthenticationSecrets.BearerToken, HttpAuthenticationSecrets.ClientSecret })
-            {
-                _secretManager.Remove(connection, secret);
-            }
-        }
+        var before = DataConnectionSecretDestinations.Get(_connectorManager, connection);
 
         _editor.ApplyHttp(connection, model, (key, message) => context.Updater.ModelState.AddModelError(Prefix, key, message));
 
-        _secretManager.Set(connection, HttpAuthenticationSecrets.ApiKey, model.ApiKey?.Trim());
-        _secretManager.Set(connection, HttpAuthenticationSecrets.Password, model.Password);
-        _secretManager.Set(connection, HttpAuthenticationSecrets.BearerToken, model.BearerToken?.Trim());
-        _secretManager.Set(connection, HttpAuthenticationSecrets.ClientSecret, model.ClientSecret);
+        // The editor never shows a stored secret, so whoever changes the server may not know it. It isn't sent to a new one,
+        // and neither is one kept in an Orchard Core secret, unless the user may choose it again.
+        var removed = DataConnectionSecretDestinations.RemoveMoved(_secretManager, connection, before, DataConnectionSecretDestinations.Get(_connectorManager, connection));
 
-        ValidateSecrets(connection, model, droppedPassword, droppedClientSecret, context.Updater.ModelState);
+        // Only the credentials of the chosen way to sign in are on screen; the others stay as they are stored.
+        switch (model.AuthenticationType)
+        {
+            case HttpAuthenticationType.ApiKey:
+                await ApplySecretAsync(HttpAuthenticationSecrets.ApiKey, model.ApiKey, nameof(model.ApiKey), trim: true);
+                break;
+
+            case HttpAuthenticationType.Basic:
+                await ApplySecretAsync(HttpAuthenticationSecrets.Password, model.Password, nameof(model.Password), trim: false, model.RemovePassword);
+                break;
+
+            case HttpAuthenticationType.Bearer:
+                await ApplySecretAsync(HttpAuthenticationSecrets.BearerToken, model.BearerToken, nameof(model.BearerToken), trim: true);
+                break;
+
+            case HttpAuthenticationType.OAuth2:
+            case HttpAuthenticationType.OpenIdConnect:
+                await ApplySecretAsync(HttpAuthenticationSecrets.ClientSecret, model.ClientSecret, nameof(model.ClientSecret), trim: false, model.RemoveClientSecret);
+
+                if (model.GrantType == OAuthGrantType.Password)
+                {
+                    await ApplySecretAsync(HttpAuthenticationSecrets.Password, model.Password, nameof(model.Password), trim: false, model.RemovePassword);
+                }
+
+                break;
+        }
+
+        // The fields of the secrets are named after them.
+        foreach (var secret in removed.Where(name => !_secretManager.Has(connection, name) && context.Updater.ModelState.GetFieldValidationState($"{Prefix}.{name}") != ModelValidationState.Invalid))
+        {
+            context.Updater.ModelState.AddModelError(Prefix, secret, S["The server or the way of signing in changed, so enter this credential again. The saved one is only sent where it was entered for."]);
+        }
+
+        if (model.AuthenticationType == HttpAuthenticationType.ApiKey && !removed.Contains(HttpAuthenticationSecrets.ApiKey) && !_secretManager.Has(connection, HttpAuthenticationSecrets.ApiKey))
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["The API key is required."]);
+        }
+
+        if (model.AuthenticationType == HttpAuthenticationType.Bearer && !removed.Contains(HttpAuthenticationSecrets.BearerToken) && !_secretManager.Has(connection, HttpAuthenticationSecrets.BearerToken))
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.BearerToken), S["The bearer token is required."]);
+        }
 
         return Edit(connection, context);
-    }
 
-    private void ValidateSecrets(DataConnection connection, HttpConnectionViewModel model, bool droppedPassword, bool droppedClientSecret, Microsoft.AspNetCore.Mvc.ModelBinding.ModelStateDictionary modelState)
-    {
-        if (model.AuthenticationType == HttpAuthenticationType.ApiKey && !_secretManager.Has(connection, HttpAuthenticationSecrets.ApiKey))
-        {
-            modelState.AddModelError(Prefix, nameof(model.ApiKey), S["The API key is required."]);
-        }
-
-        if (model.AuthenticationType == HttpAuthenticationType.Bearer && !_secretManager.Has(connection, HttpAuthenticationSecrets.BearerToken))
-        {
-            modelState.AddModelError(Prefix, nameof(model.BearerToken), S["The bearer token is required."]);
-        }
-
-        // A password or client secret the edit dropped, and the connection still signs in with, must be entered again:
-        // without this the connection saved with no secret and failed on its next request.
-        var usesOAuth = model.AuthenticationType is HttpAuthenticationType.OAuth2 or HttpAuthenticationType.OpenIdConnect;
-        var signsInWithPassword = model.AuthenticationType == HttpAuthenticationType.Basic || (usesOAuth && model.GrantType == OAuthGrantType.Password);
-
-        if (droppedPassword && signsInWithPassword && !_secretManager.Has(connection, HttpAuthenticationSecrets.Password))
-        {
-            modelState.AddModelError(Prefix, nameof(model.Password), S["Enter the password again: it was cleared because the connection now sends it to another server or signs in another way."]);
-        }
-
-        if (droppedClientSecret && usesOAuth && !_secretManager.Has(connection, HttpAuthenticationSecrets.ClientSecret))
-        {
-            modelState.AddModelError(Prefix, nameof(model.ClientSecret), S["Enter the client secret again: it was cleared because the connection now sends it to another server or signs in another way."]);
-        }
+        Task ApplySecretAsync(string name, SecretInputViewModel posted, string fieldName, bool trim, bool remove = false)
+            => _secretManager.ApplyAsync(connection, name, posted, context.Updater.ModelState, $"{Prefix}.{fieldName}", trim, remove);
     }
 
     private static bool Applies(DataConnection connection)
@@ -169,43 +180,6 @@ internal sealed class HttpConnectionDisplayDriver : DisplayDriver<DataConnection
         }
 
         return [.. types];
-    }
-
-    /// <summary>
-    /// Gets whether the posted connection sends its requests, or its token requests, to another origin than the stored
-    /// one, or signs in another way, for a connection that was saved before. A token endpoint or issuer set where there
-    /// was none counts as another origin: a Basic password or an issuer's client secret would otherwise be posted to it.
-    /// </summary>
-    internal static bool SendsSecretsElsewhere(HttpConnectionSettings stored, string baseUrl, string tokenUrl, string authority)
-        => SendsSecretsElsewhere(stored, baseUrl, tokenUrl, authority, stored?.Authentication?.Type ?? default, stored?.Authentication?.GrantType ?? default);
-
-    /// <inheritdoc cref="SendsSecretsElsewhere(HttpConnectionSettings, string, string, string)"/>
-    internal static bool SendsSecretsElsewhere(HttpConnectionSettings stored, string baseUrl, string tokenUrl, string authority, HttpAuthenticationType type, OAuthGrantType grantType)
-    {
-        if (stored is null || string.IsNullOrWhiteSpace(stored.BaseUrl))
-        {
-            return false;
-        }
-
-        var authentication = stored.Authentication ?? new HttpAuthenticationSettings();
-
-        return authentication.Type != type ||
-            authentication.GrantType != grantType ||
-            !SameOrigin(stored.BaseUrl, baseUrl) ||
-            !SameOrigin(authentication.TokenUrl, tokenUrl) ||
-            !SameOrigin(authentication.Authority, authority);
-    }
-
-    private static bool SameOrigin(string stored, string posted)
-    {
-        if (string.IsNullOrWhiteSpace(stored))
-        {
-            return string.IsNullOrWhiteSpace(posted);
-        }
-
-        return Uri.TryCreate(stored.Trim(), UriKind.Absolute, out var before) &&
-            Uri.TryCreate(posted?.Trim(), UriKind.Absolute, out var after) &&
-            Uri.Compare(before, after, UriComponents.SchemeAndServer, UriFormat.Unescaped, StringComparison.OrdinalIgnoreCase) == 0;
     }
 }
 

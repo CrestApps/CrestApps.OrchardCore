@@ -41,7 +41,7 @@ A connection holds the address and the key the site uses to reach one AI service
 | **Technical name** | A unique name, filled in from the title. It cannot be changed later. |
 | **Endpoint** | The service's web address, from your provider's portal. **OpenAI**, **Azure OpenAI** and **Azure AI inference** only. |
 | **Authentication type** | **Azure OpenAI** and **Azure AI inference** only. **Default authentication**, **Managed identity** or **API key**. Your technical team tells you which to use. |
-| **API key** | The secret key from your provider. It is stored securely and never shown again. To keep a stored key, leave the field blank when you edit the connection. |
+| **API key** | The secret key from your provider. It is stored securely and never shown again. To keep a stored key, leave the field blank when you edit the connection. If you change the **Endpoint** to another server, enter the key again. |
 | **Identity client ID** | **Managed identity** only, and only when your team gives you one. |
 
 :::tip[Other AI services]
@@ -142,7 +142,7 @@ ElevenLabs and Cartesia are providers that specialize in speech. Each is a featu
 1. Open **Artificial intelligence** → **Deployments**, click **Add deployment**, and click **Add** on **ElevenLabs** or **Cartesia**.
 2. On the **General** card, type the **Model name** exactly as the provider names it, and a **Technical name**.
 3. On the **Model capabilities** card, tick **Text to speech (synthesis)** for a model that speaks, or **Speech to text (transcription)** for a model that transcribes.
-4. On the **Connection** card, paste the account's **API key**. It is stored securely and never shown again; when you edit the deployment later, leave the field blank to keep the stored key. Leave **Endpoint** empty to use the provider's default address, and fill it in only for a regional endpoint.
+4. On the **Connection** card, paste the account's **API key**. It is stored securely and never shown again; when you edit the deployment later, leave the field blank to keep the stored key. Leave **Endpoint** empty to use the provider's default address, and fill it in only for a regional endpoint. If you change the endpoint to another server later, enter the key again.
 5. Click **Save**.
 
 The **Voice library**, under **Artificial intelligence**, then searches the voices of a text-to-speech deployment by name and language, and gives you the id to use as the voice of a profile or a persona. It needs the **Manage AI deployments** permission. Where the provider clones voices, the **Clone a voice** card makes a new voice from a recording of one speaker that you have the right to use.

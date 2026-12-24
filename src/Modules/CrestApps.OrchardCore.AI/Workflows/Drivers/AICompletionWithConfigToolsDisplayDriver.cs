@@ -1,10 +1,11 @@
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Tooling;
-using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Core.ViewModels;
 using CrestApps.OrchardCore.AI.Core.Workflows;
 using CrestApps.OrchardCore.AI.ViewModels;
 using CrestApps.OrchardCore.AI.Workflows.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
@@ -17,8 +18,7 @@ namespace CrestApps.OrchardCore.AI.Workflows.Drivers;
 
 /// <summary>
 /// Display driver that contributes the tools selection to the
-/// <see cref="AICompletionWithConfigTask"/> workflow activity Capabilities tab. As on an AI profile, the editor offers
-/// only the tools the user may use, and the same rule applies on save (SEC-A3).
+/// <see cref="AICompletionWithConfigTask"/> workflow activity Capabilities tab.
 /// </summary>
 public sealed class AICompletionWithConfigToolsDisplayDriver : DisplayDriver<IActivity, AICompletionWithConfigTask>
 {
@@ -28,6 +28,7 @@ public sealed class AICompletionWithConfigToolsDisplayDriver : DisplayDriver<IAc
     private readonly AIToolDefinitionOptions _toolDefinitions;
     private readonly IAIToolAccessEvaluator _toolAccessEvaluator;
     private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly IAuthorizationService _authorizationService;
 
     internal readonly IStringLocalizer S;
 
@@ -35,18 +36,21 @@ public sealed class AICompletionWithConfigToolsDisplayDriver : DisplayDriver<IAc
     /// Initializes a new instance of the <see cref="AICompletionWithConfigToolsDisplayDriver"/> class.
     /// </summary>
     /// <param name="toolDefinitions">The AI tool definition options.</param>
-    /// <param name="toolAccessEvaluator">The evaluator for checking tool access permissions.</param>
-    /// <param name="httpContextAccessor">The HTTP context accessor for retrieving the current user.</param>
+    /// <param name="toolAccessEvaluator">The evaluator that tells which tools the editing user may pick.</param>
+    /// <param name="httpContextAccessor">The HTTP context accessor, for the editing user.</param>
+    /// <param name="authorizationService">The authorization service, to tell who may remove unavailable tools.</param>
     /// <param name="stringLocalizer">The string localizer for this driver.</param>
     public AICompletionWithConfigToolsDisplayDriver(
         IOptions<AIToolDefinitionOptions> toolDefinitions,
         IAIToolAccessEvaluator toolAccessEvaluator,
         IHttpContextAccessor httpContextAccessor,
+        IAuthorizationService authorizationService,
         IStringLocalizer<AICompletionWithConfigToolsDisplayDriver> stringLocalizer)
     {
         _toolDefinitions = toolDefinitions.Value;
         _toolAccessEvaluator = toolAccessEvaluator;
         _httpContextAccessor = httpContextAccessor;
+        _authorizationService = authorizationService;
         S = stringLocalizer;
     }
 
@@ -57,26 +61,27 @@ public sealed class AICompletionWithConfigToolsDisplayDriver : DisplayDriver<IAc
             return null;
         }
 
+        // The editor lists only the tools the editing user may pick, as the profile editors do; the ones someone with
+        // more access chose are shown as kept.
         var user = _httpContextAccessor.HttpContext?.User;
-        var accessibleTools = new Dictionary<string, AIToolDefinitionEntry>();
+        var accessibleTools = await _toolAccessEvaluator.GetPickableToolsAsync(user, _toolDefinitions);
+        var selectedNames = activity.Interaction.ToolNames ?? [];
+        var ticked = AIToolPicker.GetTicked(selectedNames, _toolDefinitions);
+        var keptTools = AIToolPicker.GetKeptEntries(selectedNames, accessibleTools.Keys, _toolDefinitions.GetSelectableToolNames(), _toolDefinitions);
+        var unavailableTools = AIToolPicker.GetUnavailableTools(selectedNames, _toolDefinitions);
 
-        foreach (var tool in _toolDefinitions.GetSelectableTools())
-        {
-            if (user is not null && await _toolAccessEvaluator.IsAuthorizedAsync(user, tool.Key))
-            {
-                accessibleTools[tool.Key] = tool.Value;
-            }
-        }
-
-        if (accessibleTools.Count == 0)
+        if (accessibleTools.Count == 0 && keptTools.Length == 0 && unavailableTools.Length == 0)
         {
             return null;
         }
 
+        var canRemoveUnavailable = unavailableTools.Length > 0 && await _authorizationService.MayRemoveUnavailableToolsAsync(user);
+
         return Initialize<EditProfileToolsViewModel>("EditProfileTools_Edit", model =>
         {
-            var interaction = activity.Interaction;
-
+            model.KeptTools = keptTools;
+            model.UnavailableToolNames = unavailableTools;
+            model.CanRemoveUnavailableTools = canRemoveUnavailable;
             model.Tools = accessibleTools
                 .GroupBy(tool => tool.Value.Category ?? S["Miscellaneous"].Value)
                 .OrderBy(group => group.Key)
@@ -85,7 +90,7 @@ public sealed class AICompletionWithConfigToolsDisplayDriver : DisplayDriver<IAc
                     ItemId = entry.Key,
                     DisplayText = entry.Value.Title,
                     Description = entry.Value.Description,
-                    IsSelected = interaction.ToolNames?.Contains(entry.Key) ?? false,
+                    IsSelected = ticked.Contains(entry.Key),
                 }).OrderBy(entry => entry.DisplayText).ToArray());
         }).Location(l => l.Zone("Content", "1").Tab(_capabilitiesSource, "3").Card(_toolsSource, "10"));
     }
@@ -101,18 +106,17 @@ public sealed class AICompletionWithConfigToolsDisplayDriver : DisplayDriver<IAc
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        var selectedToolKeys = model.GetSelectedToolNames();
-
-        var interaction = activity.Interaction;
+        // A user changes only the tools they may pick; the ones someone with more access chose stay.
         var user = _httpContextAccessor.HttpContext?.User;
+        var accessibleTools = await _toolAccessEvaluator.GetPickableToolsAsync(user, _toolDefinitions);
+        var interaction = activity.Interaction;
 
-        // The editor shows only the tools the user may use, but a request can post any key: the same rule applies on
-        // save, and tools already on the activity that the user can't see are kept.
-        interaction.ToolNames = [.. await AIToolSelectionFilter.FilterAsync(
-            selectedToolKeys,
+        interaction.ToolNames = [.. AIToolPicker.MergeTools(
+            model.GetSelectedToolNames(),
             interaction.ToolNames,
-            _toolDefinitions.GetSelectableTools().Keys,
-            tool => user is null ? Task.FromResult(false) : _toolAccessEvaluator.IsAuthorizedAsync(user, tool))];
+            accessibleTools.Keys,
+            _toolDefinitions,
+            await _authorizationService.MayRemoveUnavailableToolsAsync(user))];
 
         activity.Interaction = interaction;
 

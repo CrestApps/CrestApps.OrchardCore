@@ -1,18 +1,15 @@
 using System.Text.Json;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
-using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
-using CrestApps.OrchardCore.Omnichannel.Managements.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.Omnichannel.Managements.AI;
 
 /// <summary>
-/// Deletes an activity load record, as the Delete action of the Load Activities page does, with the page's rules: never
-/// while it is loading, and a loaded batch only with Delete loaded activity batches.
+/// Deletes an activity load record, as the Delete action of the Load Activities page does, never while it is loading. A
+/// loaded batch may be removed too: the activities it loaded are kept.
 /// </summary>
 public sealed class DeleteActivityBatchTool : AIFunction
 {
@@ -40,7 +37,7 @@ public sealed class DeleteActivityBatchTool : AIFunction
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Deletes an activity load record. Refused while it is loading; a loaded batch also needs the Delete loaded activity batches permission. The activities it already created are kept.";
+    public override string Description => "Deletes an activity load record. Refused while it is loading. The activities it already created are kept.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -58,12 +55,6 @@ public sealed class DeleteActivityBatchTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AIModuleTools.IsAuthorizedAsync(services, OmnichannelConstants.Permissions.ManageActivityBatches))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         var id = AIModuleTools.ReadString(arguments, "id");
 
         if (id is null)
@@ -79,18 +70,11 @@ public sealed class DeleteActivityBatchTool : AIFunction
             return $"Nothing was deleted: no activity load has the ID '{id}'. Call listActivityBatches to find it.";
         }
 
-        var refusal = await ActivityBatchRules.GetDeleteRefusalAsync(
-            services.GetRequiredService<IAuthorizationService>(),
-            AIModuleTools.GetCaller(services),
-            batch);
-
-        switch (refusal)
+        // A load is never removed while it is being loaded: the load reads it again as it commits, and would store it a
+        // second time.
+        if (batch.Status is OmnichannelActivityBatchStatus.Started or OmnichannelActivityBatchStatus.Loading)
         {
-            case ActivityBatchDeleteRefusal.Loading:
-                return $"Nothing was deleted: the load '{batch.DisplayText}' is being loaded and can't be removed.";
-
-            case ActivityBatchDeleteRefusal.LoadedNotAllowed:
-                return $"Nothing was deleted: the load '{batch.DisplayText}' was already loaded, and you are not allowed to remove a loaded batch.";
+            return $"Nothing was deleted: the load '{batch.DisplayText}' is being loaded and can't be removed.";
         }
 
         if (!await manager.DeleteAsync(batch, cancellationToken))

@@ -91,13 +91,12 @@ internal static class UserToolProjection
     }
 
     /// <summary>
-    /// Reads the custom user settings of a user, for each settings type the given check lets the caller see.
+    /// Reads the custom user settings of a user, for each settings type.
     /// </summary>
     /// <param name="services">The services of the tool invocation.</param>
     /// <param name="user">The user.</param>
-    /// <param name="isAllowedAsync">Whether the caller may see the settings of a settings type.</param>
     /// <returns>The parts and fields of each settings type that has a stored value, by the name of the type.</returns>
-    public static async Task<Dictionary<string, JsonNode>> ReadCustomSettingsAsync(IServiceProvider services, User user, Func<string, Task<bool>> isAllowedAsync)
+    public static async Task<Dictionary<string, JsonNode>> ReadCustomSettingsAsync(IServiceProvider services, User user)
     {
         var settings = new Dictionary<string, JsonNode>(StringComparer.Ordinal);
 
@@ -113,11 +112,6 @@ internal static class UserToolProjection
         foreach (var settingsType in await customUserSettingsService.GetAllSettingsTypesAsync())
         {
             if (!user.Properties.TryGetPropertyValue(settingsType.Name, out var stored) || stored is not JsonObject storedSettings)
-            {
-                continue;
-            }
-
-            if (!await isAllowedAsync(settingsType.Name))
             {
                 continue;
             }

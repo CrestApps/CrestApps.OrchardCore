@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Stripe.AI;
 using CrestApps.OrchardCore.Stripe.Core;
 using Microsoft.Extensions.DependencyInjection;
@@ -34,6 +35,8 @@ public sealed class AIToolsStartup : StartupBase
             .WithTitle(S["Get Stripe connection status"])
             .WithDescription(S["Reports whether Stripe is in live or test mode, whether an account is connected for each, the connected account ID, and which keys are set and whether they come from the site or from application configuration. No key or secret is ever returned."])
             .WithCategory(S["Payments"])
+            .AsRead()
+            .RequirePermission(StripePermissions.ManageStripeSettings)
             .Selectable();
 
         services.AddCoreAITool<DisconnectStripeTool>(DisconnectStripeTool.TheName)
@@ -41,6 +44,7 @@ public sealed class AIToolsStartup : StartupBase
             .WithDescription(S["Disconnects the Stripe account of the live or the test environment: removes the webhook at Stripe and clears the stored keys for it. Checkout can no longer take card payments in that environment until an administrator connects again on the Stripe settings page."])
             .WithCategory(S["Payments"])
             .AsSecurity()
+            .RequirePermission(StripePermissions.ManageStripeSettings)
             .Selectable();
     }
 }

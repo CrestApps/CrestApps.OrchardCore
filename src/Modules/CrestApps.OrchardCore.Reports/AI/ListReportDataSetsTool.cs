@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using System.Text.Json;
-using CrestApps.OrchardCore.Reports.Designer;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -9,9 +8,8 @@ using OrchardCore.DataSources;
 namespace CrestApps.OrchardCore.Reports.AI;
 
 /// <summary>
-/// Lists the data sources and the data sets the caller may read, as the Report Builder's designer offers them: it needs
-/// the permission that designs reports, and each data source is asked with the caller, so it lists only what the caller
-/// may read.
+/// Lists the data sources and their data sets, as the Report Builder's designer offers them. Each data source is asked
+/// with the signed-in caller, or with nobody when nobody is signed in, and applies its own read access.
 /// </summary>
 public sealed class ListReportDataSetsTool : ReportsAIToolBase
 {
@@ -62,11 +60,6 @@ public sealed class ListReportDataSetsTool : ReportsAIToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        if (!await IsAuthorizedAsync(services, user, ReportDesignerPermissions.ManageOwnReportDesigns))
-        {
-            return NotAllowedMessage;
-        }
-
         var sourceName = ReadString(arguments, "source");
         var query = ReadString(arguments, "query");
         var (page, pageSize) = ReadPaging(arguments);

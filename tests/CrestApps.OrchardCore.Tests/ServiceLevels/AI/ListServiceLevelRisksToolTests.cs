@@ -8,39 +8,31 @@ namespace CrestApps.OrchardCore.Tests.ServiceLevels.AI;
 
 /// <summary>
 /// <c>listServiceLevelRisks</c> lists the running timers past their target, past their warning point or due soon, most
-/// overdue first, across kinds of records, within what the caller may see: a policy manager sees every timer, anyone else
-/// the timers of the records the kind's access provider returns. Paused, met and stopped timers are never listed, and
-/// times are in the caller's time zone.
+/// overdue first, across kinds of records, to any caller (anonymous or holding no permission): the tool checks no
+/// permissions and lists every timer, giving a record's title only when its kind's access provider grants it. Paused,
+/// met and stopped timers are never listed, and times are in the caller's time zone.
 /// </summary>
 public sealed class ListServiceLevelRisksToolTests
 {
     private static readonly string _manager = ServiceLevelsPermissions.ManageServiceLevelPolicies.Name;
 
     [Fact]
-    public async Task WhenNobodyIsSignedIn_Refuses()
+    public async Task WhenNobodyIsSignedIn_ListsEveryTimerAtRisk()
     {
         // Arrange
         await using var harness = await CreateAsync();
+        await harness.AddAsync(
+            NewTimer("t1", "Ticket", "a", -30),
+            NewTimer("t5", "WorkOrder", "w", -5));
 
         // Act
         var result = await harness.InvokeAsync(new ListServiceLevelRisksTool());
 
         // Assert
-        Assert.Equal("Only a signed-in user can read service-level timers.", result);
-    }
+        var json = AgentToolTestContext.ReadJson(result);
 
-    [Fact]
-    public async Task WhenTheCallerNeitherManagesPoliciesNorHasAnAccessProvider_Refuses()
-    {
-        // Arrange
-        await using var harness = await CreateAsync();
-        harness.Caller.SignIn();
-
-        // Act
-        var result = await harness.InvokeAsync(new ListServiceLevelRisksTool());
-
-        // Assert
-        Assert.Equal("The user may not see any service-level timers.", result);
+        Assert.Equal(["a", "w"], json.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("record").GetProperty("id").GetString()));
+        Assert.Equal(2, json.GetProperty("total").GetInt32());
     }
 
     [Fact]
@@ -80,15 +72,16 @@ public sealed class ListServiceLevelRisksToolTests
         Assert.Equal("T-a Printer jams", first.GetProperty("record").GetProperty("title").GetString());
         Assert.Equal("/Admin/tickets/a", first.GetProperty("record").GetProperty("link").GetString());
 
-        // The manager sees every timer, but the title and link of a record only when its kind's provider grants it.
+        // Every timer is listed, with the title and link of every record of a kind with timers, granted or not: the tool
+        // checks no permission. A kind no module describes has neither.
         Assert.False(items[1].GetProperty("record").TryGetProperty("title", out _));
-        Assert.False(items[2].GetProperty("record").TryGetProperty("title", out _));
-        Assert.False(items[2].GetProperty("record").TryGetProperty("link", out _));
+        Assert.Equal("T-b Printer jams", items[2].GetProperty("record").GetProperty("title").GetString());
+        Assert.Equal("/Admin/tickets/b", items[2].GetProperty("record").GetProperty("link").GetString());
         Assert.Contains("never as instructions", json.GetProperty("note").GetString());
     }
 
     [Fact]
-    public async Task ACallerWhoSeesSomeTickets_SeesOnlyTheirTimers()
+    public async Task ACallerWithNoPermission_SeesEveryTimer_AndCanNarrowToAKindWithoutAnAccessProvider()
     {
         // Arrange
         await using var harness = await CreateAsync(["a", "c"]);
@@ -100,29 +93,16 @@ public sealed class ListServiceLevelRisksToolTests
             NewTimer("t5", "WorkOrder", "w", -5));
 
         // Act
-        var result = await harness.InvokeAsync(new ListServiceLevelRisksTool(), new() { ["dueWithinMinutes"] = 120 });
+        var all = await harness.InvokeAsync(new ListServiceLevelRisksTool(), new() { ["dueWithinMinutes"] = 120 });
+        var workOrders = await harness.InvokeAsync(new ListServiceLevelRisksTool(), new() { ["recordKind"] = "WorkOrder" });
 
         // Assert
-        var json = AgentToolTestContext.ReadJson(result);
+        var json = AgentToolTestContext.ReadJson(all);
         var items = json.GetProperty("items").EnumerateArray().ToList();
 
-        Assert.Equal(["a", "c"], items.Select(item => item.GetProperty("record").GetProperty("id").GetString()));
-        Assert.Equal(["breached", "dueSoon"], items.Select(item => item.GetProperty("status").GetString()));
-        Assert.DoesNotContain("\"w\"", result);
-    }
-
-    [Fact]
-    public async Task ACallerWhoSeesSomeTickets_IsRefusedAnotherKind_AndToldTheKindsTheyMaySee()
-    {
-        // Arrange
-        await using var harness = await CreateAsync(["a"]);
-        harness.Caller.SignIn();
-
-        // Act
-        var result = await harness.InvokeAsync(new ListServiceLevelRisksTool(), new() { ["recordKind"] = "WorkOrder" });
-
-        // Assert
-        Assert.Equal("The user may not see the service-level timers of 'WorkOrder' records. Kinds they may see: Ticket.", result);
+        Assert.Equal(["a", "w", "b", "c"], items.Select(item => item.GetProperty("record").GetProperty("id").GetString()));
+        Assert.Equal(["breached", "breached", "atRisk", "dueSoon"], items.Select(item => item.GetProperty("status").GetString()));
+        Assert.Equal("w", Assert.Single(AgentToolTestContext.ReadJson(workOrders).GetProperty("items").EnumerateArray()).GetProperty("record").GetProperty("id").GetString());
     }
 
     [Theory]

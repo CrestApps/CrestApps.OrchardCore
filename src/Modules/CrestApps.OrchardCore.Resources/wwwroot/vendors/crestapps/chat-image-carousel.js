@@ -3,7 +3,7 @@
 ** Edit its sources under Assets/ and rebuild; see Assets.json for the files it is built from.
 */
 (function() {
-	//#region src/Resources/CrestApps.AI.Resources/Assets/js/chat-image-carousel.js
+	// src/Resources/CrestApps.AI.Resources/Assets/js/chat-image-carousel.js
 	window.CoreAIChatImageCarousel = window.CoreAIChatImageCarousel || (function() {
 		"use strict";
 		const imageContainerClass = "generated-image-container";
@@ -321,6 +321,5 @@
 		}
 		return { stackAdjacentImages };
 	})();
-	//#endregion
 })();
 //# sourceMappingURL=chat-image-carousel.js.map

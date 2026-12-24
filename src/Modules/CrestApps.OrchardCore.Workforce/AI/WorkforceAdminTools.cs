@@ -192,22 +192,15 @@ internal static class WorkforceAdminTools
 
     /// <summary>
     /// Reads the team filter (<c>teamName</c>, a team's name or ID) and returns the teams to look in: the named team and
-    /// its sub-teams the user manages, or every team the user manages (<see langword="null"/> when they manage all).
+    /// its sub-teams, or every team (<see langword="null"/>).
     /// </summary>
-    public static async Task<(IReadOnlyCollection<string> TeamIds, string Error)> TeamFilterAsync(IServiceProvider services, ClaimsPrincipal user, AIFunctionArguments arguments, CancellationToken cancellationToken)
+    public static async Task<(IReadOnlyCollection<string> TeamIds, string Error)> TeamFilterAsync(IServiceProvider services, AIFunctionArguments arguments, CancellationToken cancellationToken)
     {
-        var scope = await services.GetRequiredService<IWorkforceScopeService>().GetManagedScopeAsync(user, cancellationToken);
-
-        if (!scope.All && scope.TeamIds.Count == 0)
-        {
-            return (null, "The user doesn't manage any team, so there is nothing to show or change.");
-        }
-
         var teamName = Read(arguments, "teamName");
 
         if (teamName is null)
         {
-            return (scope.All ? null : scope.TeamIds.ToArray(), null);
+            return (null, null);
         }
 
         var teamManager = services.GetRequiredService<ITeamManager>();
@@ -220,30 +213,17 @@ internal static class WorkforceAdminTools
             return (null, $"No team is called '{teamName}'.");
         }
 
-        if (!scope.Covers(team.ItemId))
-        {
-            return (null, $"The user doesn't manage {team.Name}.");
-        }
-
         var subtree = await teamManager.GetSubtreeIdsAsync(team.ItemId, cancellationToken);
 
-        return (subtree.Where(scope.Covers).Append(team.ItemId).Distinct(StringComparer.Ordinal).ToArray(), null);
+        return (subtree.Append(team.ItemId).Distinct(StringComparer.Ordinal).ToArray(), null);
     }
 
     /// <summary>
-    /// Finds the worker named by <c>workerId</c> or <c>workerName</c> among the workers the user manages.
+    /// Finds the worker named by <c>workerId</c> or <c>workerName</c>.
     /// </summary>
-    public static Task<(StaffMember Worker, string Error)> FindWorkerAsync(IServiceProvider services, ClaimsPrincipal user, AIFunctionArguments arguments, CancellationToken cancellationToken)
-        => FindWorkerAsync(services, user, arguments, requireScope: true, cancellationToken);
-
-    /// <summary>
-    /// Finds the worker named by <c>workerId</c> or <c>workerName</c>, checking the user manages them only when
-    /// <paramref name="requireScope"/> is set.
-    /// </summary>
-    public static async Task<(StaffMember Worker, string Error)> FindWorkerAsync(IServiceProvider services, ClaimsPrincipal user, AIFunctionArguments arguments, bool requireScope, CancellationToken cancellationToken)
+    public static async Task<(StaffMember Worker, string Error)> FindWorkerAsync(IServiceProvider services, AIFunctionArguments arguments, CancellationToken cancellationToken)
     {
         var manager = services.GetRequiredService<IStaffMemberManager>();
-        var scopeService = services.GetRequiredService<IWorkforceScopeService>();
         var id = Read(arguments, "workerId");
         var name = Read(arguments, "workerName");
         StaffMember worker;
@@ -260,22 +240,13 @@ internal static class WorkforceAdminTools
         else if (name is not null)
         {
             var (_, found) = await manager.SearchAsync(new StaffQuery { Search = name }, 0, 20, cancellationToken);
-            var candidates = new List<StaffMember>();
-
-            foreach (var item in found)
-            {
-                if (!requireScope || await scopeService.ManagesWorkerAsync(user, item, cancellationToken))
-                {
-                    candidates.Add(item);
-                }
-            }
-
+            var candidates = found.ToList();
             var exact = candidates.Where(item => WorkforceNames.Normalize(item.DisplayName) == WorkforceNames.Normalize(name)).ToList();
             var matches = exact.Count > 0 ? exact : candidates;
 
             if (matches.Count == 0)
             {
-                return (null, $"No worker called '{name}' was found among the workers the user manages.");
+                return (null, $"No worker called '{name}' was found.");
             }
 
             if (matches.Count > 1)
@@ -288,11 +259,6 @@ internal static class WorkforceAdminTools
         else
         {
             return (null, "Give the worker's ID (workerId) or name (workerName).");
-        }
-
-        if (requireScope && !await scopeService.ManagesWorkerAsync(user, worker, cancellationToken))
-        {
-            return (null, $"The user doesn't manage {worker.DisplayName}.");
         }
 
         return (worker, null);

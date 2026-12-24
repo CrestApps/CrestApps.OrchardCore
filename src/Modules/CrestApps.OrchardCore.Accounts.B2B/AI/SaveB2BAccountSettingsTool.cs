@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Accounts.B2B.Models;
 using CrestApps.OrchardCore.Accounts.B2B.Services;
@@ -7,7 +6,6 @@ using CrestApps.OrchardCore.Checkout.Models;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
-using OrchardCore.Contents;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Accounts.B2B.AI;
@@ -115,18 +113,13 @@ internal sealed class SaveB2BAccountSettingsTool : B2BAccountsAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
         var (account, error) = await LoadAccountAsync(services, ReadString(arguments, "contentItemId"));
 
         if (account is null)
         {
             return error;
-        }
-
-        if (!await IsAuthorizedAsync(services, caller, CommonPermissions.EditContent, account))
-        {
-            return NotAllowedMessage;
         }
 
         if (!_settingNames.Any(name => Has(arguments, name)))
@@ -218,7 +211,7 @@ internal sealed class SaveB2BAccountSettingsTool : B2BAccountsAIToolBase
             return $"Nothing was changed: {string.Join(" ", problems)}";
         }
 
-        var (item, published, saveError) = await SaveAccountAsync(services, caller, account, ReadBool(arguments, "saveAsDraft") == true, version =>
+        var (item, published, saveError) = await SaveAccountAsync(services, account, ReadBool(arguments, "saveAsDraft") == true, version =>
             version.Alter<B2BAccountPart>(part => B2BAccountSettingsRules.ApplySettings(part, settings)));
 
         if (item is null)

@@ -5,7 +5,6 @@ using CrestApps.OrchardCore.Inventory.Core.Services;
 using CrestApps.OrchardCore.Inventory.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 using YesSqlSession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Inventory.AI;
@@ -13,8 +12,7 @@ namespace CrestApps.OrchardCore.Inventory.AI;
 /// <summary>
 /// Returns one stock item as its page on Commerce › Inventory shows it: the level at each location, the units held for
 /// unpaid orders (<see cref="StockChanges.ListHoldsAsync"/>), the shoppers waiting for a back-in-stock email when that
-/// feature is on, and a page of its movements, newest first, with their times in the store's time zone. It needs
-/// <see cref="InventoryPermissions.ViewInventory"/>.
+/// feature is on, and a page of its movements, newest first, with their times in the store's time zone.
 /// </summary>
 internal sealed class GetStockItemTool : InventoryAIToolBase
 {
@@ -68,9 +66,6 @@ internal sealed class GetStockItemTool : InventoryAIToolBase
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
-
-    /// <inheritdoc/>
-    protected override Permission Permission => InventoryPermissions.ViewInventory;
 
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)

@@ -5,7 +5,6 @@ using CrestApps.OrchardCore.Workforce.Core.Services;
 using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Workforce.AI;
 
@@ -39,8 +38,6 @@ internal sealed class AssignTimeOffPolicyTool : WorkforceAdminToolBase
 
     public override JsonElement JsonSchema => _schema;
 
-    protected override Permission Permission => WorkforcePermissions.ManageTimeOffPolicies;
-
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var action = WorkforceAdminTools.Read(arguments, "action");
@@ -51,8 +48,8 @@ internal sealed class AssignTimeOffPolicyTool : WorkforceAdminToolBase
             return "The action must be Assign or Unassign.";
         }
 
-        // The admin page lets anyone with the permission assign policies, whichever team the worker is in.
-        var (worker, error) = await WorkforceAdminTools.FindWorkerAsync(services, user, arguments, requireScope: false, cancellationToken);
+        // As on the admin page, policies are assigned whichever team the worker is in.
+        var (worker, error) = await WorkforceAdminTools.FindWorkerAsync(services, arguments, cancellationToken);
 
         if (error is not null)
         {

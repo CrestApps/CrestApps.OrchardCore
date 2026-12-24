@@ -64,5 +64,6 @@ public sealed class Startup : StartupBase
         services.AddScoped<IRecipeStep, MarketsRecipeStepSchema>();
         services.AddDeployment<MarketsDeploymentSource, MarketsDeploymentStep, SummaryDeploymentStepDisplayDriver<MarketsDeploymentStep>>();
         services.AddDeploymentStepSchema<MarketsDeploymentStepSchema>();
+        services.AddScoped<IContentSchemaDefinition, ProductMarketsPartSchemaDefinition>();
     }
 }

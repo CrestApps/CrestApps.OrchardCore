@@ -1,17 +1,14 @@
 using System.Text.Json;
 using CrestApps.OrchardCore.AI.Agent.Roles;
 using CrestApps.OrchardCore.AI.Agent.Users;
-using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Tests.Agent.Users;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Users.Models;
 
 namespace CrestApps.OrchardCore.Tests.Agent;
 
 /// <summary>
-/// Every user and role tool acts for the person in the chat: it refuses a caller who is not signed in and a caller
-/// who does not hold the permission the matching admin action asks for, with the resource that action passes, and it
-/// changes nothing when it refuses. No tool returns a credential. Each JSON schema takes no argument it does not
+/// The user and role tools check no permission of the caller: whoever can chat with the profile may run them, a visitor
+/// who is not signed in and a signed-in caller who holds no permission alike. No tool returns a credential. Each JSON schema takes no argument it does not
 /// declare, describes each argument and has no argument for a password, a hash or a token.
 /// </summary>
 public sealed class OrchardUserRoleToolCallerTests
@@ -20,7 +17,7 @@ public sealed class OrchardUserRoleToolCallerTests
 
     [Theory]
     [MemberData(nameof(ToolNames))]
-    public async Task InvokeAsync_WhenNobodyIsSignedIn_RefusesAndChangesNothing(string toolName)
+    public async Task InvokeAsync_WhenNobodyIsSignedIn_RunsWithoutAnyPermissionCheckOfTheCaller(string toolName)
     {
         // Arrange
         var harness = new UserRoleToolHarness
@@ -36,28 +33,14 @@ public sealed class OrchardUserRoleToolCallerTests
         var result = await AgentToolTestContext.InvokeAsync(tool, services, arguments);
 
         // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
-        harness.VerifyNothingChanged();
+        Assert.DoesNotContain("not allowed", result, StringComparison.Ordinal);
+        Assert.Equal(JsonValueKind.Object, AgentToolTestContext.ReadJson(result).ValueKind);
+        AssertNoCheckOfTheCaller(toolName, services);
     }
 
-    // The resource is "none" for a check without a resource, "blank" for the blank user the Users admin page passes
-    // when there is no user yet, and "jane" for the user the tool acts on.
     [Theory]
-    [InlineData(ListUsersTool.TheName, "ListUsers", "blank")]
-    [InlineData(GetUserTool.TheName, "View Users", "jane")]
-    [InlineData(SaveUserTool.TheName, "EditUsers", "jane")]
-    [InlineData(SetUserRolesTool.TheName, "EditUsers", "jane")]
-    [InlineData(SetUserAccountStateTool.TheName, "EditUsers", "blank")]
-    [InlineData(DeleteUserTool.TheName, "DeleteUsers", "jane")]
-    [InlineData(ResetUserSignInFactorsTool.TheName, "DisableTwoFactorAuthenticationForUsers", "none")]
-    [InlineData(ExplainUserAccessTool.TheName, "ViewRoles", "none")]
-    [InlineData(ListRolesTool.TheName, "ViewRoles", "none")]
-    [InlineData(GetRoleDetailsTool.TheName, "ViewRoles", "none")]
-    [InlineData(ListPermissionsTool.TheName, "ViewRoles", "none")]
-    [InlineData(SaveRoleTool.TheName, "ManageRoles", "none")]
-    [InlineData(DeleteRoleTool.TheName, "ManageRoles", "none")]
-    public async Task InvokeAsync_WhenTheCallerLacksThePermissionOfTheAdminAction_RefusesAndChangesNothing(string toolName, string permission, string resource)
+    [MemberData(nameof(ToolNames))]
+    public async Task InvokeAsync_WhenTheCallerHoldsNoPermission_RunsWithoutAnyPermissionCheckOfTheCaller(string toolName)
     {
         // Arrange
         var harness = new UserRoleToolHarness
@@ -73,33 +56,17 @@ public sealed class OrchardUserRoleToolCallerTests
         var result = await AgentToolTestContext.InvokeAsync(tool, services, arguments);
 
         // Assert
-        var check = Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks);
-
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Equal(permission, check.Permission);
-
-        switch (resource)
-        {
-            case "none":
-                Assert.Null(check.Resource);
-                break;
-            case "blank":
-                Assert.Null(Assert.IsType<User>(check.Resource).UserId);
-                break;
-            default:
-                Assert.Same(harness.Jane, check.Resource);
-                break;
-        }
-
-        harness.VerifyNothingChanged();
+        Assert.DoesNotContain("not allowed", result, StringComparison.Ordinal);
+        Assert.Equal(JsonValueKind.Object, AgentToolTestContext.ReadJson(result).ValueKind);
+        AssertNoCheckOfTheCaller(toolName, services);
     }
 
     [Theory]
-    [InlineData(GetUserTool.TheName, "View Users")]
-    [InlineData(SaveUserTool.TheName, "EditUsers")]
-    [InlineData(SetUserRolesTool.TheName, "EditUsers")]
-    [InlineData(DeleteUserTool.TheName, "DeleteUsers")]
-    public async Task InvokeAsync_ForAnIdThatMatchesNoUser_GivesACallerWithoutThePermissionTheSameRefusal(string toolName, string permission)
+    [InlineData(GetUserTool.TheName)]
+    [InlineData(SaveUserTool.TheName)]
+    [InlineData(SetUserRolesTool.TheName)]
+    [InlineData(DeleteUserTool.TheName)]
+    public async Task InvokeAsync_ForAnIdThatMatchesNoUser_SaysSoAndChangesNothing(string toolName)
     {
         // Arrange
         var harness = new UserRoleToolHarness
@@ -117,13 +84,29 @@ public sealed class OrchardUserRoleToolCallerTests
         var result = await AgentToolTestContext.InvokeAsync(tool, services, arguments);
 
         // Assert
-        var check = Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks);
-
-        // A caller who may act on no user cannot use the tool to learn which accounts exist.
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Equal(permission, check.Permission);
-        Assert.Null(Assert.IsType<User>(check.Resource).UserId);
+        Assert.Contains("no user with the ID 'user-missing'", result, StringComparison.Ordinal);
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
         harness.VerifyNothingChanged();
+    }
+
+    [Fact]
+    public async Task DeleteUser_WhenNobodyIsSignedIn_DeletesTheUser()
+    {
+        // Arrange
+        var harness = new UserRoleToolHarness
+        {
+            SignedIn = false,
+        };
+
+        using var services = harness.Build();
+
+        var (tool, arguments) = UserRoleToolCalls.Create(DeleteUserTool.TheName);
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(tool, services, arguments);
+
+        // Assert
+        Assert.True(AgentToolTestContext.ReadJson(result).GetProperty("deleted").GetBoolean());
     }
 
     [Theory]
@@ -149,7 +132,7 @@ public sealed class OrchardUserRoleToolCallerTests
         var result = await AgentToolTestContext.InvokeAsync(tool, services, arguments);
 
         // Assert
-        Assert.NotEqual(AIToolCallerAuthorization.NotAllowedMessage, result);
+        Assert.DoesNotContain("not allowed", result, StringComparison.Ordinal);
         Assert.DoesNotContain(UserRoleToolHarness.Canary, result, StringComparison.OrdinalIgnoreCase);
 
         // The call ran: the result is the JSON of a tool that did its work, not a refusal that names nothing.
@@ -234,5 +217,17 @@ public sealed class OrchardUserRoleToolCallerTests
             Assert.DoesNotContain("secret", property.Name, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("stamp", property.Name, StringComparison.OrdinalIgnoreCase);
         });
+    }
+
+    // explainUserAccess and getRoleDetails ask the authorization service about the user or the role they explain;
+    // no tool asks it about the caller.
+    private static void AssertNoCheckOfTheCaller(string toolName, IServiceProvider services)
+    {
+        if (toolName is ExplainUserAccessTool.TheName or GetRoleDetailsTool.TheName)
+        {
+            return;
+        }
+
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 }

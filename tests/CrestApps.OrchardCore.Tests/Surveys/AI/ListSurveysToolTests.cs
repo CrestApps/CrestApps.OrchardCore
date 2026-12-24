@@ -8,20 +8,16 @@ using CrestApps.OrchardCore.Surveys.Core.Services;
 using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Surveys.Services;
 using CrestApps.OrchardCore.Tests.Surveys.TestSupport;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using Moq;
-using OrchardCore.Security;
-using OrchardCore.Security.Permissions;
 using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Tests.Surveys.AI;
 
 /// <summary>
-/// Round 12: list_surveys finds an "own" user's older surveys (L7) and follows the small-group rule of the responses list
-/// on the response count of an anonymous survey (L6).
+/// list_surveys checks no permission, so it lists everyone's surveys even for a caller who is not signed in, and follows
+/// the small-group rule of the responses list on the response count of an anonymous survey (L6).
 /// </summary>
 public sealed class ListSurveysToolTests : IAsyncLifetime
 {
@@ -36,54 +32,24 @@ public sealed class ListSurveysToolTests : IAsyncLifetime
         => await _store.DisposeAsync();
 
     [Fact]
-    public async Task ListSurveys_ForAnOwnUser_FindsTheirSurveyBehindTwoHundredNewerOnes()
+    public async Task ListSurveys_ForACallerWhoIsNotSignedIn_ListsEveryonesSurveys()
     {
-        // Arrange: kim's survey is older than 200 surveys of other people.
+        // Arrange
         await using (var write = _store.OpenSession())
         {
-            await write.SaveAsync(NewSurvey("kims", "kim", _day.AddDays(-30)), false, SurveysConstants.CollectionName, TestContext.Current.CancellationToken);
-
-            for (var index = 0; index < 201; index++)
-            {
-                await write.SaveAsync(NewSurvey($"other{index}", "lee", _day.AddMinutes(index)), false, SurveysConstants.CollectionName, TestContext.Current.CancellationToken);
-            }
-
+            await write.SaveAsync(NewSurvey("kims", "kim", _day.AddDays(-1)), false, SurveysConstants.CollectionName, TestContext.Current.CancellationToken);
+            await write.SaveAsync(NewSurvey("lees", "lee", _day), false, SurveysConstants.CollectionName, TestContext.Current.CancellationToken);
             await write.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         await using var session = _store.OpenSession();
 
         // Act
-        var result = await InvokeAsync(session);
+        var result = await InvokeAsync(session, signedIn: false);
 
         // Assert
         Assert.Contains("\"name\":\"kims\"", result, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task ListSurveys_ForAnOwnUserKnownBySubjectOnly_FindsTheirSurvey()
-    {
-        // Arrange: kim's survey is older than 200 surveys of other people, so only a list read by kim's owner id finds
-        // it; kim's principal carries the subject claim of a token and no name identifier, as an API caller's does.
-        await using (var write = _store.OpenSession())
-        {
-            await write.SaveAsync(NewSurvey("kims", "kim", _day.AddDays(-30)), false, SurveysConstants.CollectionName, TestContext.Current.CancellationToken);
-
-            for (var index = 0; index < 201; index++)
-            {
-                await write.SaveAsync(NewSurvey($"lees{index}", "lee", _day.AddMinutes(index)), false, SurveysConstants.CollectionName, TestContext.Current.CancellationToken);
-            }
-
-            await write.SaveChangesAsync(TestContext.Current.CancellationToken);
-        }
-
-        await using var session = _store.OpenSession();
-
-        // Act
-        var result = await InvokeAsync(session, SurveyUserIds.SubjectClaimType);
-
-        // Assert
-        Assert.Contains("\"name\":\"kims\"", result, StringComparison.Ordinal);
+        Assert.Contains("\"name\":\"lees\"", result, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -157,36 +123,22 @@ public sealed class ListSurveysToolTests : IAsyncLifetime
         await session.SaveChangesAsync(cancellationToken);
     }
 
-    // kim has "manage own surveys" only: the survey authorization grants the surveys kim owns, nothing site-wide.
-    private static async Task<string> InvokeAsync(ISession session, string userIdClaimType = ClaimTypes.NameIdentifier)
+    private static async Task<string> InvokeAsync(ISession session, bool signedIn = true)
     {
-        var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(userIdClaimType, "kim")], "Test"));
+        var user = signedIn
+            ? new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "kim")], "Test"))
+            : new ClaimsPrincipal(new ClaimsIdentity());
         var surveyStore = new SurveyStore(session);
-        var authorizationService = new Mock<IAuthorizationService>();
-        authorizationService
-            .Setup(service => service.AuthorizeAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<object>(), It.IsAny<IEnumerable<IAuthorizationRequirement>>()))
-            .ReturnsAsync((ClaimsPrincipal _, object _, IEnumerable<IAuthorizationRequirement> requirements) =>
-                requirements.OfType<PermissionRequirement>().All(requirement => requirement.Permission.Name == SurveysPermissions.ManageOwnSurveys.Name)
-                    ? AuthorizationResult.Success()
-                    : AuthorizationResult.Failed());
 
         var services = new ServiceCollection()
             .AddSingleton<IHttpContextAccessor>(new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = user } })
             .AddSingleton(new SurveyListService(session, new SurveyIndexReader(session, surveyStore)))
-            .AddSingleton<ISurveyAuthorizationService>(new OwnerOnly())
             .AddSingleton<ISurveyResponseQueries>(new SurveyResponseQueries(session))
-            .AddSingleton(authorizationService.Object)
             .AddSingleton(new SurveyAnonymousGroups(new SurveyResultsQueries(session), new ServiceCollection().BuildServiceProvider()))
             .BuildServiceProvider();
 
         var result = await new ListSurveysTool().InvokeAsync(new AIFunctionArguments { Services = services }, TestContext.Current.CancellationToken);
 
         return Assert.IsType<string>(result);
-    }
-
-    private sealed class OwnerOnly : ISurveyAuthorizationService
-    {
-        public Task<bool> AuthorizeAsync(ClaimsPrincipal user, Survey survey, SurveyOperation operation, CancellationToken cancellationToken = default)
-            => Task.FromResult(operation == SurveyOperation.Manage && survey?.OwnerId == SurveyUserIds.Of(user));
     }
 }

@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.ContactCenter.Services;
 using CrestApps.OrchardCore.Core.Http;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Telephony;
 using CrestApps.OrchardCore.Telephony.Extensions;
 using CrestApps.OrchardCore.Telephony.Services;
@@ -94,6 +95,7 @@ public sealed class Startup : StartupBase
             .Services
             .AddTransient<IConfigureOptions<TelnyxOptions>, TelnyxOptionsConfigurations>()
             .AddSignalOptionsChangeTokenSource<TelnyxOptions>()
+            .AddSecretOptionsCache<TelnyxOptions>()
             .AddTelephonyProviderOptionsConfiguration<TelnyxProviderOptionsConfigurations>()
             .AddSiteDisplayDriver<TelnyxSettingsDisplayDriver>();
         services.AddSiteSettingsPermission(TelephonyConstants.SettingsGroupId, TelephonyPermissions.ManageTelephonySettings);

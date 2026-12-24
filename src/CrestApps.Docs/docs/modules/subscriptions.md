@@ -14,7 +14,7 @@ description: Sell recurring subscriptions and onboard tenants in Orchard Core, w
 
 The **Subscriptions** module lets you sell recurring plans built on ordinary Orchard Core content items. It adds a **`SubscriptionPart`** that turns a content type into a billable plan, a durable **subscription agreement** that outlives the purchase, and the lifecycle that keeps that agreement honest as payments succeed, fail, and stop.
 
-Subscriptions owns no checkout of its own. Buying a plan runs through the [Checkout](checkout) framework exactly like any other purchase, so there is one path that takes money and one ledger that records it. That is what makes a subscription's revenue reconcilable against the payments the site actually collected.
+Subscriptions owns no checkout of its own. Buying a plan runs through the [Checkout](checkout.md) framework exactly like any other purchase, so there is one path that takes money and one ledger that records it. That is what makes a subscription's revenue reconcilable against the payments the site actually collected.
 
 <YouTube video="selling-sites" title="Narrated video overview of selling sites" />
 
@@ -28,14 +28,14 @@ The module ships several composable features:
 
 | Feature | Feature ID | Description |
 | --- | --- | --- |
-| Subscriptions | `CrestApps.OrchardCore.Subscriptions` | Subscription plans, the durable agreement, its lifecycle, entitlements, and the admin and customer screens. Depends on the [Checkout](checkout) framework. |
+| Subscriptions | `CrestApps.OrchardCore.Subscriptions` | Subscription plans, the durable agreement, its lifecycle, entitlements, and the admin and customer screens. Depends on the [Checkout](checkout.md) framework. |
 | Subscriptions - Sites | `CrestApps.OrchardCore.Subscriptions.Tenants` | Sells whole Orchard Core sites, provisioning each from a durable job (default tenant only). |
-| Subscriptions - Installment Plans | `CrestApps.OrchardCore.Subscriptions.Installments` | Payment plans for a customer: an optional down payment taken by card, then a fixed number of scheduled payments. Set up by an administrator, by another module, or by the customer at checkout. Does not require the Subscriptions feature. See [Installment Plans](installment-plans). |
+| Subscriptions - Installment Plans | `CrestApps.OrchardCore.Subscriptions.Installments` | Payment plans for a customer: an optional down payment taken by card, then a fixed number of scheduled payments. Set up by an administrator, by another module, or by the customer at checkout. Does not require the Subscriptions feature. See [Installment Plans](installment-plans.md). |
 
 Payment options are contributed by other modules rather than by dedicated Subscriptions sub-features:
 
 - **Stripe** — enable the **Stripe** module (`CrestApps.OrchardCore.Stripe`). When it is enabled alongside Subscriptions, the Stripe payment method is wired into the subscription checkout automatically; there is no separate *Subscriptions - Stripe* feature to switch on.
-- **Pay later** — enable the standalone **[Pay Later](pay-later)** module (`CrestApps.OrchardCore.PayLater`). It contributes an offline pay-later option to the checkout framework for both subscriptions and one-time purchases.
+- **Pay later** — enable the standalone **[Pay Later](pay-later.md)** module (`CrestApps.OrchardCore.PayLater`). It contributes an offline pay-later option to the checkout framework for both subscriptions and one-time purchases.
 
 ## The Subscription part
 
@@ -56,7 +56,7 @@ Each content item of that type becomes a purchasable plan, editable and securabl
 
 ## Listing your plans
 
-Plans are listed by the [Product Listing](products#product-listing) feature, like any other product. There is no built-in plans page. To publish one:
+Plans are listed by the [Product Listing](products.md#product-listing) feature, like any other product. There is no built-in plans page. To publish one:
 
 1. Enable **Product Listing** under **Tools** → **Features**.
 2. Create a **Product listing** content item (**Commerce** → **Product listings** or **Content** → **New** → **Product listing**), give it a title and a permalink such as `plans`, choose **Only these product types** and tick your plan content types.
@@ -84,7 +84,7 @@ their purchase completed by a provider notification with no browser involved, an
 charged the terms they chose.
 
 
-A plan is bought through the shared [Checkout](checkout), started from the **Sign up** button on any published plan. The button posts to `Subscription/Signup/{contentItemId}` with the antiforgery token, and only that post starts a checkout; each post counts against the same per-network limit as an order's pay link (`checkout-start-network`). Opening `Subscription/Signup/{contentItemId}` as a link, from an e-mail, a bookmark or a link scanner, starts nothing: it shows the plan and its price with a **Continue to checkout** button, so a sign-up link sent before buttons were posts still works. For a price where the buyer names the amount, the posted amount is read with a dot as its decimal point, the way a number input always sends it, whatever the store's culture, or with the culture's decimal comma; an amount with a group separator, or anything else that is not a plain number, is refused with *400 Bad Request* and starts no checkout. The checkout resolves the plan, records what is being bought, and hands the customer to the ordinary checkout experience.
+A plan is bought through the shared [Checkout](checkout.md), started from the **Sign up** button on any published plan. The button posts to `Subscription/Signup/{contentItemId}` with the antiforgery token, and only that post starts a checkout; each post counts against the same per-network limit as an order's pay link (`checkout-start-network`). Opening `Subscription/Signup/{contentItemId}` as a link, from an e-mail, a bookmark or a link scanner, starts nothing: it shows the plan and its price with a **Continue to checkout** button, so a sign-up link sent before buttons were posts still works. For a price where the buyer names the amount, the posted amount is read with a dot as its decimal point, the way a number input always sends it, whatever the store's culture, or with the culture's decimal comma; an amount with a group separator, or anything else that is not a plain number, is refused with *400 Bad Request* and starts no checkout. The checkout resolves the plan, records what is being bought, and hands the customer to the ordinary checkout experience.
 
 The plan itself contributes the charges: the recurring price and, when configured, a one-time setup fee. Those sit on a step that is never drawn — the customer already chose the plan, so there is nothing to ask them — but the charges are still billed. Other handlers contribute the steps that do ask for something:
 
@@ -111,7 +111,7 @@ Turn on **Allow guest sign-up** in the subscription settings to let somebody buy
 
 ## Receipts
 
-Receipts come from the **Send Payment Receipts** feature of the [Transactions](transactions#payment-receipts) module, which sends one for every payment applied to a ledger transaction: an installment plan's payments, a Pay Later balance, or anything settled online or recorded by hand. A plan bought by card at the checkout is recorded on the payment ledger rather than as a transaction, and is not receipted by that feature.
+Receipts come from the **Send Payment Receipts** feature of the [Transactions](transactions.md#payment-receipts) module, which sends one for every payment applied to a ledger transaction: an installment plan's payments, a Pay Later balance, or anything settled online or recorded by hand. A plan bought by card at the checkout is recorded on the payment ledger rather than as a transaction, and is not receipted by that feature.
 
 ## Admin management
 
@@ -120,7 +120,7 @@ Administrators get a **Subscriptions** admin area with two screens:
 - **Agreements** — every durable subscription agreement, filterable by status. From an agreement's detail page an administrator can cancel it (immediately or at the close of the paid period), pause billing, and resume it. Every one of those actions goes through the lifecycle service rather than editing the record, so an administrator cannot race a gateway webhook or the nightly sweep, and each action is written to the agreement's own history.
 - **My plans** — the matching customer screen, where a subscriber sees what they subscribe to and cancels it themselves. Cancelling there defaults to ending at the close of the period they already paid for, because they bought that time.
 
-Payments, refunds, and outstanding balances live in the [Transactions](transactions) module rather than here, because they are not specific to subscriptions.
+Payments, refunds, and outstanding balances live in the [Transactions](transactions.md) module rather than here, because they are not specific to subscriptions.
 
 A **Subscription Summary** widget (`SubscriptionSummaryPart`) surfaces headline numbers on a page. Every figure it shows is read from the durable agreement and the payment ledger, never from checkout sessions, so an abandoned checkout is never counted as a subscriber or as revenue.
 
@@ -341,11 +341,11 @@ A site sold this way carries a `Tenant` entitlement naming it, so the site runs 
 
 A plan can also start without a down payment, be created by another module for a record of its own, or be chosen by the customer on a **Choose how to pay** step when they pay an outstanding balance. The feature lives in this module but does not need the **Subscriptions** feature or Products.
 
-Every payment is an ordinary [transaction](transactions) and every charge goes through the [Checkout](checkout) engine. Configuration, the payment lifecycle, the double-charge safeguards and the extension points are described on their own page: [Installment Plans](installment-plans).
+Every payment is an ordinary [transaction](transactions.md) and every charge goes through the [Checkout](checkout.md) engine. Configuration, the payment lifecycle, the double-charge safeguards and the extension points are described on their own page: [Installment Plans](installment-plans.md).
 
 ## Payment safety and multi-instance operation
 
-Subscriptions inherits the hardening built into the [Payments](payments#payment-resiliency) framework:
+Subscriptions inherits the hardening built into the [Payments](payments.md#payment-resiliency) framework:
 
 - Deterministic **idempotency keys** on Stripe operations prevent duplicate charges and subscriptions on retries.
 - **Distributed locks** serialize checkout finalization and webhook handling across instances.
@@ -365,11 +365,11 @@ Beyond the always-on throttle above, the sensitive front-end routes advertise **
 | `checkout` | Starting a subscription and every checkout step. |
 | `checkout-payment` | The payment endpoints that begin a payment and report its status. |
 
-Both groups are owned by the [Checkout](checkout) module, because that is where a subscription purchase actually runs. To enable it, turn on the **Rate Limiting** feature, then under **Configuration** → **Rate Limiting** create a policy targeting either group. Requests exceeding the configured limit receive an HTTP `429`.
+Both groups are owned by the [Checkout](checkout.md) module, because that is where a subscription purchase actually runs. To enable it, turn on the **Rate Limiting** feature, then under **Configuration** → **Rate Limiting** create a policy targeting either group. Requests exceeding the configured limit receive an HTTP `429`.
 
 ## Taxation
 
-When the [Taxation](taxation) feature is enabled, subscriptions consume it as the authoritative tax engine — the Subscriptions module never calculates tax itself, and it keeps working normally when Taxation is disabled.
+When the [Taxation](taxation.md) feature is enabled, subscriptions consume it as the authoritative tax engine — the Subscriptions module never calculates tax itself, and it keeps working normally when Taxation is disabled.
 
 - **Checkout.** Tax is determined on the amount due now and captured on the invoice as a tax amount, detailed tax lines, and an immutable snapshot. Exclusive tax is folded into the up-front charge so the payment provider collects the exact taxed total; tax-inclusive pricing is honored without adding tax on top.
 - **Recurring billing.** Each renewal is re-taxed with the rules in effect at billing time and captures its own immutable snapshot, so a rate change applies to future cycles while historical transactions never change. Because renewals are provider-driven, the charged amount is treated as tax-inclusive; configure recurring provider prices as tax-inclusive for consistent collection.
@@ -380,7 +380,7 @@ Refunds derive their tax from the original transaction snapshot via the taxation
 
 ## Reports
 
-When the [Reports](reports) feature is enabled, the Subscriptions module contributes admin reports under the **Reports** area (permission: *Manage subscriptions*):
+When the [Reports](reports.md) feature is enabled, the Subscriptions module contributes admin reports under the **Reports** area (permission: *Manage subscriptions*):
 
 | Report | Shows |
 | --- | --- |
@@ -397,7 +397,7 @@ Revenue is reported **per currency** and never summed across them, because a sin
 
 ## Report Builder data source
 
-When **Data Pipelines Core** (`OrchardCore.DataPipelines.Core`) is enabled, which the Report Builder enables, the **Subscriptions** feature registers the **Subscriptions** data source (technical name `Subscriptions`). The Report Builder and Orchard Core data pipelines both read it. The **Subscriptions - Installment Plans** feature adds its own data sets to the same source, and registers the source when it is on without the Subscriptions feature; see [Installment Plans](installment-plans#report-builder-data-source).
+When **Data Pipelines Core** (`OrchardCore.DataPipelines.Core`) is enabled, which the Report Builder enables, the **Subscriptions** feature registers the **Subscriptions** data source (technical name `Subscriptions`). The Report Builder and Orchard Core data pipelines both read it. The **Subscriptions - Installment Plans** feature adds its own data sets to the same source, and registers the source when it is on without the Subscriptions feature; see [Installment Plans](installment-plans.md#report-builder-data-source).
 
 | Data set | Registered by | Permission | Rows |
 | --- | --- | --- | --- |
@@ -477,7 +477,7 @@ Subscription plans are content items, so they are defined and imported through O
 When the **`CrestApps.OrchardCore.Recipes`** feature is enabled, JSON Schema is contributed for the module's content parts, giving editor validation and IntelliSense while authoring content-definition recipes:
 
 - **`SubscriptionPart`** — its billing payload (`InitialAmount`, `BillingDuration`, `DurationType`, `BillingCycleLimit`, `SubscriptionDayDelay`, `Sort`, and the initial-amount description) and the `SubscriptionPartSettings.ContentTypes` option.
-- **`SubscriptionSummaryPart`** — the dashboard-widget part. Its **Keep for (minutes)** option (30 by default, 0 for every visit) sets how long the widget keeps its figures before it counts the subscriptions again. For subscriptions by period, use the [report widgets](reports#dashboard-widgets).
+- **`SubscriptionSummaryPart`** — the dashboard-widget part. Its **Keep for (minutes)** option (30 by default, 0 for every visit) sets how long the widget keeps its figures before it counts the subscriptions again. For subscriptions by period, use the [report widgets](reports.md#dashboard-widgets).
 - **`TenantOnboardingPart`** — its `RecipeName` and `FeatureProfile` payload, contributed only when the **Subscriptions - Sites** feature is also enabled.
 
 ## Installation
@@ -486,13 +486,13 @@ When the **`CrestApps.OrchardCore.Recipes`** feature is enabled, JSON Schema is 
 dotnet add package CrestApps.OrchardCore.Subscriptions
 ```
 
-Then, in the **Orchard Core Admin Dashboard** under **Tools** → **Features**, enable **Subscriptions** (which brings in the [Checkout](checkout) framework) and at least one payment module — the **Stripe** module and/or the **[Pay Later](pay-later)** module. Configure Stripe under **Settings** → **Payments** → **Stripe**.
+Then, in the **Orchard Core Admin Dashboard** under **Tools** → **Features**, enable **Subscriptions** (which brings in the [Checkout](checkout.md) framework) and at least one payment module — the **Stripe** module and/or the **[Pay Later](pay-later.md)** module. Configure Stripe under **Settings** → **Payments** → **Stripe**.
 
 ## Related modules
 
-- [Checkout](checkout) — the provider-agnostic checkout framework Subscriptions builds on.
-- [Pay Later](pay-later) — adds an offline pay-later option to the checkout.
-- [Products](products) — supplies the priced content items that subscription plans are built on.
-- [Payments](payments) — the provider-agnostic payment framework and hardened Stripe provider.
-- [Taxation](taxation) — determines, snapshots, and refunds tax for subscription transactions when enabled.
-- [Reports](reports) — surfaces the subscription revenue, tax, and product-performance reports.
+- [Checkout](checkout.md) — the provider-agnostic checkout framework Subscriptions builds on.
+- [Pay Later](pay-later.md) — adds an offline pay-later option to the checkout.
+- [Products](products.md) — supplies the priced content items that subscription plans are built on.
+- [Payments](payments.md) — the provider-agnostic payment framework and hardened Stripe provider.
+- [Taxation](taxation.md) — determines, snapshots, and refunds tax for subscription transactions when enabled.
+- [Reports](reports.md) — surfaces the subscription revenue, tax, and product-performance reports.

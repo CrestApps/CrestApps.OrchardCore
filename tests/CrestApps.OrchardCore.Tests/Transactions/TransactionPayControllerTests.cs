@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
+using CrestApps.OrchardCore.Throttling;
 using CrestApps.OrchardCore.Transactions;
 using CrestApps.OrchardCore.Transactions.Controllers;
 using CrestApps.OrchardCore.Transactions.Models;
@@ -20,6 +21,8 @@ namespace CrestApps.OrchardCore.Tests.Transactions;
 /// </summary>
 public sealed class TransactionPayControllerTests
 {
+    private readonly IAttemptLimiter _limiter = Mock.Of<IAttemptLimiter>(limiter => limiter.AcquireAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()) == Task.FromResult(AttemptLimitResult.Unlimited));
+
     [Fact]
     public async Task Pay_StartsTheCheckoutWithThePayLinkPageAsItsReturnUrl()
     {
@@ -35,7 +38,7 @@ public sealed class TransactionPayControllerTests
         var controller = CreateController(engine.Object);
 
         // Act
-        var result = await controller.Pay("token-1", Mock.Of<CrestApps.OrchardCore.Throttling.IAttemptLimiter>(limiter => limiter.AcquireAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()) == Task.FromResult(new CrestApps.OrchardCore.Throttling.AttemptLimitResult(true, 1, TimeSpan.Zero))));
+        var result = await controller.Pay("token-1", _limiter);
 
         // Assert
         var redirect = Assert.IsType<RedirectToRouteResult>(result);
@@ -50,7 +53,22 @@ public sealed class TransactionPayControllerTests
         Assert.False(string.IsNullOrEmpty(started.Title));
     }
 
-    private static TransactionPayController CreateController(ICheckoutEngine engine)
+    [Fact]
+    public async Task Pay_WhileAPaymentIsBeingProcessed_GoesBackToThePayLinkPage_WithoutACheckout()
+    {
+        // Arrange
+        var engine = new Mock<ICheckoutEngine>();
+        var controller = CreateController(engine.Object, new PaymentAttempt { ItemId = "attempt-1" });
+
+        // Act
+        var result = await controller.Pay("token-1", _limiter);
+
+        // Assert
+        Assert.Equal(TransactionsConstants.RouteNames.Pay, Assert.IsType<RedirectToRouteResult>(result).RouteName);
+        engine.Verify(e => e.StartAsync(It.IsAny<StartCheckoutRequest>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    private static TransactionPayController CreateController(ICheckoutEngine engine, PaymentAttempt inFlight = null)
     {
         var payLinks = new Mock<ITransactionPayLinkService>();
         payLinks.Setup(service => service.GetTransactionId("token-1")).Returns("transaction-1");
@@ -67,6 +85,7 @@ public sealed class TransactionPayControllerTests
 
         var services = new ServiceCollection();
         services.AddSingleton(engine);
+        services.AddSingleton(Mock.Of<IPaymentsInFlight>(payments => payments.FindAsync("transaction-1", It.IsAny<CancellationToken>()) == Task.FromResult(inFlight)));
 
         var urlHelper = new Mock<IUrlHelper>();
         urlHelper

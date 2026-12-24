@@ -1,10 +1,12 @@
 using System.Text.Json.Nodes;
+using CrestApps.Core;
 using CrestApps.Core.AI;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
-using CrestApps.OrchardCore.AI.Core.Recipes;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Handlers;
+using CrestApps.OrchardCore.AI.Core.Recipes;
 using CrestApps.OrchardCore.Core.Recipes;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
@@ -59,15 +61,15 @@ internal sealed class AIToolInstanceStep : CatalogRecipeStepBase<AIToolInstance>
     {
         var name = token[nameof(AIToolInstance.Name)]?.GetValue<string>()?.Trim();
 
-        return CatalogRecipeLookup<AIToolInstance>.Found(string.IsNullOrEmpty(name) ? null : await _instancesCatalog.FindByNameAsync(name));
+        var found = string.IsNullOrEmpty(name) ? null : await _instancesCatalog.FindByNameAsync(name);
+
+        // Loaded again through the manager: its handlers have to see what is stored before the recipe is merged, or they
+        // can't tell that a credential would move to another server or that who may call the tool changes.
+        return CatalogRecipeLookup<AIToolInstance>.Found(found is null ? null : await _manager.FindByIdAsync(found.ItemId));
     }
 
     protected override ValueTask UpdateAsync(AIToolInstance entry, JsonObject token)
-    {
-        // A recipe that leaves a secret out keeps the stored one; when it also changes where the entry sends it, the
-        // kept secret is dropped, as the editor drops it.
-        return RecipeSecretDestinations.UpdateAsync(entry, token, data => _manager.UpdateAsync(entry, data));
-    }
+        => _manager.UpdateAsync(entry, token);
 
     protected override ValueTask<AIToolInstance> PrepareUpdateAsync(AIToolInstance entry, JsonObject token)
     {
@@ -104,7 +106,9 @@ internal sealed class AIToolInstanceStep : CatalogRecipeStepBase<AIToolInstance>
 
     protected override async ValueTask<ValidationResultDetails> ValidateAsync(AIToolInstance entry)
     {
-        var result = await _manager.ValidateAsync(entry);
+        // An export leaves out the values of secret parameters, and a tool that moves loses them, so a missing one doesn't
+        // stop the recipe.
+        var result = await _manager.ValidateAsync(ToolInstanceCredentialServers.CopyToValidate(entry));
 
         // The editor refuses a base URL, token endpoint or documentation address on the site's own network; a recipe is
         // held to the same rule.

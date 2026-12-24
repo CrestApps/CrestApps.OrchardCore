@@ -66,11 +66,6 @@ internal sealed class RecordInvoicePaymentTool : InvoiceActionToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
-        if (!await IsAuthorizedAsync(services, caller, InvoicingPermissions.RecordInvoicePayments))
-        {
-            return NotAllowedMessage;
-        }
-
         var key = ReadKey(arguments);
 
         if (key is null)

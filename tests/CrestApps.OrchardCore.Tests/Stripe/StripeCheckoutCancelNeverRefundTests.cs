@@ -55,7 +55,7 @@ public sealed class StripeCheckoutCancelNeverRefundTests
         {
             Attempt = new PaymentAttempt { ItemId = "attempt-1", ProviderReference = "pi_1", State = PaymentAttemptState.Pending, ExpectedAmount = 30m, Currency = "USD" },
             Reason = "The total changed before it was paid.",
-            NeverRefund = true,
+            VoidOnly = true,
         };
 
     private static (StripeCheckoutPaymentProvider Provider, Mock<IStripePaymentIntentService> Intents, Mock<IStripeRefundService> Refunds) Create(string status)

@@ -8,11 +8,13 @@ using CrestApps.OrchardCore.AI.FileTransfer.Core;
 using CrestApps.OrchardCore.AI.FileTransfer.Core.ViewModels;
 using CrestApps.OrchardCore.AI.Mcp.Resources.Ftp.Drivers;
 using CrestApps.OrchardCore.AI.Mcp.Resources.Sftp.Drivers;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.Tests.Modules.AI.FileTransfer;
 
@@ -20,8 +22,8 @@ namespace CrestApps.OrchardCore.Tests.Modules.AI.FileTransfer;
 /// MD5 (fix verification, round 6): the FTP and SFTP editors of the file sources and the MCP resources kept a stored
 /// password or private key when the field came back blank, whatever server the connection now named. A user who may edit
 /// the connection, but never saw its password, could point it at a server of their own and receive the password with the
-/// next listing, or use a stored private key to sign in to another server or account. A change of host, port or user name,
-/// and for SFTP of the host key fingerprint, now drops the stored secrets, as the AI connection editors drop theirs.
+/// next listing, or use a stored private key to sign in to another server. A change of host or port, and for SFTP of the
+/// host key fingerprint or the proxy, is now refused until the secret is entered again: the stored connection stays as it is.
 /// </summary>
 public sealed class FileTransferSecretDestinationTests
 {
@@ -33,18 +35,18 @@ public sealed class FileTransferSecretDestinationTests
     [Theory]
     [InlineData("attacker.example", 21, "deploy")]
     [InlineData("ftp.vendor.example", 2121, "deploy")]
-    [InlineData("ftp.vendor.example", 21, "other")]
-    public async Task FtpEditor_DropsThePassword_WhenTheServerOrUserNameChanges(string host, int port, string username)
+    public async Task FtpEditor_DoesNotSendThePasswordToAnotherServer(string host, int port, string username)
     {
         // Arrange
-        var resource = FtpResource(out _);
+        var resource = FtpResource(out var stored);
         var context = CreateContext(new FtpConnectionFieldsViewModel { Host = host, Port = port, Username = username, EncryptionMode = "Explicit" });
 
         // Act
         await FtpDriver().UpdateAsync(resource, context);
 
         // Assert
-        Assert.Null(resource.GetOrCreate<FtpConnectionMetadata>().Password);
+        var connection = resource.GetOrCreate<FtpConnectionMetadata>();
+        Assert.Equal(("ftp.vendor.example", 21, stored), (connection.Host, connection.Port, connection.Password));
         Assert.True(context.Updater.ModelState.ContainsKey(nameof(FtpConnectionFieldsViewModel.Password)));
     }
 
@@ -68,7 +70,7 @@ public sealed class FileTransferSecretDestinationTests
     {
         // Arrange
         var resource = FtpResource(out _);
-        var context = CreateContext(new FtpConnectionFieldsViewModel { Host = "ftp.other.example", Port = 21, Username = "deploy", Password = "new", EncryptionMode = "Explicit" });
+        var context = CreateContext(new FtpConnectionFieldsViewModel { Host = "ftp.other.example", Port = 21, Username = "deploy", Password = new SecretInputViewModel { Value = "new" }, EncryptionMode = "Explicit" });
 
         // Act
         await FtpDriver().UpdateAsync(resource, context);
@@ -81,12 +83,12 @@ public sealed class FileTransferSecretDestinationTests
     [Theory]
     [InlineData("attacker.example", null, "deploy", Fingerprint)]
     [InlineData("sftp.vendor.example", 2222, "deploy", Fingerprint)]
-    [InlineData("sftp.vendor.example", null, "root", Fingerprint)]
     [InlineData("sftp.vendor.example", null, "deploy", OtherFingerprint)]
-    public async Task SftpEditor_DropsThePasswordAndKey_WhenTheServerUserNameOrHostKeyChanges(string host, int? port, string username, string fingerprint)
+    public async Task SftpEditor_DoesNotSendThePasswordAndKeyToAnotherServer(string host, int? port, string username, string fingerprint)
     {
         // Arrange
         var resource = SftpResource();
+        var stored = resource.GetOrCreate<SftpConnectionMetadata>();
         var context = CreateContext(new SftpConnectionFieldsViewModel { Host = host, Port = port, Username = username, HostKeyFingerprint = fingerprint });
 
         // Act
@@ -94,9 +96,10 @@ public sealed class FileTransferSecretDestinationTests
 
         // Assert
         var connection = resource.GetOrCreate<SftpConnectionMetadata>();
-        Assert.Null(connection.Password);
-        Assert.Null(connection.PrivateKey);
-        Assert.Null(connection.Passphrase);
+        Assert.Equal(("sftp.vendor.example", Fingerprint), (connection.Host, connection.HostKeyFingerprint));
+        Assert.Null(connection.Port);
+        Assert.Equal(stored.Password, connection.Password);
+        Assert.Equal(stored.PrivateKey, connection.PrivateKey);
         Assert.True(context.Updater.ModelState.ContainsKey(nameof(SftpConnectionFieldsViewModel.Password)));
     }
 
@@ -121,7 +124,7 @@ public sealed class FileTransferSecretDestinationTests
     }
 
     [Fact]
-    public async Task SftpEditor_DropsOnlyTheProxyPassword_WhenTheProxyMoves()
+    public async Task SftpEditor_DoesNotSendTheProxyPasswordToAnotherProxy()
     {
         // Arrange
         var resource = SftpResource();
@@ -133,8 +136,9 @@ public sealed class FileTransferSecretDestinationTests
 
         // Assert
         var connection = resource.GetOrCreate<SftpConnectionMetadata>();
-        Assert.Null(connection.ProxyPassword);
-        Assert.Equal(stored.Password, connection.Password);
+        Assert.Equal("proxy.vendor.example", connection.ProxyHost);
+        Assert.Equal(stored.ProxyPassword, connection.ProxyPassword);
+        Assert.True(context.Updater.ModelState.ContainsKey(nameof(SftpConnectionFieldsViewModel.ProxyPassword)));
     }
 
     private McpResource FtpResource(out string stored)
@@ -169,10 +173,10 @@ public sealed class FileTransferSecretDestinationTests
     }
 
     private FtpResourceDisplayDriver FtpDriver()
-        => new(_protection, new PassThroughLocalizer<FtpResourceDisplayDriver>(), Options.Create(new FileTransferHostOptions()));
+        => new(SecretServices.Create(_protection), new PassThroughLocalizer<FtpResourceDisplayDriver>(), Options.Create(new FileTransferHostOptions()));
 
     private SftpResourceDisplayDriver SftpDriver()
-        => new(_protection, new PassThroughLocalizer<SftpResourceDisplayDriver>());
+        => new(SecretServices.Create(_protection), new PassThroughLocalizer<SftpResourceDisplayDriver>());
 
     private static UpdateEditorContext CreateContext(object submitted)
         => new(null, string.Empty, false, string.Empty, null, null, new FakeUpdateModel(submitted));

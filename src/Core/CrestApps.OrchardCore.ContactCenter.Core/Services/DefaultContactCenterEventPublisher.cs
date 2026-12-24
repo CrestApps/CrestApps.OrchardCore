@@ -89,11 +89,13 @@ public sealed class DefaultContactCenterEventPublisher : IContactCenterEventPubl
         {
             if (_logger.IsEnabled(LogLevel.Debug))
             {
-                // The key names the event; its type is left out of the log, since some types (a shared voicemail's)
-                // describe a caller's message.
+                // The record the event is about names the duplicate. The event's type and its idempotency key, which
+                // holds the type, are left out of the log, since some types (a shared voicemail's) describe a caller's
+                // message.
                 _logger.LogDebug(
-                    "Skipping duplicate Contact Center event with idempotency key '{IdempotencyKey}'.",
-                    interactionEvent.IdempotencyKey.SanitizeLogValue());
+                    "Skipping a duplicate Contact Center event about {AggregateType} '{AggregateId}'.",
+                    interactionEvent.AggregateType.SanitizeLogValue(),
+                    interactionEvent.AggregateId.SanitizeLogValue());
             }
 
             return;

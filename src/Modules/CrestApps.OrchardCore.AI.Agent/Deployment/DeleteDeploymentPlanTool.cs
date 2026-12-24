@@ -1,6 +1,5 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Deployment;
@@ -60,11 +59,6 @@ public sealed class DeleteDeploymentPlanTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, DeploymentPermissions.ManageDeploymentPlan))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         var id = arguments.GetFirstValueOrDefault("id", 0L);
 

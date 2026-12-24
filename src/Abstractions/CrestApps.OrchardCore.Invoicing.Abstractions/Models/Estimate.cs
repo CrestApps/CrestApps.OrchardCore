@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.Signatures.Models;
+
 namespace CrestApps.OrchardCore.Invoicing.Models;
 
 /// <summary>
@@ -32,9 +34,18 @@ public sealed class Estimate : InvoicingDocument
     public EstimateConversion OnAcceptance { get; set; }
 
     /// <summary>
-    /// Gets or sets who accepted the offer, when, from where, and the terms they were shown.
+    /// Gets or sets who accepted the offer, when, from where, and the terms they were shown, as an estimate accepted
+    /// before acceptances were kept as <see cref="AcceptanceEvidence"/> keeps it. New acceptances leave it empty; read
+    /// both through <see cref="EstimateAcceptanceExtensions.GetAcceptanceEvidence"/>.
     /// </summary>
     public EstimateAcceptance Acceptance { get; set; }
+
+    /// <summary>
+    /// Gets or sets the evidence of the acceptance, kept the way every signature and assent is (Signatures): who, when,
+    /// how, what the estimate said with its SHA-256, the statement they were shown, if any, the browser and the network
+    /// address.
+    /// </summary>
+    public AssentEvidence AcceptanceEvidence { get; set; }
 
     /// <summary>
     /// Gets or sets why the customer declined, when they said.
@@ -75,6 +86,48 @@ public sealed class Estimate : InvoicingDocument
     /// Gets the invoices made from the estimate: a deposit invoice, then the invoice of the work.
     /// </summary>
     public IList<string> InvoiceIds { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the totals of the recurring lines, one per frequency. <see cref="InvoicingDocument.Totals"/>
+    /// holds the one-time totals. Computed.
+    /// </summary>
+    public IList<EstimateRecurringTotal> RecurringTotals { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets what the recurring lines come to each month (a quarterly total divided by three, a
+    /// yearly one by twelve), rounded to the currency. Computed.
+    /// </summary>
+    public decimal MonthlyRecurringTotal { get; set; }
+
+    /// <summary>
+    /// Gets or sets what the sections of the accepted estimate were turned into, such as an agreement: one record per
+    /// section, made once.
+    /// </summary>
+    public IList<EstimateConversionRecord> Conversions { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the content item id of the sales opportunity the estimate quotes, when it quotes one.
+    /// </summary>
+    public string OpportunityId { get; set; }
+
+    /// <summary>
+    /// The e-mail address the estimate is sent to, when it isn't that of <see cref="InvoicingDocument.BillTo"/>, such as
+    /// that of the person who signs it.
+    /// </summary>
+    public string RecipientEmail { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether only a signature accepts the estimate. The module that collects the signature sets it, and
+    /// accepts with <see cref="EstimateAcceptanceRequest.Evidence"/>; until then the estimate can't be marked accepted or
+    /// invoiced.
+    /// </summary>
+    public bool RequiresSignature { get; set; }
+
+    /// <summary>
+    /// Gets or sets the paid prepayments the offer promises to deduct from the invoice made when it is accepted. Set when
+    /// the estimate is sent.
+    /// </summary>
+    public IList<EstimatePrepaymentCredit> PrepaymentCredits { get; set; } = [];
 }
 
 /// <summary>
@@ -137,6 +190,63 @@ public enum EstimateConversion
     /// The deposit only, as a prepayment invoice.
     /// </summary>
     Deposit = 2,
+}
+
+/// <summary>
+/// What a section of an accepted estimate was turned into by a conversion target, or why it could not be.
+/// </summary>
+public sealed class EstimateConversionRecord
+{
+    /// <summary>
+    /// Gets or sets the section's id (<see cref="EstimateSection.Id"/>); one record per section.
+    /// </summary>
+    public string SectionId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the name of the conversion target, such as <c>Agreement</c>.
+    /// </summary>
+    public string Target { get; set; }
+
+    /// <summary>
+    /// Gets or sets the record made, as <c>Kind:Id</c>, once it is made.
+    /// </summary>
+    public string TargetRef { get; set; }
+
+    /// <summary>
+    /// Gets or sets where the conversion stands.
+    /// </summary>
+    public EstimateConversionStatus Status { get; set; }
+
+    /// <summary>
+    /// Gets or sets why the last attempt made nothing.
+    /// </summary>
+    public string Error { get; set; }
+
+    /// <summary>
+    /// Gets or sets how many times it was tried.
+    /// </summary>
+    public int Attempts { get; set; }
+
+    /// <summary>
+    /// Gets or sets when the record was made, or the last attempt failed, in UTC.
+    /// </summary>
+    public DateTime CreatedUtc { get; set; }
+}
+
+/// <summary>
+/// Where the conversion of a section stands.
+/// </summary>
+public enum EstimateConversionStatus
+{
+    /// <summary>
+    /// The record was made.
+    /// </summary>
+    Done = 0,
+
+    /// <summary>
+    /// The target made nothing; it can be tried again.
+    /// </summary>
+    Failed = 1,
 }
 
 /// <summary>

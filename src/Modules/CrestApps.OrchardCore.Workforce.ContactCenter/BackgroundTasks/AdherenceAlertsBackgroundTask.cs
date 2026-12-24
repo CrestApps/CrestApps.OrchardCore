@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.Workforce.ContactCenter.BackgroundTasks;
 /// Raises an alert for every agent out of adherence long enough, once per episode.
 /// </summary>
 [BackgroundTask(
-    Title = "Workforce Adherence Alerts",
+    Title = "Workforce adherence alerts",
     Schedule = "* * * * *",
     Description = "Raises the Agent Out Of Adherence event for agents out of adherence longer than their rule allows.",
     LockTimeout = 3_000,

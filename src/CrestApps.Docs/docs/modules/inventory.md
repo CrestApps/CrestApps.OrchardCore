@@ -136,7 +136,7 @@ The **Inventory agent** tells what is on hand, held and available to sell, adjus
 
 ## Reports
 
-With the [Reports](reports) feature on, **Stock on hand** (under **Reports** → **Commerce**, permission `ViewInventory`) lists every counted item with its units on hand, held and available, out of stock and low first, with totals. It shows stock as it is when it runs.
+With the [Reports](reports.md) feature on, **Stock on hand** (under **Reports** → **Commerce**, permission `ViewInventory`) lists every counted item with its units on hand, held and available, out of stock and low first, with totals. It shows stock as it is when it runs.
 
 ## Report Builder data source
 

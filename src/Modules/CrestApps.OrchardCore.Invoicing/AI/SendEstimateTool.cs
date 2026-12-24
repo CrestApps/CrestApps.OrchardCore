@@ -49,11 +49,6 @@ internal sealed class SendEstimateTool : InvoiceAIToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
-        if (!await IsAuthorizedAsync(services, caller, InvoicingPermissions.ManageEstimates))
-        {
-            return NotAllowedMessage;
-        }
-
         var estimate = await EstimateToolSupport.FindAsync(services, Read(arguments, "estimate"), cancellationToken);
 
         if (estimate is null)
@@ -121,7 +116,7 @@ internal sealed class SendEstimateTool : InvoiceAIToolBase
             expiryDate = Date(sent.ExpiryDate),
             adminUrl = EstimateToolSupport.AdminPath(services, "EstimatesAdmin", sent.ItemId),
             message = emailed
-                ? $"Estimate {sent.Number} for {Format(sent.Totals?.Total ?? 0m, sent.Currency)} was e-mailed to {sent.BillTo?.Contact?.Email}; it is valid until {Date(sent.ExpiryDate)}."
+                ? $"Estimate {sent.Number} for {services.GetRequiredService<EstimateAmountText>().Describe(sent)} was e-mailed to {sent.BillTo?.Contact?.Email}; it is valid until {Date(sent.ExpiryDate)}."
                 : $"Estimate {sent.Number} was numbered and is waiting for an answer, but the site's e-mail isn't set up, so it was not e-mailed. Staff copy its link from its page and share it.",
         });
     }

@@ -20,8 +20,7 @@
         <div class="ocat-end">
             @if (Model.IsConfigurationLocked)
             {
-                <input type="text" class="form-control" value="@Model.SourceIndexProfileName" readonly />
-                <input type="hidden" asp-for="SourceIndexProfileName" />
+                <input asp-for="SourceIndexProfileName" class="form-control" readonly />
             }
             else
             {

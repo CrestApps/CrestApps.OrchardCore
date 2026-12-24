@@ -26,8 +26,8 @@ namespace CrestApps.OrchardCore.Tests.Modules.PhoneNumbers.Verifications.AI;
 
 /// <summary>
 /// The phone verification queue tools search, filter and count the records as the queue page does, on a real store, and
-/// re-queue records for the revalidation task without calling a provider during the chat; both refuse a caller without
-/// the queue page's permission.
+/// re-queue records for the revalidation task without calling a provider during the chat; both run for whoever may chat
+/// with the AI, without checking permissions.
 /// </summary>
 public sealed class PhoneNumberVerificationToolTests : IAsyncLifetime
 {
@@ -35,10 +35,10 @@ public sealed class PhoneNumberVerificationToolTests : IAsyncLifetime
     private readonly List<PhoneNumberVerificationProviderDescriptor> _enabledProviders = [new("Twilio")];
     private IStore _store;
 
-    public static TheoryData<string, string> ToolPermissions => new()
+    public static TheoryData<string> ToolNames => new()
     {
-        { ListPhoneNumberVerificationsTool.TheName, "RunPhoneNumberVerificationsReport" },
-        { RetryPhoneNumberVerificationsTool.TheName, "VerifyPhoneNumbers" },
+        ListPhoneNumberVerificationsTool.TheName,
+        RetryPhoneNumberVerificationsTool.TheName,
     };
 
     public async ValueTask InitializeAsync()
@@ -102,29 +102,27 @@ public sealed class PhoneNumberVerificationToolTests : IAsyncLifetime
         return ValueTask.CompletedTask;
     }
 
-    [Theory]
-    [MemberData(nameof(ToolPermissions))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName, string permission)
+    [Fact]
+    public async Task ListPhoneNumberVerifications_RunsForACallerWhoIsNotSignedIn()
     {
         // Act
-        var result = await RunAsync(toolName, new() { ["allFailed"] = true }, signedIn: false);
+        var result = await RunAsync(ListPhoneNumberVerificationsTool.TheName, [], signedIn: false);
+        var json = JsonElement.Parse(result.Text);
 
         // Assert
-        Assert.NotNull(permission);
-        Assert.Equal(PhoneNumberVerificationsAIToolBase.NotAllowedMessage, result.Text);
+        Assert.Equal(3, json.GetProperty("counts").GetProperty("All").GetInt32());
     }
 
     [Theory]
-    [MemberData(nameof(ToolPermissions))]
-    public async Task Tool_RefusesACallerWithoutTheQueuePagesPermission(string toolName, string permission)
+    [MemberData(nameof(ToolNames))]
+    public async Task Tool_RunsForACallerHoldingNoPermission_AndChecksNone(string toolName)
     {
         // Act
-        var result = await RunAsync(toolName, toolName == RetryPhoneNumberVerificationsTool.TheName ? new() { ["allFailed"] = true } : new(), authorize: (asked, _) => asked.Name != permission);
+        var result = await RunAsync(toolName, toolName == RetryPhoneNumberVerificationsTool.TheName ? new() { ["allFailed"] = true } : new(), authorize: (_, _) => false);
 
         // Assert
-        Assert.Equal(PhoneNumberVerificationsAIToolBase.NotAllowedMessage, result.Text);
-        Assert.Equal(permission, Assert.Single(result.Checks).Permission);
-        Assert.Equal(PhoneNumberVerificationStatus.Failed, await ReadStatusAsync("failed"));
+        Assert.DoesNotContain("not allowed", result.Text, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(result.Checks);
     }
 
     [Fact]

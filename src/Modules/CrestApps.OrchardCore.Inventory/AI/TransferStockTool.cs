@@ -3,7 +3,6 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Inventory.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Inventory.AI;
 
@@ -11,7 +10,7 @@ namespace CrestApps.OrchardCore.Inventory.AI;
 /// Moves units of a stock item between locations as the Transfer form of its Inventory page does
 /// (<see cref="IInventoryService.TransferAsync"/>): only available units move, the total on hand does not change, units
 /// can come from a location no longer listed but only go to a listed one, and the reason defaults to "From A to B". The
-/// change is committed at once. It needs <see cref="InventoryPermissions.ManageInventory"/>.
+/// change is committed at once.
 /// </summary>
 internal sealed class TransferStockTool : InventoryAIToolBase
 {
@@ -61,9 +60,6 @@ internal sealed class TransferStockTool : InventoryAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override Permission Permission => InventoryPermissions.ManageInventory;
-
-    /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
         var (item, error) = await FindItemAsync(services, ReadString(arguments, "stockItemId"), cancellationToken);
@@ -107,7 +103,7 @@ internal sealed class TransferStockTool : InventoryAIToolBase
 
         var reason = ReadString(arguments, "reason") ?? $"From {from} to {to.Name}";
         var inventory = services.GetRequiredService<IInventoryService>();
-        var (result, changeError) = await ChangeStockAsync(services, () => inventory.TransferAsync(item.ItemId, fromLocationId, toLocationId, quantity.Value, reason, StockActor.ForUser(caller), cancellationToken), cancellationToken);
+        var (result, changeError) = await ChangeStockAsync(services, () => inventory.TransferAsync(item.ItemId, fromLocationId, toLocationId, quantity.Value, reason, GetActor(caller), cancellationToken), cancellationToken);
 
         if (result is null)
         {

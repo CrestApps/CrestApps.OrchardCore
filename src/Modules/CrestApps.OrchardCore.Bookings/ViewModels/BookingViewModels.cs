@@ -213,6 +213,11 @@ public class BookingDetailViewModel
 
     public BookingCancellationQuote Cancellation { get; set; }
 
+    /// <summary>
+    /// Gets or sets whether a payment of the balance is being processed, so the booking can't be canceled yet.
+    /// </summary>
+    public bool IsBalanceBeingPaid { get; set; }
+
     public TimeZoneInfo TimeZone { get; set; }
 
     public IList<IShape> Travelers { get; set; } = [];

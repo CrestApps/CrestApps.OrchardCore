@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Agent.Secrets;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -30,6 +31,8 @@ public sealed class SecretsToolsStartup : StartupBase
             .WithTitle(S["List secrets"])
             .WithDescription(S["Lists secrets by name, store, type, description and created, updated and expiry dates, with optional search, type and expiry filters, plus the available secret stores. It never returns a secret value; use it to find a secret name to reference in a settings page or to spot expiring secrets."])
             .WithCategory(S["Secrets"])
+            .AsRead()
+            .RequirePermission(OrchardCorePermissions.ViewSecrets)
             .Selectable();
     }
 }

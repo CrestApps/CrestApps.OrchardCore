@@ -62,7 +62,7 @@ internal sealed class TimelineEntriesDeploymentSource : DeploymentSourceBase<Tim
 
         result.Steps.Add(new JsonObject
         {
-            ["name"] = step.Name,
+            ["name"] = TimelineEntriesDeploymentStep.Name,
             [TimelineEntriesRecipeStep.EntriesName] = entries,
         });
     }

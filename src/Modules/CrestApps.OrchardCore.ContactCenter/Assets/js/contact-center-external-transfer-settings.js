@@ -32,7 +32,7 @@
         var node = document.createElement('div');
         node.textContent = value == null ? '' : String(value);
 
-        return node.innerHTML.replace(/"/g, '&quot;');
+        return node.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
     function initialize(root) {
@@ -43,6 +43,8 @@
         var idPrefix = namePrefix.replace(/\./g, '_');
         var strings = config.strings;
         var displayNamePlaceholder = encodeAttribute(strings.displayName);
+        var addressLabel = encodeAttribute(strings.address);
+        var enabledLabel = encodeAttribute(strings.enabled);
         var removeDestinationTitle = encodeAttribute(strings.removeDestination);
         var addressPlaceholder = encodeAttribute(strings.addressExample || '+15551234567');
         var tbody = root.querySelector('[data-cc-ext-dest-tbody]');
@@ -77,16 +79,16 @@
                 '<td>' +
                     '<input type="hidden" name="' + namePrefix + 'Destinations[' + idx + '].Id" value="" />' +
                     '<input name="' + namePrefix + 'Destinations[' + idx + '].DisplayName" id="' + idPrefix + 'Destinations_' + idx + '__DisplayName"' +
-                        ' class="form-control form-control-sm" placeholder="' + displayNamePlaceholder + '" />' +
+                        ' class="form-control form-control-sm" placeholder="' + displayNamePlaceholder + '" aria-label="' + displayNamePlaceholder + '" />' +
                 '</td>' +
                 '<td>' +
                     '<input name="' + namePrefix + 'Destinations[' + idx + '].E164Address" id="' + idPrefix + 'Destinations_' + idx + '__E164Address"' +
-                        ' class="form-control form-control-sm" placeholder="' + addressPlaceholder + '" autocomplete="off" />' +
+                        ' class="form-control form-control-sm" placeholder="' + addressPlaceholder + '" autocomplete="off" aria-label="' + addressLabel + '" />' +
                 '</td>' +
                 '<td><code class="text-muted small">&mdash;</code></td>' +
                 '<td class="text-center">' +
                     '<input type="checkbox" name="' + namePrefix + 'Destinations[' + idx + '].Enabled" id="' + idPrefix + 'Destinations_' + idx + '__Enabled"' +
-                        ' class="form-check-input" value="true" checked />' +
+                        ' class="form-check-input" value="true" checked aria-label="' + enabledLabel + '" />' +
                 '</td>' +
                 '<td>' +
                     '<button type="button" class="btn btn-sm btn-outline-danger cc-remove-dest"' +

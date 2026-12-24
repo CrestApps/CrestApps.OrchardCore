@@ -1,28 +1,16 @@
 using System.Globalization;
-using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using CrestApps.Core.Security;
-using CrestApps.OrchardCore.Core.Security;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
-using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.DncRegistry.AI;
 
 /// <summary>
-/// A DNC Registry AI tool: it acts as the person using the AI, so it refuses a caller who is not signed in or lacks the
-/// permission the matching DNC Registry page checks.
+/// A DNC Registry AI tool. Its registration says who may call it.
 /// </summary>
 internal abstract class DncToolBase : AIFunction
 {
-    /// <summary>
-    /// The answer to a caller who is not signed in or lacks the permission.
-    /// </summary>
-    public const string NotAllowedMessage = "You are not allowed to use this function.";
-
     /// <summary>
     /// The page size a list returns when none is asked for.
     /// </summary>
@@ -41,46 +29,19 @@ internal abstract class DncToolBase : AIFunction
         ["Strict"] = false,
     };
 
-    /// <summary>
-    /// Gets the permission the caller needs before the tool runs.
-    /// </summary>
-    protected abstract Permission Permission { get; }
-
     /// <inheritdoc/>
     protected override async ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(arguments);
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
-        var user = GetCaller(arguments.Services);
-
-        if (user is null)
-        {
-            return NotAllowedMessage;
-        }
-
-        var authorizationService = arguments.Services.GetService<IAuthorizationService>();
-
-        if (authorizationService is null || !await authorizationService.AuthorizeAsync(user, Permission))
-        {
-            return NotAllowedMessage;
-        }
-
-        return await InvokeAsync(new Arguments(arguments), arguments.Services, user, cancellationToken);
+        return await InvokeAsync(new Arguments(arguments), arguments.Services, cancellationToken);
     }
 
     /// <summary>
-    /// Runs the tool for a signed-in caller who holds the tool's permission.
+    /// Runs the tool.
     /// </summary>
-    protected abstract Task<object> InvokeAsync(Arguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// Gets the signed-in caller: the chat hubs publish it through <see cref="IUserAccessor"/> for the whole invocation,
-    /// and the request's user is the fallback.
-    /// </summary>
-    /// <returns>The caller, or <see langword="null"/> when nobody is signed in.</returns>
-    internal static ClaimsPrincipal GetCaller(IServiceProvider services)
-        => ToolCallerIdentity.GetSignedInCaller(services);
+    protected abstract Task<object> InvokeAsync(Arguments arguments, IServiceProvider services, CancellationToken cancellationToken);
 
     /// <summary>
     /// Parses a JSON schema.

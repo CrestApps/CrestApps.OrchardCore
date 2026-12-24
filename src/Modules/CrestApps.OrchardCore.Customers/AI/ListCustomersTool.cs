@@ -5,14 +5,12 @@ using CrestApps.OrchardCore.Customers.Services;
 using CrestApps.OrchardCore.Customers.ViewModels;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Customers.AI;
 
 /// <summary>
 /// Finds customers as Commerce › Customers does: the same filters (<see cref="CustomerEditorRules.ToQuery"/>) and search,
-/// which matches the start of the name, the company or the email, newest activity first. It needs
-/// <see cref="CustomerPermissions.ViewCustomers"/>.
+/// which matches the start of the name, the company or the email, newest activity first.
 /// </summary>
 internal sealed class ListCustomersTool : CustomersAIToolBase
 {
@@ -67,9 +65,6 @@ internal sealed class ListCustomersTool : CustomersAIToolBase
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
-
-    /// <inheritdoc/>
-    protected override Permission Permission => CustomerPermissions.ViewCustomers;
 
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)

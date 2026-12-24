@@ -3,13 +3,17 @@ using System.Globalization;
 using CrestApps.Core.AI;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Records;
 using CrestApps.OrchardCore.Products.AI;
+using CrestApps.OrchardCore.Products.AI.Access;
 using CrestApps.OrchardCore.Products.Core;
+using CrestApps.OrchardCore.Products.Feeds;
 using CrestApps.OrchardCore.Products.Models;
 using CrestApps.OrchardCore.Products.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Contents;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Products;
@@ -62,19 +66,27 @@ public sealed class AIToolsStartup : StartupBase
             .WithTitle(S["List products"])
             .WithDescription(S["Lists products (content items whose type has the 'Product' part) with content item ID, type, SKU, price and currency, sale price and dates, variant count, published state and, when 'Inventory' is on, units available. Filters by text, exact SKU of a product or variant, content type, on sale, and published or draft, with paging; use it to find a product before editing it, its price or its stock."])
             .WithCategory(S["Products"])
+            .AsRead()
+            .RequirePolicy<ListProductsPolicy>()
             .Selectable();
 
         services.AddCoreAITool<SaveProductVariantsTool>(SaveProductVariantsTool.TheName)
             .WithTitle(S["Save product variants"])
             .WithDescription(S["Sets a product's options (for example size and color) and its variants' SKU, price, compare-at price, sale price, image and enabled flag. Variants are generated from the options and existing variant IDs are kept, so stock and past orders keep pointing at them; it refuses a SKU used by two variants and saves a draft unless told to publish."])
             .WithCategory(S["Products"])
+            .AsWrite()
+            .RequirePolicy<EditProductPolicy>()
             .Selectable();
+        services.Configure<AIToolApprovalOptions>(options => options.AskFirst(SaveProductVariantsTool.TheName));
 
         services.AddCoreAITool<UpdateProductPricingTool>(UpdateProductPricingTool.TheName)
             .WithTitle(S["Update product pricing"])
             .WithDescription(S["Changes the price fields of one product, or of one of its variants: price, compare-at price, sale price and the sale's start and end in the site's time zone, with the same checks as the product editor. Use it for price changes and scheduled sales, and saveProductVariants for a product's variants. Other product details, such as its title, description or images, aren't changed by these tools: say that they are edited on the product's page."])
             .WithCategory(S["Products"])
+            .AsWrite()
+            .RequirePolicy<EditProductPolicy>()
             .Selectable();
+        services.Configure<AIToolApprovalOptions>(options => options.AskFirst(UpdateProductPricingTool.TheName));
     }
 
     // The handler's rules (a three-letter ISO 4217 code and a display name), then the check the Currencies page makes
@@ -146,6 +158,8 @@ public sealed class FeedsAIToolsStartup : StartupBase
             .WithTitle(S["Get product feed status"])
             .WithDescription(S["Returns the product feed's XML and CSV addresses, whether an access key and the site base URL are set, how many items the feed holds, and the problems found (which product, what Merchant Center would refuse, whether it was left out). Use it to check a feed before submitting it to Google, Meta or TikTok. The access key is never shown."])
             .WithCategory(S["Products"])
+            .AsRead()
+            .RequirePermission(ProductFeedPermissions.ManageProductFeeds)
             .Selectable();
 
         services.AddCoreAITool<RegenerateProductFeedKeyTool>(RegenerateProductFeedKeyTool.TheName)
@@ -153,6 +167,7 @@ public sealed class FeedsAIToolsStartup : StartupBase
             .WithDescription(S["Makes a new access key for the product feed addresses, or removes the key so the feed is public. A new key stops every feed address already given to a shopping channel from working until it is updated there. The key itself is never shown; the settings page shows the new addresses."])
             .WithCategory(S["Products"])
             .AsSecurity()
+            .RequirePermission(ProductFeedPermissions.ManageProductFeeds)
             .Selectable();
     }
 }

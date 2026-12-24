@@ -1,11 +1,9 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Handlers;
-using OrchardCore.Contents;
 using OrchardCore.Environment.Shell.Scope;
 using YSession = YesSql.ISession;
 
@@ -62,11 +60,6 @@ public sealed class RestoreContentItemVersionTool : AIFunction
 
         var services = arguments.Services;
 
-        if (AgentToolAuthorization.GetCaller(services) is null)
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         if (!arguments.TryGetFirstString("contentItemVersionId", out var contentItemVersionId))
         {
             return "The contentItemVersionId argument is required.";
@@ -78,11 +71,6 @@ public sealed class RestoreContentItemVersionTool : AIFunction
         if (version is null)
         {
             return $"No content item version with the ID '{contentItemVersionId}' was found. Use listContentItemVersions to get the version IDs of a content item.";
-        }
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, CommonPermissions.PublishContent, version))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
         }
 
         if (version.Latest)

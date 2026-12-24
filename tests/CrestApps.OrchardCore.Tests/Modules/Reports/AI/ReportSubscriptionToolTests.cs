@@ -31,9 +31,10 @@ using ReportsAuthorizationService = CrestApps.OrchardCore.Tests.Modules.Reports.
 namespace CrestApps.OrchardCore.Tests.Modules.Reports.AI;
 
 /// <summary>
-/// The report subscription tools need <c>ManageReportSubscriptions</c>, save through the subscription editor's checks for
-/// the caller (a report they may view, up to 50 valid addresses, an attachment they may export), record the caller as
-/// the person who saved it, and send only after the same checks pass, through the real subscription service.
+/// The report subscription tools check no permission. They save with the subscription editor's checks that are not
+/// permissions (a report that exists, up to 50 valid addresses, a file format that exists), record the signed-in caller
+/// as the person who saved it and say so when nobody is signed in, and send through the real subscription service, which
+/// sends with the access of the person who saved the subscription.
 /// </summary>
 public sealed class ReportSubscriptionToolTests
 {
@@ -44,44 +45,52 @@ public sealed class ReportSubscriptionToolTests
     private readonly Dictionary<string, ReportSubscription> _subscriptions = new(StringComparer.Ordinal);
     private readonly List<MailMessage> _emails = [];
 
-    public static TheoryData<string> ToolNames => new()
-    {
-        ListReportSubscriptionsTool.TheName,
-        SaveReportSubscriptionTool.TheName,
-        SendReportSubscriptionTool.TheName,
-        DeleteReportSubscriptionTool.TheName,
-    };
-
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName)
+    [Fact]
+    public async Task SaveReportSubscription_SaysNobodyIsSignedIn_AndChangesNothing()
     {
         // Arrange
         var subscription = AddSubscription();
         var services = Build(signedIn: false, _manage, _viewSales, _exportSales);
 
         // Act
-        var result = await InvokeAsync(toolName, services, AllArguments());
+        var result = await InvokeAsync(SaveReportSubscriptionTool.TheName, services, AllArguments());
 
         // Assert
-        Assert.Equal(ReportsAIToolBase.NotAllowedMessage, result);
+        Assert.Equal(SaveReportSubscriptionTool.NoSignedInSaverMessage, result);
+        Assert.DoesNotContain("not allowed", result, StringComparison.OrdinalIgnoreCase);
         AssertUnchanged(subscription);
     }
 
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWithoutManageReportSubscriptions_EvenWithTheReportsPermissions(string toolName)
+    [Fact]
+    public async Task ListAndDeleteReportSubscription_RunForACallerWhoIsNotSignedIn()
     {
         // Arrange
-        var subscription = AddSubscription();
-        var services = Build(true, _viewSales, _exportSales);
+        AddSubscription();
+        var services = Build(signedIn: false);
 
         // Act
-        var result = await InvokeAsync(toolName, services, AllArguments());
+        var list = AgentToolTestContext.ReadJson(await InvokeAsync(ListReportSubscriptionsTool.TheName, services, []));
+        var deleted = AgentToolTestContext.ReadJson(await InvokeAsync(DeleteReportSubscriptionTool.TheName, services, new() { ["id"] = "s1" }));
 
         // Assert
-        Assert.Equal(ReportsAIToolBase.NotAllowedMessage, result);
-        AssertUnchanged(subscription);
+        Assert.Equal(1, list.GetProperty("total").GetInt32());
+        Assert.True(deleted.GetProperty("deleted").GetBoolean());
+        Assert.Empty(_subscriptions);
+    }
+
+    [Fact]
+    public async Task SendReportSubscription_RunsForACallerWhoIsNotSignedIn_WithTheAccessOfThePersonWhoSavedIt()
+    {
+        // Arrange: the fake authorization service grants the person who saved the subscription the report's permission.
+        AddSubscription();
+        var services = Build(signedIn: false, _viewSales);
+
+        // Act
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(SendReportSubscriptionTool.TheName, services, new() { ["id"] = "s1" }));
+
+        // Assert
+        Assert.True(json.GetProperty("sent").GetBoolean(), json.ToString());
+        Assert.Single(_emails);
     }
 
     [Fact]
@@ -155,10 +164,10 @@ public sealed class ReportSubscriptionToolTests
     }
 
     [Fact]
-    public async Task SaveReportSubscription_RefusesAnAttachment_WithoutTheReportsExportPermission()
+    public async Task SaveReportSubscription_SavesAnAttachment_ForASignedInCallerHoldingNoPermission()
     {
         // Arrange
-        var services = Build(true, _manage, _viewSales);
+        var services = Build();
 
         // Act
         var json = AgentToolTestContext.ReadJson(await InvokeAsync(SaveReportSubscriptionTool.TheName, services, new()
@@ -169,21 +178,23 @@ public sealed class ReportSubscriptionToolTests
         }));
 
         // Assert
-        Assert.False(json.GetProperty("saved").GetBoolean());
-        Assert.Contains(json.GetProperty("errors").EnumerateArray(), error => error.GetString().StartsWith("You may not export this report", StringComparison.Ordinal));
-        Assert.Empty(_subscriptions);
+        var subscription = Assert.Single(_subscriptions.Values);
+
+        Assert.True(json.GetProperty("saved").GetBoolean(), json.ToString());
+        Assert.Equal("csv", subscription.AttachmentFormat);
+        Assert.Equal(ReportToolHarness.CallerName, subscription.CreatedBy);
     }
 
     [Fact]
-    public async Task SaveReportSubscription_RefusesAReportTheCallerMayNotView()
+    public async Task SaveReportSubscription_RefusesAReportThatDoesNotExist()
     {
         // Arrange
-        var services = Build(true, _manage);
+        var services = Build();
 
         // Act
         var json = AgentToolTestContext.ReadJson(await InvokeAsync(SaveReportSubscriptionTool.TheName, services, new()
         {
-            ["report"] = SalesTestReport.Name,
+            ["report"] = "noSuchReport",
             ["recipients"] = new[] { "finance@example.com" },
         }));
 
@@ -272,9 +283,10 @@ public sealed class ReportSubscriptionToolTests
     }
 
     [Fact]
-    public async Task SendReportSubscription_RefusesACallerWhoMayNotViewTheReport()
+    public async Task SendReportSubscription_DoesNotEmail_WhenThePersonWhoSavedItMayNoLongerViewTheReport()
     {
-        // Arrange
+        // Arrange: the fake authorization service does not grant the report's permission, so the subscription service
+        // refuses to send it with the access of the person who saved it.
         var subscription = AddSubscription();
         var services = Build(true, _manage);
 
@@ -284,7 +296,7 @@ public sealed class ReportSubscriptionToolTests
         // Assert
         Assert.False(json.GetProperty("sent").GetBoolean());
         Assert.Empty(_emails);
-        Assert.Null(subscription.LastRunUtc);
+        Assert.NotNull(subscription.LastError);
     }
 
     [Fact]
@@ -439,7 +451,7 @@ public sealed class ReportSubscriptionToolTests
         return store.Object;
     }
 
-    // Arguments that reach every tool's permission check and would change something if it were passed.
+    // Arguments that would change something if the tool ran.
     private static Dictionary<string, object> AllArguments()
         => new()
         {

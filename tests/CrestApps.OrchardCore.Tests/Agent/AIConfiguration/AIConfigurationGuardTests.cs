@@ -1,18 +1,25 @@
+using System.Text.Json.Nodes;
 using CrestApps.Core;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Agent.Personas;
-using CrestApps.OrchardCore.AI.Agent.Profiles;
 using CrestApps.OrchardCore.AI.Agent.ProfileTemplates;
+using CrestApps.OrchardCore.AI.Agent.Profiles;
 using CrestApps.OrchardCore.AI.Agent.ToolInstances;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
+using CrestApps.OrchardCore.Tests.AI.ServiceIdentity;
+using Microsoft.Extensions.DependencyInjection;
+using Moq;
+using OrchardCore.Workflows.Models;
+using OrchardCore.Workflows.Services;
 
 namespace CrestApps.OrchardCore.Tests.Agent.AIConfiguration;
 
 /// <summary>
 /// The rules the AI configuration tools apply until the site-wide guard exists. Rule A: from inside an AI turn nothing
 /// the running assistant is built from can be changed or deleted. Rule B: a profile visitors can reach only gains tools
-/// marked safe for them. Rule C: every tool added needs the caller's own permission to use it.
+/// marked safe for them. No rule checks the caller's own permissions: whoever may use the tool may add any tool.
 /// </summary>
 public sealed class AIConfigurationGuardTests
 {
@@ -190,12 +197,12 @@ public sealed class AIConfigurationGuardTests
     }
 
     [Fact]
-    public async Task DeleteAIToolInstance_SkipsAnInstanceOwnedBySomeoneElse_WhenTheCallerMayNotManageThose()
+    public async Task DeleteAIToolInstance_DeletesAnInstanceOwnedBySomeoneElse_ForACallerWhoHoldsNoPermission()
     {
         // Arrange
         var harness = new AIConfigurationToolHarness
         {
-            Authorize = (permission, _) => permission.Name != "ManageAIToolInstancesCreatedByOthers",
+            Authorize = (_, _) => false,
         };
 
         harness.Instances.Add(new AIToolInstance { ItemId = "instance-1", Name = "orders", Source = "sitemap-documentation", OwnerId = "someone-else" });
@@ -203,11 +210,50 @@ public sealed class AIConfigurationGuardTests
         using var services = harness.Build();
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(new DeleteAIToolInstanceTool(), services, new() { ["instanceIds"] = new[] { "instance-1" } });
+        await AgentToolTestContext.InvokeAsync(new DeleteAIToolInstanceTool(), services, new() { ["instanceIds"] = new[] { "instance-1" } });
 
         // Assert
-        Assert.Single(harness.Instances);
-        Assert.Contains("another user", result);
+        Assert.Empty(harness.Instances);
+    }
+
+    /// <summary>
+    /// Verifies that a tool instance of work that runs as a role the caller may not choose can't be deleted, which would let
+    /// another one take its name, while the others in the same call are.
+    /// </summary>
+    [Fact]
+    public async Task DeleteAIToolInstance_KeepsAnInstanceThatLockedWorkUses()
+    {
+        // Arrange
+        var harness = new AIConfigurationToolHarness();
+        var profile = harness.AddProfile("support", "support");
+        profile.Put(new AIToolInstanceMetadata { ToolInstanceNames = ["crm"] });
+        harness.Instances.Add(new AIToolInstance { ItemId = "instance-1", Name = "crm", Source = "sitemap-documentation" });
+        harness.Instances.Add(new AIToolInstance { ItemId = "instance-2", Name = "weather", Source = "sitemap-documentation" });
+
+        var workflows = new Mock<IWorkflowTypeStore>();
+        workflows.Setup(store => store.ListAsync()).ReturnsAsync(
+        [
+            new WorkflowType
+            {
+                Name = "Escalate",
+                Activities = [new ActivityRecord { Name = AIServiceIdentityWorkflowProfileAccessCheck.ProfileTaskName, Properties = new JsonObject { ["ProfileId"] = "support", [AIServiceIdentityWorkflows.RoleNameProperty] = "Support" } }],
+            },
+        ]);
+        harness.Authorize = (permission, _) => permission.Name != AIServiceIdentityTests.ManageOrders.Name;
+        harness.Configure = services => services
+            .AddSingleton(workflows.Object)
+            .AddSingleton(AIServiceIdentityTests.CreateRoleService())
+            .AddSingleton(AIServiceIdentityTests.CreatePermissionService())
+            .AddScoped<AIServiceIdentityRoles>();
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new DeleteAIToolInstanceTool(), services, new() { ["instanceIds"] = new[] { "instance-1", "instance-2" } });
+
+        // Assert
+        Assert.Equal("crm", Assert.Single(harness.Instances).Name);
+        Assert.Contains("Support", result, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -287,6 +333,24 @@ public sealed class AIConfigurationGuardTests
 
         // Assert
         Assert.Contains("\"updated\":true", result);
+    }
+
+    [Fact]
+    public async Task SetAIProfileCapabilities_OnAProfileAnotherFeatureOpensUp_RefusesAPowerfulTool()
+    {
+        // Arrange: a feature of its own, such as a phone number answered by the profile, reports the way in.
+        var harness = new AIConfigurationToolHarness();
+        harness.AddProfile("bot", "bot");
+        harness.OtherReach["bot"] = "the contact center entry point 'Main line' answers callers with it";
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SetAIProfileCapabilitiesTool(), services, new() { ["profileId"] = "bot", ["toolNames"] = new[] { AIConfigurationToolHarness.PowerfulToolName } });
+
+        // Assert
+        Assert.DoesNotContain("\"updated\":true", result);
+        Assert.Contains("Main line", result);
     }
 
     [Fact]
@@ -403,7 +467,7 @@ public sealed class AIConfigurationGuardTests
     }
 
     [Fact]
-    public async Task SetAIProfileCapabilities_RefusesAToolTheCallerMayNotUse()
+    public async Task SetAIProfileCapabilities_AddsAToolTheCallerHasNoPermissionToUse()
     {
         // Arrange
         var harness = new AIConfigurationToolHarness();
@@ -416,16 +480,16 @@ public sealed class AIConfigurationGuardTests
         var result = await AgentToolTestContext.InvokeAsync(new SetAIProfileCapabilitiesTool(), services, new() { ["profileId"] = "bot", ["toolNames"] = new[] { AIConfigurationToolHarness.PowerfulToolName } });
 
         // Assert
-        Assert.Contains("not allowed to use the tool 'powerfulTool'", result);
-        Assert.Empty(harness.Profiles.Updated);
+        Assert.Contains("\"updated\":true", result);
+        Assert.Equal([AIConfigurationToolHarness.PowerfulToolName], harness.Profiles.Find("bot").GetOrCreate<FunctionInvocationMetadata>().Names);
     }
 
     [Fact]
-    public async Task SetAIProfileCapabilities_KeepsAToolTheCallerMayNotUse_WhenItIsAlreadyThere()
+    public async Task SetAIProfileCapabilities_WhenNobodyIsSignedIn_AddsATool()
     {
         // Arrange
         var harness = new AIConfigurationToolHarness();
-        harness.DeniedTools.Add(AIConfigurationToolHarness.PowerfulToolName);
+        harness.SignedIn = false;
         harness.AddProfile("bot", "bot", configure: profile => profile.Put(new FunctionInvocationMetadata { Names = [AIConfigurationToolHarness.PowerfulToolName] }));
 
         using var services = harness.Build();

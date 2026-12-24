@@ -25,17 +25,18 @@ public sealed class CancelPaymentContext
     public string Reason { get; set; }
 
     /// <summary>
-    /// Whether to cancel only a payment that took nothing and waits for another card. The provider asks its gateway, not
-    /// the local attempt: a payment that succeeded, is processing, holds an authorization or waits for the buyer to
-    /// authenticate is left alone, and the cancel answers a failure. Nothing is refunded.
+    /// Gets or sets a value indicating whether only a payment that took no money may be canceled. A provider then gives
+    /// nothing back: when the payment was taken, is being processed, or can't be checked, it leaves it alone and answers
+    /// <see cref="PaymentCancelResult.Pending"/>. It answers <see cref="PaymentCancelResult.Success"/> only once nobody can
+    /// finish the payment any more, because the caller may then charge the same debt another way. Every provider must honor it.
     /// </summary>
-    public bool OnlyIfUnpaid { get; set; }
+    public bool VoidOnly { get; set; }
 
     /// <summary>
-    /// Whether to cancel without ever refunding: a payment not yet taken is canceled, including one waiting for the buyer to
-    /// authenticate or confirm, while one that succeeded, is processing or holds an authorization is left alone and the
-    /// cancel answers a failure. Used to set aside a payment the checkout no longer needs, where a refusal means the
-    /// payment stands. <see cref="OnlyIfUnpaid"/> is stricter still.
+    /// Whether to cancel only a payment that took nothing and waits for another card. The provider asks its gateway, not
+    /// the local attempt: a payment that succeeded, is processing, holds an authorization or waits for the buyer to
+    /// authenticate is left alone, and the cancel answers a failure. Nothing is refunded. It is stricter than
+    /// <see cref="VoidOnly"/>, which a caller sets too, for the providers that know no payment waiting for another card.
     /// </summary>
-    public bool NeverRefund { get; set; }
+    public bool OnlyIfUnpaid { get; set; }
 }

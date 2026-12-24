@@ -1,6 +1,6 @@
 using CrestApps.Core.AI.Copilot.Models;
 using CrestApps.OrchardCore.AI.Chat.Copilot.Settings;
-using Microsoft.AspNetCore.DataProtection;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -20,7 +20,7 @@ internal sealed class CopilotOptionsConfiguration : IConfigureOptions<CopilotOpt
 
     private readonly IShellConfiguration _shellConfiguration;
     private readonly ISiteService _siteService;
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly ILogger _logger;
 
     /// <summary>
@@ -28,17 +28,17 @@ internal sealed class CopilotOptionsConfiguration : IConfigureOptions<CopilotOpt
     /// </summary>
     /// <param name="shellConfiguration">The shell configuration.</param>
     /// <param name="siteService">The site service.</param>
-    /// <param name="dataProtectionProvider">The data protection provider.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="logger">The logger.</param>
     public CopilotOptionsConfiguration(
         IShellConfiguration shellConfiguration,
         ISiteService siteService,
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         ILogger<CopilotOptionsConfiguration> logger)
     {
         _shellConfiguration = shellConfiguration;
         _siteService = siteService;
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _logger = logger;
     }
 
@@ -54,8 +54,9 @@ internal sealed class CopilotOptionsConfiguration : IConfigureOptions<CopilotOpt
         // 2. Overlay with OrchardCore site settings (DB-stored values take precedence).
         // ISiteService.GetSettingsAsync is async but IConfigureOptions.Configure is sync.
         var settings = _siteService.GetSettings<CopilotSettings>();
+        var secretSettings = _siteService.GetSettings<CopilotSecretSettings>();
 
-        if (settings.AuthenticationType != default || settings.HasStoredConfiguration())
+        if (settings.AuthenticationType != default || settings.HasStoredConfiguration(secretSettings))
         {
             options.AuthenticationType = settings.AuthenticationType;
         }
@@ -95,31 +96,19 @@ internal sealed class CopilotOptionsConfiguration : IConfigureOptions<CopilotOpt
             options.AzureApiVersion = settings.AzureApiVersion;
         }
 
-        // Unprotect encrypted secrets from site settings.
-        var protector = _dataProtectionProvider.CreateProtector(SettingsProtectorPurpose);
+        // The credentials come from the secrets the site settings name, or from the protected values they hold when they name none.
+        var clientSecret = _serviceProvider.ReadOptionsSecret<CopilotOptions>(SettingsProtectorPurpose, new StoredSecret(settings.ProtectedClientSecret, secretSettings.ClientSecretSecretName), _logger);
 
-        if (!string.IsNullOrWhiteSpace(settings.ProtectedClientSecret))
+        if (!string.IsNullOrEmpty(clientSecret))
         {
-            try
-            {
-                options.ClientSecret = protector.Unprotect(settings.ProtectedClientSecret);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Failed to unprotect Copilot client secret.");
-            }
+            options.ClientSecret = clientSecret;
         }
 
-        if (!string.IsNullOrWhiteSpace(settings.ProtectedApiKey))
+        var apiKey = _serviceProvider.ReadOptionsSecret<CopilotOptions>(SettingsProtectorPurpose, new StoredSecret(settings.ProtectedApiKey, secretSettings.ApiKeySecretName), _logger);
+
+        if (!string.IsNullOrEmpty(apiKey))
         {
-            try
-            {
-                options.ApiKey = protector.Unprotect(settings.ProtectedApiKey);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Failed to unprotect Copilot API key.");
-            }
+            options.ApiKey = apiKey;
         }
     }
 }

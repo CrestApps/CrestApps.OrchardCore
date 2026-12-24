@@ -16,7 +16,7 @@ namespace CrestApps.OrchardCore.Telnyx.BackgroundTasks;
 /// connected to a platform that does not know they are there.
 /// </remarks>
 [BackgroundTask(
-    Title = "Telnyx Orphaned Call Reconciliation",
+    Title = "Telnyx orphaned call reconciliation",
     Schedule = "*/5 * * * *",
     Description = "Finds calls the Telnyx connection has up that this platform has no interaction for.",
     LockTimeout = 5_000,

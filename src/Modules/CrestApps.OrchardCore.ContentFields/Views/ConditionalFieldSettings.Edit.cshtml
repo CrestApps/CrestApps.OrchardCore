@@ -35,7 +35,7 @@
         else
         {
             <div class="mt-2 mb-2">
-                <select asp-for="Match" class="form-select w-auto mw-100">
+                <select asp-for="Match" class="form-select w-auto mw-100" aria-label="@T["How the conditions combine"]">
                     <option value="@ConditionMatch.All">@T["All of these conditions are met"]</option>
                     <option value="@ConditionMatch.Any">@T["Any of these conditions is met"]</option>
                 </select>
@@ -57,7 +57,7 @@
 
                         <tr data-condition-row>
                             <td>
-                                <select asp-for="Conditions[i].Source" class="form-select form-select-sm" data-condition-source>
+                                <select asp-for="Conditions[i].Source" class="form-select form-select-sm" data-condition-source aria-label="@T["Field or value"]">
                                     <option value="">@T["(none)"]</option>
                                     @foreach (var source in Model.Sources)
                                     {
@@ -70,7 +70,7 @@
                                 </select>
                             </td>
                             <td>
-                                <select asp-for="Conditions[i].Operator" class="form-select form-select-sm">
+                                <select asp-for="Conditions[i].Operator" class="form-select form-select-sm" aria-label="@T["Condition"]">
                                     @foreach (var (value, text) in operators)
                                     {
                                         <option value="@value" selected="@(value == row.Operator)">@text</option>
@@ -82,7 +82,7 @@
                                 {
                                     var active = source.Name == row.Source;
 
-                                    <select name="@Html.NameFor(m => m.Conditions[i].Values)" multiple class="form-select form-select-sm" size="4" data-condition-values="@source.Name" hidden="@(!active)" disabled="@(!active)">
+                                    <select name="@Html.NameFor(m => m.Conditions[i].Values)" multiple class="form-select form-select-sm" size="4" data-condition-values="@source.Name" hidden="@(!active)" disabled="@(!active)" aria-label="@T["Value"]">
                                         @foreach (var option in source.Options)
                                         {
                                             <option value="@option.Value" selected="@(active && row.Values.Contains(option.Value))">@(new string(' ', option.Level * 3))@option.Text</option>
@@ -92,7 +92,7 @@
                                 @{
                                     var typed = !Model.Sources.Any(source => source.Name == row.Source && source.Options.Count > 0);
                                 }
-                                <textarea asp-for="Conditions[i].Text" rows="1" class="form-control form-control-sm" data-condition-text hidden="@(!typed)" disabled="@(!typed)" placeholder="@T["One value per line"]"></textarea>
+                                <textarea asp-for="Conditions[i].Text" rows="1" class="form-control form-control-sm" data-condition-text hidden="@(!typed)" disabled="@(!typed)" placeholder="@T["One value per line"]" aria-label="@T["Value"]"></textarea>
                             </td>
                         </tr>
                     }

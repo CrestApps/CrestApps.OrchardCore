@@ -1,6 +1,6 @@
-using System.Security.Claims;
 using System.Text.Encodings.Web;
 using CrestApps.Core.AI.Models;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,7 +9,6 @@ using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;
 using OrchardCore.Modules;
 using OrchardCore.Security;
-using OrchardCore.Security.Services;
 
 namespace CrestApps.OrchardCore.AI.Core.ApiKeys;
 
@@ -72,28 +71,23 @@ public sealed class AIApiKeyAuthenticationHandler : AuthenticationHandler<Authen
             await _store.UpdateAsync(stored, Context.RequestAborted);
         }
 
-        var principal = AIApiKeys.CreatePrincipal(stored);
-
-        await AddRolePermissionsAsync(principal, stored);
-
-        return AuthenticateResult.Success(new AuthenticationTicket(principal, Scheme.Name));
+        return AuthenticateResult.Success(new AuthenticationTicket(AIApiKeys.CreatePrincipal(stored, await GetUsableRolesAsync(stored)), Scheme.Name));
     }
 
-    // Orchard Core grants a user the permissions of their roles from the permission claims it signs them in with, not
-    // from their role claims, so a key gets its roles' permissions the same way, as OpenID client credentials do.
-    private async Task AddRolePermissionsAsync(ClaimsPrincipal principal, AIApiKey stored)
+    // A role the key may not act as is left out, and logged.
+    private async Task<IReadOnlyList<string>> GetUsableRolesAsync(AIApiKey stored)
     {
-        if (stored.Kind == AIApiKeyKind.Browser ||
-            principal.Identity is not ClaimsIdentity identity ||
-            Context.RequestServices?.GetService<IRoleService>() is not { } roleService)
+        var usable = await AIApiKeys.GetUsableRolesAsync(stored, Context.RequestServices?.GetService<AIServiceIdentityRoles>());
+
+        if (stored.Kind == AIApiKeyKind.Server)
         {
-            return;
+            foreach (var role in (stored.Roles ?? []).Where(role => !string.IsNullOrEmpty(role) && !usable.Contains(role, StringComparer.OrdinalIgnoreCase)))
+            {
+                Logger.LogWarning("The AI API key '{KeyId}' names the role '{RoleName}', which an API key may not act as, so the key does not get its permissions.", stored.ItemId, role);
+            }
         }
 
-        foreach (var role in stored.Roles.Where(role => !string.IsNullOrEmpty(role)))
-        {
-            identity.AddClaims(await roleService.GetRoleClaimsAsync(role, Context.RequestAborted));
-        }
+        return usable;
     }
 
     private string ReadKey()
@@ -121,10 +115,7 @@ public sealed class AIApiKeyProfileAuthorizationHandler : AuthorizationHandler<P
     /// <inheritdoc/>
     protected override Task HandleRequirementAsync(AuthorizationHandlerContext context, PermissionRequirement requirement)
     {
-        if (context.Resource is AIProfile profile &&
-            requirement.Permission.Name == AIPermissions.QueryAnyAIProfile.Name &&
-            AIApiKeys.BrowserKeyAllowsProfile(context.User, profile.ItemId) &&
-            AIApiKeys.AllowsScope(context.User, AIApiKeys.Scopes.Chat))
+        if (AIApiKeys.BrowserKeyGrants(context.User, requirement.Permission.Name, context.Resource))
         {
             context.Succeed(requirement);
         }

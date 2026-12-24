@@ -5,10 +5,11 @@ using Microsoft.AspNetCore.Http;
 namespace CrestApps.OrchardCore.AI.Services;
 
 /// <summary>
-/// Runs post-session analysis as no one. Its tools act on text a visitor wrote, and a tool that checks its caller reads
+/// Runs post-session analysis as no one. Its tools act on text a visitor wrote, and the access gate and the tools read
 /// the user accessor's user, then the request's, so analysis re-run from an API call, a workflow or a close in someone's
 /// request or hub invocation would otherwise carry that person's rights into whatever the visitor planted. The
-/// background close task already runs with no user.
+/// background close task already runs with no user. A profile that names a role for its post-session tools gives them that
+/// role's rights in a scope of their own, which this doesn't change.
 /// </summary>
 internal static class PostSessionCaller
 {
@@ -36,7 +37,7 @@ internal static class PostSessionCaller
             httpContext.User = noOne;
         }
 
-        // An anonymous user, not null: a null user means a trusted server-side caller.
+        // An anonymous user, not null: null clears the accessor, which then answers with the request's user.
         if (userAccessor is not null)
         {
             userAccessor.User = noOne;
