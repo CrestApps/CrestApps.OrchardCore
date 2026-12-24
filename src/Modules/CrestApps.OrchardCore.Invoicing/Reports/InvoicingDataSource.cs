@@ -253,6 +253,8 @@ public sealed class InvoiceLinesReportDataSet : IndexedReportDataSet<Invoice, In
         AddField(nameof(DocumentLine.TaxAmount), S["Tax"], DataFieldType.Decimal, row => row.Child.TaxAmount, line).Description = inCurrency;
         AddField(nameof(DocumentLine.Total), S["Total"], DataFieldType.Decimal, row => row.Child.Total, line).Description = inCurrency;
         AddField(nameof(DocumentLine.TaxCategoryCode), S["Tax category"], DataFieldType.Text, row => row.Child.TaxCategoryCode, line);
+        AddField(nameof(DocumentLine.SourceType), S["Billed from"], DataFieldType.Text, row => row.Child.SourceType, line).Description = S["The kind of record the line was billed from, such as an agreement; empty for a line entered by hand."].Value;
+        AddField(nameof(DocumentLine.SourceId), S["Billed from ID"], DataFieldType.Text, row => row.Child.SourceId, line).Identifier();
 
         CompleteDescription();
     }
