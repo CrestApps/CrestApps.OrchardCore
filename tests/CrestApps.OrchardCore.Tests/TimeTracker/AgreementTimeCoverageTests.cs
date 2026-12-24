@@ -247,7 +247,7 @@ public sealed class AgreementTimeCoverageTests
 
         var manager = new Mock<IAgreementManager>();
         manager.Setup(value => value.FindByIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync((string id, CancellationToken _) => id == agreement.ItemId ? agreement : null);
-        var balances = new AgreementBalanceService(null, null, usage, Mock.Of<IClock>(clock => clock.UtcNow == _nine.AddDays(5)), NullLogger<AgreementBalanceService>.Instance);
+        var balances = new AgreementBalanceService(null, new AgreementStore(null), usage, Mock.Of<IClock>(clock => clock.UtcNow == _nine.AddDays(5)), NullLogger<AgreementBalanceService>.Instance);
 
         return new AgreementTimeCoverageProvider(manager.Object, balances, billedElsewhere ?? []);
     }

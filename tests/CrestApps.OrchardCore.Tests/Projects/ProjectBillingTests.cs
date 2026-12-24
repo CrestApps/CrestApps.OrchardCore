@@ -5,10 +5,10 @@ using CrestApps.OrchardCore.Projects.Billing;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
 using CrestApps.OrchardCore.Projects.TimeTracking;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using CrestApps.OrchardCore.TimeTracker.Models;
 using CrestApps.OrchardCore.TimeTracker.Services;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Localization;
 using Moq;
 
 namespace CrestApps.OrchardCore.Tests.Projects;
@@ -122,9 +122,7 @@ public sealed class ProjectBillingTests
             ItemId = "agr-1",
             Milestones = [new AgreementMilestone { Id = "am-1", Name = "Design", Amount = amount, Status = status, DueOn = ProjectTime.SourceRefOf(milestone.ItemId) }],
         });
-        var localizer = new Mock<IStringLocalizer<ProjectUnbilledCloseCheck>>();
-        localizer.Setup(value => value[It.IsAny<string>(), It.IsAny<object[]>()]).Returns((string name, object[] _) => new LocalizedString(name, name));
-        var check = new ProjectUnbilledCloseCheck(agreements.Object, localizer.Object);
+        var check = new ProjectUnbilledCloseCheck(agreements.Object, new PassThroughStringLocalizer<ProjectUnbilledCloseCheck>());
 
         // Act
         var blockers = await check.GetBlockersAsync(new Project { AgreementId = "agr-1", BillingMethod = ProjectBillingMethod.FixedPrice }, [milestone], TestContext.Current.CancellationToken);

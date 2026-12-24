@@ -164,7 +164,7 @@ public sealed class BillingMonthEndGoldenTests
         manager.Setup(value => value.FindByIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync((string id, CancellationToken _) => models.GetValueOrDefault(id));
         var balances = new AgreementBalanceService(
             null,
-            null,
+            new AgreementStore(null),
             [new FixtureUsage(agreements, timeEntries.Where(pair => pair.Billable).Select(pair => pair.Entry).ToList())],
             Mock.Of<IClock>(clock => clock.UtcNow == new DateTime(2027, 1, 2, 12, 0, 0, DateTimeKind.Utc)),
             NullLogger<AgreementBalanceService>.Instance);
