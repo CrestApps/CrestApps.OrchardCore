@@ -26,7 +26,7 @@ internal sealed class InboxNotificationChannel : IWorkforceNotificationChannel, 
 
     public string Name => "Inbox";
 
-    public string DisplayName => S["My Work inbox"];
+    public string DisplayName => S["My work inbox"];
 
     public bool CanBeTurnedOff => false;
 

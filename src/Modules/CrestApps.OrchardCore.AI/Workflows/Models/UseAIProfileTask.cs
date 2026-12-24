@@ -31,7 +31,7 @@ public sealed class UseAIProfileTask : TaskActivity<UseAIProfileTask>
     public override LocalizedString DisplayText => S["Use AI Profile"];
 
     /// <inheritdoc/>
-    public override LocalizedString Category => S["AI Conversations"];
+    public override LocalizedString Category => S["AI conversations"];
 
     /// <summary>
     /// Gets or sets the AI profile to answer with.

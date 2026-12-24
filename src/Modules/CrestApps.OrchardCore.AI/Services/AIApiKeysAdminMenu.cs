@@ -24,11 +24,11 @@ public sealed class AIApiKeysAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder
-            .Add(S["Artificial Intelligence"], ai => ai
+            .Add(S["Artificial intelligence"], ai => ai
                 .Add(S["API keys"], S["API keys"].PrefixPosition(), keys => keys
                     .AddClass("ai-api-keys")
                     .Id("aiApiKeys")
-                    .Action("Index", "AIApiKeys", AIConstants.Feature.Area)
+                    .Action("Index", "AIApiKeys", AIFeatureIds.Area)
                     .Permission(AIPermissions.ManageAIApiKeys)
                     .LocalNav()
                 )

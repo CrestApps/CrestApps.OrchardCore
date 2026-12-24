@@ -1,10 +1,10 @@
 using System.Net.Http.Json;
 using System.Security.Cryptography;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.DncRegistry.Models;
 using CrestApps.OrchardCore.DncRegistry.Telemetry;
 using CrestApps.OrchardCore.PhoneNumbers;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Settings;
@@ -20,7 +20,7 @@ public sealed class UsaFtcDncRegistry : INationalDoNotCallRegistry
 {
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly ISiteService _siteService;
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly ILogger _logger;
 
     /// <summary>
@@ -43,22 +43,22 @@ public sealed class UsaFtcDncRegistry : INationalDoNotCallRegistry
     /// </summary>
     /// <param name="httpClientFactory">The HTTP client factory.</param>
     /// <param name="siteService">The site service for reading settings.</param>
-    /// <param name="dataProtectionProvider">The data protection provider.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     /// <param name="logger">The logger.</param>
     public UsaFtcDncRegistry(
         IHttpClientFactory httpClientFactory,
         ISiteService siteService,
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IStringLocalizer<UsaFtcDncRegistry> stringLocalizer,
         ILogger<UsaFtcDncRegistry> logger)
     {
         _httpClientFactory = httpClientFactory;
         _siteService = siteService;
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _logger = logger;
 
-        DisplayName = stringLocalizer["USA FTC Do Not Call Registry"];
+        DisplayName = stringLocalizer["USA FTC do not call registry"];
         Description = stringLocalizer["Checks phone numbers against the United States Federal Trade Commission (FTC) National Do Not Call Registry."];
     }
 
@@ -92,7 +92,7 @@ public sealed class UsaFtcDncRegistry : INationalDoNotCallRegistry
         var site = await _siteService.GetSiteSettingsAsync();
         var settings = site.GetOrCreate<UsaFtcDncRegistrySettings>();
 
-        if (string.IsNullOrWhiteSpace(settings?.ProtectedApiKey))
+        if (settings?.StoredApiKey.IsSet != true)
         {
             _logger.LogWarning("USA FTC DNC Registry API key is not configured. Skipping registry check.");
 
@@ -126,7 +126,7 @@ public sealed class UsaFtcDncRegistry : INationalDoNotCallRegistry
 
             // The key is only read once a number this registry can answer for is actually being checked, so
             // a batch with no United States numbers never depends on the saved key being readable.
-            apiKey ??= UnprotectApiKey(settings.ProtectedApiKey);
+            apiKey ??= await ReadApiKeyAsync(settings);
             checkedCount++;
 
             try
@@ -171,20 +171,18 @@ public sealed class UsaFtcDncRegistry : INationalDoNotCallRegistry
     }
 
     /// <summary>
-    /// Decrypts the saved API key. A key that cannot be decrypted (saved under different data-protection
-    /// keys, for example after the tenant's key ring was replaced) leaves the registry unable to answer. That
-    /// is reported as a screening failure, the same as an unreachable registry, so callers treat the numbers
+    /// Reads the saved API key. A key that cannot be read (saved under different data-protection keys, for example after
+    /// the tenant's key ring was replaced, or kept in a secret that no longer exists) leaves the registry unable to
+    /// answer. That is reported as a screening failure, the same as an unreachable registry, so callers treat the numbers
     /// as unscreened instead of crashing or treating them as cleared.
     /// </summary>
-    /// <param name="protectedApiKey">The encrypted API key from the site settings.</param>
-    /// <returns>The decrypted API key.</returns>
-    private string UnprotectApiKey(string protectedApiKey)
+    /// <param name="settings">The registry's site settings.</param>
+    /// <returns>The API key in clear text.</returns>
+    private async Task<string> ReadApiKeyAsync(UsaFtcDncRegistrySettings settings)
     {
         try
         {
-            var protector = _dataProtectionProvider.CreateProtector(DncRegistryConstants.DataProtectionPurposes.UsaFtcApiKey);
-
-            return protector.Unprotect(protectedApiKey);
+            return await _serviceProvider.ReadRequiredSecretAsync(DncRegistryConstants.DataProtectionPurposes.UsaFtcApiKey, settings.StoredApiKey, _logger);
         }
         catch (CryptographicException ex)
         {

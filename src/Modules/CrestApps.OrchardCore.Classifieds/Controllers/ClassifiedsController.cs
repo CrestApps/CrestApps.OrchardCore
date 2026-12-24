@@ -113,7 +113,7 @@ public sealed class ClassifiedsController : Controller
 
         await _classifieds.PostAsync(item);
         await _notifier.SuccessAsync(settings.RequireApproval
-            ? H["Thanks: your listing was sent for approval. You'll see it under My listings."]
+            ? H["Thanks: your listing was sent for approval. You'll see it under 'My listings'."]
             : H["Your listing is up."]);
 
         return RedirectToRoute("ClassifiedsOwn");

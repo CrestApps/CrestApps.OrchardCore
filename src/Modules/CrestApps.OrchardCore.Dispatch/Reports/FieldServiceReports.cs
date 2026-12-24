@@ -50,7 +50,7 @@ public sealed class FieldServiceReportDataSource : RecordDataSource, IDataSource
     /// <summary>
     /// Gets the data source's name.
     /// </summary>
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<FieldServiceReportDataSource>("Field Service");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<FieldServiceReportDataSource>("Field service");
 
     /// <summary>
     /// Gets what the data source holds.

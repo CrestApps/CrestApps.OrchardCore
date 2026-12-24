@@ -29,6 +29,12 @@ public sealed class SupervisorDashboardIndexViewModel
     public string DialerUrl { get; set; }
 
     /// <summary>
+    /// Gets or sets the URL that lists the calls an AI voice agent is holding, or <see langword="null"/> when the AI
+    /// feature is off, in which case the page has no live AI calls panel.
+    /// </summary>
+    public string AICallsUrl { get; set; }
+
+    /// <summary>
     /// Gets or sets the address of an activity's Complete screen, with <c>__activityId__</c> where the activity id goes,
     /// returning to the dashboard.
     /// </summary>

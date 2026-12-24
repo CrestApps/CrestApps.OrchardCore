@@ -3,7 +3,7 @@
 ** Edit its sources under Assets/ and rebuild; see Assets.json for the files it is built from.
 */
 (function() {
-	//#region src/Resources/CrestApps.AI.Resources/Assets/js/realtime-audio.js
+	// src/Resources/CrestApps.AI.Resources/Assets/js/realtime-audio.js
 	(function(window, document) {
 		"use strict";
 		var REALTIME_SAMPLE_RATE = 24e3;
@@ -1639,6 +1639,5 @@
 			ensurePlayback
 		};
 	})(window, document);
-	//#endregion
 })();
 //# sourceMappingURL=realtime-audio.js.map

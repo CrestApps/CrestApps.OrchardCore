@@ -69,7 +69,6 @@ public sealed class AIProfileTemplateRecipeStep : IRecipeStep
                 ("Templates", new JsonSchemaBuilder()
                     .Type(SchemaValueType.Array)
                     .Items(templateSchema)
-                    .MinItems(1)
                     .Description("The AI profile templates to create or update.")))
             .Required("name", "Templates")
             .AdditionalProperties(true)

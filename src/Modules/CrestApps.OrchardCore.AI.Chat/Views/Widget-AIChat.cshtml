@@ -149,7 +149,7 @@
 <div id="@($"{baseId}_Shell")" class="ai-chat-admin-widget-shell" style="--ai-widget-primary: var(--bs-primary, #0d6efd); visibility:hidden;">
 
     <!-- Toggle Button -->
-    <button id="@toggleBtnId" class="ai-chat-widget-toggle" title="@T["Open AI Chat"]">
+    <button id="@toggleBtnId" class="ai-chat-widget-toggle" title="@T["Open AI chat"]">
         <i class="fas fa-comments"></i>
     </button>
 
@@ -167,7 +167,7 @@
                 }
                 else
                 {
-                    @T["AI Chat"]
+                    @T["AI chat"]
                 }
 
             </span>
@@ -281,12 +281,12 @@
                 <button class="btn btn-outline-dark btn-sm"
                         type="button"
                         id="@conversationBtnHtmlId"
-                        title="@(realtimeEnabled ? T["Start speaking"] : T["Start Conversation"])"
-                        aria-label="@(realtimeEnabled ? T["Start speaking"] : T["Start Conversation"])"
-                        data-start-title="@(realtimeEnabled ? T["Start speaking"] : T["Start Conversation"])"
-                        data-end-title="@T["End Conversation"]"
+                        title="@(realtimeEnabled ? T["Start speaking"] : T["Start conversation"])"
+                        aria-label="@(realtimeEnabled ? T["Start speaking"] : T["Start conversation"])"
+                        data-start-title="@(realtimeEnabled ? T["Start speaking"] : T["Start conversation"])"
+                        data-end-title="@T["End conversation"]"
                         data-start-html="<i class='fa-solid fa-wave-square'></i>"
-                        data-end-html="<i class='fa-solid fa-stop me-1'></i> @T["End Conversation"]">
+                        data-end-html="<i class='fa-solid fa-stop me-1'></i> @T["End conversation"]">
                     <i class="fa-solid fa-wave-square"></i>
                 </button>
             }
@@ -306,7 +306,7 @@
             <!-- History Panel -->
             <div class="ai-chat-widget-history-panel" id="@historyPanelId">
                 <div class="history-header">
-                    <h5>@T["Chat History"]</h5>
+                    <h5>@T["Chat history"]</h5>
                     <button class="btn btn-sm btn-link text-secondary" id="@closeHistoryBtnId">
                         <i class="fas fa-times"></i>
                     </button>
@@ -338,6 +338,7 @@
     <style asp-name="SpeechToText" at="Head"></style>
 }
 
+<script asp-name="AIChatApp" at="Foot"></script>
 <script asp-name="AIChatWidgetApp" at="Foot"></script>
 
 @{
@@ -420,7 +421,7 @@
 
     <div class="ai-chat-messages">
 
-        <div v-for="(message, index) in messages" :key="index" class="ai-chat-message-item">
+        <div v-for="(message, index) in messages" :key="messageKey(message)" class="ai-chat-message-item">
 
             <div>
                 <div v-if="message.role === 'user'" class="ai-chat-msg-role ai-chat-msg-role-user">@T["You"]</div>

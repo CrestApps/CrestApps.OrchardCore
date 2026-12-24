@@ -1,7 +1,9 @@
 using CrestApps.Core.AI.Models;
 using CrestApps.OrchardCore.AI.WebMcp.ViewModels;
+using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.AI.WebMcp.Drivers;
 
@@ -12,6 +14,20 @@ namespace CrestApps.OrchardCore.AI.WebMcp.Drivers;
 /// </summary>
 public sealed class AIProfileWebMcpDisplayDriver : DisplayDriver<AIProfile>
 {
+    private static readonly LocalizationSource _capabilitiesSource = LocalizationSource.Create<AIProfileWebMcpDisplayDriver>("Capabilities");
+    private static readonly LocalizationSource _webMCPSource = LocalizationSource.Create<AIProfileWebMcpDisplayDriver>("WebMCP");
+
+    internal readonly IStringLocalizer S;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="AIProfileWebMcpDisplayDriver"/> class.
+    /// </summary>
+    /// <param name="stringLocalizer">The string localizer.</param>
+    public AIProfileWebMcpDisplayDriver(IStringLocalizer<AIProfileWebMcpDisplayDriver> stringLocalizer)
+    {
+        S = stringLocalizer;
+    }
+
     public override IDisplayResult Edit(AIProfile profile, BuildEditorContext context)
     {
         return Initialize<EditProfileWebMcpViewModel>("AIProfileWebMcp_Edit", model =>
@@ -21,7 +37,7 @@ public sealed class AIProfileWebMcpDisplayDriver : DisplayDriver<AIProfile>
                 model.AllowPageTools = settings.AllowPageTools;
                 model.AllowConsequentialPageTools = settings.AllowPageTools && settings.AllowConsequentialPageTools;
             }
-        }).Location("Content:3#Capabilities;9");
+        }).Location(l => l.Zone("Content", "3").Tab(_capabilitiesSource, "9").Card(_webMCPSource, "40"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIProfile profile, UpdateEditorContext context)

@@ -114,7 +114,7 @@
                         referenceLines = (block.Chart.ReferenceLines ?? []).Select(line => new { label = line.Label, value = line.Value, datasetIndex = line.DatasetIndex }),
                     });
 
-                    <div style="position: relative; min-height: 14rem;">
+                    <div class="position-relative" style="min-height: 14rem;">
                         <canvas data-report-chart="@chartData" role="img" aria-label="@block.Title"></canvas>
                     </div>
                 }

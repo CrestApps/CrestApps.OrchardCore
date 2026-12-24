@@ -1,0 +1,77 @@
+using CrestApps.OrchardCore.Invoicing.Models;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace CrestApps.OrchardCore.Invoicing.Services;
+
+/// <summary>
+/// A record a section of an accepted estimate can be turned into, besides an invoice, such as an agreement made from the
+/// estimate's recurring services section. Invoicing runs a target once per estimate and section
+/// (<see cref="IEstimateCommandService.ConvertSectionAsync"/>) and records what it made on the estimate. Modules
+/// register theirs with <c>AddEstimateConversionTarget</c>.
+/// </summary>
+public interface IEstimateConversionTarget
+{
+    /// <summary>
+    /// Gets the target's name, such as <c>Agreement</c>, kept on the section heading that names it.
+    /// </summary>
+    string Name { get; }
+
+    /// <summary>
+    /// Gets whether staff choose the target for a section. A target another module runs by itself, such as the agreement a
+    /// signed proposal becomes, isn't offered.
+    /// </summary>
+    bool CanBeChosen
+        => true;
+
+    /// <summary>
+    /// Tells whether a section of an estimate can be turned into the target.
+    /// </summary>
+    /// <param name="estimate">The estimate.</param>
+    /// <param name="section">The section.</param>
+    /// <returns>Whether it can.</returns>
+    bool CanConvert(Estimate estimate, EstimateSection section);
+
+    /// <summary>
+    /// Turns a section of an estimate into the target, in the unit of work of the conversion. It saves nothing when it
+    /// returns <see langword="null"/>.
+    /// </summary>
+    /// <param name="estimate">The estimate.</param>
+    /// <param name="section">The section.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The record made, as <c>Kind:Id</c>, or <see langword="null"/> when nothing was made.</returns>
+    Task<string> ConvertAsync(Estimate estimate, EstimateSection section, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Says why the target makes nothing of a section, in words for the estimate's page and history: why
+    /// <see cref="CanConvert"/> refuses it, or why the last <see cref="ConvertAsync"/> made nothing. The default says
+    /// nothing, and Invoicing shows its general message.
+    /// </summary>
+    /// <param name="estimate">The estimate.</param>
+    /// <param name="section">The section.</param>
+    /// <returns>Why, or <see langword="null"/>.</returns>
+    string ExplainRefusal(Estimate estimate, EstimateSection section)
+        => null;
+}
+
+/// <summary>
+/// Registers estimate conversion targets.
+/// </summary>
+public static class InvoicingExtensionPointExtensions
+{
+    /// <summary>
+    /// Adds an estimate conversion target.
+    /// </summary>
+    /// <typeparam name="TTarget">The target.</typeparam>
+    /// <param name="services">The services.</param>
+    /// <returns>The services.</returns>
+    public static IServiceCollection AddEstimateConversionTarget<TTarget>(this IServiceCollection services)
+        where TTarget : class, IEstimateConversionTarget
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IEstimateConversionTarget, TTarget>());
+
+        return services;
+    }
+}

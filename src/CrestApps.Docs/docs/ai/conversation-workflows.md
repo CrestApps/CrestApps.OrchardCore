@@ -1,7 +1,7 @@
 ---
 sidebar_label: Conversation Workflows
 title: AI Conversations and Workflows
-description: The conversation scope, conversation variables, the AI Conversation Starting and AI Tool Called events, the Workflow tool source, and the inputs AI conversation workflows receive.
+description: "The conversation scope, variables, the AI Conversation Starting and AI Tool Called events, the Workflow tool source and the inputs workflows receive."
 user_manual:
   - user-manual/ai/conversation-workflows
 ---
@@ -9,6 +9,10 @@ user_manual:
 # AI Conversations and Workflows
 
 Website chats, automated text threads and AI phone calls are all AI conversations. This page describes how code and workflows take part in them. How to build the workflows in the admin is in the User Manual under [Automate AI conversations](../user-manual/ai/conversation-workflows.md).
+
+<YouTube video="ai-conversation-workflows" title="Video overview of AI conversations and workflows" />
+
+<YouTube video="ai-conversation-routing-and-events" title="Video of routing, declining and following conversations with events" />
 
 ## The conversation scope
 
@@ -40,11 +44,15 @@ They are set by the **Set Conversation Variables** task, by a starting handler, 
 
 ## Liquid in the system message
 
-`AIConversationLiquidCompletionContextBuilderHandler` renders the composed system message as Liquid when it contains Liquid markup. The template values are `Variables`, `Conversation` (an `AIConversationTemplateModel`), `Session`, `Profile`, `Contact` and each entry of `Values`. A template that fails to render is logged and used as written.
+`AIConversationLiquidCompletionContextBuilderHandler` renders the author's own instructions inside the composed system message: the system message of the profile or of the chat interaction. What other handlers add, such as the note about a contact, stays as written, because it may repeat braces a customer typed.
+
+The template values are `Variables`, `Conversation` (an `AIConversationTemplateModel`), `Session`, `Profile`, `Contact` and each entry of `Values`.
+
+`IAIProfileTextRenderer` renders the instructions, and the opening message and prompt template of a profile too. It allows the standard Liquid filters and `date`, `format_date`, `local`, `utc` and `t`. Orchard Core's other filters, such as `users_by_name` and `query`, are not available: a person who may edit profiles would otherwise read records they have no permission for. Instructions that use another filter, or don't parse, are used as written and the reason is logged.
 
 ## Tools on automated conversations
 
-Automated text threads and turn-based calls call the completion service directly. `AIConversationTools.AttachAsync` gives them the profile's tools from `IToolRegistry` (tools, tool instances, MCP connections and agents) plus the channel's system tools (end call, transfer to a person), the same set the orchestrator offers a chat.
+Automated text threads, messaging conversations and turn-based calls call the completion service directly. Anyone can text the number, write to the address or call, so the customer is a visitor: `AIConversationTools.AttachForVisitorAsync` gives them the profile's tools from `IToolRegistry` (tools, tool instances, MCP connections and agents) that the access gate offers a visitor, plus the channel's system tools (end call, press keys, transfer to a person), held to the same check. A tool a visitor may not call is not offered, even when a staff member's request started the turn. Realtime (speech-to-speech) calls run as the same visitor, so their session is offered the same tools. A tool is offered to a visitor when it is marked safe for anonymous callers, when the Anonymous role holds its permission, or when its policy decides for visitors.
 
 `AIConversationToolParameterContextResolver` fills tool-instance parameters bound to these context keys:
 

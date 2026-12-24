@@ -50,6 +50,12 @@ public interface ISellableProduct
     ProductType ProductType { get; }
 
     /// <summary>
+    /// Gets whether the product is taxed: <see langword="false"/> when its Taxation part's <b>Taxable</b> is unticked,
+    /// so it's sold with no tax whatever its category.
+    /// </summary>
+    bool Taxable => true;
+
+    /// <summary>
     /// Gets the tax category code resolved for the product, when the Taxation feature classifies it.
     /// </summary>
     string TaxCategoryCode { get; }

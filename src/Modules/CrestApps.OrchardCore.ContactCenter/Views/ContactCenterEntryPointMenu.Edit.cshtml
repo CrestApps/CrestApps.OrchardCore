@@ -51,7 +51,7 @@
             ["promptMedia"] = T["Recorded prompt (optional)"].Value,
             ["promptMediaHint"] = T["A voice media recording played instead of speaking the text above."].Value,
             ["speakPrompt"] = T["None: speak the text above"].Value,
-            ["noMedia"] = T["No recordings yet. Upload one under Voice media to play it here."].Value,
+            ["noMedia"] = T["No recordings yet. Upload one under 'Voice media' to play it here."].Value,
             ["mainMenu"] = T["Main menu"].Value,
             ["submenuBadge"] = T["Submenu"].Value,
             ["unusedBadge"] = T["Not used"].Value,
@@ -141,10 +141,12 @@
 
         @* The field the form posts. Without the script it is the whole editor, as it always was. *@
         <div data-ivr-json-panel>
-            <div class="d-flex flex-wrap align-items-center gap-2 mb-2" data-ivr-json-tools hidden>
-                <span class="small text-body-secondary me-auto">@T["Paste or edit the menu as JSON. It replaces the menu only once it is valid."]</span>
-                <button type="button" class="btn btn-sm btn-outline-secondary" data-ivr-json-copy><i class="fa-regular fa-copy" aria-hidden="true"></i> @T["Copy"]</button>
-                <button type="button" class="btn btn-sm btn-outline-secondary" data-ivr-json-format><i class="fa-solid fa-align-left" aria-hidden="true"></i> @T["Format"]</button>
+            <div class="mb-2" data-ivr-json-tools hidden>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <span class="small text-body-secondary me-auto">@T["Paste or edit the menu as JSON. It replaces the menu only once it is valid."]</span>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-ivr-json-copy><i class="fa-regular fa-copy" aria-hidden="true"></i> @T["Copy"]</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-ivr-json-format><i class="fa-solid fa-align-left" aria-hidden="true"></i> @T["Format"]</button>
+                </div>
             </div>
             <textarea asp-for="IvrFlowJson" class="form-control font-monospace" rows="14" spellcheck="false" data-ivr-json placeholder='{
   "RootNodeId": "main",
@@ -162,9 +164,11 @@
   ]
 }'></textarea>
             <div class="small mt-2" data-ivr-json-status role="status" aria-live="polite" hidden></div>
-            <div class="d-flex flex-wrap gap-2 mt-2" data-ivr-json-actions hidden>
-                <button type="button" class="btn btn-sm btn-primary" data-ivr-json-apply><i class="fa-solid fa-check" aria-hidden="true"></i> @T["Apply to menu"]</button>
-                <button type="button" class="btn btn-sm btn-outline-secondary" data-ivr-json-cancel>@T["Cancel"]</button>
+            <div class="mt-2" data-ivr-json-actions hidden>
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-sm btn-primary" data-ivr-json-apply><i class="fa-solid fa-check" aria-hidden="true"></i> @T["Apply to menu"]</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-ivr-json-cancel>@T["Cancel"]</button>
+                </div>
             </div>
             <span class="hint">@T["Leave empty to route callers straight to the target. Each menu has a NodeId, a Prompt (or PromptMediaId), and Options keyed by a single telephone key. Action kinds: RouteToQueue and RouteToAgent (TargetId is the queue or agent identifier below), SubMenu (TargetId is another NodeId), Voicemail, Repeat, and ExternalTransfer (TargetId is an approved destination identifier below). After MaxRetries invalid entries the FallbackAction is taken."]</span>
             @if (Model.IvrQueueOptions.Count > 0 || Model.IvrAgentOptions.Count > 0 || Model.IvrExternalDestinationOptions.Count > 0)

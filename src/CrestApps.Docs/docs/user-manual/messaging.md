@@ -12,7 +12,7 @@ The **Messaging workspace** is a shared inbox for text conversations with custom
 
 | | |
 | --- | --- |
-| **Menu** | Messaging > Inbox, Messaging > Broadcasts, Messaging > Templates |
+| **Menu** | **Messaging** → **Inbox**, **Messaging** → **Broadcasts**, **Messaging** → **Templates** |
 | **Permissions** | Use the messaging workspace, plus one of: View your own messaging conversations; View your own and your queues' unclaimed messaging conversations (agents); View all messaging conversations (supervisors). Send group messages (broadcasts); Manage the messaging workspace (templates) |
 | **Features** | Omnichannel Messaging Workspace and SMS Messaging Channel |
 
@@ -22,12 +22,16 @@ The **Messaging workspace** is a shared inbox for text conversations with custom
 
 <YouTube video="messaging-setup" title="Video of setting up text messages from the features to a test text" />
 
-1. Enable **SMS Messaging Channel** under **Tools > Features**. It turns on the Omnichannel Messaging Workspace and everything it needs. Without a channel such as SMS, the inbox has nothing to send or receive on.
-2. Set up the SMS provider under **Settings > Communication > SMS** (see [Phone and SMS setup](telephony-settings.md)). Each enabled provider adds a tab; **Default SMS provider** on the **Providers** tab chooses the one used by numbers that name none. Send a test text from **Tools > Testing > SMS Test** before your team relies on it.
-3. Add each SMS number under **Interaction Center > Management > Omnichannel Addresses** with **Text messages (SMS)** ticked (see [Omnichannel addresses](channel-endpoints.md)), then add a **Text messages** entry point under **Interaction Center > Management > Inbound entry points** that sends its texts to an agent or a queue. See [Text entry points](entry-points-and-ivr.md#text-entry-points).
+1. Enable **SMS Messaging Channel** under **Tools** → **Features**. It turns on the Omnichannel Messaging Workspace and everything it needs. Without a channel such as SMS, the inbox has nothing to send or receive on.
+2. Set up the SMS provider under **Settings** → **Communication** → **SMS** (see [Phone and SMS setup](telephony-settings.md)). Each enabled provider adds a tab; **Default SMS provider** on the **Providers** tab chooses the one used by numbers that name none. Send a test text from **Tools** → **Testing** → **SMS Test** before your team relies on it.
+3. Add each SMS number under **Interaction center** → **Management** → **Omnichannel addresses** with **Text messages (SMS)** ticked (see [Omnichannel addresses](channel-endpoints.md)), then add a **Text messages** entry point under **Interaction center** → **Management** → **Inbound entry points** that sends its texts to an agent or a queue. See [Text entry points](entry-points-and-ivr.md#text-entry-points).
 4. Give the roles that staff the inbox the permissions in the table above. The permissions cover every channel; there is no separate permission per channel.
 
-Your administrator also connects the SMS provider to the site, so that customers' texts and delivery receipts reach the inbox. For Twilio, the address to give Twilio shows as **Webhook URL** on the Twilio tab of **Settings > Communication > SMS**. The [technical manual](../omnichannel/messaging-workspace.md#setting-up-sms) has the details.
+For email, enable **Email Messaging Channel** instead of, or besides, **SMS Messaging Channel**, add an **Email address** under **Omnichannel addresses**, and add an email entry point that sends its mail to an agent or a queue (see the [Email channel](../omnichannel/email.md)).
+
+<YouTube video="messaging-email-setup" title="Video of setting up the email channel from the features to an entry point" />
+
+Your administrator also connects the SMS provider to the site, so that customers' texts and delivery receipts reach the inbox. For Twilio, the address to give Twilio shows as **Webhook URL** on the Twilio tab of **Settings** → **Communication** → **SMS**. The Telnyx tab has the same three parts: an API key, a public key that checks each delivery, and a webhook address (see [Set up SMS](telephony-settings.md#set-up-sms)). The [technical manual](../omnichannel/messaging-workspace.md#setting-up-sms) has the details.
 
 ## Work the inbox
 
@@ -35,17 +39,28 @@ Your administrator also connects the SMS provider to the site, so that customers
 
 The video covers why a shared inbox helps, how the page is laid out, and how to open, claim, answer, close, favorite and start conversations.
 
-<YouTube video="messaging-inbox" title="Video of searching, filtering and answering a conversation" start={82} end={180} />
+Email conversations work the same way. This video covers finding, reading, replying to and starting them:
 
-Open **Messaging > Inbox**. The left side lists your customers, most recent first; the right side shows the conversation you open. A customer who wrote on several channels appears only once, with the unread messages of all their channels added together and an icon for each channel they used.
+<YouTube video="messaging-email-inbox" title="Video of email conversations in the inbox" />
+
+On an email conversation, the **Channel** filter and the envelope tab pick the email conversations out, each message shows its **Subject**, and **Show quoted text** opens the history a reply quoted. Messages the platform sends by itself, such as an auto-reply, carry an **Automatic message** badge.
+
+<YouTube video="messaging-inbox" title="Video of searching, filtering and answering a conversation" start={83} end={227} />
+
+Open **Messaging** → **Inbox**. The left side lists your customers, most recent first; the right side shows the conversation you open. A customer who wrote on several channels appears only once, with the unread messages of all their channels added together and an icon for each channel they used.
 
 | Control | What it does |
 | --- | --- |
 | **Search** | Narrows the conversation list. |
 | **Filter** (funnel button) | **All conversations**, **My conversations**, **Favorites** or **Unassigned**, each with a count; and a channel filter when you have more than one channel. |
+| **More filters** (at the bottom of the filter menu) | Narrows the list to the conversations **Assigned to** one person (supervisors only), owned by one **Queue**, or handed off from one **Campaign**. Each list starts on its empty choice (*Anyone*, *Any queue*, *Any campaign*). **Campaign** lists only the campaigns that run on a messaging channel. Pick from a list and the conversations update at once. The filters you applied show as chips under the buttons, and the funnel button turns blue; click a chip to remove its filter. |
 | **Unread only** (envelope button) | Shows only the conversations nobody has read yet, within the filter and channel you picked; the list then says **Unread**. The conversation you open keeps its place in the list while you answer it. Click the button again to see every conversation. |
 | **Available** switch | *Accept routed conversations to your inbox.* Only used by queues set to routed distribution: new conversations are given only to agents who are available and have the inbox open. |
 | **New conversation** (pencil button) | Starts a conversation with a contact or a number. |
+
+<YouTube video="messaging-inbox-filters" title="Video overview of filtering the messaging inbox: the filter menu, Assigned to, Queue and Campaign, and who sees which filter" />
+
+<YouTube video="messaging-inbox-filters" title="Video of narrowing the list with Assigned to, Queue and Campaign" start={110} end={155} />
 
 Open a conversation to read the thread. At the top:
 
@@ -57,7 +72,7 @@ Open a conversation to read the thread. At the top:
 
 This screencast opens the **Unassigned** view, claims a conversation, closes it (a closed conversation shows *This conversation is closed and cannot be replied to*), and reopens it:
 
-<YouTube video="messaging-inbox" title="Video of closing, marking spam and reopening a conversation" start={180} end={211} />
+<YouTube video="messaging-inbox" title="Video of closing, marking spam and reopening a conversation" start={227} end={258} />
 
 In the composer, type your reply and press **Enter** to send (**Shift+Enter** adds a line). **Insert a canned response...** fills in a [template](#templates). A counter shows the characters left when the channel has a limit. On a wide screen, the side panel on the right (hidden below about 1200 pixels of width) has the **Customer** card, which lists every contact and lead that matches the customer's address, with **View account** for a contact and **View lead** for a lead, or says that none matches. An **AI summary** of the thread appears there only after an AI conversation was handed to a person.
 
@@ -69,13 +84,13 @@ A banner above the composer warns you during the customer's **quiet hours**: out
 
 ### Know when new work arrives
 
-<YouTube video="messaging-inbox" title="Video of the badges and notices for new messages" start={243} end={271} />
+<YouTube video="messaging-inbox" title="Video of the badges and notices for new messages" start={293} end={321} />
 
 You do not have to keep the inbox open to hear about new work.
 
-- The **Messaging > Inbox** menu item shows how many conversations are waiting for you: the unread open conversations assigned to you, plus the unread open conversations nobody has taken yet in the queues you serve. The **Messaging** menu icon turns red while that number is above zero, so a collapsed menu still shows that something is waiting. The number drops as soon as you open the conversation.
+- The **Messaging** → **Inbox** menu item shows how many conversations are waiting for you: the unread open conversations assigned to you, plus the unread open conversations nobody has taken yet in the queues you serve. The **Messaging** menu icon turns red while that number is above zero, so a collapsed menu still shows that something is waiting. The number drops as soon as you open the conversation.
 - On any other admin page, a notice pops up at the bottom right when a customer writes on a conversation you can see (*New message from* the customer's number), when a conversation is transferred to you, and when one is sent back to a queue you serve. Click the notice to open the conversation. It closes on its own after a few seconds.
-- The notices and the count start once you have opened **Messaging > Inbox** for the first time, because that first visit ties you to your queues.
+- The notices and the count start once you have opened **Messaging** → **Inbox** for the first time, because that first visit ties you to your queues.
 - New messages appear in the open conversation as they arrive, and the customer moves to the top of the list. If your connection drops, the conversation catches up within seconds and the list within half a minute.
 
 Browsing other admin pages does not count as being at the inbox: queues set to routed distribution only hand new conversations to agents whose **Inbox** is open.
@@ -86,9 +101,13 @@ Browsing other admin pages does not count as being at the inbox: queues set to r
 
 The **Queue distribution** of a text entry point decides who is given a new conversation. With **Shared pool (claim to own)**, every agent of the queue sees it and the first to claim it owns it. With **Routed**, the conversation is pushed to one available agent whose inbox is open and who has the fewest conversations. If that agent does not pick it up within five minutes, it is routed to another agent; after two such re-routes it returns to the shared pool, so it is never lost.
 
+A conversation nobody owns, such as the reply to a text a workflow or a broadcast sent without naming an agent, is not handled by queue distribution. Your administrator can give those to an agent automatically with [routing rules](messaging-routing-rules.md). An agent is picked only while their **Available** switch, on the line under the search box at the right of the tab name, is on and the **Inbox** is open.
+
+<YouTube video="messaging-routing-rules" title="Video overview of messaging routing rules: adding a rule, when it applies, which conversations it takes, who gets it and seeing it work" />
+
 ### Send and receive attachments
 
-Each channel accepts its own kinds of files. SMS takes pictures (JPEG, PNG, GIF and WebP); hover over the attach button to see what the conversation's channel accepts. Anything else is refused.
+Each channel accepts its own kinds of files. SMS takes pictures (JPEG, PNG, GIF and WebP), and email takes files of any document or picture format; hover over the attach button to see what the conversation's channel accepts. Anything else is refused.
 
 - **Attach a file** by dragging it onto the conversation, pasting it into the message box, or clicking the attach button beside the channel name. Each file shows above your message; the **×** removes it.
 - You can send attachments on their own or with text, up to 10 at a time. On SMS, large photos are shrunk automatically so the carrier accepts them. An animated GIF is never shrunk, because it would lose its animation, so a GIF that is too large is refused.
@@ -98,7 +117,7 @@ Each channel accepts its own kinds of files. SMS takes pictures (JPEG, PNG, GIF 
 
 ### Favorites
 
-<YouTube video="messaging-inbox" title="Video of favorites and attachments" start={211} end={243} />
+<YouTube video="messaging-inbox" title="Video of favorites and attachments" start={258} end={293} />
 
 Keep the customers you message most one click away.
 
@@ -130,14 +149,18 @@ Who can transfer and to whom:
 
 ## Start a new conversation
 
-<YouTube video="messaging-inbox" title="Video of starting a new conversation" start={271} end={302} />
+<YouTube video="messaging-inbox" title="Video of starting a new conversation" start={321} end={357} />
 
 1. Click the **New conversation** (pencil) button.
 2. Pick **From**, the number you send from (it decides the channel).
 3. In **To**, search for contacts reachable on that channel; add other numbers under **Other**, separated by commas.
 4. Write your message and click **Send**.
 
-One recipient starts a conversation; several get their own private conversation each. More than one recipient needs the *Send group messages* permission and is sent as a group message in the background.
+When **From** is an email address, **New message** also shows a **Subject** line, and **Ctrl+Enter** sends. In a reply box on an email conversation, Enter starts a new line and **Ctrl+Enter** sends.
+
+<YouTube video="messaging-email-inbox" title="Video of starting an email conversation" start={212} end={248} />
+
+One recipient starts a conversation; several each get the message on their own, and a conversation opens when one of them replies. More than one recipient needs the *Send group messages* permission and is sent as a group message in the background.
 
 You can also click the **Send SMS** button beside any phone field on admin pages, such as a contact's phone number. It opens the customer's existing SMS conversation, or a new message when there is none.
 
@@ -147,8 +170,8 @@ You can also click the **Send SMS** button beside any phone field on admin pages
 
 Templates are canned responses agents insert into a reply. Use them for answers you give often, such as your opening hours.
 
-1. Open **Messaging > Templates** and click **Add template**.
-2. Enter a **Name** agents will recognize and the **Body** text, then click **Save**.
+1. Open **Messaging** → **Templates** and click **Add template**.
+2. Enter a **Name** agents will recognize and the **Body** text, then click **Save**. Write `{{ Contact.DisplayName }}` where the contact's name goes, such as `Hi {{ Contact.DisplayName }}`; it's filled in when an agent inserts the template. If the placeholders are mistyped, the template isn't saved and the message says what's wrong. **Fill in placeholders** is selected for a new template; to insert braces as they are, clear it. Templates from before placeholders existed have it cleared, so select it to use placeholders in one.
 
 In the inbox, the list **Insert a canned response...** above the message box shows the templates. Pick one and its text fills the message box as a draft, which you can change before you send it. Anyone who can use the messaging workspace can insert a template; adding and changing them needs the **Manage the messaging workspace** permission.
 
@@ -158,15 +181,25 @@ Your administrator can copy templates to another site through a deployment plan.
 
 <YouTube video="messaging-templates-broadcasts" title="Video of sending a broadcast" start={108} end={230} />
 
-A broadcast sends the same message to many people; each recipient gets their own one-to-one thread and cannot see the others, and replies come back to the inbox.
+A broadcast sends the same message to many people; each recipient gets it on their own and cannot see the others. A broadcast opens no conversations: when a recipient replies, a conversation opens in the inbox with the broadcast in it. A recipient who already has a conversation gets the message there, and the conversation stays as it was: it is not reopened, marked read or given to someone else.
 
-1. Open **Messaging > Broadcasts** and click **New broadcast**.
+1. Open **Messaging** → **Broadcasts** and click **New broadcast**.
 2. Enter a **Name**, pick **Send from** (the address decides the channel), choose **Recipients** (search your contacts and leads by name or number; only people with an address on that channel are offered) and add **Additional addresses** for numbers that are not in your contacts (one per line or comma-separated, in international format such as `+12015550123`).
 3. Type the **Message** and click **Queue broadcast**.
 
-The list shows each broadcast's channel, sending address, status, recipients, and how many messages were sent and failed. A broadcast starts as **Queued**, because the messages are sent in the background, and becomes **Completed** when every recipient has been handled. **Failed** counts the messages the provider refused and the people who opted out. A queued broadcast cannot be cancelled, so read it twice before you queue it.
+When **Send from** is an email address, a **Subject** line appears above the **Message**, and the address must send through its own SMTP server so the email can carry the one-click unsubscribe header. People on the [suppression list](#the-email-suppression-list) are never emailed. This video shows a broadcast by email:
+
+<YouTube video="messaging-email-sending-limits-and-suppressions" title="Video of a broadcast by email" start={243} end={293} />
+
+The list shows each broadcast's channel, sending address, status, recipients, and how many messages were sent, queued, failed and skipped. A broadcast starts as **Queued**, because the messages are sent in the background, and becomes **Completed** when every recipient has been handled. A message held back to be sent later, for example because an email address reached its sending limit, is counted as queued rather than sent until it goes out, and the broadcast shows **Sending** until then. **Failed** counts the messages the provider refused; the people who opted out are counted as skipped. A queued broadcast cannot be cancelled, so read it twice before you queue it.
 
 A message the provider does not accept is tried again after 1, 5, 15 and 60 minutes before it counts as failed. A broadcast does not wait for the channel's quiet hours and does not check the do-not-call registry, so send it only to people who agreed to hear from you. A person who opted out of SMS never receives it.
+
+## The email suppression list
+
+Nothing is sent to an address on **Interaction center** → **Management** → **Email suppressions**, from any of your email addresses. A row shows the address, why it is there (**Bounced**, **Kept bouncing**, **Spam complaint** or **Added by hand**), since when, and a note. Bounces and complaints add addresses by themselves. **Add an address** suppresses one by hand: enter the **Email address** and a **Note**, and click **Suppress**. **Remove** takes an address off the list so it can be emailed again; do that only when you know the address works. Tick several rows to remove them together. See [Send email at volume](../omnichannel/email.md#send-email-at-volume).
+
+<YouTube video="messaging-email-sending-limits-and-suppressions" title="Video of the email suppression list" start={293} end={355} />
 
 ## Keywords customers can send
 

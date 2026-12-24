@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Products.Models;
 using CrestApps.OrchardCore.Products.Services;
 using CrestApps.OrchardCore.Products.ViewModels;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -13,6 +14,8 @@ namespace CrestApps.OrchardCore.Products.Drivers;
 
 internal sealed class CurrencyEntryDisplayDriver : DisplayDriver<CurrencyEntry>
 {
+    private static readonly LocalizationSource _currencySource = LocalizationSource.Create<CurrencyEntryDisplayDriver>("Currency");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -51,7 +54,7 @@ internal sealed class CurrencyEntryDisplayDriver : DisplayDriver<CurrencyEntry>
             viewModel.IsNew = context.IsNew;
             viewModel.Name = model.Name;
             viewModel.DisplayName = model.DisplayName;
-        }).Location("Content:1");
+        }).Location(l => l.Zone("Content", "1").Card(_currencySource, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(CurrencyEntry model, UpdateEditorContext context)

@@ -33,4 +33,22 @@ public sealed class ReportRunOptions
     /// telemetry with, or <see langword="null"/> for <see cref="OtherSource"/>.
     /// </summary>
     public string Source { get; set; }
+
+    /// <summary>
+    /// Gets or sets the column each table a viewer sorted by clicking a header is sorted by, by visual identifier. Only
+    /// tables that let their viewers sort use it.
+    /// </summary>
+    public IDictionary<string, ReportSortDefinition> Sorts { get; set; } = new Dictionary<string, ReportSortDefinition>(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets or sets the identifiers of the multi-select filters the viewer turned around, to keep the rows without the
+    /// values picked. Only filters that allow it use it.
+    /// </summary>
+    public ISet<string> ExcludedFilterIds { get; set; } = new HashSet<string>(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the run lists only the report's filters and their choices, without
+    /// computing its visuals, for a report that waits for its viewer to run it.
+    /// </summary>
+    public bool FiltersOnly { get; set; }
 }

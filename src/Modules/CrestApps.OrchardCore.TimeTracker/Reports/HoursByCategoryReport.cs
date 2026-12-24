@@ -65,7 +65,7 @@ public sealed class HoursByCategoryReport : IReport
     /// <summary>
     /// Gets the display name of the report.
     /// </summary>
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<HoursByCategoryReport>("Hours by Category");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<HoursByCategoryReport>("Hours by category");
 
     /// <summary>
     /// Gets the description of the report.

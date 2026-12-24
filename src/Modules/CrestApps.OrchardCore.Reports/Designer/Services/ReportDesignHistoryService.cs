@@ -599,6 +599,7 @@ public sealed class ReportDesignHistoryService
         snapshot.Queries = ReportDesignNormalizer.Normalize(content.Queries);
         snapshot.ShowInAdminMenu = content.ShowInAdminMenu;
         snapshot.AllowExport = content.AllowExport;
+        snapshot.RunOnRequest = content.RunOnRequest;
         snapshot.SharedUserNames = (content.SharedUserNames ?? []).Where(name => !string.IsNullOrWhiteSpace(name)).Take(500).ToList();
         snapshot.SharedRoles = (content.SharedRoles ?? []).Where(role => !string.IsNullOrWhiteSpace(role)).Take(500).ToList();
 
@@ -618,6 +619,7 @@ public sealed class ReportDesignHistoryService
             design.Queries,
             design.ShowInAdminMenu,
             design.AllowExport,
+            design.RunOnRequest,
             design.SharedUserNames,
             design.SharedRoles,
         };

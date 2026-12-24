@@ -56,6 +56,30 @@ public sealed class SoftPhoneConferenceLabelsTests : SoftPhoneBrowserTest
     }
 
     [Fact]
+    public async Task ANameWithQuotes_StaysInItsAttribute_AndAddsNoScript()
+    {
+        // Arrange
+        const string name = "Jane\" onmouseover=\"window.nameRan=true\" x='<b>'";
+        var page = await OpenAsync("?widget&embedded", DesktopAppViewport);
+
+        // Act - the way the list writes the name of a line into the label of its buttons.
+        var button = await page.EvaluateAsync<string[]>(
+            """
+            name => {
+                const holder = document.createElement('div');
+                holder.innerHTML = '<button title="' + window.telephonyClient.escapeHtml(name) + '"></button>';
+                const button = holder.firstElementChild;
+
+                return [button.title, button.getAttributeNames().join(',')];
+            }
+            """,
+            name);
+
+        // Assert
+        Assert.Equal([name, "title"], button);
+    }
+
+    [Fact]
     public async Task ARowWhoseCallNamesNobody_IsCalledAParticipant_NeverItsId()
     {
         // Arrange

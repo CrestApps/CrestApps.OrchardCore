@@ -31,6 +31,9 @@ public sealed class SellableProduct : ISellableProduct
     public ProductType ProductType { get; init; }
 
     /// <inheritdoc/>
+    public bool Taxable { get; init; } = true;
+
+    /// <inheritdoc/>
     public string TaxCategoryCode { get; init; }
 
     /// <inheritdoc/>

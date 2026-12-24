@@ -1,6 +1,7 @@
 using System.Net;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Sms.Services;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -87,6 +88,7 @@ public sealed class TwilioSmsMediaSenderTests
         return new TwilioSmsMediaSender(
             siteService.Object,
             _dataProtection,
+            SecretServices.Create(_dataProtection),
             new StubHttpClientFactory(handler),
             NullLogger<TwilioSmsMediaSender>.Instance);
     }

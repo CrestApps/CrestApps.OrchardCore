@@ -9,14 +9,14 @@
     <div class="ocat-wrapper orchestrator-dependent orchestrator-dependent-default">
         <div class="ocat-end-offset">
             <div class="alert alert-warning mb-0" role="alert">
-                @T["Default chat deployment is not configured in Settings > Artificial Intelligence > Default Deployments. Configure it there so the Default option resolves to the intended chat deployment."]
+                @T["Default chat deployment is not configured in 'Settings' > 'Artificial intelligence' > 'Default deployments'. Configure it there so the 'Default' option resolves to the intended chat deployment."]
             </div>
         </div>
     </div>
 }
 
 <div class="ocat-wrapper orchestrator-dependent orchestrator-dependent-default">
-    <label asp-for="ChatDeploymentName" class="ocat-label">@T["Chat deployment"]</label>
+    <label for="profileChatDeploymentSelect" class="ocat-label">@T["Chat deployment"]</label>
     <div class="ocat-end">
         @* The chat mode editor lives in another shape and finds this selection by id, so the id is stable
            rather than generated. *@

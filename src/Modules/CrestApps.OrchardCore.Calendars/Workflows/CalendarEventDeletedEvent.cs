@@ -20,5 +20,5 @@ public sealed class CalendarEventDeletedEvent : CalendarEventActivity
     public override string Name => nameof(CalendarEventDeletedEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Calendar Event Deleted"];
+    public override LocalizedString DisplayText => S["Calendar event deleted"];
 }

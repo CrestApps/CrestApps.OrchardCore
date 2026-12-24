@@ -23,8 +23,8 @@ public sealed class DispatchAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder
-            .Add(S["Field Service"], fieldService => fieldService
-                .Add(S["Dispatch Board"], S["Dispatch Board"].PrefixPosition("05"), board => board
+            .Add(S["Field service"], fieldService => fieldService
+                .Add(S["Dispatch board"], S["Dispatch board"].PrefixPosition("05"), board => board
                     .Id("dispatchBoard")
                     .Action("Index", "DispatchBoard", DispatchConstants.Features.Dispatch)
                     .Permission(DispatchPermissions.ViewDispatch)

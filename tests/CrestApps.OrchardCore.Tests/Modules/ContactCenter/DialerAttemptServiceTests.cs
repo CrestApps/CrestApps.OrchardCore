@@ -545,6 +545,29 @@ public sealed class DialerAttemptServiceTests
         Assert.Equal(expected, requested);
     }
 
+    // Agents heard "hello?" twice before they were connected: the person who answered a screened call heard silence for
+    // as long as the provider listened, and nothing bounded it. The profile's screening time now goes with the dial.
+    [Theory]
+    [InlineData(DialerAnsweringMachineDetection.Premium, 0, "4")]
+    [InlineData(DialerAnsweringMachineDetection.Premium, 3, "3")]
+    [InlineData(DialerAnsweringMachineDetection.Standard, 90, "30")]
+    [InlineData(DialerAnsweringMachineDetection.Standard, 1, "2")]
+    [InlineData(DialerAnsweringMachineDetection.Disabled, 3, null)]
+    public async Task TryDialAsync_BoundsHowLongTheProviderScreens(DialerAnsweringMachineDetection detection, int seconds, string? expected)
+    {
+        // Arrange
+        var profile = CreateProfile();
+        profile.AnsweringMachineDetection = detection;
+        profile.AnsweringMachineDetectionSeconds = seconds;
+
+        // Act
+        var request = await DialAndCaptureRequestAsync(profile, new NoOutboundLineResolver());
+
+        // Assert
+        request.Metadata.TryGetValue(global::CrestApps.OrchardCore.Telephony.TelephonyConstants.RequestMetadata.AnsweringMachineDetectionTimeoutSeconds, out var requested);
+        Assert.Equal(expected, requested);
+    }
+
     // A power dial held the agent Busy -- "On a call" on every screen -- from the moment it was placed, while the customer
     // only rang. An automated dial now holds the agent Reserved until they are connected; a preview or callback dial is
     // one the agent started, so they are on it from the start.

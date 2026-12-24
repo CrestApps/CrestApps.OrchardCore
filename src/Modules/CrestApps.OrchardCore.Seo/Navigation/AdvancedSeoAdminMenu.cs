@@ -6,7 +6,8 @@ using OrchardCore.Navigation;
 namespace CrestApps.OrchardCore.Seo.Navigation;
 
 /// <summary>
-/// Settings › Search › Search Engine Optimization › Advanced SEO, beside Orchard Core's Robots settings.
+/// Content › SEO (the overview and the audited pages), and Settings › Search › Search Engine Optimization › Advanced
+/// SEO, beside Orchard Core's Robots settings.
 /// </summary>
 public sealed class AdvancedSeoAdminMenu : AdminNavigationProvider
 {
@@ -30,10 +31,28 @@ public sealed class AdvancedSeoAdminMenu : AdminNavigationProvider
     /// <inheritdoc/>
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
+        // The id and position are Orchard's Contents menu's, so the items merge with it.
+        builder.Add(S["Content"], NavigationConstants.AdminMenuContentPosition, content => content
+            .AddClass("content")
+            .Id("content")
+            .Add(S["SEO"], S["SEO"].PrefixPosition(), seo => seo
+                .Id("seoReports")
+                .Permission(AdvancedSeoPermissionsProvider.ViewSeoReports)
+                .Add(S["Overview"], S["Overview"].PrefixPosition("1"), overview => overview
+                    .Id("seoOverview")
+                    .Action("Overview", "SeoAdmin", "CrestApps.OrchardCore.Seo")
+                    .Permission(AdvancedSeoPermissionsProvider.ViewSeoReports)
+                    .LocalNav())
+                .Add(S["Pages"], S["Pages"].PrefixPosition("2"), pages => pages
+                    .Id("seoPages")
+                    .Action("Pages", "SeoAdmin", "CrestApps.OrchardCore.Seo")
+                    .Permission(AdvancedSeoPermissionsProvider.ViewSeoReports)
+                    .LocalNav())));
+
         builder
             .Add(S["Settings"], settings => settings
                 .Add(S["Search"], S["Search"].PrefixPosition(), search => search
-                    .Add(S["Search Engine Optimization"], S["Search Engine Optimization"].PrefixPosition(), seo => seo
+                    .Add(S["Search engine optimization"], S["Search engine optimization"].PrefixPosition(), seo => seo
                         .AddClass("seo")
                         .Id("seo")
                         .Add(S["Advanced SEO"], S["Advanced SEO"].PrefixPosition(), advancedSeo => advancedSeo

@@ -12,6 +12,7 @@ using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.Services;
 using CrestApps.Core.Templates.Services;
 using CrestApps.OrchardCore.AI.Core.Conversations;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
@@ -28,7 +29,6 @@ using Moq;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.Json;
-using OrchardCore.Liquid;
 using OrchardCore.Modules;
 using YesSql;
 
@@ -765,12 +765,16 @@ public sealed class VoiceCallConclusionWiringTests
                 Mock.Of<ITurnBasedCallerKeys>(),
                 Mock.Of<IAIVoiceSessionTracker>(),
                 new FakeAIVoiceCallShutdown(),
-                Mock.Of<ILiquidTemplateManager>(),
+                Mock.Of<IAIProfileTextRenderer>(),
                 Mock.Of<CrestApps.Core.AI.Tooling.IToolRegistry>(),
                 new CrestApps.OrchardCore.Omnichannel.Core.Services.OmnichannelConversationContextFactory(ContentManager.Object, Mock.Of<CrestApps.Core.Services.ICatalog<CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelCampaign>>(), Mock.Of<CrestApps.OrchardCore.Omnichannel.Core.Services.IOmnichannelChannelEndpointStore>()),
-                new CrestApps.OrchardCore.Omnichannel.Voice.Services.AIVoiceCallCommands(), Mock.Of<CrestApps.OrchardCore.AI.Core.Conversations.IAIConversationTurnNotifier>(), null,
+                new CrestApps.OrchardCore.Omnichannel.Voice.Services.AIVoiceCallCommands(), Mock.Of<CrestApps.OrchardCore.AI.Core.Conversations.IAIConversationTurnNotifier>(),
+                Mock.Of<CrestApps.Core.Security.IUserAccessor>(),
+                null,
                 ContentManager.Object,
                 new StubClock(_now),
+                CrestApps.OrchardCore.Tests.Omnichannel.ChannelToolTestServices.CreateGate(),
+                CrestApps.OrchardCore.Tests.Omnichannel.ChannelToolTestServices.CreateToolDefinitions(),
                 NullLogger<VoiceAgentConversationLoop>.Instance,
                 new CrestApps.OrchardCore.Tests.Telephony.Doubles.PassThroughStringLocalizer<VoiceAgentConversationLoop>());
         }

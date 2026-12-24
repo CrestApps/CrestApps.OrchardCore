@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
     classifyInbound,
+    inboxListUrl,
+    isSearchAppliedByServer,
     maxTicks,
     rowMatchesFilter,
     selectNewBubbles,
@@ -101,5 +103,47 @@ describe('rowMatchesFilter', () => {
 
     it('matches everything for an empty search', () => {
         expect(rowMatchesFilter('anything', '   ')).toBe(true);
+    });
+});
+
+// The search box asks the server for every page of the list, not just the rows on screen.
+describe('inboxListUrl', () => {
+    const base = 'https://example.test/Admin/messaging';
+    const listUrl = '/Admin/messaging/inbox?show=mine&page=3&selected=contact%3A1';
+
+    it('sends the term and starts again from the first page of matches', () => {
+        const url = new URL(inboxListUrl(listUrl, base, ' ann smith ', ''), base);
+
+        expect(url.searchParams.get('q')).toBe('ann smith');
+        expect(url.searchParams.get('page')).toBe('1');
+        expect(url.searchParams.get('show')).toBe('mine');
+        expect(url.searchParams.get('selected')).toBe('contact:1');
+    });
+
+    it('keeps the page the agent opened for the term the page was opened with', () => {
+        const url = new URL(inboxListUrl(listUrl, base, 'ann', 'ann'), base);
+
+        expect(url.searchParams.get('q')).toBe('ann');
+        expect(url.searchParams.get('page')).toBe('3');
+    });
+
+    it('drops the term once the box is cleared', () => {
+        const url = new URL(inboxListUrl(listUrl + '&q=ann', base, '  ', 'ann'), base);
+
+        expect(url.searchParams.has('q')).toBe(false);
+        expect(url.searchParams.get('page')).toBe('1');
+    });
+});
+
+describe('isSearchAppliedByServer', () => {
+    it('trusts the rows the server found for the same term', () => {
+        expect(isSearchAppliedByServer(' (702) 555 ', '(702) 555')).toBe(true);
+        expect(isSearchAppliedByServer('ANN', 'ann')).toBe(true);
+    });
+
+    it('narrows the rows itself while the server has not searched the term yet', () => {
+        expect(isSearchAppliedByServer('ann s', 'ann')).toBe(false);
+        expect(isSearchAppliedByServer('a', '')).toBe(false);
+        expect(isSearchAppliedByServer('', '')).toBe(false);
     });
 });

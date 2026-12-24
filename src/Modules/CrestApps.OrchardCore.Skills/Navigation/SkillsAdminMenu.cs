@@ -4,7 +4,7 @@ using OrchardCore.Navigation;
 namespace CrestApps.OrchardCore.Skills.Navigation;
 
 /// <summary>
-/// Adds the Skills, Certifications and Certificates items to the Workforce menu.
+/// Adds the Skills, Certification Types, Required Certifications and Certificates items to the Content menu.
 /// </summary>
 public sealed class SkillsAdminMenu : AdminNavigationProvider
 {
@@ -23,21 +23,35 @@ public sealed class SkillsAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         // Skills are shared by Workforce, Contact Center and other modules, so they sit under Content rather than any one of them.
-        builder.Add(S["Content"], content => content
+        // The id and position are Orchard's Contents menu's, so the items merge with it; without the Contents feature, this
+        // module's NavigationItemText-content.Id view gives the menu Orchard's icon.
+        builder.Add(S["Content"], NavigationConstants.AdminMenuContentPosition, content => content
+            .AddClass("content")
+            .Id("content")
             .Add(S["Skills"], S["Skills"].PrefixPosition(), skills => skills
                 .Id("skills")
                 .Action("Index", "Skills", SkillsConstants.Features.Skills)
                 .Permission(SkillsPermissions.ManageSkills)
                 .LocalNav())
-            .Add(S["Certification Types"], S["Certification Types"].PrefixPosition(), certifications => certifications
+            .Add(S["Certification types"], S["Certification types"].PrefixPosition(), certifications => certifications
                 .Id("certifications")
                 .Action("Index", "Certifications", SkillsConstants.Features.Skills)
+                .Permission(SkillsPermissions.ManageSkills)
+                .LocalNav())
+            .Add(S["Required certifications"], S["Required certifications"].PrefixPosition(), requirements => requirements
+                .Id("requiredCertifications")
+                .Action("Index", "RequiredCertifications", SkillsConstants.Features.Skills)
                 .Permission(SkillsPermissions.ManageSkills)
                 .LocalNav())
             .Add(S["Certificates"], S["Certificates"].PrefixPosition(), records => records
                 .Id("certificationRecords")
                 .Action("Index", "CertificationRecords", SkillsConstants.Features.Skills)
                 .Permission(SkillsPermissions.ViewSkills)
+                .LocalNav())
+            .Add(S["Certificates to check"], S["Certificates to check"].PrefixPosition(), queue => queue
+                .Id("certificationRecordsQueue")
+                .Action("Queue", "CertificationRecords", SkillsConstants.Features.Skills)
+                .Permission(SkillsPermissions.AssignSkills)
                 .LocalNav()));
 
         return ValueTask.CompletedTask;

@@ -150,6 +150,7 @@ public sealed class OrderBumpCheckoutFlowDisplayDriver : CheckoutFlowDisplayDriv
             UnitPrice = price,
             ListPrice = product.UnitPrice,
             ProductType = product.ProductType,
+            ExcludeFromTax = !product.Taxable,
             TaxCategoryCode = product.TaxCategoryCode,
             TaxClassificationCode = product.TaxClassificationCode,
             CategoryIds = ProductCategories.GetIds(item),

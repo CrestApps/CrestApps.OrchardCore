@@ -1,19 +1,19 @@
 using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.Workforce.Models;
 using CrestApps.OrchardCore.Workforce.Services;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.Workforce.AI;
 
 /// <summary>
-/// The base of the Workforce AI tools: they run as the signed-in user, with the same permission and team scope checks
-/// as the admin and the My Work portal.
+/// The base of the Workforce AI tools. Their registrations say who may call them. A tool that works on the signed-in
+/// user's own data says so when nobody is signed in.
 /// </summary>
 public abstract class WorkforceAIToolBase : AIFunction
 {
@@ -21,6 +21,11 @@ public abstract class WorkforceAIToolBase : AIFunction
     /// The options the tools write their results with.
     /// </summary>
     protected static readonly JsonSerializerOptions JsonOptions = JsonSerializerOptions.Web;
+
+    /// <summary>
+    /// What a tool that works on the signed-in user's own records says when nobody is signed in.
+    /// </summary>
+    public const string NoSignedInUserMessage = "Nothing was done: this works on the signed-in user's own workforce records, and nobody is signed in to this chat.";
 
     /// <inheritdoc />
     public override IReadOnlyDictionary<string, object> AdditionalProperties { get; } = new Dictionary<string, object>
@@ -33,12 +38,7 @@ public abstract class WorkforceAIToolBase : AIFunction
     {
         ArgumentNullException.ThrowIfNull(arguments);
 
-        var user = arguments.Services?.GetService<IHttpContextAccessor>()?.HttpContext?.User;
-
-        if (user?.Identity?.IsAuthenticated != true)
-        {
-            return "Workforce tools can only be used by a signed-in person.";
-        }
+        var user = arguments.Services is null ? null : AIToolCallerPrincipal.GetSignedIn(arguments.Services);
 
         return await InvokeAsync(arguments, arguments.Services, user, cancellationToken);
     }
@@ -48,17 +48,17 @@ public abstract class WorkforceAIToolBase : AIFunction
     /// </summary>
     /// <param name="arguments">The arguments.</param>
     /// <param name="services">The services.</param>
-    /// <param name="user">The signed-in user.</param>
+    /// <param name="user">The signed-in caller, or <see langword="null"/> when nobody is signed in.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The result to give the model.</returns>
     protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Returns the worker linked to the user, or <see langword="null"/>.
+    /// Returns the worker linked to the user, or <see langword="null"/> when there is none or nobody is signed in.
     /// </summary>
     protected static Task<StaffMember> WorkerOfAsync(IServiceProvider services, ClaimsPrincipal user)
     {
-        var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+        var userId = user?.FindFirstValue(ClaimTypes.NameIdentifier);
 
         return string.IsNullOrEmpty(userId) ? Task.FromResult<StaffMember>(null) : services.GetRequiredService<IStaffMemberManager>().FindByUserIdAsync(userId);
     }

@@ -631,7 +631,7 @@ internal sealed class DefaultTimeClockService : ITimeClockService
         return source switch
         {
             TimePunchSource.Web => S["the browser"],
-            TimePunchSource.Mobile => S["the My Work app"],
+            TimePunchSource.Mobile => S["the my work app"],
             TimePunchSource.Kiosk => S["a kiosk"],
             TimePunchSource.Api => S["the API"],
             TimePunchSource.Manager => S["a manager"],

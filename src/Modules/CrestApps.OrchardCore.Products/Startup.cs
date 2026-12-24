@@ -69,6 +69,8 @@ public sealed class Startup : StartupBase
         services.AddContentPart<ProductPricePart>()
             .UseDisplayDriver<ProductPricePartDisplayDriver>();
 
+        services.AddTransient<IConfigureOptions<ResourceManagementOptions>, ProductResourceManagementOptionsConfiguration>();
+
         services.AddContentPart<ProductVariantsPart>()
             .UseDisplayDriver<ProductVariantsPartDisplayDriver>();
 
@@ -255,6 +257,7 @@ public sealed class ListingStartup : StartupBase
         services.AddScoped<IProductSearchDocumentContributor, ProductVariantsSearchDocumentContributor>();
 
         services.AddIndexProvider<ProductSearchIndexProvider>();
+        services.AddIndexNumberReading();
         services.AddScoped<IContentHandler, ProductSearchContentHandler>();
         services.AddSingleton<IBackgroundTask, ProductSearchIndexBackgroundTask>();
         services.AddSingleton<IBackgroundTask, ProductSaleScheduleBackgroundTask>();

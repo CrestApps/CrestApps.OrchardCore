@@ -11,6 +11,7 @@ using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -21,6 +22,8 @@ namespace CrestApps.OrchardCore.Subscriptions.Drivers;
 /// </summary>
 public sealed class SubscriptionSettingsDisplayDriver : SiteDisplayDriver<SubscriptionSettings>
 {
+    private static readonly LocalizationSource _subscriptionsSource = LocalizationSource.Create<SubscriptionSettingsDisplayDriver>("Subscriptions");
+
     /// <summary>
     /// The settings group identifier used for subscription settings.
     /// </summary>
@@ -76,7 +79,7 @@ public sealed class SubscriptionSettingsDisplayDriver : SiteDisplayDriver<Subscr
             model.AllowGuestSignup = settings.AllowGuestSignup;
             model.Currency = settings.Currency;
             model.Currencies = await BuildCurrencyOptionsAsync(model.Currency);
-        }).Location("Content:5")
+        }).Location(l => l.Zone("Content", "5").Card(_subscriptionsSource, "10"))
         .OnGroup(SettingsGroupId);
     }
 

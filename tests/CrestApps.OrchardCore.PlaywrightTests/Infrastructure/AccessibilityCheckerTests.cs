@@ -1,0 +1,94 @@
+using CrestApps.OrchardCore.Testing.Playwright;
+
+namespace CrestApps.OrchardCore.PlaywrightTests.Infrastructure;
+
+/// <summary>
+/// The shared accessibility check reports what a visitor meets on the page: not what a closed <c>details</c> element
+/// holds, but the same markup once it is open.
+/// </summary>
+public sealed class AccessibilityCheckerTests
+{
+    private const string Folded = """
+        <!DOCTYPE html>
+        <html lang="en"><head><title>Folded</title></head><body>
+        <h1>Folded</h1>
+        <details id="outer">
+          <summary>More</summary>
+          <label for="reason">Why</label><textarea id="reason"></textarea>
+          <button type="button" style="width: 60px; height: 30px">Send</button>
+          <textarea id="nameless"></textarea>
+        </details>
+        </body></html>
+        """;
+
+    private readonly SiteFixture _site;
+
+    public AccessibilityCheckerTests(SiteFixture site)
+    {
+        _site = site;
+    }
+
+    [Fact]
+    public async Task WhatAClosedDetailsElementHolds_IsCheckedOnceItIsOpen()
+    {
+        // Arrange
+        await using var page = await _site.OpenAsync(Viewport.Desktop, signedIn: false);
+        await page.Page.SetContentAsync(Folded);
+
+        // Act
+        var closed = await AccessibilityChecker.CheckAsync(page.Page, tabPresses: 0);
+        await page.Page.Locator("summary").ClickAsync();
+        var open = await AccessibilityChecker.CheckAsync(page.Page, tabPresses: 0);
+
+        // Assert
+        Assert.Empty(closed);
+        Assert.Equal(["control-name: textarea#nameless: no label"], open);
+    }
+
+    [Fact]
+    public async Task ASummaryWithoutAName_IsStillChecked_WhileItsDetailsAreClosed()
+    {
+        // Arrange
+        await using var page = await _site.OpenAsync(Viewport.Desktop, signedIn: false);
+        await page.Page.SetContentAsync("""
+            <!DOCTYPE html>
+            <html lang="en"><head><title>Summary</title></head><body>
+            <h1>Summary</h1>
+            <details><summary>More <button type="button" style="width: 30px; height: 30px"></button></summary>Text</details>
+            </body></html>
+            """);
+
+        // Act
+        var findings = await AccessibilityChecker.CheckAsync(page.Page, tabPresses: 0);
+
+        // Assert
+        Assert.Equal(["button-link-name: button: no accessible name"], findings);
+    }
+
+    [Fact]
+    public async Task TheCloseButtonOfOrchardCoresNotification_IsUpstream_AndASmallOneOfOursIsNot()
+    {
+        // Arrange: the notification of an Orchard Core theme, and a toast and an alert as this repository makes them.
+        await using var page = await _site.OpenAsync(Viewport.Desktop, signedIn: false);
+        await page.Page.SetContentAsync("""
+            <!DOCTYPE html>
+            <html lang="en">
+              <head><title>Notifications</title><style>button { width: 17px; height: 21px; padding: 0; }</style></head>
+              <body>
+                <h1>Notifications</h1>
+                <div class="toast-container oc-notify-toast-container"><div class="toast">Saved <button type="button" class="btn-close btn-close-white me-2" aria-label="Close"></button></div></div>
+                <div class="toast-container"><div class="toast">A reminder <button type="button" class="btn-close btn-close-white" aria-label="Close"></button></div></div>
+                <div class="alert">A notice <button type="button" class="btn-close" aria-label="Close"></button></div>
+              </body>
+            </html>
+            """);
+
+        // Act
+        var findings = await AccessibilityChecker.CheckAsync(page.Page, tabPresses: 0);
+        var ours = findings.Where(finding => !AccessibilityChecker.IsUpstream(finding, [PageAssert.NotificationClose]));
+
+        // Assert
+        Assert.Equal(3, findings.Count);
+        Assert.Equal(["target-size: button.btn-close.btn-close-white: 17 x 21 px", "target-size: button.btn-close: 17 x 21 px"], ours);
+    }
+}

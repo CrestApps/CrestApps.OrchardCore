@@ -34,7 +34,9 @@ The Orchard Core module composes the shared `CrestApps.Core.AI.Mcp` client regis
 
 ### Connect to a Remote MCP Server
 
-Connections are managed under **Artificial Intelligence** → **Model Context Protocol** → **MCP Hosts** (permission `ManageMcpConnections`). **Add Connection** lists the registered transports; the **Server-Sent Events** connection has a **Title**, an **Endpoint** (the MCP server endpoint URL, e.g. `https://localhost:1234/`) and an **Authentication** method (see below). The admin steps are in the User Manual under [MCP connections](../../user-manual/ai/tools-and-agents.md#mcp-connections).
+Connections are managed under **Artificial intelligence** → **Model context protocol** → **MCP hosts** (permission `ManageMcpConnections`). **Add connection** lists the registered transports; the **Server-Sent Events** connection has a **Title**, an **Endpoint** (the MCP server endpoint URL, e.g. `https://localhost:1234/`) and an **Authentication** method (see below). The admin steps are in the User Manual under [MCP connections](../../user-manual/ai/tools-and-agents.md#mcp-connections).
+
+Only HTTP and HTTPS endpoints are accepted. A stored credential is used only for the server it was entered for: when you move the connection, or its OAuth token endpoint, to another scheme, host or port, enter the credential again and review the connection's tools again. A deployment plan holds the names of custom headers and environment variables, never their values.
 
 ### Authentication Types
 
@@ -43,18 +45,18 @@ When configuring an SSE connection, you can choose from the following authentica
 | Authentication Type | Description |
 |---|---|
 | **Anonymous** | No authentication required. Use for development or servers with no auth. |
-| **API Key** | Send an API key in a configurable HTTP header with an optional prefix. |
-| **Basic Authentication** | Standard HTTP Basic auth using username and password. |
-| **OAuth 2.0 Client Credentials** | Obtain an access token via the OAuth 2.0 client credentials flow. |
-| **OAuth 2.0 + Private Key JWT** | Authenticate using a signed JWT client assertion with the client credentials flow. |
-| **OAuth 2.0 + Mutual TLS (mTLS)** | Authenticate using a client certificate for mutual TLS with the client credentials flow. |
+| **API key** | Send an API key in a configurable HTTP header with an optional prefix. |
+| **Basic authentication** | Standard HTTP Basic auth using username and password. |
+| **OAuth 2.0 client credentials** | Obtain an access token via the OAuth 2.0 client credentials flow. |
+| **OAuth 2.0 + private key JWT** | Authenticate using a signed JWT client assertion with the client credentials flow. |
+| **OAuth 2.0 + mutual TLS (mTLS)** | Authenticate using a client certificate for mutual TLS with the client credentials flow. |
 | **Custom Headers** | Provide raw HTTP headers as JSON for advanced scenarios. |
 
 #### API Key
 
 Provide the API key value and optionally configure:
-- **Header Name**: The HTTP header name (defaults to `Authorization`).
-- **Key Prefix**: A prefix prepended to the key (e.g., `Bearer`, `ApiKey`).
+- **Header name**: The HTTP header name (defaults to `Authorization`).
+- **Key prefix**: A prefix prepended to the key (e.g., `Bearer`, `ApiKey`).
 
 #### Basic Authentication
 
@@ -63,9 +65,9 @@ Provide a **Username** and **Password**. The credentials are Base64-encoded and 
 #### OAuth 2.0 Client Credentials
 
 Configure the following:
-- **Token Endpoint**: The OAuth 2.0 token URL (e.g., `https://auth.example.com/oauth2/token`).
+- **Token endpoint**: The OAuth 2.0 token URL (e.g., `https://auth.example.com/oauth2/token`).
 - **Client ID**: The application client identifier.
-- **Client Secret**: The application secret.
+- **Client secret**: The application secret.
 - **Scopes**: Optional space-separated list of scopes.
 
 The module automatically acquires and caches access tokens using the `client_credentials` grant type.
@@ -73,9 +75,9 @@ The module automatically acquires and caches access tokens using the `client_cre
 #### OAuth 2.0 + Private Key JWT
 
 Configure the following:
-- **Token Endpoint**: The OAuth 2.0 token URL.
+- **Token endpoint**: The OAuth 2.0 token URL.
 - **Client ID**: The application client identifier.
-- **Private Key (PEM)**: The RSA private key in PEM format used to sign the JWT client assertion.
+- **Private key (PEM)**: The RSA private key in PEM format used to sign the JWT client assertion.
 - **Key ID (kid)**: Optional key identifier included in the JWT header (required by some identity providers).
 - **Scopes**: Optional space-separated list of scopes.
 
@@ -84,15 +86,15 @@ The module creates a signed JWT assertion using the private key and sends it to 
 #### OAuth 2.0 + Mutual TLS (mTLS)
 
 Configure the following:
-- **Token Endpoint**: The OAuth 2.0 token URL.
+- **Token endpoint**: The OAuth 2.0 token URL.
 - **Client ID**: The application client identifier.
-- **Client Certificate (Base64 PFX)**: The Base64-encoded PFX/PKCS#12 client certificate.
-- **Certificate Password**: Optional password for the PFX certificate file.
+- **Client certificate (Base64 PFX)**: The Base64-encoded PFX/PKCS#12 client certificate.
+- **Certificate password**: Optional password for the PFX certificate file.
 - **Scopes**: Optional space-separated list of scopes.
 
 The module authenticates to the token endpoint using the client certificate for mutual TLS authentication.
 
-In the admin editor, **Token Endpoint**, **Client ID**, and **Scopes** are shared across the OAuth 2.0 auth variants so the saved SSE connection keeps the values you enter when switching between OAuth-based authentication methods.
+In the admin editor, **Token endpoint**, **Client ID**, and **Scopes** are shared across the OAuth 2.0 auth variants so the saved SSE connection keeps the values you enter when switching between OAuth-based authentication methods.
 
 #### Custom Headers
 
@@ -101,6 +103,8 @@ For advanced scenarios, provide a JSON object of HTTP header key-value pairs. Us
 :::note
 All sensitive credentials (API keys, passwords, client secrets, private keys, client certificates) are **encrypted at rest** using ASP.NET Core Data Protection and are **never included** in deployment exports.
 :::
+
+A stored credential belongs to the server it was entered for. When you change the scheme, host or port of the endpoint, the page asks for it again. A change of the **Token endpoint** does the same for the OAuth 2.0 credentials. Another path on the same server keeps them. To use the same Orchard Core secret for another server, you need the **View secrets** permission.
 
 ### SSE Recipe-Based Setup
 
@@ -113,6 +117,7 @@ You can also configure the SSE connection programmatically using a recipe:
       "name": "McpConnection",
       "connections": [
         {
+          "Source": "sse",
           "DisplayText": "Example server",
           "Properties": {
             "SseMcpConnectionMetadata": {
@@ -164,8 +169,8 @@ Download and install [Docker Desktop](https://www.docker.com/products/docker-des
 #### Step 3: Add the Connection via Orchard Core
 
 1. Open your Orchard Core project.
-2. Navigate to **Artificial Intelligence** → **Model Context Protocol** → **MCP Hosts**.
-3. Click the **Add Connection** button.
+2. Navigate to **Artificial intelligence** → **Model context protocol** → **MCP hosts**.
+3. Click the **Add connection** button.
 4. Under the **Standard Input/Output** source, click **Add**.
 5. Enter the following connection details:
    - **Title**: `Global Time Capabilities`
@@ -188,6 +193,7 @@ Prefer configuration through code? Here's how to define the same connection usin
       "name": "McpConnection",
       "connections": [
         {
+          "Source": "stdIo",
           "DisplayText": "Global Time Capabilities",
           "Properties": {
             "StdioMcpConnectionMetadata": {
@@ -209,6 +215,53 @@ Prefer configuration through code? Here's how to define the same connection usin
 
 ---
 
+## Who may use a connection's tools
+
+Each connection editor has a **Who may use it** card. Its rule (`McpConnectionAccessMetadata`) decides who is offered the connection's remote tools and who may call them, right before every call:
+
+- **Who may call it**: holders of the connection's own permission (the default, `AccessMcpConnection_{connectionId}`, implied by **Access the tools of any MCP connection**), anyone, signed-in users, or holders of specific permissions.
+- **What it does**: reaches outside the site unless you choose otherwise. Anyone is refused for connections that delete data or change security settings.
+- **Requires approval**: a person approves each call. It is always on for tools that reach outside the site, delete data or change security settings.
+
+The connection's own permission is only the fallback. It is listed on the **Roles** page while a rule falls back to it: the connection's rule is left on its default or is set to specific permissions but names none, or the rule of one of its single tools falls back to it, such as a tool that deletes data or changes security settings, which is never open to anyone. When every rule names other permissions or opens the tools to signed-in users or anyone, the connection's own permission isn't listed. **Access the tools of any MCP connection** is always listed.
+
+The **Rules of single tools** card lists the tools you accepted and the tools that already have a rule. A tool left on **Same as the connection** uses the connection's rule; give a tool its own callers, permissions, kind or approval to override it, for example to open one read-only search tool to signed-in users. In a recipe, the overrides go under `Tools`, keyed by the remote tool's name:
+
+```json
+"Properties": {
+  "McpConnectionAccessMetadata": {
+    "Callers": "Permissions",
+    "Permissions": ["ManageGitHubIssues"],
+    "Kind": "External",
+    "Tools": {
+      "search_issues": { "Callers": "SignedInUsers", "Kind": "Read" }
+    }
+  }
+}
+```
+
+## Review the tools of a connection
+
+A remote server can add a tool or change what one does at any time, so a tool is offered to the AI only while the server lists it exactly as an administrator accepted it. Open a connection's **Tools** page (the **Tools** button on the connection list, or the link on its editor; creating a connection opens it):
+
+- **New** tools were never accepted, and **Changed** tools have a different description or input than when they were accepted. Neither is offered until you accept it.
+- **Removed** tools were accepted and the server no longer lists them. When the server does not answer, the accepted tools show as **Unknown** instead: they stay accepted, you can revoke them, and accepting them changes nothing until the server answers.
+- **Will not be offered** marks a tool the AI never gets even once accepted: its input schema hides characters a person cannot see in a name, value or pattern, or the server lists more than 1,000 tools.
+- Each tool shows its description, its inputs and, under **Full input schema**, the whole schema the pin covers: descriptions, enums and defaults in it can carry instructions to the AI too.
+- Select tools and choose **Accept** to pin each one as the page showed it. A tool the server changed after the page loaded stays hidden until you review it again. Accepting a removed tool forgets it, but only when the server answers and still does not list it; when it does not answer, nothing is forgotten and the page says which tools were left as they were. **Revoke** stops offering the selected tools until they are accepted again.
+
+The page lists what the server lists when you open it, and says when tools were last accepted or revoked, in your time zone. It needs **Manage MCP connections**. The accepted tools are stored in the connection's `McpConnectionToolPins`, which recipes and deployments carry.
+
+A connection offers no tools until an administrator accepts them on this page: a new connection, and one saved before tools had to be accepted (it has no stored pins), alike. Its first listing is never trusted, so every tool it lists shows as **New** and the page says how many wait for your review. No chat or other request ever stores pins. Accepting stores only the tools you select; the others wait for review. A server listing more than 1,000 tools offers none, and its **Tools** page says so.
+
+:::warning Upgrading
+After upgrading, an MCP connection that has no accepted tools offers none to the AI until an administrator accepts them. Open the **Tools** page of each MCP connection and accept the tools it should offer.
+:::
+
+A rule on a single tool replaces the connection's callers for that tool, so it can open the tool to more people than the connection's other tools. A caller a single tool's rule lets in can use the connection, and is offered that tool alone.
+
+---
+
 ## Create an AI Profile
 
-After adding an MCP connection (SSE or Stdio), select it under **MCP Connections** on the **Capabilities** tab of an AI profile (the chat interaction editor labels the section **Connections**). See [Create a profile](../../user-manual/ai/profiles.md#create-a-profile) and [AI Services](../overview#creating-ai-profiles).
+After adding an MCP connection (SSE or Stdio), select it under **MCP connections** on the **Capabilities** tab of an AI profile (the chat interaction editor labels the section **MCP connections**). See [Create a profile](../../user-manual/ai/profiles.md#create-a-profile) and [AI Services](../overview.md#creating-ai-profiles).

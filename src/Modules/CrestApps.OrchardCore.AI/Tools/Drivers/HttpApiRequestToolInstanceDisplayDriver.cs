@@ -2,14 +2,16 @@ using System.Text.Json;
 using CrestApps.Core;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.AI.Tooling.Instances;
+using CrestApps.OrchardCore.AI.Core.Handlers;
 using CrestApps.OrchardCore.AI.ViewModels;
 using CrestApps.OrchardCore.Core.Security;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.AI.Tools.Drivers;
 
@@ -20,22 +22,25 @@ namespace CrestApps.OrchardCore.AI.Tools.Drivers;
 /// </summary>
 internal sealed class HttpApiRequestToolInstanceDisplayDriver : DisplayDriver<AIToolInstance>
 {
+    private static readonly LocalizationSource _requestSource = LocalizationSource.Create<HttpApiRequestToolInstanceDisplayDriver>("Request");
+    private static readonly LocalizationSource _authenticationSource = LocalizationSource.Create<HttpApiRequestToolInstanceDisplayDriver>("Authentication");
+
     private static readonly string[] _httpMethods = ["GET", "POST", "PUT", "PATCH", "DELETE"];
 
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
 
     internal readonly IStringLocalizer S;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="HttpApiRequestToolInstanceDisplayDriver"/> class.
     /// </summary>
-    /// <param name="dataProtectionProvider">The data protection provider used to protect stored credentials.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public HttpApiRequestToolInstanceDisplayDriver(
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IStringLocalizer<HttpApiRequestToolInstanceDisplayDriver> stringLocalizer)
     {
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         S = stringLocalizer;
     }
 
@@ -46,30 +51,11 @@ internal sealed class HttpApiRequestToolInstanceDisplayDriver : DisplayDriver<AI
             return null;
         }
 
-        return Initialize<HttpApiRequestToolInstanceViewModel>("HttpApiRequestToolInstance_Edit", model =>
-        {
-            var settings = instance.GetOrCreate<HttpApiRequestToolSettings>();
-
-            model.BaseUrl = settings.BaseUrl;
-            model.HttpMethod = string.IsNullOrEmpty(settings.HttpMethod) ? "GET" : settings.HttpMethod;
-            model.TimeoutSeconds = settings.TimeoutSeconds;
-            model.DefaultHeaders = SerializeHeaders(settings.DefaultHeaders);
-            model.AllowModelProvidedPath = settings.AllowModelProvidedPath;
-            model.AllowModelProvidedQuery = settings.AllowModelProvidedQuery;
-            model.AllowModelProvidedBody = settings.AllowModelProvidedBody;
-            model.AuthenticationType = settings.AuthenticationType;
-            model.ApiKeyHeaderName = string.IsNullOrEmpty(settings.ApiKeyHeaderName) ? "X-Api-Key" : settings.ApiKeyHeaderName;
-            model.Username = settings.Username;
-            model.TokenEndpoint = settings.TokenEndpoint;
-            model.ClientId = settings.ClientId;
-            model.Scope = settings.Scope;
-            model.HasApiKey = !string.IsNullOrEmpty(settings.ApiKey);
-            model.HasBearerToken = !string.IsNullOrEmpty(settings.BearerToken);
-            model.HasPassword = !string.IsNullOrEmpty(settings.Password);
-            model.HasClientSecret = !string.IsNullOrEmpty(settings.ClientSecret);
-            model.HttpMethods = GetHttpMethods();
-            model.AuthenticationTypes = GetAuthenticationTypes();
-        }).Location("Content:5");
+        return Combine(
+            Initialize<HttpApiRequestToolInstanceViewModel>("HttpApiRequestToolInstance_Edit", model => Populate(instance, model))
+                .Location(l => l.Zone("Content", "5").Card(_requestSource, "20")),
+            Initialize<HttpApiRequestToolInstanceViewModel>("HttpApiRequestToolInstanceAuthentication_Edit", model => Populate(instance, model))
+                .Location(l => l.Zone("Content", "5").Card(_authenticationSource, "30")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIToolInstance instance, UpdateEditorContext context)
@@ -104,6 +90,18 @@ internal sealed class HttpApiRequestToolInstanceDisplayDriver : DisplayDriver<AI
         }
 
         var existing = instance.GetOrCreate<HttpApiRequestToolSettings>();
+
+        // The editor never shows a stored credential, so whoever changes the address may not know it. Moving the tool to
+        // another server must not hand the credential to that server.
+        var moved = ToolInstanceCredentialServers.HasMoved(existing, model.BaseUrl, model.AuthenticationType, model.TokenEndpoint);
+        var passwordMoved = ToolInstanceCredentialServers.HasPasswordMoved(existing, model.BaseUrl, model.AuthenticationType, model.TokenEndpoint);
+
+        if (ToolInstanceCredentialServers.HaveParametersMoved(existing, model.BaseUrl))
+        {
+            // The parameters' own editor runs after this one. A secret it finds no value for has to be entered again.
+            ToolInstanceCredentialServers.RemoveSecretParameters(instance);
+        }
+
         var settings = new HttpApiRequestToolSettings
         {
             BaseUrl = model.BaseUrl?.Trim(),
@@ -116,24 +114,32 @@ internal sealed class HttpApiRequestToolInstanceDisplayDriver : DisplayDriver<AI
             AuthenticationType = model.AuthenticationType,
         };
 
+        // Only the credentials of the chosen authentication type are kept.
+        var apiKey = default(StoredSecret);
+        var bearerToken = default(StoredSecret);
+        var password = default(StoredSecret);
+        var clientSecret = default(StoredSecret);
+        var existingPassword = instance.GetStoredSecret(nameof(existing.Password), existing.Password);
+        var existingClientSecret = instance.GetStoredSecret(nameof(existing.ClientSecret), existing.ClientSecret);
+
         switch (model.AuthenticationType)
         {
             case HttpApiRequestAuthenticationType.ApiKey:
                 settings.ApiKeyHeaderName = string.IsNullOrWhiteSpace(model.ApiKeyHeaderName)
                     ? "X-Api-Key"
                     : model.ApiKeyHeaderName.Trim();
-                settings.ApiKey = ApplySecret(existing.ApiKey, model.ApiKey);
+                apiKey = await ApplySecretAsync(context, moved, instance.GetStoredSecret(nameof(existing.ApiKey), existing.ApiKey), model.ApiKey, nameof(model.ApiKey));
 
-                if (string.IsNullOrEmpty(settings.ApiKey))
+                if (!apiKey.IsSet)
                 {
                     context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["The API key is required."]);
                 }
 
                 break;
             case HttpApiRequestAuthenticationType.Bearer:
-                settings.BearerToken = ApplySecret(existing.BearerToken, model.BearerToken);
+                bearerToken = await ApplySecretAsync(context, moved, instance.GetStoredSecret(nameof(existing.BearerToken), existing.BearerToken), model.BearerToken, nameof(model.BearerToken));
 
-                if (string.IsNullOrEmpty(settings.BearerToken))
+                if (!bearerToken.IsSet)
                 {
                     context.Updater.ModelState.AddModelError(Prefix, nameof(model.BearerToken), S["The bearer token is required."]);
                 }
@@ -141,14 +147,14 @@ internal sealed class HttpApiRequestToolInstanceDisplayDriver : DisplayDriver<AI
                 break;
             case HttpApiRequestAuthenticationType.Basic:
                 settings.Username = model.Username?.Trim();
-                settings.Password = ApplySecret(existing.Password, model.Password);
+                password = await ApplySecretAsync(context, passwordMoved, existingPassword, model.Password, nameof(model.Password), model.RemovePassword);
 
                 if (string.IsNullOrEmpty(settings.Username))
                 {
                     context.Updater.ModelState.AddModelError(Prefix, nameof(model.Username), S["The username is required."]);
                 }
 
-                if (string.IsNullOrEmpty(settings.Password))
+                if (!password.IsSet)
                 {
                     context.Updater.ModelState.AddModelError(Prefix, nameof(model.Password), S["The password is required."]);
                 }
@@ -157,9 +163,9 @@ internal sealed class HttpApiRequestToolInstanceDisplayDriver : DisplayDriver<AI
             case HttpApiRequestAuthenticationType.OAuth2:
                 settings.TokenEndpoint = model.TokenEndpoint?.Trim();
                 settings.ClientId = model.ClientId?.Trim();
-                settings.ClientSecret = ApplySecret(existing.ClientSecret, model.ClientSecret);
+                clientSecret = await ApplySecretAsync(context, moved, existingClientSecret, model.ClientSecret, nameof(model.ClientSecret), model.RemoveClientSecret);
                 settings.Username = model.Username?.Trim();
-                settings.Password = ApplySecret(existing.Password, model.Password);
+                password = await ApplySecretAsync(context, passwordMoved, existingPassword, model.Password, nameof(model.Password), model.RemovePassword);
                 settings.Scope = model.Scope?.Trim();
 
                 if (string.IsNullOrEmpty(settings.TokenEndpoint))
@@ -169,13 +175,28 @@ internal sealed class HttpApiRequestToolInstanceDisplayDriver : DisplayDriver<AI
 
                 if (string.IsNullOrEmpty(settings.ClientId))
                 {
-                    context.Updater.ModelState.AddModelError(Prefix, nameof(model.ClientId), S["The client id is required."]);
+                    context.Updater.ModelState.AddModelError(Prefix, nameof(model.ClientId), S["The client ID is required."]);
                 }
 
                 break;
         }
 
+        settings.ApiKey = apiKey.ProtectedValue;
+        settings.BearerToken = bearerToken.ProtectedValue;
+        settings.Password = password.ProtectedValue;
+        settings.ClientSecret = clientSecret.ProtectedValue;
+
         instance.Put(settings);
+        instance.SetSecretName(nameof(settings.ApiKey), apiKey.SecretName);
+        instance.SetSecretName(nameof(settings.BearerToken), bearerToken.SecretName);
+        instance.SetSecretName(nameof(settings.Password), password.SecretName);
+        instance.SetSecretName(nameof(settings.ClientSecret), clientSecret.SecretName);
+
+        // The access token the tool keeps was issued for the credentials it had before.
+        if (password != existingPassword || clientSecret != existingClientSecret)
+        {
+            instance.Remove<HttpApiRequestTokenState>();
+        }
 
         return Edit(instance, context);
     }
@@ -183,8 +204,8 @@ internal sealed class HttpApiRequestToolInstanceDisplayDriver : DisplayDriver<AI
     private static bool IsHttpApiRequestSource(AIToolInstance instance)
         => string.Equals(instance.Source, HttpApiRequestToolConstants.SourceName, StringComparison.OrdinalIgnoreCase);
 
-    private string ApplySecret(string existingValue, string postedValue)
-        => _dataProtectionProvider.ApplySecret(HttpApiRequestToolConstants.DataProtectionPurpose, existingValue, postedValue);
+    private Task<StoredSecret> ApplySecretAsync(UpdateEditorContext context, bool moved, StoredSecret existing, SecretInputViewModel posted, string fieldName, bool remove = false)
+        => CredentialEditor.ApplySecretAsync(context, _serviceProvider, HttpApiRequestToolConstants.DataProtectionPurpose, existing, posted, moved, Prefix, fieldName, S, remove: remove);
 
     private static string SerializeHeaders(Dictionary<string, string> headers)
     {
@@ -235,9 +256,47 @@ internal sealed class HttpApiRequestToolInstanceDisplayDriver : DisplayDriver<AI
     private IEnumerable<SelectListItem> GetAuthenticationTypes() =>
     [
         new SelectListItem(S["None"], nameof(HttpApiRequestAuthenticationType.None)),
-        new SelectListItem(S["API Key"], nameof(HttpApiRequestAuthenticationType.ApiKey)),
-        new SelectListItem(S["Bearer Token"], nameof(HttpApiRequestAuthenticationType.Bearer)),
+        new SelectListItem(S["API key"], nameof(HttpApiRequestAuthenticationType.ApiKey)),
+        new SelectListItem(S["Bearer token"], nameof(HttpApiRequestAuthenticationType.Bearer)),
         new SelectListItem(S["Basic"], nameof(HttpApiRequestAuthenticationType.Basic)),
         new SelectListItem(S["OAuth 2.0"], nameof(HttpApiRequestAuthenticationType.OAuth2)),
     ];
+
+    private void Populate(AIToolInstance instance, HttpApiRequestToolInstanceViewModel model)
+    {
+        var settings = instance.GetOrCreate<HttpApiRequestToolSettings>();
+
+        model.BaseUrl = settings.BaseUrl;
+        model.HttpMethod = string.IsNullOrEmpty(settings.HttpMethod) ? "GET" : settings.HttpMethod;
+        model.TimeoutSeconds = settings.TimeoutSeconds;
+        model.DefaultHeaders = SerializeHeaders(settings.DefaultHeaders);
+        model.AllowModelProvidedPath = settings.AllowModelProvidedPath;
+        model.AllowModelProvidedQuery = settings.AllowModelProvidedQuery;
+        model.AllowModelProvidedBody = settings.AllowModelProvidedBody;
+        model.AuthenticationType = settings.AuthenticationType;
+        model.ApiKeyHeaderName = string.IsNullOrEmpty(settings.ApiKeyHeaderName) ? "X-Api-Key" : settings.ApiKeyHeaderName;
+        model.Username = settings.Username;
+        model.TokenEndpoint = settings.TokenEndpoint;
+        model.ClientId = settings.ClientId;
+        model.Scope = settings.Scope;
+
+        var apiKey = instance.GetStoredSecret(nameof(settings.ApiKey), settings.ApiKey);
+        model.ApiKey = apiKey.ToInput();
+        model.HasApiKey = apiKey.IsSet;
+
+        var bearerToken = instance.GetStoredSecret(nameof(settings.BearerToken), settings.BearerToken);
+        model.BearerToken = bearerToken.ToInput();
+        model.HasBearerToken = bearerToken.IsSet;
+
+        var password = instance.GetStoredSecret(nameof(settings.Password), settings.Password);
+        model.Password = password.ToInput();
+        model.HasPassword = password.IsSet;
+
+        var clientSecret = instance.GetStoredSecret(nameof(settings.ClientSecret), settings.ClientSecret);
+        model.ClientSecret = clientSecret.ToInput();
+        model.HasClientSecret = clientSecret.IsSet;
+
+        model.HttpMethods = GetHttpMethods();
+        model.AuthenticationTypes = GetAuthenticationTypes();
+    }
 }

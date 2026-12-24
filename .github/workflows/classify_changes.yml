@@ -1,0 +1,157 @@
+name: Classify Changes
+
+# Decides how much CI a merge queue group, or an approved pull request, needs. Full - CI and the asset build call it so
+# both make the same call.
+#
+# Outputs `mode`:
+#
+# - `docs-only`: every changed file is documentation or another text file (Markdown, YAML, plain text; see the
+#   patterns below), so nothing is built or tested. Documentation is still validated: the pull request ran Validate
+#   Documentation, and Full - CI runs it once more on the combined group when the documentation site changed.
+# - `skip-full-ci`: every pull request in the group carries the `skip-full-ci` label. Only people with triage access
+#   can add it. The pull request still ran PR - CI on Linux, and Main - CI runs every suite after the merge.
+# - `full`: anything else, and every event that is neither a merge queue group nor a review. The suites run.
+#
+# When in doubt this answers `full`: a group it cannot read, or a commit it cannot trace to a pull request, runs the
+# suites.
+
+on:
+  workflow_call:
+    outputs:
+      mode:
+        description: full, docs-only or skip-full-ci.
+        value: ${{ jobs.classify.outputs.mode }}
+      docs-site:
+        description: true when the group changes the documentation site, so Validate Documentation must run.
+        value: ${{ jobs.classify.outputs.docs-site }}
+
+permissions:
+  contents: read
+
+jobs:
+  classify:
+    name: Classify changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      mode: ${{ steps.classify.outputs.mode }}
+      docs-site: ${{ steps.classify.outputs.docs-site }}
+    steps:
+    - name: Check out the merge queue group
+      if: github.event_name == 'merge_group'
+      uses: actions/checkout@v7
+
+    - name: Classify
+      id: classify
+      shell: bash
+      env:
+        EVENT: ${{ github.event_name }}
+        BASE_SHA: ${{ github.event.merge_group.base_sha }}
+        HEAD_SHA: ${{ github.event.merge_group.head_sha }}
+        REPO: ${{ github.repository }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        GH_TOKEN: ${{ github.token }}
+        SKIP_LABEL: skip-full-ci
+      run: |
+        set -euo pipefail
+
+        mode=full
+        docs_site=false
+
+        emit() {
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "docs-site=$docs_site" >> "$GITHUB_OUTPUT"
+          echo "Mode: $mode. Documentation site changed: $docs_site."
+        }
+
+        if [ "$EVENT" = "merge_group" ]; then
+          # A shallow fetch of the base commit is enough to compare the two trees. --no-renames lists both the old and
+          # the new path of a rename, so moving a source file into a documentation folder is not mistaken for docs.
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          files=$(git diff --no-renames --name-only "$BASE_SHA" "$HEAD_SHA")
+        elif [ "$EVENT" = "pull_request_review" ]; then
+          # Both paths of a rename, as above. The list ends at 3000 files, so a longer one runs the suites.
+          files=$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)')
+
+          if [ "$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq .changed_files)" -gt 3000 ]; then
+            emit
+            exit 0
+          fi
+        else
+          emit
+          exit 0
+        fi
+
+        if [ -z "$files" ]; then
+          echo "::warning::No changed files were listed, so the suites run."
+          emit
+          exit 0
+        fi
+
+        echo "Changed files:"
+        echo "$files"
+        echo
+
+        # Text: the documentation folders, and Markdown, YAML and plain text files anywhere. A change to these alone
+        # does not build the project. The public API baselines are the exception: the tests compare the assemblies
+        # with them. PR - CI, Main - CI, CodeQL and the asset build list the same paths; keep them together.
+        text_pattern='^(src/CrestApps\.Docs/|docs/)|\.(md|mdx|markdown|txt|yml|yaml)$'
+        tested_pattern='\.approved\.txt$'
+        site_pattern='^(src/CrestApps\.Docs/|mkdocs\.yml$|\.github/workflows/(deploy|validate)_docs\.yml$)'
+
+        # Here-strings, not pipes: grep -q closing a pipe early on a long list would fail the pipeline under pipefail,
+        # and read a change to the code as documentation.
+        if ! grep -Evq "$text_pattern" <<< "$files" && ! grep -Eq "$tested_pattern" <<< "$files"; then
+          mode=docs-only
+          if grep -Eq "$site_pattern" <<< "$files"; then
+            docs_site=true
+          fi
+          emit
+          exit 0
+        fi
+
+        # Only the queue reads the skip-full-ci label: an approval runs the suites for a change to the code.
+        if [ "$EVENT" != "merge_group" ]; then
+          emit
+          exit 0
+        fi
+
+        # Not text only: skip the suites only when every pull request in the group asks for it. The queue
+        # squashes each pull request into one commit titled "<title> (#<number>)".
+        subjects=$(gh api "repos/$REPO/compare/$BASE_SHA...$HEAD_SHA?per_page=100" --jq '.commits[].commit.message | split("\n")[0]')
+
+        if [ -z "$subjects" ]; then
+          echo "::warning::Could not list the commits in the group, so the suites run."
+          emit
+          exit 0
+        fi
+
+        all_labelled=true
+        while IFS= read -r subject; do
+          number=$(echo "$subject" | grep -oE '\(#[0-9]+\)$' | tr -dc '0-9' || true)
+
+          if [ -z "$number" ]; then
+            echo "::notice::Cannot trace '$subject' to a pull request, so the suites run."
+            all_labelled=false
+            break
+          fi
+
+          # Read the labels first: with pipefail, grep -q closing the pipe early could fail the pipeline spuriously.
+          labels=$(gh api "repos/$REPO/issues/$number/labels" --jq '.[].name')
+
+          if grep -qxF "$SKIP_LABEL" <<< "$labels"; then
+            echo "Pull request #$number carries the $SKIP_LABEL label."
+          else
+            echo "Pull request #$number does not carry the $SKIP_LABEL label."
+            all_labelled=false
+          fi
+        done <<< "$subjects"
+
+        if [ "$all_labelled" = "true" ]; then
+          mode=skip-full-ci
+        fi
+
+        emit

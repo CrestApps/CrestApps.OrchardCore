@@ -47,7 +47,7 @@ public sealed class ReportDesignerAdminMenuTests
 
         // Assert
         var reports = Assert.Single(menu, item => item.Text.Value == "Reports");
-        Assert.Equal(["Report Builder", "Report Views", "Report Groups", "Billing", "Sales", "Orphan", "Top customers"], Texts(reports));
+        Assert.Equal(["Report builder", "Report views", "Report groups", "Billing", "Sales", "Orphan", "Top customers"], Texts(reports));
 
         var sales = Child(reports, "Sales");
         Assert.Equal(["Regional"], Texts(sales));
@@ -89,7 +89,7 @@ public sealed class ReportDesignerAdminMenuTests
 
         // Assert
         var reports = Assert.Single(menu, item => item.Text.Value == "Reports");
-        Assert.Equal(["Report Builder", "Report Views", "Report Groups"], Texts(reports));
+        Assert.Equal(["Report builder", "Report views", "Report groups"], Texts(reports));
     }
 
     private static ReportDesign Report(string id, string title, string groupId, bool pinned = true)

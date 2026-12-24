@@ -4,7 +4,7 @@
 @model EditCatalogEntryViewModel
 
 <zone Name="Title">
-    <breadcrumb name="ContactCenterQueuesEdit" title="@T["Edit '{0}' Queue", Model.DisplayName]">
+    <breadcrumb name="ContactCenterQueuesEdit" title="@T["Edit '{0}' queue", Model.DisplayName]">
         <breadcrumb-item id="ContactCenterQueues" action="Index" controller="Queues" area="CrestApps.OrchardCore.ContactCenter" permission="@ContactCenterPermissions.ManageQueues.Name">@T["Queues"]</breadcrumb-item>
     </breadcrumb>
 </zone>

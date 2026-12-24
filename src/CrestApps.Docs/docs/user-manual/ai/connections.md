@@ -13,9 +13,9 @@ Before anyone can chat with an assistant, the site needs to reach an AI service,
 
 | | |
 | --- | --- |
-| **Menu** | Artificial Intelligence > Provider Connections; Artificial Intelligence > Deployments; Settings > Artificial Intelligence |
+| **Menu** | **Artificial Intelligence** → **Provider connections**; **Artificial Intelligence** → **Deployments**; **Settings** → **Artificial Intelligence** |
 | **Permission** | Manage AI Provider Connections; Manage AI deployments; Manage AI profiles (for the settings) |
-| **Feature** | AI Services and AI Connection Management, plus a provider feature: OpenAI Chat, Azure OpenAI Chat, Azure AI Inference Chat or Ollama AI Chat |
+| **Feature** | AI Services and AI Connection Management, plus a provider feature: OpenAI Chat, Azure OpenAI Chat, Azure AI Inference Chat, Ollama AI Chat or Custom LLM (WebSocket) |
 
 <AskYourAdmin />
 
@@ -31,28 +31,28 @@ A connection holds the address and the key the site uses to reach one AI service
 
 <YouTube video="ai-connections-deployments" title="Video of adding a connection" start={99} end={154} />
 
-1. Open **Artificial Intelligence > Provider Connections** and click **Add Connection**.
-2. In **Available Providers**, click **Add** on your provider.
+1. Open **Artificial intelligence** → **Provider connections** and click **Add connection**.
+2. In **Available providers**, click **Add** on your provider.
 3. Fill in the fields below and click **Save**.
 
 | Field | What it does |
 | --- | --- |
 | **Title** | The name shown for the connection. Required. |
 | **Technical name** | A unique name, filled in from the title. It cannot be changed later. |
-| **Endpoint** | The service's web address, from your provider's portal. **OpenAI**, **Azure OpenAI** and **Azure AI Inference** only. |
-| **Authentication type** | **Azure OpenAI** and **Azure AI Inference** only. **Default authentication**, **Managed identity** or **API key**. Your technical team tells you which to use. |
-| **API key** | The secret key from your provider. It is stored securely and never shown again. To keep a stored key, leave the field blank when you edit the connection. |
+| **Endpoint** | The service's web address, from your provider's portal. **OpenAI**, **Azure OpenAI** and **Azure AI inference** only. |
+| **Authentication type** | **Azure OpenAI** and **Azure AI inference** only. **Default authentication**, **Managed identity** or **API key**. Your technical team tells you which to use. |
+| **API key** | The secret key from your provider. It is stored securely and never shown again. To keep a stored key, leave the field blank when you edit the connection. If you change the **Endpoint** to another server, enter the key again. |
 | **Identity client ID** | **Managed identity** only, and only when your team gives you one. |
 
 :::tip[Other AI services]
 Many AI services, such as DeepSeek, Google Gemini or Together AI, work like OpenAI. Choose **OpenAI** and enter that service's endpoint and key.
 :::
 
-<YouTube video="ai-providers-other" title="Video of the OpenAI-compatible, Ollama and Azure AI Inference connections and a deployment" start={60} end={167} />
+<YouTube video="ai-providers-other" title="Video of the OpenAI-compatible, Ollama and Azure AI Inference connections and a deployment" start={149} end={322} />
 
 The site checks the fields when you click **Save**; it does not contact the provider. If the key or the address is wrong, you find out the first time someone chats. A change to a connection can make the site reload its settings for a moment.
 
-**Ollama** connections only have a **Title** and a **Technical name** in the admin; the address of the Ollama server is set in the site's configuration by your technical team.
+**Ollama** and **Custom LLM (WebSocket)** connections only have a **Title** and a **Technical name** in the admin; the address of the Ollama server, or of your own WebSocket server and the key it checks, is set in the site's configuration by your technical team.
 
 ## Add a deployment
 
@@ -60,8 +60,8 @@ A deployment is one model you use through a connection, such as `gpt-4.1-mini` f
 
 <YouTube video="ai-connections-deployments" title="Video of adding chat and embedding deployments" start={154} end={213} />
 
-1. Open **Artificial Intelligence > Deployments** and click **Add Deployment**.
-2. In **Available Providers**, click **Add** on the provider of the model.
+1. Open **Artificial intelligence** → **Deployments** and click **Add deployment**.
+2. In **Available providers**, click **Add** on the provider of the model.
 3. Fill in the fields below and click **Save**.
 
 | Field | What it does |
@@ -97,6 +97,8 @@ Tick, under **Trained features**, only what the model really supports. The site 
 
 ### Pricing
 
+<YouTube video="ai-deployment-pricing-and-cost" title="Video of setting a model's prices on the Pricing card" start={84} end={185} />
+
 Set what your provider charges for the model, and the **AI Usage Analytics** report shows an estimated cost for its usage. You can skip it: a model without prices is reported without a cost.
 
 1. In **Currency**, type the currency your prices are in, such as `USD`.
@@ -128,14 +130,28 @@ The estimate uses your prices, not your bill. Your provider's discounts and cred
 
 ### Special deployments
 
-- **Azure AI Services** deployments carry their own **Endpoint**, **Authentication type** and **API key** instead of a connection. Use one for Azure speech-to-text.
-- A **Cascaded Realtime** deployment gives you spoken conversations when your provider has no live voice model. It chains three deployments you already have: a **Speech-to-text deployment** that hears the user, a **Chat deployment** that writes the reply, and a **Text-to-speech deployment** that speaks it. The speech-to-text deployment must also have **Realtime (speech-to-speech)** ticked, because it has to transcribe continuously. The three can come from different providers. Expect a little more delay before the assistant starts speaking than with a live voice model.
+- **Azure AI services** deployments carry their own **Endpoint**, **Authentication type** and **API key** instead of a connection. Use one for Azure speech-to-text.
+- A **Cascaded realtime** deployment gives you spoken conversations when your provider has no live voice model. It chains three deployments you already have: a **Speech-to-text deployment** that hears the user, a **Chat deployment** that writes the reply, and a **Text-to-speech deployment** that speaks it. The speech-to-text deployment must also have **Realtime (speech-to-speech)** ticked, because it has to transcribe continuously. The three can come from different providers. Expect a little more delay before the assistant starts speaking than with a live voice model.
+
+### ElevenLabs and Cartesia speech deployments
+
+<YouTube video="ai-voice-providers-and-voice-library" title="Video of adding a speech deployment with its API key" start={111} end={168} />
+
+ElevenLabs and Cartesia are providers that specialize in speech. Each is a feature you turn on under **Tools** → **Features** (**ElevenLabs**, **Cartesia**), and each then appears in the **Available providers** window of **Add deployment**. They need no separate connection: the key is kept on the deployment itself.
+
+1. Open **Artificial intelligence** → **Deployments**, click **Add deployment**, and click **Add** on **ElevenLabs** or **Cartesia**.
+2. On the **General** card, type the **Model name** exactly as the provider names it, and a **Technical name**.
+3. On the **Model capabilities** card, tick **Text to speech (synthesis)** for a model that speaks, or **Speech to text (transcription)** for a model that transcribes.
+4. On the **Connection** card, paste the account's **API key**. It is stored securely and never shown again; when you edit the deployment later, leave the field blank to keep the stored key. Leave **Endpoint** empty to use the provider's default address, and fill it in only for a regional endpoint. If you change the endpoint to another server later, enter the key again.
+5. Click **Save**.
+
+The **Voice library**, under **Artificial intelligence**, then searches the voices of a text-to-speech deployment by name and language, and gives you the id to use as the voice of a profile or a persona. It needs the **Manage AI deployments** permission. Where the provider clones voices, the **Clone a voice** card makes a new voice from a recording of one speaker that you have the right to use.
 
 ## Choose the default models
 
 <YouTube video="ai-connections-deployments" title="Video of choosing the default models" start={258} end={299} />
 
-Open **Settings > Artificial Intelligence** and fill in the **Default Deployments** section. A profile or chat left on **Default** uses these. Each list only shows deployments with the right capability.
+Open **Settings** → **Artificial intelligence** and fill in the **Default deployments** section. A profile or chat left on **Default** uses these. Each list only shows deployments with the right capability.
 
 | Field | What it is used for |
 | --- | --- |
@@ -162,14 +178,14 @@ The same page has these sections, each explained on its own page:
 | Section | Where it is explained |
 | --- | --- |
 | **General** | **Enable preemptive memory retrieval** lets the assistant read a user's [memory](memory.md) before it answers. **Maximum iterations per request** limits how many times the assistant may call tools to write one answer (never more than 100). **Enable distributed caching** lets the AI services cache answers on a shared cache, and **Enable OpenTelemetry** sends AI requests to your monitoring tool. See also the [Technical Manual](../../ai/overview.md#site-settings). |
-| **Default Orchestrator** | **Enable preemptive retrieval-augmented generation (RAG)**: search your knowledge before every answer. See [Knowledge](knowledge.md). |
-| **Prompt Security** and **Visitor Identity** | Protections for public chat. See [Chat widgets](chat-widgets.md#protect-a-public-assistant). |
-| **Data Sources** and **Documents** | Defaults for [Knowledge](knowledge.md). |
-| **Chat Interactions** | Voice and read-aloud for [chat interactions](chat-interactions.md). |
+| **Default orchestrator** | **Enable preemptive retrieval-augmented generation (RAG)**: search your knowledge before every answer. See [Knowledge](knowledge.md). |
+| **Prompt security** and **Visitor identity** | Protections for public chat. See [Chat widgets](chat-widgets.md#protect-a-public-assistant). |
+| **Data sources** and **Documents** | Defaults for [Knowledge](knowledge.md). |
+| **Chat interactions** | Voice and read-aloud for [chat interactions](chat-interactions.md). |
 | **Memory** | [Memory](memory.md). |
-| **Admin Widget** | The [admin chat widget](chat-widgets.md). |
+| **Admin widget** | The [admin chat widget](chat-widgets.md). |
 | **Copilot** and **Claude** | Sign-in for the GitHub Copilot and Claude engines, set up by your technical team. See the Technical Manual pages for [Copilot](../../ai/copilot.md) and [Claude](../../ai/claude.md). |
-| **MCP Server** | Which tools outside AI apps may use. See [Tools and agents](tools-and-agents.md#share-your-tools-with-other-ai-apps). |
+| **MCP server** | Which tools outside AI apps may use. See [Tools and agents](tools-and-agents.md#share-your-tools-with-other-ai-apps). |
 | **WebMCP** | Which tools AI assistants in the browser, and the site's own chat, may use on the pages you open. See [WebMCP](webmcp.md). |
 
 ## Where each model is used
@@ -182,4 +198,4 @@ The same page has these sections, each explained on its own page:
 | Create pictures | **Image output** |
 | Dictate messages | **Speech to text (transcription)** |
 | Read answers aloud | **Text to speech (synthesis)** |
-| Spoken conversations | **Realtime (speech-to-speech)**, or a **Cascaded Realtime** deployment, or both a speech-to-text and a text-to-speech default |
+| Spoken conversations | **Realtime (speech-to-speech)**, or a **Cascaded realtime** deployment, or both a speech-to-text and a text-to-speech default |

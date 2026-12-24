@@ -179,7 +179,7 @@ public sealed class DialerProfileCloneTests
         Assert.Empty(harness.Created);
         var (type, message) = Assert.Single(harness.Messages);
         Assert.Equal(NotifyType.Error, type);
-        Assert.Contains("Paced Dialing", message, StringComparison.Ordinal);
+        Assert.Contains("paced dialing", message, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -1,8 +1,11 @@
 using CrestApps.OrchardCore.Checkout;
+using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Transactions.Models;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using OrchardCore.Admin;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using OrchardCore.DisplayManagement;
 
 namespace CrestApps.OrchardCore.Subscriptions.ViewModels;
 
@@ -49,6 +52,12 @@ public class InstallmentPlansIndexViewModel
 /// </summary>
 public class CreateInstallmentPlanViewModel
 {
+    /// <summary>
+    /// Gets or sets the editor of the page, built by the display drivers of this view model.
+    /// </summary>
+    [BindNever]
+    public IShape Editor { get; set; }
+
     /// <summary>
     /// Gets or sets what the plan pays for.
     /// </summary>
@@ -171,6 +180,12 @@ public class InstallmentPlanDetailViewModel
     /// Gets or sets the plan.
     /// </summary>
     public InstallmentPlan Plan { get; set; }
+
+    /// <summary>
+    /// Gets or sets the payment method the scheduled payments would be charged to now, or <see langword="null"/> when there
+    /// is none.
+    /// </summary>
+    public SavedPaymentMethod PaymentMethod { get; set; }
 
     /// <summary>
     /// Gets or sets each payment's transaction, keyed by transaction id.

@@ -222,6 +222,11 @@ public sealed class OutreachBatchProcessor
                     case RecipientOutcome.Sent:
                         batch.Sent++;
                         break;
+                    case RecipientOutcome.Queued:
+                        // Accepted, and sent later by the channel itself: sent, and counted as queued beside it.
+                        batch.Sent++;
+                        batch.Queued++;
+                        break;
                     case RecipientOutcome.Skipped:
                         batch.Skipped++;
                         break;
@@ -272,6 +277,7 @@ public sealed class OutreachBatchProcessor
         if (run.BatchesCompleted < batch.Sequence)
         {
             run.Sent += batch.Sent;
+            run.Queued += batch.Queued;
             run.Skipped += batch.Skipped;
             run.Failed += batch.Failed;
             run.BatchesCompleted = batch.Sequence;
@@ -339,6 +345,7 @@ public sealed class OutreachBatchProcessor
 
         to.ProcessedKeys = [.. from.ProcessedKeys];
         to.Sent = from.Sent;
+        to.Queued = from.Queued;
         to.Skipped = from.Skipped;
         to.Failed = from.Failed;
     }
@@ -368,7 +375,7 @@ public sealed class OutreachBatchProcessor
 
         if (result.Succeeded)
         {
-            return RecipientOutcome.Sent;
+            return result.IsQueued ? RecipientOutcome.Queued : RecipientOutcome.Sent;
         }
 
         _logger.LogWarning(
@@ -427,6 +434,7 @@ public sealed class OutreachBatchProcessor
     private enum RecipientOutcome
     {
         Sent,
+        Queued,
         Skipped,
         Failed,
     }

@@ -1,0 +1,12 @@
+@using CrestApps.OrchardCore.Payroll.Workflows
+
+@model PayrollTaskViewModel
+
+<p class="hint">@T["Submits a calculated pay run under the 'Pay run approval' policy. Writes ApprovalRequestId to the output."]</p>
+<div class="ocat-wrapper">
+    <label asp-for="PayRunId" class="ocat-label">@T["Pay run ID"]</label>
+    <div class="ocat-end">
+        <input asp-for="PayRunId" class="form-control code" />
+        <span class="hint">@T["The run's ID or number. Liquid."]</span>
+    </div>
+</div>

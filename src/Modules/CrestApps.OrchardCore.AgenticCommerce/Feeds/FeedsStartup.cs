@@ -12,7 +12,7 @@ namespace CrestApps.OrchardCore.AgenticCommerce.Feeds;
 
 /// <summary>
 /// Registers agent product feeds: the OpenAI feed at <c>feeds/openai/products.*</c>, its daily SFTP push, the ACP feed
-/// API client and its pushes after edits, and Settings › Commerce › Agent feeds.
+/// API client and its pushes after edits, and Settings › Commerce › Agent Feeds.
 /// </summary>
 [Feature(AgenticCommerceConstants.Features.Feeds)]
 public sealed class FeedsStartup : StartupBase
@@ -24,6 +24,7 @@ public sealed class FeedsStartup : StartupBase
         services.AddScoped<AgentFeedSftpPusher>();
         services.AddScoped<AcpFeedApiClient>();
         services.AddScoped<AcpFeedPusher>();
+        services.AddScoped<AgentFeedPushService>();
         services.AddScoped<AgentFeedChangeTracker>();
         services.AddEgressGuardedHttpClient(AcpFeedApiClient.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(60));
         services.AddScoped<IContentHandler, AgentFeedProductHandler>();

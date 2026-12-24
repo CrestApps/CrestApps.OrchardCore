@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.Banking.BankDebits.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<CreateBankDebitBatchTask>
+
+<header><h4><i class="fa-solid fa-file-invoice-dollar" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Create Bank Debit Batch"])</h4></header>
+<p class="hint">@T["Makes the bank file. Someone still sends it, or another step does."]</p>

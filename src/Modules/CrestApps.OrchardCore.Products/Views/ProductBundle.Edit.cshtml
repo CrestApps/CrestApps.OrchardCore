@@ -17,6 +17,7 @@
                     @await Component.InvokeAsync("ItemSelector", new
                     {
                         id = Html.IdFor(model => model.Items[i].ContentItemId),
+                        label = T.GetString("Product, row {0}", i + 1).Value,
                         inputName = Html.NameFor(model => model.Items[i].ContentItemId),
                         endpoint = Model.SearchEndpoint,
                         initialItemsJson = Model.Items[i].InitialJson,

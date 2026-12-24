@@ -39,7 +39,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Sms.BackgroundTasks;
 /// a nudge can never collide with a live reply.
 /// </remarks>
 [BackgroundTask(
-    Title = "Automated SMS Re-Engagement",
+    Title = "Automated SMS re-engagement",
     Schedule = "*/5 * * * *",
     Description = "Sends follow-up messages to automated SMS contacts who have gone quiet, within business hours.",
     LockTimeout = 5_000,

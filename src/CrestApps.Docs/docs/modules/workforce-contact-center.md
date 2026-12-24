@@ -1,7 +1,7 @@
 ---
 sidebar_label: Workforce for Contact Center
 title: Workforce for Contact Center
-description: "Contact center workforce management on the Workforce module: a worker for every agent, punches from agent sign-in, and real-time and daily adherence with rule sets, exceptions, alerts and report data sets."
+description: "Workforce management for agents: punches from sign-in, real-time and daily adherence, rule sets, exceptions, alerts and reports."
 user_manual:
   - user-manual/workforce/contact-center-adherence
   - user-manual/workforce/contact-center-forecasting
@@ -22,7 +22,7 @@ The admin screens are described in the User Manual: [Contact Center Adherence](.
 
 ## Agents and workers
 
-An agent and a worker are the same person when they share a user account. `AgentWorkerService` lists the agents with their worker, finds the agent of a worker, and creates a worker for an agent (`EnsureWorkerAsync`, `CreateMissingAsync`). A catalog handler on `AgentProfile` creates the worker when an agent is created; it doesn't run on updates, so an agent's frequent presence saves never look the worker up. Agents created before the feature was turned on get their worker from **Workforce > Contact Center Agents**, which can put the new workers in a team.
+An agent and a worker are the same person when they share a user account. `AgentWorkerService` lists the agents with their worker, finds the agent of a worker, and creates a worker for an agent (`EnsureWorkerAsync`, `CreateMissingAsync`). A catalog handler on `AgentProfile` creates the worker when an agent is created; it doesn't run on updates, so an agent's frequent presence saves never look the worker up. Agents created before the feature was turned on get their worker from **Workforce** → **Contact Center Agents**, which can put the new workers in a team.
 
 ## Sign-in punches
 
@@ -38,11 +38,13 @@ The `ContactCenter` punch source (`WorkforceContactCenterConstants.PunchSource`)
 
 The **Contact Center Time Tracker** feature keeps every agent's states in [Time Tracker](./time-tracker.md), for any agent with a user, worker or not.
 
-- **Stages.** `ContactCenterTimeStages` (a site setting, exported with the **Contact Center time stages** deployment step) holds the stage of each `AgentPresenceStatus` by name, and of each reason by name, which comes first. A state with no stage isn't tracked. When the feature is turned on, `ContactCenterTimeStageSeeder` fills in the usual states, using a stage with the same name or making it: Available (also offered work and asking for a break), On a call, Wrap-up, Meeting and Training count toward `Paid` and `Worked`; Break and Away toward nothing until the site says. Do not disturb, after hours and offline have no stage. The stages are set on **Time Tracker > Contact Center Stages**.
+- **Stages.** `ContactCenterTimeStages` (a site setting, exported with the **Contact center time stages** deployment step) holds the stage of each `AgentPresenceStatus` by name, and of each reason by name, which comes first. A state with no stage isn't tracked. When the feature is turned on, `ContactCenterTimeStageSeeder` fills in the usual states, using a stage with the same name or making it: Available (also offered work and asking for a break), On a call, Wrap-up, Meeting and Training count toward `Paid` and `Worked`; Break and Away toward nothing until the site says. Do not disturb, after hours and offline have no stage. The stages are set on **Time Tracker** → **Contact center stages**.
 - **Sync.** `AgentStateTimeTrackerHandler` (an `IContactCenterEventHandler`) runs on every `AgentStateChanged` event. `ContactCenterTimeTrackerSync` reads the agent's state log (`IAgentStateHistory`) from ten minutes before the change to now and calls `ITimeTrackerService.SyncAsync` with `ReplacesRangeOnly`, so only those minutes are rebuilt. The entry running into them ends at their start, or goes on in the same stage. Back-to-back states in one stage make one entry, the reason is the entry's note, and the state the agent is in now stays open. It rebuilds from the log, so an event delivered twice changes nothing.
 - **Over the time clock.** The entries are kept under `Workforce.ContactCenter` with `Overrides` set to the time clock, so a worker's clocked work is cut around their states while they are signed in, and the time clock's next sync goes around them too. Time Tracker shows them as kept by the Contact Center's agent states, read-only.
 
 ## Adherence
+
+<YouTube video="workforce-contact-center-adherence" title="Video overview of contact center adherence" />
 
 `AdherenceCalculator` is pure. It builds the schedule from published shifts (the time around a shift's segments is work) and compares it with the agent's states:
 
@@ -57,8 +59,8 @@ The **Contact Center Time Tracker** feature keeps every agent's states in [Time 
 `AdherenceService`:
 
 - `CurrentAsync` and `BoardAsync` give each agent's state now against what is scheduled now, from the agent profile's presence and one calendar query for every shift in the 14 hours around now.
-- `RaiseAlertsAsync` raises the **Agent Out Of Adherence** workflow event (`WorkforceEvents.OutOfAdherence`) for an agent out longer than the rule's alert time, once per episode (the worker, the scheduled activity's start and when they went out), recorded in `AdherenceAlert`. The **Workforce Adherence Alerts** background task runs it every minute.
-- `ComputeDayAsync` and `SaveDayAsync` work out a worker's day in their time zone (`IWorkerTimeZoneService`: theirs, else their team's, else the site's) from the schedule, the agent's state spans (`IAgentStateHistory`, the same timeline the Contact Center workforce reports build) and the exceptions, and save it as an `AdherenceDay` with its segments. The **Workforce Adherence History** background task saves every agent's previous day each hour once it is over.
+- `RaiseAlertsAsync` raises the **Agent out of adherence** workflow event (`WorkforceEvents.OutOfAdherence`) for an agent out longer than the rule's alert time, once per episode (the worker, the scheduled activity's start and when they went out), recorded in `AdherenceAlert`. The **Workforce adherence alerts** background task runs it every minute.
+- `ComputeDayAsync` and `SaveDayAsync` work out a worker's day in their time zone (`IWorkerTimeZoneService`: theirs, else their team's, else the site's) from the schedule, the agent's state spans (`IAgentStateHistory`, the same timeline the Contact Center workforce reports build) and the exceptions, and save it as an `AdherenceDay` with its segments. The **Workforce adherence history** background task saves every agent's previous day each hour once it is over.
 - Exceptions are `AdherenceException` documents by worker, team and time.
 
 The workflow event's input has `WorkerId`, `WorkerName`, `TeamId`, `Status`, `Reason`, `ScheduledActivity`, `OutSinceUtc` and `Minutes`.
@@ -78,6 +80,8 @@ Their **Day** is a date-only field, so it reads the same in every time zone.
 
 ## Forecasting
 
+<YouTube video="workforce-contact-center-forecasting" title="Video overview of contact center forecasting" />
+
 A `PlanningGroup` is a set of queues (optionally one channel) forecast and staffed together, with its service goal (a service level such as 80% within 20 seconds, an average speed of answer, or both), the highest occupancy, the contacts an agent handles at once, the customers' patience, the shrinkage, the weeks of history and the team that staffs it. A `ForecastEvent` scales the volume of its days (a closure multiplies by zero), for some groups or all, once or every year.
 
 `ForecastService.CreateAsync` reads the group's [queue intervals](../contact-center/report-catalog.md#interval-statistics) in the team's time zone and builds a draft `Forecast`:
@@ -90,6 +94,8 @@ A `PlanningGroup` is a set of queues (optionally one channel) forecast and staff
 `AdjustAsync` changes the volume of some days by a percentage and staffs them again. `ActivateAsync` makes a forecast its group's active one (the one before is superseded) and writes the staffing as the team's coverage requirement named *Forecast: group name* (`CoverageSource.Forecast`), one row per run of intervals that need the same people on each date: the minimum is the agents needed and the target the agents to schedule. The planner board and the auto-scheduler use it unchanged. `ActiveIntervalsAsync` gives the active forecast's intervals of a stretch of time.
 
 ### Capacity plans
+
+<YouTube video="workforce-contact-center-intraday" title="Video of planning headcount with a capacity plan" start={253} end={331} />
 
 A `CapacityPlan` looks up to 78 weeks ahead for a planning group: the handle hours of a week of work at the start (or, left empty, the average week of the group's last four weeks of history, `CapacityPlanService.HistoryWorkloadAsync`), the growth a year, a full-time agent's paid hours, the agents at the start (in the editor, left empty, the team's headcount today), the attrition a month, and its `HiringClass`es (first day, size, training weeks and ramp-up weeks).
 
@@ -107,6 +113,8 @@ The **Workforce** report data source gains **Forecast intervals** (`WorkforceFor
 
 ## Intraday
 
+<YouTube video="workforce-contact-center-intraday" title="Video overview of the intraday page, offers and capacity plans" />
+
 `IntradayService.DayAsync` gives a planning group's day, every 15 minutes, in the team's time zone: the active forecast's volume, handle time and agents needed; the actual volume, handle time and service level from the interval statistics (today's are computed every 15 minutes); the agents on published shifts working then (`ICoverageService`); and the agents available or working, from the agent intervals of the team's workers.
 
 - **Reforecast:** `IntradayCalculator.ReforecastFactor` compares the work so far with its forecast and follows half the difference (between 0.25 and 4); `ReforecastAsync` scales the rest of the day's active forecast by it (`ForecastService.ScaleAsync`), staffs it again and updates the team's coverage.
@@ -117,14 +125,14 @@ The **Workforce** report data source gains **Forecast intervals** (`WorkforceFor
 
 ## AI tools
 
-When the AI feature is on, two tools join the Workforce tools:
+When the AI feature is on, two tools join the Workforce tools. They need the permission in brackets, the one of the matching admin page:
 
-- `workforceForecastSummary` (**Workforce Forecasting**, needs **Manage forecasts**): the active forecast of each planning group, or a named one, for a day in its team's time zone: the contacts, the average handle time, when the work starts and ends, the agent hours, and the most agents to schedule and when.
-- `workforceOutOfAdherence` (**Workforce Adherence**, needs **View adherence**): the agents scheduled now in the teams the user manages, or a named team, and those out of adherence, with the scheduled activity, their state and reason, the minutes out and whether an alert was raised.
+- `workforceForecastSummary` (**Workforce Forecasting**; **Manage forecasts**): the active forecast of each planning group, or a named one, for a day in its team's time zone: the contacts, the average handle time, when the work starts and ends, the agent hours, and the most agents to schedule and when.
+- `workforceOutOfAdherence` (**Workforce Adherence**; **View adherence**): the agents scheduled now in a team the caller manages, or in every team with **Manage the whole workforce**, and those out of adherence, with the scheduled activity, their state and reason, the minutes out and whether an alert was raised.
 
 ## Recipes
 
-The **Adherence rule sets** and **Forecasting setup** deployment steps export what the `WorkforceAdherence` and `WorkforceForecasting` steps import, with the records' ids; the stages of agent states go with the **Contact Center time stages** settings step.
+The **Adherence rule sets** and **Forecasting setup** deployment steps export what the `WorkforceAdherence` and `WorkforceForecasting` steps import, with the records' ids; the stages of agent states go with the **Contact center time stages** settings step.
 
 Each feature has a recipe step that matches records by id or name, so a second run updates them, and names the records it refers to. A name that doesn't exist is reported and its record skipped.
 

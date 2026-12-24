@@ -17,7 +17,7 @@ public sealed class TwoPartyCallSimulationInputModel
     /// <summary>
     /// Gets or sets the caller identifier presented for the first party.
     /// </summary>
-    [Display(Name = "Party A caller id")]
+    [Display(Name = "Party A caller ID")]
     public string PartyACallerId { get; set; }
 
     /// <summary>
@@ -30,6 +30,6 @@ public sealed class TwoPartyCallSimulationInputModel
     /// <summary>
     /// Gets or sets the caller identifier presented for the second party.
     /// </summary>
-    [Display(Name = "Party B caller id")]
+    [Display(Name = "Party B caller ID")]
     public string PartyBCallerId { get; set; }
 }

@@ -23,11 +23,11 @@ public sealed class AIConnectionsAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder
-            .Add(S["Artificial Intelligence"], ai => ai
-                .Add(S["Provider Connections"], S["Provider Connections"].PrefixPosition(), connections => connections
+            .Add(S["Artificial intelligence"], ai => ai
+                .Add(S["Provider connections"], S["Provider connections"].PrefixPosition(), connections => connections
                     .AddClass("openai-connections")
                     .Id("openaiConnection")
-                    .Action("Index", "ProviderConnections", AIConstants.Feature.Area)
+                    .Action("Index", "ProviderConnections", AIFeatureIds.Area)
                     .Permission(AIPermissions.ManageProviderConnections)
                     .LocalNav()
                 )

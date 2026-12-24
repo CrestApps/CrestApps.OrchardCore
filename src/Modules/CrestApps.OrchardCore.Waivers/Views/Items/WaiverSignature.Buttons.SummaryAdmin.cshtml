@@ -1,0 +1,7 @@
+@model ShapeViewModel<WaiverSignatureRow>
+
+<a asp-action="Details"
+   asp-controller="WaiverSignatures"
+   asp-route-area="CrestApps.OrchardCore.Waivers"
+   asp-route-id="@Model.Value.Signature.ItemId"
+   class="btn btn-primary btn-sm">@T["View"]</a>

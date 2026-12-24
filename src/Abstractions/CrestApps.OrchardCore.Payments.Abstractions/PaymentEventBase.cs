@@ -62,6 +62,14 @@ public abstract class PaymentEventBase : IPaymentEvent
         => Task.CompletedTask;
 
     /// <summary>
+    /// Handles a payment returned by the payer's bank after it cleared. The default implementation does not perform any work.
+    /// </summary>
+    /// <param name="context">The context that describes the returned payment.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    public virtual Task PaymentReturnedAsync(PaymentReturnedContext context, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+
+    /// <summary>
     /// Handles a failed recurring-cycle payment. The default implementation does not perform any work.
     /// </summary>
     /// <param name="context">The context that describes the failed cycle payment.</param>

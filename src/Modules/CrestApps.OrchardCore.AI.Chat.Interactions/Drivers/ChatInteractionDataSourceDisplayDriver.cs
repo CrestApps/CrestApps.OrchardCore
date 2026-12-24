@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.AI.Core.Services;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -17,6 +18,9 @@ namespace CrestApps.OrchardCore.AI.Chat.Interactions.Drivers;
 /// </summary>
 public sealed class ChatInteractionDataSourceDisplayDriver : DisplayDriver<ChatInteraction>
 {
+    private static readonly LocalizationSource _knowledgeSource = LocalizationSource.Create<ChatInteractionDataSourceDisplayDriver>("Knowledge");
+    private static readonly LocalizationSource _dataSourceSource = LocalizationSource.Create<ChatInteractionDataSourceDisplayDriver>("Data source");
+
     private readonly ISiteService _siteService;
     private readonly IAIDataSourceStore _dataSourceStore;
     private readonly IODataValidator _oDataValidator;
@@ -59,7 +63,7 @@ public sealed class ChatInteractionDataSourceDisplayDriver : DisplayDriver<ChatI
             model.Filter = ragMetadata.Filter;
 
             model.DataSources = await _dataSourceStore.GetAllAsync();
-        }).Location("Parameters:4#Knowledge;2");
+        }).Location(l => l.Zone("Parameters", "4").Tab(_knowledgeSource, "2").Card(_dataSourceSource, "10"));
 
         var retrievalResult = Initialize<EditChatInteractionDataSourceViewModel>("ChatInteractionDataSourceRetrieval_Edit", async model =>
         {
@@ -76,7 +80,7 @@ public sealed class ChatInteractionDataSourceDisplayDriver : DisplayDriver<ChatI
             model.Filter = ragMetadata.Filter;
 
             model.DataSources = await _dataSourceStore.GetAllAsync();
-        }).Location("Parameters:5#Knowledge;2");
+        }).Location(l => l.Zone("Parameters", "5").Tab(_knowledgeSource, "2").Card(_dataSourceSource, "10"));
 
         return Combine(selectorAndBehaviorResult, retrievalResult);
     }

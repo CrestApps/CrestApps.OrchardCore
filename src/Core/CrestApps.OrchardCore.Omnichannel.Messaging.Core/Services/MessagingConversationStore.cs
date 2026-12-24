@@ -228,6 +228,29 @@ public sealed class MessagingConversationStore : DocumentCatalog<MessagingConver
     }
 
     /// <inheritdoc/>
+    public async Task<IReadOnlyList<MessagingConversation>> GetUnownedAwaitingReplyAsync(DateTime lastMessageBeforeUtc, int take, CancellationToken cancellationToken = default)
+    {
+        var open = ConversationStatus.Open.ToString();
+        var unassigned = ConversationAssignmentStatus.Unassigned.ToString();
+        var pooled = ConversationAssignmentStatus.Pooled.ToString();
+
+        // An unread thread is one whose contact wrote last: an agent's reply, or a workflow's text the contact never
+        // answered, marks it read, so neither is handed to an agent by the sweep.
+        var conversations = await Session.Query<MessagingConversation, MessagingConversationIndex>(
+                index => index.Status == open &&
+                    !index.IsRead &&
+                    (index.AssignmentStatus == unassigned || index.AssignmentStatus == pooled) &&
+                    index.LastMessageUtc != null &&
+                    index.LastMessageUtc <= lastMessageBeforeUtc,
+                collection: MessagingStorage.CollectionName)
+            .OrderBy(index => index.LastMessageUtc)
+            .Take(Math.Max(1, take))
+            .ListAsync(cancellationToken);
+
+        return conversations.ToArray();
+    }
+
+    /// <inheritdoc/>
     public async Task<IReadOnlyList<MessagingConversation>> QueryAsync(MessagingInboxQuery query, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(query);
@@ -298,6 +321,31 @@ public sealed class MessagingConversationStore : DocumentCatalog<MessagingConver
             results = results.Where(index => index.Channel == channel);
         }
 
+        if (!string.IsNullOrEmpty(query.HolderAgentId))
+        {
+            // The same rule as MessagingConversation.GetHolderAgentId, so the filter lists exactly the threads the
+            // thread view says the person holds.
+            var holderId = query.HolderAgentId;
+
+            results = results.Where(index =>
+                (index.AssignmentStatus == assigned && index.AssignedAgentId == holderId) ||
+                (index.OwnerType == personal && index.OwnerId == holderId && (index.AssignmentStatus != assigned || index.AssignedAgentId == null)));
+        }
+
+        if (!string.IsNullOrEmpty(query.QueueId))
+        {
+            var queueId = query.QueueId;
+
+            results = results.Where(index => index.OwnerType == queueOwner && index.OwnerId == queueId);
+        }
+
+        if (!string.IsNullOrEmpty(query.CampaignId))
+        {
+            var campaignId = query.CampaignId;
+
+            results = results.Where(index => index.CampaignId == campaignId);
+        }
+
         if (query.OpenOnly)
         {
             var open = ConversationStatus.Open.ToString();
@@ -310,6 +358,28 @@ public sealed class MessagingConversationStore : DocumentCatalog<MessagingConver
             // IsRead rather than UnreadCount: a transfer marks the thread unread for its recipient without adding a
             // message, and that hand-over is exactly what the recipient must not miss.
             results = results.Where(index => !index.IsRead);
+        }
+
+        // The search runs in the query, like every other filter, so it finds a thread on any page of the inbox rather
+        // than only among the rows already on screen.
+        var searchContactIds = (query.SearchContactIds ?? []).Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal).ToArray();
+        var searchAddressTerms = (query.SearchAddressTerms ?? []).Where(term => !string.IsNullOrEmpty(term)).Distinct(StringComparer.Ordinal).Take(2).ToArray();
+
+        if (searchAddressTerms.Length > 0)
+        {
+            var firstTerm = searchAddressTerms[0];
+            var lastTerm = searchAddressTerms[^1];
+
+            results = searchContactIds.Length == 0
+                ? results.Where(index => index.ContactAddress.Contains(firstTerm) || index.ContactAddress.Contains(lastTerm))
+                : results.Where(index =>
+                    index.ContactContentItemId.IsIn(searchContactIds) ||
+                    index.ContactAddress.Contains(firstTerm) ||
+                    index.ContactAddress.Contains(lastTerm));
+        }
+        else if (searchContactIds.Length > 0)
+        {
+            results = results.Where(index => index.ContactContentItemId.IsIn(searchContactIds));
         }
 
         return query.Filter switch

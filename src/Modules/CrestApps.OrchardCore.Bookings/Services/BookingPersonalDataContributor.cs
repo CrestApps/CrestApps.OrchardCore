@@ -17,20 +17,26 @@ public sealed class BookingPersonalDataContributor : IPersonalDataContributor
     /// <summary>The record kind of a booking balance.</summary>
     public const string BalanceKind = "BookingBalance";
 
+    public const string WaitlistKind = "BookingWaitlistEntry";
+
     private readonly IBookingStore _bookings;
     private readonly IBookingBalanceStore _balances;
+    private readonly IBookingWaitlistStore _waitlist;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="BookingPersonalDataContributor"/> class.
     /// </summary>
     /// <param name="bookings">The booking store.</param>
     /// <param name="balances">The booking balance store.</param>
+    /// <param name="waitlist">The store of the people waiting for full departure dates.</param>
     public BookingPersonalDataContributor(
         IBookingStore bookings,
-        IBookingBalanceStore balances)
+        IBookingBalanceStore balances,
+        IBookingWaitlistStore waitlist = null)
     {
         _bookings = bookings;
         _balances = balances;
+        _waitlist = waitlist;
     }
 
     /// <inheritdoc/>
@@ -66,6 +72,9 @@ public sealed class BookingPersonalDataContributor : IPersonalDataContributor
                 ? string.Join(Environment.NewLine, booking.Travelers.Select(traveler => traveler.ToJsonString()))
                 : null;
             record.Fields[nameof(Booking.CancelReason)] = booking.CancelReason;
+            record.Fields[nameof(Booking.Attendees)] = booking.Attendees?.Count > 0
+                ? string.Join(Environment.NewLine, booking.Attendees.Select(attendee => attendee.Party.ToString()))
+                : null;
 
             var balance = await _balances.FindByOrderAsync(booking.OrderId, cancellationToken);
 
@@ -81,6 +90,18 @@ public sealed class BookingPersonalDataContributor : IPersonalDataContributor
                 balanceRecord.Fields[nameof(BookingBalance.CustomerEmail)] = balance.CustomerEmail;
             }
         }
+
+        foreach (var entry in await ListWaitlistAsync(context.Subject, cancellationToken))
+        {
+            var record = context.Add(WaitlistKind, entry.ItemId, entry.Title, entry.CreatedUtc);
+
+            record.Fields[nameof(BookingWaitlistEntry.SlotKey)] = entry.SlotKey;
+            record.Fields[nameof(BookingWaitlistEntry.People)] = entry.People.ToString(CultureInfo.InvariantCulture);
+            record.Fields[nameof(BookingWaitlistEntry.Status)] = entry.Status.ToString();
+            record.Fields[nameof(BookingWaitlistEntry.CustomerName)] = entry.CustomerName;
+            record.Fields[nameof(BookingWaitlistEntry.CustomerEmail)] = entry.CustomerEmail;
+            record.Fields[nameof(BookingWaitlistEntry.OfferExpiresUtc)] = entry.OfferExpiresUtc?.ToString("O", CultureInfo.InvariantCulture);
+        }
     }
 
     /// <inheritdoc/>
@@ -95,6 +116,7 @@ public sealed class BookingPersonalDataContributor : IPersonalDataContributor
             booking.CustomerName = context.ReplaceName(booking.CustomerName);
             booking.CustomerEmail = null;
             booking.Travelers = [];
+            booking.Attendees = [];
             booking.CancelReason = context.Scrub(booking.CancelReason);
 
             await _bookings.UpdateAsync(booking, cancellationToken);
@@ -113,5 +135,26 @@ public sealed class BookingPersonalDataContributor : IPersonalDataContributor
             await _balances.UpdateAsync(balance, cancellationToken);
             context.Result.Count(BalanceKind);
         }
+
+        // An entry still waiting leaves the list: with no address, it could never be told of an offer. Places already
+        // offered stay kept until the offer ends, then pass on.
+        foreach (var entry in await ListWaitlistAsync(context.Subject, cancellationToken))
+        {
+            entry.CustomerName = context.ReplaceName(entry.CustomerName);
+            entry.CustomerEmail = null;
+            entry.UserId = null;
+            entry.Attendees = [];
+
+            if (entry.Status == BookingWaitlistStatus.Waiting)
+            {
+                entry.Status = BookingWaitlistStatus.Removed;
+            }
+
+            await _waitlist.UpdateAsync(entry, cancellationToken);
+            context.Result.Count(WaitlistKind);
+        }
     }
+
+    private async Task<IReadOnlyList<BookingWaitlistEntry>> ListWaitlistAsync(PersonalDataSubject subject, CancellationToken cancellationToken)
+        => _waitlist is null ? [] : await _waitlist.ListForPersonAsync(subject.UserIds, subject.Emails, cancellationToken);
 }

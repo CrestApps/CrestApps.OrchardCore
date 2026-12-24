@@ -14,6 +14,7 @@ using CrestApps.OrchardCore.AgenticCommerce.Payments;
 using CrestApps.OrchardCore.AgenticCommerce.Recipes;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Recipes.Core;
+using CrestApps.OrchardCore.SigningKeys;
 using CrestApps.OrchardCore.Stripe.Core;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.BackgroundTasks;
@@ -26,6 +27,7 @@ using OrchardCore.Navigation;
 using OrchardCore.Recipes;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
+using OrchardCore.Settings.Deployment;
 using YesSql.Indexes;
 
 namespace CrestApps.OrchardCore.AgenticCommerce;
@@ -49,6 +51,7 @@ public sealed class Startup : StartupBase
             .AddScoped<IAgentCheckoutService, AgentCheckoutService>()
             .AddScoped<IAgentItemResolver, ProductAgentItemResolver>()
             .AddScoped<IMerchantSigningKeyService, MerchantSigningKeyService>()
+            .AddScoped<ISigningKeyImportSource, MerchantSigningKeyImportSource>()
             .AddScoped<AgentSiteUrls>();
 
         services
@@ -63,7 +66,10 @@ public sealed class Startup : StartupBase
         services.AddNavigationProvider<AgenticCommerceAdminMenu>();
 
         services.AddSingleton<IBackgroundTask, AgentCheckoutExpiryBackgroundTask>();
-        services.AddSingleton<IBackgroundTask, MerchantKeyRotationBackgroundTask>();
+        // The store's signing keys are a key set of the shared signing keys, in Orchard Core Secrets; its rotation task
+        // replaces the store's own.
+        services.AddSigningKeys();
+        services.AddSigningKeySet(MerchantSigningKeyService.KeySet, MerchantSigningKeyService.Configure);
 
         services.AddRecipeExecutionStep<AgentPlatformsStep>();
     }
@@ -108,7 +114,10 @@ public sealed class DeploymentStartup : StartupBase
     /// <inheritdoc />
     public override void ConfigureServices(IServiceCollection services)
     {
-        services.AddDeployment<AgentPlatformsDeploymentSource, AgentPlatformsDeploymentStep>();
+        services.AddDeployment<AgentPlatformsDeploymentSource, AgentPlatformsDeploymentStep, AgentPlatformsDeploymentStepDisplayDriver>();
+        services.AddSiteSettingsPropertyDeploymentStep<AgenticCommerceSettings, DeploymentStartup>(
+            S => S["Agentic commerce settings"],
+            S => S["How the store sells through AI agents: checkout limits, Google Pay and 3-D Secure."]);
     }
 }
 
@@ -123,5 +132,7 @@ public sealed class RecipeSchemasStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IRecipeStep, AgentPlatformsRecipeStepSchema>();
+        services.AddRecordsDeploymentStepSchema(nameof(AgentPlatformsDeploymentStep), "AI agent platforms", "Exports the AI agent platforms, without their credentials.");
+        services.AddScoped<ISiteSettingsSchemaDefinition, AgenticCommerceSettingsSchema>();
     }
 }

@@ -7,21 +7,19 @@ namespace CrestApps.OrchardCore.AI.Deployments.Steps;
 /// <summary>
 /// Represents a deployment step that exports AI provider connections.
 /// </summary>
-public sealed class AIProviderConnectionDeploymentStep : DeploymentStep
+public sealed class AIProviderConnectionDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
-    private static readonly LocalizationSource _category = LocalizationSource.Create<AIProviderConnectionDeploymentStep>("Artificial Intelligence");
-    private static readonly LocalizationSource _title = LocalizationSource.Create<AIProviderConnectionDeploymentStep>("AI Provider Connections");
+    private static readonly LocalizationSource _category = LocalizationSource.Create<AIProviderConnectionDeploymentStep>("Artificial intelligence");
+    private static readonly LocalizationSource _title = LocalizationSource.Create<AIProviderConnectionDeploymentStep>("AI provider connections");
 
     /// <inheritdoc />
-    public override string Name => AIProviderConnectionsStep.StepKey;
+    public static string Name => AIProviderConnectionsStep.StepKey;
 
     /// <inheritdoc />
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 
     /// <summary>
     /// Gets or sets the include all.

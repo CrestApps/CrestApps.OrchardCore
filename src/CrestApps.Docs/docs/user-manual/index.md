@@ -41,18 +41,18 @@ What you see in the app depends on your role. Most people are not administrators
 
 ## Where things are in the menu
 
-<YouTube video="contact-center-setup-walkthroughs" title="Screencast touring the Interaction Center, Management, Messaging and Reports menus" start={7} end={35} />
+<YouTube video="contact-center-finding-your-way" title="Video of where things are in the menu: Interaction Center, Management, Messaging and Reports" start={105} end={204} />
 
 | Menu | What you find there |
 | --- | --- |
-| **Interaction Center > Activities** | The agent's own list of work to do. |
-| **Interaction Center > Contacts** | Every contact record. |
-| **Interaction Center > My workspace** | The agent's live desk: presence, offers, the active call and recent work. |
-| **Interaction Center > Live dashboard** | The supervisor's real-time view of queues and agents. |
-| **Interaction Center > Shared voicemail** | Voicemail left for a queue rather than one person. |
-| **Interaction Center > My voicemail greeting** | The greeting callers hear when you miss a call. |
-| **Interaction Center > Call recordings** | Recorded calls to search and play back, with the transcript of AI calls. |
-| **Interaction Center > Management** | The manager's setup screens: subject flows, dispositions, campaigns, load activities, bulk activity management, queues, skills, business hours, agent states, entry points, voice media, dialer profiles, extensions and omnichannel addresses. |
+| **Interaction center** → **Activities** | The agent's own list of work to do. |
+| **Interaction center** → **Contacts** | Every contact record. |
+| **Interaction center** → **My workspace** | The agent's live desk: presence, offers, the active call and recent work. |
+| **Interaction center** → **Live dashboard** | The supervisor's real-time view of queues and agents. |
+| **Interaction center** → **Shared voicemail** | Voicemail left for a queue rather than one person. |
+| **Interaction center** → **My voicemail greeting** | The greeting callers hear when you miss a call. |
+| **Interaction center** → **Call recordings** | Recorded calls to search and play back, with the transcript of AI calls. |
+| **Interaction center** → **Management** | The manager's setup screens: subject flows, dispositions, campaigns, load activities, bulk activity management, queues, skills, business hours, agent states, entry points, voice media, dialer profiles, extensions and omnichannel addresses. |
 | **Messaging** | The shared SMS inbox, broadcasts and message templates. |
 | **Artificial Intelligence** | AI profiles, templates, provider connections, deployments and tool instances. |
 | **Reports** | Every report, grouped by category. |
@@ -60,20 +60,53 @@ What you see in the app depends on your role. Most people are not administrators
 
 ## What's in this manual
 
-- **[Getting Started](getting-started/finding-your-way.md)**: finding your way, roles and permissions, training paths, and turning features on.
+The menu on the left is grouped the same way.
+
+**Start here**
+
+- **[Getting Started](/docs/user-manual/getting-started)**: finding your way, roles and permissions, training paths, and turning features on.
 - **[Use Cases](use-cases/index.md)**: complete jobs from start to finish, each linking to the pages you need.
+
+**AI and Contact Center**
+
 - **[AI Assistant](ai/index.md)**: AI chat, AI profiles, website chat, knowledge from your documents, tools and agents, and analytics.
-- **Building the CRM**: [contacts](contacts.md), [leads, accounts and opportunities](leads-accounts-opportunities.md), [subjects](subjects.md), [dispositions](dispositions.md), [subject flows](subject-flows.md), [campaigns](campaigns.md), [omnichannel addresses](channel-endpoints.md) and [cadences](cadences.md).
-- **Loading and Managing Work**: [load activities](load-inventory.md), [automated AI SMS and voice](automated-ai.md), [activities](activities.md), [bulk activities](bulk-activities.md) and [numbers not in service](numbers-not-in-service.md).
-- **Setting Up the Contact Center**: [queues](queues.md), [skills and entitlements](skills-and-entitlements.md), [agent states](agent-states.md), [business hours](business-hours.md), [entry points and IVR menus](entry-points-and-ivr.md), [voice media](voice-media.md), [dialer profiles](dialer-profiles.md), [extensions](extensions.md) and [Contact Center settings](contact-center-settings.md).
-- **Working in the Contact Center**: the [agent workspace](agent-workspace.md), [calls](calls.md), [voicemail](voicemail.md), [call recordings](call-recordings.md), the [messaging workspace](messaging.md), the [live dashboard](live-dashboard.md), [reports](reports.md) and [workflows](workflows.md).
-- **Phone Tools**: [phone and SMS setup](telephony-settings.md), the [soft phone](soft-phone.md), and the [browser extension and Windows app](phone-apps.md).
-- **Site Administration**: [users](administration/users.md), [roles](administration/roles.md), [content access](administration/content-access-control.md), [content fields](administration/content-fields.md), [import and export](administration/import-and-export.md), [Do Not Call lists](administration/do-not-call-lists.md), [phone number verification](administration/phone-number-verification.md), [time zones](administration/time-zones.md), [wizards](administration/wizard.md) and [recipes and shared resources](administration/recipes.md).
+- **[Setting Up the Contact Center](/docs/user-manual/contact-center-setup)**: queues, agent states, business hours, entry points and IVR menus, dialer profiles and do-not-call lists.
+- **[Working in the Contact Center](/docs/user-manual/contact-center-work)**: the agent workspace, calls, voicemail, messaging and the live dashboard.
+- **[Phone](/docs/user-manual/phone)**: phone and SMS setup, the soft phone, and the browser extension and Windows app.
+
+**Customers and Marketing**
+
+- **[CRM](/docs/user-manual/crm)**: accounts, contacts, leads and opportunities, subjects, dispositions, campaigns and cadences.
+- **[Loading and Managing Work](/docs/user-manual/loading-work)**: load activities for agents or automation, and manage them.
+- **[Service Desk](service-desk/index.md)**: tickets for customers and employees, desks, service levels and a customer portal.
+- **[Knowledge Base](knowledge-base/index.md)**: help articles for your customers and staff.
+- **[Surveys](surveys/index.md)**: surveys, polls, forms and quizzes.
+- **[Mailing Lists](mailing-lists/index.md)**: sign-up forms, members, welcome offers and consent.
+- **[Advanced SEO](administration/advanced-seo.md)**: structured data, page scores, AI crawlers and [NLWeb](administration/nlweb.md).
+
+**Teams and Field Work**
+
+- **[Calendars and Scheduling](/docs/user-manual/calendars)**: shared calendars and bookable scheduling.
+- **[Workforce](/docs/user-manual/workforce)**: teams, shift planning, time off, the time clock and the My Work portal.
+- **[Learning (LMS)](/docs/user-manual/learning)**: courses, quizzes, certifications and learning paths.
+- **[Field Service](/docs/user-manual/field-service)**: assets, work orders and dispatch.
+- **[Geo](geo/territories.md)**: territories and maps.
+
+**Sales and Money**
+
+- **[Commerce](commerce/index.md)**: your store, products, checkout, orders, payments and shipping.
+- **[Invoicing & Billing](invoicing-and-billing.md)**: invoices, payment terms, subscriptions and installment plans.
+- **[Finance and Payroll](/docs/user-manual/finance)**: bank accounts, checks, pay runs, taxes and My Pay.
+
+**Platform**
+
+- **[Reports](reports.md) and the [Report Builder](report-builder/index.md)**: ready-made reports, and your own reports and dashboards.
+- **[Site Administration](/docs/user-manual/site-administration)**: users and roles, content access, and import and export.
 - **[Troubleshooting](troubleshooting.md)**: what to do when something doesn't work as expected.
 
-## Searching only the User Manual
+## Searching one manual or both
 
-The search box at the top of every User Manual page searches only this manual. To search the whole site, including the Technical Manual, choose **See all results** at the bottom of the search box, then switch the filter next to the search field from **User Manual** to **Everywhere**.
+The search box at the top of every page searches both manuals. Next to it are two checkboxes, **User Manual** and **Technical Manual**: clear **Technical Manual** to search only this manual, or clear **User Manual** to search only the Technical Manual. At least one stays ticked, and the site remembers your choice. The search results page (**See all results** at the bottom of the search box) has the same two checkboxes. On a phone the search box searches both manuals; use the checkboxes on the search results page.
 
 ## About the screencasts
 

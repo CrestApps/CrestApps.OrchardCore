@@ -9,6 +9,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Indexing.Models;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.AI.DataSources.Drivers;
 
@@ -18,6 +19,8 @@ namespace CrestApps.OrchardCore.AI.DataSources.Drivers;
 /// </summary>
 public sealed class DataSourceIndexProfileDisplayDriver : DisplayDriver<IndexProfile>
 {
+    private static readonly LocalizationSource _embeddingSource = LocalizationSource.Create<DataSourceIndexProfileDisplayDriver>("Embedding");
+
     private readonly IAIDeploymentManager _deploymentManager;
 
     internal readonly IStringLocalizer S;
@@ -56,7 +59,7 @@ public sealed class DataSourceIndexProfileDisplayDriver : DisplayDriver<IndexPro
             model.EmbeddingDeployments = BuildEmbeddingDeploymentItems(deployments, model.EmbeddingDeploymentName);
             model.IsLocked = !string.IsNullOrEmpty(model.EmbeddingDeploymentName) &&
                 !string.IsNullOrEmpty(indexProfile.IndexFullName);
-        }).Location("Content:3");
+        }).Location(l => l.Zone("Content", "3").Card(_embeddingSource, "20"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(IndexProfile indexProfile, UpdateEditorContext context)

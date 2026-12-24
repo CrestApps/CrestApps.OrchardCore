@@ -1,0 +1,16 @@
+@model SeoPagesFiltersViewModel
+
+<div class="btn-group filter">
+    <select name="type" form="@Model.FormId" class="form-select form-select-sm" aria-label="@T["Content type"]" data-seo-filter>
+        @foreach (var item in Model.ContentTypes)
+        {
+            <option value="@item.Value" selected="@item.Selected">@item.Text</option>
+        }
+    </select>
+    <select name="grade" form="@Model.FormId" class="form-select form-select-sm ms-1" aria-label="@T["Grade"]" data-seo-filter>
+        @foreach (var item in Model.Grades)
+        {
+            <option value="@item.Value" selected="@item.Selected">@item.Text</option>
+        }
+    </select>
+</div>

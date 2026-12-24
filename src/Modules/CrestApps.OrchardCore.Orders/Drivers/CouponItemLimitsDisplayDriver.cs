@@ -5,8 +5,10 @@ using CrestApps.OrchardCore.Orders.Services;
 using CrestApps.OrchardCore.Orders.ViewModels;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Orders.Drivers;
 
@@ -15,17 +17,23 @@ namespace CrestApps.OrchardCore.Orders.Drivers;
 /// </summary>
 internal sealed class CouponItemLimitsDisplayDriver : DisplayDriver<Coupon>
 {
+    private static readonly LocalizationSource _itemLimitsSource = LocalizationSource.Create<CouponItemLimitsDisplayDriver>("Item limits");
+
     private const int MaxItems = 200;
 
     private readonly CouponItemLookup _lookup;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly LinkGenerator _linkGenerator;
 
+    internal readonly IStringLocalizer S;
+
     public CouponItemLimitsDisplayDriver(
         CouponItemLookup lookup,
         IHttpContextAccessor httpContextAccessor,
-        LinkGenerator linkGenerator)
+        LinkGenerator linkGenerator,
+        IStringLocalizer<CouponItemLimitsDisplayDriver> stringLocalizer)
     {
+        S = stringLocalizer;
         _lookup = lookup;
         _httpContextAccessor = httpContextAccessor;
         _linkGenerator = linkGenerator;
@@ -44,7 +52,7 @@ internal sealed class CouponItemLimitsDisplayDriver : DisplayDriver<Coupon>
             model.BuyCategoryIds = [.. coupon.BuyCategoryIds ?? []];
             model.InitialBuyProductsJson = ToJson(await _lookup.GetProductsAsync(model.BuyProductIds));
             model.InitialBuyCategoriesJson = ToJson(await _lookup.GetCategoriesAsync(model.BuyCategoryIds));
-        }).Location("Content:10");
+        }).Location(l => l.Zone("Content", "10").Card(_itemLimitsSource, "100"));
 
     public override async Task<IDisplayResult> UpdateAsync(Coupon coupon, UpdateEditorContext context)
     {

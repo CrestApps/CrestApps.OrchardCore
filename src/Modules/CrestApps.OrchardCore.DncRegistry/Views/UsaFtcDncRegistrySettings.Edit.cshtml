@@ -1,7 +1,10 @@
 @model CrestApps.OrchardCore.DncRegistry.ViewModels.UsaFtcDncRegistrySettingsViewModel
 
-<h4 class="card-title">@T["USA FTC Do Not Call Registry"]</h4>
-<p class="hint">@T["Configure the connection to the United States Federal Trade Commission (FTC) National Do Not Call Registry API at telemarketing.donotcall.gov."]</p>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <span class="hint">@T["Configure the connection to the United States Federal Trade Commission (FTC) National Do Not Call Registry API at telemarketing.donotcall.gov."]</span>
+    </div>
+</div>
 
 <div class="ocat-wrapper" asp-validation-class-for="OrganizationId">
     <label class="ocat-label ocat-label-required" asp-for="OrganizationId">@T["Organization ID"]</label>
@@ -15,16 +18,9 @@
 <div class="ocat-wrapper" asp-validation-class-for="ApiKey">
     <label class="ocat-label @(!Model.HasApiKey ? "ocat-label-required" : "")" asp-for="ApiKey">@T["API key"]</label>
     <div class="ocat-end">
-        <input type="password" class="form-control" asp-for="ApiKey" autocomplete="new-password" placeholder='@T["Enter a new API key to replace the saved key"]' data-1p-ignore data-lpignore="true" data-bwignore="true" />
+        <secret-input asp-for="ApiKey" secret-name="UsaFtcDncRegistry.ApiKey" />
         <span asp-validation-for="ApiKey" class="text-danger"></span>
-        @if (Model.HasApiKey)
-        {
-            <span class="hint text-success">@T["An API key has been securely stored. Enter a new value to replace it, or leave empty to keep the existing key."]</span>
-        }
-        else
-        {
-            <span class="hint">@T["The API key provided by the FTC for authenticating requests."]</span>
-        }
+        <span class="hint">@T["The API key provided by the FTC for authenticating requests."]</span>
     </div>
 </div>
 

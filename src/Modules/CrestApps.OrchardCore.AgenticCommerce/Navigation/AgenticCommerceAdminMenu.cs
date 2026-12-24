@@ -6,7 +6,7 @@ using OrchardCore.Navigation;
 namespace CrestApps.OrchardCore.AgenticCommerce.Navigation;
 
 /// <summary>
-/// Adds Commerce › AI agents and Settings › Commerce › Agentic commerce to the admin menu.
+/// Adds Commerce › AI Agents and Settings › Commerce › Agentic Commerce to the admin menu.
 /// </summary>
 public sealed class AgenticCommerceAdminMenu : AdminNavigationProvider
 {

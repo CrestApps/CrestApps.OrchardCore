@@ -1,6 +1,8 @@
 using CrestApps.OrchardCore.Accounts.Models;
+using CrestApps.OrchardCore.Accounts.Services;
 using CrestApps.OrchardCore.Accounts.ViewModels;
 using CrestApps.OrchardCore.Addresses.Core.Editing;
+using Microsoft.Extensions.Localization;
 using OrchardCore;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.ContentManagement.Display.Models;
@@ -20,10 +22,16 @@ internal sealed class AccountLocationsPartDisplayDriver : ContentPartDisplayDriv
     private readonly IAddressEditorService _addressEditor;
     private readonly IShapeFactory _shapeFactory;
 
-    public AccountLocationsPartDisplayDriver(IAddressEditorService addressEditor, IShapeFactory shapeFactory)
+    internal readonly IStringLocalizer S;
+
+    public AccountLocationsPartDisplayDriver(
+        IAddressEditorService addressEditor,
+        IShapeFactory shapeFactory,
+        IStringLocalizer<AccountLocationsPartDisplayDriver> stringLocalizer)
     {
         _addressEditor = addressEditor;
         _shapeFactory = shapeFactory;
+        S = stringLocalizer;
     }
 
     public override IDisplayResult Display(AccountLocationsPart part, BuildPartDisplayContext context)
@@ -49,6 +57,7 @@ internal sealed class AccountLocationsPartDisplayDriver : ContentPartDisplayDriv
             {
                 LocationId = location.LocationId,
                 Name = location.Name,
+                IsBilling = location.IsBilling,
                 Address = await _addressEditor.BuildAsync(location.Address, options),
             });
         }
@@ -67,6 +76,7 @@ internal sealed class AccountLocationsPartDisplayDriver : ContentPartDisplayDriv
         var accountName = part.ContentItem.DisplayText?.Trim();
         var locations = new List<AccountLocation>();
         var valid = true;
+        var billingCount = 0;
 
         for (var i = 0; i < rows.Count; i++)
         {
@@ -79,8 +89,19 @@ internal sealed class AccountLocationsPartDisplayDriver : ContentPartDisplayDriv
                 continue;
             }
 
-            row.Address.Name = null;
-            row.Address.Company = accountName;
+            // An account is billed at one location at most.
+            if (AccountLocationRules.IsExtraBillingLocation(row.IsBilling, billingCount))
+            {
+                context.Updater.ModelState.AddModelError($"{Prefix}.{nameof(AccountLocationsPartViewModel.Locations)}[{i}].{nameof(AccountLocationRowViewModel.IsBilling)}", S["Only one location can be the billing location."]);
+                valid = false;
+            }
+
+            if (row.IsBilling)
+            {
+                billingCount++;
+            }
+
+            AccountLocationRules.AddressToAccount(row.Address, accountName);
 
             var result = await _addressEditor.ValidateAsync(row.Address, context.Updater.ModelState, AddressPrefix(i), options);
 
@@ -91,12 +112,7 @@ internal sealed class AccountLocationsPartDisplayDriver : ContentPartDisplayDriv
                 continue;
             }
 
-            locations.Add(new AccountLocation
-            {
-                LocationId = string.IsNullOrEmpty(row.LocationId) ? IdGenerator.GenerateId() : row.LocationId,
-                Name = string.IsNullOrWhiteSpace(row.Name) ? result.Address.City : row.Name.Trim(),
-                Address = result.Address,
-            });
+            locations.Add(AccountLocationRules.CreateLocation(row.LocationId, row.Name, result.Address, row.IsBilling));
         }
 
         if (!valid)
@@ -137,10 +153,5 @@ internal sealed class AccountLocationsPartDisplayDriver : ContentPartDisplayDriv
 
     // A new location starts in the country of the account's first location.
     private static AddressEditorOptions EditorOptions(IEnumerable<string> countries)
-        => new()
-        {
-            ShowName = false,
-            ShowCompany = false,
-            DefaultCountry = countries?.FirstOrDefault(country => !string.IsNullOrWhiteSpace(country)),
-        };
+        => AccountLocationRules.EditorOptions(countries);
 }

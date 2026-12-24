@@ -1,6 +1,6 @@
 using System.Net;
-using System.Text.RegularExpressions;
 using CrestApps.OrchardCore.Commerce.Stores;
+using CrestApps.OrchardCore.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Settings;
 
@@ -10,7 +10,7 @@ namespace CrestApps.OrchardCore.Commerce.IntegrationTests;
 /// Settings › Commerce › Store renders for an administrator, with the address editor, and saves the store profile.
 /// </summary>
 [Collection(CommerceApiCollection.Name)]
-public sealed partial class StoreProfilePageTests
+public sealed class StoreProfilePageTests
 {
     private readonly CommerceApiFixture _fixture;
 
@@ -22,20 +22,7 @@ public sealed partial class StoreProfilePageTests
     [Fact]
     public async Task TheStorePage_Renders_AndSavesTheProfile()
     {
-        using var http = new HttpClient(new HttpClientHandler { CookieContainer = new CookieContainer(), AllowAutoRedirect = false })
-        {
-            BaseAddress = _fixture.BaseAddress,
-        };
-
-        var login = await http.GetStringAsync("Login", TestContext.Current.CancellationToken);
-        var signedIn = await http.PostAsync("Login", new FormUrlEncodedContent(new Dictionary<string, string>
-        {
-            ["LoginForm.UserName"] = "admin",
-            ["LoginForm.Password"] = _fixture.Password,
-            ["__RequestVerificationToken"] = Token(login),
-        }), TestContext.Current.CancellationToken);
-
-        Assert.Equal(HttpStatusCode.Redirect, signedIn.StatusCode);
+        using var http = await _fixture.CreateAdminClientAsync(TestContext.Current.CancellationToken);
 
         var page = await http.GetAsync("Admin/Settings/store-profile", TestContext.Current.CancellationToken);
         var html = await page.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
@@ -47,7 +34,7 @@ public sealed partial class StoreProfilePageTests
 
         var saved = await http.PostAsync("Admin/Settings/store-profile", new FormUrlEncodedContent(new Dictionary<string, string>
         {
-            ["__RequestVerificationToken"] = Token(html),
+            ["__RequestVerificationToken"] = OrchardTestHost.AntiforgeryToken(html),
             ["GroupId"] = "store-profile",
             ["ISite.StoreProfileSettings.Name"] = "Contoso Goods",
             ["ISite.StoreProfileSettings.TaxId"] = "EIN-1",
@@ -70,10 +57,4 @@ public sealed partial class StoreProfilePageTests
         Assert.Equal("WA", profile.Address?.Region);
         Assert.Contains("555", profile.Phone);
     }
-
-    private static string Token(string html)
-        => TokenPattern().Match(html) is { Success: true } match ? WebUtility.HtmlDecode(match.Groups["token"].Value) : throw new InvalidOperationException("The page has no antiforgery token.");
-
-    [GeneratedRegex("name=\"__RequestVerificationToken\"[^>]*value=\"(?<token>[^\"]+)\"")]
-    private static partial Regex TokenPattern();
 }

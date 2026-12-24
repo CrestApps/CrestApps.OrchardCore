@@ -1,7 +1,7 @@
 ---
 sidebar_label: Troubleshooting
 title: Troubleshooting
-description: Answers to common problems by symptom, such as a missing menu, a phone that does not ring, calls without audio, texts that do not arrive, an AI that does not answer and an empty report.
+description: "Fix common problems by symptom: missing menus, a silent phone, calls without audio, undelivered texts, a quiet AI, empty reports."
 technical_manual:
   - contact-center/runbooks
   - contact-center/production-support
@@ -18,7 +18,7 @@ Find your symptom below and work through the checks in order. Most problems are 
 
 1. **Check the page for that task in this manual.** The table at the top names the **Menu**, the **Permission** and the **Feature** it needs. If you lack the permission, or the feature is off, the menu is hidden.
 2. **Ask your administrator** for the permission, or to turn on the feature. [Roles and permissions](getting-started/roles-and-permissions.md) has a message you can copy.
-3. **Some buttons need a site setting.** For example, **Pause recording** appears only when **Allow agents to pause recording** is on (the **Recording governance** tab of [Contact Center settings](contact-center-settings.md)), and **Collect data securely** only when **Enable agent-assisted secure data capture** is on (the **Secure Data Capture** tab). The **Diagnostics** tab of the soft phone appears only when the administrator turns on **Enable the diagnostics tab** in the soft phone settings of [Phone and SMS setup](telephony-settings.md). It can also be shown for one session by adding `?diag=1` to the address.
+3. **Some buttons need a site setting.** For example, **Pause recording** appears only when **Allow agents to pause recording** is on (the **Recording governance** tab of [Contact Center settings](contact-center-settings.md)), and **Collect data securely** only when **Enable agent-assisted secure data capture** is on (the **Secure data capture** tab). The **Diagnostics** tab of the soft phone appears only when the administrator turns on **Enable the diagnostics tab** in the soft phone settings of [Phone and SMS setup](telephony-settings.md). It can also be shown for one session by adding `?diag=1` to the address.
 4. **Some buttons appear only at the right moment.** The supervisor's **Listen**, **Whisper** and **Barge** buttons show on an agent's card only while that agent is on a call. **Complete activity** shows once there is an activity to complete.
 5. **Agents: the soft phone needs its own permission.** The Agent role does not include **Use the telephony soft phone**. Ask your administrator to add it.
 
@@ -28,7 +28,7 @@ Find your symptom below and work through the checks in order. Most problems are 
 
 - **Live dashboard or shared voicemail is empty.** These show only the queues and campaigns on **your own** [agent entitlement](skills-and-entitlements.md) record, even for administrators. Ask your manager to give you an entitlement record with the queues you supervise.
 - **A report shows nothing.** See [A report is empty](#a-report-is-empty).
-- **Your activity list is empty.** **Interaction Center > Activities** lists only manual activities assigned to you that are not started yet. Unassigned dialer work and automated (AI) activities are not listed there. Check the list's filters too, such as **Scheduled**. See [Activities](activities.md).
+- **Your activity list is empty.** **Interaction center** → **Activities** lists only manual activities assigned to you that are not started yet. Unassigned dialer work and automated (AI) activities are not listed there. Check the list's filters too, such as **Scheduled**. See [Activities](activities.md).
 
 ## I can't sign in to a queue or a campaign
 
@@ -72,7 +72,7 @@ Supervisors: listening is blocked while the agent has paused the recording to ta
 
 <YouTube video="contact-center-troubleshooting" title="Video of the checks when texts do not arrive, and when the AI does not answer" start={268} end={310} />
 
-1. **Is the number set up for texting?** It must be on **Omnichannel Addresses** with **Text messages (SMS)** ticked and the right SMS provider. See [Omnichannel addresses](channel-endpoints.md).
+1. **Is the number set up for texting?** It must be on **Omnichannel addresses** with **Text messages (SMS)** ticked and the right SMS provider. See [Omnichannel addresses](channel-endpoints.md).
 2. **Did the customer opt out?** A customer who texted **STOP**, or is marked **Do not SMS**, gets no messages until they text **START** or the mark is removed. See [Messaging workspace](messaging.md) and [Contacts](contacts.md).
 3. **Incoming texts don't show in your inbox?** Check the **Unassigned** filter: a number with no enabled text entry point still receives texts, and they land there. Texts answered by the AI appear in the inbox only if the AI hands the conversation to a person. See [Inbound entry points and IVR menus](entry-points-and-ivr.md).
 4. **Routed distribution?** If your queue hands conversations to one available agent, turn on the **Available** switch in the inbox.
@@ -109,7 +109,7 @@ See [Automated AI SMS and voice](automated-ai.md) and [Inbound entry points and 
 2. **Is the dialer profile enabled?** A disabled profile places no calls. See [Dialer profiles](dialer-profiles.md).
 3. **Is the calling window open?** When the profile enforces a calling window, records are tried again in a later cycle while the calendar is closed, checked in each contact's time zone.
 4. **Has the abandonment cap stopped dialing?** With the cap on, power, progressive and predictive dialing pause when too many answered calls found no agent.
-5. **Are records left?** Records with no valid number or no attempts left become *Failed*; records on a do-not-call list or with a dead number become *Cancelled*. Check **Manage Activities**. See [Managing activities in bulk](bulk-activities.md).
+5. **Are records left?** Records with no valid number or no attempts left become *Failed*; records on a do-not-call list or with a dead number become *Cancelled*. Check **Manage activities**. See [Managing activities in bulk](bulk-activities.md).
 6. **What does the live dashboard say?** The [dialer banner](live-dashboard.md#dialer-banner) names the state, and [Why isn't this dialing?](live-dashboard.md#why-isnt-this-dialing) lists the reason for every record that is waiting. *Dialer stalled* and *Dialer not pacing* are faults: tell your administrator. For one record or one agent, read the **Dialer decision log** in [Reports](reports.md#dialer-decision-log), and see [Dialer activity and health](reports.md#dialer-activity-and-health) for every campaign.
 
 ## I'm stuck in wrap-up
@@ -129,9 +129,9 @@ See [Reports](reports.md).
 
 ## I can't find a contact
 
-1. **Search by name or number.** The search box on **Interaction Center > Contacts** matches a name or a phone number.
+1. **Search by name or number.** The search box on **Interaction center** → **Contacts** matches a name or a phone number.
 2. **Try fewer digits.** `phone:` followed by part of the number finds numbers that contain those digits. Start with `+` only if you include the country code. See [Contacts](contacts.md).
-3. **Is it a lead?** Leads are listed under **Interaction Center > Leads**, not with contacts. A converted lead becomes a contact. See [Leads, accounts and opportunities](leads-accounts-opportunities.md).
+3. **Is it a lead?** Leads are listed under **Interaction center** → **Leads**, not with contacts. A converted lead becomes a contact. See [Leads, accounts and opportunities](leads-accounts-opportunities.md).
 4. **Was it skipped on import?** An import that ends *Completed with errors* skipped some rows, for example numbers on a do-not-call list or duplicates. See [Contacts](contacts.md).
 5. **Still missing?** You may not have permission to see that type of record. Ask your administrator.
 

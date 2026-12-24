@@ -10,15 +10,15 @@
 @{
     var plan = Model.Plan;
     var isOpen = plan.Status is InstallmentPlanStatus.Active or InstallmentPlanStatus.PastDue;
-    var canCharge = isOpen && plan.CollectionMethod == InstallmentCollectionMethod.AutoCharge && plan.PaymentMethod is not null;
-    var cardExpired = plan.PaymentMethod?.IsExpired(Model.UtcNow) == true;
+    var canCharge = isOpen && plan.CollectionMethod == InstallmentCollectionMethod.AutoCharge && Model.PaymentMethod is not null;
+    var cardExpired = Model.PaymentMethod?.IsExpired(Model.UtcNow) == true;
 
     string Money(decimal amount) => $"{plan.Currency} {CurrencyScale.Format(amount, plan.Currency)}";
 }
 
 <zone Name="Title">
     <breadcrumb name="SubscriptionsInstallmentPlansDetail" title="@(new HtmlContentString(plan.Title ?? string.Empty))">
-        <breadcrumb-item id="SubscriptionsInstallmentPlans" action="Index" controller="InstallmentPlans" area="CrestApps.OrchardCore.Subscriptions" permission="@SubscriptionPermissions.ManageInstallmentPlans.Name">@T["Installment Plans"]</breadcrumb-item>
+        <breadcrumb-item id="SubscriptionsInstallmentPlans" action="Index" controller="InstallmentPlans" area="CrestApps.OrchardCore.Subscriptions" permission="@SubscriptionPermissions.ManageInstallmentPlans.Name">@T["Installment plans"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 
@@ -90,13 +90,17 @@ else if (plan.Status == InstallmentPlanStatus.Draft)
                     <dd class="col-sm-8">
                         @if (plan.CollectionMethod == InstallmentCollectionMethod.AutoCharge)
                         {
-                            @if (plan.PaymentMethod is not null)
+                            @if (Model.PaymentMethod is not null)
                             {
-                                <span>@T["Charging {0}", plan.PaymentMethod.Describe()]</span>
-                                @if (plan.PaymentMethod.ExpirationMonth.HasValue && plan.PaymentMethod.ExpirationYear.HasValue)
+                                <span>@T["Charging {0}", Model.PaymentMethod.Describe()]</span>
+                                @if (Model.PaymentMethod.ExpirationMonth.HasValue && Model.PaymentMethod.ExpirationYear.HasValue)
                                 {
-                                    <span class="text-muted small">@T["expires {0:00}/{1}", plan.PaymentMethod.ExpirationMonth.Value, plan.PaymentMethod.ExpirationYear.Value]</span>
+                                    <span class="text-muted small">@T["expires {0:00}/{1}", Model.PaymentMethod.ExpirationMonth.Value, Model.PaymentMethod.ExpirationYear.Value]</span>
                                 }
+                            }
+                            else if (plan.ChargesDefaultPaymentMethod)
+                            {
+                                <span>@T["No payment method on file to charge"]</span>
                             }
                             else
                             {
@@ -215,7 +219,7 @@ else if (plan.Status == InstallmentPlanStatus.Draft)
                                             <button type="submit" class="btn btn-primary btn-sm"
                                                     data-url-af="RemoveUrl"
                                                     data-title="@T["Charge the customer's card"]"
-                                                    data-message="@T["Charge {0} to {1} now for payment {2} of {3}? The customer is charged immediately.", Money(payment.Amount), plan.PaymentMethod.Describe(), payment.Number, plan.InstallmentCount]"
+                                                    data-message="@T["Charge {0} to {1} now for payment {2} of {3}? The customer is charged immediately.", Money(payment.Amount), Model.PaymentMethod.Describe(), payment.Number, plan.InstallmentCount]"
                                                     data-ok-text="@T["Charge now"]"
                                                     data-cancel-text="@T["Don't charge"]">
                                                 <i class="fa-solid fa-bolt" aria-hidden="true"></i>
@@ -257,10 +261,10 @@ else if (plan.Status == InstallmentPlanStatus.Draft)
             <div class="card mb-3">
                 <div class="card-header">@T["Cancel the plan"]</div>
                 <div class="card-body">
-                    <p class="text-muted small">@T["Payments already received stay received and can be refunded from Payments. Payments not yet received are canceled and will not be collected."]</p>
+                    <p class="text-muted small">@T["Payments already received stay received and can be refunded from 'Payments'. Payments not yet received are canceled and will not be collected."]</p>
                     <form asp-action="Cancel" method="post">
                         <input type="hidden" name="itemId" value="@plan.ItemId" />
-                        <input type="text" class="form-control mb-2" name="reason" placeholder="@T["Reason (optional)"]" />
+                        <input type="text" class="form-control mb-2" name="reason" placeholder="@T["Reason (optional)"]" aria-label="@T["Reason"]" />
                         <button type="submit" class="btn btn-outline-danger w-100"
                                 data-url-af="RemoveUrl"
                                 data-title="@T["Cancel the plan"]"

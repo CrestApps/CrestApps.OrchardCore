@@ -9,9 +9,9 @@ namespace CrestApps.OrchardCore.AI.Chat.Services;
 /// </summary>
 public sealed class ChatAnalyticsPermissionProvider : IPermissionProvider
 {
-    public static readonly Permission ViewChatAnalytics = new("ViewChatAnalytics", LocalizationSource.Create<ChatAnalyticsPermissionProvider>("View AI Chat Analytics"), isSecurityCritical: false);
+    public static readonly Permission ViewChatAnalytics = new("ViewChatAnalytics", LocalizationSource.Create<ChatAnalyticsPermissionProvider>("View AI chat analytics"), isSecurityCritical: false);
 
-    public static readonly Permission ExportChatAnalytics = new("ExportChatAnalytics", LocalizationSource.Create<ChatAnalyticsPermissionProvider>("Export AI Chat Analytics"), isSecurityCritical: false);
+    public static readonly Permission ExportChatAnalytics = new("ExportChatAnalytics", LocalizationSource.Create<ChatAnalyticsPermissionProvider>("Export AI chat analytics"), isSecurityCritical: false);
 
     private readonly IEnumerable<Permission> _allPermissions =
     [

@@ -10,7 +10,11 @@ import {
     assignmentToastTitle,
     classifyAssignment,
     classifyInbound,
+    composerDraftKey,
+    createLeaveGuard,
     createRecentNotifications,
+    inboxListUrl,
+    isSearchAppliedByServer,
     isThreadInView,
     maxTicks,
     notificationKey,
@@ -84,15 +88,22 @@ import {
 
     // ---- The customer list ------------------------------------------------------------------------------------
 
+    // The term the page was opened with, so re-reading the list for it keeps the page the agent was on.
+    var loadedSearch = search ? search.value.trim() : '';
+
+    // Narrows the rows on screen at once while the agent types. The server then searches every page of the list, and
+    // once it has, every row it sent is a match and stays visible.
     function applySearch() {
         if (!list) { return; }
 
         var term = search ? search.value : '';
+        var applied = list.querySelector('[data-inbox-search-applied]');
+        var searchedByServer = isSearchAppliedByServer(term, applied ? applied.getAttribute('data-inbox-search-applied') : '');
         var rows = list.querySelectorAll('[data-customer-key]');
         var visible = 0;
 
         rows.forEach(function (row) {
-            var match = rowMatchesFilter(row.getAttribute('data-filter-value') + ' ' + row.textContent, term);
+            var match = searchedByServer || rowMatchesFilter(row.getAttribute('data-filter-value') + ' ' + row.textContent, term);
 
             row.classList.toggle('d-none', !match);
 
@@ -123,8 +134,16 @@ import {
         }
     }
 
+    var searchTimer = null;
+
     if (search) {
-        search.addEventListener('input', applySearch);
+        search.addEventListener('input', function () {
+            applySearch();
+
+            // The server is asked once the agent pauses, rather than on every key.
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(refreshInbox, 300);
+        });
     }
 
     var refreshingInbox = null;
@@ -141,7 +160,9 @@ import {
             return;
         }
 
-        refreshingInbox = fetch(inboxUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+        var url = inboxListUrl(inboxUrl, root.location.href, search ? search.value : '', loadedSearch);
+
+        refreshingInbox = fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
             .then(function (response) { return response.ok ? response.text() : null; })
             .then(function (html) {
                 if (html === null) { return; }
@@ -358,6 +379,75 @@ import {
     var composerForm = composerBody ? composerBody.form : null;
     var fileInput = composerForm ? composerForm.querySelector('[data-composer-files]') : null;
     var pending = [];
+
+    // ---- Leaving the page and the unsent reply -----------------------------------------------------------------
+
+    // Another part of the page can send the browser elsewhere while the agent is typing (the contact center bar opens
+    // the record of a call the dialer just connected). Until the next page arrives this one stays on screen and keeps
+    // taking keys, and an Enter then posted the half-written reply and cancelled the page that was opening. Nothing
+    // is sent from the moment the page starts to leave; the reply is kept for when the agent comes back.
+    var leaveGuard = createLeaveGuard(10000);
+
+    root.addEventListener('beforeunload', function () { leaveGuard.arm(); });
+    root.addEventListener('pageshow', function () { leaveGuard.reset(); });
+
+    // The reply is kept in this browser tab under the conversation's own id, so it only ever comes back into this
+    // conversation's composer. The browser's own form restore is off on the composer (autocomplete="off"): it put a
+    // half-written reply back into a page the agent returned to, ready to go out with the next Enter.
+    var draftKey = composerDraftKey(view.conversationId);
+
+    function readDraft() {
+        try {
+            return draftKey ? root.sessionStorage.getItem(draftKey) : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function saveDraft() {
+        try {
+            if (!draftKey || !composerBody) { return; }
+
+            if (composerBody.value) {
+                root.sessionStorage.setItem(draftKey, composerBody.value);
+            } else {
+                root.sessionStorage.removeItem(draftKey);
+            }
+        } catch (e) {
+            // Storage blocked or full: the reply is simply not kept.
+        }
+    }
+
+    function clearDraft() {
+        try {
+            if (draftKey) { root.sessionStorage.removeItem(draftKey); }
+        } catch (e) {
+            // Nothing was kept.
+        }
+    }
+
+    if (composerForm) {
+        var keptDraft = readDraft();
+
+        if (keptDraft && !composerBody.value) {
+            composerBody.value = keptDraft;
+            updateCounter();
+        }
+
+        composerBody.addEventListener('input', saveDraft);
+
+        // Runs before the attachment handler below: a page on its way out sends nothing.
+        composerForm.addEventListener('submit', function (event) {
+            if (leaveGuard.isLeaving()) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+
+                return;
+            }
+
+            clearDraft();
+        }, true);
+    }
 
     function composerText(name) {
         return composerForm ? (composerForm.getAttribute(name) || '') : '';
@@ -641,6 +731,15 @@ import {
                     return;
                 }
 
+                // Fitting pictures takes a moment, and the page may have started to leave meanwhile.
+                if (leaveGuard.isLeaving()) {
+                    sending = false;
+
+                    if (submitButton) { submitButton.disabled = false; }
+
+                    return;
+                }
+
                 var transfer = new DataTransfer();
 
                 results.forEach(function (result) { transfer.items.add(result.fitted); });
@@ -655,15 +754,51 @@ import {
     if (composerBody) {
         composerBody.addEventListener('input', updateCounter);
 
-        // Enter sends, Shift+Enter starts a new line, the way every chat surface behaves.
+        // Enter sends, Shift+Enter starts a new line, the way every chat surface behaves. A channel written like a
+        // letter (one with a subject line) keeps Enter for new lines, as a mail client does, and sends on Ctrl+Enter.
+        var enterSends = composerBody.getAttribute('data-enter-sends') !== 'false';
+
         composerBody.addEventListener('keydown', function (event) {
-            if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+            var sends = enterSends
+                ? !event.shiftKey && !event.ctrlKey && !event.metaKey
+                : event.ctrlKey || event.metaKey;
+
+            if (event.key === 'Enter' && sends && !event.isComposing) {
                 event.preventDefault();
+
+                if (leaveGuard.isLeaving()) {
+                    return;
+                }
 
                 if (composerBody.value.trim() || pending.length > 0) {
                     composerBody.form.requestSubmit();
                 }
             }
+        });
+    }
+
+    // ---- Person, queue and campaign filters ---------------------------------------------------------------------
+
+    var narrowingForm = workspace.querySelector('[data-inbox-narrowing-form]');
+
+    if (narrowingForm) {
+        // Empty fields are left out so the address only carries the filters that are applied.
+        narrowingForm.addEventListener('submit', function () {
+            Array.prototype.forEach.call(narrowingForm.elements, function (field) {
+                if (field.name && !field.value) {
+                    field.disabled = true;
+                }
+            });
+        });
+
+        narrowingForm.querySelectorAll('[data-inbox-narrowing]').forEach(function (select) {
+            select.addEventListener('change', function () {
+                if (typeof narrowingForm.requestSubmit === 'function') {
+                    narrowingForm.requestSubmit();
+                } else {
+                    narrowingForm.submit();
+                }
+            });
         });
     }
 
@@ -767,8 +902,14 @@ import {
         var safeHref = sameOriginUrl(href, root.location.href);
 
         if (safeHref) {
+            // The link starts at this page's own origin and takes only its path, query and fragment from the page data,
+            // so it can never lead to another site or run script, whatever the data holds.
+            var target = new URL(safeHref, root.location.origin);
             var link = document.createElement('a');
-            link.href = safeHref;
+            link.href = root.location.origin;
+            link.pathname = target.pathname;
+            link.search = target.search;
+            link.hash = target.hash;
             link.className = 'd-block mt-2 fw-semibold';
             link.textContent = viewText;
             bodyElement.appendChild(link);

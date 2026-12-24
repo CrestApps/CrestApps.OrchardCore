@@ -94,7 +94,7 @@ public sealed class ContactCenterIncomingCallContextProviderTests
         Assert.Equal("/hosted/tenant-a/contents/contact-1", Assert.Single(context.Cards).Url);
     }
 
-    // Bug: an agent answering a handed-off call with "Answer & open" landed on the customer's edit screen and had to
+    // Bug: an agent answering a handed-off call with "Answer and open" landed on the customer's edit screen and had to
     // hunt for the activity to write notes and pick a disposition. The offer names its activity, so the matched
     // customer it belongs to opens that activity's completion screen, and says so; the customer record stays a link.
     [Fact]
@@ -115,7 +115,7 @@ public sealed class ContactCenterIncomingCallContextProviderTests
         var card = Assert.Single(context.Cards);
         Assert.Equal("/activities/activity-1/complete?returnUrl=/contents/contact-1", card.Url);
         Assert.Equal("Open activity", card.OpenText);
-        Assert.Equal("Answer & open activity", card.AnswerAndOpenText);
+        Assert.Equal("Answer and open activity", card.AnswerAndOpenText);
         var link = Assert.Single(card.Links);
         Assert.Equal("/contents/contact-1", link.Url);
         Assert.Equal("Customer record", link.Text);

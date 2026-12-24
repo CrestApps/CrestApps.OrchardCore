@@ -18,6 +18,7 @@ public sealed class ContactCenterRecipeStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IRecipeStep, ContactCenterVoiceMediaRecipeStep>();
+        services.AddRecordsDeploymentStepSchema("ContactCenterVoiceMediaDeploymentStep", "Contact center voice media library", "Exports the voice media.");
         services.AddScoped<ISiteSettingsSchemaDefinition, ContactCenterExternalTransferSettingsSchema>();
     }
 }
@@ -57,6 +58,9 @@ public sealed class ContactCenterQueuesRecipeStartup : StartupBase
         services.AddScoped<IRecipeStep, ContactCenterSkillRecipeStep>();
         services.AddScoped<IRecipeStep, ContactCenterQueueGroupRecipeStep>();
         services.AddScoped<IRecipeStep, ContactCenterQueueRecipeStep>();
+        services.AddRecordsDeploymentStepSchema("ContactCenterQueueDeploymentStep", "Contact center queues", "Exports the contact center queues.");
+        services.AddRecordsDeploymentStepSchema("ContactCenterQueueGroupDeploymentStep", "Contact center queue groups", "Exports the contact center queue groups.");
+        services.AddRecordsDeploymentStepSchema("ContactCenterSkillDeploymentStep", "Contact center skills", "Exports the skills of the contact center.");
     }
 }
 
@@ -81,6 +85,7 @@ public sealed class ContactCenterAgentEntitlementsRecipeStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IRecipeStep, ContactCenterAgentEntitlementRecipeStep>();
+        services.AddRecordsDeploymentStepSchema("ContactCenterAgentEntitlementDeploymentStep", "Contact center agent entitlements", "Exports the agent entitlements.");
     }
 }
 
@@ -93,6 +98,7 @@ public sealed class ContactCenterAgentsRecipeStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IRecipeStep, AgentStateReasonCodeRecipeStep>();
+        services.AddRecordsDeploymentStepSchema("AgentStateReasonCodeDeploymentStep", "Agent state reason codes", "Exports the agent state reason codes.");
     }
 }
 
@@ -105,6 +111,7 @@ public sealed class ContactCenterInboundVoiceRecipeStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IRecipeStep, ContactCenterEntryPointRecipeStep>();
+        services.AddRecordsDeploymentStepSchema("ContactCenterEntryPointDeploymentStep", "Contact center entry points", "Exports the contact center entry points.");
     }
 }
 
@@ -117,6 +124,7 @@ public sealed class ContactCenterDialerRecipeStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IRecipeStep, ContactCenterDialerProfileRecipeStep>();
+        services.AddRecordsDeploymentStepSchema("ContactCenterDialerProfileDeploymentStep", "Contact center dialer profiles", "Exports the dialer profiles.");
     }
 }
 
@@ -134,6 +142,12 @@ public sealed class OmnichannelActivitiesRecipeStartup : StartupBase
         services.AddScoped<IRecipeStep, OmnichannelDispositionRecipeStep>();
         services.AddScoped<IRecipeStep, OmnichannelCadenceRecipeStep>();
         services.AddScoped<IRecipeStep, OmnichannelSubjectActionRecipeStep>();
+        services.AddRecordsDeploymentStepSchema("CadenceDeploymentStep", "Omnichannel cadences", "Exports the cadences.");
+        services.AddRecordsDeploymentStepSchema("OmnichannelCampaignDeploymentStep", "Omnichannel campaigns", "Exports the campaigns.");
+        services.AddRecordsDeploymentStepSchema("OmnichannelCampaignGroupDeploymentStep", "Omnichannel campaign groups", "Exports the campaign groups.");
+        services.AddRecordsDeploymentStepSchema("OmnichannelChannelEndpointDeploymentStep", "Omnichannel addresses", "Exports the channel endpoints.");
+        services.AddRecordsDeploymentStepSchema("OmnichannelDispositionDeploymentStep", "Omnichannel dispositions", "Exports the dispositions.");
+        services.AddRecordsDeploymentStepSchema("OmnichannelSubjectActionDeploymentStep", "Omnichannel subject actions", "Exports the subject actions.");
     }
 }
 
@@ -147,6 +161,8 @@ public sealed class OmnichannelCrmRecipeStartup : StartupBase
     {
         services.AddScoped<IRecipeStep, OmnichannelLeadStatusRecipeStep>();
         services.AddScoped<IRecipeStep, OmnichannelOpportunityStageRecipeStep>();
+        services.AddRecordsDeploymentStepSchema("LeadStatusDeploymentStep", "Omnichannel lead statuses", "Exports the lead statuses.");
+        services.AddRecordsDeploymentStepSchema("OpportunityStageDeploymentStep", "Omnichannel opportunity stages", "Exports the opportunity stages.");
     }
 }
 
@@ -159,6 +175,7 @@ public sealed class OmnichannelMessagingRecipeStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IRecipeStep, OmnichannelMessageTemplateRecipeStep>();
+        services.AddRecordsDeploymentStepSchema("OmnichannelMessageTemplateDeploymentStep", "Messaging templates", "Exports the message templates.");
     }
 }
 
@@ -171,7 +188,9 @@ public sealed class TelephonyRecipeStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IRecipeStep, TelephonyExtensionRecipeStep>();
+        services.AddRecordsDeploymentStepSchema("TelephonyExtensionDeploymentStep", "Telephony extensions", "Exports the telephony extensions.");
         services.AddScoped<ISiteSettingsSchemaDefinition, TelephonySettingsSchema>();
+        services.AddScoped<ISiteSettingsSchemaDefinition, TelephonyCostSettingsSchema>();
     }
 }
 
@@ -196,6 +215,7 @@ public sealed class TelnyxRecipeStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IRecipeStep, TelnyxSettingsRecipeStep>();
+        services.AddRecordsDeploymentStepSchema("TelnyxSettingsDeploymentStep", "Telnyx settings", "Exports the Telnyx voice settings, without the secrets they hold.");
         services.AddScoped<ISiteSettingsSchemaDefinition, TelnyxSettingsSchema>();
     }
 }
@@ -209,6 +229,7 @@ public sealed class TelnyxSmsRecipeStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IRecipeStep, TelnyxSmsSettingsRecipeStep>();
+        services.AddRecordsDeploymentStepSchema("TelnyxSmsSettingsDeploymentStep", "Telnyx SMS settings", "Exports the Telnyx SMS settings, without the secrets they hold.");
         services.AddScoped<ISiteSettingsSchemaDefinition, TelnyxSmsSettingsSchema>();
     }
 }
@@ -222,6 +243,7 @@ public sealed class AsteriskRecipeStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IRecipeStep, AsteriskSettingsRecipeStep>();
+        services.AddRecordsDeploymentStepSchema("AsteriskSettingsDeploymentStep", "Asterisk settings", "Exports the Asterisk provider settings, without the secrets they hold.");
         services.AddScoped<ISiteSettingsSchemaDefinition, AsteriskSettingsSchema>();
     }
 }

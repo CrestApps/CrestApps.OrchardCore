@@ -25,7 +25,7 @@ public sealed class ContactCenterAgentEntitlementsAdminMenu : AdminNavigationPro
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder
-            .Add(S["Interaction Center"], "80", interactionCenter => interactionCenter
+            .Add(S["Interaction center"], "80", interactionCenter => interactionCenter
                 .AddClass("interaction-center")
                 .Id("interactionCenter")
                 .Add(S["Management"], S["Management"].PrefixPosition(), management => management

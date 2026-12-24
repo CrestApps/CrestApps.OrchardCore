@@ -19,7 +19,7 @@
                 <i class="fa-solid fa-triangle-exclamation me-2"></i>
                 <strong>@T["Index not configured"]</strong>
                 <p class="mb-0">
-                    @T["No document index is configured. Please navigate to Settings > Artificial Intelligence and select an index profile to enable document embedding."]
+                    @T["No document index is configured. Please navigate to 'Settings' > 'Artificial intelligence' and select an index profile to enable document embedding."]
                 </p>
             </div>
         </div>
@@ -31,7 +31,7 @@ else if (!Model.HasVectorSearchService)
         <div class="ocat-end-offset">
             <div class="alert alert-warning" role="alert">
                 <i class="fa-solid fa-triangle-exclamation me-2"></i>
-                <strong>@T["Vector Search Service Not Available"]</strong>
+                <strong>@T["Vector search service not available"]</strong>
                 <p class="mb-0">
                     @T["The configured index profile \"{0}\" does not have a registered embedding search service.", Model.IndexProfileName]
                 </p>
@@ -69,7 +69,7 @@ else if (!Model.HasVectorSearchService)
                 <div class="text-muted mb-2">@T["or"]</div>
                 <button type="button" class="btn btn-primary" id="activityBrowseBtn-@uniqueId">
                     <i class="fa-solid fa-folder-open me-1"></i>
-                    @T["Browse Files"]
+                    @T["Browse files"]
                 </button>
             </div>
             <div class="drop-zone-active d-none d-flex flex-column align-items-center" id="activityDropZoneActive-@uniqueId">
@@ -294,7 +294,7 @@ else if (!Model.HasVectorSearchService)
             if (!removeBtn) return;
 
             const documentId = removeBtn.getAttribute('data-document-id');
-            if (!confirm('@T["Are you sure you want to remove this document? The removal will take effect when you save."]')) return;
+            if (!confirm(@Json.Serialize(T["Are you sure you want to remove this document? The removal will take effect when you save."].Value))) return;
 
             const hiddenInput = document.createElement('input');
             hiddenInput.type = 'hidden';
@@ -325,7 +325,7 @@ else if (!Model.HasVectorSearchService)
         function escapeHtml(text) {
             const div = document.createElement('div');
             div.textContent = text;
-            return div.innerHTML;
+            return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         }
     })();
 </script>

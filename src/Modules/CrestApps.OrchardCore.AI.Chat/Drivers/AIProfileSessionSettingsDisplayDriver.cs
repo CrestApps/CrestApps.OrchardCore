@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.AI.Chat.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.AI.Chat.Drivers;
@@ -12,6 +13,9 @@ namespace CrestApps.OrchardCore.AI.Chat.Drivers;
 /// </summary>
 public sealed class AIProfileSessionSettingsDisplayDriver : DisplayDriver<AIProfile>
 {
+    private static readonly LocalizationSource _dataProcessingAndMetricsSource = LocalizationSource.Create<AIProfileSessionSettingsDisplayDriver>("Data processing and metrics");
+    private static readonly LocalizationSource _sessionsSource = LocalizationSource.Create<AIProfileSessionSettingsDisplayDriver>("Sessions");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -30,7 +34,7 @@ public sealed class AIProfileSessionSettingsDisplayDriver : DisplayDriver<AIProf
         {
             var dataExtractionSettings = profile.GetSettings<AIProfileDataExtractionSettings>();
             model.SessionInactivityTimeoutInMinutes = dataExtractionSettings.SessionInactivityTimeoutInMinutes;
-        }).Location("Content:1#Data Processing & Metrics;10");
+        }).Location(l => l.Zone("Content", "1").Tab(_dataProcessingAndMetricsSource, "10").Card(_sessionsSource, "1"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIProfile profile, UpdateEditorContext context)
@@ -40,7 +44,7 @@ public sealed class AIProfileSessionSettingsDisplayDriver : DisplayDriver<AIProf
 
         if (model.SessionInactivityTimeoutInMinutes < 1)
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.SessionInactivityTimeoutInMinutes), S["Session Inactivity Timeout must be at least 1 minute."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.SessionInactivityTimeoutInMinutes), S["Session inactivity timeout must be at least 1 minute."]);
         }
 
         profile.AlterSettings<AIProfileDataExtractionSettings>(settings =>

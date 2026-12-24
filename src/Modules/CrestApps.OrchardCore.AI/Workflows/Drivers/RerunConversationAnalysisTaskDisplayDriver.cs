@@ -8,6 +8,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Liquid;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Workflows.Display;
 
@@ -18,6 +19,8 @@ namespace CrestApps.OrchardCore.AI.Workflows.Drivers;
 /// </summary>
 public sealed class RerunConversationAnalysisTaskDisplayDriver : ActivityDisplayDriver<RerunConversationAnalysisTask, RerunConversationAnalysisTaskViewModel>
 {
+    private static readonly LocalizationSource _conversationSource = LocalizationSource.Create<RerunConversationAnalysisTaskDisplayDriver>("Conversation");
+
     private readonly ILiquidTemplateManager _liquidTemplateManager;
 
     internal readonly IStringLocalizer S;
@@ -38,6 +41,13 @@ public sealed class RerunConversationAnalysisTaskDisplayDriver : ActivityDisplay
     {
 
         model.SessionId = activity.SessionId;
+    }
+
+    /// <inheritdoc/>
+    public override IDisplayResult Edit(RerunConversationAnalysisTask activity, BuildEditorContext context)
+    {
+        return Initialize<RerunConversationAnalysisTaskViewModel>(ActivityName + "_Fields_Edit", model => EditActivityAsync(activity, model))
+            .Location(l => l.Zone("Content", "1").Card(_conversationSource, "10"));
     }
 
     /// <inheritdoc/>

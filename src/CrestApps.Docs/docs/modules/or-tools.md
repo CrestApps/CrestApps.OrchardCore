@@ -1,7 +1,7 @@
 ---
 sidebar_label: OR-Tools
 title: OR-Tools
-description: "Google OR-Tools solvers for auto-scheduling shifts (CP-SAT) and optimizing a dispatch day (routing), each starting from the built-in solver's answer and keeping the better one."
+description: "Google OR-Tools solvers that improve automatic shift scheduling and a day's dispatch routes over the built-in solver."
 user_manual:
   - user-manual/workforce/shift-planning
   - user-manual/field-service/dispatch
@@ -11,6 +11,8 @@ The **OR-Tools** module (`CrestApps.OrchardCore.OrTools`) adds [Google OR-Tools]
 
 ## Features
 
+<YouTube video="field-service-administration" title="Video of the two OR-Tools features" start={359} end={391} />
+
 | Feature | Id | Depends on |
 | --- | --- | --- |
 | OR-Tools Shift Scheduling | `CrestApps.OrchardCore.OrTools.ShiftScheduling` | Workforce Shift Planning |
@@ -18,7 +20,7 @@ The **OR-Tools** module (`CrestApps.OrchardCore.OrTools`) adds [Google OR-Tools]
 
 ## How the solvers work
 
-Each solver first runs the built-in one, gives its answer to OR-Tools as the starting point, and keeps the better of the two. So turning a feature on never makes the schedule or the day worse, and when OR-Tools finds nothing in the time left (or can't load), the built-in answer is used. Results name the solver: the auto-schedule message ("The OR-Tools solver made this schedule in 1.3 seconds.") and the board's proposal ("Proposed by the OR-Tools solver.").
+Each solver first runs the built-in one, gives its answer to OR-Tools as the starting point, and keeps the better of the two: for shifts, the one that covers more of the minimum, or as much of it and more of the target; for a day, the one that costs less. So turning a feature on never makes the schedule or the day worse, and when OR-Tools finds nothing in the time left (or can't load), the built-in answer is used. Results name the solver: the auto-schedule message ("The OR-Tools solver made this schedule in 1.3 seconds.") and the board's proposal ("Proposed by the OR-Tools solver.").
 
 ### Shift scheduling
 
@@ -31,6 +33,8 @@ Each solver first runs the built-in one, gives its answer to OR-Tools as the sta
 It uses the problem's time limit less what the built-in solver took, up to eight threads, and the problem's seed. `TimedOut` is set when it didn't prove its schedule optimal.
 
 ### Dispatch
+
+<YouTube video="field-service-dispatch-board" title="Video of optimizing a dispatch day" start={292} end={331} />
 
 `OrToolsDispatchOptimizer` is an `IDispatchOptimizer` named `OR-Tools`, registered after the built-in one, so **Optimize the day** uses it. It builds a routing model:
 

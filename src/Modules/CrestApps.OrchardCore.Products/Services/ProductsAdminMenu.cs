@@ -89,7 +89,7 @@ internal sealed class ProductListingsAdminMenu : AdminNavigationProvider
 
         builder
             .Add(S["Commerce"], commerce => commerce
-                .Add(S["Product Listings"], S["Product Listings"].PrefixPosition("0.2"), listings => listings
+                .Add(S["Product listings"], S["Product listings"].PrefixPosition("0.2"), listings => listings
                     .Id("commerceProductListings")
                     .Action("List", "Admin", ProductsAdminMenu.ContentList(types))
                     .Permission(CommonPermissions.ListContent)

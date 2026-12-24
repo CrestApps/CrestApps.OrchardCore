@@ -13,7 +13,7 @@ internal sealed class AgentFeedSettingsSchema : SiteSettingsSchemaBase
     protected override JsonSchemaBuilder BuildSchemaCore()
         => new JsonSchemaBuilder()
             .Type(SchemaValueType.Object)
-            .Description("Settings › Commerce › Agent feeds. Passwords, keys and bearer keys are stored protected with the tenant's data protection keys, so enter them again on another site.")
+            .Description("Settings › Commerce › Agent Feeds. Passwords, keys and bearer keys are stored protected with the tenant's data protection keys, so enter them again on another site.")
             .Properties(
                 ("TargetCountries", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder().Type(SchemaValueType.String).Pattern("^[A-Z]{2}$")).Description("The two-letter codes of the countries the store sells to through agents; the store's own country when empty.")),
                 ("Sftp", new JsonSchemaBuilder()
@@ -24,6 +24,8 @@ internal sealed class AgentFeedSettingsSchema : SiteSettingsSchemaBase
                         ("Host", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The SFTP server's host name.")),
                         ("Port", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Default(22).Description("The SFTP server's port.")),
                         ("Username", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The user name to sign in with.")),
+                        ("PasswordSecretName", SecretName("SFTP password")),
+                        ("PrivateKeyPassphraseSecretName", SecretName("private key passphrase")),
                         ("HostKeyFingerprint", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The server's SHA-256 host key fingerprint, or none to accept any.")),
                         ("RemoteFolder", new JsonSchemaBuilder().Type(SchemaValueType.String).Default("/").Description("The folder on the server the files go in.")),
                         ("Format", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("jsonl.gz", "csv.gz").Default("jsonl.gz").Description("The file format.")),
@@ -38,6 +40,7 @@ internal sealed class AgentFeedSettingsSchema : SiteSettingsSchemaBase
                             ("Id", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The target's id.")),
                             ("Name", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The name the store knows the platform by.")),
                             ("BaseUrl", new JsonSchemaBuilder().Type(SchemaValueType.String).Format(Formats.Uri).Description("The https base address of the platform's feed API.")),
+                            ("BearerTokenSecretName", SecretName("feed API's key")),
                             ("FeedId", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The id of the feed on the platform, or none to have the store create one.")),
                             ("TargetCountry", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The two-letter code of the country the feed is for.")),
                             ("Currency", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The ISO 4217 code of the currency the products are priced in.")),

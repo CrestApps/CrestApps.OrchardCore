@@ -7,6 +7,7 @@ using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Liquid;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Workflows.Display;
 
@@ -37,6 +38,11 @@ public sealed class ConvertLeadTaskDisplayDriver : ActivityDisplayDriver<Convert
         _liquidTemplateManager = liquidTemplateManager;
         S = stringLocalizer;
     }
+
+    /// <inheritdoc />
+    public override IDisplayResult Edit(ConvertLeadTask activity, BuildEditorContext context)
+        => Initialize<ConvertLeadTaskViewModel>($"{ActivityName}_Fields_Edit", model => EditActivityAsync(activity, model))
+            .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.Settings, "10"));
 
     /// <inheritdoc/>
     protected override async ValueTask EditActivityAsync(ConvertLeadTask activity, ConvertLeadTaskViewModel model)

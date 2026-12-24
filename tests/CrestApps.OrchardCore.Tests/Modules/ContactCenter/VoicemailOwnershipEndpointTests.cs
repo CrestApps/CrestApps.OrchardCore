@@ -440,6 +440,7 @@ public sealed class VoicemailOwnershipEndpointTests : IAsyncLifetime
             CreateInteractionStore(session),
             new SoftPhoneClientNotifier(hubContext.Object, new ShellSettings { Name = "Default" }),
             Mock.Of<IOmnichannelActivityStore>(),
+            Mock.Of<IContactCenterScopeExecutor>(),
             NullLogger<ContactCenterSoftPhoneEventHandler>.Instance);
 
         await handler.HandleAsync(new InteractionEvent

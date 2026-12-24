@@ -6,6 +6,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.AI.Deployments.Drivers;
@@ -15,6 +16,8 @@ namespace CrestApps.OrchardCore.AI.Deployments.Drivers;
 /// </summary>
 internal sealed class AIPersonaDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, AIPersonaDeploymentStep>
 {
+    private static readonly LocalizationSource _aIPersonasSource = LocalizationSource.Create<AIPersonaDeploymentStepDisplayDriver>("AI personas");
+
     private readonly INamedCatalog<AIPersona> _personasCatalog;
 
     internal readonly IStringLocalizer S;
@@ -56,7 +59,7 @@ internal sealed class AIPersonaDeploymentStepDisplayDriver : DisplayDriver<Deplo
                 })
                 .OrderBy(entry => entry.DisplayText, StringComparer.OrdinalIgnoreCase)
                 .ToArray();
-        }).Location("Content");
+        }).Location(l => l.Zone("Content", "1").Card(_aIPersonasSource, "10"));
     }
 
     /// <inheritdoc />

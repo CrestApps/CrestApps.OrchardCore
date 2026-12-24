@@ -65,6 +65,11 @@ public sealed class ItemSelectorViewModel
     /// Gets or sets whether a value must be chosen, so a single selector doesn't list its empty choice.
     /// </summary>
     public bool Required { get; set; }
+
+    /// <summary>
+    /// Gets or sets the name screen readers read, for a selector no label on the page points to.
+    /// </summary>
+    public string Label { get; set; }
 }
 
 /// <summary>

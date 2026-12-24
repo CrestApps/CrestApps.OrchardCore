@@ -12,7 +12,7 @@ using YesSql;
 namespace CrestApps.OrchardCore.DncRegistry.BackgroundTasks;
 
 [BackgroundTask(
-    Title = "Local DNC Import Processor",
+    Title = "Local DNC import processor",
     Schedule = "*/10 * * * *",
     Description = "Regularly processes pending Local DNC imports and resumes imports and deletions that stalled or failed.",
     LockTimeout = 3_000,

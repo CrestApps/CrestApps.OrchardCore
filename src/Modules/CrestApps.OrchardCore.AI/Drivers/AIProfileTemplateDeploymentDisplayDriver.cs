@@ -8,12 +8,15 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.AI.Drivers;
 
 internal sealed class AIProfileTemplateDeploymentDisplayDriver : DisplayDriver<AIProfileTemplate>
 {
+    private static readonly LocalizationSource _deploymentsAndInteractionsSource = LocalizationSource.Create<AIProfileTemplateDeploymentDisplayDriver>("Deployments and interactions");
+
     private readonly IAIDeploymentManager _deploymentManager;
     private readonly ISiteService _siteService;
 
@@ -64,10 +67,10 @@ internal sealed class AIProfileTemplateDeploymentDisplayDriver : DisplayDriver<A
 
         return Combine(
             Initialize<EditProfileDeploymentViewModel>("AIProfileChatDeployment_Edit", PopulateAsync)
-                .Location("Content:1%Deployments & Interactions;2")
+                .Location(l => l.Zone("Content", "1").Card(_deploymentsAndInteractionsSource, "2"))
                 .RenderWhen(() => Task.FromResult(template.Source == AITemplateSources.Profile)),
             Initialize<EditProfileDeploymentViewModel>("AIProfileUtilityDeployment_Edit", PopulateAsync)
-                .Location("Content:2%Deployments & Interactions;2")
+                .Location(l => l.Zone("Content", "2").Card(_deploymentsAndInteractionsSource, "2"))
                 .RenderWhen(() => Task.FromResult(template.Source == AITemplateSources.Profile)));
     }
 

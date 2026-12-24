@@ -1,0 +1,29 @@
+@model EmployerTaxValueRowEditor
+@using System.Globalization
+
+@*
+    One dated value of one tax on the Assigned Rates card. The card draws the saved rows with it, and each tax's template
+    with the key __KEY__, which the add button replaces.
+*@
+@{
+    var name = Model.Prefix + "[" + Model.Key + "].";
+    var row = Model.Row;
+    var tax = Model.Tax;
+}
+
+<tr data-repeater-row>
+    <td>
+        <input type="hidden" name="@(Model.Prefix).Index" value="@Model.Key" />
+        <input type="hidden" name="@(name)TaxCode" value="@tax.TaxCode" />
+        <input name="@(name)From" value="@row.From?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" type="date" class="form-control form-control-sm" aria-label="@T["From"]" />
+    </td>
+    <td>
+        <div class="input-group input-group-sm">
+            <input name="@(name)Rate" value="@row.Rate" class="form-control" inputmode="decimal" placeholder="@tax.Default?.ToString("0.####", CultureInfo.InvariantCulture)" aria-label="@(tax.IsMultiplier ? T["Multiplier"] : T["Rate"])" />
+            <span class="input-group-text">@(tax.IsMultiplier ? "×" : "%")</span>
+        </div>
+    </td>
+    <td class="text-end">
+        <button type="button" class="btn btn-sm btn-outline-danger" data-repeater-remove title="@T["Remove"]" aria-label="@T["Remove"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+    </td>
+</tr>

@@ -6,6 +6,8 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core;
 using CrestApps.OrchardCore.DataConnectors.Http;
+using CrestApps.OrchardCore.DataConnectors.Models;
+using CrestApps.OrchardCore.DataConnectors.Services;
 using CrestApps.OrchardCore.DataConnectors.Telemetry;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -66,6 +68,9 @@ internal sealed class ElasticsearchDataConnector : IDataConnector
         DataConnectorCapabilities.IncrementalImport |
         DataConnectorCapabilities.Discovery |
         DataConnectorCapabilities.ConditionPushdown;
+
+    public IReadOnlyDictionary<string, string> GetSecretDestinations(DataConnection connection)
+        => DataConnectionSecretDestinations.GetHttp(connection);
 
     public async Task<DataConnectorTestResult> TestAsync(DataConnectorContext context, CancellationToken cancellationToken = default)
     {

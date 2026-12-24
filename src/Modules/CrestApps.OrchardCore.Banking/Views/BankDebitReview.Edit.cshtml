@@ -1,0 +1,10 @@
+@model BankDebitReviewViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="Note">
+    <label asp-for="Note" class="ocat-label ocat-label-required">@T["Note"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="Note" class="form-control" rows="3"></textarea>
+        <span asp-validation-for="Note" class="text-danger"></span>
+        <span class="hint">@T["Such as what the customer or the bank said. Never write an account number here."]</span>
+    </div>
+</div>

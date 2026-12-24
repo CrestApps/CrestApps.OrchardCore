@@ -24,10 +24,10 @@ internal sealed class ProfileBuilderAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder
-            .Add(S["Artificial Intelligence"], artificialIntelligence =>
+            .Add(S["Artificial intelligence"], artificialIntelligence =>
             {
                 artificialIntelligence
-                    .Add(S["Profile Builder"], S["Profile Builder"].PrefixPosition(), profileBuilder => profileBuilder
+                    .Add(S["Profile builder"], S["Profile builder"].PrefixPosition(), profileBuilder => profileBuilder
                         .Action("Index", "ProfileBuilder", ChatInteractionsConstants.Feature.ChatInteractions)
                         .Permission(AIPermissions.ManageAIProfiles)
                         .LocalNav()

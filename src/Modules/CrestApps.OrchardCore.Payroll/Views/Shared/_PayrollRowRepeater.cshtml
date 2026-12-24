@@ -1,0 +1,67 @@
+@*
+    Adds and removes the rows of every [data-repeater] on the page: a table body [data-repeater-rows], a
+    <template data-repeater-template> whose row uses the key __KEY__, an add button [data-repeater-add], remove buttons
+    [data-repeater-remove] in each [data-repeater-row], and an optional table [data-repeater-table] and empty text
+    [data-repeater-empty] shown only with and without rows. Rows bind through their list's .Index field, so a new row
+    only needs a key no other row has. Several editors can render it; it binds once.
+*@
+<script at="Foot">
+    (function () {
+        if (window.crestAppsPayrollRowRepeater) {
+            return;
+        }
+
+        window.crestAppsPayrollRowRepeater = true;
+
+        var counter = 0;
+
+        function refresh(container) {
+            var hasRows = container.querySelector('[data-repeater-rows]').children.length > 0;
+            var table = container.querySelector('[data-repeater-table]');
+            var empty = container.querySelector('[data-repeater-empty]');
+
+            if (table) {
+                table.hidden = !hasRows;
+            }
+
+            if (empty) {
+                empty.hidden = hasRows;
+            }
+        }
+
+        document.addEventListener('click', function (event) {
+            var add = event.target.closest('[data-repeater-add]');
+
+            if (add) {
+                var container = add.closest('[data-repeater]');
+                var template = container.querySelector('template[data-repeater-template]');
+                var key = 'n' + Date.now().toString(36) + (counter++).toString(36);
+                var holder = document.createElement('tbody');
+
+                holder.innerHTML = template.innerHTML.split('__KEY__').join(key);
+
+                var row = holder.firstElementChild;
+
+                container.querySelector('[data-repeater-rows]').appendChild(row);
+                refresh(container);
+
+                var first = row.querySelector('input:not([type=hidden]), select');
+
+                if (first) {
+                    first.focus();
+                }
+
+                return;
+            }
+
+            var remove = event.target.closest('[data-repeater-remove]');
+
+            if (remove) {
+                var owner = remove.closest('[data-repeater]');
+
+                remove.closest('[data-repeater-row]').remove();
+                refresh(owner);
+            }
+        });
+    })();
+</script>

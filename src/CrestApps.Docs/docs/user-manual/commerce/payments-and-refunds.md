@@ -1,7 +1,7 @@
 ---
 sidebar_label: Payments and Refunds
 title: Payments and Refunds
-description: Review every payment taken at checkout, see why a payment failed, give money back with a full or partial refund, and settle refunds that have to be paid back by hand.
+description: "Review checkout payments, see why one failed, give full or partial refunds and settle refunds paid back by hand."
 technical_manual:
   - modules/payments
   - modules/checkout
@@ -14,7 +14,7 @@ Refunding is kept apart from managing transactions on purpose: giving money back
 
 | | |
 | --- | --- |
-| **Menu** | Commerce > Payments, Commerce > Refunds |
+| **Menu** | **Commerce** → **Payments**, **Commerce** → **Refunds** |
 | **Permission** | Manage payments and refunds |
 | **Feature** | Transactions, together with Checkout. The two menu items appear only when Checkout is on. |
 
@@ -24,7 +24,7 @@ Refunding is kept apart from managing transactions on purpose: giving money back
 
 ## Review payments
 
-1. Open **Commerce > Payments**. The newest payments are at the top.
+1. Open **Commerce** → **Payments**. The newest payments are at the top.
 2. To narrow the list, pick a state in the **Any state** list in the list header, or a payment method in the **Any method** list. The list updates as soon as you pick.
 
 The header shows how many payments are on this page and how many match in total. Use the pager under the list to move between pages, and **Items per page** to show more or fewer rows.
@@ -34,10 +34,11 @@ The header shows how many payments are on this page and how many match in total.
 | State | What it means |
 | --- | --- |
 | **Started** | The payment was recorded, and the payment provider has not been asked yet. |
-| **Processing** | The provider was asked, and the result is not known yet. |
+| **Processing** | The provider was asked, and the result is not known yet. A payment from a bank account can stay here for a few days. |
 | **Succeeded** | The provider confirmed the payment. Shown in green. |
 | **Failed** | The provider declined or could not take the payment. Shown in red. |
 | **Canceled** | The payment was canceled before it went through. |
+| **Returned** | The payment went through, and the customer's bank took it back later. What it paid is owed again. Shown in red. |
 
 ### What each row shows
 
@@ -58,11 +59,23 @@ The buttons on the right:
 - **Transaction** opens the transaction the payment paid, when it paid one.
 - **Refund** opens the refund form. It appears only on a payment that **Succeeded** with money actually taken, so not on a Pay Later promise: settle a Pay Later balance on its [transaction](transactions.md) instead.
 
+## Handle payment issues
+
+**Commerce** → **Payment issues** lists what went wrong with money and needs a person, open ones first. Do what the row says, then click **Mark resolved**. These issues are about payments that are decided late:
+
+| Issue | What to do |
+| --- | --- |
+| **A payment was returned by the bank** | The payment had gone through, and the customer's bank took it back. The balance is owed again and reminders start again. Ask the customer how they want to pay. Nothing is charged again until you do it. When part of the payment had been refunded, the issue says so: the customer got that part twice. |
+| **The outcome of a payment is unknown** | The provider never said whether it took the money. Look for the payment in the provider's dashboard. If the money was taken, the site records it once the provider reports it. The issue can also be about a payment the customer opened and left, which the provider can't close; cancel it in the dashboard, and the charge goes on. If no money was taken and the provider can't say so, click **Not taken** on the transaction (see [A payment being processed](transactions.md#a-payment-being-processed)). |
+| **A saved payment method could not be charged** | The customer was asked to pay. When the issue says the payment method can't be charged any more, ask the customer for another one. When it says that the payment method is still being checked, or that a bank debit isn't collected because of such a check, the customer was not asked to pay: finish the check of their bank account, or cancel the charge or the debit and ask them to pay another way. |
+| **A payment was more than what was owed** | A payment cleared after the balance was paid another way. Refund it, or give the customer credit. |
+| **Nobody was told about a payment** | A reminder, an invoice or a receipt was for an account that has no billing contact. Give the account a member who manages its billing, or a billing e-mail address, and tell them about this payment yourself. Later notices go to them. It is recorded once per transaction. |
+
 ## Refund a payment
 
 <YouTube video="payments" title="Video of the payments list and a refund" start={266} end={308} />
 
-1. Open **Commerce > Payments** and find the payment. Picking **Succeeded** in the **Any state** list helps.
+1. Open **Commerce** → **Payments** and find the payment. Picking **Succeeded** in the **Any state** list helps.
 2. Click **Refund**. The **Refund payment** page shows the **Method**, the provider's **Payment** reference, how much was **Collected**, and how much is **Already refunded**.
 3. Check **Amount to refund**. It starts at everything that can still be refunded. Lower it for a partial refund.
 4. Type a **Reason**. It is kept with the refund, so anyone reading the list later knows why the money went back.
@@ -94,7 +107,7 @@ A finished refund is also recorded on the transaction it gives money back for: i
 
 ## Review refunds
 
-1. Open **Commerce > Refunds**. The newest refunds are at the top.
+1. Open **Commerce** → **Refunds**. The newest refunds are at the top.
 2. To narrow the list, pick a status in the **Any status** list in the list header, or a payment method in the **Any method** list.
 
 The row's title is the amount refunded. Its badge shows the status:
@@ -114,7 +127,7 @@ The row also shows the **Method**, when it was **Updated**, and the **Tax refund
 
 A refund **Needs manual settlement** when the site can't send the money back itself, for example for a payment method with no online refunds, or when the payment collected tax and the site can't work out how much of it to give back. Pay the customer back yourself, by bank transfer, check or through your payment provider's dashboard, then record it:
 
-1. Open **Commerce > Refunds**. Picking **Needs manual settlement** in the **Any status** list helps.
+1. Open **Commerce** → **Refunds**. Picking **Needs manual settlement** in the **Any status** list helps.
 2. Optionally, type your own reference for the repayment, such as a bank transfer number, in **Reference** on the refund's row.
 3. Click **Mark settled**, then click **Mark settled** in the confirmation box.
 

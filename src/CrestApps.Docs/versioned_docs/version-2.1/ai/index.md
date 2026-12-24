@@ -31,30 +31,30 @@ Use the Core site when you need:
 
 | Module area | Orchard docs |
 | --- | --- |
-| Foundational AI features | [AI Services](overview) |
-| Profile-driven chat UI | [AI Chat](chat) |
-| Session analytics | [AI Chat Analytics](chat-analytics) |
-| Ad-hoc chat experiences | [AI Chat Interactions](chat-interactions) |
-| Chat notifications | [AI Chat Notifications](chat-notifications) |
-| Copilot orchestration | [Copilot Integration](copilot) |
-| Claude orchestration | [Claude Integration](claude) |
-| Agent profiles | [AI Agents](agent) |
-| Prompt templates | [AI Prompt Templates](prompt-templates) |
-| Profile templates | [AI Profile Templates](profile-templates) |
-| User memory | [AI Memory](memory) |
-| Workflow activities and events | [AI Workflows](workflows) |
-| A2A modules | [A2A](a2a/) |
-| Provider modules | [AI Providers](providers/) |
-| Data source modules | [Data Sources](data-sources/) |
-| Document modules | [Documents](documents/) |
-| MCP modules | [MCP](mcp/) |
+| Foundational AI features | [AI Services](overview.md) |
+| Profile-driven chat UI | [AI Chat](chat.md) |
+| Session analytics | [AI Chat Analytics](chat-analytics.md) |
+| Ad-hoc chat experiences | [AI Chat Interactions](chat-interactions.md) |
+| Chat notifications | [AI Chat Notifications](chat-notifications.md) |
+| Copilot orchestration | [Copilot Integration](copilot.md) |
+| Claude orchestration | [Claude Integration](claude.md) |
+| Agent profiles | [AI Agents](agent.md) |
+| Prompt templates | [AI Prompt Templates](prompt-templates.md) |
+| Profile templates | [AI Profile Templates](profile-templates.md) |
+| User memory | [AI Memory](memory.md) |
+| Workflow activities and events | [AI Workflows](workflows.md) |
+| A2A modules | [A2A](a2a/index.md) |
+| Provider modules | [AI Providers](providers/index.md) |
+| Data source modules | [Data Sources](data-sources/index.md) |
+| Document modules | [Documents](documents/index.md) |
+| MCP modules | [MCP](mcp/index.md) |
 
 ## Recommended reading order
 
-1. Start with [AI Services](overview).
-2. Add one or more [AI Providers](providers/).
-3. Choose your UI surface: [AI Chat](chat) or [AI Chat Interactions](chat-interactions).
-4. Layer in [Documents](documents/), [Data Sources](data-sources/), [Memory](memory), [MCP](mcp/), or [A2A](a2a/) as needed.
+1. Start with [AI Services](overview.md).
+2. Add one or more [AI Providers](providers/index.md).
+3. Choose your UI surface: [AI Chat](chat.md) or [AI Chat Interactions](chat-interactions.md).
+4. Layer in [Documents](documents/index.md), [Data Sources](data-sources/index.md), [Memory](memory.md), [MCP](mcp/index.md), or [A2A](a2a/index.md) as needed.
 
 ## Related Core docs
 

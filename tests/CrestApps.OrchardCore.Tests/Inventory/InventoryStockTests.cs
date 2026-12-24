@@ -395,13 +395,111 @@ public sealed class InventoryStockTests : IAsyncLifetime
         await InSessionAsync(service => service.ReserveAsync("order-b", [new StockRequest("mug", null, 1)], _now.AddMinutes(60), TestContext.Current.CancellationToken));
         await InSessionAsync(service => service.CommitAsync("order-b", [new StockRequest("mug", null, 1)], TestContext.Current.CancellationToken));
 
-        await InSessionAsync(service => service.CommitAsync("order-a", [new StockRequest("mug", null, 1)], TestContext.Current.CancellationToken));
-        await InSessionAsync(service => service.CommitAsync("order-a", [new StockRequest("mug", null, 1)], TestContext.Current.CancellationToken));
+        var first = await InSessionAsync(service => service.CommitAsync("order-a", [new StockRequest("mug", null, 1)], TestContext.Current.CancellationToken));
+        var again = await InSessionAsync(service => service.CommitAsync("order-a", [new StockRequest("mug", null, 1)], TestContext.Current.CancellationToken));
 
         var item = await FindAsync(itemId);
         Assert.Equal(-1, item.OnHand);
         Assert.Equal(0, item.Reserved);
         Assert.Equal(2, (await MovementsAsync(itemId)).Count(movement => movement.Kind == StockMovementKind.Sold));
+
+        // Sold over what was left, so staff are told; selling it again reports nothing more.
+        var shortage = Assert.Single(first.Shortages);
+        Assert.Equal(1, shortage.Requested);
+        Assert.Equal(0, shortage.Available);
+        Assert.Empty(again.Shortages);
+    }
+
+    [Fact]
+    public async Task AnOrderPaidAfterItsHoldEnded_WithUnitsStillThere_IsNotOversold()
+    {
+        var itemId = await AddItemAsync();
+        await StockedServiceAsync(itemId, 3);
+        await InSessionAsync(service => service.ReserveAsync("order-a", [new StockRequest("mug", null, 1)], _now.AddMinutes(60), TestContext.Current.CancellationToken));
+        await InSessionAsync(service => service.ReleaseAsync("order-a", "expired", TestContext.Current.CancellationToken));
+
+        var result = await InSessionAsync(service => service.CommitAsync("order-a", [new StockRequest("mug", null, 1)], TestContext.Current.CancellationToken));
+
+        Assert.Empty(result.Shortages);
+        Assert.Equal(2, (await FindAsync(itemId)).OnHand);
+    }
+
+    [Fact]
+    public async Task RenewingHolds_KeepsAHoldOnTime_ForThePayment()
+    {
+        var itemId = await AddItemAsync();
+        await StockedServiceAsync(itemId, 5);
+        await InSessionAsync(service => service.ReserveAsync("order-a", [new StockRequest("mug", null, 2)], _now.AddMinutes(1), TestContext.Current.CancellationToken));
+
+        var result = await InSessionAsync(service => service.RenewHoldsAsync("order-a", [new StockRequest("mug", null, 2)], _now.AddMinutes(60), TestContext.Current.CancellationToken));
+        await using var session = _store.CreateSession();
+        var holds = await session.Query<StockReservation, StockReservationIndex>(index => index.OrderId == "order-a", InventoryConstants.CollectionName).ListAsync(TestContext.Current.CancellationToken);
+
+        Assert.True(result.Succeeded);
+        var hold = Assert.Single(holds);
+        Assert.Equal((StockReservationStatus.Held, _now.AddMinutes(60)), (hold.Status, hold.ExpiresUtc));
+        Assert.Equal(2, (await FindAsync(itemId)).Reserved);
+    }
+
+    [Fact]
+    public async Task RenewingHolds_HoldsAgainAHoldPastItsTime_WhenTheUnitsAreStillThere()
+    {
+        var itemId = await AddItemAsync();
+        await StockedServiceAsync(itemId, 5);
+        await InSessionAsync(service => service.ReserveAsync("order-a", [new StockRequest("mug", null, 2)], _now.AddMinutes(-1), TestContext.Current.CancellationToken));
+
+        var result = await InSessionAsync(service => service.RenewHoldsAsync("order-a", [new StockRequest("mug", null, 2)], _now.AddMinutes(60), TestContext.Current.CancellationToken));
+        var released = await InSessionAsync(service => service.ReleaseExpiredAsync(100, TestContext.Current.CancellationToken));
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(0, released);
+        Assert.Equal(2, (await FindAsync(itemId)).Reserved);
+    }
+
+    [Fact]
+    public async Task RenewingHolds_RefusesAHoldPastItsTime_WhenItsUnitsWereTakenAwayMeanwhile()
+    {
+        // The hold ran out but wasn't swept yet, and the last unit was sold in the shop.
+        var itemId = await AddItemAsync();
+        await StockedServiceAsync(itemId, 1);
+        await InSessionAsync(service => service.ReserveAsync("order-a", [new StockRequest("mug", null, 1)], _now.AddMinutes(-1), TestContext.Current.CancellationToken));
+        await InSessionAsync(service => service.AdjustAsync(itemId, StockMovementKind.Adjusted, -1, "Sold in the shop", _admin, TestContext.Current.CancellationToken));
+
+        var result = await InSessionAsync(service => service.RenewHoldsAsync("order-a", [new StockRequest("mug", null, 1)], _now.AddMinutes(60), TestContext.Current.CancellationToken));
+
+        var shortage = Assert.Single(result.Shortages);
+        Assert.Equal(0, shortage.Available);
+        Assert.Equal(0, (await FindAsync(itemId)).Reserved);
+    }
+
+    [Fact]
+    public async Task RenewingHolds_HoldsAgainWhatWasLetGo_WhenTheUnitsAreStillThere()
+    {
+        var itemId = await AddItemAsync();
+        await StockedServiceAsync(itemId, 5);
+        await InSessionAsync(service => service.ReserveAsync("order-a", [new StockRequest("mug", null, 2)], _now.AddMinutes(60), TestContext.Current.CancellationToken));
+        await InSessionAsync(service => service.ReleaseAsync("order-a", "expired", TestContext.Current.CancellationToken));
+
+        var result = await InSessionAsync(service => service.RenewHoldsAsync("order-a", [new StockRequest("mug", null, 2)], _now.AddMinutes(60), TestContext.Current.CancellationToken));
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(2, (await FindAsync(itemId)).Reserved);
+    }
+
+    [Fact]
+    public async Task RenewingHolds_RefusesUnitsSoldSinceTheHoldEnded_AndHoldsNothing()
+    {
+        var itemId = await AddItemAsync();
+        await StockedServiceAsync(itemId, 1);
+        await InSessionAsync(service => service.ReserveAsync("order-a", [new StockRequest("mug", null, 1)], _now.AddMinutes(60), TestContext.Current.CancellationToken));
+        await InSessionAsync(service => service.ReleaseAsync("order-a", "expired", TestContext.Current.CancellationToken));
+        await InSessionAsync(service => service.ReserveAsync("order-b", [new StockRequest("mug", null, 1)], _now.AddMinutes(60), TestContext.Current.CancellationToken));
+
+        var result = await InSessionAsync(service => service.RenewHoldsAsync("order-a", [new StockRequest("mug", null, 1)], _now.AddMinutes(60), TestContext.Current.CancellationToken));
+
+        var shortage = Assert.Single(result.Shortages);
+        Assert.Equal(0, shortage.Available);
+        Assert.Equal(1, (await FindAsync(itemId)).Reserved);
     }
 
     [Fact]

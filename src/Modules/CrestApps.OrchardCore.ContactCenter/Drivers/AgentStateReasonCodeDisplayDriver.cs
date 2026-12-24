@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.ContactCenter.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -64,7 +65,7 @@ internal sealed class AgentStateReasonCodeDisplayDriver : DisplayDriver<AgentSta
             model.SortOrder = reasonCode.SortOrder;
             model.Enabled = reasonCode.Enabled;
             model.AppliesToOptions = GetAppliesToOptions(reasonCode.AppliesTo);
-        }).Location("Content:1");
+        }).Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10"));
     }
 
     /// <inheritdoc/>

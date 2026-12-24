@@ -29,6 +29,7 @@ public sealed class DefaultCalendarEventManager : ICalendarEventManager
     private readonly IEnumerable<ICalendarEventHandler> _handlers;
     private readonly CalendarChangeQueue _changes;
     private readonly CalendarConflictChecker _conflictChecker;
+    private readonly CalendarHierarchy _hierarchy;
     private readonly IDistributedLock _distributedLock;
     private readonly ISiteService _siteService;
     private readonly IClock _clock;
@@ -58,6 +59,7 @@ public sealed class DefaultCalendarEventManager : ICalendarEventManager
         IEnumerable<ICalendarEventHandler> handlers,
         CalendarChangeQueue changes,
         CalendarConflictChecker conflictChecker,
+        CalendarHierarchy hierarchy,
         IDistributedLock distributedLock,
         ISiteService siteService,
         IClock clock,
@@ -71,6 +73,7 @@ public sealed class DefaultCalendarEventManager : ICalendarEventManager
         _handlers = handlers;
         _changes = changes;
         _conflictChecker = conflictChecker;
+        _hierarchy = hierarchy;
         _distributedLock = distributedLock;
         _siteService = siteService;
         _clock = clock;
@@ -562,12 +565,15 @@ public sealed class DefaultCalendarEventManager : ICalendarEventManager
         {
             ILocker lockers = null;
 
+            // The calendars above and below each target limit it too, so their bookings run under the same locks.
+            var linked = await GetLinkedCalendarsAsync(targets);
+
             try
             {
                 // A caller that books from its own availability takes these locks with its own, before it reads it.
                 if (!options.CalendarLocksHeld)
                 {
-                    lockers = await _distributedLock.LockAllAsync(targets.Select(target => CalendarLockKeys.Calendar(target.ItemId)), _lockTimeout, _lockExpiration);
+                    lockers = await _distributedLock.LockAllAsync(linked.Select(target => CalendarLockKeys.Calendar(target.ItemId)), _lockTimeout, _lockExpiration);
 
                     if (lockers is null)
                     {
@@ -584,7 +590,7 @@ public sealed class DefaultCalendarEventManager : ICalendarEventManager
                     return CalendarResult<CalendarEvent>.Failed(calendarEvent, conflicts);
                 }
 
-                foreach (var target in targets)
+                foreach (var target in linked)
                 {
                     // Saved with a concurrency check: if another request changed the same calendar meanwhile, this commit fails.
                     target.BookingVersion++;
@@ -745,6 +751,11 @@ public sealed class DefaultCalendarEventManager : ICalendarEventManager
             {
                 attendee.Role = CalendarAttendeeRole.Resource;
             }
+            else
+            {
+                // Only a resource has places to take.
+                attendee.CapacityUnits = null;
+            }
 
             attendee.Email = attendee.Email?.Trim();
             attendees.Add(attendee);
@@ -822,6 +833,11 @@ public sealed class DefaultCalendarEventManager : ICalendarEventManager
             errors.Add(new CalendarError(nameof(CalendarEvent.Attendees), S["Add at least one person to this event."]));
         }
 
+        if (calendarEvent.CapacityUnits < 1 || calendarEvent.Attendees.Any(attendee => attendee.CapacityUnits < 1))
+        {
+            errors.Add(new CalendarError(nameof(CalendarEvent.CapacityUnits), S["An event takes at least 1 place."]));
+        }
+
         var resourceIds = calendarEvent.Attendees.Where(attendee => !string.IsNullOrEmpty(attendee.ResourceCalendarId)).Select(attendee => attendee.ResourceCalendarId).Distinct().ToList();
 
         if (resourceIds.Count > 0)
@@ -841,6 +857,26 @@ public sealed class DefaultCalendarEventManager : ICalendarEventManager
         errors.AddRange(context.Errors);
 
         return errors;
+    }
+
+    private async Task<List<Calendar>> GetLinkedCalendarsAsync(List<Calendar> targets)
+    {
+        var linked = new Dictionary<string, Calendar>(StringComparer.Ordinal);
+
+        foreach (var target in targets)
+        {
+            linked.TryAdd(target.ItemId, target);
+        }
+
+        foreach (var relatives in (await _hierarchy.GetRelativesAsync(targets)).Values)
+        {
+            foreach (var relative in relatives.All)
+            {
+                linked.TryAdd(relative.ItemId, relative);
+            }
+        }
+
+        return [.. linked.Values];
     }
 
     private async Task<List<Calendar>> GetConflictTargetsAsync(CalendarEvent calendarEvent, Calendar calendar)

@@ -9,6 +9,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Liquid;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Workflows.Display;
 
@@ -43,6 +44,11 @@ public sealed class CreateAIActivityTaskDisplayDriver : ActivityDisplayDriver<Cr
         _liquidTemplateManager = liquidTemplateManager;
         S = stringLocalizer;
     }
+
+    /// <inheritdoc />
+    public override IDisplayResult Edit(CreateAIActivityTask activity, BuildEditorContext context)
+        => Initialize<CreateAIActivityTaskViewModel>($"{ActivityName}_Fields_Edit", model => EditActivityAsync(activity, model))
+            .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.Settings, "10"));
 
     /// <inheritdoc/>
     protected override async ValueTask EditActivityAsync(CreateAIActivityTask activity, CreateAIActivityTaskViewModel model)

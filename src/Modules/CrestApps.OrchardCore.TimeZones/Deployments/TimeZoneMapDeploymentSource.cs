@@ -45,7 +45,7 @@ internal sealed class TimeZoneMapDeploymentSource : DeploymentSourceBase<TimeZon
 
         result.Steps.Add(new JsonObject
         {
-            ["name"] = step.Name,
+            ["name"] = TimeZoneMapDeploymentStep.Name,
             ["Maps"] = mapObjects,
         });
     }

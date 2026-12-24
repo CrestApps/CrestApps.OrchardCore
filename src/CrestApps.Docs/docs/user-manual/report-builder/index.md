@@ -1,5 +1,5 @@
 ---
-sidebar_label: Report Builder
+sidebar_label: Report Builder Overview
 title: Report Builder
 description: Build your own reports with drag and drop, join data sets, add formulas, filters, charts and pivot tables, and share them.
 technical_manual:
@@ -7,21 +7,25 @@ technical_manual:
   - modules/report-builder/permissions
 ---
 
-The **Report Builder** lets you build your own reports without writing code. You pick the data you need (for example your customers and their orders), drag fields onto the report, choose how numbers are added up, and add charts, headline numbers, and pivot tables. You can save a report, put it in the admin menu so you can run it again with one click, and share it with people and roles, or send people a link to it.
+The **Report builder** lets you build your own reports without writing code. You pick the data you need (for example your customers and their orders), drag fields onto the report, choose how numbers are added up, and add charts, headline numbers, and pivot tables. You can save a report, put it in the admin menu so you can run it again with one click, and share it with people and roles, or send people a link to it.
 
 This video shows how to build a report, add totals, formulas, filters and charts, join data sets, save reusable views, and share your reports.
 
 <YouTube video="report-builder" title="Narrated video overview of the Report Builder" />
 
+An AI assistant with the report tools can build, share and schedule reports for you from the chat:
+
+<YouTube video="report-builder-ai-tools" title="Video of asking the AI assistant to run, query, build, share and schedule reports" />
+
 | | |
 | --- | --- |
-| **Menu** | Reports > Report Builder, and Reports > Report Views |
+| **Menu** | **Reports** → **Report Builder**, and **Reports** → **Report views** |
 | **Permissions** | Build reports and manage own custom reports and views (to design); Share custom reports publicly and through share links (to share with everyone or create links); Manage all custom reports and views (to change other people's reports) |
 | **Features** | Report Builder, which turns on Orchard Core's Data Pipelines Core. Your content types (such as customers or orders) are offered as data when Contents is on, and your saved queries when Queries is on. Emailing share links needs Email. |
 
 <AskYourAdmin />
 
-People who only run reports that were shared with them need no permission: they see **Reports > Shared Reports**, and any report pinned to the menu that they may open.
+People who only run reports that were shared with them need no permission: they see **Reports** → **Shared reports**, and any report pinned to the menu that they may open.
 
 ## What you can do
 
@@ -45,7 +49,7 @@ People who only run reports that were shared with them need no permission: they 
 
 ## Who can do what
 
-<YouTube video="report-builder-administration" title="Video of the five Report Builder permissions, and what a person sees before and after the build permission" start={14} end={102} />
+<YouTube video="report-builder-administration" title="Video of the five Report Builder permissions, and what a person sees before and after the build permission" start={69} end={159} />
 
 Your administrator gives these permissions to roles. Administrators have all of them.
 

@@ -1,18 +1,18 @@
 ---
 sidebar_label: Profile Builder
 title: Profile Builder
-description: Build an AI profile by playing the person it will talk to and telling the AI what it got wrong; it rewrites its own instructions until it behaves the way you want.
+description: "Build an AI profile by playing the customer and saying what it got wrong; it rewrites its instructions until it behaves as you want."
 technical_manual:
   - ai/profile-builder
 ---
 
-The **Profile Builder** helps you write the instructions for an AI profile without writing them yourself. In a chat, you play the person the AI will talk to: a customer, a patient, a lead, whoever it serves. When the AI answers in a way you do not like, you say what was wrong, and the AI rewrites its own instructions. When it behaves the way you want, you save the result as an [AI profile](profiles.md).
+The **Profile builder** helps you write the instructions for an AI profile without writing them yourself. In a chat, you play the person the AI will talk to: a customer, a patient, a lead, whoever it serves. When the AI answers in a way you do not like, you say what was wrong, and the AI rewrites its own instructions. When it behaves the way you want, you save the result as an [AI profile](profiles.md).
 
 It suits profiles that hold a conversation on their own, such as automated text messages or phone calls, where you need to know how the AI will react before a real person talks to it.
 
 | | |
 | --- | --- |
-| **Menu** | Artificial Intelligence > Profile Builder |
+| **Menu** | **Artificial Intelligence** → **Profile builder** |
 | **Permission** | Manage AI profiles; Edit own chat interactions |
 | **Feature** | AI Profile Builder |
 
@@ -26,10 +26,10 @@ This video shows why the Profile Builder exists, how it works, and how to build,
 
 <YouTube video="ai-profile-builder" title="Video of starting a Profile Builder session from an existing AI profile" start={99} end={146} />
 
-1. Open **Artificial Intelligence > Profile Builder**.
-2. Click **New Session** to start empty. To begin from an AI profile you already have, open the arrow beside **New Session**, choose **Improve an existing AI profile...**, pick the profile and click **Start session**. The session starts with the profile's instructions and settings, and can update that profile when you finish.
+1. Open **Artificial intelligence** → **Profile builder**.
+2. Click **New session** to start empty. To begin from an AI profile you already have, open the arrow beside **New session**, choose **Improve an existing AI profile...**, pick the profile and click **Start session**. The session starts with the profile's instructions and settings, and can update that profile when you finish.
 
-The list shows your sessions with when each last changed and how much feedback and how many revisions it has. Use **Search** to find one by title, **Open** to continue it, and **Actions > Delete** to remove it. AI profiles saved from a session are kept.
+The list shows your sessions with when each last changed and how much feedback and how many revisions it has. Use **Search** to find one by title, **Open** to continue it, and **Actions** → **Delete** to remove it. AI profiles saved from a session are kept.
 
 The session page has three parts: the **Settings** on the left, the chat in the middle, and the feedback panel on the right.
 

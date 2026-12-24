@@ -7,14 +7,14 @@
             <label class="form-check-label" asp-for="AllowPageTools">
                 @T["Allow page tools"]
             </label>
-            <span class="hint dashed">@T["When enabled, this profile's chat can discover and run every WebMCP tool the page the user has open exposes, whoever registered it: the page tools, the site's own scripts or a third-party script. Only allow it on profiles used on pages whose scripts you trust. It only works for signed-in users who have the Use WebMCP tools in the browser permission."]</span>
+            <span class="hint dashed">@T["When enabled, this profile's chat can discover and run every WebMCP tool the page the user has open exposes, whoever registered it: the page tools, the site's own scripts or a third-party script. Only allow it on profiles used on pages whose scripts you trust. It only works for signed-in users who have the 'Use WebMCP tools in the browser' permission."]</span>
         </div>
         <div class="form-check mt-2">
             <input type="checkbox" class="form-check-input" asp-for="AllowConsequentialPageTools" />
             <label class="form-check-label" asp-for="AllowConsequentialPageTools">
                 @T["Allow consequential page tools"]
             </label>
-            <span class="hint dashed">@T["Page tools marked as consequential, such as placing an order, ask the user to allow or deny each call before it runs. When enabled, they run without asking. Needs Allow page tools."]</span>
+            <span class="hint dashed">@T["Page tools marked as consequential, such as saving the form on the page or placing an order, ask the user to allow or deny each call before it runs. When enabled, they run without asking, so the chat also saves forms by itself. Needs 'Allow page tools'."]</span>
         </div>
     </div>
 </div>

@@ -79,6 +79,64 @@
     margin: 0 0.5rem 0.375rem;
 }
 
+.ai-chat-agui-tool-agent {
+    margin-inline-start: 0.25rem;
+    color: var(--bs-secondary-color, #6c757d);
+}
+
+/* The card's field table sits inside a chat message, so these rules are scoped under the card: the chat's
+   own rules for markdown tables (a block table at its content's width, cells on one line) must not reach it,
+   or a long value runs off the card on a single line. */
+.ai-chat-agui-tool .ai-chat-agui-tool-fields {
+    display: table;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    table-layout: fixed;
+    margin: 0;
+    overflow: visible;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+    background: var(--bs-body-bg, #fff);
+    border-radius: 0.25rem;
+}
+
+.ai-chat-agui-tool .ai-chat-agui-tool-fields th,
+.ai-chat-agui-tool .ai-chat-agui-tool-fields td {
+    padding: 0.375rem 0.5rem;
+    vertical-align: top;
+    border-top: 1px solid var(--bs-border-color, #dee2e6);
+}
+
+.ai-chat-agui-tool .ai-chat-agui-tool-fields tr:first-child th,
+.ai-chat-agui-tool .ai-chat-agui-tool-fields tr:first-child td {
+    border-top: 0;
+}
+
+.ai-chat-agui-tool .ai-chat-agui-tool-fields th {
+    width: 8rem;
+    font-weight: 400;
+    color: var(--bs-secondary-color, #6c757d);
+    white-space: nowrap;
+}
+
+/* The labels of a page's own fields can be long. */
+.ai-chat-agui-tool .ai-chat-agui-tool-changes th {
+    white-space: normal;
+}
+
+.ai-chat-agui-tool .ai-chat-agui-tool-fields td {
+    color: var(--bs-body-color, #212529);
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+/* A long value, such as the whole body of an email waiting for approval, scrolls inside the card. */
+.ai-chat-agui-tool-value {
+    max-height: 12rem;
+    overflow: auto;
+}
+
 .ai-chat-agui-approval {
     display: flex;
     flex-wrap: wrap;
@@ -89,8 +147,154 @@
     color: var(--bs-body-color, #212529);
 }
 
+/* Buttons on a finished call, such as Clear highlight. Unlike an approval, they leave the message's own buttons shown. */
+.ai-chat-agui-actions {
+    display: flex;
+    gap: 0.375rem;
+    padding: 0.375rem 0.5rem;
+    border-top: 1px solid var(--bs-border-color, #dee2e6);
+}
+
+/* Clear highlight shows only while something on the page has the outline the page tools draw, so it goes away
+   whether the user clicked it, the agent cleared the outline, or the page was opened again. */
+body:not(:has([data-webmcp-highlight])) .ai-chat-agui-actions:has([data-agui-clear-highlights]) {
+    display: none;
+}
+
 .ai-chat-agui-approval span {
     margin-inline-end: auto;
+}
+
+/* While a call waits for an answer, the message's buttons (copy, read aloud) stay hidden: they sit at the
+   bottom right of the message, on top of Deny, and would take the click meant for it. */
+.ai-chat-messages .ai-chat-message-item:has(.ai-chat-agui-approval) .message-buttons-container,
+.ai-chat-messages .ai-chat-message-item:has(.ai-chat-agui-approval):hover .message-buttons-container,
+.ai-chat-messages .ai-chat-message-item:has(.ai-chat-agui-approval):focus-within .message-buttons-container {
+    opacity: 0;
+    pointer-events: none;
+}
+/* The line above the messages of a chat that loads its history in pages. It offers the older messages, and while some
+   are loading it is a badge that stays at the top of the chat, wherever the user has scrolled to. */
+.ai-chat-history {
+    min-height: 2.25rem;
+    padding: 0.25rem 0;
+    font-size: 0.8rem;
+    text-align: center;
+}
+
+.ai-chat-history-loading {
+    position: sticky;
+    top: 0.5rem;
+    z-index: 3;
+    pointer-events: none;
+}
+
+/* The badge has the color of the widget's header, which the widget's accent color sets. */
+.ai-chat-history-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.3rem 0.875rem;
+    border-radius: 999px;
+    background: var(--ai-widget-primary, var(--bs-secondary, #6c757d));
+    color: var(--bs-white, #fff);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    /* Messages that arrive at once do not make it flash. */
+    animation: ai-chat-history-appear 0.15s ease-out 0.15s both;
+}
+
+.ai-chat-history-badge::before {
+    content: '';
+    width: 0.8rem;
+    height: 0.8rem;
+    border: 2px solid currentColor;
+    border-inline-end-color: transparent;
+    border-radius: 50%;
+    animation: ai-chat-history-spin 0.75s linear infinite;
+}
+
+@keyframes ai-chat-history-appear {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes ai-chat-history-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ai-chat-history-badge::before {
+        animation-duration: 3s;
+    }
+}
+
+/* A code block in an answer: its language, a copy button and the code. */
+.ai-chat-messages .ai-code-block {
+    border: 1px solid var(--bs-border-color, #dee2e6);
+    border-radius: 0.5rem;
+    overflow: hidden;
+    margin: 0.75rem 0;
+    background: var(--bs-body-bg, #fff);
+}
+
+.ai-chat-messages .ai-code-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.5rem 1rem;
+    font-size: 0.8rem;
+    min-height: 2rem;
+}
+
+.ai-chat-messages .ai-code-lang {
+    font-weight: 600;
+    color: var(--bs-body-color, #212529);
+    text-transform: capitalize;
+}
+
+.ai-chat-messages .ai-code-lang i {
+    color: var(--bs-secondary-color, #6c757d);
+    margin-right: 0.25rem;
+}
+
+.ai-chat-messages .ai-code-copy-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.2rem;
+    font-size: 0.8rem;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    color: var(--bs-secondary-color, #6c757d);
+    transition: color 0.15s;
+    white-space: nowrap;
+}
+
+.ai-chat-messages .ai-code-copy-btn:hover {
+    color: var(--bs-body-color, #212529);
+}
+
+.ai-chat-messages .ai-code-block pre {
+    margin: 0;
+    /* The chat widget frames every other <pre>. */
+    padding: 0 !important;
+    background: transparent !important;
+}
+
+.ai-chat-messages .ai-code-block pre code.hljs {
+    background: transparent !important;
+    padding: 0.75rem 1rem 1rem;
+}
+
+.ai-chat-messages pre code.hljs {
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    border-radius: 0.375rem;
 }
 
 .ai-chat-message-heading {
@@ -330,69 +534,6 @@
 .ai-chat-messages pre {
     position: relative;
     margin: 0;
-}
-
-.ai-chat-messages .ai-code-block {
-    border: 1px solid var(--bs-border-color, #dee2e6);
-    border-radius: 0.5rem;
-    overflow: hidden;
-    margin: 0.75rem 0;
-    background: var(--bs-body-bg, #fff);
-}
-
-.ai-chat-messages .ai-code-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0.5rem 1rem;
-    font-size: 0.8rem;
-    min-height: 2rem;
-}
-
-.ai-chat-messages .ai-code-lang {
-    font-weight: 600;
-    color: var(--bs-body-color, #212529);
-    text-transform: capitalize;
-}
-
-.ai-chat-messages .ai-code-lang i {
-    color: var(--bs-secondary-color, #6c757d);
-    margin-right: 0.25rem;
-}
-
-.ai-chat-messages .ai-code-copy-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    padding: 0.2rem;
-    font-size: 0.8rem;
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    color: var(--bs-secondary-color, #6c757d);
-    transition: color 0.15s;
-    white-space: nowrap;
-}
-
-.ai-chat-messages .ai-code-copy-btn:hover {
-    color: var(--bs-body-color, #212529);
-}
-
-.ai-chat-messages .ai-code-block pre {
-    margin: 0;
-    background: transparent !important;
-}
-
-.ai-chat-messages .ai-code-block pre code.hljs {
-    background: transparent !important;
-    padding: 0.75rem 1rem 1rem;
-}
-
-.ai-chat-messages pre code.hljs {
-    white-space: pre-wrap;
-    word-wrap: break-word;
-    overflow-wrap: break-word;
-    border-radius: 0.375rem;
 }
 
 .ai-chat-doc-bar {

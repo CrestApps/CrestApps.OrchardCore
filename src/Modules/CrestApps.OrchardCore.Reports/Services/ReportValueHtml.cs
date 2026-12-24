@@ -18,13 +18,20 @@ public static class ReportValueHtml
     {
         html = null;
 
-        if (!ReportValue.TryGetLink(value, out var text, out var url))
+        if (!ReportValue.TryGetLink(value, out var text, out var url, out var openInNewTab))
         {
             return false;
         }
 
         var anchor = new TagBuilder("a");
         anchor.Attributes["href"] = url;
+
+        if (openInNewTab)
+        {
+            anchor.Attributes["target"] = "_blank";
+            anchor.Attributes["rel"] = "noopener noreferrer";
+        }
+
         anchor.InnerHtml.Append(text);
         html = anchor;
 

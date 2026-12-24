@@ -46,15 +46,15 @@ For the step-by-step setup with screencasts, see [Automated AI SMS and voice](..
 
 ### Twilio webhook
 
-The Twilio settings editor (**Settings > Communication > SMS**, Twilio tab) shows the address to give Twilio as a read-only **Webhook URL** field. In the Twilio console, set the phone number's *A message comes in* to *Webhook*, *HTTP POST*, and that address. The same field ships with the SMS Messaging Channel, so it shows when either feature is on.
+The Twilio settings editor (**Settings** → **Communication** → **SMS**, Twilio tab) shows the address to give Twilio as a read-only **Webhook URL** field. In the Twilio console, set the phone number's *A message comes in* to *Webhook*, *HTTP POST*, and that address. The same field ships with the SMS Messaging Channel, so it shows when either feature is on.
 
 ### Twilio webhook signature
 
-The Twilio webhook verifies Twilio's `X-Twilio-Signature` header with the auth token from the Twilio SMS settings; a request without a valid signature is refused, and a missing auth token answers `400 Bad Request`. Twilio signs the public URL it was configured with, so when the site runs behind a TLS-terminating proxy or load balancer, set the site's **Base URL** (**Settings > General**) to the public address. The signature is then checked against that URL instead of the internal hop's scheme and host.
+The Twilio webhook verifies Twilio's `X-Twilio-Signature` header with the auth token from the Twilio SMS settings; a request without a valid signature is refused, and a missing auth token answers `400 Bad Request`. Twilio signs the public URL it was configured with, so when the site runs behind a TLS-terminating proxy or load balancer, set the site's **Base URL** (**Settings** → **General**) to the public address. The signature is then checked against that URL instead of the internal hop's scheme and host.
 
 ### Inbound texts are stored before Twilio is answered
 
-The webhook commits each signed text to the durable provider webhook inbox, keyed on Twilio's `MessageSid`, before it answers Twilio, and starts processing it as soon as the response is sent. The **Provider Webhook Inbox Dispatch** background task finishes any text whose processing did not complete, so a text is not lost when the site restarts. A redelivery of the same `MessageSid` is recognized on every node and is neither stored nor answered twice. When the text cannot be stored, the webhook answers `503 Service Unavailable` so that Twilio sends it again. Telnyx SMS and Azure Event Grid texts take the same path, under the `sms-inbound` inbox handler.
+The webhook commits each signed text to the durable provider webhook inbox, keyed on Twilio's `MessageSid`, before it answers Twilio, and starts processing it as soon as the response is sent. The **Provider webhook inbox dispatch** background task finishes any text whose processing did not complete, so a text is not lost when the site restarts. A redelivery of the same `MessageSid` is recognized on every node and is neither stored nor answered twice. When the text cannot be stored, the webhook answers `503 Service Unavailable` so that Twilio sends it again. Telnyx SMS and Azure Event Grid texts take the same path, under the `sms-inbound` inbox handler.
 
 ## Typical setup (high level)
 
@@ -64,7 +64,7 @@ Configure [Omnichannel Management](management.md) (contacts, subjects, dispositi
 
 Automated SMS subject flows use AI profiles as the source of the AI behavior. Only chat profiles with **Start the conversation automatically** enabled can be selected, because that opening message is rendered and sent through the configured SMS endpoint before the contact can reply.
 
-Inbound SMS replies are added to the same AI chat session, the selected profile generates the next response, and the response is sent back through the SMS service. If the contact sends an opt-out keyword such as `STOP`, the activity is cancelled and the contact's **Do not SMS** preference is updated even when **Allow AI to update contact** is disabled.
+Inbound SMS replies are added to the same AI chat session, the selected profile generates the next response, and the response is sent back through the SMS service. Anyone can text the number, so the reply is offered only the profile's tools that a caller who is not signed in may call: tools marked safe for anonymous callers, and tools whose permission the **Anonymous** role holds (tool instances, MCP tools and agents need their own permission for that role). The transfer to a live agent is added when a person is available, and the tools run for the texter as an anonymous caller. Email and other messaging channels follow the same rule. If the contact sends an opt-out keyword such as `STOP`, the activity is cancelled and the contact's **Do not SMS** preference is updated even when **Allow AI to update contact** is disabled.
 
 Use the subject-flow SMS automation settings to control:
 

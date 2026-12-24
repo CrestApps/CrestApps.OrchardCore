@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.AI.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.AI.Tools.Drivers;
@@ -15,6 +16,8 @@ namespace CrestApps.OrchardCore.AI.Tools.Drivers;
 /// </summary>
 internal sealed class SearchIndexDocumentationToolInstanceDisplayDriver : DisplayDriver<AIToolInstance>
 {
+    private static readonly LocalizationSource _searchIndexSource = LocalizationSource.Create<SearchIndexDocumentationToolInstanceDisplayDriver>("Search index");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -40,7 +43,7 @@ internal sealed class SearchIndexDocumentationToolInstanceDisplayDriver : Displa
             model.BaseUrl = settings.BaseUrl;
             model.IndexUrl = settings.IndexUrl;
             model.MaxResults = settings.MaxResults;
-        }).Location("Content:5");
+        }).Location(l => l.Zone("Content", "5").Card(_searchIndexSource, "20"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIToolInstance instance, UpdateEditorContext context)

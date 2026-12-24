@@ -26,7 +26,7 @@ internal sealed class TeamsDeploymentSource : DeploymentSourceBase<TeamsDeployme
 
         result.Steps.Add(new JsonObject
         {
-            ["name"] = step.Name,
+            ["name"] = TeamsDeploymentStep.Name,
             ["Teams"] = new JsonArray([.. tree.Select(item =>
             {
                 var team = JsonSerializer.SerializeToNode(item.Team, TeamRecipeImport.JsonOptions).AsObject();

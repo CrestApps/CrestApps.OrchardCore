@@ -1,0 +1,32 @@
+@model AchOriginatorProfileViewModel
+
+<p class="hint">@T["A file over a limit is not made. Enter what your agreement with the bank allows, and leave a limit empty for none."]</p>
+<div class="ocat-limited-wrapper" asp-validation-class-for="MaxFileCredits">
+    <label asp-for="MaxFileCredits" class="ocat-label">@T["Most to send in a file"]</label>
+    <div class="ocat-limited">
+        <input asp-for="MaxFileCredits" type="number" step="0.01" min="0.01" class="form-control" autocomplete="off" />
+        <span asp-validation-for="MaxFileCredits" class="text-danger"></span>
+        <span class="hint">@T["In US dollars, such as 50000.00."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="MaxDayCredits">
+    <label asp-for="MaxDayCredits" class="ocat-label">@T["Most to send in a day"]</label>
+    <div class="ocat-limited">
+        <input asp-for="MaxDayCredits" type="number" step="0.01" min="0.01" class="form-control" autocomplete="off" />
+        <span asp-validation-for="MaxDayCredits" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="MaxFileDebits">
+    <label asp-for="MaxFileDebits" class="ocat-label">@T["Most to collect in a file"]</label>
+    <div class="ocat-limited">
+        <input asp-for="MaxFileDebits" type="number" step="0.01" min="0.01" class="form-control" autocomplete="off" />
+        <span asp-validation-for="MaxFileDebits" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="MaxDayDebits">
+    <label asp-for="MaxDayDebits" class="ocat-label">@T["Most to collect in a day"]</label>
+    <div class="ocat-limited">
+        <input asp-for="MaxDayDebits" type="number" step="0.01" min="0.01" class="form-control" autocomplete="off" />
+        <span asp-validation-for="MaxDayDebits" class="text-danger"></span>
+    </div>
+</div>

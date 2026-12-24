@@ -261,6 +261,31 @@ public sealed class DefaultInventoryService : IInventoryService
         return new StockReservationResult();
     }
 
+    public async Task<StockReservationResult> RenewHoldsAsync(string orderId, IEnumerable<StockRequest> lines, DateTime expiresUtc, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(orderId);
+
+        var now = _clock.UtcNow;
+        var holds = (await ListReservationsAsync(orderId, cancellationToken))
+            .Where(hold => hold.Status == StockReservationStatus.Held)
+            .ToArray();
+
+        // A hold past its time is over, even when the sweep hasn't let it go yet: the units may have been sold or
+        // counted away since, so it's let go here and held again below only if they're still there.
+        await ReleaseHeldAsync([.. holds.Where(hold => hold.ExpiresUtc <= now)], "The hold expired before the order was paid.", InventoryTelemetry.HoldExpired, cancellationToken);
+
+        // Holds still on time last for the payment.
+        foreach (var hold in holds.Where(hold => hold.ExpiresUtc > now && hold.ExpiresUtc < expiresUtc))
+        {
+            hold.ExpiresUtc = expiresUtc;
+            hold.ModifiedUtc = now;
+            await SaveReservationAsync(hold, cancellationToken);
+        }
+
+        // Lines whose hold was let go are held again, as long as the units are still there.
+        return await ReserveAsync(orderId, lines, expiresUtc, cancellationToken);
+    }
+
     public async Task<StockReservationResult> CommitAsync(string orderId, IEnumerable<StockRequest> lines, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(orderId);
@@ -282,6 +307,7 @@ public sealed class DefaultInventoryService : IInventoryService
         var order = await GetLocationOrderAsync();
         var converted = 0;
         var unheld = 0;
+        var oversold = new List<StockShortage>();
 
         foreach (var need in requested)
         {
@@ -322,7 +348,14 @@ public sealed class DefaultInventoryService : IInventoryService
             else
             {
                 // No hold left: the order is paid, so the units are sold anyway, and the record keeps them from being
-                // sold twice.
+                // sold twice. Units no longer there are sold over what's left, and reported so staff can sort it out.
+                var available = Math.Max(0, item.Available);
+
+                if (!item.AllowBackorder && available < need.Quantity)
+                {
+                    oversold.Add(new StockShortage(item, need.Quantity, available));
+                }
+
                 foreach (var (locationId, quantity) in Allocate(item, need.Quantity, need.LocationId, order))
                 {
                     await SaveReservationAsync(new StockReservation
@@ -361,7 +394,7 @@ public sealed class DefaultInventoryService : IInventoryService
         InventoryTelemetry.RecordHolds(InventoryTelemetry.HoldConverted, converted);
         InventoryTelemetry.RecordHolds(InventoryTelemetry.HoldCommittedWithoutHold, unheld);
 
-        return new StockReservationResult();
+        return new StockReservationResult { Shortages = oversold };
     }
 
     public async Task<StockReservationResult> ReleaseAsync(string orderId, string reason, CancellationToken cancellationToken = default)

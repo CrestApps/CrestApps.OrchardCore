@@ -102,6 +102,7 @@ public sealed class DefaultProductSnapshotResolver : IProductSnapshotResolver
             UnitPrice = unitPrice ?? 0m,
             Currency = ResolveCurrency(productPart, settings),
             ProductType = settings?.Type ?? ProductType.Undefined,
+            Taxable = taxationPart?.Taxable ?? true,
             TaxCategoryCode = taxationPart?.TaxCategoryCode,
             TaxClassificationCode = taxationPart?.TaxClassificationCode,
             ExternalTaxCode = taxationPart?.ExternalTaxCode,

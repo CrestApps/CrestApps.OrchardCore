@@ -1,6 +1,7 @@
 ﻿using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.OrchardCore.AI.Mcp.ViewModels;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -54,7 +55,7 @@ internal sealed class McpConnectionDisplayDriver : DisplayDriver<McpConnection>
         return Initialize<McpConnectionFieldsViewModel>("McpConnectionFields_Edit", model =>
         {
             model.DisplayText = connection.DisplayText;
-        }).Location("Content:1");
+        }).Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(McpConnection connection, UpdateEditorContext context)
@@ -65,7 +66,7 @@ internal sealed class McpConnectionDisplayDriver : DisplayDriver<McpConnection>
 
         if (string.IsNullOrWhiteSpace(model.DisplayText))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.DisplayText), S["The Title is required."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.DisplayText), S["The title is required."]);
         }
 
         connection.DisplayText = model.DisplayText;

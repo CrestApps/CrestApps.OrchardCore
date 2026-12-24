@@ -1,9 +1,11 @@
 using CrestApps.OrchardCore.FileStorage;
 using Microsoft.AspNetCore.StaticFiles;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrchardCore.Environment.Shell;
+using OrchardCore.Environment.Shell.Configuration;
 using OrchardCore.FileStorage;
 using OrchardCore.FileStorage.AzureBlob;
 using OrchardCore.FileStorage.FileSystem;
@@ -27,6 +29,11 @@ public static class TenantFileStoreServiceCollectionExtensions
     /// registration it replaces, such as the parent feature's local store, or, when there is none, keeps its files
     /// in <c>App_Data/Sites/{tenant}/{purpose}</c>. A feature that only moves a store to Azure therefore calls this
     /// once, with the same section name its sites already configure.
+    /// <para>
+    /// A section that exists but lacks the connection string or the container name is logged as an error. A missing
+    /// section is logged as an error too, because a feature that only moves a store to Azure is then enabled for
+    /// nothing, unless <paramref name="blobStorageIsOptional"/> says local storage is the normal case.
+    /// </para>
     /// </remarks>
     /// <typeparam name="TStore">The store type.</typeparam>
     /// <param name="services">The tenant's services.</param>
@@ -37,13 +44,18 @@ public static class TenantFileStoreServiceCollectionExtensions
     /// </param>
     /// <param name="factory">Builds the store over the file store chosen for it.</param>
     /// <param name="removeOnTenantRemoval">Whether the store's container or base path may be removed with the tenant.</param>
+    /// <param name="blobStorageIsOptional">
+    /// Whether a site without the configuration section keeps its files locally without logging an error, as for a
+    /// feature that is not only about Azure Blob Storage.
+    /// </param>
     /// <returns>The services.</returns>
     public static IServiceCollection AddTenantFileStore<TStore>(
         this IServiceCollection services,
         string purpose,
         string configurationSection,
         Func<IServiceProvider, IFileStore, TStore> factory,
-        bool removeOnTenantRemoval = false)
+        bool removeOnTenantRemoval = false,
+        bool blobStorageIsOptional = false)
         where TStore : class
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -76,12 +88,15 @@ public static class TenantFileStoreServiceCollectionExtensions
                     return factory(serviceProvider, blobStore);
                 }
 
-                serviceProvider.GetRequiredService<ILoggerFactory>()
-                    .CreateLogger(typeof(TenantFileStoreServiceCollectionExtensions))
-                    .LogError(
-                        "Azure Blob Storage for the {Purpose} file store is enabled but not active, because the 'ConnectionString' or the 'ContainerName' is missing from the '{Section}' configuration section.",
-                        purpose,
-                        configurationSection);
+                if (!blobStorageIsOptional || serviceProvider.GetRequiredService<IShellConfiguration>().GetSection(configurationSection).Exists())
+                {
+                    serviceProvider.GetRequiredService<ILoggerFactory>()
+                        .CreateLogger(typeof(TenantFileStoreServiceCollectionExtensions))
+                        .LogError(
+                            "Azure Blob Storage for the {Purpose} file store is enabled but not active, because the 'ConnectionString' or the 'ContainerName' is missing from the '{Section}' configuration section.",
+                            purpose,
+                            configurationSection);
+                }
             }
 
             if (replaced is not null)

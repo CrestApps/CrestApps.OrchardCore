@@ -1,7 +1,7 @@
 ---
 sidebar_label: Webhooks
 title: Webhooks
-description: The webhooks building block, both ways. Outbound, modules declare and publish events that are signed, queued in a delivery outbox and retried through the egress guard. Inbound, the provider webhook inbox durably accepts authenticated callbacks, de-duplicates redeliveries and processes them from storage with retries.
+description: "Outbound webhooks that are signed, queued and retried, and an inbox that accepts, de-duplicates and processes provider callbacks."
 ---
 
 | | |
@@ -10,7 +10,7 @@ description: The webhooks building block, both ways. Outbound, modules declare a
 | **Core** | `CrestApps.OrchardCore.Webhooks.Core` |
 | **Abstractions** | `CrestApps.OrchardCore.Webhooks.Abstractions` |
 | **Category** | Webhooks |
-| **Admin** | Configuration > Webhooks (permission **Manage webhooks**, `ManageCommerceWebhooks`) |
+| **Admin** | **Settings** → **Webhooks** (permission **Manage webhooks**, `ManageCommerceWebhooks`) |
 | **Depends on** | Nothing |
 
 The Webhooks module owns webhooks in both directions: [outbound events](#outbound-webhooks) the site posts to other
@@ -22,6 +22,14 @@ to the site.
 The **Webhooks** feature is the one outbound webhooks system of the solution. Commerce (orders, customers, stock,
 shipments) and AI (conversations, alerts) both publish through it; neither keeps subscriptions, signing or retries of
 its own.
+
+This video shows the whole of it for commerce: adding a webhook, its events, how messages are signed and retried, and the deliveries log:
+
+<YouTube video="webhooks" title="Video of webhooks: adding one, events, signing, retries and the deliveries log" />
+
+This one shows the AI side of it: adding a webhook, the AI events, the deliveries, and changing, moving and removing webhooks.
+
+<YouTube video="ai-webhooks" title="Video of AI Webhooks: adding a webhook, the AI events, the deliveries and managing them" />
 
 | Piece | Contract | Implementation |
 | --- | --- | --- |
@@ -105,6 +113,8 @@ await _outbox.EnqueueAsync(new WebhookDirectDelivery
 
 ### Recipes and deployment
 
+<YouTube video="webhooks" title="Video of the Webhooks features, the Manage webhooks permission and the Webhook subscriptions deployment step" start={351} end={395} />
+
 Subscriptions travel with the **Webhook subscriptions** deployment step and the `WebhookSubscriptions` recipe step. A
 subscription is matched by its `ItemId`, so running a recipe twice changes nothing. The protected secret is never
 exported, because it is protected with the site's own keys: a recipe may carry a plain `Secret`, and a new subscription
@@ -129,7 +139,7 @@ AI Webhooks:
   nothing is rewritten on upgrade.
 - The `CrestApps.OrchardCore.Commerce.Webhooks` and `CrestApps.OrchardCore.AI.Webhooks` feature IDs are unchanged; both
   now depend on `CrestApps.OrchardCore.Webhooks`.
-- The admin moved from **Commerce > Webhooks** (`/Admin/commerce/webhooks`) to **Configuration > Webhooks**
+- The admin moved from **Commerce** → **Webhooks** (`/Admin/commerce/webhooks`) to **Settings** → **Webhooks**
   (`/Admin/webhooks`). The permission keeps its name, `ManageCommerceWebhooks`, so the roles that had it keep it.
 - The AI webhook subscriptions and their pending deliveries are moved into the Webhooks feature once (the
   `AIWebhookIndexMigrations` step 2), with their ids and secrets, and the old pending rows are settled so they are never
@@ -166,7 +176,7 @@ provider sends it again. The provider webhook inbox fixes both:
    A delivery whose provider and delivery id are already stored is a `Duplicate`, on every node.
 3. The endpoint answers the provider, then starts processing with `AfterResponseWork` (from
    `CrestApps.OrchardCore.Core`), so a slow handler never makes the provider send the callback again.
-4. The **Provider Webhook Inbox Dispatch** background task retries every delivery whose processing did not complete,
+4. The **Provider webhook inbox dispatch** background task retries every delivery whose processing did not complete,
    with exponential backoff, and dead-letters one after 10 failed attempts.
 
 Deliveries are items of the platform's leased work queue (`ILeasedWorkQueue<T>`), the same building block the Contact
@@ -178,7 +188,7 @@ still recognized. When Contact Center is enabled, its retention policy also purg
 deliveries, and its `WebhookInboxMessageRetentionDays` setting sets how long completed ones are kept.
 
 The feature ID is still `CrestApps.OrchardCore.ContactCenter.ProviderInbox`, the ID it was released with inside
-Contact Center, so tenants that already had it enabled keep it. The **Provider Webhook Inbox Dispatch** task keeps its
+Contact Center, so tenants that already had it enabled keep it. The **Provider webhook inbox dispatch** task keeps its
 type name too (`CrestApps.OrchardCore.ContactCenter.BackgroundTasks.ProviderWebhookInboxBackgroundTask`), because
 Orchard Core keys a task's saved schedule by it, so a schedule an admin saved keeps applying. A feature can hold the
 task back with an `IProviderWebhookInboxDispatchGate`: a pass runs only when every gate admits it. Contact Center

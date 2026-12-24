@@ -21,9 +21,14 @@ public sealed class LocalDncRegistry : INationalDoNotCallRegistry
     private readonly ISession _session;
 
     /// <summary>
+    /// The unique key identifying this registry.
+    /// </summary>
+    public const string RegistryKey = "local-dnc";
+
+    /// <summary>
     /// Gets the unique key identifying this registry.
     /// </summary>
-    public string Key => "local-dnc";
+    public string Key => RegistryKey;
 
     /// <summary>
     /// Gets the localized display name of this registry.
@@ -46,7 +51,7 @@ public sealed class LocalDncRegistry : INationalDoNotCallRegistry
     {
         _session = session;
 
-        DisplayName = S["Local Do Not Call Registry"];
+        DisplayName = S["Local do not call registry"];
         Description = S["Checks phone numbers against locally uploaded CSV lists organized by country."];
     }
 

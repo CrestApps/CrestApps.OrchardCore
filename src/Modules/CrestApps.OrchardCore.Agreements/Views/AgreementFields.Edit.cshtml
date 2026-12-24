@@ -1,0 +1,139 @@
+@using CrestApps.OrchardCore.Accounts
+@model AgreementViewModel
+
+@{
+    var endpoint = Url.RouteUrl(AccountsConstants.RouteNames.Search);
+    var initialJson = string.IsNullOrEmpty(Model.AccountId)
+        ? "[]"
+        : System.Text.Json.JsonSerializer.Serialize(new[] { new { value = Model.AccountId, text = Model.AccountName ?? Model.AccountId, selected = true } });
+    var status = Model.Status switch
+    {
+        AgreementStatus.PendingSignature => T["Pending signature"].Value,
+        AgreementStatus.Active => T["Active"].Value,
+        AgreementStatus.Paused => T["Suspended"].Value,
+        AgreementStatus.Expired => T["Expired"].Value,
+        AgreementStatus.Canceled => T["Canceled"].Value,
+        AgreementStatus.Renewed => T["Renewed"].Value,
+        _ => T["Draft"].Value,
+    };
+}
+
+@* After a refused save the version posted stays, so a form with outdated terms is never saved over newer ones. *@
+<input asp-for="EditVersion" type="hidden" />
+@if (!string.IsNullOrEmpty(Model.Number))
+{
+    <div class="ocat-wrapper">
+        <div class="ocat-end-offset">
+            <p class="text-body-secondary mb-0">@T["Agreement {0}", Model.Number]</p>
+        </div>
+    </div>
+}
+
+<div class="ocat-wrapper" asp-validation-class-for="Name">
+    <label asp-for="Name" class="ocat-label ocat-label-required">@T["Name"]</label>
+    <div class="ocat-end">
+        <input asp-for="Name" class="form-control" required />
+        <span asp-validation-for="Name" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper">
+    <span class="ocat-label">@T["Status"]</span>
+    <div class="ocat-limited">
+        <p class="form-control-plaintext mb-0">@status</p>
+        <span class="hint">@(Model.StatusMoves
+            ? T["Only an active agreement is used for new work. Change the status with the buttons of the 'Lifecycle' card."]
+            : T["A new agreement starts as a draft. Once it is saved, the buttons of the 'Lifecycle' card activate it."])</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label for="@(Html.IdFor(m => m.AccountId).ToString() + "-selector")" class="ocat-label">@T["Account"]</label>
+    <div class="ocat-end">
+        @await Component.InvokeAsync("ItemSelector", new
+        {
+            id = Html.IdFor(m => m.AccountId).ToString() + "-selector",
+            inputName = Html.NameFor(m => m.AccountId).ToString(),
+            endpoint,
+            initialItemsJson = initialJson,
+            multiple = false,
+            enableSearch = true,
+            buttonText = T["Select an account"].Value,
+            searchPlaceholder = T["Search accounts"].Value,
+            emptyResultsText = T["No accounts found."].Value,
+            noSelectionText = T["No account."].Value,
+            selectedItemsLabel = T["Account"].Value,
+            availableItemsLabel = T["Accounts"].Value,
+            smallButton = false,
+        })
+        <span class="hint">@T["The account the agreement is with."]</span>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="StartDate">
+    <label asp-for="StartDate" class="ocat-label">@T["Starts"]</label>
+    <div class="ocat-limited">
+        <input asp-for="StartDate" type="date" class="form-control" />
+        <span asp-validation-for="StartDate" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="EndDate">
+    <label asp-for="EndDate" class="ocat-label">@T["Ends"]</label>
+    <div class="ocat-limited">
+        <input asp-for="EndDate" type="date" class="form-control" />
+        <span asp-validation-for="EndDate" class="text-danger"></span>
+        <span class="hint">@T["Leave it empty when it runs until it is canceled."]</span>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="ExpiringNoticeDays">
+    <label asp-for="ExpiringNoticeDays" class="ocat-label">@T["Notice before the end (days)"]</label>
+    <div class="ocat-limited">
+        <input asp-for="ExpiringNoticeDays" type="number" min="0" max="365" class="form-control" />
+        <span asp-validation-for="ExpiringNoticeDays" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="TimeZoneId">
+    <label asp-for="TimeZoneId" class="ocat-label">@T["Time zone"]</label>
+    <div class="ocat-limited">
+        <select asp-for="TimeZoneId" asp-items="Model.TimeZones" class="form-select"></select>
+        <span class="hint">@T["The days and months of the agreement are counted in this time zone."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="Notes">
+    <label asp-for="Notes" class="ocat-label">@T["Notes"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="Notes" rows="3" class="form-control"></textarea>
+        <span asp-validation-for="Notes" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="Kind">
+    <label asp-for="Kind" class="ocat-label">@T["Kind"]</label>
+    <div class="ocat-limited">
+        <select asp-for="Kind" asp-items="Model.Kinds" class="form-select">
+            <option value="">@T["Not set"]</option>
+        </select>
+        <span asp-validation-for="Kind" class="text-danger"></span>
+        <span class="hint">@T["An umbrella agreement covers only what no other agreement of the account covers."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="Currency">
+    <label asp-for="Currency" class="ocat-label">@T["Currency"]</label>
+    <div class="ocat-limited">
+        <input asp-for="Currency" class="form-control" maxlength="3" readonly="@Model.CurrencyIsKept" aria-describedby="@(Html.IdFor(m => m.Currency))_hint" />
+        <span asp-validation-for="Currency" class="text-danger"></span>
+        <span class="hint" id="@(Html.IdFor(m => m.Currency))_hint">@T["The currency of its recurring lines, prices and other amounts of money, such as USD. It is required when the agreement has any."]</span>
+        @if (Model.CurrencyIsKept)
+        {
+            <span class="hint">@T["Only someone who may view agreement prices can change it, as the agreement has prices in it."]</span>
+        }
+        @if (Model.CurrencyIsMissing)
+        {
+            <div class="alert alert-warning mt-2 mb-0">@T["This agreement has amounts of money but no currency, so they can't be billed. Enter the currency they are in."]</div>
+        }
+    </div>
+</div>

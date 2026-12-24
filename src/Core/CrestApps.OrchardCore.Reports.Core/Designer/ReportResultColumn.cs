@@ -79,4 +79,9 @@ public sealed class ReportResultColumn
     /// Gets or sets which values the calculation of <see cref="ShowAs"/> is computed along.
     /// </summary>
     public ReportShowAsDirection ShowAsDirection { get; set; }
+
+    /// <summary>
+    /// Gets or sets how the column's cells link somewhere, or <see langword="null"/> for plain values.
+    /// </summary>
+    public ReportColumnLink Link { get; set; }
 }

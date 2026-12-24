@@ -47,7 +47,7 @@ public sealed class PhoneNumberVerificationReportProvider : IReport
     public static string Name => "phone-number-verifications";
 
     /// <inheritdoc/>
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<PhoneNumberVerificationReportProvider>("Phone Number Verifications");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<PhoneNumberVerificationReportProvider>("Phone number verifications");
 
     /// <inheritdoc/>
     public static LocalizationSource Description { get; } = LocalizationSource.Create<PhoneNumberVerificationReportProvider>("Current verification inventory, line-type mix, revalidation backlog, and enabled-provider usage for stored phone numbers.");

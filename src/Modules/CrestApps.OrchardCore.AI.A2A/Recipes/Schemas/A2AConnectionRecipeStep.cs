@@ -30,7 +30,9 @@ public sealed class A2AConnectionRecipeStep : IRecipeStep
             .Type(SchemaValueType.Object)
             .Description("Connection metadata grouped by metadata object name. Known built-in metadata currently lives under A2AConnectionMetadata, and extra objects are allowed for future extensions.")
             .Properties(
-                ("A2AConnectionMetadata", AIConnectionMetadataSchemaBuilders.BuildA2AConnectionMetadataSchema()))
+                ("A2AConnectionMetadata", AIConnectionMetadataSchemaBuilders.BuildA2AConnectionMetadataSchema()),
+                ("SecretReferences", AIConnectionMetadataSchemaBuilders.BuildSecretReferencesSchema(AIConnectionMetadataSchemaBuilders.ConnectionCredentials)),
+                ("A2AConnectionAccessMetadata", AIToolAccessRecipeSchemas.BuildConnectionAccessSchema("Who may call the connection's remote agents, what they do and whether each call needs an approval. A connection without it needs its own permission (AccessA2AConnection_{id}) and is External.")))
             .AdditionalProperties(true);
 
         var connectionSchema = new JsonSchemaBuilder()
@@ -49,7 +51,7 @@ public sealed class A2AConnectionRecipeStep : IRecipeStep
 
         return RecipeStepSchemaBuilders.BuildNamedStep(
             "A2AConnection",
-            [("Connections", RecipeStepSchemaBuilders.Array(connectionSchema, 1).Description("The A2A connections to create or update."))],
+            [("Connections", RecipeStepSchemaBuilders.Array(connectionSchema).Description("The A2A connections to create or update."))],
             ["Connections"]);
     }
 }

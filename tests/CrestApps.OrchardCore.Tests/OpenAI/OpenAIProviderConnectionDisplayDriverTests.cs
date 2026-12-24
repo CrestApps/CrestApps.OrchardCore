@@ -52,6 +52,6 @@ public sealed class OpenAIProviderConnectionDisplayDriverTests
 
     private static OpenAIProviderConnectionDisplayDriver CreateDriver()
         => new(
-            new EphemeralDataProtectionProvider(),
+            SecretServices.Create(new EphemeralDataProtectionProvider()),
             DataSourceRetrievalTestServices.Localizer<OpenAIProviderConnectionDisplayDriver>());
 }

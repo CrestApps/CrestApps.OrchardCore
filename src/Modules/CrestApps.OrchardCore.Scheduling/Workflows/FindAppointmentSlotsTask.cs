@@ -38,7 +38,7 @@ public sealed class FindAppointmentSlotsTask : AppointmentTaskActivity<FindAppoi
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Find Appointment Slots"];
+    public override LocalizedString DisplayText => S["Find appointment slots"];
 
     /// <summary>
     /// Gets or sets the appointment type id field, a Liquid expression.

@@ -1,0 +1,6 @@
+@model ShapeViewModel<ChildTenantListItem>
+
+<span class="badge ta-badge fw-normal text-wrap text-break text-start" data-bs-toggle="tooltip" title="@T["Owner"]">
+    <i class="fa-solid fa-link text-secondary" aria-hidden="true"></i>
+    <partial name="_ChildTenantOwner" model="Model.Value.Owner" />
+</span>

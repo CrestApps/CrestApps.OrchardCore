@@ -2,7 +2,7 @@
 sidebar_label: Features & Settings
 sidebar_position: 4
 title: Features and Settings (for Administrators)
-description: Turn a feature on in Tools > Features, find the site-wide settings screens, and look up which User Manual page covers each feature.
+description: Turn a feature on in Tools → Features, find the site-wide settings screens, and look up which User Manual page covers each feature.
 technical_manual:
   - feature-reference
 ---
@@ -11,9 +11,11 @@ This page is for **administrators**. The product is made of **features**: parts 
 
 ## Turn a feature on
 
-1. Open **Tools > Features**.
+1. Open **Tools** → **Features**.
 2. Type part of the feature's name in the search box, for example *Dialer*.
 3. Click **Enable** next to the feature.
+
+<YouTube video="telephony" title="Video of turning features on under Tools, Features, with the telephony features as the example" start={102} end={153} />
 
 Features it depends on are turned on with it. For example, turning on **SMS Messaging Channel** also turns on **Omnichannel Messaging Workspace**. Some features never appear in the list, because they are switched on automatically when another feature needs them.
 
@@ -25,7 +27,7 @@ Every feature adds menus, permissions and screens. Turn on the features for the 
 
 After a feature is on, give the right roles its permissions. The roles named Agent and Supervisor receive their default permissions automatically; see [Roles and permissions](roles-and-permissions.md).
 
-Some features are also set up in one step by a ready-made **recipe** under **Tools > Recipes**, such as **Omnichannel CRM starter**, which turns on the CRM and adds lead, contact and opportunity types. See [Leads, accounts and opportunities](../leads-accounts-opportunities.md).
+Some features are also set up in one step by a ready-made **recipe** under **Tools** → **Recipes**, such as **Omnichannel CRM starter**, which turns on the CRM and adds lead, contact and opportunity types. See [Leads, accounts and opportunities](../leads-accounts-opportunities.md).
 
 ## Where the settings are
 
@@ -33,25 +35,25 @@ Site-wide settings live under **Settings** and **Tools**. Each screen appears wh
 
 | Menu | What you set there | Learn more |
 | --- | --- | --- |
-| **Settings > General** | The site name and the site's default time zone. | |
-| **Settings > Contact Center** | Call recording rules, default phone and SMS numbers, approved outside transfer numbers, and secure data capture. | [Contact Center settings](../contact-center-settings.md) |
-| **Settings > Communication > Telephony** | The phone provider (for example Telnyx), the default provider and the soft phone options. | [Phone and SMS setup](../telephony-settings.md) |
-| **Settings > Communication > SMS** | The SMS provider (Twilio or Telnyx). | [Phone and SMS setup](../telephony-settings.md) |
-| **Settings > Artificial Intelligence** | AI defaults, the admin chat widget, prompt security and the knowledge indexes. | [AI Assistant](../ai/index.md) |
-| **Settings > DNC Registries** | The national do-not-call registries, such as the USA FTC and Canada LNNTE-DNCL registries. | [Do-not-call lists](../administration/do-not-call-lists.md) |
-| **Settings > Content Import** | Which do-not-call registries every contact import checks. | [Do-not-call lists](../administration/do-not-call-lists.md) |
-| **Settings > Phone Number Verifications** | The phone number lookup provider. | [Phone number verification](../administration/phone-number-verification.md) |
-| **Settings > User Display Name**, **Settings > User Avatars** | How people's names and pictures are shown. | [Users](../administration/users.md) |
-| **Tools > Features** | Turn features on and off. | This page |
-| **Tools > Recipes** | Run ready-made setups. | [CrestApps Recipes](../../modules/recipes.md) |
-| **Tools > Time Zones** | The friendly time zone names people pick from. | [Time zones](../administration/time-zones.md) |
-| **Tools > Phone Verifications Queue** | The numbers waiting to be checked. | [Phone number verification](../administration/phone-number-verification.md) |
+| **Settings** → **General** | The site name and the site's default time zone. | |
+| **Settings** → **Contact Center** | Call recording rules, default phone and SMS numbers, approved outside transfer numbers, and secure data capture. | [Contact Center settings](../contact-center-settings.md) |
+| **Settings** → **Communication** → **Telephony** | The phone provider (for example Telnyx), the default provider and the soft phone options. | [Phone and SMS setup](../telephony-settings.md) |
+| **Settings** → **Communication** → **SMS** | The SMS provider (Twilio or Telnyx). | [Phone and SMS setup](../telephony-settings.md) |
+| **Settings** → **Artificial Intelligence** | AI defaults, the admin chat widget, prompt security and the knowledge indexes. | [AI Assistant](../ai/index.md) |
+| **Settings** → **DNC registries** | The national do-not-call registries, such as the USA FTC and Canada LNNTE-DNCL registries. | [Do-not-call lists](../administration/do-not-call-lists.md) |
+| **Settings** → **Content import** | Which do-not-call registries every contact import checks. | [Do-not-call lists](../administration/do-not-call-lists.md) |
+| **Settings** → **Phone Number Verifications** | The phone number lookup provider. | [Phone number verification](../administration/phone-number-verification.md) |
+| **Settings** → **User Display Name**, **Settings** → **User avatars** | How people's names and pictures are shown. | [Users](../administration/users.md) |
+| **Tools** → **Features** | Turn features on and off. | This page |
+| **Tools** → **Recipes** | Run ready-made setups. | [CrestApps Recipes](../../modules/recipes.md) |
+| **Tools** → **Time Zones** | The friendly time zone names people pick from. | [Time zones](../administration/time-zones.md) |
+| **Tools** → **Phone verifications queue** | The numbers waiting to be checked. | [Phone number verification](../administration/phone-number-verification.md) |
 
 Things that need a server, a configuration file or the hosting environment, such as connection strings, are set up by IT. See the [Technical Manual](../../getting-started.md).
 
 ## Which page covers each feature
 
-Find the feature by the name shown in **Tools > Features**. The [feature reference](../../feature-reference.md) in the Technical Manual lists the technical IDs.
+Find the feature by the name shown in **Tools** → **Features**. The [feature reference](../../feature-reference.md) in the Technical Manual lists the technical IDs.
 
 ### CRM and outreach
 
@@ -114,6 +116,7 @@ Find the feature by the name shown in **Tools > Features**. The [feature referen
 | **User Display Name**, **User Avatar** | Full names and pictures for users. | [Users](../administration/users.md) |
 | **Enhanced Roles** | A role picker for content items. | [Roles](../administration/roles.md) |
 | **Time Zones** | Friendly time zone names. | [Time zones](../administration/time-zones.md) |
+| **CrestApps Theme** (under **Design** → **Themes**) | The look of the public site, with color schemes and your logo. Set it up with the **Schemes** and **Settings** buttons on its card. | [Site theme](../administration/site-theme.md) |
 | **Email Code Sign In** | Sign in with a code sent by email instead of a password. | [Users](../administration/users.md) |
 | **Wizard** | Ask visitors for information one step at a time, and let them resume. | [Wizard](../../modules/wizard.md) |
 | **CrestApps Recipes** | Descriptions for recipes, and a JSON editor that suggests steps and checks a pasted recipe. | [CrestApps Recipes](../../modules/recipes.md) |

@@ -1,3 +1,4 @@
+using CrestApps.Core.Data.YesSql;
 using CrestApps.Core.Data.YesSql.Indexes;
 
 namespace CrestApps.OrchardCore.AgenticCommerce.Core.Indexes;
@@ -5,7 +6,7 @@ namespace CrestApps.OrchardCore.AgenticCommerce.Core.Indexes;
 /// <summary>
 /// Finds agent platforms by name and by the credentials they sign in with.
 /// </summary>
-public sealed class AgentPlatformIndex : CatalogItemIndex
+public sealed class AgentPlatformIndex : CatalogItemIndex, INameAwareIndex
 {
     /// <summary>
     /// Gets or sets the platform's name.

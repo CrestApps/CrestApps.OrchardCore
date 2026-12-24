@@ -130,7 +130,7 @@ Use only for local development and testing.
 
 ## Getting started
 
-1. Enable **Model Context Protocol (MCP) Server** under **Tools -> Features**.
+1. Enable **Model Context Protocol (MCP) Server** under **Tools** → **Features**.
 2. Choose and configure an authentication mode.
 3. Grant the `AccessMcpServer` permission when you use `OpenId` with access checks enabled.
 4. Connect an MCP client to the SSE endpoint.
@@ -344,9 +344,11 @@ Resources can be exported and imported via recipes:
 
 ### Example
 
-The screencast below shows the admin chat UI interacting with content and tools through the MCP server integration.
+The video below shows a chat that calls the tools of an MCP server.
 
-<YouTube video="ai-walkthroughs" title="Video of the admin chat" start={425} end={500} />
+<YouTube video="ai-chat-interactions-knowledge-and-mcp" title="Video of a chat that calls the tools of an MCP server (recorded on a later version)" start={218} end={258} />
+
+This video was recorded on a later version; some names and screens differ.
 
 ## Security considerations
 
@@ -379,6 +381,6 @@ The screencast below shows the admin chat UI interacting with content and tools 
 ## Related documentation
 
 - [MCP overview](/docs/ai/mcp)
-- [MCP client](client)
-- [FTP resource type](ftp)
-- [SFTP resource type](sftp)
+- [MCP client](client.md)
+- [FTP resource type](ftp.md)
+- [SFTP resource type](sftp.md)

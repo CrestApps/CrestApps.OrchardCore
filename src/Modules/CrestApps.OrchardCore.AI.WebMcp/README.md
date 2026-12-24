@@ -11,7 +11,7 @@ One feature, **WebMCP** (`CrestApps.OrchardCore.AI.WebMcp`):
 | Site tools | Registers the AI tools and tool instances selected on the **WebMCP** settings card with `document.modelContext`, on the pages a signed-in user with the **Use WebMCP tools in the browser** permission opens. Adds the W3C reference polyfill for browsers without native WebMCP. |
 | Storefront tools | Off by default (**Offer storefront tools to visitors**). Gives everyone else on front-end pages, signed in or not, the selected tools marked safe for anyone with `MarkAIToolAnonymousSafe`, through `api/ai/webmcp/storefront/...`. Rate limited per visitor when Orchard Core's Rate Limits feature is on. |
 | Content item tools | The **WebMCP tools** content part (`WebMcpPart`, when Orchard Core's Contents feature is on): each content item picks, among the tools the editor may use, the tools its own page exposes. |
-| Page tools | Tools that read the page, list its links, open another page of the site, and read and fill its forms without submitting them. On by default (**Add page tools**). |
+| Page tools | Tools that read the page, outline what it shows, list its links, open another page of the site, and read, fill and submit its forms. The AI chat asks the user before it submits a form. On by default (**Add page tools**). |
 | AI chat | When AI Chat is enabled (`[RequireFeatures]`), the AI chat discovers and runs every WebMCP tool the page exposes, through the AI chat hub, for AI profiles with **Allow page tools** on. |
 
 ## Installation

@@ -10,15 +10,13 @@ A **do-not-call list** holds phone numbers your company must not call. You can u
 
 | | |
 | --- | --- |
-| **Menu** | Interaction Center > Local DNC Registry; Settings > Content Import; Settings > DNC Registries |
+| **Menu** | **Interaction center** → **Local DNC registry**; **Settings** → **Content import**; **Settings** → **DNC registries** |
 | **Permission** | Manage DNC registry settings |
 | **Feature** | DNC Registry, plus one or more of: Local Do Not Call Registry, USA FTC Do Not Call Registry, Canada LNNTE-DNCL Registry |
 
 <AskYourAdmin />
 
 <YouTube video="do-not-call-lists" title="Video overview of Do Not Call Lists: local lists, enforcement, imports and the national registries" />
-
-<YouTube video="site-administration-walkthroughs" title="Video of enabling the Local Do Not Call Registry and uploading a CSV list" start={260} end={286} />
 
 ## Where the lists are checked
 
@@ -34,9 +32,9 @@ A registry that cannot answer, for example because it is unreachable, never coun
 
 <YouTube video="do-not-call-lists" title="Video of uploading a local list" start={102} end={156} />
 
-The **Local Do Not Call Registry** keeps lists you upload yourself, organized by country.
+The **Local do not call registry** keeps lists you upload yourself, organized by country.
 
-1. Open **Interaction Center > Local DNC Registry** and click **Upload new list**.
+1. Open **Interaction center** → **Local DNC registry** and click **Upload new list**.
 2. Enter a **List name**, for example *June 2026 DNC Update*.
 3. Pick the **Country** the numbers belong to. The menu shows each country's calling code.
 4. Choose the **CSV file** and click **Upload**.
@@ -90,9 +88,7 @@ A background task checks every 10 minutes for lists that are waiting or stuck, f
 
 Use this when company policy says every contact import must be checked, so nobody can forget.
 
-<YouTube video="site-administration-walkthroughs" title="Video of uploading a local DNC list and enforcing it globally" start={289} end={310} />
-
-1. Open **Settings > Content Import**.
+1. Open **Settings** → **Content import**.
 2. Tick **Enforce do-not-call registry checks globally**. Every contact import must then check phone numbers, and the person importing cannot turn it off.
 3. Under **Enforced registries**, tick the lists and registries that are always checked. People can add more when they import, but cannot remove these.
 4. Click **Save**.
@@ -108,7 +104,7 @@ On the import screen for a contact or lead type, the **Do-not-call registry** se
 | Field | What it does |
 | --- | --- |
 | **Ignore numbers on national do-not-call registries** | Checks the file's phone numbers against the selected lists. |
-| **When a number is on a registry** | **Skip the row** leaves it out of the import and lists it in the error file. **Import it marked Do not call** keeps the record with Do not call set, so the number is recognised if it is bought or imported again, and it is never called. |
+| **When a number is on a registry** | **Skip the row** leaves it out of the import and lists it in the error file. **Import it marked do not call** keeps the record with Do not call set, so the number is recognised if it is bought or imported again, and it is never called. |
 | **Select registries to check against** | The lists and registries to use for this import. |
 
 See [Contacts](../contacts.md) for the full contact import.
@@ -119,7 +115,7 @@ See [Contacts](../contacts.md) for the full contact import.
 
 Each national registry needs an account with the registry's operator. Get the account details first, then:
 
-1. Open **Settings > DNC Registries** and pick the registry.
+1. Open **Settings** → **DNC registries** and pick the registry.
 2. Fill in the fields below and click **Save**.
 
 ### USA FTC Registry

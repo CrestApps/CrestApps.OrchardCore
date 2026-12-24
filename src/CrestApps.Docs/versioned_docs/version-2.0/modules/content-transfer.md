@@ -15,16 +15,18 @@ Bulk import and export Orchard Core content by using the enabled transfer file f
 
 ## Getting started
 
-1. Enable **Content Transfer** under **Tools** -> **Features**.
+1. Enable **Content Transfer** under **Tools** → **Features**.
 2. Enable **Content Transfer (OpenXml)** when you also want Excel workbook (`.xlsx`) support.
 3. Edit the content type only if you want to opt-out of transfer for that type. **Allow Bulk Import** and **Allow Bulk Export** are enabled by default.
-4. Open **Content** -> **Import** or **Content** -> **Export**.
+4. Open **Content** → **Import** or **Content** → **Export**.
 
 By default, content types appear in the import and export screens automatically. Set **Allow Bulk Import** or **Allow Bulk Export** to `false` on a content type when that type should opt out.
 
-The screencast below enables **Content Transfer** and the optional **OpenXml** format, configures a bulk export for the Blog Post type as an Excel workbook, and opens the bulk import screen with its upload form, template downloads, and column requirements.
+The video below is an overview of bulk import and export.
 
-<YouTube video="site-administration-walkthroughs" title="Video of enabling Content Transfer, exporting a content type, and starting a bulk import" start={221} end={257} />
+<YouTube video="content-transfer" title="Video overview of bulk import and export (recorded on a later version)" />
+
+This video was recorded on a later version; some names and screens differ.
 
 ## Supported file formats
 
@@ -39,7 +41,7 @@ Enable **Content Transfer (OpenXml)** feature to add Excel workbook support (`.x
 
 ## Bulk import
 
-Use **Content** -> **Import** to upload a transfer file for a content type.
+Use **Content** → **Import** to upload a transfer file for a content type.
 
 1. Select a content type.
 2. Download the template if you need the expected column layout.
@@ -53,7 +55,7 @@ Validation runs through `IContentManager.ValidateAsync()`. Failed rows are track
 
 Queued imports now follow the same background-job pattern used by the local DNC list importer. The admin list updates the status inline before work starts or stops, so entries can move through **Pending**, **Processing**, **Paused**, **Deleting**, **Completed**, **Completed with errors**, and **Failed** states without briefly showing stale values. While an import is running, the action menu offers **Pause import**. Paused, failed, pending, and stalled imports show **Resume import** so the background job can continue from the last saved batch.
 
-For Omnichannel contacts, the import UI can also expose duplicate-phone filtering, a lead-country selector for phone normalization, and national do-not-call registry checks. Duplicate-phone filtering is enabled by default, skipped duplicate rows are recorded in the error export with the reason, and duplicate detection checks both the current import batch and existing contact phone numbers already stored in Orchard before the batch commits. When a row includes an existing `ContentItemId`, duplicate detection now treats matching phone numbers on that same content item as an update instead of a conflict. The database lookup also falls back to older stored phone values that predate the normalized-phone index columns, so re-importing the same contact list is still rejected while older tenants finish reindexing. See [DNC Registry](./dnc-registry) for registry configuration and global enforcement.
+For Omnichannel contacts, the import UI can also expose duplicate-phone filtering, a lead-country selector for phone normalization, and national do-not-call registry checks. Duplicate-phone filtering is enabled by default, skipped duplicate rows are recorded in the error export with the reason, and duplicate detection checks both the current import batch and existing contact phone numbers already stored in Orchard before the batch commits. When a row includes an existing `ContentItemId`, duplicate detection now treats matching phone numbers on that same content item as an update instead of a conflict. The database lookup also falls back to older stored phone values that predate the normalized-phone index columns, so re-importing the same contact list is still rejected while older tenants finish reindexing. See [DNC Registry](dnc-registry.md) for registry configuration and global enforcement.
 
 Bulk imports now default to saving drafts only. Enable **Publish imported content** when the imported items should be published immediately after create or update. When a row includes an existing `ContentItemId`, the import updates a new latest version of that item and then either keeps that version as a draft or publishes it based on the checkbox. For versionable content types, exports still include `ContentItemVersionId` for reference, but imports now ignore that value entirely.
 
@@ -63,7 +65,7 @@ The Omnichannel contact columns `DoNotCall`, `DoNotSms`, `DoNotEmail`, and `DoNo
 
 ## Bulk export
 
-Use **Content** -> **Export** to export content items by using one of the enabled transfer formats.
+Use **Content** → **Export** to export content items by using one of the enabled transfer formats.
 
 Export supports:
 

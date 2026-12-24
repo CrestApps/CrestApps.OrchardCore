@@ -2,9 +2,11 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Geo;
 using CrestApps.OrchardCore.Geo.Services;
 using CrestApps.OrchardCore.PageSections;
+using CrestApps.OrchardCore.Parties;
 using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.PersonalData.Core;
 using CrestApps.OrchardCore.Recipes.Core;
+using CrestApps.OrchardCore.Recipes.Core.Schemas.Workflows;
 using CrestApps.OrchardCore.Skills;
 using CrestApps.OrchardCore.Skills.Services;
 using CrestApps.OrchardCore.Staff.Controllers;
@@ -19,6 +21,7 @@ using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Staff.Navigation;
 using CrestApps.OrchardCore.Staff.Recipes;
 using CrestApps.OrchardCore.Staff.Services;
+using CrestApps.OrchardCore.Staff.ViewModels;
 using CrestApps.OrchardCore.Users.Core;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
@@ -36,10 +39,10 @@ using OrchardCore.Navigation;
 using OrchardCore.Recipes;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
+using OrchardCore.Settings.Deployment;
 using OrchardCore.Users.Handlers;
 using OrchardCore.Users.Models;
 using OrchardCore.Workflows.Helpers;
-using CrestApps.OrchardCore.Recipes.Core.Schemas.Workflows;
 
 namespace CrestApps.OrchardCore.Staff;
 
@@ -61,11 +64,14 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<StaffMember, StaffMemberDisplayDriver>();
         services.AddDisplayDriver<StaffMember, StaffProfileDisplayDriver>();
         services.AddDisplayDriver<StaffCapabilityInfo, StaffCapabilityRowDisplayDriver>();
+        services.AddDisplayDriver<StaffCapabilityEditViewModel, StaffCapabilityEditDisplayDriver>();
         services.AddPageSection(StaffProfileSections.PageName, StaffProfileSections.Overview, LocalizationSource.Create<Startup>("Overview"), "fa-solid fa-id-card", 0);
         services.AddPageSection(StaffProfileSections.PageName, StaffProfileSections.History, LocalizationSource.Create<Startup>("Employment history"), "fa-solid fa-clock-rotate-left", 1000);
         services.AddDisplayDriver<User, UserStaffDisplayDriver>();
         services.AddScoped<IUserEventHandler, StaffUserEventHandler>();
         services.AddPermissionProvider<StaffPermissionsProvider>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, StaffAdminAccessAuthorizationHandler>());
+        services.TryAddScoped(provider => new Lazy<Microsoft.AspNetCore.Authorization.IAuthorizationService>(provider.GetRequiredService<Microsoft.AspNetCore.Authorization.IAuthorizationService>));
         services.AddNavigationProvider<StaffAdminMenu>();
         services.AddPersonalDataContributor<StaffPersonalDataContributor>();
         services.AddSingleton<IBackgroundTask, StaffTerminationBackgroundTask>();
@@ -144,7 +150,8 @@ public sealed class PartiesStartup : StartupBase
     /// <inheritdoc />
     public override void ConfigureServices(IServiceCollection services)
     {
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<IPartySource, StaffPartySource>());
+        services.AddPartySource<StaffPartySource>(StaffConstants.PartyKind, LocalizationSource.Create<Startup>("Staff member"), StaffPermissions.ViewStaff);
+        services.AddUserPartySource<StaffUserPartySource>();
     }
 }
 
@@ -235,6 +242,9 @@ public sealed class DeploymentStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddDeployment<StaffDeploymentSource, StaffDeploymentStep, StaffDeploymentStepDisplayDriver>();
+        services.AddSiteSettingsPropertyDeploymentStep<StaffSettings, DeploymentStartup>(
+            S => S["Staff settings"],
+            S => S["Whether people pickers offer only working staff, and whether the staff editor shows the place of work."]);
     }
 }
 

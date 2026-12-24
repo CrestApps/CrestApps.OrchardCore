@@ -11,19 +11,19 @@ A **cadence** is a reusable series of follow-up messages for automated SMS conve
 
 | | |
 | --- | --- |
-| **Menu** | Interaction Center > Management > Cadences |
+| **Menu** | **Interaction center** → **Management** → **Cadences** |
 | **Permission** | Manage cadences |
 | **Feature** | Omnichannel Management; follow-ups are sent by SMS Omnichannel Automation |
 
 <AskYourAdmin />
 
-<YouTube video="contact-center-setup-walkthroughs" title="Video of creating a cadence with a defined message step and an AI-generated step" start={1070} end={1107} />
+<YouTube video="omnichannel-cadences" title="Video overview of cadences: building one, editing it and how it is used" />
 
 ## Create a cadence
 
 <YouTube video="omnichannel-cadences" title="Video of building a cadence with a defined message step and an AI-generated step" start={45} end={96} />
 
-1. Open **Interaction Center > Management > Cadences** and click **Add cadence**.
+1. Open **Interaction center** → **Management** → **Cadences** and click **Add cadence**.
 2. Enter a **Name** and optional **Description**, and leave **Enabled** ticked. A disabled cadence never sends follow-ups.
 3. Under **Follow-up steps**, click **Add step** for each follow-up:
    - **After (minutes)**: how long the customer must be silent, counted from the last message the automation sent.

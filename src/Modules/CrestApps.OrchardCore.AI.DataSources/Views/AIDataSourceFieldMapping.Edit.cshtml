@@ -1,0 +1,94 @@
+@using CrestApps.Core.AI.Models
+@using CrestApps.OrchardCore.AI.DataSources.ViewModels
+
+@model EditAIDataSourceSharedViewModel
+
+@if (Model.ShowFieldMapping)
+{
+<div class="ocat-wrapper">
+    <label asp-for="ContentFieldName" class="ocat-label ocat-label-required">@T["Content field"]</label>
+    <div class="ocat-end">
+        @if (Model.IsConfigurationLocked)
+        {
+            <input asp-for="ContentFieldName" class="form-control" readonly />
+        }
+        else if (string.Equals(Model.SourceType, AIDataSourceSourceTypes.SearchIndexProfile, StringComparison.OrdinalIgnoreCase))
+        {
+            <select asp-for="ContentFieldName" class="form-select field-mapping-select" data-ai-data-source-content-field disabled>
+                <option value="">@T["Select an index first"]</option>
+                @if (Model.FieldNames?.Any() == true)
+                {
+                    @foreach (var field in Model.FieldNames)
+                    {
+                        <option value="@field.Value" selected="@(field.Value == Model.ContentFieldName)">@field.Text</option>
+                    }
+                }
+            </select>
+        }
+        else
+        {
+            <input asp-for="ContentFieldName" class="form-control" />
+        }
+        <span asp-validation-for="ContentFieldName" class="text-danger"></span>
+        <span class="hint">@T["The source field that maps to the document content (text)."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="TitleFieldName" class="ocat-label">@T["Title field"]</label>
+    <div class="ocat-end">
+        @if (Model.IsConfigurationLocked)
+        {
+            <input asp-for="TitleFieldName" class="form-control" readonly />
+        }
+        else if (string.Equals(Model.SourceType, AIDataSourceSourceTypes.SearchIndexProfile, StringComparison.OrdinalIgnoreCase))
+        {
+            <select asp-for="TitleFieldName" class="form-select field-mapping-select" data-ai-data-source-title-field disabled>
+                <option value="">@T["Select an index first"]</option>
+                @if (Model.FieldNames?.Any() == true)
+                {
+                    @foreach (var field in Model.FieldNames)
+                    {
+                        <option value="@field.Value" selected="@(field.Value == Model.TitleFieldName)">@field.Text</option>
+                    }
+                }
+            </select>
+        }
+        else
+        {
+            <input asp-for="TitleFieldName" class="form-control" />
+        }
+        <span asp-validation-for="TitleFieldName" class="text-danger"></span>
+        <span class="hint">@T["The source field that maps to the document title (optional)."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="KeyFieldName" class="ocat-label">@T["Key field"]</label>
+    <div class="ocat-end">
+        @if (Model.IsConfigurationLocked)
+        {
+            <input asp-for="KeyFieldName" class="form-control" readonly />
+        }
+        else if (string.Equals(Model.SourceType, AIDataSourceSourceTypes.SearchIndexProfile, StringComparison.OrdinalIgnoreCase))
+        {
+            <select asp-for="KeyFieldName" class="form-select field-mapping-select" data-ai-data-source-key-field disabled>
+                <option value="">@T["Select an index first"]</option>
+                @if (Model.FieldNames?.Any() == true)
+                {
+                    @foreach (var field in Model.FieldNames)
+                    {
+                        <option value="@field.Value" selected="@(field.Value == Model.KeyFieldName)">@field.Text</option>
+                    }
+                }
+            </select>
+        }
+        else
+        {
+            <input asp-for="KeyFieldName" class="form-control" />
+        }
+        <span asp-validation-for="KeyFieldName" class="text-danger"></span>
+        <span class="hint">@T["The source field used as the document reference ID in citations. Leave empty only when the source type can supply a stable native document ID."]</span>
+    </div>
+</div>
+}

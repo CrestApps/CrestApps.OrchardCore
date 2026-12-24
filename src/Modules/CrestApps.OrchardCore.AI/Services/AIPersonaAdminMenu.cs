@@ -23,11 +23,11 @@ public sealed class AIPersonaAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder
-            .Add(S["Artificial Intelligence"], ai => ai
+            .Add(S["Artificial intelligence"], ai => ai
                 .Add(S["Personas"], S["Personas"].PrefixPosition(), personas => personas
                     .AddClass("ai-personas")
                     .Id("aiPersonas")
-                    .Action("Index", "AIPersonas", AIConstants.Feature.Area)
+                    .Action("Index", "AIPersonas", AIFeatureIds.Area)
                     .Permission(AIPermissions.ManageAIPersonas)
                     .LocalNav()
                 )

@@ -32,7 +32,7 @@ public sealed class CancelCalendarEventTask : CalendarTaskActivity<CancelCalenda
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Cancel Calendar Event"];
+    public override LocalizedString DisplayText => S["Cancel calendar event"];
 
     /// <summary>
     /// Gets or sets the event id field, a Liquid expression.

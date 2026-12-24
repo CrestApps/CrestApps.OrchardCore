@@ -18,7 +18,7 @@ namespace CrestApps.OrchardCore.ContactCenter.BackgroundTasks;
 /// </para>
 /// </summary>
 [BackgroundTask(
-    Title = "Contact Center Secure Pause Auto-Resume",
+    Title = "Contact center secure pause auto-resume",
     Schedule = "* * * * *",
     Description = "Resumes recordings paused past the configured maximum secure-pause window.",
     LockTimeout = 5_000,

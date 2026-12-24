@@ -109,6 +109,28 @@ public sealed class TenantFileStoreTests
         Assert.Empty(provider.GetServices<IModularTenantEvents>());
     }
 
+    [Theory]
+    [InlineData(true, false, 0)]
+    [InlineData(true, true, 1)]
+    [InlineData(false, false, 1)]
+    [InlineData(false, true, 1)]
+    public void AMissingOrIncompleteSection_IsLoggedUnlessBlobStorageIsOptionalAndTheSectionIsAbsent(bool optional, bool sectionExists, int errors)
+    {
+        // Arrange: no section at all, or one without the container name.
+        var services = Services(Configuration(sectionExists ? new() { [$"{Section}:ConnectionString"] = "UseDevelopmentStorage=true" } : []));
+        var logs = new ErrorCounter();
+        services.AddSingleton<ILoggerFactory>(logs);
+
+        // Act
+        services.AddTenantFileStore<IStoreUnderTest>("Attachments", Section, (_, fileStore) => new StoreUnderTest(fileStore), blobStorageIsOptional: optional);
+        using var provider = services.BuildServiceProvider();
+        var store = Assert.IsType<StoreUnderTest>(provider.GetRequiredService<IStoreUnderTest>());
+
+        // Assert: the store falls back to local files either way.
+        Assert.IsType<FileSystemStore>(store.FileStore);
+        Assert.Equal(errors, logs.Errors);
+    }
+
     private static ServiceCollection Services(IShellConfiguration configuration)
     {
         var services = new ServiceCollection();
@@ -136,6 +158,37 @@ public sealed class TenantFileStoreTests
 
     public interface IStoreUnderTest
     {
+    }
+
+    private sealed class ErrorCounter : ILoggerFactory, ILogger
+    {
+        public int Errors { get; private set; }
+
+        public void AddProvider(ILoggerProvider provider)
+        {
+        }
+
+        public ILogger CreateLogger(string categoryName)
+            => this;
+
+        public IDisposable BeginScope<TState>(TState state)
+            where TState : notnull
+            => null;
+
+        public bool IsEnabled(LogLevel logLevel)
+            => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception exception, Func<TState, Exception, string> formatter)
+        {
+            if (logLevel >= LogLevel.Error)
+            {
+                Errors++;
+            }
+        }
+
+        public void Dispose()
+        {
+        }
     }
 
     private sealed class StoreUnderTest : IStoreUnderTest

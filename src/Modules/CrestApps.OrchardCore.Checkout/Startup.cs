@@ -21,7 +21,9 @@ using CrestApps.OrchardCore.Checkout.Deployments;
 using CrestApps.OrchardCore.Checkout.Recipes;
 using OrchardCore.Deployment;
 using OrchardCore.Recipes;
+using CrestApps.OrchardCore.Parties;
 using CrestApps.OrchardCore.Payments;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using CrestApps.OrchardCore.Checkout.Api;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
@@ -39,6 +41,7 @@ using CrestApps.OrchardCore.Checkout.Core;
 using CrestApps.OrchardCore.Transactions.Services;
 using CrestApps.OrchardCore.Checkout.Core.Indexes;
 using CrestApps.OrchardCore.Customers.PersonalData;
+using CrestApps.OrchardCore.Checkout.ViewModels;
 
 namespace CrestApps.OrchardCore.Checkout;
 
@@ -57,12 +60,13 @@ public sealed class Startup : StartupBase
         services.AddScoped<IPaymentAttemptStore, PaymentAttemptStore>();
         services.AddScoped<IPaymentRefundStore, PaymentRefundStore>();
 
-        // Money operations that failed and must be finished by hand, listed under Commerce > Payment issues.
+        // Money operations that failed and must be finished by hand, listed under Commerce > Payment Issues.
         services.AddPaymentIssues();
         services.AddDataMigration<PaymentIssueMigrations>()
             .AddIndexProvider<PaymentIssueIndexProvider>();
         services.AddScoped<ICheckoutReconciliationService, CheckoutReconciliationService>();
         services.AddScoped<ICheckoutEngine, DefaultCheckoutEngine>();
+        services.AddScoped<IPaymentResolutionService, DefaultPaymentResolutionService>();
         services.AddScoped<ICheckoutPaymentProviderResolver, CheckoutPaymentProviderResolver>();
         services.AddScoped<ICheckoutRecurringPaymentProviderResolver, CheckoutRecurringPaymentProviderResolver>();
 
@@ -85,10 +89,12 @@ public sealed class Startup : StartupBase
         services.AddScoped<CouponEditor>();
         services.AddScoped<CouponScopeEvaluator>();
         services.AddDisplayDriver<Coupon, CouponDisplayDriver>();
+        services.AddDisplayDriver<CouponEditViewModel, CouponEditDisplayDriver>();
         services.AddScoped<ICheckoutDiscountProvider, CouponDiscountProvider>();
         services.AddScoped<ICheckoutHandler, CouponRedemptionCheckoutHandler>();
         services.AddScoped<ICheckoutHandler, DiscountLinkCheckoutHandler>();
         services.AddScoped<ICouponRedemptionService, CouponRedemptionService>();
+        services.AddScoped<ICouponIssuer, DefaultCouponIssuer>();
         services.AddScoped<ICheckoutPaymentGate, CouponHoldPaymentGate>();
 
         // Balances such as gift cards and store credit pay after tax. The seam does nothing until a feature registers
@@ -99,7 +105,9 @@ public sealed class Startup : StartupBase
         services.AddScoped<ICheckoutPaymentGate, TenderHoldPaymentGate>();
         services.AddScoped<ICheckoutHandler, TenderCheckoutHandler>();
         services.AddDataMigration<CheckoutTenderMigrations>()
-            .AddIndexProvider<CheckoutTenderHoldIndexProvider>();
+            .AddIndexProvider<CheckoutTenderHoldIndexProvider>()
+            .AddIndexProvider<BalanceLedgerEntryIndexProvider>();
+        services.AddScoped<IBalanceLedgerArchive, BalanceLedgerArchive>();
         services.AddScoped<CheckoutCouponService>();
         services.AddDisplayDriver<CheckoutFlow, CouponCheckoutFlowDisplayDriver>();
         services.AddPermissionProvider<CheckoutPermissionsProvider>();
@@ -126,17 +134,31 @@ public sealed class Startup : StartupBase
         services.AddDataMigration<CheckoutMigrations>()
             .AddIndexProvider<CheckoutSessionIndexProvider>()
             .AddIndexProvider<PaymentAttemptIndexProvider>()
+            .AddIndexNumberReading()
             .AddIndexProvider<PaymentRefundIndexProvider>()
             .AddIndexProvider<CheckoutSessionCustomerIndexProvider>()
             .AddIndexProvider<CustomerPaymentMethodIndexProvider>();
+        services.AddResumableStep<CustomerPaymentMethodOwnerStep>();
 
-        // The cards customers kept for charges made without them, filled by every checkout that keeps one.
+        // The payment methods parties kept for charges made without them, filled by every checkout that keeps one and by
+        // the payment methods page, and the parties whose methods pay what a party owes.
         services.AddScoped<ISavedPaymentMethodStore, SavedPaymentMethodStore>();
+        services.AddScoped<IPaymentMethodOwnerResolver, DefaultPaymentMethodOwnerResolver>();
+
+        // The storefront page where the people who pay for a party, such as an account's billing admins, manage its
+        // saved payment methods, and its entries in the account menu.
+        services.AddPartyDirectory();
+        services.AddScoped<PartyPaymentMethodsAccess>();
+        services.AddScoped<PaymentMethodSetupLinks>();
+        services.AddNavigationProvider<PartyPaymentMethodsAccountMenu>();
         services.AddScoped<ICheckoutHandler, SavedPaymentMethodCheckoutHandler>();
         services.AddScoped<ICommercePersonalDataContributor, SavedPaymentMethodPersonalDataContributor>();
 
         services.AddScoped<ICommercePersonalDataContributor, CheckoutPersonalDataContributor>();
         services.AddScoped<ICommercePersonalDataContributor, CouponPersonalDataContributor>();
+
+        // The codes issued to one address (ICouponIssuer, such as a mailing list's welcome code) are that person's data.
+        services.AddScoped<ICommercePersonalDataContributor, IssuedCouponCodePersonalDataContributor>();
 
         // The public checkout experience: the flow chrome, the payment step, and the client resources.
         services.AddDisplayDriver<CheckoutFlow, DefaultCheckoutFlowDisplayDriver>();

@@ -9,6 +9,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Liquid;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Workflows.Display;
 
@@ -19,6 +20,8 @@ namespace CrestApps.OrchardCore.AI.Workflows.Drivers;
 /// </summary>
 public sealed class UseAIProfileTaskDisplayDriver : ActivityDisplayDriver<UseAIProfileTask, UseAIProfileTaskViewModel>
 {
+    private static readonly LocalizationSource _profileSource = LocalizationSource.Create<UseAIProfileTaskDisplayDriver>("Profile");
+
     private readonly IAIProfileStore _profileStore;
 
     internal readonly IStringLocalizer S;
@@ -42,6 +45,13 @@ public sealed class UseAIProfileTaskDisplayDriver : ActivityDisplayDriver<UseAIP
         model.Profiles = (await _profileStore.GetByTypeAsync(AIProfileType.Chat))
             .Where(profile => !profile.Has<AIProfileVersionCopy>())
             .Select(profile => new SelectListItem(profile.DisplayText, profile.ItemId));
+    }
+
+    /// <inheritdoc/>
+    public override IDisplayResult Edit(UseAIProfileTask activity, BuildEditorContext context)
+    {
+        return Initialize<UseAIProfileTaskViewModel>(ActivityName + "_Fields_Edit", model => EditActivityAsync(activity, model))
+            .Location(l => l.Zone("Content", "1").Card(_profileSource, "10"));
     }
 
     /// <inheritdoc/>

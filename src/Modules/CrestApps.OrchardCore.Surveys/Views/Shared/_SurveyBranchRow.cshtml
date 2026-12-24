@@ -1,0 +1,29 @@
+@using CrestApps.OrchardCore.Surveys.ViewModels
+@model SurveyRepeaterRowViewModel<SurveyPageEditorViewModel>
+
+@* One branch of the page editor: the branches the page has and the template of a new one both render here. *@
+@{
+    var branch = Model.IsTemplate ? new SurveyBranchEditViewModel() : Model.Editor.Branches[Model.Index.Value];
+}
+
+<div class="border rounded p-2 mb-2" data-repeater-item>
+    <input type="hidden" name="@Model.Name("Id")" value="@branch.Id" />
+    <div data-rule-field>
+        <input type="hidden" name="@Model.Name("Rule")" value="@branch.Rule" data-rule-value />
+        <div data-rule-builder></div>
+    </div>
+    <div class="input-group input-group-sm mt-2">
+        <label class="input-group-text" for="@Model.Id("Formula")">@T["And this formula holds"]</label>
+        <input id="@Model.Id("Formula")" name="@Model.Name("Formula")" value="@branch.Formula" class="form-control font-monospace" placeholder="@T["Optional, such as [age] >= 18"]" />
+    </div>
+    <div class="input-group mt-2">
+        <span class="input-group-text">@T["Go to"]</span>
+        <select name="@Model.Name("TargetId")" class="form-select" aria-label="@T["Go to"]">
+            @foreach (var target in Model.Editor.Targets)
+            {
+                <option value="@target.Value" selected="@(target.Value == branch.TargetId)">@target.Text</option>
+            }
+        </select>
+        <button type="button" class="btn btn-outline-danger" data-repeater-remove aria-label="@T["Remove"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+    </div>
+</div>

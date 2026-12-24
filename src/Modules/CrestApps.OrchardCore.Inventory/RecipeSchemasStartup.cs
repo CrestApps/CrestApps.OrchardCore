@@ -16,6 +16,7 @@ public sealed class RecipeSchemasStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<ISiteSettingsSchemaDefinition, InventorySettingsSchema>();
+        services.AddScoped<IContentSchemaDefinition, InventoryPartSchemaDefinition>();
     }
 }
 

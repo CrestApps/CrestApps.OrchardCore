@@ -81,6 +81,28 @@ public static class ReportFilterValueBinder
     public const string RefreshField = "rv";
 
     /// <summary>
+    /// The prefix of the query string field that holds the column a viewer sorted a table by: <c>sort.{visualId}</c>
+    /// holds the column identifier, preceded by <c>-</c> for a descending sort.
+    /// </summary>
+    public const string SortFieldPrefix = "sort.";
+
+    /// <summary>
+    /// The part of the name of the field that turns a multi-select filter around: <c>f.{filterId}.not=1</c> keeps the
+    /// rows without the values picked.
+    /// </summary>
+    public const string ExcludePart = "not";
+
+    /// <summary>
+    /// Builds the name of the field that holds the column a viewer sorted a table by.
+    /// </summary>
+    /// <param name="visualId">The identifier of the table visual.</param>
+    /// <returns>The field name.</returns>
+    public static string SortFieldName(string visualId)
+    {
+        return SortFieldPrefix + visualId;
+    }
+
+    /// <summary>
     /// Reads the values picked by clicking a report's visuals (<c>sel.{visualId}</c>, possibly several times; an empty
     /// value picks a missing value) and the visuals to refresh.
     /// </summary>
@@ -115,6 +137,39 @@ public static class ReportFilterValueBinder
                 .Distinct(StringComparer.Ordinal)
                 .Take(ReportSelectionKeys.MaxKeys)
                 .ToList();
+        }
+
+        foreach (var (name, values) in query)
+        {
+            if (name.StartsWith(SortFieldPrefix, StringComparison.Ordinal) && options.Sorts.Count < 50)
+            {
+                var visualId = name[SortFieldPrefix.Length..];
+                var value = values.ToString().Trim();
+                var descending = value.StartsWith('-');
+                var columnId = descending ? value[1..] : value;
+
+                if (visualId.Length is > 0 and <= 100 && columnId.Length is > 0 and <= 100)
+                {
+                    options.Sorts[visualId] = new ReportSortDefinition
+                    {
+                        ColumnId = columnId,
+                        Descending = descending,
+                    };
+                }
+
+                continue;
+            }
+
+            var suffix = "." + ExcludePart;
+
+            if (name.StartsWith("f.", StringComparison.Ordinal) &&
+                name.EndsWith(suffix, StringComparison.Ordinal) &&
+                name.Length > 2 + suffix.Length &&
+                string.Equals(values.ToString(), "1", StringComparison.Ordinal) &&
+                options.ExcludedFilterIds.Count < 100)
+            {
+                options.ExcludedFilterIds.Add(name[2..^suffix.Length]);
+            }
         }
 
         var refresh = query[RefreshField].ToString();

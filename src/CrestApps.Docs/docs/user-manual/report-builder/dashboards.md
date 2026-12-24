@@ -14,7 +14,7 @@ A dashboard puts everything about a question on one page: a scorecard per queue,
 
 | | |
 | --- | --- |
-| **Menu** | Reports > Report Builder > *a report* > Design |
+| **Menu** | **Reports** → **Report Builder** → *a report* → **Design** |
 | **Permission** | Build reports and manage own custom reports and views |
 | **Feature** | Report Builder |
 
@@ -22,11 +22,11 @@ A dashboard puts everything about a question on one page: a scorecard per queue,
 
 <YouTube video="report-builder-dashboards" title="Video overview of Report Builder dashboards" />
 
-<YouTube video="report-builder-dashboards" title="Video of using a dashboard: clicking an agent, a queue or a day" start={54} end={98} />
+<YouTube video="report-builder-dashboards" title="Video of using a dashboard: clicking an agent, a queue or a day" start={72} end={117} />
 
 ## Show data grouped several ways
 
-<YouTube video="report-builder-dashboards" title="Video of several queries in one report" start={98} end={136} />
+<YouTube video="report-builder-dashboards" title="Video of several queries in one report" start={117} end={154} />
 
 A report starts with one query: the data sets, columns, filters and sorting you set on the **Design** and **Data model** tabs. Every visual of that query shows the same result, grouped by the same dimensions. To show the same data grouped another way, add a query.
 
@@ -43,7 +43,7 @@ To remove a query, pick it and click **Remove query**. Its visuals are removed w
 
 ## Frame visuals in containers
 
-<YouTube video="report-builder-dashboards" title="Video of containers" start={136} end={167} />
+<YouTube video="report-builder-dashboards" title="Video of containers" start={154} end={185} />
 
 1. In the **Containers** card, under **Visuals**, click **Add container**.
 2. Give it a **Title**, shown in the band across its top, a **Width**, and a **Height**. Pick **Grow with its visuals** for a container that is as tall as what it holds.
@@ -53,7 +53,7 @@ The widths of the visuals in a container divide the container's width: two visua
 
 Exports keep the containers' layout where the format can:
 
-<YouTube video="report-builder-dashboards" title="Video of exporting a dashboard to Excel and PDF" start={202} end={239} />
+<YouTube video="report-builder-dashboards" title="Video of exporting a dashboard to Excel and PDF" start={219} end={256} />
 
 
 | Format | How containers are exported |
@@ -64,7 +64,7 @@ Exports keep the containers' layout where the format can:
 
 ## Filter by clicking
 
-<YouTube video="report-builder-dashboards" title="Video of the When clicked settings" start={167} end={202} />
+<YouTube video="report-builder-dashboards" title="Video of the When clicked settings" start={185} end={219} />
 
 1. Click a table or a chart in the **Visuals** list.
 2. Under **When clicked**, pick the column whose value a click picks in **Pick the value of**. A table offers the dimensions it shows; a chart offers its categories and its series.

@@ -1,6 +1,6 @@
 @model AdherenceBoardViewModel
 
-<zone Name="Title"><breadcrumb name="WorkforceAdherence" title="@T["Real-time Adherence"]" /></zone>
+<zone Name="Title"><breadcrumb name="WorkforceAdherence" title="@T["Real-time adherence"]" /></zone>
 
 <div class="card text-bg-theme mb-3 position-sticky action-bar">
     <div class="card-body">
@@ -42,10 +42,10 @@
 
                 if (response.ok) {
                     container.innerHTML = await response.text();
-                    updated.textContent = '@T["Updated"] ' + new Date().toLocaleTimeString();
+                    updated.textContent = @Json.Serialize(T["Updated"].Value) + ' ' + new Date().toLocaleTimeString();
                 }
             } catch {
-                updated.textContent = '@T["Couldn&#39;t refresh; trying again."]';
+                updated.textContent = @Json.Serialize(T["Couldn't refresh; trying again."].Value);
             }
         };
 

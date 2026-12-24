@@ -1,0 +1,61 @@
+@using CrestApps.OrchardCore.AI.FileSources.Sftp.ViewModels
+
+@model SftpFileSourceViewModel
+
+<div class="ocat-wrapper">
+    <label asp-for="Username" class="ocat-label ocat-label-required">@T["Username"]</label>
+    <div class="ocat-end">
+        <input asp-for="Username" class="form-control" autocomplete="off" />
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Password" class="ocat-label">@T["Password"]</label>
+    <div class="ocat-end">
+        <secret-input asp-for="Password" secret-name="SftpFileSource.Password" />
+        <span asp-validation-for="Password" class="text-danger"></span>
+        @if (Model.HasPassword)
+        {
+            <div class="form-check mt-1">
+                <input asp-for="RemovePassword" type="checkbox" class="form-check-input" />
+                <label asp-for="RemovePassword" class="form-check-label">@T["Remove the saved password"]</label>
+            </div>
+            <span class="hint">@T["Enter the password again when you change the host, the port, the host key or the proxy."]</span>
+        }
+        <span class="hint">@T["Leave empty when signing in with a private key."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="PrivateKey" class="ocat-label">@T["Private key"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="PrivateKey" class="form-control" rows="6" autocomplete="off" spellcheck="false"></textarea>
+        <span class="hint">
+            @if (Model.HasPrivateKey)
+            {
+                @T["A private key is stored. Leave this empty to keep it, or paste a new one to replace it. Paste it again when you change the host, the port, the host key or the proxy."]
+            }
+            else
+            {
+                @T["Paste the PEM-encoded key. Stored encrypted, and never sent back to this form."]
+            }
+        </span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Passphrase" class="ocat-label">@T["Key passphrase"]</label>
+    <div class="ocat-end">
+        <secret-input asp-for="Passphrase" secret-name="SftpFileSource.Passphrase" />
+        <span asp-validation-for="Passphrase" class="text-danger"></span>
+        @if (Model.HasPassphrase)
+        {
+            <div class="form-check mt-1">
+                <input asp-for="RemovePassphrase" type="checkbox" class="form-check-input" />
+                <label asp-for="RemovePassphrase" class="form-check-label">@T["Remove the saved passphrase"]</label>
+            </div>
+        }
+        <span class="hint">@T["Only needed when the private key is encrypted."]</span>
+    </div>
+</div>
+

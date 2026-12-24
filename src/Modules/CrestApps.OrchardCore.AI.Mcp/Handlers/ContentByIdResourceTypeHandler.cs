@@ -1,6 +1,7 @@
 ﻿using System.Text.Json;
 using CrestApps.Core.AI.Mcp;
 using CrestApps.Core.AI.Mcp.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
@@ -14,12 +15,15 @@ namespace CrestApps.OrchardCore.AI.Mcp.Handlers;
 /// Supported variables:
 ///   {contentItemId} - the content item ID to retrieve.
 ///   {contentItemVersionId} - (optional) retrieve a specific version of the content item.
+/// An item or a version the caller may not see is answered as one that does not exist.
 /// </summary>
 public sealed class ContentByIdResourceTypeHandler : McpResourceTypeHandlerBase
 {
     public const string TypeName = "content-item";
 
     private readonly IContentManager _contentManager;
+    private readonly IAuthorizationService _authorizationService;
+    private readonly IServiceProvider _services;
     private readonly DocumentJsonSerializerOptions _jsonOptions;
     private readonly ILogger _logger;
 
@@ -27,15 +31,21 @@ public sealed class ContentByIdResourceTypeHandler : McpResourceTypeHandlerBase
     /// Initializes a new instance of the <see cref="ContentByIdResourceTypeHandler"/> class.
     /// </summary>
     /// <param name="contentManager">The content manager.</param>
+    /// <param name="authorizationService">The authorization service.</param>
+    /// <param name="services">The services of the request, which know who is calling.</param>
     /// <param name="jsonOptions">The json options.</param>
     /// <param name="logger">The logger.</param>
     public ContentByIdResourceTypeHandler(
         IContentManager contentManager,
+        IAuthorizationService authorizationService,
+        IServiceProvider services,
         IOptions<DocumentJsonSerializerOptions> jsonOptions,
         ILogger<ContentByIdResourceTypeHandler> logger)
     : base(TypeName)
     {
         _contentManager = contentManager;
+        _authorizationService = authorizationService;
+        _services = services;
         _jsonOptions = jsonOptions.Value;
         _logger = logger;
     }
@@ -66,7 +76,8 @@ public sealed class ContentByIdResourceTypeHandler : McpResourceTypeHandlerBase
             contentItem = await _contentManager.GetAsync(contentItemId);
         }
 
-        if (contentItem is null)
+        if (contentItem is null ||
+            !await McpResourceCaller.MayReadAsync(_authorizationService, McpResourceCaller.Get(_services), contentItem))
         {
             var identifier = !string.IsNullOrEmpty(contentItemVersionId)
             ? $"version '{contentItemVersionId}'"

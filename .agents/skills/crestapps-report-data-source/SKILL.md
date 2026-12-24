@@ -21,7 +21,7 @@ metadata:
 
 # Adding a Report Builder Data Source
 
-The **Report Builder** (`CrestApps.OrchardCore.Reports.Builder`, in the Reports module) lets people build reports
+The **Report builder** (`CrestApps.OrchardCore.Reports.Builder`, in the Reports module) lets people build reports
 with drag and drop. It is built on Orchard Core's **Data Pipelines Core** feature (`OrchardCore.DataPipelines.Core`,
 Orchard Core 4.0), which the builder depends on. Data Pipelines Core provides the data source contract, the
 built-in **Content items**, **Users** and **Queries** sources, the formula language and its function catalog, and
@@ -199,6 +199,10 @@ restricts records beyond its permission (the statement reads the whole index). A
 `query.Conditions` exactly, answer only with records `query.Context.User` may read, return group values then
 measures per row (date buckets as zero-based `long` indexes over `Boundaries`), and return `null` for anything it
 cannot answer exactly or for more than `query.MaxGroups` groups.
+
+Sums of `decimal` columns must be exact. `ReportIndexAggregator` makes them exact on SQLite (which keeps decimals as
+floating-point numbers) by rounding to the values' decimal places, or declines when it cannot tell (`TryExactSum`), so
+do not turn off `CanAggregate` only to keep money exact.
 
 ## Dynamic sources: implement `IDataSource`
 

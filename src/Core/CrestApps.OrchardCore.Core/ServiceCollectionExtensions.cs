@@ -1,7 +1,15 @@
-﻿using CrestApps.Core.Services;
+﻿using CrestApps.Core;
+using CrestApps.Core.Data.YesSql.Services;
+using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Core.Services;
+using CrestApps.OrchardCore.Core.SourceAccess;
+using CrestApps.OrchardCore.SensitiveData;
+using CrestApps.OrchardCore.SourceAccess;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using OrchardCore.Modules;
+using CoreKeyedHashKeyStore = CrestApps.Core.Security.IKeyedHashKeyStore;
 
 namespace CrestApps.OrchardCore.Core;
 
@@ -33,6 +41,47 @@ public static class ServiceCollectionExtensions
     {
         services.TryAddSingleton<SignedTokenService>();
         services.TryAddScoped<SiteUrlGenerator>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Adds the <see cref="ISensitiveValueProtector"/>, which protects the sensitive values records store, such as
+    /// bank account numbers and tax numbers, with the tenant's data protection keys.
+    /// </summary>
+    /// <param name="services">The services.</param>
+    public static IServiceCollection AddSensitiveValueProtector(this IServiceCollection services)
+    {
+        services.TryAddSingleton<ISensitiveValueProtector, DataProtectionSensitiveValueProtector>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Adds CrestApps.Core's <see cref="CrestApps.Core.Security.IRemoteAddressProtector"/> and
+    /// <see cref="CrestApps.Core.Security.IKeyedHasher"/> for a tenant: the hash key is kept in the tenant's database
+    /// instead of in memory, and is loaded once the tenant has started (<see cref="KeyedHashKeyTenantEvents"/>). As in
+    /// CrestApps.Core, a key that can no longer be decrypted is replaced, so hashing, and the AI chat that needs it, keep
+    /// working when the Data Protection keys are lost; only hashes stored before that stop matching.
+    /// </summary>
+    /// <param name="services">The services.</param>
+    public static IServiceCollection AddTenantRemoteAddressProtector(this IServiceCollection services)
+    {
+        services.AddCoreRemoteAddressProtector();
+        services.Replace(ServiceDescriptor.Singleton<CoreKeyedHashKeyStore, YesSqlKeyedHashKeyStore>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IModularTenantEvents, KeyedHashKeyTenantEvents>());
+
+        return services;
+    }
+
+    /// <summary>
+    /// Adds the <see cref="ISourceAccessService"/>, which applies every <see cref="ISourceAccess"/> to the records a
+    /// building block keeps for other modules' sources.
+    /// </summary>
+    /// <param name="services">The services.</param>
+    public static IServiceCollection AddSourceAccessService(this IServiceCollection services)
+    {
+        services.TryAddScoped<ISourceAccessService, SourceAccessService>();
 
         return services;
     }

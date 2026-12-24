@@ -65,8 +65,7 @@
 	function notificationKey(kind, notification) {
 		return String(kind) + ":" + (notification && notification.conversationId || "");
 	}
-	//#endregion
-	//#region src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging/Assets/js/shared/messaging-attention-badge.js
+	// src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging/Assets/js/shared/messaging-attention-badge.js
 	var settleDelayMs = 1500;
 	var periodicRefreshMs = 6e4;
 	function flagMenuGroups(root) {
@@ -148,8 +147,7 @@
 			schedule
 		};
 	}
-	//#endregion
-	//#region src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging/Assets/js/messaging-notifications.js
+	// src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging/Assets/js/messaging-notifications.js
 	(function(root) {
 		"use strict";
 		var host = document.querySelector("[data-messaging-notifications]");
@@ -212,15 +210,19 @@
 				bodyElement.appendChild(preview);
 			}
 			if (href) {
+				var target = new URL(href, root.location.origin);
 				var link = document.createElement("a");
-				link.href = href;
+				link.href = root.location.origin;
+				link.pathname = target.pathname;
+				link.search = target.search;
+				link.hash = target.hash;
 				link.className = "d-block fw-semibold" + (body ? " mt-2" : "");
 				link.textContent = openText;
 				bodyElement.appendChild(link);
 				toast.style.cursor = "pointer";
 				toast.addEventListener("click", function(event) {
 					if (event.target.closest(".btn-close") || event.target.closest("a")) return;
-					root.location.assign(href);
+					link.click();
 				});
 			}
 			toast.appendChild(header);
@@ -279,5 +281,4 @@
 			start();
 		} catch (e) {}
 	})(typeof globalThis !== "undefined" ? globalThis : window);
-	//#endregion
 })();

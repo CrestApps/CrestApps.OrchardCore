@@ -1,0 +1,76 @@
+@model CrestApps.OrchardCore.Agreements.Core.Services.PortalAgreement
+
+@using CrestApps.OrchardCore.Agreements.Core.Services
+@{
+    ViewLayout = "Layout";
+}
+
+<zone Name="Title">
+    <breadcrumb name="AgreementsMyAgreement" title="@T["Agreement {0}", Model.Number]">
+        <breadcrumb-item id="AgreementsMyAgreements" url="@Url.RouteUrl("AgreementsMyAgreements")">@T["Agreements"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<h1 class="h3 mb-1">@Model.Number @Model.Name</h1>
+<p class="text-body-secondary mb-3">
+    <partial name="_AgreementStatusName" model="Model.Status" /> ·
+    @if (Model.EndDate is { } end)
+    {
+        @T["From {0:d} to {1:d}", Model.StartDate.ToDateTime(TimeOnly.MinValue), end.ToDateTime(TimeOnly.MinValue)]
+    }
+    else
+    {
+        @T["From {0:d}", Model.StartDate.ToDateTime(TimeOnly.MinValue)]
+    }
+</p>
+
+<h2 class="h5">@T["Balances"]</h2>
+
+@if (Model.Balances.Count == 0)
+{
+    <p class="text-body-secondary">@T["This agreement has no allowance to count."]</p>
+}
+else
+{
+    <div class="list-group portal-agreement-balances">
+        @foreach (var balance in Model.Balances)
+        {
+            var hours = balance.Kind == EntitlementKind.Hours;
+            var money = balance.Kind == EntitlementKind.Money;
+            var unit = balance.Kind switch
+            {
+                EntitlementKind.Hours => T["hours"].Value,
+                EntitlementKind.Incidents => T["incidents"].Value,
+                _ => string.Empty,
+            };
+            var used = hours ? Math.Round(balance.Used / 60m, 2) : balance.Used;
+            var left = hours ? Math.Round(balance.Left / 60m, 2) : balance.Left;
+
+            <div class="list-group-item" data-entitlement="@balance.Name">
+                <div class="d-flex justify-content-between">
+                    <span class="fw-semibold">@balance.Name</span>
+                    @if (balance.PeriodStart is { } start)
+                    {
+                        <span class="text-body-secondary small">
+                            @(balance.PeriodEnd is { } periodEnd
+                                ? T["{0:d} to {1:d}", start.ToDateTime(TimeOnly.MinValue), periodEnd.ToDateTime(TimeOnly.MinValue)]
+                                : T["From {0:d}", start.ToDateTime(TimeOnly.MinValue)])
+                        </span>
+                    }
+                </div>
+                @if (money && balance.Allowance is not null)
+                {
+                    <div class="balance-left">@T["{0} left; {1} used.", AgreementCurrencyRules.Format(left, Model.Currency), AgreementCurrencyRules.Format(used, Model.Currency)]</div>
+                }
+                else if (balance.Kind == EntitlementKind.Unlimited || balance.Allowance is null)
+                {
+                    <div>@T["Unlimited. {0:0.##} {1} used.", used, unit]</div>
+                }
+                else
+                {
+                    <div class="balance-left">@T["{0:0.##} {1} left; {2:0.##} used.", left, unit, used]</div>
+                }
+            </div>
+        }
+    </div>
+}

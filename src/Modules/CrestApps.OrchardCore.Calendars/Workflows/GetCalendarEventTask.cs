@@ -32,7 +32,7 @@ public sealed class GetCalendarEventTask : CalendarTaskActivity<GetCalendarEvent
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Get Calendar Event"];
+    public override LocalizedString DisplayText => S["Get calendar event"];
 
     /// <summary>
     /// Gets or sets the event id field, a Liquid expression.

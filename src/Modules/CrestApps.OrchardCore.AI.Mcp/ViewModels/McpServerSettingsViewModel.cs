@@ -1,6 +1,7 @@
 using CrestApps.Core.AI.Mcp.Models;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.AI.Mcp.ViewModels;
 
@@ -17,7 +18,7 @@ public class McpServerSettingsViewModel
     /// <summary>
     /// Gets or sets the API key used when the authentication type is <c>ApiKey</c>.
     /// </summary>
-    public string ApiKey { get; set; }
+    public SecretInputViewModel ApiKey { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether the <c>AccessMcpServer</c> permission is required.
@@ -28,6 +29,12 @@ public class McpServerSettingsViewModel
     /// Gets or sets a value indicating whether every non-hidden tool and tool instance is exposed to clients.
     /// </summary>
     public bool ExposeAllTools { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the user may change <see cref="ExposeAllTools"/>: only a user who may pick every tool can.
+    /// </summary>
+    [BindNever]
+    public bool CanExposeAllTools { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether an API key is already stored.

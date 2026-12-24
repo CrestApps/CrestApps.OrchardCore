@@ -24,7 +24,7 @@ In this module, **provider** means the configured **telephony backend adapter** 
 or another PBX/carrier API integration), not the user's phone company in the business or
 billing sense.
 
-`CrestApps.OrchardCore.Telephony` registers the provider-neutral runtime services and the **Settings → Communication → Telephony** configuration screen. Every provider feature depends on Telephony and contributes its settings tab directly, so enabling a provider always makes its configuration available. The floating widget remains optional and is registered only by `CrestApps.OrchardCore.Telephony.SoftPhone`.
+`CrestApps.OrchardCore.Telephony` registers the provider-neutral runtime services and the **Settings** → **Communication** → **Telephony** configuration screen. Every provider feature depends on Telephony and contributes its settings tab directly, so enabling a provider always makes its configuration available. The floating widget remains optional and is registered only by `CrestApps.OrchardCore.Telephony.SoftPhone`.
 
 ## Architecture
 
@@ -133,7 +133,7 @@ Every hub method runs in its own Orchard Core shell scope and is authorized agai
 
 ## Site settings
 
-Telephony settings live under **Settings → Communication → Telephony** and require the
+Telephony settings live under **Settings** → **Communication** → **Telephony** and require the
 `Manage telephony settings` permission.
 
 :::note
@@ -144,20 +144,23 @@ administration feature to enable.
 The screen follows the same multi-provider tab layout as the Orchard Core SMS settings. For a step-by-step
 walkthrough, see [Telephony settings](../user-manual/telephony-settings.md) in the user manual.
 
-- The **Soft Phone** tab selects the **default provider** from the list of enabled providers (as its
+- The **Soft phone** tab selects the **default provider** from the list of enabled providers (as its
   first option). When the **Telephony Soft Phone** widget feature is enabled, the same tab also configures
   where the soft phone widget appears (see [Soft phone widget](#soft-phone-widget)).
-- The **Soft Phone** tab also carries **Allowed short codes**: the short codes this tenant may dial, one per
+- The **Soft phone** tab also carries **Allowed short codes**: the short codes this tenant may dial, one per
   line. A short code is not an international number, so it is refused by default; list a code here to open it
   (a carrier service number, for example). Only digits are stored. Emergency codes can never be opened this
   way — see [Dial destination safety](#dial-destination-safety).
+- The **Costs** tab sets what the carrier charges: its **Currency** and the price of a **Phone call, per minute**
+  (`TelephonyCostSettings`). The estimated cost of each AI call adds the call's minutes at this price to the AI's
+  usage; see [Cost per call](../ai/usage-analytics.md#cost-per-call).
 - Each enabled provider contributes **its own tab** (rendered by a display driver in the provider
   module) where you enable the provider and supply its credentials.
 
 ### Exporting and importing the settings
 
-The shared telephony settings and the soft phone widget settings travel through the standard **Site Settings**
-deployment steps (**Telephony Settings** and **Soft Phone Widget Settings**) and are imported by the built-in
+The shared telephony settings and the soft phone widget settings travel through the standard **Site settings**
+deployment steps (**Telephony settings** and **Soft phone widget settings**) and are imported by the built-in
 `Settings` recipe step:
 
 ```json
@@ -225,8 +228,8 @@ new default is chosen.
 
 Enable the **Telephony Soft Phone** feature
 (`CrestApps.OrchardCore.Telephony.SoftPhone`) to add a floating soft phone to the site. The feature
-adds the phone to the admin dashboard automatically, and provides a **Soft Phone** widget you can place
-on the front end. The options below appear on the **Soft Phone** tab of the telephony settings only while
+adds the phone to the admin dashboard automatically, and provides a **Soft phone** widget you can place
+on the front end. The options below appear on the **Soft phone** tab of the telephony settings only while
 this feature is enabled:
 
 - **Enable the soft phone** is the widget's master switch (a kill switch). When turned off, the floating
@@ -236,7 +239,7 @@ this feature is enabled:
   from the [Telephony Soft Phone Extension](#standalone-soft-phone-page-and-browser-extension) feature keep
   working while it is off.
 - **Show the soft phone on the admin dashboard** displays the widget on admin pages. This is enabled
-  by default. To show the phone on the front end, add the **Soft Phone** widget from **Design → Widgets**
+  by default. To show the phone on the front end, add the **Soft phone** widget from **Design** → **Widgets**
   (see [Adding the soft phone to the website](#adding-the-soft-phone-to-the-website)).
 - **Enable the diagnostics tab** shows a **Diagnostics** tab on the soft phone for troubleshooting (see
   [Diagnostics](#diagnostics)). It is off by default.
@@ -383,7 +386,7 @@ This matters because a browser's *default* input device is not always the agent'
 
 The soft phone includes an optional **Diagnostics** tab for troubleshooting call quality and audio problems — including in production, and without a redeploy. The agent's view of the tab is in the user manual under [Diagnostics](../user-manual/soft-phone.md#diagnostics). It is **off by default** and can be enabled two ways:
 
-- **Enable the diagnostics tab** in the **Soft Phone** settings turns it on persistently for everyone (an administrator flips it on to investigate, then off again).
+- **Enable the diagnostics tab** in the **Soft phone** settings turns it on persistently for everyone (an administrator flips it on to investigate, then off again).
 - Adding **`?diag=1`** to the page URL turns it on for that single browser session only — handy for an ad-hoc check on one agent's machine without changing any settings.
 
 The Diagnostics tab shows:
@@ -438,7 +441,7 @@ When an inbound call is offered to a user, the soft phone raises an **incoming-c
 - **Ignore** declines the ringing call on this device (`RejectAsync`).
 
 When other modules match the caller to records, the modal also lists them as cards, each with an
-**Answer & open** shortcut and an **Open** link (see [Enriching the modal from another module](#enriching-the-modal-from-another-module)).
+**Answer and open** shortcut and an **Open** link (see [Enriching the modal from another module](#enriching-the-modal-from-another-module)).
 
 The modal appears for a ringing **inbound** call even when the panel is closed. When Contact Center is using the soft phone for queue offers, the modal restores the current ringing offer after a page refresh or reconnect, reopens immediately when the Contact Center hub reports a new queued offer, and keeps the ringing state visible until the offer is accepted, declined, or the authoritative reservation timeout expires. Those Contact Center offer actions go through the authoritative reservation endpoints without sending an extra duplicate reject/answer device action. If the real-time revoke event arrives while the authoritative accept is still completing, the soft phone preserves the accepted call instead of clearing it back to idle. The successful accept response does not mark the browser connected; the widget waits for the normalized provider state event or provider-authoritative lookup before changing the call state. For provider-only server-side queue flows that do not register a Contact Center voice provider, Contact Center also answers the underlying telephony call during accept so the provider can emit the resulting live state. The keypad **Hangup** control stays hidden while a call is still only ringing and appears only once the provider reports that the call is connected or held.
 
@@ -452,7 +455,7 @@ The page and the app exchange JSON messages through `window.chrome.webview`. Thi
 |---|---|---|
 | Page → app | `softphone-ready` `{ protocol }` | The page loaded. Sent once. |
 | App → page | `host-ready` `{ protocol }` | The app takes part in the handoff. Without this reply, the page keeps its modal. |
-| Page → app | `incoming-call` `{ callId, from, queue, heading, canVoicemail, cards }` | A call rings. The cards are the matched records of the modal, with absolute `http`/`https` URLs and the resolved **Answer & open** / **Open** labels. The page sends the message again when the details change. |
+| Page → app | `incoming-call` `{ callId, from, queue, heading, canVoicemail, cards }` | A call rings. The cards are the matched records of the modal, with absolute `http`/`https` URLs and the resolved **Answer and open** / **Open** labels. The page sends the message again when the details change. |
 | App → page | `incoming-call-shown` `{ callId, ringing }` | The app's notification for this call is on screen. `ringing` tells whether the app plays a ringtone. |
 | App → page | `incoming-call-dismissed` `{ callId }` | The app's notification closed without an answer. |
 | App → page | `incoming-call-action` `{ callId, action }` | The agent chose `answer`, `decline`, or `voicemail` in the app's notification. |
@@ -523,7 +526,7 @@ public sealed class MyContextProvider : IIncomingCallContextProvider
 }
 ```
 
-Each card is rendered with an **Answer & open** shortcut (answers the call and opens the card's
+Each card is rendered with an **Answer and open** shortcut (answers the call and opens the card's
 `Url`) and an **Open** link. A provider can also set `context.Properties["acceptUrl"]` and
 `context.Properties["declineUrl"]`; when present, the modal posts to them as the agent answers or
 ignores the call, which lets an orchestration module track the offer lifecycle. The
@@ -537,8 +540,8 @@ dashboard** is enabled — the widget is injected into the layout's `Footer` zon
 
 For the **front end**, add the soft phone as a widget:
 
-- Go to **Design → Widgets**.
-- Add the **Soft Phone** widget to a zone (and, if you use layers, to the layers where you want the
+- Go to **Design** → **Widgets**.
+- Add the **Soft phone** widget to a zone (and, if you use layers, to the layers where you want the
   phone available — for example an *Authenticated* layer). The phone floats over the page wherever it
   is placed, and only renders for users who have the `Use the telephony soft phone` permission.
 

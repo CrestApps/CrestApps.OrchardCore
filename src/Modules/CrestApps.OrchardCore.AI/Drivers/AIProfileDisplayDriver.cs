@@ -4,24 +4,27 @@ using CrestApps.Core.AI.Orchestration;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.ViewModels;
+using CrestApps.OrchardCore.Core.Liquid;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
 using OrchardCore.DisplayManagement.Views;
-using OrchardCore.Liquid;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.AI.Drivers;
 
 internal sealed class AIProfileDisplayDriver : DisplayDriver<AIProfile>
 {
+    private static readonly LocalizationSource _instructionsSource = LocalizationSource.Create<AIProfileDisplayDriver>("Instructions");
+    private static readonly LocalizationSource _parametersSource = LocalizationSource.Create<AIProfileDisplayDriver>("Parameters");
+
     private readonly IAIProfileStore _profileStore;
-    private readonly ILiquidTemplateManager _liquidTemplateManager;
     private readonly IAuthorizationService _authorizationService;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly DefaultAIOptions _defaultAIOptions;
@@ -33,7 +36,6 @@ internal sealed class AIProfileDisplayDriver : DisplayDriver<AIProfile>
     /// Initializes a new instance of the <see cref="AIProfileDisplayDriver"/> class.
     /// </summary>
     /// <param name="profileStore">The store for retrieving AI profiles.</param>
-    /// <param name="liquidTemplateManager">The Liquid template manager for template validation.</param>
     /// <param name="defaultAIOptions">The default AI configuration options.</param>
     /// <param name="orchestratorOptions">The orchestrator configuration options.</param>
     /// <param name="authorizationService">The authorization service for permission checks.</param>
@@ -41,7 +43,6 @@ internal sealed class AIProfileDisplayDriver : DisplayDriver<AIProfile>
     /// <param name="stringLocalizer">The string localizer for this driver.</param>
     public AIProfileDisplayDriver(
         IAIProfileStore profileStore,
-        ILiquidTemplateManager liquidTemplateManager,
         IOptions<DefaultAIOptions> defaultAIOptions,
         IOptions<OrchestratorOptions> orchestratorOptions,
         IAuthorizationService authorizationService,
@@ -49,7 +50,6 @@ internal sealed class AIProfileDisplayDriver : DisplayDriver<AIProfile>
         IStringLocalizer<AIProfileDisplayDriver> stringLocalizer)
     {
         _profileStore = profileStore;
-        _liquidTemplateManager = liquidTemplateManager;
         _authorizationService = authorizationService;
         _httpContextAccessor = httpContextAccessor;
         _defaultAIOptions = defaultAIOptions.Value;
@@ -152,7 +152,7 @@ internal sealed class AIProfileDisplayDriver : DisplayDriver<AIProfile>
             model.Name = profile.Name;
             model.DisplayText = profile.DisplayText;
             model.IsNew = context.IsNew;
-        }).Location("Content:1%General;1");
+        }).Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "1"));
 
         var connectionFieldResult = Initialize<EditConnectionProfileViewModel>("AIProfileConnection_Edit", model =>
         {
@@ -165,22 +165,22 @@ internal sealed class AIProfileDisplayDriver : DisplayDriver<AIProfile>
                 .Select(x => new SelectListItem(x.Value.Title ?? x.Key, x.Key))
                 .ToArray();
             }
-        }).Location("Content:2%General;1");
+        }).Location(l => l.Zone("Content", "2").Card(CommonLocalizationSources.General, "1"));
 
         var generalFieldsResult = Initialize<EditProfileViewModel>("AIProfileFields_Edit", PopulateProfileFields)
-            .Location("Content:5%General;1");
+            .Location(l => l.Zone("Content", "5").Card(CommonLocalizationSources.General, "1"));
 
         var interactionFieldsResult = Initialize<EditProfileViewModel>("AIProfileInteractionFields_Edit", PopulateProfileFields)
-            .Location("Content:6%General;1");
+            .Location(l => l.Zone("Content", "6").Card(CommonLocalizationSources.General, "1"));
 
         var instructionFieldsResult = Initialize<EditProfileViewModel>("AIProfileInstructionFields_Edit", PopulateProfileFields)
-            .Location("Content:1%Instructions;4");
+            .Location(l => l.Zone("Content", "1").Card(_instructionsSource, "4"));
 
         var systemInstructionsResult = Initialize<ProfileMetadataViewModel>("AIProfileSystemInstructions_Edit", PopulateParameters)
-            .Location("Content:5%Instructions;4");
+            .Location(l => l.Zone("Content", "5").Card(_instructionsSource, "4"));
 
         var parametersResult = Initialize<ProfileMetadataViewModel>("AIProfileParameters_Edit", PopulateParameters)
-            .Location("Content:1%Parameters;5");
+            .Location(l => l.Zone("Content", "1").Card(_parametersSource, "5"));
 
         return Combine(
             mainFieldsResult,
@@ -232,9 +232,9 @@ internal sealed class AIProfileDisplayDriver : DisplayDriver<AIProfile>
             {
                 context.Updater.ModelState.AddModelError(Prefix, nameof(model.PromptTemplate), S["Prompt template is required."]);
             }
-            else if (!_liquidTemplateManager.Validate(model.PromptTemplate, out _))
+            else if (!RestrictedLiquid.TryValidate(model.PromptTemplate, out var promptTemplateError))
             {
-                context.Updater.ModelState.AddModelError(Prefix, nameof(model.PromptTemplate), S["Invalid liquid template used for Prompt template."]);
+                context.Updater.ModelState.AddModelError(Prefix, nameof(model.PromptTemplate), S["The prompt template isn't valid Liquid: {0}", promptTemplateError]);
             }
         }
 
@@ -271,7 +271,11 @@ internal sealed class AIProfileDisplayDriver : DisplayDriver<AIProfile>
 
         if (model.ProfileType == AIProfileType.Chat && model.AddInitialPrompt && string.IsNullOrWhiteSpace(metadata.InitialPrompt))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.InitialPrompt), S["An opening message is required when Start the conversation automatically is enabled."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.InitialPrompt), S["An opening message is required when 'Start the conversation automatically' is enabled."]);
+        }
+        else if (!RestrictedLiquid.TryValidate(metadata.InitialPrompt, out var initialPromptError))
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.InitialPrompt), S["The opening message isn't valid Liquid: {0}", initialPromptError]);
         }
 
         if (model.ProfileType == AIProfileType.Chat)
@@ -305,6 +309,11 @@ internal sealed class AIProfileDisplayDriver : DisplayDriver<AIProfile>
         if (!settings.LockSystemMessage)
         {
             metadata.SystemMessage = parametersModel.SystemMessage;
+
+            if (!RestrictedLiquid.TryValidate(metadata.SystemMessage, out var instructionsError))
+            {
+                context.Updater.ModelState.AddModelError(Prefix, nameof(parametersModel.SystemMessage), S["The instructions aren't valid Liquid: {0}", instructionsError]);
+            }
         }
 
         profile.Put(metadata);

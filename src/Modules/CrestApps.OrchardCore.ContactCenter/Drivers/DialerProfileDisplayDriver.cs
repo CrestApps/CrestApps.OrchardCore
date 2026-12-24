@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.ContactCenter.Services;
 using CrestApps.OrchardCore.ContactCenter.ViewModels;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -16,6 +17,12 @@ namespace CrestApps.OrchardCore.ContactCenter.Drivers;
 
 internal sealed class DialerProfileDisplayDriver : DisplayDriver<DialerProfile>
 {
+    private static readonly LocalizationSource _dialingSource = LocalizationSource.Create<DialerProfileDisplayDriver>("Dialing");
+    private static readonly LocalizationSource _callerIDSource = LocalizationSource.Create<DialerProfileDisplayDriver>("Caller ID");
+    private static readonly LocalizationSource _complianceSource = LocalizationSource.Create<DialerProfileDisplayDriver>("Compliance");
+    private static readonly LocalizationSource _abandonedCallsSource = LocalizationSource.Create<DialerProfileDisplayDriver>("Abandoned calls");
+    private static readonly LocalizationSource _predictivePacingSource = LocalizationSource.Create<DialerProfileDisplayDriver>("Predictive pacing");
+
     private readonly ContactCenterAdminFormOptionsProvider _optionsProvider;
     private readonly IShellFeaturesManager _shellFeaturesManager;
     private readonly IEnumerable<IDialerAbandonmentStatisticsProvider> _statisticsProviders;
@@ -100,6 +107,7 @@ internal sealed class DialerProfileDisplayDriver : DisplayDriver<DialerProfile>
             MaxAttempts = profile.MaxAttempts,
             RetryDelayMinutes = profile.RetryDelayMinutes,
             AnsweringMachineDetection = profile.AnsweringMachineDetection,
+            AnsweringMachineDetectionSeconds = profile.AnsweringMachineDetectionSeconds > 0 ? profile.AnsweringMachineDetectionSeconds : DialerAbandonment.DefaultAnsweringMachineDetectionSeconds,
             RingTimeoutSeconds = profile.RingTimeoutSeconds > 0 ? profile.RingTimeoutSeconds : DialerAbandonment.DefaultRingTimeoutSeconds,
             PreviewOfferTimeoutSeconds = profile.PreviewOfferTimeoutSeconds > 0 ? profile.PreviewOfferTimeoutSeconds : DialerProfile.DefaultPreviewOfferTimeoutSeconds,
             CallerId = profile.CallerId,
@@ -162,6 +170,7 @@ internal sealed class DialerProfileDisplayDriver : DisplayDriver<DialerProfile>
             model.MaxAttempts = viewModel.MaxAttempts;
             model.RetryDelayMinutes = viewModel.RetryDelayMinutes;
             model.AnsweringMachineDetection = viewModel.AnsweringMachineDetection;
+            model.AnsweringMachineDetectionSeconds = viewModel.AnsweringMachineDetectionSeconds;
             model.RingTimeoutSeconds = viewModel.RingTimeoutSeconds;
             model.PreviewOfferTimeoutSeconds = viewModel.PreviewOfferTimeoutSeconds;
             model.CallerId = viewModel.CallerId;
@@ -198,12 +207,12 @@ internal sealed class DialerProfileDisplayDriver : DisplayDriver<DialerProfile>
         }
 
         return Combine(
-            Initialize<DialerProfileViewModel>("DialerProfileGeneral_Edit", Populate).Location("Content:1%General;1"),
-            Initialize<DialerProfileViewModel>("DialerProfileDialing_Edit", Populate).Location("Content:1%Dialing;2"),
-            Initialize<DialerProfileViewModel>("DialerProfileCallerId_Edit", Populate).Location("Content:1%Caller ID;3"),
-            Initialize<DialerProfileViewModel>("DialerProfileCompliance_Edit", Populate).Location("Content:1%Compliance;4"),
-            Initialize<DialerProfileViewModel>("DialerProfileAbandonment_Edit", Populate).Location("Content:1%Abandoned calls;5"),
-            Initialize<DialerProfileViewModel>("DialerProfilePredictive_Edit", Populate).Location("Content:1%Predictive pacing;6"));
+            Initialize<DialerProfileViewModel>("DialerProfileGeneral_Edit", Populate).Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "1")),
+            Initialize<DialerProfileViewModel>("DialerProfileDialing_Edit", Populate).Location(l => l.Zone("Content", "1").Card(_dialingSource, "2")),
+            Initialize<DialerProfileViewModel>("DialerProfileCallerId_Edit", Populate).Location(l => l.Zone("Content", "1").Card(_callerIDSource, "3")),
+            Initialize<DialerProfileViewModel>("DialerProfileCompliance_Edit", Populate).Location(l => l.Zone("Content", "1").Card(_complianceSource, "4")),
+            Initialize<DialerProfileViewModel>("DialerProfileAbandonment_Edit", Populate).Location(l => l.Zone("Content", "1").Card(_abandonedCallsSource, "5")),
+            Initialize<DialerProfileViewModel>("DialerProfilePredictive_Edit", Populate).Location(l => l.Zone("Content", "1").Card(_predictivePacingSource, "6")));
     }
 
     /// <inheritdoc/>
@@ -226,6 +235,7 @@ internal sealed class DialerProfileDisplayDriver : DisplayDriver<DialerProfile>
         profile.MaxAttempts = model.MaxAttempts;
         profile.RetryDelayMinutes = model.RetryDelayMinutes;
         profile.AnsweringMachineDetection = model.AnsweringMachineDetection;
+        profile.AnsweringMachineDetectionSeconds = model.AnsweringMachineDetectionSeconds;
         profile.RingTimeoutSeconds = model.RingTimeoutSeconds;
         profile.PreviewOfferTimeoutSeconds = model.PreviewOfferTimeoutSeconds;
         profile.CallerId = model.CallerId?.Trim();

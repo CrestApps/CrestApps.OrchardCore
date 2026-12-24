@@ -1,0 +1,25 @@
+@model ShapeViewModel<CertificationComplianceRow>
+
+@{
+    var standing = Model.Value.Standing;
+    var (icon, text) = standing.State switch
+    {
+        CertificationComplianceState.Met => ("fa-circle-check text-success", T["Held"]),
+        CertificationComplianceState.Expiring => ("fa-clock text-warning", T["Expiring"]),
+        CertificationComplianceState.Due => ("fa-hourglass-half text-warning", T["Due"]),
+        _ => ("fa-circle-xmark text-danger", T["Missing"]),
+    };
+}
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Standing"]"><i class="fa-solid @icon me-1" aria-hidden="true"></i>@text</span>
+@if (standing.ValidRecord is not null)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Valid until"]"><i class="fa-solid fa-calendar-day text-secondary me-1" aria-hidden="true"></i>@(standing.ExpiresOn?.ToString("d") ?? T["Never expires"].Value)</span>
+}
+else if (standing.DueOn is { } dueOn)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Due by"]"><i class="fa-solid fa-calendar-day text-secondary me-1" aria-hidden="true"></i>@dueOn.ToString("d")</span>
+}
+@if (standing.PendingRecord is not null)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["A certificate waits for a check"]"><i class="fa-solid fa-hourglass-start text-secondary me-1" aria-hidden="true"></i>@T["Waiting for a check"]</span>
+}

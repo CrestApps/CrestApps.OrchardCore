@@ -31,21 +31,21 @@ Each scraped page becomes one knowledge-base document keyed by its URL, and the 
 ## Getting Started
 
 1. **Enable the feature** — Enable **AI Web Crawlers** in the Orchard Core admin dashboard. This also enables the **AI Data Sources** feature it depends on.
-2. **Create a Knowledge Base Index** — In **Search > Indexing**, add an **AI Knowledge Base Index** (Elasticsearch or Azure AI Search) with an embedding connection configured. See the [AI Data Sources overview](index.md) for the embedding requirements.
-3. **Add a Web data source** — Under **Artificial Intelligence > Data Sources**, click **Add Data Source**, choose **Web**, then configure the destination knowledge-base index and field mappings. The Web source itself has no connection settings.
-4. **Add a web crawler** — Under **Artificial Intelligence > Web Crawlers**, click **Add Web Crawler**, choose the **Sitemap** strategy, and configure the site to scrape and its target Web data source.
+2. **Create a Knowledge Base Index** — In **Search** → **Indexing**, add an **AI Knowledge Base Index** (Elasticsearch or Azure AI Search) with an embedding connection configured. See the [AI Data Sources overview](index.md) for the embedding requirements.
+3. **Add a Web data source** — Under **Artificial intelligence** → **Data sources**, click **Add data source**, choose **Web**, then configure the destination knowledge-base index and field mappings. The Web source itself has no connection settings.
+4. **Add a web crawler** — Under **Artificial intelligence** → **Web crawlers**, click **Add web crawler**, choose the **Sitemap** strategy, and configure the site to scrape and its target Web data source.
 5. **Synchronize** — Use the **Synchronize now** action on a crawler to scrape immediately, or wait for the hourly background task to re-index crawlers that are due.
 
 ## Managing Web Crawlers
 
-The **Web Crawlers** admin screen mirrors the other source-based catalogs (AI Templates, Data Sources): a searchable list, an **Add Web Crawler** button that opens a modal of available strategies, and an **Actions** menu per crawler (**Synchronize now**, **Delete**). The admin steps are in the User Manual under [Web crawlers](../../user-manual/ai/knowledge.md#web-crawlers).
+The **Web crawlers** admin screen mirrors the other source-based catalogs (AI Templates, Data Sources): a searchable list, an **Add web crawler** button that opens a modal of available strategies, and an **Actions** menu per crawler (**Synchronize now**, **Delete**). The admin steps are in the User Manual under [Web crawlers](../../user-manual/ai/knowledge.md#web-crawlers).
 
 ### Shared fields
 
 | Field | Description |
 | --- | --- |
 | **Name** | A human-readable name that identifies the crawler in the list. |
-| **Target Web data source** | The Web AI data source whose knowledge base receives the scraped pages. Multiple crawlers can target the same data source. |
+| **Target web data source** | The Web AI data source whose knowledge base receives the scraped pages. Multiple crawlers can target the same data source. |
 | **Enabled** | Disabled crawlers are skipped by the hourly re-index task and are not read during a full data source synchronization. |
 | **Re-index interval (minutes)** | How often the background task re-crawls this site. Leave empty to use the global default (24 hours). The task evaluates crawlers hourly, so intervals are honored to the nearest hour. |
 
@@ -112,7 +112,7 @@ The `WebCrawlers` recipe step creates or updates web crawlers. A crawler is matc
 }
 ```
 
-The **Web crawlers** deployment step (Artificial Intelligence category) exports every crawler with its strategy settings in `Properties`. Secrets in those settings are never exported, and a recipe that leaves one out keeps the stored one.
+The **Web crawlers** deployment step (Artificial Intelligence category) exports every crawler with its strategy settings in `Properties`. Secrets in those settings are never exported, and a recipe that leaves one out keeps the stored one, unless it moves the crawler to another server.
 
 ## Permissions
 

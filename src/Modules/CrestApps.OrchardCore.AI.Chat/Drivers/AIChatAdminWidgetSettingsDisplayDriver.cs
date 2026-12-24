@@ -10,6 +10,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.AI.Chat.Drivers;
@@ -19,6 +20,8 @@ namespace CrestApps.OrchardCore.AI.Chat.Drivers;
 /// </summary>
 public sealed class AIChatAdminWidgetSettingsDisplayDriver : SiteDisplayDriver<AIChatAdminWidgetSettings>
 {
+    private static readonly LocalizationSource _adminWidgetSource = LocalizationSource.Create<AIChatAdminWidgetSettingsDisplayDriver>("Admin widget");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly IAIProfileManager _profileManager;
@@ -53,6 +56,7 @@ public sealed class AIChatAdminWidgetSettingsDisplayDriver : SiteDisplayDriver<A
             model.ProfileId = settings.ProfileId;
             model.MaxSessions = settings.MaxSessions;
             model.PrimaryColor = settings.PrimaryColor;
+            model.DisplayMode = settings.DisplayMode;
             model.SendPageContext = settings.SendPageContext;
 
             var profiles = await _profileManager.GetAsync(AIProfileType.Chat);
@@ -60,7 +64,7 @@ public sealed class AIChatAdminWidgetSettingsDisplayDriver : SiteDisplayDriver<A
                 .OrderBy(p => p.DisplayText ?? p.Name, StringComparer.OrdinalIgnoreCase)
                 .Select(p => new SelectListItem(p.DisplayText ?? p.Name, p.ItemId));
         })
-        .Location("Content:7%Admin Widget;1")
+        .Location(l => l.Zone("Content", "7").Card(_adminWidgetSource, "1"))
         .OnGroup(SettingsGroupId)
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, AIPermissions.ManageAIProfiles));
     }
@@ -84,6 +88,9 @@ public sealed class AIChatAdminWidgetSettingsDisplayDriver : SiteDisplayDriver<A
         settings.PrimaryColor = string.IsNullOrWhiteSpace(model.PrimaryColor)
             ? AIChatAdminWidgetSettings.DefaultPrimaryColor
             : model.PrimaryColor.Trim();
+        settings.DisplayMode = Enum.IsDefined(model.DisplayMode)
+            ? model.DisplayMode
+            : AIChatAdminWidgetDisplayMode.Floating;
         settings.SendPageContext = model.SendPageContext;
 
         return Edit(site, settings, context);

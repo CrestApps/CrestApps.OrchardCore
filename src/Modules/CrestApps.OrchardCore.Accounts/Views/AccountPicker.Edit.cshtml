@@ -12,7 +12,7 @@
 <input type="hidden" name="@Html.NameFor(m => m.Rendered)" value="true" />
 
 <div class="ocat-wrapper">
-    <label class="ocat-label">@T["Account"]</label>
+    <label for="@(Html.IdFor(m => m.AccountContentItemId).ToString() + "-selector")" class="ocat-label">@T["Account"]</label>
     <div class="ocat-end">
         @await Component.InvokeAsync("ItemSelector", new
         {

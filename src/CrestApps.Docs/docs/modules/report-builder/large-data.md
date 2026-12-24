@@ -1,7 +1,7 @@
 ---
 sidebar_label: Large Data
 title: Report Builder and Large Data
-description: How the Report Builder stays fast and complete over large data sets - bounded memory, row limits, date push-down, grouping in the source, join key narrowing, and scheduled views.
+description: "How the Report Builder stays fast on large data: bounded memory, row limits, date push-down, grouping in the source and scheduled views."
 user_manual:
   - user-manual/report-builder/views
   - user-manual/report-builder/filters
@@ -11,7 +11,7 @@ Every data source gets joins, formulas and aggregation for free. To keep that fa
 
 ## Bounded memory
 
-<YouTube video="report-builder-administration" title="Video of what the limits mean on large data" start={145} end={187} />
+<YouTube video="report-builder-administration" title="Video of what the limits mean on large data" start={217} end={262} />
 
 A run never holds a whole data set in memory. Its rows stream from the data sources through the joins, calculations, filters and groupings a batch at a time, and every step that must see many rows at once is one of Orchard Core's data operations, which keep up to `MemoryLimitMegabytes` of rows in memory and write the others to temporary files:
 
@@ -44,11 +44,11 @@ The engine asks the source only when the report:
 - reads one data set, with no joins and no row-level calculated fields among those its columns and filters use (calculated fields the query has but doesn't use don't count);
 - groups by data set fields, as they are or with the **Hour of day** (date-times), **Day**, **Week**, **Day of week**, **Month**, **Month of year**, **Quarter** or **Year** transform;
 - measures data set fields without a transform with **Count**, **Sum**, **Average**, **Minimum** or **Maximum**, or counts rows;
-- filters rows on data set fields with conditions the source can apply exactly, and has no viewer filter that lists options.
+- filters rows on data set fields with conditions the source can apply exactly, and has no viewer filter that lists the values found in the data (a filter whose choices come from another data set or a typed list doesn't count).
 
 Row filters are sent as exact conditions and date periods as UTC boundaries of local hours, days or months (at most 1,000 buckets per date). Whatever a source cannot answer exactly (a computed field, a text "contains" filter, a median or distinct count, a calculated field, an exposed filter that lists options) is read row by row as before, and so is anything the source declines by returning `null`. A source may return at most `MaxRowsPerDataSet` groups.
 
-`ReportIndexAggregator` answers such a query with one `GROUP BY` statement over a YesSql index table; Omnichannel activities and the Contact Center data sets use it for the fields their index holds. Text is grouped without regard to case, like filters and joins compare it; MySQL leaves a group by text to the engine, and every database leaves the smallest or largest text value to it. See [Grouping in the data source](custom-data-sources.md#grouping-in-the-data-source) to add it to your own data sets.
+`ReportIndexAggregator` answers such a query with one `GROUP BY` statement over a YesSql index table; Omnichannel activities and the Contact Center data sets use it for the fields their index holds. Text is grouped without regard to case, like filters and joins compare it; MySQL leaves a group by text to the engine, and every database leaves the smallest or largest text value to it. Sums of money are exact on every database: SQL Server, PostgreSQL and MySQL add up their decimal columns exactly, and on SQLite, which keeps a decimal column as floating-point numbers, the statement also reads the most decimal places, the sum of the absolute values and the count of each group and rounds the sum to those places; when the possible floating-point error could reach the last place (sums in the hundreds of trillions of cents), it leaves the sum to the engine, which adds up the records' exact values. See [Grouping in the data source](custom-data-sources.md#grouping-in-the-data-source) to add it to your own data sets.
 
 ## Viewer filters read only what matches
 
@@ -66,7 +66,7 @@ Users, content items, Omnichannel activities, Contact Center records, AI chat se
 
 A view's **Refresh** setting (`ReportView.RefreshIntervalMinutes`: `0` for live; the builder offers 15, 60, 360 and 1440 minutes, and any other value, such as one from a recipe, is raised to at least 15) stores its result instead of running the view every time a report reads it:
 
-- The **Report view refresh** background task runs every 5 minutes and refreshes each due view in its own scope, with a distributed lock so two nodes never refresh the same view. A failed refresh keeps the previous rows and records the error. Tenants can turn the task off under **Background Tasks**.
+- The **Report view refresh** background task runs every 5 minutes and refreshes each due view in its own scope, with a distributed lock so two nodes never refresh the same view. A failed refresh keeps the previous rows and records the error. Tenants can turn the task off under **Background tasks**.
 - A scheduled view runs with its **owner's** current access, since there is no reader at refresh time; it does not refresh when its owner is deleted or disabled or can no longer read it. Reports that read the view still need to be allowed to read it and to plan its query, but they get the rows the owner's access produced. Schedule only views whose data everyone who can read the view may see.
 - Reports read the stored rows (at most `MaxRowsPerDataSet`, held in memory while they're read) while the stored fields match the view. Editing the view's query, switching it to live, or importing a changed view drops the stored rows, and reports run the view live until the next refresh.
 - **Refresh now** (`POST /Admin/reports/views/{id}/refresh`, which needs `ManageAllReportDesigns` on the view) refreshes a view at once and returns its status.
@@ -80,7 +80,7 @@ A query computes only the calculated fields its columns and filters use, and the
 
 ## Queries that read the same data set
 
-The queries of one run that read the same data set share one read (see [Interactive dashboards](interactive-dashboards.md#how-a-report-runs)): the first one reads it from its source, with every field any of the queries reads, and keeps the rows; the others read the rows kept. A query whose row filters include all of those of a kept read, such as one a click filters, reads the kept rows too. A run keeps at most `MaxSharedReadRows` rows of one read; a larger data set is read once per query.
+The queries of one run that read the same data set share one read (see [Interactive dashboards](interactive-dashboards.md#how-a-report-runs)): the first one reads it from its source, with every field any of the queries reads, and keeps the rows; the others read the rows kept. A query whose row filters include all of those of a kept read, such as one a click filters, reads the kept rows too, unless the data source implements `IReportSharedReadPolicy` (in `CrestApps.OrchardCore.Reports.Core`) and returns `false` from `ServesNarrowerReads` for the data set: then a kept read serves only queries with the same row filters, and every other set of filters reaches the data source. A data set that decides which rows to release from the filters it receives, such as the Surveys data sets that hold back small groups of an anonymous survey, opts out this way. A run keeps at most `MaxSharedReadRows` rows of one read; a larger data set is read once per query.
 
 On a scorecard dashboard shaped like a real one (2,000 calls, four queries that copy the same 70 calculated fields that search each call's summary, and three viewer filters), the full run reads the data set once instead of four times, and clicking an agent reads it once for the calls and the trend chart. The test `ReportDashboardScaleTests` builds that dashboard and writes the time it takes to its output.
 
@@ -118,6 +118,7 @@ The report and query identifiers (`crestapps.report.id`, `crestapps.report.query
 | `report.schema` | Data set schema a plan reads, whoever plans: report runs, views, the builder | `crestapps.report.data_source`, `crestapps.report.data_set`, `outcome` (`ok`, `not_found`, `error`) |
 | `report.query` | Run of a query | `crestapps.report.gate_wait_ms` (time waiting for `MaxConcurrentRuns`), `crestapps.report.rows.source`, `crestapps.report.rows.filtered`, `crestapps.report.rows.returned`, `crestapps.report.calculate_ms`, `crestapps.report.calc_errors`, `crestapps.report.grouped`, `crestapps.report.grouped_by_source`, `crestapps.report.pushdown_fallback`, `crestapps.report.sorted`, `crestapps.report.spills` |
 | `report.stream` | Query whose rows stream to another report, such as a live view | `crestapps.report.rows.source`, `crestapps.report.rows.returned`, `outcome` |
+| `report.filter_options` | Query of a report that waits to be run, listing the choices of its viewer filters without computing its result | `crestapps.report.rows.source`, `outcome` |
 | `report.read` | Read of a data set | `crestapps.report.data_source`, `crestapps.report.data_set`, `crestapps.report.fields`, `crestapps.report.rows.read`, `crestapps.report.read_shared` (read from the rows another query kept), `crestapps.report.truncated`, `crestapps.report.join_key_batches`, `crestapps.report.view.mode` (a view) |
 | `report.join` | Join | `crestapps.report.data_source`, `crestapps.report.data_set`, `crestapps.report.join_type`, `crestapps.report.join_keys`, `crestapps.report.rows.joined` |
 | `report.result` | Run of a query, while it builds its result and the groupings its totals, charts and pivots need | |
@@ -154,7 +155,7 @@ Designed report runs:
 | `crestapps.report.reads.shared.miss` | Counter | `{read}` | data source, `reason` (`disabled`, `join_key`, `conditions`, `too_many_rows`) | Reads of a data set several queries read that the rows kept could not serve |
 | `crestapps.report.limit.hits` | Counter | `{hit}` | `crestapps.report.limit` (`rows_per_dataset`, `joined_rows`, `result_rows`, `join_keys`, `shared_read_rows`), source | Runs that reached a limit of [Configuration](index.md#configuration) |
 | `crestapps.report.aggregate.pushdown` | Counter | `{query}` | `outcome` (`used`, `fallback`), `reason` (`multiple_data_sets`, `joins`, `row_calculations`, `not_supported`, `filter`, `dimension`, `measure`, `too_many_buckets`, `declined`), data source | Grouped queries the data source grouped, or why they read every row |
-| `crestapps.report.aggregate.index` | Counter | `{statement}` | `result` (`built`, `unbuildable`, `too_many_groups`), `crestapps.report.index` | `ReportIndexAggregator` statements over a YesSql index |
+| `crestapps.report.aggregate.index` | Counter | `{statement}` | `result` (`built`, `unbuildable`, `too_many_groups`, `inexact_sum`), `crestapps.report.index` | `ReportIndexAggregator` statements over a YesSql index |
 | `crestapps.report.calc.errors` | Counter | `{error}` | source | Calculated field values that failed and were left empty, added once per query |
 | `crestapps.report.spills` | Counter | `{file}` | source | Temporary files a query wrote because its rows didn't fit in `MemoryLimitMegabytes` |
 | `crestapps.report.gate.wait` | Histogram | s | source | Time runs waited for `MaxConcurrentRuns` |

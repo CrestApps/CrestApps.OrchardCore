@@ -1,0 +1,11 @@
+@model ThemeBrandingSettingsViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="ShowSiteName">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="ShowSiteName" class="form-check-input" />
+            <label asp-for="ShowSiteName" class="form-check-label">@T["Show the site name"]</label>
+            <span class="hint dashed">@T["Shows '{0}' beside the logo. The name is always shown while there is no logo to show. Change it in the general settings.", Model.SiteName]</span>
+        </div>
+    </div>
+</div>

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using OrchardCore.Users;
 
 namespace CrestApps.OrchardCore.Users.ViewComponents;
@@ -70,7 +71,7 @@ public sealed class UserPickerViewComponent : ViewComponent
 
         var model = new UserPickerViewModel
         {
-            Id = $"user-picker-{name.Replace('.', '-').Replace('[', '-').Replace(']', '-')}",
+            Id = TagBuilder.CreateSanitizedId(name, "_"),
             InputName = name,
             ValueType = string.IsNullOrWhiteSpace(valueType) ? "userId" : valueType,
             Roles = roles ?? [],

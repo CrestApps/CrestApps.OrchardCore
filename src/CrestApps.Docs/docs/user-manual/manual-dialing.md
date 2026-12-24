@@ -20,6 +20,8 @@ A call an agent dials by hand, from the soft phone keypad or by clicking a phone
 
 ## What is checked
 
+<YouTube video="do-not-call-lists" title="Video of where the do-not-call lists are checked: imports, the dialer and calls dialed by hand" start={57} end={102} />
+
 | Check | What it does |
 | --- | --- |
 | **Do not call** | The call is blocked when the contact opted out of phone calls, when somebody reachable at one of the contact's numbers opted out, or when the number is on a connected [do-not-call list or national registry](administration/do-not-call-lists.md). It is on by default. |
@@ -28,7 +30,11 @@ A call an agent dials by hand, from the soft phone keypad or by clicking a phone
 | **Extensions** | A call to a colleague's [extension](extensions.md) is never checked: it stays inside your own phone system. |
 | **Emergency numbers** | Emergency numbers can never be dialed, and cannot be added to the allowed short codes. |
 
+<YouTube video="telephony-calls" title="Video describing the numbers the phone refuses: emergency, premium-rate and short numbers" start={67} end={94} />
+
 Short numbers, such as a carrier service number, are refused unless they are listed under **Allowed short codes** in [Phone and SMS provider setup](telephony-settings.md#choose-the-default-provider-and-soft-phone-options).
+
+<YouTube video="telephony-soft-phone-administration" title="Video of the Soft Phone tab and its Allowed short codes" start={38} end={102} />
 
 ## What the agent sees
 

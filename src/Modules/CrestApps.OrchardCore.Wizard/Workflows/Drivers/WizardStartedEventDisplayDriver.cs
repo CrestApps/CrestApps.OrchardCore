@@ -1,7 +1,9 @@
 using CrestApps.OrchardCore.Wizard.Workflows.Models;
 using CrestApps.OrchardCore.Wizard.Workflows.ViewModels;
+using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Workflows.Display;
 
 namespace CrestApps.OrchardCore.Wizard.Workflows.Drivers;
@@ -11,6 +13,24 @@ namespace CrestApps.OrchardCore.Wizard.Workflows.Drivers;
 /// </summary>
 public sealed class WizardStartedEventDisplayDriver : ActivityDisplayDriver<WizardStartedEvent, WizardEventViewModel>
 {
+    internal readonly IStringLocalizer S;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="WizardStartedEventDisplayDriver"/> class.
+    /// </summary>
+    /// <param name="stringLocalizer">The string localizer.</param>
+    public WizardStartedEventDisplayDriver(IStringLocalizer<WizardStartedEventDisplayDriver> stringLocalizer)
+    {
+        S = stringLocalizer;
+    }
+
+    /// <inheritdoc/>
+    public override IDisplayResult Edit(WizardStartedEvent activity, BuildEditorContext context)
+    {
+        return Initialize<WizardEventViewModel>($"{ActivityName}_Fields_Edit", model => EditActivityAsync(activity, model))
+            .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.Settings, "10"));
+    }
+
     /// <inheritdoc/>
     protected override void EditActivity(WizardStartedEvent activity, WizardEventViewModel model)
     {

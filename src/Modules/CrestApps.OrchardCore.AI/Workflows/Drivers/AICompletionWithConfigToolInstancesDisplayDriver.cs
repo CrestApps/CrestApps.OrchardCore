@@ -6,8 +6,10 @@ using CrestApps.OrchardCore.AI.Core.Workflows;
 using CrestApps.OrchardCore.AI.Tools.Services;
 using CrestApps.OrchardCore.AI.ViewModels;
 using CrestApps.OrchardCore.AI.Workflows.Models;
+using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Workflows.Activities;
 
 namespace CrestApps.OrchardCore.AI.Workflows.Drivers;
@@ -19,15 +21,24 @@ namespace CrestApps.OrchardCore.AI.Workflows.Drivers;
 /// </summary>
 public sealed class AICompletionWithConfigToolInstancesDisplayDriver : DisplayDriver<IActivity, AICompletionWithConfigTask>
 {
+    private static readonly LocalizationSource _capabilitiesSource = LocalizationSource.Create<AICompletionWithConfigToolInstancesDisplayDriver>("Capabilities");
+    private static readonly LocalizationSource _toolsSource = LocalizationSource.Create<AICompletionWithConfigToolInstancesDisplayDriver>("Tools");
+
     private readonly IAIToolInstanceAccessor _instanceAccessor;
+
+    internal readonly IStringLocalizer S;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AICompletionWithConfigToolInstancesDisplayDriver"/> class.
     /// </summary>
     /// <param name="instanceAccessor">The accessor used to resolve the instances the current user may assign.</param>
-    public AICompletionWithConfigToolInstancesDisplayDriver(IAIToolInstanceAccessor instanceAccessor)
+    /// <param name="stringLocalizer">The string localizer.</param>
+    public AICompletionWithConfigToolInstancesDisplayDriver(
+        IAIToolInstanceAccessor instanceAccessor,
+        IStringLocalizer<AICompletionWithConfigToolInstancesDisplayDriver> stringLocalizer)
     {
         _instanceAccessor = instanceAccessor;
+        S = stringLocalizer;
     }
 
     public override async Task<IDisplayResult> EditAsync(AICompletionWithConfigTask activity, BuildEditorContext context)
@@ -54,7 +65,7 @@ public sealed class AICompletionWithConfigToolInstancesDisplayDriver : DisplayDr
                 })
                 .OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
                 .ToArray();
-        }).Location("Content:4#Capabilities;3");
+        }).Location(l => l.Zone("Content", "4").Tab(_capabilitiesSource, "3").Card(_toolsSource, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AICompletionWithConfigTask activity, UpdateEditorContext context)

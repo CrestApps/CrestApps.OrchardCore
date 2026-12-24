@@ -6,12 +6,15 @@ using CrestApps.OrchardCore.AI.Mcp.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.AI.Mcp.Drivers;
 
 internal sealed class StdioMcpConnectionDisplayDriver : DisplayDriver<McpConnection>
 {
+    private static readonly LocalizationSource _connectionSource = LocalizationSource.Create<StdioMcpConnectionDisplayDriver>("Connection");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -75,7 +78,7 @@ internal sealed class StdioMcpConnectionDisplayDriver : DisplayDriver<McpConnect
               }
             }
             """;
-        }).Location("Content:1");
+        }).Location(l => l.Zone("Content", "2").Card(_connectionSource, "20"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(McpConnection connection, UpdateEditorContext context)
@@ -122,6 +125,15 @@ internal sealed class StdioMcpConnectionDisplayDriver : DisplayDriver<McpConnect
             }
         }
 
+        var current = connection.GetOrCreate<StdioMcpConnectionMetadata>();
+        var previous = new StdioMcpConnectionMetadata
+        {
+            Command = current.Command,
+            Arguments = current.Arguments,
+            WorkingDirectory = current.WorkingDirectory,
+            EnvironmentVariables = current.EnvironmentVariables,
+        };
+
         connection.Alter<StdioMcpConnectionMetadata>(metadata =>
         {
             metadata.Command = model.Command;
@@ -129,6 +141,13 @@ internal sealed class StdioMcpConnectionDisplayDriver : DisplayDriver<McpConnect
             metadata.WorkingDirectory = model.WorkingDirectory;
             metadata.EnvironmentVariables = environmentVariables ?? [];
         });
+
+        if (!string.IsNullOrWhiteSpace(previous.Command) &&
+            !previous.StartsSameProgram(connection.GetOrCreate<StdioMcpConnectionMetadata>()))
+        {
+            // The tools were accepted from the previous program; those of the new one have to be reviewed.
+            connection.Properties.Remove(nameof(McpConnectionToolPins));
+        }
 
         return Edit(connection, context);
     }

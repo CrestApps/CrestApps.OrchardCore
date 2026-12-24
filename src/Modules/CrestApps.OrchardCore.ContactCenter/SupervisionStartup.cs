@@ -28,6 +28,7 @@ public sealed class SupervisionStartup : StartupBase
         services
             .AddScoped<IContactCenterSupervisorInterventionService, ContactCenterSupervisorInterventionService>()
             .AddScoped<SupervisorDashboardInterventionDescriber>()
+            .AddScoped<SupervisorCallAccess>()
             .AddScoped<SupervisorInterventionEndpoints.CallScope>();
 
         // Finding the work an agent is wrongly holding, and freeing them of it, from the live dashboard.
@@ -58,8 +59,21 @@ public sealed class SupervisionStartup : StartupBase
     {
         routes
             .AddSupervisorDashboardEndpoints()
-            .AddSupervisorAICallsEndpoints()
             .AddSupervisorInterventionEndpoints();
+    }
+}
+
+/// <summary>
+/// Maps the live AI calls endpoints of the supervisor dashboard. They read AI profiles and conversations, so they exist
+/// only while the AI feature is on; the dashboard works without it and hides its live AI calls panel.
+/// </summary>
+[Feature(ContactCenterConstants.Feature.Supervision)]
+[RequireFeatures(AIFeatureIds.Area)]
+public sealed class SupervisionAICallsStartup : StartupBase
+{
+    public override void Configure(IApplicationBuilder app, IEndpointRouteBuilder routes, IServiceProvider serviceProvider)
+    {
+        routes.AddSupervisorAICallsEndpoints();
     }
 }
 

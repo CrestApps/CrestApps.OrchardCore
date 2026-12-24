@@ -1,0 +1,59 @@
+@using CrestApps.OrchardCore.Accounts.Models
+@using CrestApps.OrchardCore.Accounts.ViewModels
+
+@model UserAccountMembershipViewModel
+
+@{
+    var endpoint = Url.RouteUrl(AccountsConstants.RouteNames.Search);
+    var initialJson = string.IsNullOrEmpty(Model.AccountContentItemId)
+        ? "[]"
+        : System.Text.Json.JsonSerializer.Serialize(new[] { new { value = Model.AccountContentItemId, text = Model.AccountDisplayText ?? Model.AccountContentItemId, selected = true } });
+}
+
+<input type="hidden" name="@Html.NameFor(m => m.Rendered)" value="true" />
+
+<div class="ocat-wrapper">
+    <label for="@(Html.IdFor(m => m.AccountContentItemId).ToString() + "-selector")" class="ocat-label">@T["Account"]</label>
+    <div class="ocat-end">
+        @await Component.InvokeAsync("ItemSelector", new
+        {
+            id = Html.IdFor(m => m.AccountContentItemId).ToString() + "-selector",
+            inputName = Html.NameFor(m => m.AccountContentItemId).ToString(),
+            endpoint,
+            initialItemsJson = initialJson,
+            multiple = false,
+            enableSearch = true,
+            buttonText = T["Select an account"].Value,
+            searchPlaceholder = T["Search accounts"].Value,
+            emptyResultsText = T["No accounts found."].Value,
+            noSelectionText = T["No account."].Value,
+            selectedItemsLabel = T["Account"].Value,
+            availableItemsLabel = T["Accounts"].Value,
+            smallButton = false,
+        })
+        <span asp-validation-for="AccountContentItemId" class="text-danger"></span>
+        <span class="hint">@T["The business or household this user signs in for, such as to buy for it or open its support cases. A user belongs to one account at most: choosing another account moves them, and choosing none takes them out."]</span>
+        @if (!string.IsNullOrEmpty(Model.AccountContentItemId))
+        {
+            <div class="mt-1 small">
+                <a asp-action="Edit" asp-controller="Admin" asp-route-area="OrchardCore.Contents" asp-route-contentItemId="@Model.AccountContentItemId">@T["Open account"]</a>
+                @if (!string.IsNullOrEmpty(Model.ContactContentItemId))
+                {
+                    <span class="mx-1">&middot;</span>
+                    <a asp-action="Edit" asp-controller="Admin" asp-route-area="OrchardCore.Contents" asp-route-contentItemId="@Model.ContactContentItemId">@T["Open contact"]</a>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Role" class="ocat-label">@T["Role"]</label>
+    <div class="ocat-end">
+        <select asp-for="Role" class="form-select">
+            <option value="@AccountMemberRole.Member">@T["Member"]</option>
+            <option value="@AccountMemberRole.Admin">@T["Admin"]</option>
+        </select>
+        <span class="hint">@T["A member acts for the account in what they do themselves. An admin also manages the account for the others, such as seeing and approving all of its orders."]</span>
+    </div>
+</div>

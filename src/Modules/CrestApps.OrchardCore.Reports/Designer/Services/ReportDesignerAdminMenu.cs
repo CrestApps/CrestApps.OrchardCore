@@ -97,7 +97,7 @@ public sealed class ReportDesignerAdminMenu : AdminNavigationProvider
 
                 if (canSeeList)
                 {
-                    reports.Add(canDesign ? S["Report Builder"] : S["Shared Reports"], "1", designer => designer
+                    reports.Add(canDesign ? S["Report builder"] : S["Shared reports"], "1", designer => designer
                         .AddClass("report-designer")
                         .Id("reportDesigner")
                         .Action("Index", "ReportDesigns", new { area = ReportsConstants.Feature })
@@ -106,7 +106,7 @@ public sealed class ReportDesignerAdminMenu : AdminNavigationProvider
 
                 if (canDesign)
                 {
-                    reports.Add(S["Report Views"], "2", views => views
+                    reports.Add(S["Report views"], "2", views => views
                         .AddClass("report-views")
                         .Id("reportViews")
                         .Action("Index", "ReportViews", new { area = ReportsConstants.Feature })
@@ -116,7 +116,7 @@ public sealed class ReportDesignerAdminMenu : AdminNavigationProvider
 
                 if (canManageGroups)
                 {
-                    reports.Add(S["Report Groups"], "3", groups => groups
+                    reports.Add(S["Report groups"], "3", groups => groups
                         .AddClass("report-groups")
                         .Id("reportGroups")
                         .Action("Index", "ReportGroups", new { area = ReportsConstants.Feature })

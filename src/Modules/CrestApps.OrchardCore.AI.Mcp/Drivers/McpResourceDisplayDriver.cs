@@ -1,8 +1,10 @@
 ﻿using CrestApps.Core.AI.Mcp.Models;
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Mcp.ViewModels;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -13,6 +15,9 @@ namespace CrestApps.OrchardCore.AI.Mcp.Drivers;
 
 internal sealed class McpResourceDisplayDriver : DisplayDriver<McpResource>
 {
+    private static readonly LocalizationSource _sourceSource = LocalizationSource.Create<McpResourceDisplayDriver>("Source");
+
+    private readonly ICatalog<McpResource> _resources;
     private readonly McpOptions _mcpOptions;
 
     internal readonly IStringLocalizer S;
@@ -20,12 +25,15 @@ internal sealed class McpResourceDisplayDriver : DisplayDriver<McpResource>
     /// <summary>
     /// Initializes a new instance of the <see cref="McpResourceDisplayDriver"/> class.
     /// </summary>
+    /// <param name="resources">The resources.</param>
     /// <param name="mcpOptions">The mcp options.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public McpResourceDisplayDriver(
+        ICatalog<McpResource> resources,
         IOptions<McpOptions> mcpOptions,
         IStringLocalizer<McpResourceDisplayDriver> stringLocalizer)
     {
+        _resources = resources;
         _mcpOptions = mcpOptions.Value;
         S = stringLocalizer;
     }
@@ -62,40 +70,46 @@ internal sealed class McpResourceDisplayDriver : DisplayDriver<McpResource>
 
     public override IDisplayResult Edit(McpResource entry, BuildEditorContext context)
     {
-        return Initialize<McpResourceFieldsViewModel>("McpResourceFields_Edit", model =>
+        return Combine(
+            Initialize<McpResourceFieldsViewModel>("McpResourceGeneral_Edit", model => Populate(entry, context.IsNew, model))
+                .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10")),
+            Initialize<McpResourceFieldsViewModel>("McpResourceSource_Edit", model => Populate(entry, context.IsNew, model))
+                .Location(l => l.Zone("Content", "2").Card(_sourceSource, "20")));
+    }
+
+    private void Populate(McpResource entry, bool isNew, McpResourceFieldsViewModel model)
+    {
+        model.IsNew = isNew;
+        model.Source = entry.Source;
+        model.McpPromptItemId = entry.ItemId;
+        model.DisplayText = entry.DisplayText;
+
+        // Get the supported variables from the options for this resource type.
+
+        if (!string.IsNullOrEmpty(entry.Source) &&
+            _mcpOptions.ResourceTypes.TryGetValue(entry.Source, out var typeEntry) &&
+                typeEntry.SupportedVariables is not null)
         {
-            model.IsNew = context.IsNew;
-            model.Source = entry.Source;
-            model.McpPromptItemId = entry.ItemId;
-            model.DisplayText = entry.DisplayText;
-
-            // Get the supported variables from the options for this resource type.
-
-            if (!string.IsNullOrEmpty(entry.Source) &&
-                _mcpOptions.ResourceTypes.TryGetValue(entry.Source, out var typeEntry) &&
-                    typeEntry.SupportedVariables is not null)
+            model.SupportedVariables = typeEntry.SupportedVariables
+            .Select(v => new McpResourceVariableViewModel
             {
-                model.SupportedVariables = typeEntry.SupportedVariables
-                .Select(v => new McpResourceVariableViewModel
-                {
-                    Name = v.Name,
-                    Description = v.Description?.Value,
-                })
-            .ToArray();
-            }
+                Name = v.Name,
+                Description = v.Description?.Value,
+            })
+        .ToArray();
+        }
 
-            if (entry.Resource is not null)
-            {
-                // Extract the user-provided path from the full URI for editing.
-                model.Path = Handlers.McpResourceHandler.ExtractPath(entry.Resource.Uri, entry.Source, entry.ItemId);
-                model.Name = entry.Resource.Name;
-                model.Description = entry.Resource.Description;
-                model.MimeType = entry.Resource.MimeType;
-            }
+        if (entry.Resource is not null)
+        {
+            // Extract the user-provided path from the full URI for editing.
+            model.Path = Handlers.McpResourceHandler.ExtractPath(entry.Resource.Uri, entry.Source, entry.ItemId);
+            model.Name = entry.Resource.Name;
+            model.Description = entry.Resource.Description;
+            model.MimeType = entry.Resource.MimeType;
+        }
 
-            // Build a URI preview for display.
-            model.UriPreview = Handlers.McpResourceHandler.BuildUri(entry.Source, entry.ItemId, model.Path);
-        }).Location("Content:1");
+        // Build a URI preview for display.
+        model.UriPreview = Handlers.McpResourceHandler.BuildUri(entry.Source, entry.ItemId, model.Path);
     }
 
     public override async Task<IDisplayResult> UpdateAsync(McpResource entry, UpdateEditorContext context)
@@ -106,12 +120,16 @@ internal sealed class McpResourceDisplayDriver : DisplayDriver<McpResource>
 
         if (string.IsNullOrWhiteSpace(model.DisplayText))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.DisplayText), S["The Display Text is required."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.DisplayText), S["The display text is required."]);
         }
 
         if (string.IsNullOrWhiteSpace(model.Name))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Name), S["The Name is required."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Name), S["The name is required."]);
+        }
+        else if (await Handlers.McpResourceIds.IsAnotherResourceIdAsync(_resources, entry, model.Name))
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Name), S["The name can't be the id of a resource."]);
         }
 
         entry.DisplayText = model.DisplayText ?? string.Empty;

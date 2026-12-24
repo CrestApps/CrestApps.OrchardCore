@@ -23,7 +23,7 @@ This module wires the shared Claude support from CrestApps.Core into Orchard Cor
 
 ## Capabilities
 
-- tenant-level Claude settings under **Settings -> Artificial Intelligence -> Claude**
+- tenant-level Claude settings under **Settings** → **Artificial intelligence** → **Claude**
 - encrypted Anthropic API key storage
 - Claude model discovery from the Anthropic models API
 - per-item Claude model overrides for AI Profiles, AI Profile templates, and Chat Interactions
@@ -76,7 +76,7 @@ starting at `CrestApps`, because that file is already scoped to the tenant.
 
 ### Site settings
 
-In Orchard Core, go to **Settings -> Artificial Intelligence -> Claude**.
+In Orchard Core, go to **Settings** → **Artificial intelligence** → **Claude**.
 
 From there you can configure:
 
@@ -85,7 +85,7 @@ From there you can configure:
 - base URL
 - default model
 
-When API key authentication is enabled, the stored API key is encrypted at rest. The editor also uses the configured Claude connection to populate the available model list from Anthropic so Orchard users can pick a model instead of typing one manually.
+When API key authentication is enabled, the stored API key is encrypted at rest. The editor also uses the configured Claude connection to populate the available model list from Anthropic so Orchard users can pick a model instead of typing one manually. A stored key is used only for the server it was entered for: changing the base URL to another server asks for the key again. The `Settings` recipe step replaces the saved Claude settings as a whole and doesn't check this. When you change `BaseUrl` in such a recipe, don't leave the old server's `ProtectedApiKey` in it: remove it, then enter the new server's key on the settings page.
 
 Tenant site settings override the shell configuration for values such as the base URL and default model. When API-key authentication is used, the key is stored encrypted.
 
@@ -105,10 +105,10 @@ If the site is not configured with an API key, the Claude model selectors remain
 
 Detailed Claude runtime guidance lives in **CrestApps.Core**:
 
-- [Claude](https://core.crestapps.com/docs/core/claude)
+- [Claude](https://core.crestapps.com/docs/orchestration/claude)
 
 ## Related Orchard docs
 
-- [AI Services](overview)
-- [AI Chat](chat)
-- [AI Chat Interactions](chat-interactions)
+- [AI Services](overview.md)
+- [AI Chat](chat.md)
+- [AI Chat Interactions](chat-interactions.md)

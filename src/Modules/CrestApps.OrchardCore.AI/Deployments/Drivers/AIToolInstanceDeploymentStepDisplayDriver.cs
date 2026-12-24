@@ -6,12 +6,15 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.AI.Deployments.Drivers;
 
 internal sealed class AIToolInstanceDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, AIToolInstanceDeploymentStep>
 {
+    private static readonly LocalizationSource _aIToolInstancesSource = LocalizationSource.Create<AIToolInstanceDeploymentStepDisplayDriver>("AI tool instances");
+
     private readonly INamedCatalog<AIToolInstance> _instancesCatalog;
 
     internal readonly IStringLocalizer S;
@@ -50,7 +53,7 @@ internal sealed class AIToolInstanceDeploymentStepDisplayDriver : DisplayDriver<
                 IsSelected = step.InstanceIds?.Contains(x.ItemId) ?? false,
             }).OrderBy(x => x.DisplayText)
             .ToArray();
-        }).Location("Content");
+        }).Location(l => l.Zone("Content", "1").Card(_aIToolInstancesSource, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIToolInstanceDeploymentStep step, UpdateEditorContext context)

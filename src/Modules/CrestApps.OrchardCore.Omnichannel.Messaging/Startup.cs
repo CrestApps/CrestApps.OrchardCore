@@ -22,6 +22,7 @@ using CrestApps.OrchardCore.Omnichannel.Messaging.Indexes;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Migrations;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Notifications;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Services;
+using CrestApps.OrchardCore.Omnichannel.Messaging.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.DataProtection;
@@ -82,7 +83,8 @@ public sealed class Startup : StartupBase
         services
             .AddScoped<IMessageTemplateStore, MessageTemplateStore>()
             .AddScoped<IMessageTemplateManager, MessageTemplateManager>()
-            .AddScoped<ICatalogEntryHandler<MessageTemplate>, MessageTemplateHandler>();
+            .AddScoped<ICatalogEntryHandler<MessageTemplate>, MessageTemplateHandler>()
+            .AddScoped<IMessageTemplateRenderer, LiquidMessageTemplateRenderer>();
 
         // Broadcast catalog + fan-out.
         services
@@ -216,6 +218,7 @@ public sealed class Startup : StartupBase
         services.AddIndexProvider<MessagingConversationIndexProvider>();
         services.AddIndexProvider<MessageTemplateIndexProvider>();
         services.AddIndexProvider<MessagingBroadcastIndexProvider>();
+        services.AddIndexProvider<MessagingOutboxIndexProvider>();
         services.AddDataMigration<MessagingMigrations>();
 
         // Where a number's messages go used to be saved on the number; it moves onto an entry point for its channel.
@@ -223,6 +226,7 @@ public sealed class Startup : StartupBase
 
         // Background fan-out for queued broadcasts, and the retry pass for outbound messages a provider refused.
         services.AddScoped<IMessagingOutbox, MessagingOutbox>();
+        services.AddScoped<MessagingHeldBulkMailCheck>();
         services.AddSingleton<IBackgroundTask, MessagingBroadcastBackgroundTask>();
         services.AddSingleton<IBackgroundTask, MessagingOutboxBackgroundTask>();
 
@@ -239,6 +243,7 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<MessagingConversation, MessagingConversationDisplayDriver>();
         services.AddDisplayDriver<MessageTemplate, MessageTemplateDisplayDriver>();
         services.AddDisplayDriver<MessagingBroadcast, MessagingBroadcastDisplayDriver>();
+        services.AddDisplayDriver<BroadcastCreateViewModel, BroadcastCreateDisplayDriver>();
         services.AddNavigationProvider<MessagingAdminMenu>();
 
         // The workspace page's view assembly, the menu count each user's pages share, and the composer's contact search.
@@ -246,7 +251,8 @@ public sealed class Startup : StartupBase
             .AddScoped<MessagingWorkspaceBuilder>()
             .AddSingleton<MessagingAttentionCountCache>()
             .AddScoped<MessagingContactSearch>()
-            .AddScoped<MessagingTransferTargets>();
+            .AddScoped<MessagingTransferTargets>()
+            .AddScoped<MessagingSenderLines>();
 
         // Permissions.
         services.AddPermissionProvider<MessagingPermissionProvider>();

@@ -13,9 +13,9 @@ namespace CrestApps.OrchardCore.ContactCenter.BackgroundTasks;
 /// never blocks the rest of the batch.
 /// </summary>
 [BackgroundTask(
-    Title = "Contact Center Event Outbox Dispatch",
+    Title = "Contact center event outbox dispatch",
     Schedule = "* * * * *",
-    Description = "Retries Contact Center domain events whose handler dispatch failed, with exponential back-off and dead-lettering.",
+    Description = "Retries contact center domain events whose handler dispatch failed, with exponential back-off and dead-lettering.",
     LockTimeout = 5_000,
     LockExpiration = 120_000)]
 public sealed class OutboxDispatchBackgroundTask : IBackgroundTask

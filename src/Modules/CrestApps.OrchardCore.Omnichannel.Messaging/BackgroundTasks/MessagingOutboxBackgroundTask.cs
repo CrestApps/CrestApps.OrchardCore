@@ -13,7 +13,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.BackgroundTasks;
 /// is exhausted.
 /// </summary>
 [BackgroundTask(
-    Title = "Messaging Outbound Outbox",
+    Title = "Messaging outbound outbox",
     Schedule = "* * * * *",
     Description = "Retries outbound messages, on every channel, that a provider refused, on a widening backoff schedule.",
     LockTimeout = 5_000,

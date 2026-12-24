@@ -12,7 +12,7 @@
 
 <zone Name="Title">
     <breadcrumb name="WorkforceSchedulesPlan" title="@(new Microsoft.AspNetCore.Html.HtmlContentBuilder().Append(period.Name))">
-        <breadcrumb-item id="WorkforceSchedules" action="Index" controller="Schedules" area="CrestApps.OrchardCore.Workforce">@T["Shift Schedules"]</breadcrumb-item>
+        <breadcrumb-item id="WorkforceSchedules" action="Index" controller="Schedules" area="CrestApps.OrchardCore.Workforce">@T["Shift schedules"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 
@@ -104,10 +104,10 @@
                 @if (Model.CanOverride)
                 {
                     <form method="post" asp-action="Publish" asp-route-id="@Model.Period.ItemId" class="no-multisubmit d-flex flex-wrap gap-2 align-items-center mt-2">
-                        <input type="text" name="overrideReason" class="form-control" style="max-width: 28rem" placeholder="@T["Why it should go ahead"]" aria-label="@T["Why it should go ahead"]" required />
+                        <input type="text" name="overrideReason" class="form-control w-auto" placeholder="@T["Why it should go ahead"]" aria-label="@T["Why it should go ahead"]" required />
                         <button type="submit" class="btn btn-warning">@T["Publish with an override"]</button>
                     </form>
-                    <span class="hint">@T["The reason is recorded with each rule gone ahead with, under Rule Overrides."]</span>
+                    <span class="hint">@T["The reason is recorded with each rule gone ahead with, under 'Rule overrides'."]</span>
                 }
                 else
                 {

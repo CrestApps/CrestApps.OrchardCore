@@ -20,5 +20,5 @@ public sealed class CalendarAttendeeInvitedEvent : CalendarEventActivity
     public override string Name => nameof(CalendarAttendeeInvitedEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Calendar Attendee Invited"];
+    public override LocalizedString DisplayText => S["Calendar attendee invited"];
 }

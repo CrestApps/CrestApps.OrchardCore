@@ -20,8 +20,8 @@ public sealed class RobotsSettingsSchema : SiteSettingsSchemaBase
             .Type(SchemaValueType.Object)
             .Description("Configuration for the robots.txt file generation.")
             .Properties(
-                ("AllowAllAgents", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether to allow all user agents.").Default(true)),
-                ("DisallowAdmin", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether to disallow crawling the admin area.").Default(true)),
-                ("AdditionalRules", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("Additional custom rules appended to the robots.txt file.")))
+                ("AllowAllAgents", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether the generated robots.txt file has a group for all user agents ('User-agent: *').").Default(true)),
+                ("DisallowAdmin", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether the group for all user agents disallows the admin area.").Default(true)),
+                ("AdditionalRules", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("Additional rules, written as in a robots.txt file. The rules of a user agent are merged into its group, for example 'User-agent: GPTBot\\nDisallow: /'.")))
             .AdditionalProperties(false);
 }

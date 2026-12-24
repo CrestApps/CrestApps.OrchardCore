@@ -25,9 +25,9 @@ The activity offers two outcomes:
 - **Matched** - the published event matches the selected type, or **Any event type** is selected.
 - **Ignored** - the published event does not match the selected type.
 
-When a workflow starts, the triggering event is available on the workflow input, including `EventType`, `InteractionId`, `AggregateType`, `AggregateId`, `ActorId`, `ActorType`, `AgentId`, `AgentUserId`, and `SourceComponent`. Task activities read these values through Liquid expressions such as `{{ Workflow.Input.InteractionId }}`.
+When a workflow starts, the triggering event is available on the workflow input, including `EventType`, `InteractionId`, `AggregateType`, `AggregateId`, `ActorId`, `ActorType`, `AgentId`, `AgentUserId`, `AgentUserName`, and `SourceComponent`. Task activities read these values through Liquid expressions such as `{{ Workflow.Input.InteractionId }}`.
 
-`ActorId` and `ActorType` say who made the change: the agent, a supervisor, a workflow, the telephony provider, or the platform (`system`). `AgentId` (the agent profile) and `AgentUserId` (the agent's user) say which agent the change is about, whoever made it. A workflow that acts on the agent, such as **Set Agent Presence**, reads `{{ Workflow.Input.AgentUserId }}`: when the platform reserves an agent or starts their wrap-up, the actor is the platform, not the agent.
+`ActorId` and `ActorType` say who made the change: the agent, a supervisor, a workflow, the telephony provider, or the platform (`system`). `AgentId` (the agent profile), `AgentUserId` (the agent's user) and `AgentUserName` (that user's name) say which agent the change is about, whoever made it. When the event's payload names no agent, they come from the call the event is about: the agent a Power or Progressive dial reserved before dialing, or the agent a Predictive call was connected to once a person answered. A Predictive call nobody answered never had an agent, so they are empty. A workflow that acts on the agent, such as **Set Agent Presence**, reads `{{ Workflow.Input.AgentUserId }}`: when the platform reserves an agent or starts their wrap-up, the actor is the platform, not the agent.
 
 ### Event payloads used for follow-ups
 
@@ -55,7 +55,7 @@ Each task exposes its identifier fields as Liquid expressions so they can bind t
 | **Place Call or Send Message** | `CrestApps.OrchardCore.ContactCenter` | Starts an automated omnichannel activity immediately, instead of waiting for the periodic automated-activities pass to pick it up. The activity's own channel selects the processor, so the same task places the outbound call for a Phone activity and sends the opening message for an SMS activity. |
 | **Hand Off to Live Agent** | `CrestApps.OrchardCore.ContactCenter.Queues` | Moves an **automated** conversation out of the AI lane and into the human lane: a live call is seated in a queue and offered to an agent, and a text conversation becomes a queue-owned thread in the messaging workspace. Optionally names the queue, a reason, and a summary; when no queue is named, the subject flow's configured handoff queue is used. |
 | **Find Agent Numbers** | `CrestApps.OrchardCore.ContactCenter` and `CrestApps.OrchardCore.Omnichannel.ChannelEndpoints` | Resolves the numbers an agent calls and texts from (the omnichannel address that lists the agent, or else the Contact Center default numbers) and writes them to `Workflow.Output.AgentPhoneNumber` and `Workflow.Output.AgentSmsNumber`. An empty user name returns the default numbers. Takes **NotFound** only when neither number exists. |
-| **Send Text Message** | `CrestApps.OrchardCore.Omnichannel.Messaging.Sms` | Sends a text from one of the tenant's SMS numbers through the provider that owns it. The text goes through the messaging workspace (`IMessagingConversationService.SendDirectAsync`), so it appears in the customer's conversation. A new conversation it starts belongs to the agent named in **Agent**, so the reply reaches them; without one it is a system text. |
+| **Send Text Message** | `CrestApps.OrchardCore.Omnichannel.Messaging.Sms` | Sends a text from one of the tenant's SMS numbers through the provider that owns it. The text goes through the messaging workspace (`IMessagingConversationService.SendDirectAsync`), so it appears in the customer's conversation. A new conversation it starts belongs to the agent named in **Agent**, so the reply reaches them; without one it is a system text. The conversation is moved to the campaign in **Campaign**, or, when it is empty, to the campaign the starting event carries (`Workflow.Input.Data.CampaignId`, such as the dialer call a disposition was applied to), so routing rules that name the campaign take the reply. |
 
 ### Inputs and outcomes
 
@@ -72,7 +72,7 @@ Text inputs accept Liquid that resolves the identifier or value, so they can bin
 | **Place Call or Send Message** | **Activity** | Done, Already Started, Failed |
 | **Hand Off to Live Agent** | **Activity**, **Queue**, **Reason**, **Summary** (the last three optional) | Connected, Waiting In Queue, Callback Scheduled, Failed |
 | **Find Agent Numbers** | **User name** (optional) | Done, NotFound |
-| **Send Text Message** | **From**, **To**, **Message**, **Agent** (optional) | Done, Failed |
+| **Send Text Message** | **From**, **To**, **Message**, **Agent** (optional), **Campaign** (optional) | Done, Failed |
 
 ### Outcomes beyond Done and Failed
 

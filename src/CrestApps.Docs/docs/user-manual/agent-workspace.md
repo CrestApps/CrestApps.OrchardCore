@@ -16,15 +16,13 @@ An agent works with three things on screen:
 
 | | |
 | --- | --- |
-| **Menu** | Interaction Center > My workspace |
+| **Menu** | **Interaction center** → **My workspace** |
 | **Permission** | Sign in to Contact Center queues and campaigns (the *Agent* role has it), and Use the telephony soft phone for the soft phone (the *Agent* role does not have it by default; an administrator adds it) |
 | **Features** | Contact Center Agents, Contact Center Real-Time, Contact Center Voice, and Telephony Soft Phone Core (turned on with Telephony Soft Phone Extension) |
 
 <AskYourAdmin />
 
 <YouTube video="contact-center-agent-workspace" title="Video overview of the agent workspace: signing in, presence, My workspace and the docked agent bar" />
-
-<YouTube video="contact-center-agent-walkthroughs" title="Video of an agent signing in to a queue and a campaign from the soft phone Work tab and setting presence to Available" start={36} end={62} />
 
 ## Your shift at a glance
 
@@ -37,7 +35,7 @@ An agent works with three things on screen:
 
 ## Start your shift: sign in to queues and campaigns
 
-<YouTube video="contact-center-agent-workspace" title="Video of signing in to two queues from the soft phone Work tab" start={80} end={122} />
+<YouTube video="contact-center-agent-workspace" title="Video of signing in to two queues from the soft phone Work tab" start={79} end={123} />
 
 You sign in from the soft phone, not from **My workspace**. The workspace only shows a chip for each queue you are signed in to.
 
@@ -50,7 +48,7 @@ To leave one queue or campaign and stay in the others, click its **Sign out**. A
 
 ## Set your presence
 
-<YouTube video="contact-center-agent-workspace" title="Video of the presence menu at the top of the soft phone" start={122} end={149} />
+<YouTube video="contact-center-agent-workspace" title="Video of the presence menu at the top of the soft phone" start={123} end={153} />
 
 Pick your presence from the menu at the top of the soft phone, or from the presence button in **My workspace**.
 
@@ -61,27 +59,31 @@ Pick your presence from the menu at the top of the soft phone, or from the prese
 
 A break that is waiting for your current work to end shows as **Break pending** next to your state, with the reason if you picked one (for example *Break pending: Lunch*).
 
-## My workspace
+## My Workspace
 
-<YouTube video="contact-center-agent-workspace" title="Video of My workspace: presence, the signed in to panel, the active interaction and recent activity" start={149} end={187} />
+<YouTube video="contact-center-agent-workspace" title="Video of My Workspace: presence, the signed in to panel, the active interaction and recent activity" start={153} end={191} />
 
-<YouTube video="contact-center-agent-walkthroughs" title="Video of the agent workspace showing presence, queue chips, the active interaction panel and recent activity" start={7} end={33} />
-
-Open **Interaction Center > My workspace**. Keep it open, with the soft phone, for your whole shift. From top to bottom:
+Open **Interaction center** → **My workspace**. Keep it open, with the soft phone, for your whole shift. The page has these areas:
 
 | Area | What it shows |
 | --- | --- |
 | **Name, extension and presence** | Who is signed in, your [extension](extensions.md) (the `#` badge), and a presence button to change your state. |
 | **Connection** | *Connected* while live updates work. *Connection lost. Reconnecting...* or *Disconnected. Live updates are paused.* means the page will not show new offers until it reconnects. |
 | **Live dashboard** | A shortcut, shown to supervisors only. |
-| **Signed in to** | A panel of queue chips: the queues you are signed in to, with how many items are waiting in each, so you can see where the pressure is. Sign in and out from the soft phone Work tab. |
 | **Offer card** | A new offer, with the caller, the queue and a countdown (*Respond in 25s*). Click **Accept** or **Decline**. See [Answer or decline an offer](#answer-or-decline-an-offer). |
 | **Active interaction** | The interaction you are working: customer, direction, queue, number, status and talk time, with **Open customer record**, **Complete activity**, and the recording controls below. It says *No active interactions right now* until you accept something. It fills in while the call is live: an inbound call once you accept it, and a preview call as soon as it is dialed. A power or progressive call shows *Waiting for a connected call* until you are connected, or, when the dialer profile shows each dial, *Dialing…*, *Screening…* or *Connecting…* with the customer's name (see [Calls from a dialer campaign](#calls-from-a-dialer-campaign)). The status follows the call (*Ringing*, *Connected*, *Held*). When the call ends it shows *Ended* for as long as you are in wrap-up, and clears once you complete the activity. A dial nobody answered clears straight away. The docked agent bar shows the same call. If work is still assigned to you after its call is gone (it ended long ago, or the site restarted during it), the docked agent bar shows **Activity to complete** with a **Complete activity** button. You must complete that activity before you get your next one, so it stays on the bar until you do. |
+| **Signed in to** | A panel of queue chips: the queues you are signed in to, with how many items are waiting in each, so you can see where the pressure is. Sign in and out from the soft phone Work tab. |
 | **Recent activity** | Your latest interactions. See [Review your recent activity](#review-your-recent-activity). |
 
 When you accept a preview or dialer offer that is set to open the activity automatically, the workspace goes straight to the activity's **Complete** page.
 
 Use the soft phone for the call itself: hold, mute, keypad, transfer and hang up. See [Placing and Handling Calls](calls.md).
+
+## Ask an assistant
+
+<YouTube video="ai-agents-contact-center" title="Video of asking the Contact Center Workspace Agent" start={236} end={271} />
+
+The **Contact center workspace agent** tells an agent their own state and signs them in to a queue. Tick it on the profile of the agents on the phones; the role needs **Access AI agent - Contact Center Workspace Agent**.
 
 ## Answer or decline an offer
 
@@ -169,9 +171,7 @@ The tokenizing used for development is available only in the Development environ
 
 ## The docked agent bar
 
-<YouTube video="contact-center-agent-workspace" title="Video of the docked agent bar collapsed and expanded on an admin page" start={187} end={219} />
-
-<YouTube video="contact-center-agent-walkthroughs" title="Video of the docked agent bar collapsed on an admin page and expanded to show the agent's status" start={65} end={78} />
+<YouTube video="contact-center-agent-workspace" title="Video of the docked agent bar collapsed and expanded on an admin page" start={191} end={250} />
 
 The bar sits as a small tab at the bottom of every admin page while you are signed in. Click it to expand; it also opens by itself when an offer arrives, when you are connected to a call that has an activity (a power or progressive call included), and again when that call ends so **Complete activity** is in front of you. It collapses when you click elsewhere (except while an offer is ringing). It keeps working when the soft phone runs in its own window, so an offer reaches you on any page of the CRM.
 

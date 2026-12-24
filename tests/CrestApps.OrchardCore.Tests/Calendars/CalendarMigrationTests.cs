@@ -31,10 +31,11 @@ public sealed class CalendarMigrationTests
             var remindersCreated = await reminders.CreateAsync();
             var remindersUpgraded = await reminders.UpdateFrom1Async();
 
-            Assert.Equal(3, calendars);
+            Assert.Equal(4, calendars);
             Assert.Equal(1, remindersCreated);
             Assert.Equal(2, remindersUpgraded);
             Assert.True(await ExistsAsync(schemaBuilder, typeof(CalendarIndex), "IDX_CalendarIndex_FeedToken"));
+            Assert.True(await ExistsAsync(schemaBuilder, typeof(CalendarIndex), "IDX_CalendarIndex_Parent"));
             Assert.True(await ExistsAsync(schemaBuilder, typeof(CalendarEventIndex), "IDX_CalendarEventIndex_Range"));
             Assert.True(await ExistsAsync(schemaBuilder, typeof(CalendarEventAttendeeIndex), "IDX_CalendarEventAttendeeIndex_User"));
             Assert.True(await ExistsAsync(schemaBuilder, typeof(CalendarCategoryIndex), "IDX_CalendarCategoryIndex_OwnerId"));
@@ -68,6 +69,50 @@ public sealed class CalendarMigrationTests
 
             Assert.Equal(2, version);
             Assert.True(await ExistsAsync(schemaBuilder, typeof(CalendarCategoryIndex), "IDX_CalendarCategoryIndex_OwnerId"));
+        }
+        finally
+        {
+            TemporarySqliteDatabase.DisposeAndDelete(store, databasePath);
+        }
+    }
+
+    [Fact]
+    public async Task Version3Site_GetsTheParentColumnOnUpgrade_AndRunningItAgainChangesNothing()
+    {
+        var databasePath = DatabasePath();
+        var store = await CreateStoreAsync(databasePath);
+
+        try
+        {
+            await using var session = store.CreateSession();
+            var schemaBuilder = new SchemaBuilder(store.Configuration, await session.BeginTransactionAsync(TestContext.Current.CancellationToken));
+
+            // Version 3's calendar index had no parent column.
+            await new CalendarMigrations { SchemaBuilder = schemaBuilder }.CreateAsync();
+            await schemaBuilder.DropMapIndexTableAsync<CalendarIndex>(CalendarsConstants.CollectionName);
+            await schemaBuilder.CreateMapIndexTableAsync<CalendarIndex>(table => table
+                .Column<string>("ItemId", column => column.WithLength(26))
+                .Column<string>("Name", column => column.Nullable().WithLength(255))
+                .Column<string>("Type", column => column.Nullable().WithLength(100))
+                .Column<int>("OwnerKind")
+                .Column<string>("OwnerId", column => column.Nullable().WithLength(255))
+                .Column<int>("Visibility")
+                .Column<string>("Source", column => column.Nullable().WithLength(100))
+                .Column<string>("SourceId", column => column.Nullable().WithLength(255))
+                .Column<string>("FeedToken", column => column.Nullable().WithLength(64))
+                .Column<bool>("Enabled"),
+                collection: CalendarsConstants.CollectionName);
+
+            Assert.False(await IndexTableColumnCreation.ExistsAsync(schemaBuilder, typeof(CalendarIndex), CalendarsConstants.CollectionName, "ParentCalendarId"));
+
+            var migrations = new CalendarMigrations { SchemaBuilder = schemaBuilder };
+            var version = await migrations.UpdateFrom3Async();
+            var again = await migrations.UpdateFrom3Async();
+
+            Assert.Equal(4, version);
+            Assert.Equal(4, again);
+            Assert.True(await IndexTableColumnCreation.ExistsAsync(schemaBuilder, typeof(CalendarIndex), CalendarsConstants.CollectionName, "ParentCalendarId"));
+            Assert.True(await ExistsAsync(schemaBuilder, typeof(CalendarIndex), "IDX_CalendarIndex_Parent"));
         }
         finally
         {

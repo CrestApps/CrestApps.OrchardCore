@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.AI.Core.Models;
 using CrestApps.OrchardCore.AI.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -19,6 +20,9 @@ namespace CrestApps.OrchardCore.AI.Drivers;
 /// </summary>
 public sealed class AIAlertRuleDisplayDriver : DisplayDriver<AIAlertRule>
 {
+    private static readonly LocalizationSource _conditionSource = LocalizationSource.Create<AIAlertRuleDisplayDriver>("Condition");
+    private static readonly LocalizationSource _notificationsSource = LocalizationSource.Create<AIAlertRuleDisplayDriver>("Notifications");
+
     private readonly IAIProfileStore _profileStore;
 
     internal readonly IStringLocalizer S;
@@ -64,24 +68,13 @@ public sealed class AIAlertRuleDisplayDriver : DisplayDriver<AIAlertRule>
     /// <inheritdoc/>
     public override IDisplayResult Edit(AIAlertRule rule, BuildEditorContext context)
     {
-        return Initialize<AIAlertRuleViewModel>("AIAlertRuleFields_Edit", async model =>
-        {
-            model.Name = rule.Name;
-            model.Enabled = rule.Enabled;
-            model.Metric = rule.Metric;
-            model.ProfileId = rule.ProfileId;
-            model.Condition = rule.Condition;
-            model.Threshold = rule.Threshold;
-            model.WindowMinutes = rule.WindowMinutes;
-            model.MinimumSampleSize = rule.MinimumSampleSize;
-            model.CheckEveryMinutes = rule.CheckEveryMinutes;
-            model.NotifyEmails = rule.NotifyEmails;
-            model.Profiles = (await _profileStore.GetByTypeAsync(AIProfileType.Chat))
-                .Where(profile => !profile.Has<AIProfileVersionCopy>())
-                .OrderBy(profile => profile.DisplayText, StringComparer.CurrentCultureIgnoreCase)
-                .Select(profile => new SelectListItem(profile.DisplayText ?? profile.Name, profile.ItemId))
-                .ToList();
-        }).Location("Content:1");
+        return Combine(
+            Initialize<AIAlertRuleViewModel>("AIAlertRuleFields_Edit", model => Populate(rule, model))
+                .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10")),
+            Initialize<AIAlertRuleViewModel>("AIAlertRuleCondition_Edit", model => PopulateConditionAsync(rule, model))
+                .Location(l => l.Zone("Content", "1").Card(_conditionSource, "20")),
+            Initialize<AIAlertRuleViewModel>("AIAlertRuleNotifications_Edit", model => Populate(rule, model))
+                .Location(l => l.Zone("Content", "1").Card(_notificationsSource, "30")));
     }
 
     /// <inheritdoc/>
@@ -90,27 +83,7 @@ public sealed class AIAlertRuleDisplayDriver : DisplayDriver<AIAlertRule>
         var model = new AIAlertRuleViewModel();
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        if (string.IsNullOrWhiteSpace(model.Name))
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Name), S["The name is required."]);
-        }
-
-        if (model.WindowMinutes is < 1 or > 43200)
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.WindowMinutes), S["The window must be between 1 minute and 30 days."]);
-        }
-
-        if (model.CheckEveryMinutes is < 1 or > 1440)
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.CheckEveryMinutes), S["Check between every minute and once a day."]);
-        }
-
-        if (model.MinimumSampleSize < 0)
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.MinimumSampleSize), S["The minimum sample cannot be negative."]);
-        }
-
-        var changed = rule.Metric != model.Metric || rule.Condition != model.Condition || rule.Threshold != model.Threshold || rule.ProfileId != model.ProfileId;
+        var watched = AIAlertRuleValidator.GetWatched(rule);
 
         rule.Name = model.Name?.Trim();
         rule.Enabled = model.Enabled;
@@ -123,12 +96,39 @@ public sealed class AIAlertRuleDisplayDriver : DisplayDriver<AIAlertRule>
         rule.CheckEveryMinutes = model.CheckEveryMinutes;
         rule.NotifyEmails = model.NotifyEmails?.Trim();
 
-        // A changed rule is checked at once.
-        if (changed)
+        foreach (var error in AIAlertRuleValidator.Validate(rule, S))
         {
-            rule.LastCheckedUtc = null;
+            context.Updater.ModelState.AddModelError(Prefix, error.MemberNames.First(), error.ErrorMessage);
         }
 
+        // A changed rule is checked at once.
+        AIAlertRuleValidator.ResetCheckWhenWatchChanged(rule, watched);
+
         return Edit(rule, context);
+    }
+
+    private static void Populate(AIAlertRule rule, AIAlertRuleViewModel model)
+    {
+        model.Name = rule.Name;
+        model.Enabled = rule.Enabled;
+        model.Metric = rule.Metric;
+        model.ProfileId = rule.ProfileId;
+        model.Condition = rule.Condition;
+        model.Threshold = rule.Threshold;
+        model.WindowMinutes = rule.WindowMinutes;
+        model.MinimumSampleSize = rule.MinimumSampleSize;
+        model.CheckEveryMinutes = rule.CheckEveryMinutes;
+        model.NotifyEmails = rule.NotifyEmails;
+    }
+
+    private async ValueTask PopulateConditionAsync(AIAlertRule rule, AIAlertRuleViewModel model)
+    {
+        Populate(rule, model);
+
+        model.Profiles = (await _profileStore.GetByTypeAsync(AIProfileType.Chat))
+            .Where(profile => !profile.Has<AIProfileVersionCopy>())
+            .OrderBy(profile => profile.DisplayText, StringComparer.CurrentCultureIgnoreCase)
+            .Select(profile => new SelectListItem(profile.DisplayText ?? profile.Name, profile.ItemId))
+            .ToList();
     }
 }

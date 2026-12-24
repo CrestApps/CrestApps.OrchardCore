@@ -4,7 +4,7 @@ using OrchardCore.Navigation;
 namespace CrestApps.OrchardCore.AgenticCommerce.Feeds;
 
 /// <summary>
-/// Settings › Commerce › Agent feeds.
+/// Settings › Commerce › Agent Feeds.
 /// </summary>
 internal sealed class AgentFeedsAdminMenu : AdminNavigationProvider
 {

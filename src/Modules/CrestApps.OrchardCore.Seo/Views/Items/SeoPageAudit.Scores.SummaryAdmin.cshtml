@@ -1,0 +1,27 @@
+@model ShapeViewModel<SeoPageAudit>
+
+@if (Model.Value.Scores.Count > 0)
+{
+    <div class="admin-list-secondary">
+        @foreach (var lens in SeoScoring.Lenses)
+        {
+            var score = Model.Value.GetScore(lens);
+
+            if (score is not null)
+            {
+                <span class="me-2" title="@T["{0} score", lens.ToString().ToUpperInvariant()]">@lens.ToString().ToUpperInvariant() <strong>@score</strong></span>
+            }
+        }
+        @{
+            var failed = Model.Value.Checks.Count(check => check.Status == SeoCheckStatus.Failed);
+        }
+        @if (failed > 0)
+        {
+            <span class="text-danger">&middot; @T.Plural(failed, "1 failed check", "{0} failed checks")</span>
+        }
+    </div>
+}
+else if (!string.IsNullOrEmpty(Model.Value.Error))
+{
+    <div class="admin-list-secondary text-warning">@SeoAuditErrors.Describe(T, Model.Value.Error)</div>
+}

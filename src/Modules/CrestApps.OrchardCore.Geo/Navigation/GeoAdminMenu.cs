@@ -25,14 +25,14 @@ public sealed class GeoAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder
-            .Add(S["Field Service"], fieldService => fieldService
+            .Add(S["Field service"], fieldService => fieldService
                 .Add(S["Territories"], S["Territories"].PrefixPosition("64"), territories => territories
                     .Id("geoTerritories")
                     .Action("Index", "Territories", GeoConstants.Features.Geo)
                     .Permission(GeoPermissions.ManageTerritories)
                     .LocalNav()))
             .Add(S["Settings"], settings => settings
-                .Add(S["Maps and Geocoding"], S["Maps and Geocoding"].PrefixPosition(), maps => maps
+                .Add(S["Maps and geocoding"], S["Maps and geocoding"].PrefixPosition(), maps => maps
                     .Id("geoSettings")
                     .Action("Index", "Admin", new RouteValueDictionary { { "area", "OrchardCore.Settings" }, { "groupId", GeoSettingsDisplayDriver.GroupId } })
                     .Permission(GeoPermissions.ManageGeoSettings)

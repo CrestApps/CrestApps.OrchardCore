@@ -38,7 +38,7 @@ public sealed class BookAppointmentTask : AppointmentTaskActivity<BookAppointmen
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Book Appointment"];
+    public override LocalizedString DisplayText => S["Book appointment"];
 
     /// <summary>
     /// Gets or sets the appointment type id field, a Liquid expression.

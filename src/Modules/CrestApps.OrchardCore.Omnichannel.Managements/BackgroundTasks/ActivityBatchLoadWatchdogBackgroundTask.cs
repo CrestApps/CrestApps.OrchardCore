@@ -24,7 +24,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.BackgroundTasks;
 /// heartbeat has gone quiet is dead, and is carried on from there.
 /// </remarks>
 [BackgroundTask(
-    Title = "Omnichannel Activity Load Watchdog",
+    Title = "Omnichannel activity load watchdog",
     Schedule = "* * * * *",
     Description = "Resumes activity loads that stopped part-way, for example because the server restarted.",
     LockTimeout = 5_000,

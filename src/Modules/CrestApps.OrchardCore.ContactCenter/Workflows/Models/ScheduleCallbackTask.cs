@@ -54,7 +54,7 @@ public sealed class ScheduleCallbackTask : TaskActivity<ScheduleCallbackTask>
     public override LocalizedString DisplayText => S["Schedule Callback"];
 
     /// <inheritdoc/>
-    public override LocalizedString Category => S["Contact Center"];
+    public override LocalizedString Category => S["Contact center"];
 
     /// <summary>
     /// Gets or sets the Liquid expression that resolves the destination number or address to call back.

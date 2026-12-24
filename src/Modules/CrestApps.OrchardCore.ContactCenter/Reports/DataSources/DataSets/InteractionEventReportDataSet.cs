@@ -30,7 +30,7 @@ public sealed class InteractionEventReportDataSet : ContactCenterReportDataSet<I
             new DataSetDescriptor(
                 ContactCenterReportDataSets.InteractionEvents,
                 stringLocalizer["Interaction events"],
-                stringLocalizer["One row per Contact Center event: what happened, to which record, by whom, and when."]),
+                stringLocalizer["One row per contact center event: what happened, to which record, by whom, and when."]),
             session,
             authorizationService)
     {

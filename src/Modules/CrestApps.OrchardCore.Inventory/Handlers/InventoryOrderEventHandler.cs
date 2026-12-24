@@ -49,8 +49,17 @@ public sealed class InventoryOrderEventHandler : OrderEventHandlerBase
 
     // In the checkout's unit of work: when another sale of the same item commits first, the completion rolls back and
     // the checkout retries it, and selling again changes nothing.
-    public override Task PaidAsync(OrderPaidContext context, CancellationToken cancellationToken = default)
-        => _inventory.CommitAsync(context.Order.ItemId, ToRequests(context.Order), cancellationToken);
+    // What was sold over what was left, because the order was paid after its hold ran out and the units were gone, is
+    // reported so staff are told.
+    public override async Task PaidAsync(OrderPaidContext context, CancellationToken cancellationToken = default)
+    {
+        var result = await _inventory.CommitAsync(context.Order.ItemId, ToRequests(context.Order), cancellationToken);
+
+        foreach (var shortage in result.Shortages)
+        {
+            context.ReportOversold(S["{0}: sold {1} with {2} available", shortage.Item.Title, shortage.Requested, shortage.Available]);
+        }
+    }
 
     public override async Task CanceledAsync(OrderCanceledContext context, CancellationToken cancellationToken = default)
     {

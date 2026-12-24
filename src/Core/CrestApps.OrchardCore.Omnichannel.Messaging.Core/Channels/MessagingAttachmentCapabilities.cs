@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Attachments.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments;
 
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels;
@@ -17,7 +18,7 @@ public sealed class MessagingAttachmentCapabilities
     /// <summary>
     /// Gets the file formats the channel accepts; empty when it carries none.
     /// </summary>
-    public IReadOnlyList<MessagingFileFormat> Formats { get; init; } = [];
+    public IReadOnlyList<FileFormat> Formats { get; init; } = [];
 
     /// <summary>
     /// Gets the most files one message may carry.
@@ -34,6 +35,13 @@ public sealed class MessagingAttachmentCapabilities
     /// as a channel whose carriers cap the message size needs.
     /// </summary>
     public bool ShrinkImagesToFit { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the channel's provider downloads each file from a public link, as an MMS
+    /// provider does. A channel that embeds the files in the message itself (an email) sets it to
+    /// <see langword="false"/>, so a message with files can be sent from a site that has no public address.
+    /// </summary>
+    public bool DeliveredAsLinks { get; init; } = true;
 
     /// <summary>
     /// Gets a value indicating whether the channel carries any files.

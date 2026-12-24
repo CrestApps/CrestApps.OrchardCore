@@ -1,16 +1,9 @@
+using System.Diagnostics;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.TenantHierarchy.Core.Guards;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Hosting.Server;
-using Microsoft.AspNetCore.Hosting.Server.Features;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using OrchardCore.Abstractions.Setup;
-using OrchardCore.Data;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Environment.Shell.Models;
-using OrchardCore.Setup.Services;
 
 namespace CrestApps.OrchardCore.TenantHierarchy.IntegrationTests;
 
@@ -20,15 +13,13 @@ namespace CrestApps.OrchardCore.TenantHierarchy.IntegrationTests;
 /// </summary>
 public sealed class TenantHierarchyTestHost : IAsyncDisposable
 {
-    private readonly WebApplication _application;
-    private readonly string _applicationDataPath;
+    private readonly OrchardTestHost _host;
 
-    private TenantHierarchyTestHost(WebApplication application, string applicationDataPath)
+    private TenantHierarchyTestHost(OrchardTestHost host)
     {
-        _application = application;
-        _applicationDataPath = applicationDataPath;
-        ShellHost = application.Services.GetRequiredService<IShellHost>();
-        ShellSettingsManager = application.Services.GetRequiredService<IShellSettingsManager>();
+        _host = host;
+        ShellHost = host.ShellHost;
+        ShellSettingsManager = host.Services.GetRequiredService<IShellSettingsManager>();
     }
 
     /// <summary>
@@ -45,12 +36,7 @@ public sealed class TenantHierarchyTestHost : IAsyncDisposable
     /// <summary>
     /// Gets the loopback port the host listens on.
     /// </summary>
-    public int Port => new Uri(_application.Services
-        .GetRequiredService<IServer>()
-        .Features
-        .Get<IServerAddressesFeature>()
-        .Addresses
-        .First()).Port;
+    public int Port => _host.BaseAddress.Port;
 
     /// <summary>
     /// Starts the host.
@@ -58,37 +44,22 @@ public sealed class TenantHierarchyTestHost : IAsyncDisposable
     /// <param name="configuration">More application configuration entries.</param>
     public static async Task<TenantHierarchyTestHost> StartAsync(IReadOnlyDictionary<string, string> configuration = null)
     {
-        var applicationDataPath = Path.Combine(Path.GetTempPath(), $"crestapps-th-{Guid.NewGuid():N}");
-        var webRootPath = Path.Combine(applicationDataPath, "wwwroot");
-        Directory.CreateDirectory(webRootPath);
-
-        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        var options = new OrchardTestHostOptions
         {
-            ApplicationName = typeof(TenantHierarchyTestHost).Assembly.FullName,
-            ContentRootPath = applicationDataPath,
-            EnvironmentName = Environments.Development,
-            WebRootPath = webRootPath,
-        });
+            ApplicationAssembly = typeof(TenantHierarchyTestHost).Assembly,
+            Name = "th",
+            ConfigureOrchard = orchardCore => orchardCore.AddTenantHierarchy(),
+        };
 
-        builder.WebHost.UseUrls("http://127.0.0.1:0");
-        builder.Configuration["TenantHierarchy:Scheme"] = "http";
-        builder.Configuration["TenantHierarchy:PlatformDomain"] = "localhost";
-        builder.Configuration["OrchardCore:OrchardCore_Documents:CheckConcurrency"] = bool.FalseString;
+        options.Configuration["TenantHierarchy:Scheme"] = "http";
+        options.Configuration["TenantHierarchy:PlatformDomain"] = "localhost";
 
         foreach (var entry in configuration ?? new Dictionary<string, string>())
         {
-            builder.Configuration[entry.Key] = entry.Value;
+            options.Configuration[entry.Key] = entry.Value;
         }
 
-        builder.Services.AddOrchardCms(orchardCore => orchardCore.AddTenantHierarchy());
-        builder.Services.Configure<ShellOptions>(options => options.ShellsApplicationDataPath = applicationDataPath);
-
-        var application = builder.Build();
-        application.UseOrchardCore();
-        await application.StartAsync();
-        await application.Services.GetRequiredService<IShellHost>().InitializeAsync();
-
-        return new TenantHierarchyTestHost(application, applicationDataPath);
+        return new TenantHierarchyTestHost(await OrchardTestHost.StartAsync(options));
     }
 
     /// <summary>
@@ -109,14 +80,7 @@ public sealed class TenantHierarchyTestHost : IAsyncDisposable
     /// <param name="host">The host, or <see langword="null"/> for a path prefix equal to the name.</param>
     public async Task<ShellSettings> CreateTenantAsync(string name, string host)
     {
-        using var settings = ShellSettingsManager.CreateDefaultSettings().AsUninitialized().AsDisposable();
-        settings.Name = name;
-        settings.RequestUrlHost = host;
-        settings.RequestUrlPrefix = host is null ? name : null;
-        settings["DatabaseProvider"] = DatabaseProviderValue.Sqlite;
-        settings["Secret"] = Guid.NewGuid().ToString();
-
-        await ShellHost.UpdateShellSettingsAsync(settings);
+        await _host.AddTenantAsync(name, host is null ? name : null, host);
 
         return GetSettings(name);
     }
@@ -128,64 +92,16 @@ public sealed class TenantHierarchyTestHost : IAsyncDisposable
     /// <param name="recipeName">The setup recipe.</param>
     /// <param name="userName">The administrator user name.</param>
     /// <param name="password">The administrator password.</param>
-    public async Task SetupTenantAsync(string tenantName, string recipeName, string userName, string password)
-    {
-        var settings = GetSettings(tenantName);
-        var errors = new Dictionary<string, string>();
-
-        await using var scope = await ShellHost.GetScopeAsync(settings);
-        await scope.UsingAsync(async shellScope =>
-        {
-            var services = shellScope.ServiceProvider;
-            var httpContextAccessor = services.GetRequiredService<IHttpContextAccessor>();
-            httpContextAccessor.HttpContext = new DefaultHttpContext
-            {
-                RequestServices = services,
-            };
-
-            var setupService = services.GetRequiredService<ISetupService>();
-            var recipes = await setupService.GetSetupRecipesAsync();
-            var recipe = recipes.FirstOrDefault(candidate => candidate.Name == recipeName)
-                ?? throw new InvalidOperationException($"No setup recipe '{recipeName}'. Available: {string.Join(", ", recipes.Select(candidate => candidate.Name))}.");
-
-            await setupService.SetupAsync(new SetupContext
-            {
-                ShellSettings = settings,
-                EnabledFeatures = [],
-                Errors = errors,
-                Recipe = recipe,
-                Properties =
-                {
-                    [SetupConstants.SiteName] = tenantName,
-                    [SetupConstants.AdminUsername] = userName,
-                    [SetupConstants.AdminEmail] = $"{userName}@example.invalid",
-                    [SetupConstants.AdminPassword] = password,
-                    [SetupConstants.DatabaseProvider] = DatabaseProviderValue.Sqlite,
-                    [SetupConstants.DatabaseName] = "OrchardCore.db",
-                    [SetupConstants.DatabaseTablePrefix] = string.Empty,
-                },
-            });
-
-            httpContextAccessor.HttpContext = null;
-        });
-
-        Assert.Empty(errors);
-    }
+    public Task SetupTenantAsync(string tenantName, string recipeName, string userName, string password)
+        => _host.SetupTenantAsync(tenantName, recipeName, new TestAdministrator(userName, password));
 
     /// <summary>
     /// Runs an operation inside a tenant's scope, with an HTTP context, as a background job of that tenant would.
     /// </summary>
     /// <param name="tenantName">The tenant name.</param>
     /// <param name="operation">The operation.</param>
-    public async Task InTenantAsync(string tenantName, Func<IServiceProvider, Task> operation)
-    {
-        await InTenantAsync<bool>(tenantName, async services =>
-        {
-            await operation(services);
-
-            return true;
-        });
-    }
+    public Task InTenantAsync(string tenantName, Func<IServiceProvider, Task> operation)
+        => _host.InTenantAsync(tenantName, operation);
 
     /// <summary>
     /// Runs an operation inside a tenant's scope, with an HTTP context, and returns its result.
@@ -193,33 +109,8 @@ public sealed class TenantHierarchyTestHost : IAsyncDisposable
     /// <typeparam name="T">The result type.</typeparam>
     /// <param name="tenantName">The tenant name.</param>
     /// <param name="operation">The operation.</param>
-    public async Task<T> InTenantAsync<T>(string tenantName, Func<IServiceProvider, Task<T>> operation)
-    {
-        var settings = GetSettings(tenantName) ?? throw new InvalidOperationException($"No tenant '{tenantName}'.");
-        var result = default(T);
-
-        await using var scope = await ShellHost.GetScopeAsync(settings);
-        await scope.UsingAsync(async shellScope =>
-        {
-            var services = shellScope.ServiceProvider;
-            var httpContextAccessor = services.GetRequiredService<IHttpContextAccessor>();
-            httpContextAccessor.HttpContext = new DefaultHttpContext
-            {
-                RequestServices = services,
-            };
-
-            try
-            {
-                result = await operation(services);
-            }
-            finally
-            {
-                httpContextAccessor.HttpContext = null;
-            }
-        });
-
-        return result;
-    }
+    public Task<T> InTenantAsync<T>(string tenantName, Func<IServiceProvider, Task<T>> operation)
+        => _host.InTenantAsync(tenantName, operation);
 
     /// <summary>
     /// Creates a browser that sends every request to this host and keeps cookies per host.
@@ -227,27 +118,35 @@ public sealed class TenantHierarchyTestHost : IAsyncDisposable
     public TestBrowser CreateBrowser()
         => new(Port);
 
+    /// <summary>
+    /// Waits until no tenant runs anything: no request, and no job a request left behind, such as the setup of a child
+    /// tenant. A job keeps a scope of its tenant from the request that queued it until it ends.
+    /// </summary>
+    /// <param name="timeout">How long to wait at most.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns><see langword="false"/> when something still ran at the end of the timeout.</returns>
+    public async Task<bool> WaitForIdleAsync(TimeSpan timeout, CancellationToken cancellationToken = default)
+    {
+        var started = Stopwatch.GetTimestamp();
+
+        while (ShellHost.ListShellContexts().Any(context => context.ActiveScopes > 0))
+        {
+            if (Stopwatch.GetElapsedTime(started) > timeout)
+            {
+                return false;
+            }
+
+            await Task.Delay(100, cancellationToken);
+        }
+
+        return true;
+    }
+
     /// <inheritdoc/>
     public async ValueTask DisposeAsync()
     {
-        await _application.StopAsync();
-        await _application.DisposeAsync();
-
-        var connectionType = Type.GetType("Microsoft.Data.Sqlite.SqliteConnection, Microsoft.Data.Sqlite");
-        connectionType
-            ?.GetMethod("ClearAllPools", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
-            ?.Invoke(null, null);
-
-        for (var attempt = 0; attempt < 10 && Directory.Exists(_applicationDataPath); attempt++)
-        {
-            try
-            {
-                Directory.Delete(_applicationDataPath, recursive: true);
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-            {
-                await Task.Delay(200);
-            }
-        }
+        // A job that still runs would use the services of a host that is gone, and log errors that hide the real one.
+        await WaitForIdleAsync(TimeSpan.FromMinutes(1));
+        await _host.DisposeAsync();
     }
 }

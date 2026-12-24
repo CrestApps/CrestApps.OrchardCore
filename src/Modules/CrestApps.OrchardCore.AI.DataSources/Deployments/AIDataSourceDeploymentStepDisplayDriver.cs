@@ -3,12 +3,15 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.AI.DataSources.Deployments;
 
 internal sealed class AIDataSourceDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, AIDataSourceDeploymentStep>
 {
+    private static readonly LocalizationSource _aIDataSourcesSource = LocalizationSource.Create<AIDataSourceDeploymentStepDisplayDriver>("AI data sources");
+
     private readonly IAIDataSourceStore _store;
 
     internal readonly IStringLocalizer S;
@@ -47,7 +50,7 @@ internal sealed class AIDataSourceDeploymentStepDisplayDriver : DisplayDriver<De
                 IsSelected = step.SourceIds?.Contains(x.ItemId) ?? false
             }).OrderBy(x => x.DisplayText)
         .ToArray();
-        }).Location("Content");
+        }).Location(l => l.Zone("Content", "1").Card(_aIDataSourcesSource, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIDataSourceDeploymentStep step, UpdateEditorContext context)

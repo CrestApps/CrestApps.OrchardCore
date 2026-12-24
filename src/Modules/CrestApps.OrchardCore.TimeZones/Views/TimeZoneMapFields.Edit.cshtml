@@ -11,8 +11,7 @@
         }
         else
         {
-            <input value="@Model.Name" class="form-control" readonly />
-            <input asp-for="Name" type="hidden" />
+            <input asp-for="Name" class="form-control" readonly />
             <span class="hint">@T["The time zone map name is fixed after creation."]</span>
         }
         <span asp-validation-for="Name" class="text-danger"></span>

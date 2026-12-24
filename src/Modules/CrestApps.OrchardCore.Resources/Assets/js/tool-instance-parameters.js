@@ -177,14 +177,28 @@
             return '<' + (context && context.value ? context.value : 'context') + '>';
         }
 
+        // The editor's fields have the id of their property under the AIToolInstance model, such as AIToolInstance_BaseUrl.
+        function requestField(name) {
+            return document.getElementById('AIToolInstance_' + name) || document.getElementById(name);
+        }
+
         function updatePreview() {
             if (!previewRequest) {
                 return;
             }
 
-            const method = (document.getElementById('HttpMethod') || {}).value || 'GET';
-            const baseUrl = ((document.getElementById('BaseUrl') || {}).value || 'https://api.example.com').replace(/\/+$/, '');
-            let path = ((document.getElementById('PathTemplate') || {}).value || '').trim();
+            // The request fields of an HTTP API Request instance. A source without them, such as a Workflow
+            // instance, makes no request, so the preview lists only what the model fills.
+            const methodField = requestField('HttpMethod');
+            const baseUrlField = requestField('BaseUrl');
+            const pathField = requestField('PathTemplate');
+            const hasRequest = !!(methodField || baseUrlField);
+
+            previewRequest.hidden = !hasRequest;
+
+            const method = (methodField || {}).value || 'GET';
+            const baseUrl = ((baseUrlField || {}).value || 'https://api.example.com').replace(/\/+$/, '');
+            let path = ((pathField || {}).value || '').trim();
 
             const queryParts = [];
             const headerParts = [];
@@ -226,7 +240,7 @@
                 url += '?' + queryParts.join('&');
             }
 
-            previewRequest.textContent = method + ' ' + url;
+            previewRequest.textContent = hasRequest ? method + ' ' + url : '';
 
             const notes = [];
 
@@ -343,7 +357,7 @@
         }
 
         ['BaseUrl', 'PathTemplate', 'HttpMethod'].forEach(function (id) {
-            const field = document.getElementById(id);
+            const field = requestField(id);
 
             if (field) {
                 field.addEventListener('input', updatePreview);

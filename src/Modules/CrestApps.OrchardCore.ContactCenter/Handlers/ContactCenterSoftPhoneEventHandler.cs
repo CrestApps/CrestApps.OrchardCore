@@ -15,7 +15,7 @@ namespace CrestApps.OrchardCore.ContactCenter.Handlers;
 /// Projects Contact Center call-session events back onto the telephony soft phone so the assigned
 /// agent's widget reacts immediately when the server advances or ends the call.
 /// </summary>
-public sealed class ContactCenterSoftPhoneEventHandler : IContactCenterEventHandler
+public sealed class ContactCenterSoftPhoneEventHandler : IContactCenterRealTimeEventHandler
 {
     private readonly IInteractionManager _interactionManager;
     private readonly ICallSessionManager _callSessionManager;
@@ -23,6 +23,7 @@ public sealed class ContactCenterSoftPhoneEventHandler : IContactCenterEventHand
     private readonly ITelephonyInteractionStore _telephonyInteractionStore;
     private readonly ISoftPhoneClientNotifier _softPhones;
     private readonly IOmnichannelActivityStore _activityStore;
+    private readonly IContactCenterScopeExecutor _scopeExecutor;
     private readonly ILogger _logger;
 
     /// <summary>
@@ -37,6 +38,7 @@ public sealed class ContactCenterSoftPhoneEventHandler : IContactCenterEventHand
     /// The activity store, read to tell a system-paced dial (whose call is the dialer's until the agent joins it) from
     /// one the agent placed.
     /// </param>
+    /// <param name="scopeExecutor">Defers the push to the soft phone until the call's record is committed.</param>
     /// <param name="logger">The logger.</param>
     public ContactCenterSoftPhoneEventHandler(
         IInteractionManager interactionManager,
@@ -45,6 +47,7 @@ public sealed class ContactCenterSoftPhoneEventHandler : IContactCenterEventHand
         ITelephonyInteractionStore telephonyInteractionStore,
         ISoftPhoneClientNotifier softPhones,
         IOmnichannelActivityStore activityStore,
+        IContactCenterScopeExecutor scopeExecutor,
         ILogger<ContactCenterSoftPhoneEventHandler> logger)
     {
         _interactionManager = interactionManager;
@@ -53,6 +56,7 @@ public sealed class ContactCenterSoftPhoneEventHandler : IContactCenterEventHand
         _telephonyInteractionStore = telephonyInteractionStore;
         _softPhones = softPhones;
         _activityStore = activityStore;
+        _scopeExecutor = scopeExecutor;
         _logger = logger;
     }
 
@@ -145,7 +149,17 @@ public sealed class ContactCenterSoftPhoneEventHandler : IContactCenterEventHand
         }
 
         await UpsertTelephonyInteractionAsync(agent, interaction, session, call, isVoicemail, cancellationToken);
-        await _softPhones.CallStateChangedAsync(agent.UserId, call);
+
+        // The phone hears of the call only once its record is committed. The phone reads its list of calls from these
+        // records, and a read between the push and the commit -- one a late "ended" for the agent's previous dialer call
+        // sets off at once -- found no call, so the phone wiped the one it had just shown: the agent heard the customer
+        // with "Ready" on screen and nothing to hang up until a reload.
+        var userId = agent.UserId;
+
+        if (!_scopeExecutor.ScheduleAfterCommit<ISoftPhoneClientNotifier>(softPhones => softPhones.CallStateChangedAsync(userId, call)))
+        {
+            await _softPhones.CallStateChangedAsync(userId, call);
+        }
     }
 
     // While the dialer is still reaching the customer of a system-paced dial (Power, Progressive, Predictive), the call is

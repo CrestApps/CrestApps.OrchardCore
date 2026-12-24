@@ -5,11 +5,13 @@ using CrestApps.Core.AI.Orchestration;
 using CrestApps.Core.AI.ResponseHandling;
 using CrestApps.OrchardCore.AI.Core.ViewModels;
 using CrestApps.OrchardCore.AI.ViewModels;
+using CrestApps.OrchardCore.Core.Liquid;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.AI.Drivers;
@@ -21,6 +23,9 @@ namespace CrestApps.OrchardCore.AI.Drivers;
 /// </summary>
 internal sealed class ProfileTemplateDisplayDriver : DisplayDriver<AIProfileTemplate>
 {
+    private static readonly LocalizationSource _instructionsSource = LocalizationSource.Create<ProfileTemplateDisplayDriver>("Instructions");
+    private static readonly LocalizationSource _parametersSource = LocalizationSource.Create<ProfileTemplateDisplayDriver>("Parameters");
+
     private readonly OrchestratorOptions _orchestratorOptions;
     private readonly IChatResponseHandlerResolver _handlerResolver;
 
@@ -58,32 +63,32 @@ internal sealed class ProfileTemplateDisplayDriver : DisplayDriver<AIProfileTemp
             model.Orchestrators = _orchestratorOptions.GetOrchestratorDescriptors()
             .Select(x => new SelectListItem(x.Value.Title ?? x.Key, x.Key))
             .ToList();
-        }).Location("Content:2%General;1");
+        }).Location(l => l.Zone("Content", "2").Card(CommonLocalizationSources.General, "1"));
 
         var generalFieldsResult = Initialize<AIProfileTemplateProfileFieldsViewModel>("AIProfileTemplateGeneralFields_Edit", model =>
         {
             PopulateProfileFields(metadata, model);
-        }).Location("Content:5%General;1");
+        }).Location(l => l.Zone("Content", "5").Card(CommonLocalizationSources.General, "1"));
 
         var interactionFieldsResult = Initialize<AIProfileTemplateProfileFieldsViewModel>("AIProfileTemplateInteractionFields_Edit", model =>
         {
             PopulateProfileFields(metadata, model);
-        }).Location("Content:6%General;1");
+        }).Location(l => l.Zone("Content", "6").Card(CommonLocalizationSources.General, "1"));
 
         var instructionFieldsResult = Initialize<AIProfileTemplateProfileFieldsViewModel>("AIProfileTemplateInstructionFields_Edit", model =>
         {
             PopulateProfileFields(metadata, model);
-        }).Location("Content:1%Instructions;4");
+        }).Location(l => l.Zone("Content", "1").Card(_instructionsSource, "4"));
 
         var systemInstructionsResult = Initialize<AIProfileTemplateParametersViewModel>("AIProfileTemplateSystemInstructions_Edit", model =>
         {
             PopulateParameters(metadata, model);
-        }).Location("Content:5%Instructions;4");
+        }).Location(l => l.Zone("Content", "5").Card(_instructionsSource, "4"));
 
         var parametersResult = Initialize<AIProfileTemplateParametersViewModel>("AIProfileTemplateParameters_Edit", model =>
         {
             PopulateParameters(metadata, model);
-        }).Location("Content:1%Parameters;5");
+        }).Location(l => l.Zone("Content", "1").Card(_parametersSource, "5"));
 
         var results = new List<IDisplayResult>
         {
@@ -131,8 +136,14 @@ internal sealed class ProfileTemplateDisplayDriver : DisplayDriver<AIProfileTemp
         metadata.WelcomeMessage = profileFieldsModel.WelcomeMessage;
         metadata.PromptTemplate = profileFieldsModel.PromptTemplate;
         metadata.PromptSubject = profileFieldsModel.PromptSubject;
-        metadata.Description = profileFieldsModel.Description?.Trim();
         metadata.ProfileType = profileFieldsModel.ProfileType;
+
+        // Only an agent has a description of its own. Any other profile, and an agent left without one, takes the
+        // template's, which AIProfileTemplateDisplayDriver has already read.
+        metadata.Description = profileFieldsModel.ProfileType == AIProfileType.Agent && !string.IsNullOrWhiteSpace(profileFieldsModel.AgentDescription)
+            ? profileFieldsModel.AgentDescription.Trim()
+            : template.Description?.Trim();
+
         metadata.AgentAvailability = profileFieldsModel.AgentAvailability;
 
         // Only an agent reads this, so the template keeps no opinion on it for any other profile type.
@@ -145,6 +156,13 @@ internal sealed class ProfileTemplateDisplayDriver : DisplayDriver<AIProfileTemp
         await context.Updater.TryUpdateModelAsync(parametersModel, Prefix);
 
         metadata.SystemMessage = parametersModel.SystemMessage;
+
+        // The profiles made from the template take its instructions, and could not be saved with them.
+        if (!RestrictedLiquid.TryValidate(metadata.SystemMessage, out var instructionsError))
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(parametersModel.SystemMessage), S["The instructions aren't valid Liquid: {0}", instructionsError]);
+        }
+
         metadata.Temperature = parametersModel.Temperature;
         metadata.TopP = parametersModel.TopP;
         metadata.FrequencyPenalty = parametersModel.FrequencyPenalty;
@@ -162,7 +180,7 @@ internal sealed class ProfileTemplateDisplayDriver : DisplayDriver<AIProfileTemp
         model.WelcomeMessage = metadata.WelcomeMessage;
         model.PromptTemplate = metadata.PromptTemplate;
         model.PromptSubject = metadata.PromptSubject;
-        model.Description = metadata.Description;
+        model.AgentDescription = metadata.Description;
         model.ProfileType = metadata.ProfileType;
         model.AgentAvailability = metadata.AgentAvailability;
         model.AllowToolInvocation = metadata.AllowToolInvocation ?? false;
@@ -221,6 +239,6 @@ internal sealed class ProfileTemplateDisplayDriver : DisplayDriver<AIProfileTemp
             .Select(h => new SelectListItem(h.Name, h.Name))
             .OrderBy(x => x.Text)
             .ToList();
-        }).Location("Content:9%General;1");
+        }).Location(l => l.Zone("Content", "9").Card(CommonLocalizationSources.General, "1"));
     }
 }

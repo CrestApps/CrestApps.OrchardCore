@@ -6,19 +6,17 @@ namespace CrestApps.OrchardCore.ContactCenter.Deployments.Steps;
 /// <summary>
 /// Represents a deployment step that exports Contact Center entry points.
 /// </summary>
-public sealed class ContactCenterEntryPointDeploymentStep : DeploymentStep
+public sealed class ContactCenterEntryPointDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
-    private static readonly LocalizationSource _category = LocalizationSource.Create<ContactCenterEntryPointDeploymentStep>("Contact Center");
-    private static readonly LocalizationSource _title = LocalizationSource.Create<ContactCenterEntryPointDeploymentStep>("Contact Center Entry Points");
+    private static readonly LocalizationSource _category = LocalizationSource.Create<ContactCenterEntryPointDeploymentStep>("Contact center");
+    private static readonly LocalizationSource _title = LocalizationSource.Create<ContactCenterEntryPointDeploymentStep>("Contact center entry points");
 
     /// <inheritdoc />
-    public override string Name => ContactCenterDeploymentSteps.EntryPoint;
+    public static string Name => ContactCenterDeploymentSteps.EntryPoint;
 
     /// <inheritdoc />
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }

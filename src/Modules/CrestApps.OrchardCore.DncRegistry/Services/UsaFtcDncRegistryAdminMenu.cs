@@ -30,10 +30,10 @@ internal sealed class UsaFtcDncRegistryAdminMenu : AdminNavigationProvider
     {
         builder
             .Add(S["Settings"], settings => settings
-                .Add(S["DNC Registries"], S["DNC Registries"].PrefixPosition(), registries => registries
+                .Add(S["DNC registries"], S["DNC registries"].PrefixPosition(), registries => registries
                     .AddClass("dnc-registries")
                     .Id("dncRegistries")
-                    .Add(S["USA FTC Registry"], S["USA FTC Registry"].PrefixPosition(), usaFtc => usaFtc
+                    .Add(S["USA FTC registry"], S["USA FTC registry"].PrefixPosition(), usaFtc => usaFtc
                         .AddClass("usa-ftc-registry")
                         .Id("usaFtcRegistry")
                         .Action("Index", "Admin", _routeValues)

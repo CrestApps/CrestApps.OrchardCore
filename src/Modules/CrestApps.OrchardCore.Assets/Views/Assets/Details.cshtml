@@ -72,7 +72,7 @@
                 <p class="small mb-0">
                     @if (!string.IsNullOrEmpty(fleet.Plate)) { <span class="badge ta-badge fw-normal">@T["Plate {0}", fleet.Plate]</span> }
                     @if (fleet.Schedulable) { <span class="badge ta-badge fw-normal">@(string.IsNullOrEmpty(fleet.CalendarId) ? T["Bookable, no calendar yet"] : T["Bookable on its calendar"])</span> }
-                    @if (fleet.CarriesStock) { <span class="badge ta-badge fw-normal">@(string.IsNullOrEmpty(fleet.StockLocationId) ? T["Carries stock; turn on Inventory for its location"] : T["Carries stock at its own location"])</span> }
+                    @if (fleet.CarriesStock) { <span class="badge ta-badge fw-normal">@(string.IsNullOrEmpty(fleet.StockLocationId) ? T["Carries stock; turn on inventory for its location"] : T["Carries stock at its own location"])</span> }
                 </p>
             }
             @if (asset.Documents.Count > 0)
@@ -85,6 +85,11 @@
         </div></div>
     </div>
 </div>
+
+@if (Model.Sections is not null)
+{
+    @await DisplayAsync(Model.Sections)
+}
 
 @if (Model.Children.Count > 0)
 {

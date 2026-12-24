@@ -156,7 +156,7 @@ public sealed class ContactCenterIncomingCallContextProvider : IIncomingCallCont
                 {
                     card.Url = activityUrl;
                     card.OpenText = S["Open activity"];
-                    card.AnswerAndOpenText = S["Answer & open activity"];
+                    card.AnswerAndOpenText = S["Answer and open activity"];
                     card.Links.Add(new IncomingCallCardLink
                     {
                         Text = S["Customer record"],

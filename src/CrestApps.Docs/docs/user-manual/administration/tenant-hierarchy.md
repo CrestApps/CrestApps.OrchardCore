@@ -14,7 +14,7 @@ This video is the whole tour of the tenant hierarchy, from the platform and from
 
 | | |
 | --- | --- |
-| **Menu** | Multi-Tenancy > Tenant Hierarchy |
+| **Menu** | **Multi-Tenancy** → **Tenant Hierarchy** |
 | **Permission** | Manage the tenant hierarchy |
 | **Feature** | Tenant Hierarchy Platform (main site only) |
 
@@ -26,7 +26,7 @@ This video is the whole tour of the tenant hierarchy, from the platform and from
 - The parent's team then adds, opens, suspends and removes its child tenants on its own, within that policy. Each child tenant is a separate site with its own address, users and data.
 - A parent sees only its own child tenants. A child tenant sees nothing outside itself. Neither can reach the platform or another hierarchy.
 - When a child tenant is suspended or removed, its address shows that the site is not available. Visitors never land on the main site instead.
-- You keep full control: the platform's **Tenants** screen still lists every tenant, and the **Tenant Hierarchy** screen shows who belongs to whom.
+- You keep full control: the platform's **Tenants** screen still lists every tenant, and the **Tenant hierarchy** screen shows who belongs to whom.
 
 If the screen shows **The host guards are not installed**, the application was started without the protections the hierarchy needs, and no tenant can be made a parent. Ask the people who host the application to follow the Technical Manual.
 
@@ -34,7 +34,7 @@ If the screen shows **The host guards are not installed**, the application was s
 
 <YouTube video="tenant-hierarchy" title="Video of the platform's Tenant Hierarchy screen: two parents with their child tenants, searching for a parent, and managing one" start={397} end={425} />
 
-Open **Multi-Tenancy > Tenant Hierarchy**. It looks like the **Tenants** screen. Each parent is listed with its address and badges for its state, a count such as **3 of 25 child tenants** and where its child tenants' data lives, with its child tenants underneath. Use the search box to find a parent by its name or address, or by the name or address of one of its child tenants. Click a parent's name, or **Manage**, to see all its child tenants and the actions for the parent. **View** opens the site.
+Open **Multi-tenancy** → **Tenant hierarchy**. It looks like the **Tenants** screen. Each parent is listed with its address and badges for its state, a count such as **3 of 25 child tenants** and where its child tenants' data lives, with its child tenants underneath. Use the search box to find a parent by its name or address, or by the name or address of one of its child tenants. Click a parent's name, or **Manage**, to see all its child tenants and the actions for the parent. **View** opens the site.
 
 **Orphaned child tenants** are child tenants whose parent no longer exists. Move each one to a parent, or make it an ordinary tenant.
 
@@ -42,9 +42,9 @@ Open **Multi-Tenancy > Tenant Hierarchy**. It looks like the **Tenants** screen.
 
 <YouTube video="tenant-hierarchy" title="Video of making a tenant a parent: picking the tenant, setting its policy, and the words its team sees" start={109} end={196} />
 
-Any tenant that is set up and not yet part of the hierarchy can become a parent. If there is none, click **Add Tenant**, create and set up the tenant on the **Tenants** screen, then come back.
+Any tenant that is set up and not yet part of the hierarchy can become a parent. If there is none, click **Add tenant**, create and set up the tenant on the **Tenants** screen, then come back.
 
-1. Click **Make a Parent Tenant**.
+1. Click **Make a parent tenant**.
 2. Pick the **Tenant**. The **Display name** and **Address** fill in from it. When the tenant already has an address under the platform's address, it keeps that address.
 3. Check the **Display name**, which the parent's team sees, and the **Address**.
 4. Set the policy below, and click **Make parent tenant**.
@@ -104,7 +104,7 @@ Each parent sees and changes only its own child tenants. It cannot list, open, c
 | What you see | Why, and what to do |
 | --- | --- |
 | **The host guards are not installed** | The application was started without the protections the hierarchy needs. Ask the people who host it to follow the Technical Manual. |
-| A tenant is missing from **Make a Parent Tenant** | Only a tenant that is set up and not yet part of the hierarchy can become a parent. Set it up on the **Tenants** screen first. |
+| A tenant is missing from **Make a parent tenant** | Only a tenant that is set up and not yet part of the hierarchy can become a parent. Set it up on the **Tenants** screen first. |
 | **Remove everything** is refused | Suspend the parent first. |
 | A blocked feature is listed on a parent's page | A child tenant has a feature on that the policy now blocks. Ask the parent to turn it off in that child tenant, or allow the feature again. |
 | A parent's team cannot add child tenants | The parent reached its **Limit**. Raise it in the parent's **Policy**. |

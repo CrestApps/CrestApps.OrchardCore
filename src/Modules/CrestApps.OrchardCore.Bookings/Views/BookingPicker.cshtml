@@ -11,10 +11,24 @@
     var dateName = "details[" + BookingsConstants.Details.Date + "]";
     var endName = "details[" + BookingsConstants.Details.End + "]";
     var occupancyName = "details[" + BookingsConstants.Details.Occupancy + "]";
+    var everyName = "details[" + BookingsConstants.Details.RepeatEvery + "]";
+    var timesName = "details[" + BookingsConstants.Details.RepeatTimes + "]";
+    var untilName = "details[" + BookingsConstants.Details.RepeatUntil + "]";
+    var offerName = "details[" + BookingsConstants.Details.Offer + "]";
     var id = Model.FormId + "-booking";
 }
 
 <div class="product-booking mb-3 w-100" id="@id">
+    @if (Model.OfferToken is not null)
+    {
+        var offerDay = CrestApps.OrchardCore.Bookings.Services.BookingSchedule.GetLocalStart(Model.OfferDate)?.ToString("D", System.Globalization.CultureInfo.CurrentCulture) ?? Model.OfferDate;
+
+        <div class="alert alert-success small py-2" role="status" data-booking-offer>
+            @T.Plural(Model.OfferPeople, "A place on {1} is kept for you until {2}. Add it to your cart and check out before then.", "{0} places on {1} are kept for you until {2}. Add them to your cart and check out before then.", offerDay, Model.OfferExpires?.ToString("f", System.Globalization.CultureInfo.CurrentCulture))
+        </div>
+        <input type="hidden" name="@offerName" value="@Model.OfferToken" form="@Model.FormId" />
+    }
+
     @switch (Model.Kind)
     {
         case BookingKind.Departure:
@@ -68,11 +82,35 @@
                         <optgroup label="@day">
                             @foreach (var time in times)
                             {
-                                <option value="@time.Key" selected="@(time.Key == Model.SelectedDate)">@time.Label</option>
+                                <option value="@time.Key" selected="@(time.Key == Model.SelectedDate)">@(time.Price is null ? time.Label : T.GetString("{0} ({1})", time.Label, time.Price).Value)</option>
                             }
                         </optgroup>
                     }
                 </select>
+
+                @if (Model.MaxOccurrences >= 2)
+                {
+                    <label class="form-label small mt-2" for="@(id)-every">@T["Repeats"]</label>
+                    <select class="form-select form-select-sm" id="@(id)-every" name="@everyName" form="@Model.FormId" data-booking-repeat>
+                        <option value="">@T["Doesn't repeat"]</option>
+                        <option value="1">@T["Every week"]</option>
+                        @for (var weeks = 2; weeks <= 4; weeks++)
+                        {
+                            <option value="@weeks">@T["Every {0} weeks", weeks]</option>
+                        }
+                    </select>
+                    <div class="row g-2 mt-0" data-booking-repeat-ends hidden>
+                        <div class="col-6">
+                            <label class="form-label small" for="@(id)-times">@T["Times"]</label>
+                            <input type="number" class="form-control form-control-sm" id="@(id)-times" name="@timesName" form="@Model.FormId" min="2" max="@Model.MaxOccurrences" />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small" for="@(id)-until">@T["Or until"]</label>
+                            <input type="date" class="form-control form-control-sm" id="@(id)-until" name="@untilName" form="@Model.FormId" min="@Model.MinDate" max="@Model.MaxDate" />
+                        </div>
+                    </div>
+                    <span class="hint" data-booking-repeat-ends hidden>@T["Give how many times it takes place, up to {0}, or the last date. Every time is checked before it's booked, and the price is for all of them.", Model.MaxOccurrences]</span>
+                }
             }
             break;
     }
@@ -118,3 +156,111 @@
         }
     </ul>
 </div>
+
+@if (Model.WaitlistDates.Count > 0)
+{
+    var waitlistId = Model.FormId + "-waitlist";
+    var signedIn = User.Identity?.IsAuthenticated == true;
+
+    <form method="post" asp-route="BookingWaitlistJoin" class="booking-waitlist w-100 mb-3" id="@waitlistId" data-booking-waitlist data-error="@T["That didn't go through. Try again."]">
+        <input type="hidden" name="contentItemId" value="@Model.ContentItemId" />
+        <input type="hidden" name="returnUrl" value="@(Context.Request.PathBase + Context.Request.Path)" />
+        <div class="small fw-semibold mb-1">@T["Full? Join the waitlist"]</div>
+        <p class="small text-body-secondary mb-2">@T["When places free up on the date, the first person waiting gets an e-mail with a link to book them."]</p>
+        <div class="row g-2">
+            <div class="col-8">
+                <label class="form-label small ocat-label-required" for="@(waitlistId)-date">@T["Date"]</label>
+                <select class="form-select form-select-sm" id="@(waitlistId)-date" name="date" required>
+                    @foreach (var date in Model.WaitlistDates)
+                    {
+                        <option value="@date.Key">@date.Label</option>
+                    }
+                </select>
+            </div>
+            <div class="col-4">
+                <label class="form-label small ocat-label-required" for="@(waitlistId)-people">@T["Places"]</label>
+                <input type="number" class="form-control form-control-sm" id="@(waitlistId)-people" name="people" min="1" max="50" value="1" required />
+            </div>
+            @if (!signedIn)
+            {
+                <div class="col-6">
+                    <label class="form-label small ocat-label-required" for="@(waitlistId)-name">@T["Name"]</label>
+                    <input type="text" class="form-control form-control-sm" id="@(waitlistId)-name" name="name" maxlength="200" autocomplete="name" required />
+                </div>
+                <div class="col-6">
+                    <label class="form-label small ocat-label-required" for="@(waitlistId)-email">@T["E-mail"]</label>
+                    <input type="email" class="form-control form-control-sm" id="@(waitlistId)-email" name="email" maxlength="254" autocomplete="email" required />
+                </div>
+            }
+            @if (Model.AttendeeChoices.Count > 0)
+            {
+                <div class="col-12">
+                    <label class="form-label small" for="@(waitlistId)-attendee">@T["Who is it for?"]</label>
+                    <select class="form-select form-select-sm" id="@(waitlistId)-attendee" name="attendee">
+                        <option value="">@T["Someone else"]</option>
+                        @foreach (var (value, name) in Model.AttendeeChoices)
+                        {
+                            <option value="@value">@name</option>
+                        }
+                    </select>
+                </div>
+            }
+        </div>
+        <button type="submit" class="btn btn-outline-primary btn-sm mt-2">@T["Join the waitlist"]</button>
+        <div class="small mt-1" role="status" data-booking-waitlist-message hidden></div>
+    </form>
+
+    <script at="Foot">
+        (() => {
+            const form = document.getElementById('@waitlistId');
+
+            if (!form || !window.fetch) {
+                return;
+            }
+
+            // Sent in place, so the shopper sees the answer under the form; without scripts the form posts and returns.
+            form.addEventListener('submit', event => {
+                event.preventDefault();
+
+                const message = form.querySelector('[data-booking-waitlist-message]');
+                const button = form.querySelector('button[type=submit]');
+
+                button.disabled = true;
+
+                fetch(form.action, { method: 'POST', body: new FormData(form), credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+                    .then(response => response.json())
+                    .then(result => {
+                        message.textContent = result.message;
+                        message.className = 'small mt-1 ' + (result.succeeded ? 'text-success' : 'text-danger');
+                    })
+                    .catch(() => {
+                        message.textContent = form.dataset.error;
+                        message.className = 'small mt-1 text-danger';
+                    })
+                    .finally(() => {
+                        message.hidden = false;
+                        button.disabled = false;
+                    });
+            });
+        })();
+    </script>
+}
+
+@if (Model.Kind == BookingKind.TimeSlot && Model.MaxOccurrences >= 2 && Model.Days.Count > 0)
+{
+    <script at="Foot">
+        (() => {
+            const picker = document.getElementById('@id');
+            const repeat = picker?.querySelector('[data-booking-repeat]');
+
+            if (!repeat) {
+                return;
+            }
+
+            const show = () => picker.querySelectorAll('[data-booking-repeat-ends]').forEach(element => element.hidden = !repeat.value);
+
+            repeat.addEventListener('change', show);
+            show();
+        })();
+    </script>
+}

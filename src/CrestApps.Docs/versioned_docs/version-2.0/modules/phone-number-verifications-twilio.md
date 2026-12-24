@@ -13,13 +13,13 @@ description: Configure the Twilio Lookup provider for the Phone Number Verificat
 
 ## Purpose
 
-The **Twilio Phone Number Verification** feature verifies phone numbers using the [Twilio Lookup v2 API](https://www.twilio.com/docs/lookup/v2-api). It is a provider for the [Phone Number Verifications](phone-number-verifications) framework: it calls Twilio Lookup and maps the response into the framework's provider-agnostic result model.
+The **Twilio Phone Number Verification** feature verifies phone numbers using the [Twilio Lookup v2 API](https://www.twilio.com/docs/lookup/v2-api). It is a provider for the [Phone Number Verifications](phone-number-verifications.md) framework: it calls Twilio Lookup and maps the response into the framework's provider-agnostic result model.
 
 Enabling this feature automatically enables the core **Phone Number Verifications** feature and registers the Twilio provider under the key `Twilio`, making it selectable as the default provider.
 
 ## Configuration
 
-Configure the provider under **Settings** -> **Phone Number Verifications** on the **Twilio** tab. The tab only appears when this feature is enabled.
+Configure the provider under **Settings** → **Phone Number Verifications** on the **Twilio** tab. The tab only appears when this feature is enabled.
 
 | Setting | Default | Purpose |
 | --- | --- | --- |
@@ -95,8 +95,8 @@ When the `line_status` data package returns a status, the provider only verifies
 
 1. Create or select a Twilio account and enable access to [Twilio Lookup](https://www.twilio.com/docs/lookup).
 2. Create an API key in the [Twilio Console API keys page](https://www.twilio.com/console/project/api-keys), or copy the Account SID and Auth Token from the [Twilio Console](https://www.twilio.com/console) for local testing.
-3. Enable the **Twilio Phone Number Verification** feature under **Configuration** -> **Features**.
-4. Open **Settings** -> **Phone Number Verifications**, select the **Twilio** tab, choose the authentication type, enter the matching credentials, and save.
+3. Enable the **Twilio Phone Number Verification** feature under **Configuration** → **Features**.
+4. Open **Settings** → **Phone Number Verifications**, select the **Twilio** tab, choose the authentication type, enter the matching credentials, and save.
 5. On the **General** tab, select **Twilio** as the default provider.
 
 ## Troubleshooting

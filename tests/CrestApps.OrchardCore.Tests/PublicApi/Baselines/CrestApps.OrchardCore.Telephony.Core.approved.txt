@@ -2,7 +2,7 @@
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("CrestApps.OrchardCore.Tests")]
 namespace CrestApps.OrchardCore.Telephony.Core.Indexes
 {
-    public sealed class TelephonyExtensionIndex : CrestApps.Core.Data.YesSql.Indexes.CatalogItemIndex
+    public sealed class TelephonyExtensionIndex : CrestApps.Core.Data.YesSql.Indexes.CatalogItemIndex, CrestApps.Core.Data.YesSql.INameAwareIndex, YesSql.Indexes.IIndex
     {
         public TelephonyExtensionIndex() { }
         public long DocumentId { get; set; }
@@ -141,6 +141,7 @@ namespace CrestApps.OrchardCore.Telephony.Core.Services
     {
         public TelephonyExtensionStore(YesSql.ISession session) { }
         protected override bool CheckConcurrency { get; }
+        protected override System.Collections.Generic.IReadOnlyList<string> SearchedColumns { get; }
         public System.Threading.Tasks.Task<CrestApps.OrchardCore.Telephony.Core.Models.TelephonyExtension> FindByNumberAsync(string number, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task<CrestApps.OrchardCore.Telephony.Core.Models.TelephonyExtension> FindByUserIdAsync(string userId, System.Threading.CancellationToken cancellationToken = default) { }
     }

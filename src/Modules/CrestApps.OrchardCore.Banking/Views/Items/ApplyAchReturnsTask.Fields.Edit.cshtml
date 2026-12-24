@@ -1,0 +1,21 @@
+@using CrestApps.OrchardCore.Banking.AchOrigination.Workflows
+
+@model ApplyAchReturnsTaskViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="FileText">
+    <label asp-for="FileText" class="ocat-label">@T["Text of the file"]</label>
+    <div class="ocat-end">
+        <input asp-for="FileText" class="form-control code" />
+        <span asp-validation-for="FileText" class="text-danger"></span>
+        <span class="hint">@T["The bank's file of returns. With Liquid support. Leave it empty to read the files that wait where the originators' files are sent."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="ApplyNotices" class="form-check-input" />
+            <label asp-for="ApplyNotices" class="form-check-label">@T["Apply notices of change"]</label>
+            <span class="hint dashed">@T["Corrects the bank accounts with what the bank sent, those that already wait included. Off, the notices wait for a person."]</span>
+        </div>
+    </div>
+</div>

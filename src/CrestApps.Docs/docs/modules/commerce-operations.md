@@ -1,7 +1,7 @@
 ---
 sidebar_label: Running a Store
 title: Running a Store
-description: What a store needs in production — the features for each kind of store, background tasks, what to back up, hosting on several nodes, throttling, and the permissions for store staff.
+description: "Run a store in production: features by store type, background tasks, backups, multiple nodes, throttling and staff permissions."
 user_manual: user-manual/commerce/index
 ---
 
@@ -29,12 +29,12 @@ Each runs per tenant, on the schedule shown, while its feature is on.
 | Expired Carts Cleanup | Carts | Hourly | Deletes carts nobody changed within their lifetime. |
 | Abandoned orders | Orders | Every 15 minutes | Cancels unpaid orders whose checkout was canceled, failed, expired or never started, |
 | Expired stock holds | Inventory | Every 5 minutes | Releases stock held for orders not paid before the hold expired. |
-| Customer data retention | Customers | Daily at 03:30 | Erases inactive guests' personal data and anonymizes old guest orders, per **Settings > Commerce > Customers**. |
+| Customer data retention | Customers | Daily at 03:30 | Erases inactive guests' personal data and anonymizes old guest orders, per **Settings** → **Commerce** → **Customers**. |
 | Product Search Indexing | Products | Every minute | Rebuilds the product search records when product types or their attributes change. |
 | Pay Later Renewals | Pay Later | Every 30 minutes | Creates the next balance for recurring Pay Later commitments. |
 | Transaction Payment Reminders | Transactions | Every 6 hours | Sends reminders for outstanding balances. |
 
-They can be paused, rescheduled or run under **Configuration > Tasks** (feature `OrchardCore.BackgroundTasks`).
+They can be paused, rescheduled or run under **Configuration** → **Tasks** (feature `OrchardCore.BackgroundTasks`).
 
 ## What to back up
 
@@ -70,7 +70,7 @@ Every commerce record is a document in the tenant's own database, and digital fi
 | Permission | Feature | For |
 | --- | --- | --- |
 | **Manage orders** | Orders | Seeing every order, and refunding, canceling, annotating and resending them |
-| **View own orders** | Orders | Customers, for **My Orders** |
+| **View own orders** | Orders | Customers, for **My orders** |
 | **Ship orders and update their shipments** | Shipping | Warehouse staff |
 | **Manage shipping zones, methods and settings** | Shipping | Whoever sets shipping prices |
 | **Manage inventory** / **View inventory** | Inventory | Receiving and counting stock / looking it up |

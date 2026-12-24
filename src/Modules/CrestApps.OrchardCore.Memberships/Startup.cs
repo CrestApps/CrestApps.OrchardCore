@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore;
 using CrestApps.OrchardCore.Carts.Core.Services;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Customers.PersonalData;
@@ -23,9 +24,11 @@ using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.Deployment;
+using OrchardCore.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
+using OrchardCore.Notifications;
 using OrchardCore.Recipes;
 using OrchardCore.Security.Permissions;
 
@@ -36,10 +39,18 @@ public sealed class Startup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         // Memberships live in their own YesSql collection, which has to be declared to be stored.
-        services.Configure<StoreCollectionOptions>(options => options.Collections.Add(MembershipsConstants.CollectionName));
+        services.Configure<StoreCollectionOptions>(options =>
+        {
+            options.Collections.Add(MembershipsConstants.CollectionName);
+            options.Collections.Add(MembershipsConstants.VisitsCollectionName);
+        });
         services.AddDataMigration<MembershipMigrations>()
-            .AddIndexProvider<MembershipIndexProvider>();
+            .AddIndexProvider<MembershipIndexProvider>()
+            .AddIndexProvider<MembershipPersonIndexProvider>()
+            .AddIndexProvider<MembershipVisitIndexProvider>();
         services.AddScoped<IMembershipStore, MembershipStore>();
+        services.AddScoped<IMembershipVisitStore, MembershipVisitStore>();
+        services.AddScoped<MembershipCheckInService>();
         services.AddScoped<ICommercePersonalDataContributor, MembershipPersonalDataContributor>();
         services.AddScoped<MembershipService>();
         services.AddRoleGrants();
@@ -60,5 +71,22 @@ public sealed class Startup : StartupBase
         services.AddScoped<IRecipeStep, MembershipsRecipeStepSchema>();
         services.AddDeployment<MembershipsDeploymentSource, MembershipsDeploymentStep, SummaryDeploymentStepDisplayDriver<MembershipsDeploymentStep>>();
         services.AddDeploymentStepSchema<MembershipsDeploymentStepSchema>();
+        services.AddScoped<IContentSchemaDefinition, MembershipPartSchemaDefinition>();
+    }
+}
+
+/// <summary>
+/// With Notifications on, a membership's buyer hears when it is about to end, with a link to renew it.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.Notifications)]
+public sealed class MembershipNotificationsStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<IMembershipObserver, MembershipRenewalNotifier>();
+        services.AddNotificationType(
+            MembershipsConstants.NotificationTypes.RenewalDue,
+            LocalizationSource.Create<MembershipNotificationsStartup>("Membership renewals"),
+            type => type.Description = LocalizationSource.Create<MembershipNotificationsStartup>("When one of your memberships is about to end."));
     }
 }

@@ -3,7 +3,7 @@
 ** Edit its sources under Assets/ and rebuild; see Assets.json for the files it is built from.
 */
 (function() {
-	//#region src/Resources/CrestApps.AI.WebMcp.Resources/Assets/js/webmcp.js
+	// src/Resources/CrestApps.AI.WebMcp.Resources/Assets/js/webmcp.js
 	(function() {
 		"use strict";
 		var CONFIG_ELEMENT_ID = "crestapps-webmcp-config";
@@ -318,6 +318,5 @@
 		};
 		if (window.document) init(window);
 	})();
-	//#endregion
 })();
 //# sourceMappingURL=webmcp.js.map

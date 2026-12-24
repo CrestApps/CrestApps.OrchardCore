@@ -1,0 +1,7 @@
+@model ShapeViewModel<SeoPageAudit>
+
+<span class="badge ta-badge fw-normal" title="@T["Content type"]"><i class="fa-solid fa-file" aria-hidden="true"></i> @Model.Value.ContentType</span>
+@if (Model.Value.AuditedUtc is { } audited)
+{
+    <span class="badge ta-badge fw-normal" title="@T["Audited"]"><i class="fa-regular fa-clock" aria-hidden="true"></i> @await DisplayAsync(await New.DateTime(Utc: audited, Format: "g"))</span>
+}

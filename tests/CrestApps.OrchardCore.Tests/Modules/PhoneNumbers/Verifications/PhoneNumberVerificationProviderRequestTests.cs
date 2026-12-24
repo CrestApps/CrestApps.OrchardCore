@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.PhoneNumbers;
 using CrestApps.OrchardCore.PhoneNumbers.Core.Services;
 using CrestApps.OrchardCore.PhoneNumbers.Verifications.Models;
 using CrestApps.OrchardCore.PhoneNumbers.Verifications.Services;
+using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -127,7 +128,7 @@ public sealed class PhoneNumberVerificationProviderRequestTests
         return new AbstractApiPhoneNumberVerificationProvider(
             httpClientFactory.Object,
             siteService.Object,
-            dataProtectionProvider,
+            SecretServices.Create(dataProtectionProvider),
             new DefaultPhoneNumberService(),
             clock.Object,
             NullLogger<AbstractApiPhoneNumberVerificationProvider>.Instance);

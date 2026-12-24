@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.AgenticCommerce.Handlers;
 using CrestApps.OrchardCore.AgenticCommerce.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -13,6 +14,12 @@ namespace CrestApps.OrchardCore.AgenticCommerce.Drivers;
 
 internal sealed class AgentPlatformDisplayDriver : DisplayDriver<AgentPlatform>
 {
+    private static readonly LocalizationSource _thePlatformSource = LocalizationSource.Create<AgentPlatformDisplayDriver>("The platform");
+    private static readonly LocalizationSource _howItSignsInSource = LocalizationSource.Create<AgentPlatformDisplayDriver>("How it signs in");
+    private static readonly LocalizationSource _aCPRequestSignaturesSource = LocalizationSource.Create<AgentPlatformDisplayDriver>("ACP request signatures");
+    private static readonly LocalizationSource _embeddedCheckoutSource = LocalizationSource.Create<AgentPlatformDisplayDriver>("Embedded checkout");
+    private static readonly LocalizationSource _paymentsAndOrderUpdatesSource = LocalizationSource.Create<AgentPlatformDisplayDriver>("Payments and order updates");
+
     internal readonly IStringLocalizer S;
 
     public AgentPlatformDisplayDriver(IStringLocalizer<AgentPlatformDisplayDriver> stringLocalizer)
@@ -48,36 +55,50 @@ internal sealed class AgentPlatformDisplayDriver : DisplayDriver<AgentPlatform>
     }
 
     public override IDisplayResult Edit(AgentPlatform platform, BuildEditorContext context)
-        => Initialize<AgentPlatformViewModel>("AgentPlatformFields_Edit", model =>
-        {
-            model.ItemId = platform.ItemId;
-            model.IsNew = context.IsNew;
-            model.Name = platform.Name;
-            model.Description = platform.Description;
-            model.Enabled = platform.Enabled;
-            model.TestMode = platform.TestMode;
-            model.Protocols = [.. platform.Protocols ?? []];
-            model.OAuthClientId = platform.OAuthClientId;
-            model.ProfileUrl = platform.ProfileUrl;
-            model.WebhookUrl = platform.WebhookUrl;
-            model.AllowedPaymentHandlers = string.Join(Environment.NewLine, platform.AllowedPaymentHandlers ?? []);
-            model.AllowedIpRanges = string.Join(Environment.NewLine, platform.AllowedIpRanges ?? []);
-            model.EmbeddedCheckoutOrigins = string.Join(Environment.NewLine, platform.EmbeddedCheckoutOrigins ?? []);
-            model.AcpOrderCreatedEvent = platform.AcpOrderCreatedEvent;
-            model.AcpOrderUpdatedEvent = platform.AcpOrderUpdatedEvent;
-            model.AcpRequireSignedRequests = platform.AcpRequireSignedRequests;
-            model.AcpSignatureAlgorithm = platform.AcpSignatureAlgorithm ?? AcpRequestSignature.ES256;
-            model.AcpSignaturePublicKey = platform.AcpSignaturePublicKey;
-            model.AcpSignatureClockSkewSeconds = platform.AcpSignatureClockSkewSeconds;
-            model.SignatureAlgorithmOptions = [.. AcpRequestSignature.Algorithms.Select(algorithm => new SelectListItem(algorithm, algorithm))];
-            model.ApiKeyHint = platform.ApiKeyHint;
-            model.HasWebhookSecret = !string.IsNullOrEmpty(platform.ProtectedWebhookSecret);
-            model.ProtocolOptions =
-            [
-                new SelectListItem(S["Universal Commerce Protocol (UCP)"], AgenticCommerceConstants.Protocols.Ucp, platform.Uses(AgenticCommerceConstants.Protocols.Ucp)),
-                new SelectListItem(S["Agentic Commerce Protocol (ACP)"], AgenticCommerceConstants.Protocols.Acp, platform.Uses(AgenticCommerceConstants.Protocols.Acp)),
-            ];
-        }).Location("Content:1");
+    {
+        return Combine(
+            Initialize<AgentPlatformViewModel>("AgentPlatformFields_Edit", model => Fill(model, platform, context))
+                .Location(l => l.Zone("Content", "1").Card(_thePlatformSource, "10")),
+            Initialize<AgentPlatformViewModel>("AgentPlatformFieldsSignIn_Edit", model => Fill(model, platform, context))
+                .Location(l => l.Zone("Content", "2").Card(_howItSignsInSource, "20")),
+            Initialize<AgentPlatformViewModel>("AgentPlatformFieldsSignatures_Edit", model => Fill(model, platform, context))
+                .Location(l => l.Zone("Content", "3").Card(_aCPRequestSignaturesSource, "30")),
+            Initialize<AgentPlatformViewModel>("AgentPlatformFieldsEmbedding_Edit", model => Fill(model, platform, context))
+                .Location(l => l.Zone("Content", "4").Card(_embeddedCheckoutSource, "40")),
+            Initialize<AgentPlatformViewModel>("AgentPlatformFieldsPayments_Edit", model => Fill(model, platform, context))
+                .Location(l => l.Zone("Content", "5").Card(_paymentsAndOrderUpdatesSource, "50")));
+    }
+
+    private void Fill(AgentPlatformViewModel model, AgentPlatform platform, BuildEditorContext context)
+    {
+        model.ItemId = platform.ItemId;
+        model.IsNew = context.IsNew;
+        model.Name = platform.Name;
+        model.Description = platform.Description;
+        model.Enabled = platform.Enabled;
+        model.TestMode = platform.TestMode;
+        model.Protocols = [.. platform.Protocols ?? []];
+        model.OAuthClientId = platform.OAuthClientId;
+        model.ProfileUrl = platform.ProfileUrl;
+        model.WebhookUrl = platform.WebhookUrl;
+        model.AllowedPaymentHandlers = string.Join(Environment.NewLine, platform.AllowedPaymentHandlers ?? []);
+        model.AllowedIpRanges = string.Join(Environment.NewLine, platform.AllowedIpRanges ?? []);
+        model.EmbeddedCheckoutOrigins = string.Join(Environment.NewLine, platform.EmbeddedCheckoutOrigins ?? []);
+        model.AcpOrderCreatedEvent = platform.AcpOrderCreatedEvent;
+        model.AcpOrderUpdatedEvent = platform.AcpOrderUpdatedEvent;
+        model.AcpRequireSignedRequests = platform.AcpRequireSignedRequests;
+        model.AcpSignatureAlgorithm = platform.AcpSignatureAlgorithm ?? AcpRequestSignature.ES256;
+        model.AcpSignaturePublicKey = platform.AcpSignaturePublicKey;
+        model.AcpSignatureClockSkewSeconds = platform.AcpSignatureClockSkewSeconds;
+        model.SignatureAlgorithmOptions = [.. AcpRequestSignature.Algorithms.Select(algorithm => new SelectListItem(algorithm, algorithm))];
+        model.ApiKeyHint = platform.ApiKeyHint;
+        model.HasWebhookSecret = !string.IsNullOrEmpty(platform.ProtectedWebhookSecret);
+        model.ProtocolOptions =
+        [
+            new SelectListItem(S["Universal commerce protocol (UCP)"], AgenticCommerceConstants.Protocols.Ucp, platform.Uses(AgenticCommerceConstants.Protocols.Ucp)),
+            new SelectListItem(S["Agentic commerce protocol (ACP)"], AgenticCommerceConstants.Protocols.Acp, platform.Uses(AgenticCommerceConstants.Protocols.Acp)),
+        ];
+    }
 
     public override async Task<IDisplayResult> UpdateAsync(AgentPlatform platform, UpdateEditorContext context)
     {

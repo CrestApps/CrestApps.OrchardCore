@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Products.Core.Models;
 using CrestApps.OrchardCore.Products.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.Core.Models;
 using CrestApps.OrchardCore.Subscriptions.Core.Services;
+using CrestApps.OrchardCore.Taxation.Models;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore.ContentManagement;
@@ -140,11 +141,15 @@ public sealed class SubscriptionPlanCheckoutHandler : CheckoutHandlerBase
             session.Currency = price.Currency;
         }
 
+        // A plan whose Taxation part isn't taxable is sold with no tax, its setup fee too.
+        var excludeFromTax = contentItem.TryGet<TaxationPart>(out var taxation) && !taxation.Taxable;
+
         var billingItems = new List<BillingItem>
         {
             new()
             {
                 ItemId = contentItem.ContentItemVersionId,
+                ExcludeFromTax = excludeFromTax,
                 Description = BuildDescription(contentItem, price),
 
                 // The subtotal, not the unit price: a price the buyer may take several of bills for all of
@@ -170,6 +175,7 @@ public sealed class SubscriptionPlanCheckoutHandler : CheckoutHandlerBase
                     ? S["Setup fee"].Value
                     : setupFeeDescription,
                 Amount = setupFee.Value,
+                ExcludeFromTax = excludeFromTax,
             });
         }
 

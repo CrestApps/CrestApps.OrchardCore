@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Staff.Models;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using OrchardCore.Admin;
+using OrchardCore.DisplayManagement;
 
 namespace CrestApps.OrchardCore.Staff.ViewModels;
 
@@ -144,6 +145,9 @@ public class StaffEditViewModel
 
     [BindNever]
     public bool CanSeeSensitive { get; set; }
+
+    [BindNever]
+    public bool ShowSchedulingFields { get; set; }
 
     [BindNever]
     public IList<SelectListItem> EmploymentTypeOptions { get; set; } = [];
@@ -322,11 +326,19 @@ public class AddStaffCertificateViewModel
 
 public class StaffPayProfileViewModel
 {
+    public StaffPayBasis PayBasis { get; set; }
+
+    public string Currency { get; set; }
+
+    public IList<CrestApps.OrchardCore.Staff.Drivers.StaffSalaryRowViewModel> Salaries { get; set; } = [];
+
     public decimal? CurrentRate { get; set; }
 
     public decimal? AnnualSalary { get; set; }
 
     public decimal? HourlyCost { get; set; }
+
+    public decimal? CommissionRate { get; set; }
 
     public IList<CrestApps.OrchardCore.Staff.Drivers.StaffPayRateRowViewModel> Rates { get; set; } = [];
 }
@@ -339,6 +351,9 @@ public class StaffCapabilitiesListViewModel
 
 public class StaffCapabilityEditViewModel
 {
+    [BindNever]
+    public IShape Editor { get; set; }
+
     public string Name { get; set; }
 
     public string DisplayName { get; set; }

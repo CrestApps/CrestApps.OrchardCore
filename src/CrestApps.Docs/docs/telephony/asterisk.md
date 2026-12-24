@@ -23,7 +23,7 @@ When the **Asterisk** feature is enabled, the telephony settings can expose up t
 
 | Provider | How it is configured | When it appears |
 | --- | --- | --- |
-| **Asterisk** | Site settings under **Settings → Communication → Telephony → Asterisk** | When an administrator enables it for the tenant |
+| **Asterisk** | Site settings under **Settings** → **Communication** → **Telephony** → **Asterisk** | When an administrator enables it for the tenant |
 | **Default Asterisk** | Shell configuration (`appsettings.json`, user secrets, or environment variables) | Automatically, when the required configuration exists |
 
 This mirrors the Orchard Core default-provider pattern used by modules such as SMTP: the tenant-specific provider is managed in the UI, while the configuration-backed provider is automatically available across tenants whenever the host supplies its configuration.
@@ -59,7 +59,7 @@ For Contact Center orchestration, the Asterisk voice provider also advertises **
 
 ## Tenant-configured Asterisk settings
 
-Configure the tenant-specific **Asterisk** provider on the **Asterisk** tab under **Settings → Communication → Telephony**. The Telephony settings UI creates that tab from the site-settings display driver, and the Asterisk editor itself only renders the provider fields inside the tab. You need the `Manage telephony settings` permission. The steps for administrators are in [Connect Asterisk for calls](../user-manual/telephony-settings.md#connect-asterisk-for-calls) in the user manual; this table is the field reference.
+Configure the tenant-specific **Asterisk** provider on the **Asterisk** tab under **Settings** → **Communication** → **Telephony**. The Telephony settings UI creates that tab from the site-settings display driver, and the Asterisk editor itself only renders the provider fields inside the tab. You need the `Manage telephony settings` permission. The steps for administrators are in [Connect Asterisk for calls](../user-manual/telephony-settings.md#connect-asterisk-for-calls) in the user manual; this table is the field reference.
 
 | Setting | Description |
 | --- | --- |
@@ -69,7 +69,7 @@ Configure the tenant-specific **Asterisk** provider on the **Asterisk** tab unde
 | **ARI password** | The ARI password. Stored encrypted with the data protection provider. |
 | **Stasis application name** | Required. The ARI application name that receives originated channels. It must match the `Stasis()` application your dialplan hands calls to. This value is not defaulted for you: if it is left blank the provider fails closed (no inbound listener starts and outbound origination is unavailable) rather than silently sharing a well-known name. When several tenants share one Asterisk server, give each tenant a **unique** application name so a tenant never receives another tenant's Stasis events. |
 | **Endpoint template** | Optional. Use `{number}` to convert the dialed destination into an Asterisk endpoint, for example `PJSIP/{number}@phones` or `Local/{number}@default`. The admin hint now renders that token literally, so the settings screen remains stable while showing the exact placeholder to enter. When empty, the dialed destination is sent to Asterisk as-is. |
-| **Outbound caller id** | Optional caller identifier presented on outbound calls. |
+| **Outbound caller ID** | Optional caller identifier presented on outbound calls. |
 | **Dial timeout (seconds)** | How long Asterisk keeps trying to originate the call before timing out. |
 | **Voicemail context** | Optional. The dialplan context Orchard continues a ringing call into when the agent chooses **Send to voicemail**. |
 | **Voicemail extension template** | Optional. Resolves the dialplan extension used for voicemail routing. It can reference provider-neutral call metadata such as `{voicemailRecipientUserName}`, `{voicemailRecipientUserId}`, `{calledAddress}`, or `{queueName}`. |
@@ -82,15 +82,15 @@ Configure the tenant-specific **Asterisk** provider on the **Asterisk** tab unde
 | **Browser audio codecs** | Comma- or newline-delimited codec preference list, typically `opus,g722,ulaw`. |
 | **PJSIP credential lifetime (minutes)** | Short-lived browser SIP credential lifetime. Credentials are tenant-, session-, and expiry-bound. |
 | **PJSIP contact expiration (seconds)** | Asterisk registration contact expiration. Revocation also explicitly removes contacts and terminates existing dialogs; credential expiry alone is not treated as a dialog teardown. |
-| **PJSIP Realtime provider** | Required for browser audio. ADO.NET provider invariant name used to write Asterisk Realtime endpoint/auth/AOR rows. |
-| **PJSIP Realtime connection string** | Required for browser audio. Stored encrypted in tenant settings. The database must be the same source configured by Asterisk `sorcery.conf`/`extconfig.conf`. |
-| **PJSIP Realtime table prefix** | Optional prefix for `ps_endpoints`, `ps_auths`, and `ps_aors`. Because the prefix is concatenated into SQL table names, it must be a strict SQL identifier — only letters, digits, and underscores, optionally qualified with a single `schema.` component. Invalid prefixes are rejected when you save the settings, and the Realtime store refuses to run a query with an invalid stored prefix as defense-in-depth. |
+| **PJSIP realtime provider** | Required for browser audio. ADO.NET provider invariant name used to write Asterisk Realtime endpoint/auth/AOR rows. |
+| **PJSIP realtime connection string** | Required for browser audio. Stored encrypted in tenant settings. The database must be the same source configured by Asterisk `sorcery.conf`/`extconfig.conf`. |
+| **PJSIP realtime table prefix** | Optional prefix for `ps_endpoints`, `ps_auths`, and `ps_aors`. Because the prefix is concatenated into SQL table names, it must be a strict SQL identifier — only letters, digits, and underscores, optionally qualified with a single `schema.` component. Invalid prefixes are rejected when you save the settings, and the Realtime store refuses to run a query with an invalid stored prefix as defense-in-depth. |
 
 When you enable **Asterisk** and no default telephony provider is set yet, **Asterisk** becomes the default automatically. When you disable **Asterisk** while it is the default, the default provider is cleared and the soft phone is disabled until another provider is selected.
 
 ## Exporting and importing the settings
 
-The tenant-configured Asterisk settings travel through the **Asterisk Settings** deployment step and the `AsteriskSettings` recipe step. The ARI password, the TURN shared secret and the PJSIP Realtime connection string are stored encrypted with keys that belong to the tenant, so they are never written into a plan. When a plan is imported, the destination keeps the secrets it already stores; enter them on the destination's settings screen, or supply them in clear text in a hand-written recipe, where they are encrypted before they are stored.
+The tenant-configured Asterisk settings travel through the **Asterisk settings** deployment step and the `AsteriskSettings` recipe step. The ARI password, the TURN shared secret and the PJSIP Realtime connection string are stored encrypted with keys that belong to the tenant, so they are never written into a plan. When a plan is imported, the destination keeps the secrets it already stores; enter them on the destination's settings screen, or supply them in clear text in a hand-written recipe, where they are encrypted before they are stored.
 
 ```json
 {

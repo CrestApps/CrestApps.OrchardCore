@@ -11,8 +11,9 @@ public sealed class InventorySettings
     public int DefaultLowStockThreshold { get; set; } = 5;
 
     /// <summary>
-    /// Gets or sets how many minutes stock stays held for an order that hasn't been paid for. A payment that arrives
-    /// later still sells the units, below zero if they were sold to someone else meanwhile.
+    /// Gets or sets how many minutes stock stays held for an order that hasn't been paid for. Starting a payment holds
+    /// it for this long again, or refuses the payment when the units are gone. A payment that arrives later anyway still
+    /// sells the units, below zero if they were sold to someone else meanwhile, and the order is reported oversold.
     /// </summary>
     public int HoldMinutes { get; set; } = 60;
 

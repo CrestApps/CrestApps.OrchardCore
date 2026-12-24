@@ -240,7 +240,7 @@ The foundation every later phase builds on. Route: Workflow + Runtime.
 - A tool workflow can use the live-call tasks from S3 (transfer, end, add instructions, press keys) on its own
   conversation.
 - Authorization: creating an instance needs Manage Workflows and Manage AI Tools.
-- Starting points under **Add Tool Instance**: "Look up a record over HTTP", "Run JavaScript", "Book a time with
+- Starting points under **Add tool instance**: "Look up a record over HTTP", "Run JavaScript", "Book a time with
   Cal.com", "Create a HubSpot contact", "Add to Do Not Call".
 - **Done when:** during a call, the AI calls a workflow tool that asks Cal.com for free slots (HTTP Request), reads
   two options back, books the caller's choice and texts a confirmation, on both phone engines.
@@ -835,7 +835,7 @@ calls or accounts, is listed after the slices.
   connections with OAuth sign-in, the `findCrmContact` tool and the **Log to CRM** task) and the Google Drive,
   SharePoint/OneDrive and Notion file sources. Until it lands, CRMs and booking services are connected through
   workflows, as the user manual describes.
-- Phase 6: the profile's **Voice & Speech** settings (rate, emotion, pronunciations, fallback voice, boosted keywords,
+- Phase 6: the profile's **Voice and speech** settings (rate, emotion, pronunciations, fallback voice, boosted keywords,
   recognition languages, interruption sensitivity, backchanneling, allowed and starting languages) on the Core
   speech seams; ElevenLabs and Cartesia features and a voice library page (search, sample, clone); Telnyx number
   search, purchase, release and caller name (CNAM) in the admin and the API; carrier spam rejections (SIP 607 and 608)

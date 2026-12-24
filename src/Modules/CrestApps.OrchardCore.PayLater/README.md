@@ -18,7 +18,7 @@ reconciliation guarantees as a card payment without ever fabricating a settlemen
 
 ## Features
 
-- **Pay Later** (`CrestApps.OrchardCore.PayLater`) — the payment provider, the checkout panel, the net-term
+- **Pay later** (`CrestApps.OrchardCore.PayLater`) — the payment provider, the checkout panel, the net-term
   setting, and the renewal sweep for recurring commitments.
 
 ## What happens after checkout

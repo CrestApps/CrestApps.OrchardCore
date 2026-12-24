@@ -1,5 +1,4 @@
 using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Core.Recipes;
 using CrestApps.OrchardCore.Geo.Core.Services;
 using CrestApps.OrchardCore.Geo.Models;
@@ -12,6 +11,7 @@ using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Localization;
 using OrchardCore.Recipes.Models;
 using OrchardCore.Recipes.Services;
+using Microsoft.Extensions.Localization;
 
 namespace CrestApps.OrchardCore.Geo.Recipes;
 
@@ -42,21 +42,19 @@ internal sealed class GeoRecipeStep : NamedRecipeStepHandler
 /// <summary>
 /// Exports every service territory, with its shape or postal codes, parent and time zone.
 /// </summary>
-public sealed class GeoDeploymentStep : DeploymentStep
+public sealed class GeoDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<GeoDeploymentStep>("Geo");
     private static readonly LocalizationSource _title = LocalizationSource.Create<GeoDeploymentStep>("Service territories");
 
     /// <inheritdoc/>
-    public override string Name => GeoRecipeStep.RecipeName;
+    public static string Name => GeoRecipeStep.RecipeName;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc/>
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 internal sealed class GeoDeploymentSource : DeploymentSourceBase<GeoDeploymentStep>
@@ -70,7 +68,7 @@ internal sealed class GeoDeploymentSource : DeploymentSourceBase<GeoDeploymentSt
 
     protected override async Task ProcessAsync(GeoDeploymentStep step, DeploymentPlanResult result)
     {
-        var node = new JsonObject { ["name"] = step.Name };
+        var node = new JsonObject { ["name"] = GeoDeploymentStep.Name };
 
         node["Territories"] = CatalogRecipeSections.Export(ParentsFirst((await _services.GetRequiredService<ServiceTerritoryManager>().GetAllAsync()).ToList(), item => item.ParentId));
 
@@ -109,13 +107,23 @@ internal sealed class GeoDeploymentSource : DeploymentSourceBase<GeoDeploymentSt
 
 internal sealed class GeoDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, GeoDeploymentStep>
 {
+    private static readonly LocalizationSource _exportSource = LocalizationSource.Create<GeoDeploymentStepDisplayDriver>("Export");
+
+    internal readonly IStringLocalizer S;
+
+    public GeoDeploymentStepDisplayDriver(IStringLocalizer<GeoDeploymentStepDisplayDriver> stringLocalizer)
+    {
+        S = stringLocalizer;
+    }
+
     public override Task<IDisplayResult> DisplayAsync(GeoDeploymentStep step, BuildDisplayContext context)
         => CombineAsync(
             View("GeoDeploymentStep_Summary", step).Location("Summary", "Content"),
             View("GeoDeploymentStep_Thumbnail", step).Location("Thumbnail", "Content"));
 
     public override IDisplayResult Edit(GeoDeploymentStep step, BuildEditorContext context)
-        => View("GeoDeploymentStep_Fields_Edit", step).Location("Content");
+        => View("GeoDeploymentStep_Fields_Edit", step)
+            .Location(l => l.Zone("Content", "1").Card(_exportSource, "10"));
 }
 
 /// <summary>

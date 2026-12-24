@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Services;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging;
+using OrchardCore.Secrets;
 using OrchardCore.Settings;
 using OrchardCore.Sms;
 using OrchardCore.Sms.Models;
@@ -34,6 +35,7 @@ public sealed class TwilioSmsMediaSender : ISmsMediaSender, IMessagingMediaReque
 
     private readonly ISiteService _siteService;
     private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly ILogger _logger;
 
@@ -43,11 +45,13 @@ public sealed class TwilioSmsMediaSender : ISmsMediaSender, IMessagingMediaReque
     public TwilioSmsMediaSender(
         ISiteService siteService,
         IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IHttpClientFactory httpClientFactory,
         ILogger<TwilioSmsMediaSender> logger)
     {
         _siteService = siteService;
         _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _httpClientFactory = httpClientFactory;
         _logger = logger;
     }
@@ -160,23 +164,21 @@ public sealed class TwilioSmsMediaSender : ISmsMediaSender, IMessagingMediaReque
     {
         var settings = await _siteService.GetSettingsAsync<TwilioSettings>();
 
-        if (settings is null || string.IsNullOrEmpty(settings.AccountSID) || string.IsNullOrEmpty(settings.AuthToken))
+        if (settings is null || string.IsNullOrEmpty(settings.AccountSID))
         {
             return (null, null, null);
         }
 
-        try
-        {
-            var authToken = _dataProtectionProvider.CreateProtector(TwilioSmsProvider.ProtectorName).Unprotect(settings.AuthToken);
+        // The Twilio settings hold the token themselves or name the Orchard Core secret that does.
+        var authToken = await _serviceProvider.GetSecretValueAsync(
+            settings.AuthTokenSecretName,
+            settings.AuthToken,
+            _dataProtectionProvider.CreateProtector(TwilioSmsProvider.ProtectorName),
+            _logger);
 
-            return (settings.AccountSID, authToken, settings.PhoneNumber);
-        }
-        catch (System.Security.Cryptography.CryptographicException ex)
-        {
-            _logger.LogError(ex, "The saved Twilio auth token could not be decrypted.");
-
-            return (null, null, null);
-        }
+        return string.IsNullOrEmpty(authToken)
+            ? (null, null, null)
+            : (settings.AccountSID, authToken, settings.PhoneNumber);
     }
 
     private static AuthenticationHeaderValue BasicAuthentication(string accountSid, string authToken)

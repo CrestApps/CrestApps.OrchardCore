@@ -3,7 +3,7 @@
 ** Edit its sources under Assets/ and rebuild; see Assets.json for the files it is built from.
 */
 (function() {
-	//#region src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging/Assets/js/shared/messaging-recipient-address.js
+	// src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging/Assets/js/shared/messaging-recipient-address.js
 	var e164Pattern = /^\+[1-9]\d{6,14}$/;
 	/**
 	* Whether the text is a phone number in E.164 form, exactly as typed.
@@ -48,8 +48,7 @@
 	function shouldShowPhoneHint(term, isPhoneChannel, offeredTypedAddress) {
 		return isPhoneChannel && !offeredTypedAddress && looksLikePhoneNumber(term);
 	}
-	//#endregion
-	//#region src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging/Assets/js/messaging-contact-picker.js
+	// src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging/Assets/js/messaging-contact-picker.js
 	(function(root) {
 		"use strict";
 		function init(select) {
@@ -144,6 +143,28 @@
 					}).catch(function() {});
 				}, 250);
 			});
+		}
+		function initSubjectLine(line) {
+			var endpointSelect = document.querySelector(line.getAttribute("data-endpoint-select"));
+			var endpointChannels = {};
+			var subjectChannels = [];
+			try {
+				endpointChannels = JSON.parse(line.getAttribute("data-endpoint-channels") || "{}");
+				subjectChannels = JSON.parse(line.getAttribute("data-subject-channels") || "[]");
+			} catch (e) {
+				endpointChannels = {};
+				subjectChannels = [];
+			}
+			function update() {
+				var channel = endpointSelect ? endpointChannels[endpointSelect.value] || "" : "";
+				var visible = subjectChannels.indexOf(channel) !== -1;
+				line.classList.toggle("d-none", !visible);
+				Array.prototype.forEach.call(line.querySelectorAll("input, textarea"), function(input) {
+					input.disabled = !visible;
+				});
+			}
+			if (endpointSelect) endpointSelect.addEventListener("change", update);
+			update();
 		}
 		function initNumberEntry(select, picker, isPhoneChannel, endpointSelect, newAddressText) {
 			var entrySelector = select.getAttribute("data-number-entry");
@@ -240,9 +261,9 @@
 		}
 		function initAll() {
 			Array.prototype.forEach.call(document.querySelectorAll("[data-messaging-contact-picker]"), init);
+			Array.prototype.forEach.call(document.querySelectorAll("[data-messaging-subject-line]"), initSubjectLine);
 		}
 		if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initAll);
 		else initAll();
 	})(typeof globalThis !== "undefined" ? globalThis : window);
-	//#endregion
 })();

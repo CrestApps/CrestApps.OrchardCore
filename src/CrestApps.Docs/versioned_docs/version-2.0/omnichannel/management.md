@@ -13,10 +13,6 @@ description: Customer Relationship Management (CRM) tools for contacts, subject 
 
 Provides way to manage Omnichannel Contacts.
 
-The screencast below enables **Omnichannel Management**, opens the **Management** area from the **Interaction Center** menu, and adds a couple of **dispositions** (activity outcomes) to the CRM catalog.
-
-<YouTube video="omnichannel-2-walkthroughs" title="Video of enabling Omnichannel Management and adding dispositions" start={7} end={40} />
-
 The module ships as two features. `CrestApps.OrchardCore.Omnichannel.Activities` is the headless half: contact, subject, campaign, and activity catalogs, their stores and managers, the content parts and indexes, the migrations, the permissions, and the subject-disposition endpoint. `CrestApps.OrchardCore.Omnichannel.Managements` adds the CRM administration experience on top of it - the screens, display drivers, and admin menus described below - and enabling it brings the headless feature with it.
 
 The split exists so that a headless consumer of the activity model can depend on the work-item data without dragging an administration experience into a tenant that serves no user interface.
@@ -135,13 +131,15 @@ To load automated SMS activities:
 
 1. Enable the **SMS Omnichannel Automation** feature so the SMS channel processor is available.
 2. Create an **AI profile** (type **Chat**) with **Add initial prompt** enabled and an initial prompt written for your outreach.
-3. In **Interaction Center → Channel Endpoints**, add an **SMS** endpoint for the number you send from.
-4. In **Load Inventory**, click **Add Inventory Load → Automatic**, then select the subject, the AI profile, the **SMS** channel, the SMS channel endpoint, and the contact type.
-5. Save the load, then open its **Actions → Load batch** menu to generate the activities in the background.
+3. In **Interaction Center** → **Channel Endpoints**, add an **SMS** endpoint for the number you send from.
+4. In **Load Inventory**, click **Add Inventory Load** → **Automatic**, then select the subject, the AI profile, the **SMS** channel, the SMS channel endpoint, and the contact type.
+5. Save the load, then open its **Actions** → **Load batch** menu to generate the activities in the background.
 
-The screencast below creates an automatic SMS inventory load for the *New Customer - Welcome* subject powered by the *SMS Outreach Assistant* profile, then loads the batch to generate the automated activities.
+The video below shows creating an automatic SMS load with an AI profile and loading it.
 
-<YouTube video="omnichannel-2-walkthroughs" title="Video of creating an automatic SMS inventory load driven by an AI profile and loading it to generate automated activities" start={43} end={81} />
+<YouTube video="omnichannel-automated-sms" title="Video of creating an automatic SMS load with an AI profile and loading it (recorded on a later version)" start={102} end={194} />
+
+This video was recorded on a later version; some names and screens differ. In version 2.0 activity loads are called **Load Inventory** and **Add Inventory Load**; the video says **Load Activities** and **Add Activity Load**. The steps are the same.
 
 ## Getting started (recommended order)
 
@@ -165,9 +163,11 @@ In Orchard Core Admin:
 
 Typically a single contact content type is all you need for the CRM record that represents your customer or contact. You can create more than one when you want to manage different kinds of contacts separately (for example, `Customer` versus `Employee`). The content type can carry any parts and fields your business needs, so model it around the data your agents capture.
 
-The screencast below creates a `Contact` type, attaches `OmnichannelContactPart`, and then logs a new lead with a time zone and a cell phone number:
+The video below shows the contact type, its part settings and creating a contact.
 
-<YouTube video="contact-center-setup-walkthroughs" title="Video of creating a Contact content type and a contact item" start={612} end={656} />
+<YouTube video="omnichannel-contacts" title="Video of the contact type, its part settings and creating a contact (recorded on a later version)" start={56} end={152} />
+
+This video was recorded on a later version; some names and screens differ.
 
 If you use the built-in `PhoneNumberInfoPart`, the `Number` field is a `PhoneField` (from `CrestApps.OrchardCore.ContentFields`) that stores the phone number in E.164 format alongside the ISO country code, so the correct country flag is always displayed when the field is edited again.
 
@@ -201,13 +201,15 @@ Omnichannel contact imports and exports integrate with **Content Transfer**.
 - imports can normalize national-format phone numbers to E.164 by using the selected lead country before duplicate checks, before DNC registry lookups run, and before contact-method storage runs
 - channel endpoints now normalize valid phone numbers to Orchard Core's international `+<country code><number>` format before saving, so SMS and phone campaigns compare the same canonical value
 - contact publish and update operations now keep the omnichannel contact indexes in sync automatically
-Use **Settings** -> **Content Import** to enforce DNC checks globally for imports, and use **Settings** -> **DNC Registries** to configure provider access for registries such as **USA FTC Registry** and **Canada LNNTE-DNCL Registry**. See [DNC Registry](../modules/dnc-registry) for setup details, credential requirements, and extension guidance.
+Use **Settings** → **Content Import** to enforce DNC checks globally for imports, and use **Settings** → **DNC Registries** to configure provider access for registries such as **USA FTC Registry** and **Canada LNNTE-DNCL Registry**. See [DNC Registry](../modules/dnc-registry.md) for setup details, credential requirements, and extension guidance.
 
 When the import file is not already using E.164 phone numbers, select the default country represented by that file in the import UI. Files for content types with `OmnichannelContactPart` should contain leads from one country per file unless every phone number is already expressed in E.164. The picker mirrors the Local DNC country list, shows each option as `Country (+calling code)`, and is required before the import can start so phone normalization always has region context.
 
-The screencast below shows both directions. It first exports the existing contacts as a CSV workbook through the **Export** panel (choose the CSV format and the `Contact` type, then **Export Data**), then imports a batch of new leads through **Content** -> **Import** -> **Contact**. During import it selects the lead country, enables **Ignore duplicate by phone number**, and turns on **Ignore numbers on national do-not-call registries** with the **Local Do Not Call Registry** selected, so any lead whose phone number is already on the DNC list is scrubbed automatically before contacts are created.
+The video below shows the import and export options of a contact type.
 
-<YouTube video="contact-center-agent-walkthroughs" title="Video of exporting contacts and importing leads with DNC auto-scrub" start={373} end={421} />
+<YouTube video="omnichannel-contacts" title="Video of the import and export options of a contact type (recorded on a later version)" start={218} end={252} />
+
+This video was recorded on a later version; some names and screens differ.
 
 ### 3) Create your Subject content type
 
@@ -218,9 +220,11 @@ The screencast below shows both directions. It first exports the existing contac
 
 A subject is just a content type marked with `OmnichannelSubjectPart`. Create one subject per interaction goal, such as `Lead Generation` for outbound prospecting. You can create additional subjects for other stages of the customer journey, for example `Lead Generation - 30 day follow-up` and `New Customer - Welcome`.
 
-The screencast below creates a `Lead Generation` subject and opens its flow settings:
+The video below shows creating an outbound subject with the Omnichannel Subject part.
 
-<YouTube video="omnichannel-2-walkthroughs" title="Video of creating a Lead Generation subject content type" start={84} end={101} />
+<YouTube video="omnichannel-subjects" title="Video of creating an outbound subject with the Omnichannel Subject part (recorded on a later version)" start={51} end={100} />
+
+This video was recorded on a later version; some names and screens differ.
 
 The former `OmnichannelSubject` stereotype is no longer recognized. Existing subject content types must remove that stereotype and attach `OmnichannelSubjectPart`.
 
@@ -234,7 +238,9 @@ Because subject content items are authored and completed through the omnichannel
 
 For a lead-conversion story, create outcomes such as `No answer`, `Call back`, `Follow up 30 days`, `Lead won`, and `Do not call`. The screencast below adds all five:
 
-<YouTube video="omnichannel-2-walkthroughs" title="Video of creating omnichannel dispositions" start={104} end={153} />
+<YouTube video="contact-center-dispositions" title="Video of creating dispositions (recorded on a later version)" start={60} end={118} />
+
+This video was recorded on a later version; some names and screens differ.
 
 ### 5) Create Campaign Groups and Campaigns
 
@@ -279,9 +285,11 @@ From the `Subject Flows` list, click **Manage Flow** next to a subject.
 
 Subjects without any actions show a **Missing flow** badge in the Subject Flows list so you can find incomplete setups quickly.
 
-The screencast below walks through a complete lead-generation flow. It assigns the `Spring Lead Drive` campaign to the subject, then maps four dispositions to actions that tell the story of converting a lead into a customer of the fictional *X Company*: **No answer** retries the call up to three times (**Try Again**), **Follow up 30 days** schedules a new activity against the *Lead Generation - 30 day follow-up* subject 720 hours out (**New Activity**), **Lead won** creates a *New Customer - Welcome* activity 72 hours (3 days) later, and **Do not call** finishes the interaction while setting the contact's Do-Not-Call preference (**Finish**).
+The video below shows adding Finish, Try Again and New Activity actions to a subject flow.
 
-<YouTube video="contact-center-setup-walkthroughs" title="Video of configuring a subject flow with disposition actions" start={906} end={957} />
+<YouTube video="omnichannel-subject-flows" title="Video of adding Finish, Try Again and New Activity actions to a subject flow (recorded on a later version)" start={46} end={160} />
+
+This video was recorded on a later version; some names and screens differ.
 
 ### 8) Create and Load Inventory
 
@@ -301,9 +309,11 @@ The screencast below walks through a complete lead-generation flow. It assigns t
    - Optionally set contact created range, phone number, time zone, and last activity filters
 4. Click `Load`.
 
-The screencast below creates a **Manual** inventory load for the *Lead Generation* subject, targets the `Contact` content type on the phone channel, assigns the generated activities to an agent, and loads the call list for the `Spring Lead Drive` campaign.
+The video below shows creating a manual load and saving it.
 
-<YouTube video="omnichannel-2-walkthroughs" title="Video of creating a manual inventory load" start={156} end={186} />
+<YouTube video="omnichannel-load-activities" title="Video of creating a manual load and saving it (recorded on a later version)" start={74} end={150} />
+
+This video was recorded on a later version; some names and screens differ. In version 2.0 activity loads are called **Load Inventory** and **Add Inventory Load**; the video says **Load Activities** and **Add Activity Load**. The steps are the same.
 
 The inventory load runs in the background and loads activities incrementally. Each created activity resolves its campaign, channel, channel endpoint, and interaction type from the batch selections, falling back to the subject's part settings. The interaction type is derived from the source: the **Automatic** source creates **Automated** activities, while other sources create **Manual** activities. Manual inventory loads assign each created activity to a selected user. Dialer inventory loads use the phone channel, leave activities unassigned with assignment status `Available`, and apply the selected dialer profile so the created activities inherit the profile's dialing mode and campaign before dialers reserve them later.
 
@@ -332,13 +342,15 @@ When an inventory load is started, the `IActivityBatchLoadCoordinator` transitio
 5. Adjust the schedule dates if needed, and optionally add **Preparation notes** for any result. A note is stored as the instructions of the follow-up activity it generates.
 6. Click **Complete** to save and execute the subject actions.
 
-The screencast below shows an agent working their assigned queue. The first call is completed with **No answer**, which triggers the *Try Again* action: an inline **Schedule at** calendar and **Preparation notes** field appear so the agent can override the default next call time and leave a note for the retry. A second lead is completed with **Lead won**, and the *New Activity* action automatically schedules a *New Customer - Welcome* call three days out.
+The video below shows completing activities with a disposition and what each disposition does.
 
-<YouTube video="omnichannel-2-walkthroughs" title="Video of an agent completing activities with dispositions" start={189} end={243} />
+<YouTube video="omnichannel-activities" title="Video of completing activities with a disposition and what each disposition does (recorded on a later version)" start={90} end={138} />
+
+This video was recorded on a later version; some names and screens differ.
 
 ### Scheduled activities list
 
-Navigate to **Interaction Center** -> **Activities** to review scheduled omnichannel work at `Admin/omnichannel/activities`.
+Navigate to **Interaction Center** → **Activities** to review scheduled omnichannel work at `Admin/omnichannel/activities`.
 
 The scheduled activities list now includes a **Time zone** filter alongside the existing urgency, subject, channel, and attempt filters so agents can narrow work to leads in call-safe regions. Activity summary rows also display the contact's current local time when a lead time zone is stored, and the tooltip shows the full local date/time plus the IANA time zone id so agents can confirm whether the lead is ahead of or behind their own day before opening or completing the activity.
 
@@ -371,13 +383,17 @@ National-number searches can match contacts from more than one country. Use a le
 
 When a customer initiates contact, an agent logs a **completed** activity against the contact instead of scheduling outbound work. Inbound logging requires at least one subject whose flow uses the **Inbound** direction.
 
-The screencast below walks through a complete inbound scenario for a call center. It first creates an `Inbound` subject content type and configures its flow with the **Inbound** direction on the `Phone` channel (a basic flow that does not require a disposition so agents can log a call quickly). Then it simulates a customer calling in: the agent searches Content Items with `phone:7025556666`, finds the matching contact, opens the contact's **Activities** page, chooses **Inbound** from the **Add Activity** menu, selects the `Inbound` subject, adds a note about the call, and logs the completed activity.
+The video below shows finding a caller by phone number and logging an inbound call.
 
-<YouTube video="omnichannel-2-walkthroughs" title="Video of creating an inbound subject and logging an inbound call for an existing contact" start={246} end={307} />
+<YouTube video="omnichannel-activities" title="Video of finding a caller by phone number and logging an inbound call (recorded on a later version)" start={174} end={213} />
+
+This video was recorded on a later version; some names and screens differ.
 
 Sometimes an inbound caller is not in the system yet. The screencast below shows that variation: the agent searches Content Items with `phone:7025559999`, gets no match, creates a new `Contact` content item for the caller (capturing their name, time zone, and phone number), and then logs the inbound call under the new contact.
 
-<YouTube video="omnichannel-2-walkthroughs" title="Video of creating a new contact for an unknown inbound caller and logging the call" start={310} end={378} />
+<YouTube video="omnichannel-contacts" title="Video of creating a contact for a caller who is not in the system yet (recorded on a later version)" start={103} end={152} />
+
+This video was recorded on a later version; some names and screens differ.
 
 ## Bulk Activity Management
 
@@ -385,7 +401,7 @@ The **Manage Activities** page provides a centralized interface for managing act
 
 ### Accessing the page
 
-Navigate to **Interaction Center → Management → Manage Activities** in the admin menu. This page is available to users with the **Manage Activities** permission.
+Navigate to **Interaction Center** → **Management** → **Manage Activities** in the admin menu. This page is available to users with the **Manage Activities** permission.
 
 Route: `Admin/omnichannel/manage-activities`
 
@@ -434,9 +450,11 @@ Activity rows display an urgency icon so managers can identify priority visually
 
 Use the **Bulk actions** card to choose an action and its scope:
 
-The screencast below shows a manager redistributing queued work: they select the activities, open the **Select an action** menu (which exposes Assign, Reschedule, Set Urgency Level, Change Subject, and more), reassign the activities to an agent, and execute the bulk action.
+The video below shows selecting activities, choosing an action and applying it.
 
-<YouTube video="omnichannel-2-walkthroughs" title="Video of a manager reassigning activities in bulk" start={381} end={399} />
+<YouTube video="omnichannel-bulk-activities" title="Video of selecting activities, choosing an action and applying it (recorded on a later version)" start={93} end={139} />
+
+This video was recorded on a later version; some names and screens differ.
 
 - Apply the action to the activities selected on the current page
 - Apply the action to **all matching activities** returned by the current filter
@@ -471,7 +489,7 @@ Each configurable entity has its own deployment step and a matching recipe step:
 | Campaigns | Omnichannel Campaigns | `OmnichannelCampaign` |
 | Subject actions | Omnichannel Subject Actions | `OmnichannelSubjectAction` |
 
-To export, open **Configuration -> Import/Export -> Deployment Plans**, add the Omnichannel steps you need, and execute or download the plan. Each step exports every entry of its type.
+To export, open **Configuration** → **Import/Export** → **Deployment Plans**, add the Omnichannel steps you need, and execute or download the plan. Each step exports every entry of its type.
 
 On import, entries are matched by their identifier: an entry that already exists is updated in place, and a new entry is created with its original identifier preserved. Because identifiers are preserved, cross-references (for example a campaign that points at a campaign group, or a subject action that points at a disposition) keep working after the import.
 

@@ -35,10 +35,10 @@ internal sealed class PlatformAdminMenu : AdminNavigationProvider
         }
 
         builder
-            .Add(S["Multi-Tenancy"], "after.25", tenancy => tenancy
+            .Add(S["Multi-tenancy"], "after.25", tenancy => tenancy
                 .AddClass("menu-multitenancy")
                 .Id("multitenancy")
-                .Add(S["Tenant Hierarchy"], S["Tenant Hierarchy"].PrefixPosition(), hierarchy => hierarchy
+                .Add(S["Tenant hierarchy"], S["Tenant hierarchy"].PrefixPosition(), hierarchy => hierarchy
                     .Action("Index", "Platform", TenantHierarchyConstants.Features.Area)
                     .Permission(TenantHierarchyPermissions.ManageTenantHierarchy)
                     .LocalNav()));

@@ -24,7 +24,7 @@ public sealed class DataConnectorsAdminMenu : AdminNavigationProvider
     {
         builder
             .Add(S["Tools"], tools => tools
-                .Add(S["Data Connectors"], S["Data Connectors"].PrefixPosition(), connectors => connectors
+                .Add(S["Data connectors"], S["Data connectors"].PrefixPosition(), connectors => connectors
                     .AddClass("data-connectors")
                     .Id("dataConnectors")
                     .Add(S["Connections"], S["Connections"].PrefixPosition("1"), connections => connections
@@ -32,7 +32,7 @@ public sealed class DataConnectorsAdminMenu : AdminNavigationProvider
                         .Permission(DataConnectorPermissions.ManageDataConnections)
                         .LocalNav()
                     )
-                    .Add(S["Data Sets"], S["Data Sets"].PrefixPosition("2"), dataSets => dataSets
+                    .Add(S["Data sets"], S["Data sets"].PrefixPosition("2"), dataSets => dataSets
                         .Action("Index", "ConnectedDataSets", DataConnectorConstants.Features.Area)
                         .Permission(DataConnectorPermissions.ManageConnectedDataSets)
                         .LocalNav()

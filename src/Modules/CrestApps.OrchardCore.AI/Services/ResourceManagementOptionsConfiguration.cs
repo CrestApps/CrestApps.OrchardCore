@@ -15,11 +15,11 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
             .DefineScript("AIChatApp")
             .SetUrl("~/CrestApps.OrchardCore.AI.Chat/scripts/ai-chat.min.js", "~/CrestApps.OrchardCore.AI.Chat/scripts/ai-chat.js")
             .SetCdn(
-                "https://cdn.jsdelivr.net/npm/@crestapps/ai-chat-ui@2.0.0-preview.258/dist/ai-chat.min.js",
-                "https://cdn.jsdelivr.net/npm/@crestapps/ai-chat-ui@2.0.0-preview.258/dist/ai-chat.js")
+                AIChatUiCdn.DistUrl + "ai-chat.min.js",
+                AIChatUiCdn.DistUrl + "ai-chat.js")
             .SetCdnIntegrity(
-                "sha384-vI/dryZPA6fIg9iKf34K+zdS3Zz5FEgyxtln8TW2jPm2ZKyRVl3nFi2ePb6xTmtx",
-                "sha384-r5VprqpaE5v5f7ttpkGZrh9T7l9Sy26lOerDk3zelA4sI8PtwEPdkNqIYlKjEOXw")
+                "sha384-5dqbw9dA22X6tp3S7JtgtpeeBgbpPPAJmE47psRH/QuAs5Du7g9mQ15PcevFxxCD",
+                "sha384-a6CPwBWymR14YpfEfZjRTvEx52X96wI64dN70z8GZi0VHkGlnM7g+8nOZ0AD5uFY")
             .SetDependencies("vuejs:3", "signalr", "marked", "chart.js", "highlightjs", "dompurify", "realtime-audio", "chat-markers", "chat-image-carousel", "medium-zoom")
             .SetVersion("2.0.0");
 
@@ -27,23 +27,25 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
             .DefineScript("AIChatWidgetApp")
             .SetUrl("~/CrestApps.OrchardCore.AI.Chat/scripts/ai-chat-widget.min.js", "~/CrestApps.OrchardCore.AI.Chat/scripts/ai-chat-widget.js")
             .SetCdn(
-                "https://cdn.jsdelivr.net/npm/@crestapps/ai-chat-ui@2.0.0-preview.258/dist/ai-chat-widget.min.js",
-                "https://cdn.jsdelivr.net/npm/@crestapps/ai-chat-ui@2.0.0-preview.258/dist/ai-chat-widget.js")
+                AIChatUiCdn.DistUrl + "ai-chat-widget.min.js",
+                AIChatUiCdn.DistUrl + "ai-chat-widget.js")
             .SetCdnIntegrity(
-                "sha384-T0ltSFbSlD/9MOxNFHsMZo9gI2Ic/uAsqME2VIGPMt1l6XP7+b2vjBN3+fvch358",
-                "sha384-HFFdb1FSV0+KMlCsTtceavyXxrjz8fUa6Nhod7mMujGhx+/650QVJElWq16MWIio")
-            .SetDependencies("AIChatApp")
+                "sha384-Ijp6bGffcPiO9XIPMCA5UFSiX2SfKNy0jY+2qkzxTwksZtPwa0ohcEH+OQ/1rOB5",
+                "sha384-Usm6lLOfc22LeQbKA2RFtKtFYEaG2hd2QiBFyG5lL3cvLVsQBUf6JjiLkErf0li9")
+            // No dependency on AIChatApp: the widget script needs the chat app only once the page has loaded, so it can
+            // load in the head and restore the widget's saved state before the first paint while the chat app and
+            // its libraries stay at the foot. Pages that show a widget register AIChatApp themselves.
             .SetVersion("2.0.0");
 
         _manifest
             .DefineStyle("AIChatApp")
             .SetUrl("~/CrestApps.OrchardCore.AI.Chat/css/ai-chat.min.css", "~/CrestApps.OrchardCore.AI.Chat/css/ai-chat.css")
             .SetCdn(
-                "https://cdn.jsdelivr.net/npm/@crestapps/ai-chat-ui@2.0.0-preview.258/dist/ai-chat.min.css",
-                "https://cdn.jsdelivr.net/npm/@crestapps/ai-chat-ui@2.0.0-preview.258/dist/ai-chat.css")
+                AIChatUiCdn.DistUrl + "ai-chat.min.css",
+                AIChatUiCdn.DistUrl + "ai-chat.css")
             .SetCdnIntegrity(
-                "sha384-Wp+eUq72fPUp7GCBS+OhVh1JNPFU89ra/7IZJTWcmG0r0ZX7Rm2+DP7a77mhR0tB",
-                "sha384-k7qd58/J384fqbzddBhToY/cr062hotZb+QrQzSbjLQkXJgyp8IcfXwiIkYslC2r")
+                "sha384-8FMKNJ8DRLoLdS6rvWWvtnIKBIkTA9B3BDTZ7ZZnNbetYhmvTcDa9azbBdF7Sm4U",
+                "sha384-VtagbNjT0EwOn17k3AkcJIim+TTueiqUwTwAO5d1gk7pP0HMJAfT44iGDwwRRuFu")
             .SetDependencies("chat-image-carousel")
             .SetVersion("2.0.0");
 
@@ -51,11 +53,11 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
             .DefineStyle("AIChatWidget")
             .SetUrl("~/CrestApps.OrchardCore.AI.Chat/css/ai-chat-widget.min.css", "~/CrestApps.OrchardCore.AI.Chat/css/ai-chat-widget.css")
             .SetCdn(
-                "https://cdn.jsdelivr.net/npm/@crestapps/ai-chat-ui@2.0.0-preview.258/dist/chat-widget.min.css",
-                "https://cdn.jsdelivr.net/npm/@crestapps/ai-chat-ui@2.0.0-preview.258/dist/chat-widget.css")
+                AIChatUiCdn.DistUrl + "chat-widget.min.css",
+                AIChatUiCdn.DistUrl + "chat-widget.css")
             .SetCdnIntegrity(
-                "sha384-oIo/oi4xNxpnlQUXK8QdEf7DXOAGDLbabYSyXxMBnRgiAs2VvmD7WFkP3dKZKut1",
-                "sha384-rUAxS5l44ITeubO5FMQi7qA/vD5SgZ1EOTbQOXbEvbRcoiBD88z5la/Q8aZpaKqb")
+                "sha384-uqAA2iuOXnW6nVvO+Jr4okDINLxD5KXZNuZs0ft/SbOwzP9NJTlXPPnHVPxSZpdr",
+                "sha384-hhOmB8dyGHsNIHxnJwngxG8ZEgmNj1FLnOrX4N4IckTVHQm0dRY1Q3LdlgfQV1f8")
             .SetVersion("2.0.0");
 
         _manifest

@@ -22,8 +22,8 @@ public sealed class WebCrawlerAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder
-            .Add(S["Artificial Intelligence"], ai => ai
-                .Add(S["Web Crawlers"], S["Web Crawlers"].PrefixPosition(), webCrawlers => webCrawlers
+            .Add(S["Artificial intelligence"], ai => ai
+                .Add(S["Web crawlers"], S["Web crawlers"].PrefixPosition(), webCrawlers => webCrawlers
                     .AddClass("ai-web-crawlers")
                     .Id("aiWebCrawlers")
                     .Action("Index", "WebCrawlers", "CrestApps.OrchardCore.AI.WebCrawlers")

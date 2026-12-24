@@ -6,7 +6,7 @@
     var travelShare = result.TravelMinutes + result.OnSiteMinutes == 0 ? (double?)null : (double)result.TravelMinutes / (result.TravelMinutes + result.OnSiteMinutes);
 }
 
-<zone Name="Title"><breadcrumb name="FieldServiceKpis" title="@T["Field Service KPIs"]" /></zone>
+<zone Name="Title"><breadcrumb name="FieldServiceKpis" title="@T["Field service KPIs"]" /></zone>
 
 <form asp-action="Index" method="get">
     <div class="card text-bg-theme mb-3 position-sticky action-bar">
@@ -24,7 +24,7 @@
                 <div class="col-auto">
                     <div class="input-group input-group-sm">
                         <label asp-for="RepeatDays" class="input-group-text">@T["Repeat within"]</label>
-                        <input asp-for="RepeatDays" type="number" min="1" max="365" class="form-control" style="width: 5rem" />
+                        <input asp-for="RepeatDays" type="number" min="1" max="365" class="form-control w-auto" />
                         <span class="input-group-text">@T["days"]</span>
                     </div>
                 </div>
@@ -101,4 +101,4 @@
     </div>
 }
 
-<p class="text-muted small">@T["Build your own charts and tables from the Field Service data source in the Report Builder: one row per work order, visit, asset, meter reading or asset serviced."]</p>
+<p class="text-muted small">@T["Build your own charts and tables from the 'Field service' data source in the 'Report builder': one row per work order, visit, asset, meter reading or asset serviced."]</p>

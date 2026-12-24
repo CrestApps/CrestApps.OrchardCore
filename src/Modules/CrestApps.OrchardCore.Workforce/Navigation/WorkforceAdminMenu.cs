@@ -27,7 +27,7 @@ public sealed class WorkforceAdminMenu : AdminNavigationProvider
             .AddClass("icon-class-fa-solid")
             .AddClass("icon-class-fa-users")
             .Id("workforce")
-            .Add(S["Activity Codes"], S["Activity Codes"].PrefixPosition("90"), codes => codes
+            .Add(S["Activity codes"], S["Activity codes"].PrefixPosition("90"), codes => codes
                 .Id("activityCodes")
                 .Action("Index", "ActivityCodes", WorkforceConstants.Features.Workforce)
                 .Permission(WorkforcePermissions.ManageActivityCodes)

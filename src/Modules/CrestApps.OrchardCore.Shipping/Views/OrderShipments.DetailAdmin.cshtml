@@ -101,7 +101,7 @@
                         @if (shipment.Status is ShipmentStatus.Shipped or ShipmentStatus.Delivered)
                         {
                             <form asp-controller="ShipmentsAdmin" asp-action="Return" asp-area="@ShippingConstants.Features.Shipping" asp-route-shipmentId="@shipment.ItemId" method="post" class="no-multisubmit">
-                                <button type="submit" class="btn btn-sm btn-secondary" data-title="@T["Returned"]" data-message="@T["Mark this shipment as returned? Its items can then be shipped again."]">@T["Returned"]</button>
+                                <button type="submit" class="btn btn-sm btn-secondary" data-title="@T["Returned"]" data-message="@T["Mark this shipment as returned? Its items can then be shipped again."]" data-ok-text="@T["Mark returned"]" data-ok-class="btn-primary" data-url-af="RemoveUrl">@T["Returned"]</button>
                             </form>
                         }
                         @if (shipment.Status == ShipmentStatus.Pending)
@@ -146,7 +146,7 @@
                         <tr>
                             <th scope="col">@T["Item"]</th>
                             <th scope="col" class="text-end">@(isPickup ? T["Left"] : T["Left to ship"])</th>
-                            <th scope="col" class="text-end">@(isPickup ? T["Set aside"] : T["In this shipment"])</th>
+                            <th scope="col" class="text-end text-nowrap">@(isPickup ? T["Set aside"] : T["In this shipment"])</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -165,7 +165,7 @@
                                 <td class="text-end">@line.Remaining</td>
                                 <td class="text-end">
                                     <input type="hidden" name="Shipment.Lines[@i].LineId" value="@line.LineId" />
-                                    <input id="shipment-line-@i" type="number" name="Shipment.Lines[@i].Quantity" value="@line.Remaining" min="0" max="@line.Remaining" class="form-control form-control-sm d-inline-block" style="width: 6rem;" />
+                                    <input id="shipment-line-@i" type="number" name="Shipment.Lines[@i].Quantity" value="@line.Remaining" min="0" max="@line.Remaining" class="form-control form-control-sm text-end" />
                                 </td>
                             </tr>
                         }

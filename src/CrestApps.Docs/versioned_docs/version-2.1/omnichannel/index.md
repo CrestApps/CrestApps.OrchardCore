@@ -21,10 +21,10 @@ The management experience layers a lightweight Customer Relationship Management 
 | Module | Docs |
 | --- | --- |
 | Base orchestration module | This page |
-| Azure Communication Services integration | [Azure Communication Services](azure-communication-services) |
-| Event Grid integration | [Event Grid](event-grid) |
-| Management UI | [Management](management) |
-| SMS automation | [SMS](sms) |
+| Azure Communication Services integration | [Azure Communication Services](azure-communication-services.md) |
+| Event Grid integration | [Event Grid](event-grid.md) |
+| Management UI | [Management](management.md) |
+| SMS automation | [SMS](sms.md) |
 
 ## What the base module does
 
@@ -35,7 +35,7 @@ The management experience layers a lightweight Customer Relationship Management 
 
 ## Enable the feature
 
-1. Go to **Tools -> Features** in Orchard Core.
+1. Go to **Tools** → **Features** in Orchard Core.
 2. Enable **Omnichannel**.
 3. Add the related management or channel modules you need.
 

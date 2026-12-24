@@ -48,7 +48,7 @@ public sealed class PortalAdminMenu : AdminNavigationProvider
             return;
         }
 
-        builder.Add(S["My Work"], S["My Work"].PrefixPosition("1"), myWork =>
+        builder.Add(S["My work"], S["My work"].PrefixPosition("1"), myWork =>
         {
             myWork
                 .Id("myWork")

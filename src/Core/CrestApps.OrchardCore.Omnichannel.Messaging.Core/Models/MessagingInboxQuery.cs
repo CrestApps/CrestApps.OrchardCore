@@ -45,10 +45,38 @@ public sealed class MessagingInboxQuery
     public bool UnreadOnly { get; set; }
 
     /// <summary>
+    /// Gets or sets the agent whose conversations the inbox is narrowed to: the ones they hold, assigned to them or
+    /// sent to them personally and not claimed by anyone else. <see langword="null"/> for everybody's.
+    /// </summary>
+    public string HolderAgentId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the queue the inbox is narrowed to, or <see langword="null"/> for every queue and personal thread.
+    /// </summary>
+    public string QueueId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the campaign the inbox is narrowed to, or <see langword="null"/> for every thread.
+    /// </summary>
+    public string CampaignId { get; set; }
+
+    /// <summary>
     /// Gets or sets a value indicating whether only open threads are matched. A snoozed, closed or spam thread is
     /// not waiting on anyone, even when it still carries unread messages.
     /// </summary>
     public bool OpenOnly { get; set; }
+
+    /// <summary>
+    /// Gets or sets the contacts whose name matched the inbox search. A thread with one of them as its contact matches
+    /// the search. The search is applied when this or <see cref="SearchAddressTerms"/> holds anything.
+    /// </summary>
+    public IReadOnlyCollection<string> SearchContactIds { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the text the contact's address on the channel must contain for a thread to match the inbox search:
+    /// the term as typed, and its digits alone when it reads as a phone number. At most two are used.
+    /// </summary>
+    public IReadOnlyCollection<string> SearchAddressTerms { get; set; } = [];
 
     /// <summary>
     /// Gets or sets how many conversations to skip before the page starts.

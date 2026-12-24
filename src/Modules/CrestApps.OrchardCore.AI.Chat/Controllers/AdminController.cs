@@ -2,6 +2,7 @@
 using CrestApps.Core.AI.Chat;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
+using CrestApps.Core.Support;
 using CrestApps.OrchardCore.AI.Chat.Models;
 using CrestApps.OrchardCore.AI.Chat.ViewModels;
 using CrestApps.OrchardCore.AI.Core;
@@ -134,10 +135,10 @@ public sealed class AdminController : Controller
             {
                 _logger.LogWarning(
                     "AI chat session page: session {SessionId} was not found for profile {ProfileId} (stored profile {StoredProfileId}, resource {ResourceId}).",
-                    sessionId,
+                    sessionId.SanitizeLogValue(),
                     profile.ItemId,
                     chatSession?.ProfileId,
-                    resourceId);
+                    resourceId.SanitizeLogValue());
 
                 return NotFound();
             }
@@ -147,7 +148,7 @@ public sealed class AdminController : Controller
                 _logger.LogWarning(
                     "AI chat session page: user {UserId} was refused session {SessionId} of profile {ProfileId} because it belongs to another user.",
                     userId,
-                    sessionId,
+                    sessionId.SanitizeLogValue(),
                     profile.ItemId);
 
                 return Forbid();
@@ -160,9 +161,9 @@ public sealed class AdminController : Controller
                     _logger.LogWarning(
                         "AI chat session page: user {UserId} was refused system-owned session {SessionId} of profile {ProfileId}; no access provider authorized resource {ResourceId}.",
                         userId,
-                        sessionId,
+                        sessionId.SanitizeLogValue(),
                         profile.ItemId,
-                        resourceId);
+                        resourceId.SanitizeLogValue());
 
                     return Forbid();
                 }
@@ -172,9 +173,9 @@ public sealed class AdminController : Controller
                     _logger.LogDebug(
                         "AI chat session page: user {UserId} is reviewing system-owned session {SessionId} of profile {ProfileId} through resource {ResourceId}; the transcript is rendered read-only and the chat hub is not asked to load it.",
                         userId,
-                        sessionId,
+                        sessionId.SanitizeLogValue(),
                         profile.ItemId,
-                        resourceId);
+                        resourceId.SanitizeLogValue());
                 }
             }
 

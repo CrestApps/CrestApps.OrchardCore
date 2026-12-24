@@ -11,7 +11,7 @@
 
 <zone Name="Title"><breadcrumb name="ContactCenterIntervalStatistics" title="@T["Interval statistics"]" /></zone>
 
-<p class="text-muted">@T["15-minute statistics of every queue and agent, computed in the background from interactions and agent states. Workforce forecasting, intraday and adherence read them, and the report builder lists them as Queue intervals and Agent intervals. Days are UTC days."]
+<p class="text-muted">@T["15-minute statistics of every queue and agent, computed in the background from interactions and agent states. Workforce forecasting, intraday and adherence read them, and the report builder lists them as 'Queue intervals' and 'Agent intervals'. Days are UTC days."]
     @T["When the feature is turned on, up to {0} earlier days are filled in, a few every five minutes.", Model.BackfillDays]</p>
 
 @if (!string.IsNullOrEmpty(Model.State.LastError))

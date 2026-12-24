@@ -32,8 +32,8 @@ When AI profiles are configured with data sources, the system needs to search an
 ## Getting Started
 
 1. Enable the **AI Data Sources - Elasticsearch** feature in the Orchard Core admin dashboard.
-2. Create an Elasticsearch knowledge base index via **Search > Indexing** using the **AI Knowledge Base Index (Elasticsearch)** type.
-3. Configure an AI data source under **Artificial Intelligence > Data Sources**, selecting either an Orchard-managed Elasticsearch source index profile or the **Elasticsearch** external source type and the knowledge base index.
+2. Create an Elasticsearch knowledge base index via **Search** → **Indexing** using the **AI knowledge base index (Elasticsearch)** type.
+3. Configure an AI data source under **Artificial intelligence** → **Data sources**, selecting either an Orchard-managed Elasticsearch source index profile or the **Elasticsearch** external source type and the knowledge base index.
 4. For external Elasticsearch sources, choose the environment and authentication mode that matches the target cluster:
    - **Self-managed** with URL
    - **Cloud-hosted** with Elastic Cloud ID
@@ -41,6 +41,8 @@ When AI profiles are configured with data sources, the system needs to search an
 4. The module will automatically sync documents from the source index to the knowledge base index with embeddings.
 
 The data source editor is described in the User Manual under [Data sources](../../user-manual/ai/knowledge.md#data-sources).
+
+A stored credential is used only for the server it was entered for: when you change the address (the URL or the Elastic Cloud ID) to another server, enter it again.
 
 ## Use a data connection
 

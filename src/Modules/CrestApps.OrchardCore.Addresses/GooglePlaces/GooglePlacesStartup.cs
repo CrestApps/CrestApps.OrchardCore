@@ -26,7 +26,7 @@ public sealed class GooglePlacesStartup : StartupBase
 }
 
 /// <summary>
-/// Settings › Address suggestions.
+/// Settings › Address Suggestions.
 /// </summary>
 public sealed class GooglePlacesAdminMenu : AdminNavigationProvider
 {

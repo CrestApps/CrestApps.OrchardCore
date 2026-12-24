@@ -31,6 +31,11 @@ public sealed class AIChatAdminWidgetSettings
     public string PrimaryColor { get; set; } = DefaultPrimaryColor;
 
     /// <summary>
+    /// Gets or sets how the widget is shown: a floating window, or a full-height panel docked to the edge of the screen.
+    /// </summary>
+    public AIChatAdminWidgetDisplayMode DisplayMode { get; set; }
+
+    /// <summary>
     /// Gets or sets a value indicating whether the widget tells the AI which page the user is on with each message:
     /// the page title and address, the text the user selected, the content item being edited and the site.
     /// </summary>

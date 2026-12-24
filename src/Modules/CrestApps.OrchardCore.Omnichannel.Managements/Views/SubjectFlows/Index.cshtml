@@ -4,7 +4,7 @@
 @model SubjectFlowsIndexViewModel
 
 <zone Name="Title">
-    <breadcrumb name="OmnichannelSubjectFlows" title="@T["Subject Flows"]" />
+    <breadcrumb name="OmnichannelSubjectFlows" title="@T["Subject flows"]" />
 </zone>
 
 @if (Model.Subjects.Count == 0)
@@ -30,7 +30,7 @@ else
                         </div>
                     </div>
                     <div class="col-auto">
-                        <a class="btn btn-secondary create" role="button" href="@Url.Action("Create", "Admin", new { area = "OrchardCore.ContentTypes" })">@T["Add Subject"]</a>
+                        <a class="btn btn-secondary create" role="button" href="@Url.Action("Create", "Admin", new { area = "OrchardCore.ContentTypes" })">@T["Add subject"]</a>
                     </div>
                 </div>
             </div>

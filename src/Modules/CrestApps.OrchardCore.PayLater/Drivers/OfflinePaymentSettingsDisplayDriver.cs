@@ -8,16 +8,19 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.PayLater.Drivers;
 
 /// <summary>
-/// The Bank transfer section of Settings › Commerce › Offline payments.
+/// The Bank transfer section of Settings › Commerce › Offline Payments.
 /// </summary>
 public sealed class BankTransferSettingsDisplayDriver : SiteDisplayDriver<BankTransferSettings>
 {
+    private static readonly LocalizationSource _bankTransferSource = LocalizationSource.Create<BankTransferSettingsDisplayDriver>("Bank transfer");
+
     private const int MaxInstructionsLength = 2000;
 
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -46,7 +49,7 @@ public sealed class BankTransferSettingsDisplayDriver : SiteDisplayDriver<BankTr
             model.Enabled = settings.Enabled;
             model.Instructions = settings.Instructions;
             model.NetTermDays = settings.NetTermDays;
-        }).Location("Content:5")
+        }).Location(l => l.Zone("Content", "5").Card(_bankTransferSource, "20"))
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, TransactionsPermissions.ManageTransactionSettings))
         .OnGroup(SettingsGroupId);
 
@@ -85,15 +88,19 @@ public sealed class BankTransferSettingsDisplayDriver : SiteDisplayDriver<BankTr
 }
 
 /// <summary>
-/// The Cash on delivery section of Settings › Commerce › Offline payments.
+/// The Cash on delivery section of Settings › Commerce › Offline Payments.
 /// </summary>
 public sealed class CashOnDeliverySettingsDisplayDriver : SiteDisplayDriver<CashOnDeliverySettings>
 {
+    private static readonly LocalizationSource _cashOnDeliverySource = LocalizationSource.Create<CashOnDeliverySettingsDisplayDriver>("Cash on delivery");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
+    internal readonly IStringLocalizer S;
 
-    public CashOnDeliverySettingsDisplayDriver(IHttpContextAccessor httpContextAccessor, IAuthorizationService authorizationService)
+    public CashOnDeliverySettingsDisplayDriver(IHttpContextAccessor httpContextAccessor, IAuthorizationService authorizationService, IStringLocalizer<CashOnDeliverySettingsDisplayDriver> stringLocalizer)
     {
+        S = stringLocalizer;
         _httpContextAccessor = httpContextAccessor;
         _authorizationService = authorizationService;
     }
@@ -108,7 +115,7 @@ public sealed class CashOnDeliverySettingsDisplayDriver : SiteDisplayDriver<Cash
         {
             model.Enabled = settings.Enabled;
             model.Instructions = settings.Instructions;
-        }).Location("Content:10")
+        }).Location(l => l.Zone("Content", "10").Card(_cashOnDeliverySource, "30"))
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, TransactionsPermissions.ManageTransactionSettings))
         .OnGroup(SettingsGroupId);
 

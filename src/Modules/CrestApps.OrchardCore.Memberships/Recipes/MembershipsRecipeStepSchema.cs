@@ -30,5 +30,21 @@ internal sealed class MembershipsRecipeStepSchema : RecordsRecipeStepSchemaBase
             ("EndsUtc", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("When the membership ends, or none for one that doesn't.")),
             ("Status", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Integer).Description("The membership's status: Active, Expired or Revoked (or 0, 1, 2).")),
             ("EndedReason", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("Why the membership ended early, such as the order being refunded.")),
+            ("CardNumber", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The number on the buyer's member card: 10 characters of A-Z and 2-9 without I and O. A membership without one gets one when its card is first shown.")),
+            ("MaxPeople", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Minimum(1).Description("How many people the membership covers, the buyer included.")),
+            ("Members", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder()
+                .Type(SchemaValueType.Object)
+                .Properties(
+                    ("MemberId", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The member's id within the membership.")),
+                    ("Name", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The person's name, shown at check-in.")),
+                    ("Party", new JsonSchemaBuilder().Type(SchemaValueType.Object | SchemaValueType.Null).Description("The record the person is, as { Kind, Id }; a user here is put in the roles when the membership is next granted or changed.")),
+                    ("CardNumber", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The number on the person's member card.")),
+                    ("AddedUtc", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("When the person was added.")))
+                .Required("Name"))
+                .Description("The people the membership covers besides its buyer, each with their own card.")),
+            ("VisitsLeft", new JsonSchemaBuilder().Type(SchemaValueType.Integer | SchemaValueType.Null).Minimum(0).Description("How many visits are left, or none when visits aren't counted.")),
+            ("ReminderDays", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Minimum(0).Description("How many days before it ends the buyer is reminded to renew it; 0 for no reminder.")),
+            ("ReminderSentUtc", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("When the buyer was reminded to renew it for its current end date.")),
+            ("LastVisitUtc", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("When one of its people last checked in.")),
         ];
 }

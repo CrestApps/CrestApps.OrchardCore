@@ -1,0 +1,63 @@
+@using CrestApps.OrchardCore.WorkOrders.Agreements.ViewModels
+@model WorkOrderAgreementTermsViewModel
+
+<style asp-name="bootstrap-select"></style>
+<script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
+
+<div class="ocat-wrapper"><div class="ocat-end-offset"><span class="hint">@T["Each schedule repeats from the start date. Its work order is made the number of days ahead you choose, once for each visit. A schedule covers the agreement's assets unless you choose some of them for it. Leave a row empty to skip it."]</span></div></div>
+<div class="table-responsive mb-3">
+    <table class="table table-sm align-middle">
+        <thead><tr><th scope="col">@T["Name"]</th><th scope="col">@T["Work order type"]</th><th scope="col">@T["Repeats"]</th><th scope="col">@T["Made ahead (days)"]</th>@if (Model.AssetOptions.Count > 0)
+            {
+                <th scope="col">@T["Assets"]</th>
+            }</tr></thead>
+        <tbody>
+            @for (var i = 0; i < Model.Schedules.Count; i++)
+            {
+                var schedule = Model.Schedules[i];
+                <tr>
+                    <td><input type="hidden" asp-for="Schedules[i].Id" /><input asp-for="Schedules[i].Name" class="form-control form-control-sm" placeholder="@T["Such as: Annual inspection"]" aria-label="@T["Name"]" /></td>
+                    <td>
+                        <select asp-for="Schedules[i].TypeId" class="form-select form-select-sm" aria-label="@T["Work order type"]">
+                            <option value="">@T["Choose…"]</option>
+                            @foreach (var type in Model.TypeOptions)
+                            {
+                                <option value="@type.Value" selected="@(type.Value == schedule.TypeId)">@type.Text</option>
+                            }
+                        </select>
+                    </td>
+                    <td>
+                        <select asp-for="Schedules[i].Rule" class="form-select form-select-sm" aria-label="@T["Repeats"]">
+                            @foreach (var option in Model.RuleOptions)
+                            {
+                                <option value="@option.Value" selected="@(option.Value == (schedule.Rule ?? string.Empty))">@option.Text</option>
+                            }
+                        </select>
+                        <input asp-for="Schedules[i].CustomRule" class="form-control form-control-sm mt-1" placeholder="FREQ=MONTHLY;BYDAY=2SU" aria-label="@T["Custom rule"]" />
+                    </td>
+                    <td><input asp-for="Schedules[i].LeadDays" type="number" min="0" max="365" class="form-control form-control-sm" aria-label="@T["Made ahead (days)"]" /></td>
+                    @if (Model.AssetOptions.Count > 0)
+                    {
+                        <td>
+                            <select asp-for="Schedules[i].AssetIds" class="selectpicker show-tick btn-group-sm" multiple aria-label="@T["Assets"]" data-live-search="true" data-actions-box="true" data-width="100%" data-selected-text-format="count > 3">
+                                @foreach (var asset in Model.AssetOptions)
+                                {
+                                    <option value="@asset.Value" selected="@schedule.AssetIds.Contains(asset.Value)">@asset.Text</option>
+                                }
+                            </select>
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+    <span class="hint">@T["A custom rule is an iCalendar RRULE, such as FREQ=MONTHLY;BYDAY=2SU for the second Sunday of every month. It is used when 'Repeats' is 'Custom rule'."]</span>
+</div>
+@if (!string.IsNullOrEmpty(Model.AgreementId))
+{
+    <div class="ocat-wrapper">
+        <div class="ocat-end-offset">
+            <a class="small" asp-area="CrestApps.OrchardCore.WorkOrders" asp-controller="ServiceAgreements" asp-action="Details" asp-route-id="@Model.AgreementId">@T["Next visits and work orders"]</a>
+        </div>
+    </div>
+}

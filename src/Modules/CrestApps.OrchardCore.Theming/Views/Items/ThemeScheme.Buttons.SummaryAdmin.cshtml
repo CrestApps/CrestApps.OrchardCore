@@ -1,0 +1,5 @@
+@model ShapeViewModel<ThemeScheme>
+
+<a asp-action="Edit"
+   asp-route-id="@Model.Value.ItemId"
+   class="btn btn-primary btn-sm">@T["Edit"]</a>

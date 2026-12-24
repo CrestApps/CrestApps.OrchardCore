@@ -26,7 +26,7 @@ public sealed class ContactCenterWorkflowEventTypeProvider : IContactCenterWorkf
     {
         var interactions = new SelectListGroup { Name = S["Interaction"].Value };
         var activities = new SelectListGroup { Name = S["Activity"].Value };
-        var routingAndQueues = new SelectListGroup { Name = S["Routing & queues"].Value };
+        var routingAndQueues = new SelectListGroup { Name = S["Routing and queues"].Value };
         var agents = new SelectListGroup { Name = S["Agent"].Value };
         var offers = new SelectListGroup { Name = S["Offer"].Value };
         var dialer = new SelectListGroup { Name = S["Dialer"].Value };

@@ -7,18 +7,23 @@ using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.ViewModels;
+using CrestApps.OrchardCore.Outreach;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Admin;
+using OrchardCore.DisplayManagement;
+using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.DisplayManagement.Notify;
 
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Controllers;
 
 /// <summary>
-/// Composes and lists broadcasts (one composer → many recipients as individual 1:1 threads) on any messaging
-/// channel that supports them.
+/// Composes and lists broadcasts (one composer, many recipients, each getting the message on their own) on any
+/// messaging channel that supports them. A broadcast opens no conversation; one opens when a recipient replies.
 /// </summary>
 [Admin]
 public sealed class BroadcastsController : Controller
@@ -30,6 +35,10 @@ public sealed class BroadcastsController : Controller
     private readonly MessagingContactSearch _contactSearch;
     private readonly IAuthorizationService _authorizationService;
     private readonly INotifier _notifier;
+    private readonly IDisplayManager<BroadcastCreateViewModel> _createDisplayManager;
+    private readonly IUpdateModelAccessor _updateModelAccessor;
+    private readonly IEnumerable<IOutreachAudienceProvider> _audienceProviders;
+    private readonly IEnumerable<IBulkSendCheck> _bulkSendChecks;
 
     private readonly IHtmlLocalizer H;
     private readonly IStringLocalizer S;
@@ -42,6 +51,10 @@ public sealed class BroadcastsController : Controller
         MessagingContactSearch contactSearch,
         IAuthorizationService authorizationService,
         INotifier notifier,
+        IDisplayManager<BroadcastCreateViewModel> createDisplayManager,
+        IUpdateModelAccessor updateModelAccessor,
+        IEnumerable<IOutreachAudienceProvider> audienceProviders,
+        IEnumerable<IBulkSendCheck> bulkSendChecks,
         IHtmlLocalizer<BroadcastsController> htmlLocalizer,
         IStringLocalizer<BroadcastsController> stringLocalizer)
     {
@@ -52,6 +65,10 @@ public sealed class BroadcastsController : Controller
         _contactSearch = contactSearch;
         _authorizationService = authorizationService;
         _notifier = notifier;
+        _createDisplayManager = createDisplayManager;
+        _updateModelAccessor = updateModelAccessor;
+        _audienceProviders = audienceProviders;
+        _bulkSendChecks = bulkSendChecks;
         H = htmlLocalizer;
         S = stringLocalizer;
     }
@@ -90,6 +107,8 @@ public sealed class BroadcastsController : Controller
 
         await PopulateEndpointsAsync(model);
 
+        model.Editor = await _createDisplayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: true);
+
         return View(model);
     }
 
@@ -103,19 +122,21 @@ public sealed class BroadcastsController : Controller
             return Forbid();
         }
 
-        var endpoint = string.IsNullOrEmpty(model.EndpointId) ? null : await _endpointManager.FindByIdAsync(model.EndpointId);
-        // An address can be used on several channels; the composer sends on the first messaging channel it has.
-        var channel = endpoint is null ? null : _channelResolver.GetAll().FirstOrDefault(candidate => endpoint.HasCapability(candidate.Name));
+        // The editor shapes copy the endpoint options, so they are read before the editor is built.
+        await PopulateEndpointsAsync(model);
 
-        var addresses = MessagingRecipients.Parse(model.RecipientsText)
-            .Concat(model.ContactAddresses ?? [])
-            .Where(address => !string.IsNullOrWhiteSpace(address))
-            .ToList();
+        model.Editor = await _createDisplayManager.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: true);
 
-        var recipients = addresses
-            .Select(address => channel?.NormalizeAddress(address) ?? address.Trim())
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        // An audience, such as a mailing list, goes instead of the recipients picked.
+        var (audienceProvider, audienceId) = await AudienceAsync(model.Audience);
+        var toAudience = audienceProvider is not null;
+
+        var check = await MessagingRecipientRules.CheckAsync(
+            _endpointManager, _channelResolver, _contactSearch, _workspaceBuilder, User, model.EndpointId,
+            toAudience ? null : model.RecipientsText, toAudience ? null : model.ContactAddresses, HttpContext.RequestAborted);
+        var endpoint = check.Endpoint;
+        var channel = check.Channel;
+        var recipients = check.Recipients.ToList();
 
         if (string.IsNullOrWhiteSpace(model.Name))
         {
@@ -133,24 +154,15 @@ public sealed class BroadcastsController : Controller
                 ModelState.AddModelError(nameof(model.EndpointId), S["{0} does not support broadcasts.", channel.DisplayName]);
             }
 
-            var invalid = recipients.Where(address => !channel.IsValidAddress(address)).ToArray();
-
-            if (invalid.Length > 0)
+            if (check.InvalidAddresses.Count > 0)
             {
-                ModelState.AddModelError(nameof(model.RecipientsText), S["These are not valid {0} addresses: {1}", channel.DisplayName, string.Join(", ", invalid)]);
+                ModelState.AddModelError(nameof(model.RecipientsText), S["These are not valid {0} addresses: {1}", channel.DisplayName, string.Join(", ", check.InvalidAddresses)]);
             }
-            else
+            else if (check.UnlistedAddresses.Count > 0)
             {
-                // An address no contact owns is held to the stricter rule for typed addresses, so a number is never
-                // guessed into a country.
-                var unlisted = await _contactSearch.FindInvalidNewAddressesAsync(addresses, channel.Name, HttpContext.RequestAborted);
-
-                if (unlisted.Count > 0)
-                {
-                    ModelState.AddModelError(nameof(model.RecipientsText), channel.Capabilities.AddressesArePhoneNumbers
-                        ? S["These numbers are not in your contacts, so they must be in international format, for example +12015550123: {0}", string.Join(", ", unlisted)]
-                        : S["These addresses are not in your contacts and are not valid {0} addresses: {1}", channel.DisplayName, string.Join(", ", unlisted)]);
-                }
+                ModelState.AddModelError(nameof(model.RecipientsText), channel.Capabilities.AddressesArePhoneNumbers
+                    ? S["These numbers are not in your contacts, so they must be in international format, for example +12015550123: {0}", string.Join(", ", check.UnlistedAddresses)]
+                    : S["These addresses are not in your contacts and are not valid {0} addresses: {1}", channel.DisplayName, string.Join(", ", check.UnlistedAddresses)]);
             }
         }
 
@@ -159,27 +171,39 @@ public sealed class BroadcastsController : Controller
             ModelState.AddModelError(nameof(model.Body), S["A message body is required."]);
         }
 
-        if (recipients.Count == 0)
+        if (!string.IsNullOrEmpty(model.Audience) && !toAudience)
+        {
+            ModelState.AddModelError(nameof(model.Audience), S["The audience can't be sent to any more. Pick another one."]);
+        }
+        else if (toAudience && channel is not null)
+        {
+            if (!audienceProvider.Supports(channel.Name))
+            {
+                ModelState.AddModelError(nameof(model.Audience), S["{0} can't be sent to on {1}.", audienceProvider.DisplayName, channel.DisplayName]);
+            }
+        }
+        else if (recipients.Count == 0)
         {
             ModelState.AddModelError(nameof(model.RecipientsText), S["At least one recipient is required."]);
         }
 
-        // Each recipient is written to in their own conversation, and one that already exists may belong to a
-        // colleague or another queue. The broadcast is sent later with nobody signed in to check, so it is checked now.
-        if (channel is not null && recipients.Count > 0)
+        // Every broadcast is bulk mail, to an audience or to the people picked, so the sending address must be able to send
+        // it the way mailbox providers require, such as with the one-click unsubscribe headers.
+        if (channel is not null && endpoint is not null
+            && await _bulkSendChecks.FindProblemAsync(channel.Name, endpoint.Value, HttpContext.RequestAborted) is { } problem)
         {
-            var unreachable = await _workspaceBuilder.FindUnreachableRecipientsAsync(User, channel.Name, recipients, HttpContext.RequestAborted);
+            ModelState.AddModelError(nameof(model.EndpointId), problem);
+        }
 
-            if (unreachable.Count > 0)
-            {
-                ModelState.AddModelError(nameof(model.RecipientsText), S["These recipients already have a conversation you cannot send on, handled by a colleague or another queue: {0}", string.Join(", ", unreachable)]);
-            }
+        // A recipient who already has a conversation gets the message in it, and that conversation may belong to a
+        // colleague or another queue. The broadcast is sent later with nobody signed in to check, so it is checked now.
+        if (check.UnreachableRecipients.Count > 0)
+        {
+            ModelState.AddModelError(nameof(model.RecipientsText), S["These recipients already have a conversation you cannot send on, handled by a colleague or another queue: {0}", string.Join(", ", check.UnreachableRecipients)]);
         }
 
         if (!ModelState.IsValid)
         {
-            await PopulateEndpointsAsync(model);
-
             return View(model);
         }
 
@@ -190,13 +214,24 @@ public sealed class BroadcastsController : Controller
         broadcast.Name = model.Name.Trim();
         broadcast.Channel = channel.Name;
         broadcast.ServiceAddress = endpoint.Value;
+        broadcast.Subject = channel.Capabilities.SupportsSubject ? MessagingSubjects.Clean(model.Subject) : null;
         broadcast.Body = model.Body.Trim();
         broadcast.Recipients = recipients;
+        broadcast.AudienceProvider = audienceProvider?.Name;
+        broadcast.AudienceId = audienceId;
         broadcast.OwnerAgentId = agent?.ItemId;
         broadcast.Status = MessagingBroadcastStatus.Queued;
 
         await _manager.CreateAsync(broadcast);
-        await _notifier.SuccessAsync(H["The broadcast was queued and will be sent to {0} recipient(s).", recipients.Count]);
+
+        if (toAudience)
+        {
+            await _notifier.SuccessAsync(H["The broadcast was queued and will be sent to everyone on {0}.", (await audienceProvider.FindAsync(audienceId, HttpContext.RequestAborted))?.DisplayText]);
+        }
+        else
+        {
+            await _notifier.SuccessAsync(H["The broadcast was queued and will be sent to {0} recipient(s).", recipients.Count]);
+        }
 
         return RedirectToAction(nameof(Index));
     }
@@ -207,5 +242,49 @@ public sealed class BroadcastsController : Controller
 
         model.Endpoints = options.Items;
         model.EndpointChannels = options.EndpointChannels;
+        model.SubjectChannels = MessagingSubjects.GetChannelNames(_channelResolver);
+
+        var audiences = new List<SelectListItem> { new(S["The recipients picked below"], string.Empty, string.IsNullOrEmpty(model.Audience)) };
+
+        foreach (var provider in _audienceProviders.OrderBy(provider => provider.DisplayName, StringComparer.CurrentCultureIgnoreCase))
+        {
+            // Some audiences, such as mailing lists, are only for the people allowed to send to them.
+            if (!await provider.CanSendAsync(User, HttpContext.RequestAborted))
+            {
+                continue;
+            }
+
+            var group = new SelectListGroup { Name = provider.DisplayName };
+
+            foreach (var option in await provider.ListAsync(HttpContext.RequestAborted))
+            {
+                var value = provider.Name + "|" + option.Id;
+
+                audiences.Add(new SelectListItem(option.DisplayText, value, string.Equals(value, model.Audience, StringComparison.Ordinal)) { Group = group });
+            }
+        }
+
+        model.Audiences = audiences;
+    }
+
+    // The provider and the id of the audience picked, when it can still be sent to.
+    private async Task<(IOutreachAudienceProvider Provider, string Id)> AudienceAsync(string audience)
+    {
+        var separator = audience?.IndexOf('|') ?? -1;
+
+        if (separator <= 0)
+        {
+            return (null, null);
+        }
+
+        var name = audience[..separator];
+        var id = audience[(separator + 1)..];
+        var provider = _audienceProviders.FirstOrDefault(candidate => string.Equals(candidate.Name, name, StringComparison.Ordinal));
+
+        return provider is not null
+            && await provider.CanSendAsync(User, HttpContext.RequestAborted)
+            && await provider.FindAsync(id, HttpContext.RequestAborted) is { IsAvailable: true }
+            ? (provider, id)
+            : (null, null);
     }
 }

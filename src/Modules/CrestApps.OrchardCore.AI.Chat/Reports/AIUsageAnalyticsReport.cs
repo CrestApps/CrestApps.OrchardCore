@@ -69,7 +69,7 @@ public sealed class AIUsageAnalyticsReport : IReport, IReportFilterMetadata
     /// <summary>
     /// Gets the display name of the report.
     /// </summary>
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<AIUsageAnalyticsReport>("AI Usage Analytics");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<AIUsageAnalyticsReport>("AI usage analytics");
 
     /// <summary>
     /// Gets the description of the report.

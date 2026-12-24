@@ -16,6 +16,7 @@ using OrchardCore.ContentManagement.Display.Models;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
@@ -169,28 +170,47 @@ internal sealed class FundraisingCampaignPartDisplayDriver : ContentPartDisplayD
 /// </summary>
 internal sealed class FundraisingSettingsDisplayDriver : SiteDisplayDriver<FundraisingSettings>
 {
+    private static readonly LocalizationSource _organizationSource = LocalizationSource.Create<FundraisingSettingsDisplayDriver>("Organization");
+    private static readonly LocalizationSource _receiptsSource = LocalizationSource.Create<FundraisingSettingsDisplayDriver>("Receipts");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
 
-    public FundraisingSettingsDisplayDriver(IHttpContextAccessor httpContextAccessor, IAuthorizationService authorizationService)
+    internal readonly IStringLocalizer S;
+
+    public FundraisingSettingsDisplayDriver(
+        IHttpContextAccessor httpContextAccessor,
+        IAuthorizationService authorizationService,
+        IStringLocalizer<FundraisingSettingsDisplayDriver> stringLocalizer)
     {
         _httpContextAccessor = httpContextAccessor;
         _authorizationService = authorizationService;
+        S = stringLocalizer;
     }
 
     protected override string SettingsGroupId
         => FundraisingConstants.SettingsGroupId;
 
     public override IDisplayResult Edit(ISite site, FundraisingSettings settings, BuildEditorContext context)
-        => Initialize<FundraisingSettingsViewModel>("FundraisingSettings_Edit", model =>
-        {
-            model.OrganizationName = settings.OrganizationName;
-            model.TaxId = settings.TaxId;
-            model.ReceiptStatement = settings.ReceiptStatement;
-            model.EmailReceipts = settings.EmailReceipts;
-        }).Location("Content:1")
-        .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, FundraisingPermissions.ManageFundraising))
-        .OnGroup(SettingsGroupId);
+    {
+        return Combine(
+            Initialize<FundraisingSettingsViewModel>("FundraisingSettings_Edit", model => Fill(model, settings))
+                .Location(l => l.Zone("Content", "1").Card(_organizationSource, "10"))
+                .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, FundraisingPermissions.ManageFundraising))
+                .OnGroup(SettingsGroupId),
+            Initialize<FundraisingSettingsViewModel>("FundraisingSettingsReceipts_Edit", model => Fill(model, settings))
+                .Location(l => l.Zone("Content", "2").Card(_receiptsSource, "20"))
+                .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, FundraisingPermissions.ManageFundraising))
+                .OnGroup(SettingsGroupId));
+    }
+
+    private static void Fill(FundraisingSettingsViewModel model, FundraisingSettings settings)
+    {
+        model.OrganizationName = settings.OrganizationName;
+        model.TaxId = settings.TaxId;
+        model.ReceiptStatement = settings.ReceiptStatement;
+        model.EmailReceipts = settings.EmailReceipts;
+    }
 
     public override async Task<IDisplayResult> UpdateAsync(ISite site, FundraisingSettings settings, UpdateEditorContext context)
     {
@@ -205,7 +225,9 @@ internal sealed class FundraisingSettingsDisplayDriver : SiteDisplayDriver<Fundr
 
         settings.OrganizationName = string.IsNullOrWhiteSpace(model.OrganizationName) ? null : model.OrganizationName.Trim();
         settings.TaxId = string.IsNullOrWhiteSpace(model.TaxId) ? null : model.TaxId.Trim();
-        settings.ReceiptStatement = string.IsNullOrWhiteSpace(model.ReceiptStatement) ? null : model.ReceiptStatement.Trim();
+
+        // Kept as an empty text: a null is left out when the settings are saved, so the default statement would come back.
+        settings.ReceiptStatement = model.ReceiptStatement?.Trim() ?? string.Empty;
         settings.EmailReceipts = model.EmailReceipts;
 
         return Edit(site, settings, context);

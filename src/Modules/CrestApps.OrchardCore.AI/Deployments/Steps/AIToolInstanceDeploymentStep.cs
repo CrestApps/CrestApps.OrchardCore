@@ -7,21 +7,19 @@ namespace CrestApps.OrchardCore.AI.Deployments.Steps;
 /// <summary>
 /// Represents a deployment step that exports AI tool instances.
 /// </summary>
-public sealed class AIToolInstanceDeploymentStep : DeploymentStep
+public sealed class AIToolInstanceDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
-    private static readonly LocalizationSource _category = LocalizationSource.Create<AIToolInstanceDeploymentStep>("Artificial Intelligence");
-    private static readonly LocalizationSource _title = LocalizationSource.Create<AIToolInstanceDeploymentStep>("AI Tool Instances");
+    private static readonly LocalizationSource _category = LocalizationSource.Create<AIToolInstanceDeploymentStep>("Artificial intelligence");
+    private static readonly LocalizationSource _title = LocalizationSource.Create<AIToolInstanceDeploymentStep>("AI tool instances");
 
     /// <inheritdoc />
-    public override string Name => AIToolInstanceStep.StepKey;
+    public static string Name => AIToolInstanceStep.StepKey;
 
     /// <inheritdoc />
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 
     /// <summary>
     /// Gets or sets a value indicating whether all tool instances are exported.

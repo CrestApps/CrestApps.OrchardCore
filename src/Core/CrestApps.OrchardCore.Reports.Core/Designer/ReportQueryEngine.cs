@@ -183,6 +183,90 @@ public sealed partial class ReportQueryEngine
     }
 
     /// <summary>
+    /// Lists the choices of a planned query's exposed drop-down and multi-select filters that take them from the data,
+    /// without computing its result: for a report that shows its filters and waits until its viewer runs it. The rows
+    /// are read, joined, calculated and filtered by the fixed filters, as a run does, but never grouped, sorted or kept.
+    /// </summary>
+    /// <param name="plan">The valid plan.</param>
+    /// <param name="context">The run context.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The choices by filter identifier; empty when no filter lists the values found in the data.</returns>
+    public async Task<IDictionary<string, IReadOnlyList<ReportFilterOption>>> ListFilterOptionsAsync(
+        ReportQueryPlan plan,
+        ReportQueryExecutionContext context,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var options = new Dictionary<string, IReadOnlyList<ReportFilterOption>>(StringComparer.Ordinal);
+
+        if (!plan.IsValid)
+        {
+            throw new ReportQueryException([.. plan.Errors]);
+        }
+
+        using var activity = ReportTelemetry.Start("report.filter_options", context);
+        var started = Stopwatch.GetTimestamp();
+        var outcome = CrestAppsOrchardCoreTelemetry.OutcomeError;
+
+        try
+        {
+            await using var lease = await _gate.EnterAsync(context, cancellationToken);
+            using var run = new QueryRun(plan, context, groupings: false, _logger);
+
+            run.Activity = activity;
+
+            if (run.ListsOptions)
+            {
+                await foreach (var _ in ReadFilteredRowsAsync(run, cancellationToken).WithCancellation(cancellationToken))
+                {
+                    // Reading the rows lists the choices; the rows themselves are not kept.
+                }
+
+                foreach (var (filterId, values) in run.Options)
+                {
+                    options[filterId] = values
+                        .Take(Math.Max(1, context.Limits.MaxFilterOptions))
+                        .Select(value => new ReportFilterOption(DataValues.ToText(value), _formatter.Format(value, run.OptionTypes[filterId])))
+                        .ToArray();
+                }
+            }
+
+            activity?.SetTag("crestapps.report.rows.source", run.SourceRows);
+            outcome = CrestAppsOrchardCoreTelemetry.OutcomeOk;
+        }
+        catch (Exception exception)
+        {
+            outcome = ReportTelemetry.GetOutcome(exception);
+            ReportTelemetry.Fail(activity, exception);
+            RecordQueryFailure(context, exception);
+
+            throw;
+        }
+        finally
+        {
+            RecordDuration(ReportTelemetry.QueryDuration, context, started, outcome);
+        }
+
+        return options;
+    }
+
+    /// <summary>
+    /// Determines whether an exposed filter lists the values found in the report's own data, rather than the rows of
+    /// another data set or a typed list.
+    /// </summary>
+    /// <param name="filter">The filter.</param>
+    /// <param name="dataType">The type of the filtered values.</param>
+    /// <returns><see langword="true"/> when the run collects the filter's choices from the rows it reads.</returns>
+    public static bool ListsDataOptions(ReportFilterDefinition filter, DataFieldType dataType)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+
+        return UsesOptions(filter, dataType) && (filter.OptionSource?.Kind ?? ReportFilterOptionKind.Data) == ReportFilterOptionKind.Data;
+    }
+
+    /// <summary>
     /// Runs a planned query and streams its result rows, in their order, up to <paramref name="maxRows"/>, without
     /// keeping them, such as for a view that another report reads.
     /// </summary>
@@ -889,6 +973,49 @@ public sealed partial class ReportQueryEngine
         return filter.Values ?? [];
     }
 
+    // A filter of a run with the values it compares. A recent period such as "this month" (see ReportRelativeDates)
+    // keeps the days it covers today, whoever runs the query: a report, a view or the builder preview.
+    private static ActiveFilter Activate(PlannedFilter filter, ReportQueryExecutionContext context)
+    {
+        var values = EffectiveValues(filter.Definition, context);
+
+        if (filter.Definition.Operator != DataFilterOperator.InLastDays || values.Count == 0)
+        {
+            return new ActiveFilter(filter, values);
+        }
+
+        var range = ReportRelativeDates.ToRangeValues(values[0], DateOnly.FromDateTime(context.ToLocal(context.UtcNow)), context.FirstDayOfWeek);
+
+        if (range is null)
+        {
+            return new ActiveFilter(filter, values);
+        }
+
+        var definition = filter.Definition;
+
+        return new ActiveFilter(
+            new PlannedFilter
+            {
+                Definition = new ReportFilterDefinition
+                {
+                    Id = definition.Id,
+                    Field = definition.Field,
+                    Stage = definition.Stage,
+                    Operator = DataFilterOperator.Between,
+                    Values = range,
+                    Exposed = definition.Exposed,
+                    Label = definition.Label,
+                    Control = ReportFilterControl.DateRange,
+                    OptionSource = definition.OptionSource,
+                    AllowExclude = definition.AllowExclude,
+                },
+                Field = filter.Field,
+                ColumnIndex = filter.ColumnIndex,
+                DataType = filter.DataType,
+            },
+            range);
+    }
+
     private sealed record ActiveFilter(PlannedFilter Filter, IList<string> Values);
 
     // The keys of a join, for the field of the joined data set they are matched against.
@@ -919,7 +1046,7 @@ public sealed partial class ReportQueryEngine
             Context = context;
             Today = context.ToLocal(context.UtcNow);
             Filters = plan.Filters
-                .Select(filter => new ActiveFilter(filter, EffectiveValues(filter.Definition, context)))
+                .Select(filter => Activate(filter, context))
                 .ToList();
             Groupings = groupings ? [.. context.Groupings] : [];
             _maxOptions = Math.Max(1, context.Limits.MaxFilterOptions);
@@ -933,7 +1060,7 @@ public sealed partial class ReportQueryEngine
             {
                 var definition = filter.Filter.Definition;
 
-                if (definition.Stage == ReportFilterStage.Rows && definition.Exposed && UsesOptions(definition, filter.Filter.DataType))
+                if (definition.Stage == ReportFilterStage.Rows && definition.Exposed && ListsDataOptions(definition, filter.Filter.DataType))
                 {
                     _optionFilters.Add((definition.Id, filter.Filter.Field.Slot, new SortedSet<object>(Comparer<object>.Create(DataValues.Compare))));
                     OptionTypes[definition.Id] = filter.Filter.DataType;

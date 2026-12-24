@@ -1,8 +1,8 @@
-<div class="container-fluid px-0 chat-interaction-container">
+<div class="ta-content-fluid container-fluid px-0 chat-interaction-container">
     <div class="d-flex flex-column flex-lg-row h-100">
         @if (Model.Parameters is not null)
         {
-            <div class="chat-parameters-panel flex-shrink-0 bg-theme border rounded mb-3 mb-lg-0">
+            <div class="chat-parameters-panel ai-chat-panel flex-shrink-0 bg-theme border mb-3 mb-lg-0">
                 <div class="d-flex justify-content-between align-items-center p-2 pb-0">
                     <span id="settings-save-indicator" class="settings-save-indicator text-muted" data-chat-interaction-save-indicator></span>
 
@@ -47,14 +47,9 @@
 </script>
 
 <style at="Head">
-    /* Default for smaller screens - use auto height for scrollable layout */
-    .chat-interaction-container {
-        min-height: calc(100vh - var(--oc-top-nav-height, 0) - 1rem - 65px);
-        height: auto;
-    }
-    /* Leave room for the breadcrumb trail above the title when it is shown. */
-    .ta-content:has(> .oc-breadcrumb) .chat-interaction-container {
-        min-height: calc(100vh - var(--oc-top-nav-height, 0) - 1rem - 65px - 2.25rem);
+    /* The chat's panels take the admin theme's card corners, so they follow the scheme's Corners setting. */
+    .ai-chat-panel {
+        border-radius: var(--ta-radius, var(--bs-border-radius));
     }
     .chat-parameters-panel {
         width: 100%;
@@ -82,14 +77,27 @@
         display: none !important;
     }
 
-    /* Larger screens - fixed height layout */
+    /* Larger screens: the chat fills the rest of the screen below the title and the breadcrumb, whichever of them
+       are shown, so the page itself never scrolls. Smaller screens stack the settings above the chat and scroll. */
     @@media (min-width: 992px) {
-        .chat-interaction-container {
-            height: calc(100vh - var(--oc-top-nav-height, 0) - 1rem - 65px);
-            min-height: 100%;
+        .ta-content {
+            display: flex !important;
+            flex-direction: column;
+            height: 100% !important;
+            padding-bottom: 0 !important;
         }
-        .ta-content:has(> .oc-breadcrumb) .chat-interaction-container {
-            height: calc(100vh - var(--oc-top-nav-height, 0) - 1rem - 65px - 2.25rem);
+        /* TheAdmin wraps the page in a centered column; it grows to fill the content area. */
+        .ta-content > .ta-content-column {
+            display: flex;
+            flex-direction: column;
+            flex: 1 1 auto;
+            width: 100%;
+            min-height: 0;
+        }
+        .chat-interaction-container {
+            flex: 1 1 auto;
+            min-height: 0;
+            margin-bottom: 1rem;
         }
         .chat-parameters-panel {
             max-width: 22rem;

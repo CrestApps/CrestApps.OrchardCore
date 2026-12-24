@@ -46,7 +46,7 @@ public sealed class TransferAICallTask : TaskActivity<TransferAICallTask>
     public override LocalizedString DisplayText => S["Transfer AI Call"];
 
     /// <inheritdoc/>
-    public override LocalizedString Category => S["AI Conversations"];
+    public override LocalizedString Category => S["AI conversations"];
 
     /// <summary>
     /// Gets or sets the Liquid expression that resolves the call's activity.

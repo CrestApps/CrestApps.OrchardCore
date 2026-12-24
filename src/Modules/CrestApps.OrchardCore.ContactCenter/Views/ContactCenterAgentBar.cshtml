@@ -22,7 +22,7 @@
         ["presenceLabels"] = AgentPresenceLabels.Create(T),
         ["strings"] = new Dictionary<string, string>
         {
-            ["title"] = T["Contact Center"].Value,
+            ["title"] = T["Contact center"].Value,
             ["unknownCaller"] = T["Unknown caller"].Value,
             ["inbound"] = T["Inbound"].Value,
             ["outbound"] = T["Outbound"].Value,
@@ -61,8 +61,8 @@
             ["openWorkspace"] = T["Open full workspace"].Value,
             ["noPhoneOpen"] = T["You are signed in to take calls, but no phone of yours is open, so calls cannot reach you."].Value,
             ["openPhone"] = T["Open the phone"].Value,
-            ["collapseBar"] = T["Hide the Contact Center bar"].Value,
-            ["expandBar"] = T["Open the Contact Center bar"].Value,
+            ["collapseBar"] = T["Hide the contact center bar"].Value,
+            ["expandBar"] = T["Open the contact center bar"].Value,
             ["connected"] = T["Connected"].Value,
             ["reconnecting"] = T["Reconnecting…"].Value,
             ["disconnected"] = T["Disconnected"].Value,
@@ -73,7 +73,7 @@
     var json = JsonSerializer.Serialize(payload, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
 
     <div class="cc-agent-bar is-collapsed" data-cc-agent-bar data-config="@json" hidden>
-        <button type="button" class="cc-agent-bar__handle" data-cc-agent-bar-handle aria-expanded="false" title="@T["Open the Contact Center bar"]">
+        <button type="button" class="cc-agent-bar__handle" data-cc-agent-bar-handle aria-expanded="false" title="@T["Open the contact center bar"]">
             <span class="cc-bar__dot" data-cc-handle-dot></span>
             <span class="cc-agent-bar__handle-label" data-cc-handle-label>@T["Offline"]</span>
             <span class="cc-agent-bar__handle-badge" data-cc-handle-badge title="@T["Work waiting"]" aria-hidden="true"></span>

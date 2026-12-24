@@ -18,6 +18,9 @@ internal sealed class StaffSettingsSchema : SiteSettingsSchemaBase
             .Properties(
                 (nameof(StaffSettings.LimitPickersToStaff), new JsonSchemaBuilder()
                     .Type(SchemaValueType.Boolean)
-                    .Description("Whether people pickers that ask for staff offer only working staff members.")))
+                    .Description("Whether people pickers that ask for staff offer only working staff members.")),
+                (nameof(StaffSettings.ShowPlaceOfWork), new JsonSchemaBuilder()
+                    .Type(SchemaValueType.Boolean)
+                    .Description("Whether the staff editor shows the Place of Work card (work location, home base, time zone). Dispatch shows it anyway.")))
             .AdditionalProperties(true);
 }

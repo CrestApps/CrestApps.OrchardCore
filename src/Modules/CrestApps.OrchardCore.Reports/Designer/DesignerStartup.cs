@@ -72,7 +72,8 @@ public sealed class DesignerStartup : StartupBase
             .AddScoped<DesignedReportPresenter>()
             .AddScoped<ReportViewRunner>()
             .AddScoped<ReportViewSnapshotStore>()
-            .AddScoped<ReportViewSnapshotRefresher>();
+            .AddScoped<ReportViewSnapshotRefresher>()
+            .AddScoped<ReportShareLinkService>();
 
         services.AddDataSource<ReportViewsDataSource>();
         services.AddSharedLinkHandler<ReportSharedLinkHandler>();
@@ -94,7 +95,8 @@ public sealed class DesignerStartup : StartupBase
         services
             .AddDisplayDriver<ReportDesignListEntry, ReportDesignListEntryDisplayDriver>()
             .AddDisplayDriver<ReportViewListEntry, ReportViewListEntryDisplayDriver>()
-            .AddDisplayDriver<ReportGroupListEntry, ReportGroupListEntryDisplayDriver>();
+            .AddDisplayDriver<ReportGroupListEntry, ReportGroupListEntryDisplayDriver>()
+            .AddDisplayDriver<ReportGroupEditViewModel, ReportGroupEditDisplayDriver>();
     }
 }
 

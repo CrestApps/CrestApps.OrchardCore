@@ -10,6 +10,7 @@ using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -20,6 +21,11 @@ namespace CrestApps.OrchardCore.Commerce.StoreProfile.Drivers;
 /// </summary>
 public sealed class StoreProfileSettingsDisplayDriver : SiteDisplayDriver<StoreProfileSettings>
 {
+    private static readonly LocalizationSource _theStoreSource = LocalizationSource.Create<StoreProfileSettingsDisplayDriver>("The store");
+    private static readonly LocalizationSource _howCustomersReachTheStoreSource = LocalizationSource.Create<StoreProfileSettingsDisplayDriver>("How customers reach the store");
+    private static readonly LocalizationSource _websiteAndPoliciesSource = LocalizationSource.Create<StoreProfileSettingsDisplayDriver>("Website and policies");
+    private static readonly LocalizationSource _addressSource = LocalizationSource.Create<StoreProfileSettingsDisplayDriver>("Address");
+
     /// <summary>
     /// The settings group of the Store page, at <c>Admin/Settings/store-profile</c>.
     /// </summary>
@@ -172,27 +178,43 @@ public sealed class StoreProfileSettingsDisplayDriver : SiteDisplayDriver<StoreP
         var addressEditor = await _shapeFactory.CreateAddressEditorAsync(model.Address, $"{Prefix}.{nameof(model.Address)}");
         var siteName = (site ?? await _siteService.GetSiteSettingsAsync())?.SiteName;
 
-        return Initialize<StoreProfileSettingsViewModel>("StoreProfileSettings_Edit", view =>
-        {
-            view.Name = model.Name;
-            view.LogoUrl = model.LogoUrl;
-            view.TaxId = model.TaxId;
-            view.Email = model.Email;
-            view.Phone = model.Phone;
-            view.Website = model.Website;
-            view.TermsOfService = model.TermsOfService;
-            view.PrivacyPolicy = model.PrivacyPolicy;
-            view.ReturnPolicy = model.ReturnPolicy;
-            view.ShippingPolicy = model.ShippingPolicy;
-            view.Faq = model.Faq;
-            view.Contact = model.Contact;
-            view.About = model.About;
-            view.Address = model.Address;
-            view.AddressEditor = addressEditor;
-            view.SiteName = siteName;
-        }).Location("Content:1")
-        .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, StoreProfilePermissions.ManageStoreProfile))
-        .OnGroup(SettingsGroupId);
+        return Combine(
+            Initialize<StoreProfileSettingsViewModel>("StoreProfileSettings_Edit", view => Fill(view, model, addressEditor, siteName))
+                .Location(l => l.Zone("Content", "1").Card(_theStoreSource, "10"))
+                .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, StoreProfilePermissions.ManageStoreProfile))
+                .OnGroup(SettingsGroupId),
+            Initialize<StoreProfileSettingsViewModel>("StoreProfileSettingsContact_Edit", view => Fill(view, model, addressEditor, siteName))
+                .Location(l => l.Zone("Content", "2").Card(_howCustomersReachTheStoreSource, "20"))
+                .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, StoreProfilePermissions.ManageStoreProfile))
+                .OnGroup(SettingsGroupId),
+            Initialize<StoreProfileSettingsViewModel>("StoreProfileSettingsPolicies_Edit", view => Fill(view, model, addressEditor, siteName))
+                .Location(l => l.Zone("Content", "3").Card(_websiteAndPoliciesSource, "30"))
+                .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, StoreProfilePermissions.ManageStoreProfile))
+                .OnGroup(SettingsGroupId),
+            Initialize<StoreProfileSettingsViewModel>("StoreProfileSettingsAddress_Edit", view => Fill(view, model, addressEditor, siteName))
+                .Location(l => l.Zone("Content", "4").Card(_addressSource, "40"))
+                .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, StoreProfilePermissions.ManageStoreProfile))
+                .OnGroup(SettingsGroupId));
+    }
+
+    private static void Fill(StoreProfileSettingsViewModel view, StoreProfileSettingsViewModel model, IShape addressEditor, string siteName)
+    {
+        view.Name = model.Name;
+        view.LogoUrl = model.LogoUrl;
+        view.TaxId = model.TaxId;
+        view.Email = model.Email;
+        view.Phone = model.Phone;
+        view.Website = model.Website;
+        view.TermsOfService = model.TermsOfService;
+        view.PrivacyPolicy = model.PrivacyPolicy;
+        view.ReturnPolicy = model.ReturnPolicy;
+        view.ShippingPolicy = model.ShippingPolicy;
+        view.Faq = model.Faq;
+        view.Contact = model.Contact;
+        view.About = model.About;
+        view.Address = model.Address;
+        view.AddressEditor = addressEditor;
+        view.SiteName = siteName;
     }
 
     private static AddressEditorOptions EditorOptions(string country)

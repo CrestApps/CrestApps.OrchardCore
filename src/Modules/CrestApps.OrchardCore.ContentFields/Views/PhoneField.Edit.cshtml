@@ -38,10 +38,11 @@
 <div class="ocat-wrapper field-wrapper @($"field-wrapper-{Model.PartFieldDefinition.PartDefinition.Name.HtmlClassify()}-{Model.PartFieldDefinition.Name.HtmlClassify()} content-field-international-telephone" + (Model.PartFieldDefinition.IsNamedPart() ? $" field-wrapper-{Model.PartFieldDefinition.ContentTypePartDefinition.Name.HtmlClassify()}-{Model.PartFieldDefinition.Name.HtmlClassify()}" : string.Empty))"
      id="@Html.IdFor(x => x.PhoneNumber)_FieldWrapper"
      data-phone-field="true">
-    <label asp-for="PhoneNumber" class="ocat-label @(settings.Required ? "ocat-label-required" : "")">@Model.PartFieldDefinition.DisplayName()</label>
+    <label for="@(Html.IdFor(x => x.PhoneNumber))_Number" class="ocat-label @(settings.Required ? "ocat-label-required" : "")">@Model.PartFieldDefinition.DisplayName()</label>
     <div class="ocat-end">
         <div class="phone-field-editor-row">
             <input type="tel"
+                   id="@(Html.IdFor(x => x.PhoneNumber))_Number"
                    class="form-control"
                    data-intl-tel-input="true"
                    data-initial-country="@initialCountry"

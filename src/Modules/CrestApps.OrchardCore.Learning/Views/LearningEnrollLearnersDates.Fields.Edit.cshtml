@@ -1,0 +1,15 @@
+@using CrestApps.OrchardCore.Learning.Pipelines
+@model EnrollLearnersStepViewModel
+
+<div class="ocat-wrapper">
+    <label asp-for="DueField" class="ocat-label">@T["Due date field"]</label>
+    <div class="ocat-end">
+        <input asp-for="DueField" class="form-control" />
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="AccessEndsField" class="ocat-label">@T["Access ends field"]</label>
+    <div class="ocat-end">
+        <input asp-for="AccessEndsField" class="form-control" />
+    </div>
+</div>

@@ -20,6 +20,14 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
             .SetVersion("1.0.0");
 
         _manifest
+            .DefineScript("crestapps-conditions")
+            .SetUrl(
+                "~/CrestApps.OrchardCore.Resources/scripts/conditions.min.js",
+                "~/CrestApps.OrchardCore.Resources/scripts/conditions.js"
+                )
+            .SetVersion("1.0.0");
+
+        _manifest
             .DefineScript("item-selector")
             .SetUrl(
                 "~/CrestApps.OrchardCore.Resources/scripts/item-selector.min.js",
@@ -32,6 +40,49 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
             .SetUrl(
                 "~/CrestApps.OrchardCore.Resources/scripts/collapsible-panel.min.js",
                 "~/CrestApps.OrchardCore.Resources/scripts/collapsible-panel.js"
+                )
+            .SetVersion("1.0.0");
+
+        // The signature pad of the SignaturePad shape: the signer draws with a finger, a pen or the mouse.
+        _manifest
+            .DefineScript("signature-pad")
+            .SetUrl(
+                "~/CrestApps.OrchardCore.Resources/scripts/signature-pad.min.js",
+                "~/CrestApps.OrchardCore.Resources/scripts/signature-pad.js"
+                )
+            .SetVersion("1.0.0");
+
+        _manifest
+            .DefineScript("file-drop")
+            .SetUrl(
+                "~/CrestApps.OrchardCore.Resources/scripts/file-drop.min.js",
+                "~/CrestApps.OrchardCore.Resources/scripts/file-drop.js"
+                )
+            .SetVersion("1.0.0");
+
+        _manifest
+            .DefineStyle("file-drop")
+            .SetUrl(
+                "~/CrestApps.OrchardCore.Resources/styles/file-drop.min.css",
+                "~/CrestApps.OrchardCore.Resources/styles/file-drop.css"
+                )
+            .SetVersion("1.0.0");
+
+        // The editor of an HTML e-mail body with its live preview (EmailHtmlEditor shape). It sets up Orchard Core's Monaco
+        // editor itself, and its Liquid completion when the Liquid feature is on, so it depends on neither here.
+        _manifest
+            .DefineScript("email-html-editor")
+            .SetUrl(
+                "~/CrestApps.OrchardCore.Resources/scripts/email-html-editor.min.js",
+                "~/CrestApps.OrchardCore.Resources/scripts/email-html-editor.js"
+                )
+            .SetVersion("1.0.0");
+
+        _manifest
+            .DefineStyle("email-html-editor")
+            .SetUrl(
+                "~/CrestApps.OrchardCore.Resources/styles/email-html-editor.min.css",
+                "~/CrestApps.OrchardCore.Resources/styles/email-html-editor.css"
                 )
             .SetVersion("1.0.0");
 
@@ -140,33 +191,20 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
 
         _manifest
             .DefineScript("leaflet-markercluster")
-            .SetUrl(
-                "~/CrestApps.OrchardCore.Resources/vendors/leaflet-markercluster/leaflet.markercluster.js",
-                "~/CrestApps.OrchardCore.Resources/vendors/leaflet-markercluster/leaflet.markercluster-src.js")
-            .SetCdn(
-                "https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js",
-                "https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/leaflet.markercluster-src.js")
-            .SetCdnIntegrity(
-                "sha384-eXVCORTRlv4FUUgS/xmOyr66XBVraen8ATNLMESp92FKXLAMiKkerixTiBvXriZr",
-                "sha384-xLgzMQOvDhPE6lQoFpJJOFU2aMYsKD5eSSt9q3aR1RREx3Y+XsnqtSDZd+PhAcob")
+            .SetUrl("~/CrestApps.OrchardCore.Resources/vendors/leaflet-markercluster/leaflet.markercluster-global.js")
+            .SetCdn("https://cdn.jsdelivr.net/npm/leaflet.markercluster@2.0.0/dist/leaflet.markercluster-global.js")
+            .SetCdnIntegrity("sha384-8bSWi+BY0Ba1dHvZVweWcFgU3Q2L6cOqMlEbsJs6Sr3v2UYb7LJkgyM1SwOXCB00")
             .SetDependencies("leaflet")
-            .SetVersion("1.5.3");
+            .SetVersion("2.0.0");
 
-        _manifest
-            .DefineStyle("leaflet-markercluster")
-            .SetUrl("~/CrestApps.OrchardCore.Resources/vendors/leaflet-markercluster/MarkerCluster.css")
-            .SetCdn("https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/MarkerCluster.css")
-            .SetCdnIntegrity("sha384-pmjIAcz2bAn0xukfxADbZIb3t8oRT9Sv0rvO+BR5Csr6Dhqq+nZs59P0pPKQJkEV")
-            .SetDependencies("leaflet")
-            .SetVersion("1.5.3");
-
+        // Leaflet.markercluster 2.0 folded MarkerCluster.css into the script, so only the default cluster icon styles remain.
         _manifest
             .DefineStyle("leaflet-markercluster-default")
             .SetUrl("~/CrestApps.OrchardCore.Resources/vendors/leaflet-markercluster/MarkerCluster.Default.css")
-            .SetCdn("https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css")
-            .SetCdnIntegrity("sha384-wgw+aLYNQ7dlhK47ZPK7FRACiq7ROZwgFNg0m04avm4CaXS+Z9Y7nMu8yNjBKYC+")
-            .SetDependencies("leaflet-markercluster")
-            .SetVersion("1.5.3");
+            .SetCdn("https://cdn.jsdelivr.net/npm/leaflet.markercluster@2.0.0/dist/MarkerCluster.Default.css")
+            .SetCdnIntegrity("sha384-u100buNPLO8vkOwweENXaeYfG5j35gJ0Z44SlyRaFlxvmGzJthz7LUxQuZmEmKXy")
+            .SetDependencies("leaflet")
+            .SetVersion("2.0.0");
 
         _manifest
             .DefineScript("leaflet-geoman")
@@ -310,6 +348,15 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
                 "~/CrestApps.OrchardCore.Resources/scripts/tool-instance-parameters.js")
             .SetVersion("1.0.0");
 
+        // Add and Remove buttons for the rows of a list edited in a form ([data-repeater] markup, rows bound
+        // through the ".Index" hidden field); see the README.
+        _manifest
+            .DefineScript("crestapps-repeater")
+            .SetUrl(
+                "~/CrestApps.OrchardCore.Resources/scripts/repeater.min.js",
+                "~/CrestApps.OrchardCore.Resources/scripts/repeater.js")
+            .SetVersion("1.0.0");
+
         _manifest
             .DefineScript("dompurify")
             .SetUrl(
@@ -355,8 +402,8 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
                 AIChatUiCdn.DistUrl + "technical-name-generator.min.js",
                 AIChatUiCdn.DistUrl + "technical-name-generator.js")
             .SetCdnIntegrity(
-                "sha384-eU77/YrH3nUdXISkfRgAu6DYYUqh90P2OAKFelbSMaqzXMaqKiywg7Rw+svTujSx",
-                "sha384-pF8a3IT+JHHVdR8k+2XmckVx5e77PWUkgglvqLeyBBuJtRFS6KgUnNoZRpHVyg2H")
+                "sha384-Zc2TmkYhTPR4KgCLzukSkIjcP8Mk8kKaNpgxe4tOQ3zjEtULuT+SfwJrIBZcWE83",
+                "sha384-ToYobs3rgzYMvo5vROB0vunXnrH9TwgjlNTdtF7M474UAi+kosW2hWJ9NGrLtTNC")
             .SetVersion("2.0.0");
 
         _manifest
@@ -368,8 +415,8 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
                 AIChatUiCdn.DistUrl + "document-drop-zone.min.js",
                 AIChatUiCdn.DistUrl + "document-drop-zone.js")
             .SetCdnIntegrity(
-                "sha384-PGbT6NVxGpZakG7YLoKE9J7Rxn1+XeVQ3i2I8cZbYVjBBkv5kKBTmF7Nhmoefm1b",
-                "sha384-ZUFxZx5ISN4z2zzis3Da+O2tjdxTW/aJoi2jn/WzRQA0YeHiYT+HexPY0ueUGYYk")
+                "sha384-5uWEhNLrX3CyRDnVAJ+mB4Dhce6q8LWJdeBoR90wLqLwecu7qxurs9pioWrXry5Q",
+                "sha384-DZq1uFyhOjvdAYUjz0P/WHoqb/EsuWIgiWWNKAs6F+gEFGulzW268fiw//RbWBwV")
             .SetVersion("2.0.0");
 
         _manifest
@@ -400,8 +447,8 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
                 AIChatUiCdn.DistUrl + "chat-markers.min.js",
                 AIChatUiCdn.DistUrl + "chat-markers.js")
             .SetCdnIntegrity(
-                "sha384-JXI0CEgnKfLvNX6IBmQP5fSEeABpZuzK6xNWqEOvqMI2tzoAZXbv4Ctlcw53z0A4",
-                "sha384-qkbjJ222M8XtPCHtcuKeK5N06UlmuJ0JXRTRtlN+KtvhaaxGIMc+cX0WTUF5LzK6")
+                "sha384-iahpYCVy0V6hdhWREpHuu9PuSFPB4Xma+69uBDlT3BaTtR5yIjen2m912cfBFqh2",
+                "sha384-JM7DPpNLm7epvGgek3RCHKKGJ54pYSWtCinzEHMzDZ/S9KXIMNy/JloZTTmA6p5R")
             .SetDependencies("chart.js")
             .SetVersion("2.0.0");
 
@@ -419,8 +466,8 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
                 AIChatUiCdn.DistUrl + "chat-image-carousel.min.js",
                 AIChatUiCdn.DistUrl + "chat-image-carousel.js")
             .SetCdnIntegrity(
-                "sha384-T+6z9iUR5+ubssqsvSb0Ll5GqY7PcshMWDI3pBnfnmTRtvlaEtgQI9fEuHn+7+hC",
-                "sha384-qTNJaUP2KLGJG5Xs9ek6Go6Px8gZj+UeV1Q8Mrv4qyoiu+Mm/Yv1x7pCYwUxp+oK")
+                "sha384-lSSKELIUizNjrxgGMo348lzgxCy5xAY+ZXMPm2DF8ufnNZ5TQIRJUYEU6paZ/jFe",
+                "sha384-ilxIg5t0u5ewopHo/z96poSd83TgGKpev83A1NZTDkP8OhMIx9UDi/nX3uMpf904")
             .SetVersion("2.0.0");
 
         _manifest
@@ -447,8 +494,8 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
                 AIChatUiCdn.DistUrl + "realtime-audio.min.js",
                 AIChatUiCdn.DistUrl + "realtime-audio.js")
             .SetCdnIntegrity(
-                "sha384-5+ApzBhBQq+bdkHPDBhxX68XJRKN5wyPKejkPGm+MeS+zIAqWSNw5AR1/rzdb4lT",
-                "sha384-1qVmWq3Uq8QlMrHIkDzkjcP2Cw0w4jv52gXikK6Gulhb9WnDgAD27v/3yw9/+vQX")
+                "sha384-LBYvD8NHyBXKoHVLC4o2Wjuhs8gXWtazLtKofZFwKxZFGNhJwpDFymcISXRS3rEA",
+                "sha384-JgUYrpMdC6FscKu79pfzvJmWbfHcbyzXMh6MmRtiY8VhSYNE1rrvWa/cxY1tb1bs")
             .SetDependencies("signalr", "dompurify")
             .SetVersion("2.0.0");
 

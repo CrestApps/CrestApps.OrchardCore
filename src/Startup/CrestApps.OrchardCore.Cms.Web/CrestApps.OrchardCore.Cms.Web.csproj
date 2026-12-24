@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <PackageReference Include="OrchardCore.Application.Cms.Core.Targets" />
+    <PackageReference Include="TheOldAdmin" ExcludeAssets="all" />
     <PackageReference Include="OrchardCore.Logging.NLog" />
     <PackageReference Include="OrchardCore.OpenTelemetry" />
     <PackageReference Include="TheTheme" />
@@ -29,13 +30,17 @@
     <PackageReference Include="TheAgencyTheme" />
     <PackageReference Include="TheComingSoonTheme" />
     <PackageReference Include="TheBlogTheme" />
+    <!-- OrchardCore.SignalR.Redis asks for MessagePack 4, but Microsoft.AspNetCore.SignalR.StackExchangeRedis is built
+         against 2.5 and fails with it at run time (MissingMethodException on MessagePackWriter), so the Redis backplane
+         sends nothing. 3.x still has what it calls. Remove this once Orchard Core or ASP.NET Core fixes it. -->
+    <PackageReference Include="MessagePack" VersionOverride="3.1.13" NoWarn="NU1605" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\Abstractions\CrestApps.OrchardCore.ContactCenter.Abstractions\CrestApps.OrchardCore.ContactCenter.Abstractions.csproj" />
     <ProjectReference Include="..\..\Targets\CrestApps.OrchardCore.Cms.Core.Targets\CrestApps.OrchardCore.Cms.Core.Targets.csproj" />
     <!-- An add-on with large native libraries, so it isn't in the targets; sites add it themselves. -->
-    <ProjectReference Include="..\..\Modules\CrestApps.OrchardCore.OrTools\CrestApps.OrchardCore.OrTools.csproj" />
+    <ProjectReference Include="..\..\Modules\CrestApps.OrchardCore.OrTools\CrestApps.OrchardCore.OrTools.csproj" PrivateAssets="none" />
   </ItemGroup>
 
 </Project>

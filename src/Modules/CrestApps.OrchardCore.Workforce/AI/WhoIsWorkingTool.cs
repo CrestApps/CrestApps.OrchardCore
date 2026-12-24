@@ -18,7 +18,7 @@ using OrchardCore.Settings;
 namespace CrestApps.OrchardCore.Workforce.AI;
 
 /// <summary>
-/// Lists who is on shift at a time in the teams the user manages, and whether they are clocked in.
+/// Lists who is on shift at a time, and whether they are clocked in.
 /// </summary>
 public sealed class WhoIsWorkingTool : WorkforceAIToolBase
 {
@@ -32,7 +32,7 @@ public sealed class WhoIsWorkingTool : WorkforceAIToolBase
           "type": "object",
           "properties": {
             "at": { "type": "string", "description": "The local date and time to look at, as yyyy-MM-ddTHH:mm in each team's time zone. Leave out for now." },
-            "teamName": { "type": "string", "description": "Optional. One team the user manages; its sub-teams are included." }
+            "teamName": { "type": "string", "description": "Optional. One team; its sub-teams are included." }
           },
           "additionalProperties": false
         }
@@ -42,7 +42,7 @@ public sealed class WhoIsWorkingTool : WorkforceAIToolBase
     public override string Name => ToolName;
 
     /// <inheritdoc />
-    public override string Description => "Lists who is on shift at a time in the teams the user manages, with each person's team, shift times and whether they are clocked in.";
+    public override string Description => "Lists who is on shift at a time, with each person's team, shift times and whether they are clocked in.";
 
     /// <inheritdoc />
     public override JsonElement JsonSchema => _schema;
@@ -50,15 +50,9 @@ public sealed class WhoIsWorkingTool : WorkforceAIToolBase
     /// <inheritdoc />
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var scope = await services.GetRequiredService<IWorkforceScopeService>().GetManagedScopeAsync(user, cancellationToken);
         var teamManager = services.GetRequiredService<ITeamManager>();
         var teams = (await teamManager.ListTreeAsync(cancellationToken)).Select(entry => entry.Team).ToList();
         var teamName = Read(arguments, "teamName");
-
-        if (!scope.All && scope.TeamIds.Count == 0)
-        {
-            return "You don't manage any team, so you can't see who is working.";
-        }
 
         if (teamName is not null)
         {
@@ -69,17 +63,12 @@ public sealed class WhoIsWorkingTool : WorkforceAIToolBase
                 return $"No team is called '{teamName}'.";
             }
 
-            if (!scope.Covers(named.ItemId))
-            {
-                return $"You don't manage {named.Name}, so you can't see who is working there.";
-            }
-
             var subtree = await teamManager.GetSubtreeIdsAsync(named.ItemId, cancellationToken);
 
             teams = teams.Where(team => subtree.Contains(team.ItemId)).ToList();
         }
 
-        teams = teams.Where(team => scope.Covers(team.ItemId) && !string.IsNullOrEmpty(team.GetWorkforceSettings().CalendarId)).ToList();
+        teams = teams.Where(team => !string.IsNullOrEmpty(team.GetWorkforceSettings().CalendarId)).ToList();
 
         var at = ReadDateTime(arguments, "at");
         var queries = services.GetRequiredService<ICalendarQueryService>();
