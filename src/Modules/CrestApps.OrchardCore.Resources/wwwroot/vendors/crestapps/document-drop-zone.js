@@ -3,7 +3,7 @@
 ** Edit its sources under Assets/ and rebuild; see Assets.json for the files it is built from.
 */
 (function() {
-	//#region src/Resources/CrestApps.AI.Resources/Assets/js/document-drop-zone.js
+	// src/Resources/CrestApps.AI.Resources/Assets/js/document-drop-zone.js
 	(function(window, document) {
 		"use strict";
 		var dropZoneStateKey = "__documentDropZoneState";
@@ -125,6 +125,5 @@
 		if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startAutoInitialization, { once: true });
 		else startAutoInitialization();
 	})(window, document);
-	//#endregion
 })();
 //# sourceMappingURL=document-drop-zone.js.map

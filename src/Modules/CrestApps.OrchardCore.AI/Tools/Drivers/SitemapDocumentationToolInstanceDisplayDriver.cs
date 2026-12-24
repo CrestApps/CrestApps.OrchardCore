@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.AI.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.AI.Tools.Drivers;
@@ -15,6 +16,8 @@ namespace CrestApps.OrchardCore.AI.Tools.Drivers;
 /// </summary>
 internal sealed class SitemapDocumentationToolInstanceDisplayDriver : DisplayDriver<AIToolInstance>
 {
+    private static readonly LocalizationSource _sitemapSource = LocalizationSource.Create<SitemapDocumentationToolInstanceDisplayDriver>("Sitemap");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -41,7 +44,7 @@ internal sealed class SitemapDocumentationToolInstanceDisplayDriver : DisplayDri
             model.SitemapUrl = settings.SitemapUrl;
             model.MaxResults = settings.MaxResults;
             model.MaxPages = settings.MaxPages;
-        }).Location("Content:5");
+        }).Location(l => l.Zone("Content", "5").Card(_sitemapSource, "20"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIToolInstance instance, UpdateEditorContext context)

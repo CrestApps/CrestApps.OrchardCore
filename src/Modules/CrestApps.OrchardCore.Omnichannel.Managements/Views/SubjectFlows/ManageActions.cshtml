@@ -5,8 +5,8 @@
 @model ManageSubjectActionsViewModel
 
 <zone Name="Title">
-    <breadcrumb name="OmnichannelSubjectFlowsManageActions" title="@T["Manage Flow: {0}", Model.SubjectDisplayName]">
-        <breadcrumb-item id="OmnichannelSubjectFlows" action="Index" controller="SubjectFlows" area="CrestApps.OrchardCore.Omnichannel.Managements" permission="@OmnichannelConstants.Permissions.ManageSubjectFlows.Name">@T["Subject Flows"]</breadcrumb-item>
+    <breadcrumb name="OmnichannelSubjectFlowsManageActions" title="@T["Manage flow: {0}", Model.SubjectDisplayName]">
+        <breadcrumb-item id="OmnichannelSubjectFlows" action="Index" controller="SubjectFlows" area="CrestApps.OrchardCore.Omnichannel.Managements" permission="@OmnichannelConstants.Permissions.ManageSubjectFlows.Name">@T["Subject flows"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 
@@ -24,12 +24,12 @@
                     @if (Model.ActionTypes.Any())
                     {
                         <button type="button" class="btn btn-secondary" data-bs-toggle="modal" data-bs-target="#modalAddSubjectAction">
-                            @T["Add Action"]
+                            @T["Add action"]
                         </button>
                     }
 
                     <a class="btn btn-secondary"
-                       asp-action="Index">@T["Back to Subject Flows"]</a>
+                       asp-action="Index">@T["Back to subject flows"]</a>
                 </div>
             </div>
         </div>
@@ -55,7 +55,7 @@
     else
     {
         <div class="alert alert-info">
-            @T["No actions have been added yet. Click \"Add Action\" to define what happens when a disposition is selected."]
+            @T["No actions have been added yet. Click \"Add action\" to define what happens when a disposition is selected."]
         </div>
     }
 </div>
@@ -66,7 +66,7 @@
         <div class="modal-dialog modal-lg" role="document">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="available-action-types-title">@T["Available Action Types"]</h5>
+                    <h5 class="modal-title" id="available-action-types-title">@T["Available action types"]</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">

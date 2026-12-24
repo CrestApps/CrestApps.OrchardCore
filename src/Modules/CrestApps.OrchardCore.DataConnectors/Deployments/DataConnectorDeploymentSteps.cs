@@ -1,31 +1,25 @@
-using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.DataConnectors.Recipes;
 using OrchardCore.Deployment;
 using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.DataConnectors.Deployments;
 
-// Category and Title are marked JsonIgnore again: System.Text.Json reads the attributes of the override, not of the base
-// property, and a plan that serialized them would fail to save.
-
 /// <summary>
 /// Represents a deployment step that exports data connections, without their secrets.
 /// </summary>
-public sealed class DataConnectionDeploymentStep : DeploymentStep
+public sealed class DataConnectionDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<DataConnectionDeploymentStep>("Data");
-    private static readonly LocalizationSource _title = LocalizationSource.Create<DataConnectionDeploymentStep>("Data Connections");
+    private static readonly LocalizationSource _title = LocalizationSource.Create<DataConnectionDeploymentStep>("Data connections");
 
     /// <inheritdoc />
-    public override string Name => DataConnectionStep.StepKey;
+    public static string Name => DataConnectionStep.StepKey;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 
     /// <summary>
     /// Gets or sets a value indicating whether every connection is exported.
@@ -41,21 +35,19 @@ public sealed class DataConnectionDeploymentStep : DeploymentStep
 /// <summary>
 /// Represents a deployment step that exports connected data sets, without the rows they imported.
 /// </summary>
-public sealed class ConnectedDataSetDeploymentStep : DeploymentStep
+public sealed class ConnectedDataSetDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<ConnectedDataSetDeploymentStep>("Data");
-    private static readonly LocalizationSource _title = LocalizationSource.Create<ConnectedDataSetDeploymentStep>("Connected Data Sets");
+    private static readonly LocalizationSource _title = LocalizationSource.Create<ConnectedDataSetDeploymentStep>("Connected data sets");
 
     /// <inheritdoc />
-    public override string Name => ConnectedDataSetStep.StepKey;
+    public static string Name => ConnectedDataSetStep.StepKey;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 
     /// <summary>
     /// Gets or sets a value indicating whether every data set is exported.

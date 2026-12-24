@@ -2,6 +2,7 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.Staff.ViewModels;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace CrestApps.OrchardCore.Staff.ViewComponents;
 
@@ -59,7 +60,7 @@ public sealed class StaffPickerViewComponent : ViewComponent
 
         return View(new StaffPickerViewModel
         {
-            Id = $"staff-picker-{name.Replace('.', '-').Replace('[', '-').Replace(']', '-')}",
+            Id = TagBuilder.CreateSanitizedId(name, "_"),
             InputName = name,
             Capability = capability,
             ValueType = byUser ? "userId" : "staffId",

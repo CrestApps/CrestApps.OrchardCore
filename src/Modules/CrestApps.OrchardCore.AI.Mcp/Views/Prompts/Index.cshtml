@@ -5,7 +5,7 @@
 @model ListCatalogEntryViewModel<CatalogEntryViewModel<McpPrompt>>
 
 <zone Name="Title">
-    <breadcrumb name="McpPrompts" title="@T["MCP Prompts"]" />
+    <breadcrumb name="McpPrompts" title="@T["MCP prompts"]" />
 </zone>
 
 @* The form is necessary to generate an antiforgery token for the delete and toggle actions. *@
@@ -24,7 +24,7 @@
                     </div>
                 </div>
                 <div class="col-auto">
-                    <a class="btn btn-secondary create" role="button" asp-route-action="Create">@T["Add Prompt"]</a>
+                    <a class="btn btn-secondary create" role="button" asp-route-action="Create">@T["Add prompt"]</a>
                 </div>
             </div>
         </div>

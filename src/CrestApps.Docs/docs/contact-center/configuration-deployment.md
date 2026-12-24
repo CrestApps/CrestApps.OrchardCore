@@ -26,7 +26,7 @@ A supported Contact Center tenant enables roughly a dozen features across the ba
 
 <YouTube video="contact-center-configuration-deployment" title="Video of the Contact Center feature recipe" start={96} end={123} />
 
-Enable **Recipes** (`OrchardCore.Recipes`), then run the recipe for your provider from **Configuration → Recipes**. Orchard Core resolves feature dependencies, so the listed features and anything they depend on are enabled together. Each recipe enables the base orchestration and administration menu, availability, queues, routing, voice with the browser soft phone, the agent desktop, real-time updates, preview/manual dialing, and the provider's Contact Center voice adapter. Each capability includes the screens needed to configure its queues, agents, entry points, or dialer profiles after the recipe runs.
+Enable **Recipes** (`OrchardCore.Recipes`), then run the recipe for your provider from **Configuration** → **Recipes**. Orchard Core resolves feature dependencies, so the listed features and anything they depend on are enabled together. Each recipe enables the base orchestration and administration menu, availability, queues, routing, voice with the browser soft phone, the agent desktop, real-time updates, preview/manual dialing, and the provider's Contact Center voice adapter. Each capability includes the screens needed to configure its queues, agents, entry points, or dialer profiles after the recipe runs.
 
 The feature list in each recipe is the coherent, certified combination for its tenant profile: each recipe enables exactly its profile's certified feature set, and never an unlisted (unsupported) combination. There is deliberately no "inbound-only" or "outbound-only" recipe: the certified profiles bundle inbound voice with preview and manual dialing, and a partial split would be an unlisted feature combination. The recipes enable features only; they carry no queues, skills, entry points, or dialer profiles, because that configuration references environment-specific resources (a configured provider, its channel endpoints, and campaigns). Configure your provider and then define or import that configuration with the steps below.
 
@@ -38,13 +38,15 @@ Each configurable entity has its own deployment step and a matching recipe step,
 | --- | --- | --- | --- |
 | Skill | Contact Center Skills | `ContactCenterSkill` | `Skills` |
 | Queue group | Contact Center Queue Groups | `ContactCenterQueueGroup` | `QueueGroups` |
-| Business hours calendar | Contact Center Business Hours Calendars | `ContactCenterBusinessHoursCalendar` | `Calendars` |
+| Business hours schedule | Business hours schedules (category **Configuration**, from the Business Hours module) | `BusinessHoursSchedules` | `Schedules` |
 | Queue | Contact Center Queues | `ContactCenterQueue` | `Queues` |
 | Entry point | Contact Center Entry Points | `ContactCenterEntryPoint` | `EntryPoints` |
 | Dialer profile | Contact Center Dialer Profiles | `ContactCenterDialerProfile` | `DialerProfiles` |
 | Agent state reason code | Contact Center Agent State Reason Codes | `AgentStateReasonCode` | `ReasonCodes` |
 | Agent entitlements | Contact Center Agent Entitlements | `ContactCenterAgentEntitlement` | `Agents` |
 | Voice media clip | Contact Center Voice Media Library | `ContactCenterVoiceMedia` | `VoiceMedia` |
+
+Queues, entry points and dialer profiles name their business hours by schedule id. The `ContactCenterBusinessHoursCalendar` step of older recipes is still read: each calendar is imported as a Business Hours schedule, keeping its id when it is a valid id, so the queues and entry points of the same recipe keep their hours. Plans no longer offer that step; export the hours with the **Business hours schedules** step.
 
 The CRM configuration a contact centre routes and reports on travels the same way. Those steps are described in [Omnichannel management](../omnichannel/management.md#exporting-and-importing-configuration).
 
@@ -62,13 +64,13 @@ Deleting a voice media clip also deletes its master copy and every provider copy
 
 Shared voicemail messages do not travel: each is a message a caller left, not configuration.
 
-Full agent profiles do not travel. A profile names the person who holds it, carries their contact details, and records the state they are in right now; it is a record of who works in an environment rather than of how that environment is configured, so it is treated as runtime state and stays where it is produced. The manager-owned entitlement configuration an operator does grant — display name, maximum concurrent interactions, allowed queues, allowed campaigns and skills — travels through the **Contact Center Agent Entitlements** step. That step is a deliberate projection: it is keyed by the Orchard user name (the internal user identifier differs between environments) and it never carries live presence, the internal user identifier, or the profile item identifier. The user name is resolved from the live user record at export time, so a plan stays valid even after an administrator renames the user. On import each entry is matched to a user by name — an entry whose user is absent from the destination is reported and skipped — dangling queue and campaign references are dropped, and an existing profile has only its configuration promoted, so a signed-in agent's presence and active reservation are left untouched.
+Full agent profiles do not travel. A profile names the person who holds it, carries their contact details, and records the state they are in right now; it is a record of who works in an environment rather than of how that environment is configured, so it is treated as runtime state and stays where it is produced. The manager-owned entitlement configuration an operator does grant — display name, maximum concurrent interactions, allowed queues, allowed campaigns and skills — travels through the **Contact center agent entitlements** step. That step is a deliberate projection: it is keyed by the Orchard user name (the internal user identifier differs between environments) and it never carries live presence, the internal user identifier, or the profile item identifier. The user name is resolved from the live user record at export time, so a plan stays valid even after an administrator renames the user. On import each entry is matched to a user by name — an entry whose user is absent from the destination is reported and skipped — dangling queue and campaign references are dropped, and an existing profile has only its configuration promoted, so a signed-in agent's presence and active reservation are left untouched.
 
 Runtime state deliberately does not travel. Activities, activity batches, interactions, interaction events, call sessions, queue items, reservations, agent sessions, callback requests, provider commands, webhook inbox messages, the outbox, the deduplication ledger, projection checkpoints, work state, and aggregated metrics are produced by traffic in the environment that owns them; copying them would move one tenant's live work into another. Every stored entity is either carried by a step or recorded as runtime state, and a build fails if a new entity is neither.
 
 ### Settings
 
-The Contact Center settings travel through Orchard Core's standard **Site Settings** deployment steps and are imported by the built-in `Settings` recipe step, each under the property named after its settings object:
+The Contact Center settings travel through Orchard Core's standard **Site settings** deployment steps and are imported by the built-in `Settings` recipe step, each under the property named after its settings object:
 
 | Settings | Deployment step | `Settings` property | Feature |
 | --- | --- | --- | --- |
@@ -86,7 +88,7 @@ The telephony provider settings are different, because they hold credentials. Ea
 
 
 1. Enable **Deployment** (`OrchardCore.Deployment`) alongside the Contact Center features you use.
-2. Go to **Configuration → Import/Export → Deployment Plans** and create a plan.
+2. Go to **Configuration** → **Import/Export** → **Deployment Plans** and create a plan.
 3. Add the Contact Center steps you need. Each step exports every entry of its type.
 4. Add the Omnichannel steps as well if the tenant runs campaigns, dispositions, or subject flows.
 5. Execute the plan with the **Download** target.
@@ -96,7 +98,7 @@ The telephony provider settings are different, because they hold credentials. Ea
 <YouTube video="contact-center-configuration-deployment" title="Video of replaying a plan with Package Import" start={161} end={207} />
 
 
-Enable **Recipes** (`OrchardCore.Recipes.Core`) in the destination, then import the plan from **Configuration → Import/Export → Package Import**, or include the steps in a setup recipe.
+Enable **Recipes** (`OrchardCore.Recipes.Core`) in the destination, then import the plan from **Configuration** → **Import/Export** → **Package Import**, or include the steps in a setup recipe.
 
 Import is idempotent, which is what makes a plan safe to replay:
 
@@ -110,13 +112,13 @@ Because identifiers are preserved, cross-references keep working after the impor
 
 A recipe runs its steps in file order, and a reference is checked when the entry that carries it is stored. Order a plan's Contact Center steps as follows:
 
-1. Voice media clips, skills, queue groups, and business hours calendars.
+1. Voice media clips, skills, queue groups, and business hours schedules.
 2. Queues.
 3. Entry points.
 4. Dialer profiles.
 5. Agent entitlements.
 
-Agent state reason codes reference nothing and can be placed anywhere. Agent entitlements reference queues and campaigns, so place the **Contact Center Agent Entitlements** step after the queue step and after the Omnichannel campaign step. Where Contact Center configuration references CRM configuration - a queue mapped to an inbound channel endpoint - place the Omnichannel steps before the Contact Center steps that need them.
+Agent state reason codes reference nothing and can be placed anywhere. Agent entitlements reference queues and campaigns, so place the **Contact center agent entitlements** step after the queue step and after the Omnichannel campaign step. Where Contact Center configuration references CRM configuration - a queue mapped to an inbound channel endpoint - place the Omnichannel steps before the Contact Center steps that need them.
 
 The standard agent state reason codes seeded by the Contact Center migrations use fixed identifiers, so every tenant agrees on them and a plan that references a standard reason code still resolves after it is replayed.
 

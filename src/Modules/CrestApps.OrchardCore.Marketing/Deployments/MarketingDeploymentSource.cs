@@ -22,6 +22,7 @@ internal sealed class MarketingDeploymentSource : DeploymentSourceBase<Marketing
         nameof(Campaign.CompletedUtc),
         nameof(Campaign.Cursor),
         nameof(Campaign.Sent),
+        nameof(Campaign.Queued),
         nameof(Campaign.Skipped),
         nameof(Campaign.Failed),
         nameof(Campaign.OutreachRunId),

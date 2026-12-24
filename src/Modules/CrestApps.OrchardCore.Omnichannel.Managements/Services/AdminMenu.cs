@@ -39,7 +39,7 @@ internal sealed class AdminMenu : AdminNavigationProvider
         var contactContentTypes = _contentTypeProvider.GetContactKindContentTypes();
 
         builder
-            .Add(S["Interaction Center"], "80", interactionCenter => interactionCenter
+            .Add(S["Interaction center"], "80", interactionCenter => interactionCenter
                 .AddClass("interaction-center")
                 .Id("interactionCenter")
                 .Add(S["Activities"], S["Activities"].PrefixPosition(), activities => activities
@@ -72,19 +72,19 @@ internal sealed class AdminMenu : AdminNavigationProvider
                 .Add(S["Management"], S["Management"].PrefixPosition(), management => management
                     .AddClass("interaction-center-management")
                     .Id("interactionCenterManagement")
-                    .Add(S["Manage Activities"], S["Manage Activities"].PrefixPosition(), manageActivities => manageActivities
+                    .Add(S["Manage activities"], S["Manage activities"].PrefixPosition(), manageActivities => manageActivities
                         .AddClass("manage-activities")
                         .Id("manageActivities")
                         .Action("ManageActivities", "Activities", "CrestApps.OrchardCore.Omnichannel.Managements")
                         .Permission(OmnichannelConstants.Permissions.ManageActivities)
                         .LocalNav())
-                    .Add(S["Load Activities"], S["Load Activities"].PrefixPosition(), inventory => inventory
+                    .Add(S["Load activities"], S["Load activities"].PrefixPosition(), inventory => inventory
                         .AddClass("activity-batches")
                         .Id("activityBatches")
                         .Action("Index", "ActivityBatches", "CrestApps.OrchardCore.Omnichannel.Managements")
                         .Permission(OmnichannelConstants.Permissions.ManageActivityBatches)
                         .LocalNav())
-                    .Add(S["Subject Flows"], S["Subject Flows"].PrefixPosition(), subjectFlows => subjectFlows
+                    .Add(S["Subject flows"], S["Subject flows"].PrefixPosition(), subjectFlows => subjectFlows
                         .AddClass("subject-flows")
                         .Id("subjectFlows")
                         .Action("Index", "SubjectFlows", "CrestApps.OrchardCore.Omnichannel.Managements")
@@ -96,7 +96,7 @@ internal sealed class AdminMenu : AdminNavigationProvider
                         .Action("Index", "Campaigns", "CrestApps.OrchardCore.Omnichannel.Managements")
                         .Permission(OmnichannelConstants.Permissions.ManageCampaigns)
                         .LocalNav())
-                    .Add(S["Campaign Groups"], S["Campaign Groups"].PrefixPosition(), campaignGroups => campaignGroups
+                    .Add(S["Campaign groups"], S["Campaign groups"].PrefixPosition(), campaignGroups => campaignGroups
                         .AddClass("campaign-groups")
                         .Id("campaignGroups")
                         .Action("Index", "CampaignGroups", "CrestApps.OrchardCore.Omnichannel.Managements")
@@ -114,7 +114,7 @@ internal sealed class AdminMenu : AdminNavigationProvider
                         .Action("Index", "Cadences", "CrestApps.OrchardCore.Omnichannel.Managements")
                         .Permission(OmnichannelConstants.Permissions.ManageCadences)
                         .LocalNav())
-                    .Add(S["Numbers Not In Service"], S["Numbers Not In Service"].PrefixPosition(), numbers => numbers
+                    .Add(S["Numbers not in service"], S["Numbers not in service"].PrefixPosition(), numbers => numbers
                         .AddClass("numbers-not-in-service")
                         .Id("numbersNotInService")
                         .Action("Index", "NotInServiceNumbers", "CrestApps.OrchardCore.Omnichannel.Managements")

@@ -1,3 +1,4 @@
+using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.Logging;
@@ -44,7 +45,7 @@ internal sealed class DefaultPaymentIssueRecorder : IPaymentIssueRecorder
         }
         catch (Exception exception)
         {
-            _logger.LogError(exception, "The payment issue '{Kind}' for '{ReferenceType}' '{ReferenceId}' could not be recorded: {Message}", issue.Kind, issue.ReferenceType, issue.ReferenceId, issue.Message);
+            _logger.LogError(exception, "The payment issue '{Kind}' for '{ReferenceType}' '{ReferenceId}' could not be recorded: {Message}", issue.Kind.SanitizeLogValue(), issue.ReferenceType.SanitizeLogValue(), issue.ReferenceId.SanitizeLogValue(), issue.Message.SanitizeLogValue());
 
             return false;
         }

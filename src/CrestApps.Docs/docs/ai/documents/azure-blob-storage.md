@@ -23,7 +23,7 @@ By default, AI document uploads are stored on the local file system under:
 This applies to uploaded documents from:
 
 - **AI Chat Interactions**
-- **AI Profiles**
+- **AI profiles**
 - **AI Chat Sessions**
 - **AI Chat Widgets** (admin and frontend)
 

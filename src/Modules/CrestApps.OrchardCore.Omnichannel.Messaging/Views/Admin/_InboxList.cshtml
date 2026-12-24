@@ -5,6 +5,8 @@
 @{
     var show = Model.ShowRouteValue;
     var unreadRoute = Model.UnreadRouteValue;
+    // Opening a customer keeps the list on the page it was found on, so going back returns there.
+    int? rowPage = Model.Page > 1 ? Model.Page : null;
 }
 
 @if (Model.ShowFavorites)
@@ -14,7 +16,7 @@
     {
         <div class="text-muted small p-3" data-favorites-empty>
             <p class="mb-2"><i class="fa-regular fa-star me-1" aria-hidden="true"></i>@T["You have no favorites yet."]</p>
-            <p class="mb-0">@T["Open a conversation and click Add to favorites at the top of it or on the Customer card. The customers you message most then stay one click away here and above your conversation list."]</p>
+            <p class="mb-0">@T["Open a conversation and click 'Add to favorites' at the top of it or on the 'Customer' card. The customers you message most then stay one click away here and above your conversation list."]</p>
         </div>
     }
     else
@@ -81,6 +83,9 @@
     return;
 }
 
+@* The search the server already applied to the rows, so the page does not narrow them a second time. *@
+<span class="d-none" data-inbox-search-applied="@(Model.SearchApplied ? Model.Search : string.Empty)"></span>
+
 @if (Model.Favorites.Count > 0)
 {
     @* The customers the agent starred, one click from their conversation, or from a new one when they have none yet. *@
@@ -117,11 +122,24 @@
     </div>
 }
 
-@if (Model.Rows.Count == 0 && Model.UnreadOnly)
+@if (Model.Rows.Count == 0 && Model.SearchApplied)
+{
+    <div class="text-muted small p-3" data-inbox-no-search-results>
+        <p class="mb-0"><i class="fa-solid fa-magnifying-glass me-1" aria-hidden="true"></i>@T["Your search returned no results."]</p>
+    </div>
+}
+else if (Model.Rows.Count == 0 && Model.UnreadOnly)
 {
     <div class="text-muted small p-3" data-inbox-no-unread>
         <p class="mb-2"><i class="fa-regular fa-envelope-open me-1" aria-hidden="true"></i>@T["You're all caught up: no unread conversations here."]</p>
-        <a asp-route-action="Index" asp-route-show="@show" asp-route-channel="@Model.ChannelFilter">@T["Show all conversations"]</a>
+        <a asp-all-route-data="@Model.NarrowingRouteValues()" asp-route-action="Index" asp-route-show="@show" asp-route-channel="@Model.ChannelFilter">@T["Show all conversations"]</a>
+    </div>
+}
+else if (Model.Rows.Count == 0 && Model.IsNarrowed)
+{
+    <div class="text-muted small p-3" data-inbox-no-filter-results>
+        <p class="mb-2"><i class="fa-solid fa-filter-circle-xmark me-1" aria-hidden="true"></i>@T["No conversations match these filters."]</p>
+        <a asp-route-action="Index" asp-route-show="@show" asp-route-channel="@Model.ChannelFilter" asp-route-unread="@unreadRoute">@T["Clear the filters"]</a>
     </div>
 }
 else if (Model.Rows.Count == 0)
@@ -137,7 +155,7 @@ else
             var unread = row.UnreadCount > 0;
 
             <a class="list-group-item list-group-item-action messaging-inbox-row px-2 py-2 @(isSelected ? "active" : string.Empty) @(unread ? "messaging-unread" : string.Empty)"
-               asp-route-action="Conversation" asp-route-id="@row.Conversation.ItemId" asp-route-show="@show" asp-route-channel="@Model.ChannelFilter" asp-route-unread="@unreadRoute"
+               asp-all-route-data="@Model.NarrowingRouteValues()" asp-route-action="Conversation" asp-route-id="@row.Conversation.ItemId" asp-route-show="@show" asp-route-channel="@Model.ChannelFilter" asp-route-unread="@unreadRoute" asp-route-page="@rowPage"
                data-customer-key="@row.CustomerKey"
                data-conversation-id="@row.Conversation.ItemId"
                data-filter-value="@($"{row.Conversation.ContactAddress} {row.Conversation.LastMessagePreview}")">
@@ -174,14 +192,14 @@ else
             <div>
                 @if (Model.HasPreviousPage)
                 {
-                    <a class="btn btn-sm btn-outline-secondary" asp-route-action="Index" asp-route-show="@show" asp-route-channel="@Model.ChannelFilter" asp-route-unread="@unreadRoute" asp-route-page="@(Model.Page - 1)">@T["Newer"]</a>
+                    <a class="btn btn-sm btn-outline-secondary" asp-all-route-data="@Model.NarrowingRouteValues()" asp-route-action="Index" asp-route-show="@show" asp-route-channel="@Model.ChannelFilter" asp-route-unread="@unreadRoute" asp-route-page="@(Model.Page - 1)">@T["Newer"]</a>
                 }
             </div>
             <span class="text-muted">@T["Page {0} of {1}", Model.Page, Math.Max(1, (int)Math.Ceiling(Model.TotalCount / (double)Model.PageSize))]</span>
             <div>
                 @if (Model.HasNextPage)
                 {
-                    <a class="btn btn-sm btn-outline-secondary" asp-route-action="Index" asp-route-show="@show" asp-route-channel="@Model.ChannelFilter" asp-route-unread="@unreadRoute" asp-route-page="@(Model.Page + 1)">@T["Older"]</a>
+                    <a class="btn btn-sm btn-outline-secondary" asp-all-route-data="@Model.NarrowingRouteValues()" asp-route-action="Index" asp-route-show="@show" asp-route-channel="@Model.ChannelFilter" asp-route-unread="@unreadRoute" asp-route-page="@(Model.Page + 1)">@T["Older"]</a>
                 }
             </div>
         </nav>

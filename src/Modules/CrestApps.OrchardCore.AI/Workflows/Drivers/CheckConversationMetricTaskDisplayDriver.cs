@@ -8,6 +8,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Liquid;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Workflows.Display;
 
@@ -18,6 +19,9 @@ namespace CrestApps.OrchardCore.AI.Workflows.Drivers;
 /// </summary>
 public sealed class CheckConversationMetricTaskDisplayDriver : ActivityDisplayDriver<CheckConversationMetricTask, CheckConversationMetricTaskViewModel>
 {
+    private static readonly LocalizationSource _metricSource = LocalizationSource.Create<CheckConversationMetricTaskDisplayDriver>("Metric");
+    private static readonly LocalizationSource _conditionSource = LocalizationSource.Create<CheckConversationMetricTaskDisplayDriver>("Condition");
+
     private readonly IAIProfileStore _profileStore;
 
     internal readonly IStringLocalizer S;
@@ -67,6 +71,16 @@ public sealed class CheckConversationMetricTaskDisplayDriver : ActivityDisplayDr
             new SelectListItem(S["Rises by more than the threshold, in % of the window before"], nameof(AIConversationAlertCondition.RisesByPercent)),
             new SelectListItem(S["Falls by more than the threshold, in % of the window before"], nameof(AIConversationAlertCondition.FallsByPercent)),
         ];
+    }
+
+    /// <inheritdoc/>
+    public override IDisplayResult Edit(CheckConversationMetricTask activity, BuildEditorContext context)
+    {
+        return Combine(
+            Initialize<CheckConversationMetricTaskViewModel>(ActivityName + "_Fields_Edit", model => EditActivityAsync(activity, model))
+                .Location(l => l.Zone("Content", "1").Card(_metricSource, "10")),
+            Initialize<CheckConversationMetricTaskViewModel>("CheckConversationMetricTaskCondition_Fields_Edit", model => EditActivityAsync(activity, model))
+                .Location(l => l.Zone("Content", "1").Card(_conditionSource, "20")));
     }
 
     /// <inheritdoc/>

@@ -440,6 +440,11 @@ public sealed class DialerAttemptService : IDialerAttemptService
         {
             request.Metadata[TelephonyConstants.RequestMetadata.AnsweringMachineDetection] =
                 profile.AnsweringMachineDetection == DialerAnsweringMachineDetection.Premium ? "premium" : "standard";
+
+            // The person who answers hears silence until the provider decides, and left to itself the provider may
+            // listen for up to thirty seconds; the profile bounds it, and an unsure verdict still connects the agent.
+            request.Metadata[TelephonyConstants.RequestMetadata.AnsweringMachineDetectionTimeoutSeconds] =
+                DialerAbandonment.ResolveAnsweringMachineDetectionSeconds(profile).ToString(CultureInfo.InvariantCulture);
         }
 
         // A paced call rings for the profile's ring time, never less than the fifteen seconds the abandoned-call rules

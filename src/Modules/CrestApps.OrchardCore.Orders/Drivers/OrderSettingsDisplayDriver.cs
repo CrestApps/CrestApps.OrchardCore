@@ -10,6 +10,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -20,6 +21,10 @@ namespace CrestApps.OrchardCore.Orders.Drivers;
 /// </summary>
 public sealed class OrderSettingsDisplayDriver : SiteDisplayDriver<OrderSettings>
 {
+    private static readonly LocalizationSource _customerEmailsSource = LocalizationSource.Create<OrderSettingsDisplayDriver>("Customer emails");
+    private static readonly LocalizationSource _quotesSource = LocalizationSource.Create<OrderSettingsDisplayDriver>("Quotes");
+    private static readonly LocalizationSource _orderBumpSource = LocalizationSource.Create<OrderSettingsDisplayDriver>("Order bump");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly CouponItemLookup _lookup;
@@ -45,23 +50,31 @@ public sealed class OrderSettingsDisplayDriver : SiteDisplayDriver<OrderSettings
         => OrderConstants.SettingsGroupId;
 
     public override IDisplayResult Edit(ISite site, OrderSettings settings, BuildEditorContext context)
-        => Initialize<OrderSettingsViewModel>("OrderSettings_Edit", async model =>
-        {
-            model.OrderBumpProductId = settings.OrderBumpProductId;
-            model.OrderBumpPercentOff = settings.OrderBumpPercentOff;
-            model.OrderBumpHeadline = settings.OrderBumpHeadline;
-            model.ProductSearchEndpoint = _linkGenerator.GetPathByName(_httpContextAccessor.HttpContext, CouponItemSearchEndpoints.ProductsRouteName);
-            model.InitialOrderBumpJson = System.Text.Json.JsonSerializer.Serialize(string.IsNullOrEmpty(settings.OrderBumpProductId)
-                ? []
-                : (await _lookup.GetProductsAsync([settings.OrderBumpProductId])).Select(product => new { value = product.Id, text = product.Text, selected = true }));
-            model.SendConfirmations = settings.SendConfirmations;
-            model.SendRecoveryEmails = settings.SendRecoveryEmails;
-            model.RecoveryDelayHours = settings.RecoveryDelayHours;
-            model.HasBaseUrl = !string.IsNullOrWhiteSpace(site.BaseUrl);
-            model.AllowQuoteRequests = settings.AllowQuoteRequests;
-        }).Location("Content:1")
-        .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, OrderPermissions.ManageOrders))
-        .OnGroup(SettingsGroupId);
+    {
+        ShapeResult Card(string shapeType, string position, LocalizationSource card, string cardPosition)
+            => Initialize<OrderSettingsViewModel>(shapeType, async model =>
+            {
+                model.OrderBumpProductId = settings.OrderBumpProductId;
+                model.OrderBumpPercentOff = settings.OrderBumpPercentOff;
+                model.OrderBumpHeadline = settings.OrderBumpHeadline;
+                model.ProductSearchEndpoint = _linkGenerator.GetPathByName(_httpContextAccessor.HttpContext, CouponItemSearchEndpoints.ProductsRouteName);
+                model.InitialOrderBumpJson = System.Text.Json.JsonSerializer.Serialize(string.IsNullOrEmpty(settings.OrderBumpProductId)
+                    ? []
+                    : (await _lookup.GetProductsAsync([settings.OrderBumpProductId])).Select(product => new { value = product.Id, text = product.Text, selected = true }));
+                model.SendConfirmations = settings.SendConfirmations;
+                model.SendRecoveryEmails = settings.SendRecoveryEmails;
+                model.RecoveryDelayHours = settings.RecoveryDelayHours;
+                model.HasBaseUrl = !string.IsNullOrWhiteSpace(site.BaseUrl);
+                model.AllowQuoteRequests = settings.AllowQuoteRequests;
+            }).Location(l => l.Zone("Content", position).Card(card, cardPosition))
+            .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, OrderPermissions.ManageOrders))
+            .OnGroup(SettingsGroupId);
+
+        return Combine(
+            Card("OrderSettingsEmails_Edit", "1", _customerEmailsSource, "10"),
+            Card("OrderSettingsQuotes_Edit", "1.1", _quotesSource, "20"),
+            Card("OrderSettingsOrderBump_Edit", "1.2", _orderBumpSource, "30"));
+    }
 
     public override async Task<IDisplayResult> UpdateAsync(ISite site, OrderSettings settings, UpdateEditorContext context)
     {

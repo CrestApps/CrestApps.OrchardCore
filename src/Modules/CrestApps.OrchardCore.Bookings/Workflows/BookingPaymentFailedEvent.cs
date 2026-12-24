@@ -24,5 +24,5 @@ public sealed class BookingPaymentFailedEvent : BookingEvent
     public override string Name => nameof(BookingPaymentFailedEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Booking Payment Failed"];
+    public override LocalizedString DisplayText => S["Booking payment failed"];
 }

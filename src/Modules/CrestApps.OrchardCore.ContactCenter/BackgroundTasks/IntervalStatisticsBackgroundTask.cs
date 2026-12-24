@@ -12,7 +12,7 @@ namespace CrestApps.OrchardCore.ContactCenter.BackgroundTasks;
 /// lock is what makes the roller single-writer across nodes.
 /// </summary>
 [BackgroundTask(
-    Title = "Contact Center Interval Statistics",
+    Title = "Contact center interval statistics",
     Schedule = "*/5 * * * *",
     Description = "Computes the 15-minute statistics of every queue and agent for today, backfills earlier days, and runs a rebuild an administrator asked for.",
     LockTimeout = 5_000,

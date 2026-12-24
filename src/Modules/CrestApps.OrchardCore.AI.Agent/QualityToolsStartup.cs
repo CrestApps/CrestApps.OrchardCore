@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Agent.Quality;
 using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.DependencyInjection;
@@ -29,27 +30,35 @@ public sealed class QualityToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<SummarizeAIQualityTool>(SummarizeAIQualityTool.TheName)
-            .WithTitle(S["Summarize AI Quality"])
+            .WithTitle(S["Summarize AI quality"])
             .WithDescription(S["Sums up QA scores, issues and common questions of AI conversations over a period."])
-            .WithCategory(S["AI Quality"])
+            .WithCategory(S["AI quality"])
+            .AsRead()
+            .RequirePermission(AIPermissions.ManageAIQuality)
             .Selectable();
 
         services.AddCoreAITool<ListAITestCasesTool>(ListAITestCasesTool.TheName)
-            .WithTitle(S["List AI Test Cases"])
+            .WithTitle(S["List AI test cases"])
             .WithDescription(S["Lists the AI simulation test cases."])
-            .WithCategory(S["AI Quality"])
+            .WithCategory(S["AI quality"])
+            .AsRead()
+            .RequirePermission(AIPermissions.ManageAIQuality)
             .Selectable();
 
         services.AddCoreAITool<RunAITestsTool>(RunAITestsTool.TheName)
-            .WithTitle(S["Run AI Tests"])
+            .WithTitle(S["Run AI tests"])
             .WithDescription(S["Queues AI simulation test cases to run."])
-            .WithCategory(S["AI Quality"])
+            .WithCategory(S["AI quality"])
+            .AsWrite()
+            .RequirePermission(AIPermissions.ManageAIQuality)
             .Selectable();
 
         services.AddCoreAITool<ListAIAlertsTool>(ListAIAlertsTool.TheName)
-            .WithTitle(S["List AI Alerts"])
+            .WithTitle(S["List AI alerts"])
             .WithDescription(S["Lists the AI alert rules and which are open."])
-            .WithCategory(S["AI Quality"])
+            .WithCategory(S["AI quality"])
+            .AsRead()
+            .RequirePermission(AIPermissions.ManageAIQuality)
             .Selectable();
     }
 }

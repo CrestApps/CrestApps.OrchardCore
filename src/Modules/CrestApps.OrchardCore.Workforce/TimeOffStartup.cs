@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Payroll;
 using CrestApps.OrchardCore.PersonalData.Core;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Workforce.BackgroundTasks;
@@ -30,26 +31,45 @@ public sealed class TimeOffStartup : StartupBase
     /// <inheritdoc />
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.Configure<StoreCollectionOptions>(options => options.Collections.Add(WorkforceConstants.TimeOffLedgerCollectionName));
         services.AddWorkforceTimeOffCore();
+        services.AddScoped<IModularTenantEvents, TimeOffLedgerCopyTenantEvents>();
         services.AddPersonalDataContributor<TimeOffRequestPersonalDataContributor>();
         services.AddDataMigration<TimeOffMigrations>()
             .AddIndexProvider<TimeOffTypeIndexProvider>()
             .AddIndexProvider<TimeOffPolicyIndexProvider>()
             .AddIndexProvider<TimeOffPolicyAssignmentIndexProvider>()
-            .AddIndexProvider<TimeOffLedgerEntryIndexProvider>()
             .AddIndexProvider<TimeOffRequestIndexProvider>()
             .AddIndexProvider<TimeOffAllotmentIndexProvider>()
             .AddIndexProvider<BlackoutPeriodIndexProvider>();
 
         services.AddDisplayDriver<TimeOffRequestRowViewModel, TimeOffRequestRowDisplayDriver>();
+        services.AddDisplayDriver<TimeOffRequestEditViewModel, TimeOffRequestEditDisplayDriver>();
         services.AddDisplayDriver<TimeOffType, TimeOffTypeRowDisplayDriver>();
+        services.AddDisplayDriver<TimeOffTypeEditViewModel, TimeOffTypeEditDisplayDriver>();
         services.AddDisplayDriver<TimeOffPolicy, TimeOffPolicyRowDisplayDriver>();
+        services.AddDisplayDriver<TimeOffPolicyEditViewModel, TimeOffPolicyEditDisplayDriver>();
         services.AddDisplayDriver<TimeOffAllotment, TimeOffAllotmentRowDisplayDriver>();
+        services.AddDisplayDriver<TimeOffAllotmentEditViewModel, TimeOffAllotmentEditDisplayDriver>();
         services.AddDisplayDriver<BlackoutPeriod, BlackoutPeriodRowDisplayDriver>();
+        services.AddDisplayDriver<BlackoutPeriodEditViewModel, BlackoutPeriodEditDisplayDriver>();
         services.AddDisplayDriver<TimeOffLedgerRowViewModel, TimeOffLedgerRowDisplayDriver>();
         services.AddDisplayDriver<StaffMember, WorkerTimeOffRowDisplayDriver>();
         services.AddSingleton<IBackgroundTask, TimeOffAccrualBackgroundTask>();
         services.AddPermissionProvider<TimeOffPermissionsProvider>();
         services.AddNavigationProvider<TimeOffAdminMenu>();
+    }
+}
+
+/// <summary>
+/// With Pay Setup on: time-off payouts become pay inputs, and pay statements show time-off balances.
+/// </summary>
+[Feature(WorkforceConstants.Features.TimeOff)]
+[RequireFeatures(PayrollConstants.Features.PaySetup)]
+public sealed class TimeOffPayrollStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddWorkforceTimeOffPayrollCore();
     }
 }

@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Managements.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -63,7 +64,7 @@ internal sealed class OmnichannelCampaignDisplayDriver : DisplayDriver<Omnichann
                 .OrderBy(group => group.DisplayText)
                 .Select(group => new SelectListItem(group.DisplayText ?? group.ItemId, group.ItemId))
                 .ToList();
-        }).Location("Content:1%General;1");
+        }).Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "1"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(OmnichannelCampaign campaign, UpdateEditorContext context)

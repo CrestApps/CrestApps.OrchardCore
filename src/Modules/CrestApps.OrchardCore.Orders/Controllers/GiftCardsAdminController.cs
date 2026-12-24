@@ -24,11 +24,12 @@ using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.Routing;
 using OrchardCore.Settings;
+using OrchardCore.DisplayManagement.ModelBinding;
 
 namespace CrestApps.OrchardCore.Orders.Controllers;
 
 /// <summary>
-/// Commerce › Gift cards: issue cards, see what's left on them and how they were spent, and change their balances.
+/// Commerce › Gift Cards: issue cards, see what's left on them and how they were spent, and change their balances.
 /// </summary>
 [Feature(OrderConstants.Features.GiftCards)]
 [Admin("gift-cards/{action}/{itemId?}", "GiftCards{action}")]
@@ -45,6 +46,9 @@ public sealed class GiftCardsAdminController : Controller
     private readonly INotifier _notifier;
     private readonly IClock _clock;
     private readonly ILocalClock _localClock;
+    private readonly IDisplayManager<GiftCardCreateViewModel> _createEditorManager;
+    private readonly IDisplayManager<GiftCardEditViewModel> _editEditorManager;
+    private readonly IUpdateModelAccessor _updateModelAccessor;
 
     internal readonly IHtmlLocalizer H;
     internal readonly IStringLocalizer S;
@@ -58,6 +62,9 @@ public sealed class GiftCardsAdminController : Controller
         INotifier notifier,
         IClock clock,
         ILocalClock localClock,
+        IDisplayManager<GiftCardCreateViewModel> createEditorManager,
+        IDisplayManager<GiftCardEditViewModel> editEditorManager,
+        IUpdateModelAccessor updateModelAccessor,
         IHtmlLocalizer<GiftCardsAdminController> htmlLocalizer,
         IStringLocalizer<GiftCardsAdminController> stringLocalizer)
     {
@@ -69,6 +76,9 @@ public sealed class GiftCardsAdminController : Controller
         _notifier = notifier;
         _clock = clock;
         _localClock = localClock;
+        _createEditorManager = createEditorManager;
+        _editEditorManager = editEditorManager;
+        _updateModelAccessor = updateModelAccessor;
         H = htmlLocalizer;
         S = stringLocalizer;
     }
@@ -168,7 +178,10 @@ public sealed class GiftCardsAdminController : Controller
 
         var settings = await _siteService.GetSettingsAsync<CheckoutSettings>();
 
-        return View(new GiftCardCreateViewModel { Currency = settings.Currency });
+        var model = new GiftCardCreateViewModel { Currency = settings.Currency };
+        model.Editor = await _createEditorManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: true);
+
+        return View(model);
     }
 
     [HttpPost]
@@ -180,31 +193,13 @@ public sealed class GiftCardsAdminController : Controller
             return Forbid();
         }
 
-        if (model.Value is not > 0m)
-        {
-            ModelState.AddModelError(nameof(model.Value), S["Enter an amount greater than zero."]);
-        }
-
-        if (string.IsNullOrWhiteSpace(model.Currency) || model.Currency.Trim().Length != 3)
-        {
-            ModelState.AddModelError(nameof(model.Currency), S["Enter the three-letter currency code, such as USD."]);
-        }
-
-        if (!string.IsNullOrWhiteSpace(model.Code) && GiftCardCodes.Normalize(model.Code)?.Length is < 8 or > 32)
-        {
-            ModelState.AddModelError(nameof(model.Code), S["A code is 8 to 32 letters and digits. Leave it blank to have one made up."]);
-        }
+        model.Editor = await _createEditorManager.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: true);
 
         var expiresUtc = await ToUtcAsync(model.Expires);
 
-        if (expiresUtc.HasValue && expiresUtc.Value <= _clock.UtcNow)
+        foreach (var (field, message) in GiftCardIssueRules.Validate(model.Value, model.Currency, model.Code, expiresUtc, model.SendEmail, model.RecipientEmail, _clock.UtcNow, S))
         {
-            ModelState.AddModelError(nameof(model.Expires), S["The expiry date must be in the future."]);
-        }
-
-        if (model.SendEmail && string.IsNullOrWhiteSpace(model.RecipientEmail))
-        {
-            ModelState.AddModelError(nameof(model.RecipientEmail), S["Enter the email to send the card to, or clear Email the card."]);
+            ModelState.AddModelError(field, message);
         }
 
         if (!ModelState.IsValid)
@@ -267,7 +262,10 @@ public sealed class GiftCardsAdminController : Controller
             return NotFound();
         }
 
-        return View(await ToModelAsync(card));
+        var model = await ToModelAsync(card);
+        model.Editor = await _editEditorManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: false);
+
+        return View(model);
     }
 
     [HttpPost]
@@ -286,6 +284,8 @@ public sealed class GiftCardsAdminController : Controller
             return NotFound();
         }
 
+        model.Editor = await _editEditorManager.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: false);
+
         if (!ModelState.IsValid)
         {
             var invalid = await ToModelAsync(card);
@@ -294,6 +294,7 @@ public sealed class GiftCardsAdminController : Controller
             invalid.RecipientName = model.RecipientName;
             invalid.RecipientEmail = model.RecipientEmail;
             invalid.Note = model.Note;
+            invalid.Editor = await _editEditorManager.BuildEditorAsync(invalid, _updateModelAccessor.ModelUpdater, isNew: false);
 
             return View(invalid);
         }

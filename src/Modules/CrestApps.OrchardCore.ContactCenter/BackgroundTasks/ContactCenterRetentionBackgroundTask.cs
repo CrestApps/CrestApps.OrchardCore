@@ -11,9 +11,9 @@ namespace CrestApps.OrchardCore.ContactCenter.BackgroundTasks;
 /// day.
 /// </summary>
 [BackgroundTask(
-    Title = "Contact Center Data Retention",
+    Title = "Contact center data retention",
     Schedule = "0 3 * * *",
-    Description = "Purges Contact Center records older than their configured retention windows.",
+    Description = "Purges contact center records older than their configured retention windows.",
     LockTimeout = 10_000,
     LockExpiration = 300_000)]
 public sealed class ContactCenterRetentionBackgroundTask : IBackgroundTask

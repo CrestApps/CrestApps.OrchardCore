@@ -23,6 +23,9 @@ public sealed class CalendarStartup : StartupBase
         services.AddScoped<BookingCalendarHandler>();
         services.AddScoped<IBookingHandler>(serviceProvider => serviceProvider.GetRequiredService<BookingCalendarHandler>());
 
+        // A time slot can reserve a resource calendar, such as a field's, under the calendar's own lock and overlap check.
+        services.AddScoped<IBookingReservationHandler>(serviceProvider => serviceProvider.GetRequiredService<BookingCalendarHandler>());
+
         // A product can be blocked with a calendar, such as a room's, so what's busy there can't be booked.
         services.AddScoped<IBookingSlotFilter, BookingCalendarSlotFilter>();
         services.AddContentPart<BookingPart>()

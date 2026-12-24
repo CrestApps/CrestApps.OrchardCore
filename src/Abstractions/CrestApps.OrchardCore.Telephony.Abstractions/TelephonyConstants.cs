@@ -125,6 +125,13 @@ public static class TelephonyConstants
         public const string AnsweringMachineDetection = "answeringMachineDetection";
 
         /// <summary>
+        /// The most seconds the provider may spend deciding whether a person or a machine answered, as a whole number.
+        /// The person who answers hears silence until it decides, so a provider that is still unsure when the time is
+        /// up connects the call as though a person answered. A provider that cannot bound its detection ignores it.
+        /// </summary>
+        public const string AnsweringMachineDetectionTimeoutSeconds = "answeringMachineDetectionTimeoutSeconds";
+
+        /// <summary>
         /// The seconds an outbound call may ring before the provider gives up on it, as a whole number. A provider
         /// without a configurable ring time ignores it and rings for its own default.
         /// </summary>

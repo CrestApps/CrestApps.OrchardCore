@@ -26,7 +26,7 @@ namespace CrestApps.OrchardCore.ContactCenter.BackgroundTasks;
 /// picked up on the following tick.
 /// </summary>
 [BackgroundTask(
-    Title = "Contact Center Reservation and Assignment",
+    Title = "Contact center reservation and assignment",
     Schedule = "* * * * *",
     Description = "Expires stale reservations and assigns queued activities to available agents.",
     LockTimeout = 5_000,

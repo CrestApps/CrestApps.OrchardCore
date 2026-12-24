@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Core.Recipes;
 using CrestApps.OrchardCore.AI.Deployments.Steps;
 using CrestApps.OrchardCore.Core.Deployments;
 
@@ -43,6 +44,9 @@ internal sealed class AIDeploymentDeploymentSource : CatalogDeploymentSourceBase
         // Pricing is exported on its own, readable section rather than inside Properties.
         var properties = JsonSerializer.SerializeToNode(entry.Properties)?.AsObject();
         properties?.Remove(nameof(AIDeploymentPricing));
+
+        // A deployment with an address of its own keeps its key there. It never leaves the site, not even encrypted.
+        IngestionSourceSecrets.Remove(properties);
 
         var deploymentInfo = new JsonObject()
         {

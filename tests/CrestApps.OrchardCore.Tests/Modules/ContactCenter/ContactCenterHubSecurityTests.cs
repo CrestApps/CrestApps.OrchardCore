@@ -239,7 +239,7 @@ public sealed class ContactCenterHubSecurityTests
         var exception = await Assert.ThrowsAsync<HubException>(() => harness.Hub.SignIn(["sales"], []));
 
         // Assert
-        Assert.Equal(HubStringLocalizer.Prefix + "The current connection is not associated with an authenticated Contact Center user.", exception.Message);
+        Assert.Equal(HubStringLocalizer.Prefix + "The current connection is not associated with an authenticated contact center user.", exception.Message);
     }
 
     [Fact]

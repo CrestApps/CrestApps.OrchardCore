@@ -17,7 +17,7 @@ namespace CrestApps.OrchardCore.Products.Tasks;
 /// so an unchanged site costs one small query a minute.
 /// </remarks>
 [BackgroundTask(
-    Title = "Product Search Indexing",
+    Title = "Product search indexing",
     Schedule = "* * * * *",
     Description = "Rebuilds the product search index when product types or their attributes change.",
     LockTimeout = 3_000,

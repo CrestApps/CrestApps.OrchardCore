@@ -7,7 +7,7 @@
 @model ListSourceCatalogEntryViewModel<OmnichannelChannelEndpoint>
 
 <zone Name="Title">
-    <breadcrumb name="OmnichannelChannelEndpoints" title="@T["Omnichannel Addresses"]" />
+    <breadcrumb name="OmnichannelChannelEndpoints" title="@T["Omnichannel addresses"]" />
 </zone>
 
 @* The form is necessary to generate an antiforgery token for the delete and toggle actions. *@
@@ -24,7 +24,7 @@
                     </div>
                 </div>
                 <div class="col-auto">
-                    <button type="button" class="btn btn-secondary create" data-bs-toggle="modal" data-bs-target="#modalAddChannelEndpoint">@T["Add Address"]</button>
+                    <button type="button" class="btn btn-secondary create" data-bs-toggle="modal" data-bs-target="#modalAddChannelEndpoint">@T["Add address"]</button>
                 </div>
             </div>
         </div>
@@ -56,7 +56,7 @@
             <div class="modal-body">
                 @if (!Model.Sources.Any())
                 {
-                    <p class="p-3 mb-2 bg-warning text-white">@T["Enable a feature that uses addresses, such as Contact Center Voice or SMS Messaging Channel."]</p>
+                    <p class="p-3 mb-2 bg-warning text-white">@T["Enable a feature that uses addresses, such as 'Contact center voice' or 'SMS messaging channel'."]</p>
                 }
                 else
                 {

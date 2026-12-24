@@ -30,8 +30,8 @@ public sealed class WebMcpSettings
 
     /// <summary>
     /// Gets or sets a value indicating whether the pages that get the WebMCP scripts also get the page tools, which
-    /// read the page, list its links, open another page of the site, and read and fill its forms. The default is
-    /// <see langword="true"/>.
+    /// read the page, point at what it shows, list its links, open another page of the site, and read, fill and submit
+    /// its forms. The default is <see langword="true"/>.
     /// </summary>
     public bool EnablePageTools { get; set; } = true;
 

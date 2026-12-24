@@ -14,7 +14,7 @@
     <span class="d-flex flex-wrap gap-1 mt-1">
         @foreach (var url in Model.Value.Photos.Select(Photos.GetUrl).Where(url => url is not null))
         {
-            <a href="@url" target="_blank" rel="noopener"><img src="@url" alt="@T["Photo"]" class="rounded border" style="width: 3rem; height: 3rem; object-fit: cover;" loading="lazy" /></a>
+            <a href="@url" target="_blank" rel="noopener"><img src="@url" alt="@T["Photo"]" class="rounded border object-fit-cover" style="width: 3rem; height: 3rem;" loading="lazy" /></a>
         }
     </span>
 }

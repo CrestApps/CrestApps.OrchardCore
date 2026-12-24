@@ -1,48 +1,84 @@
 
-:root {
-  --fc-sticky-header-footer-z: 3;
-  --fc-popover-z: 4;
+/* Z-index */
+/* ------------------------------------------------------------------------------------------------- */
+
+/*
+The stacking order is FullCalendar's, so these are !important, like the rest of this file. They come
+before the sticky rules, which win on an element that has both. The popover's z-index isn't here: it
+comes from popoverClass (see MorePopover).
+*/
+
+.fc-ju {
+  z-index: 0 !important;
 }
 
-.fc-5T {
-  z-index: var(--fc-popover-z) !important;
+.fc-Tr {
+  z-index: 1 !important;
 }
 
-.fc-CJ {
-  isolation: isolate;
+.fc-wz {
+  z-index: 2 !important;
+}
+
+.fc-I3 {
+  z-index: 3 !important;
+}
+
+.fc-X4 {
+  z-index: 4 !important;
+}
+
+.fc-qG {
+  z-index: 5 !important;
+}
+
+.fc-Ci {
+  z-index: 1000 !important;
+}
+
+.fc-xp {
+  z-index: 9999 !important;
+}
+
+.fc-z8:focus-visible {
+  z-index: 2 !important;
+}
+
+.fc-PS {
+  isolation: isolate !important;
 }
 
 /*
 This will prevent all ancestors from customizing their box size unless they use .contentBox
 */
-.fc-Qg,
-.fc-Qg *,
-.fc-Qg *:before,
-.fc-Qg *:after {
+.fc-RV,
+.fc-RV *,
+.fc-RV *:before,
+.fc-RV *:after {
   box-sizing: border-box !important;
 }
 
 /* classes attached to <body> */
-.fc-5r,
-.fc-5r * {
+.fc-CL,
+.fc-CL * {
   cursor: not-allowed !important;
 }
 
-.fc-Ee {
+.fc-2q {
   -ms-overflow-style: none !important; /* IE and Edge */
   scrollbar-width: none !important; /* Firefox */
 }
 
 /* Hide scrollbar for Chrome, Safari and Opera */
-.fc-Ee::-webkit-scrollbar {
+.fc-2q::-webkit-scrollbar {
   display: none !important;
 }
 
-.fc-FR {
+.fc-35 {
   flex-shrink: 0 !important;
 }
 
-.fc-kt .fc-lI {
+.fc-Ae .fc-xw {
   display: flex !important;
   flex-direction: row !important;
   flex-wrap: wrap !important;
@@ -50,75 +86,75 @@ This will prevent all ancestors from customizing their box size unless they use 
 
 /* HACK for Safari. Can't do break-inside:avoid with flexbox items, likely b/c it's not standard:
    https://stackoverflow.com/a/60256345 */
-.fc-DW .fc-lI > * {
+.fc-vZ .fc-xw > * {
   float: left !important;
 }
 
-[dir=rtl] .fc-DW .fc-lI > *,
-.fc-DW[dir=rtl] .fc-lI > * {
+[dir=rtl] .fc-vZ .fc-xw > *,
+.fc-vZ[dir=rtl] .fc-xw > * {
   float: right !important;
 }
 
-.fc-DW .fc-lI::after {
+.fc-vZ .fc-xw::after {
   content: "" !important;
   display: block !important;
   clear: both !important;
 }
 
-.fc-2a {
+.fc-mO {
   cursor: pointer !important;
 }
 
-.fc-lW {
+.fc-DT {
   cursor: n-resize !important;
 }
 
-.fc-x7 {
+.fc-Cc {
   cursor: s-resize !important;
 }
 
-.fc-up {
+.fc-xC {
   cursor: w-resize !important;
 }
 
-[dir=rtl] .fc-up {
+[dir=rtl] .fc-xC {
   cursor: e-resize !important;
 }
 
-.fc-8l {
+.fc-qT {
   cursor: e-resize !important;
 }
 
-[dir=rtl] .fc-8l {
+[dir=rtl] .fc-qT {
   cursor: w-resize !important;
 }
 
-.fc-Xb {
+.fc-tv {
   cursor: col-resize !important;
 }
 
-.fc-wI,
-.fc-7K,
-.fc-hT {
+.fc-uZ,
+.fc-xT,
+.fc-qY {
   position: absolute !important;
   box-sizing: content-box !important;
   width: 100% !important;
   height: 100% !important;
 }
 
-.fc-wI {
+.fc-uZ {
   padding: 10px !important;
   margin: -10px !important;
 }
 
-.fc-7K {
+.fc-xT {
   padding-left: 10px !important;
   padding-right: 10px !important;
   margin-left: -10px !important;
   margin-right: -10px !important;
 }
 
-.fc-hT {
+.fc-qY {
   padding-top: 10px !important;
   padding-bottom: 10px !important;
   margin-top: -10px !important;
@@ -126,89 +162,93 @@ This will prevent all ancestors from customizing their box size unless they use 
 }
 
 /* QUESTION: why not use -left -right instead of negative margins/padding for ALL? */
-.fc-kd {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: -5px;
-  right: -5px;
+.fc-PY {
+  position: absolute !important;
+  top: 0 !important;
+  bottom: 0 !important;
+  left: -5px !important;
+  right: -5px !important;
 }
 
-.fc-rm {
-  -webkit-user-select: none;
-     -moz-user-select: none;
-          user-select: none;
-}
-
-.fc-gv {
-  visibility: hidden;
+.fc-Zg {
+  -webkit-user-select: none !important;
+     -moz-user-select: none !important;
+          user-select: none !important;
 }
 
 /* Border Utils */
 /* ------------------------------------------------------------------------------------------------- */
 
-.fc-NQ {
+.fc-Xa {
   border: 0 !important;
 }
 
-.fc-VY {
+.fc-Pp {
   border-left: 0 !important;
   border-right: 0 !important;
 }
 
-.fc-6M {
+.fc-fu {
   border-top: 0 !important;
   border-bottom: 0 !important;
 }
 
-.fc-jS {
+.fc-Yo {
   border-top: 0 !important;
 }
 
-.fc-Z5 {
+.fc-G7 {
   border-bottom: 0 !important;
 }
 
-.fc-xm {
+.fc-os {
   border-inline-start: 0 !important;
 }
 
-.fc-HA {
+.fc-W4 {
   border-inline-end: 0 !important;
 }
 
 /* Flexbox Utils */
 /* ------------------------------------------------------------------------------------------------- */
 
-.fc-uT {
+.fc-RQ {
   display: flex !important;
   flex-direction: row !important;
 }
 
-.fc-5N {
+.fc-aV {
   display: flex !important;
   flex-direction: column !important;
 }
 
-.fc-pI {
+.fc-M0 {
+  flex-wrap: wrap !important;
+}
+
+.fc-YG {
+  justify-content: space-between !important;
+}
+
+.fc-jC {
   flex-grow: 1 !important;
 }
 
-.fc-I4 {
+.fc-DW {
   flex-grow: 1 !important;
   flex-basis: 0 !important;
   min-width: 0 !important;
   min-height: 0 !important;
 }
 
-.fc-fy {
+.fc-UV {
   min-height: 0 !important;
 }
 
 /*
 TODO: use liquidX/Y elsewhere because frees up min other dimension; less collisions
 */
-.fc-h7 {
+.fc-vK {
   flex-grow: 1 !important;
   flex-basis: 0 !important;
   min-width: 0 !important;
@@ -217,7 +257,7 @@ TODO: use liquidX/Y elsewhere because frees up min other dimension; less collisi
 /* Semantic Print Table */
 /* ------------------------------------------------------------------------------------------------- */
 
-.fc-5w {
+.fc-F1 {
   width: 100% !important;
   table-layout: fixed !important;
   border: 0 !important;
@@ -225,72 +265,72 @@ TODO: use liquidX/Y elsewhere because frees up min other dimension; less collisi
   border-spacing: 0 !important;
 }
 
-.fc-5w > thead {
+.fc-F1 > thead {
   /* Both properties are needed for cross-browser repeated headers across printed pages. */
   -moz-column-break-inside: avoid !important;
        break-inside: avoid !important;
   page-break-inside: avoid !important;
 }
 
-.fc-5w > tbody {
+.fc-F1 > tbody {
   /* Timeline print-layout hack (resource and non-resource): lets shared absolute backgrounds show through. */
   background: transparent !important;
 }
 
-.fc-5w > thead > tr > th,
-.fc-5w > tbody > tr > th,
-.fc-5w > tbody > tr > td {
+.fc-F1 > thead > tr > th,
+.fc-F1 > tbody > tr > th,
+.fc-F1 > tbody > tr > td {
   vertical-align: top !important;
-  font-weight: inherit;
-  text-align: inherit;
+  font-weight: inherit !important;
+  text-align: inherit !important;
 }
 
 /* Table Utils */
 /* ------------------------------------------------------------------------------------------------- */
 
-.fc-Gm {
+.fc-NA {
   padding: 0 !important;
 }
 
-.fc-qW {
+.fc-BB {
   padding-top: 0 !important;
   padding-bottom: 0 !important;
 }
 
-.fc-K4 {
+.fc-zc {
   margin: 0 !important;
 }
 
-.fc-ZN {
+.fc-B5 {
   margin-top: 0 !important;
   margin-bottom: 0 !important;
 }
 
-.fc-Qo {
+.fc-Sn {
   margin-left: 0 !important;
   margin-right: 0 !important;
 }
 
-.fc-mO {
+.fc-i5 {
   white-space: nowrap !important;
 }
 
-.fc-ZC {
+.fc-am {
   white-space: pre !important;
 }
 
 /* Misc Utils */
 /* ------------------------------------------------------------------------------------------------- */
 
-.fc-vq {
-  overflow-anchor: none;
+.fc-hy {
+  overflow-anchor: none !important;
 }
 
-.fc-OS {
+.fc-fs {
   pointer-events: none !important;
 }
 
-.fc-Tq {
+.fc-OQ {
   overflow: hidden !important;
 }
 
@@ -299,28 +339,28 @@ TODO: eventually use this on daygrid/timegrid events' inner, time, and title, FO
 Needed to prevent wrapping to multiple lines, increasing height, throwing off print-positioning,
 which can't rely on dynamic height detection after print-flag activated.
 */
-.fc-zy {
+.fc-iF {
   white-space: nowrap !important;
   overflow: hidden !important;
 }
 
-.fc-Yq {
+.fc-Lc {
   position: relative !important;
 }
 
-.fc-Jy {
+.fc-s9 {
   position: absolute !important;
 }
 
-.fc-Sd {
+.fc-NX {
   inset-inline-start: 0 !important;
 }
 
-.fc-B2 {
+.fc-Ap {
   inset-inline-end: 0 !important;
 }
 
-.fc-Kg {
+.fc-JI {
   position: absolute !important;
   top: 0 !important;
   left: 0 !important;
@@ -328,68 +368,68 @@ which can't rely on dynamic height detection after print-flag activated.
   bottom: 0 !important;
 }
 
-.fc-Dv,
-.fc-he {
+.fc-e8,
+.fc-v8 {
   position: absolute !important;
   left: 0 !important;
   right: 0 !important;
 }
 
-.fc-kA,
-.fc-eP {
+.fc-VY,
+.fc-Ni {
   position: absolute !important;
   top: 0 !important;
   bottom: 0 !important;
 }
 
-.fc-Dv {
+.fc-e8 {
   top: 0 !important;
 }
 
-.fc-eP {
+.fc-Ni {
   left: 0 !important;
   right: 0 !important;
   width: 0 !important;
 }
 
 @media not print {
-  .fc-G5 {
+  .fc-Mc {
     position: sticky !important;
   }
 
-  .fc-WE {
+  .fc-r3 {
     position: sticky !important;
     top: 0 !important;
   }
 
   /* Sticks to either left or right (the flex "start") depending on ltr/rtl */
-  .fc-z6 {
+  .fc-Sk {
     position: sticky !important;
     inset-inline-start: 0 !important;
   }
 
-  .fc-ca {
+  .fc-S7 {
     position: sticky !important;
     top: 0 !important;
-    z-index: var(--fc-sticky-header-footer-z) !important;
+    z-index: 3 !important;
   }
 }
 
 /* Only needed when padding/border must be separate from width/height */
-.fc-ck {
+.fc-8u {
   box-sizing: content-box !important;
 }
 
 /* Out of view but keeps its real size, for measurement probes. For screen-reader text, use .srOnly.
 Hidden also means not focusable, clickable, or read by screen readers */
-.fc-Sc {
+.fc-Ww {
   position: absolute !important;
   left: -10000px !important;
   visibility: hidden !important;
 }
 
 /* Visually hidden but read by screen readers. Unlike .offscreen, never causes scroll overflow */
-.fc-ad {
+.fc-87 {
   position: absolute !important;
   width: 1px !important;
   height: 1px !important;
@@ -401,113 +441,74 @@ Hidden also means not focusable, clickable, or read by screen readers */
   white-space: nowrap !important;
 }
 
-.fc-pr {
+.fc-NE {
   align-items: center !important;
 }
 
-.fc-2c {
+.fc-d3 {
   align-items: flex-start !important;
 }
 
-.fc-uD {
+.fc-4n {
   align-items: flex-end !important;
 }
 
 /* Footer Scrollbar */
 /* ------------------------------------------------------------------------------------------------- */
 
-.fc-Cq {
+.fc-HF {
   position: sticky !important;
   bottom: 0 !important;
-  z-index: var(--fc-sticky-header-footer-z) !important;
+  z-index: 3 !important;
 }
 
-.fc-mv > * {
+.fc-JY > * {
   margin-top: -1px !important;
 }
 
-.fc-mv > * > * {
+.fc-JY > * > * {
   height: 1px !important;
 }
 
 /* Print Utils */
 /* ------------------------------------------------------------------------------------------------- */
 
-.fc-Ia {
+.fc-s5 {
   -moz-column-break-inside: avoid !important;
        break-inside: avoid !important;
   page-break-inside: avoid !important;
 }
 
-.fc-5U {
+.fc-eh {
   min-height: 4em !important;
 }
 
-.fc-mg {
+.fc-Jd {
   display: flow-root !important;
-}
-
-/* Z-index */
-/* ------------------------------------------------------------------------------------------------- */
-
-.fc-s1 {
-  z-index: 0;
-}
-
-.fc-2P {
-  z-index: 1;
-}
-
-.fc-BT {
-  z-index: 2;
-}
-
-.fc-LA {
-  z-index: 3;
-}
-
-.fc-BL {
-  z-index: 4;
-}
-
-.fc-46 {
-  z-index: 5;
-}
-
-.fc-4i {
-  z-index: 1000;
-}
-
-.fc-Dd {
-  z-index: 9999;
-}
-
-.fc-6W:focus-visible {
-  z-index: 2;
 }
 
 /* INTERNAL MARKER -- used to mark an element for internal significance */
 /* ------------------------------------------------------------------------------------------------- */
 
-.fc-HP {}
+.fc-I0 {}
 
-.fc-Nv {}
-.fc-8X {}
-.fc-uj {}
-.fc-RS {}
-.fc-JU {}
-.fc-aj {}
-.fc-lA {}
-.fc-Dy {}
+.fc-Ga {}
+.fc-TL {}
+.fc-Fy {}
+.fc-wU {}
+.fc-Ix {}
+.fc-b2 {}
+.fc-HS {}
+.fc-V6 {}
 
-.fc-qp {}
+.fc-Ym {}
 
-.fc-EH {}
+.fc-ie {}
 
-.fc-UW {}
+.fc-B9 {}
 
-.fc-d0 {}
+.fc-fH {}
 
-.fc-ds {}
+.fc-fr {}
 
-.fc-oa {}
+.fc-ub {}

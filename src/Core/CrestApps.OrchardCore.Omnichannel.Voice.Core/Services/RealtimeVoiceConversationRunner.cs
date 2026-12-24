@@ -5,6 +5,8 @@ using CrestApps.Core.AI.Handlers;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Orchestration;
 using CrestApps.Core.AI.Realtime;
+using CrestApps.Core.AI.Tooling;
+using CrestApps.Core.Security;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.AI.Core.Conversations;
 using CrestApps.OrchardCore.ContactCenter;
@@ -36,6 +38,7 @@ public sealed partial class RealtimeVoiceConversationRunner : IRealtimeVoiceConv
     private readonly IOmnichannelConversationContextFactory _conversationContextFactory;
     private readonly IAIVoiceCallCommands _voiceCallCommands;
     private readonly IAIConversationTurnNotifier _turnNotifier;
+    private readonly IUserAccessor _userAccessor;
     private readonly CrestApps.Core.AI.Profiles.IAIProfileManager _profileManager;
     private readonly IClock _clock;
     private readonly TimeProvider _timeProvider;
@@ -215,6 +218,7 @@ public sealed partial class RealtimeVoiceConversationRunner : IRealtimeVoiceConv
     /// <param name="conversationContextFactory">Describes the call as a conversation for the system message, tools and workflows.</param>
     /// <param name="voiceCallCommands">Delivers a supervisor's notes to the session holding the call.</param>
     /// <param name="turnNotifier">Tells the conversation turn handlers about each saved turn.</param>
+    /// <param name="userAccessor">Holds who the tools are called for.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="logger">The logger.</param>
     /// <param name="shellHost">The shell host, which gives the guardrail check a scope of its own.</param>
@@ -230,6 +234,7 @@ public sealed partial class RealtimeVoiceConversationRunner : IRealtimeVoiceConv
         IOmnichannelConversationContextFactory conversationContextFactory,
         IAIVoiceCallCommands voiceCallCommands,
         IAIConversationTurnNotifier turnNotifier,
+        IUserAccessor userAccessor,
         IClock clock,
         ILogger<RealtimeVoiceConversationRunner> logger,
         IShellHost shellHost = null,
@@ -247,6 +252,7 @@ public sealed partial class RealtimeVoiceConversationRunner : IRealtimeVoiceConv
         _conversationContextFactory = conversationContextFactory;
         _voiceCallCommands = voiceCallCommands;
         _turnNotifier = turnNotifier;
+        _userAccessor = userAccessor;
         _profileManager = profileManager;
         _clock = clock;
         _timeProvider = timeProvider ?? TimeProvider.System;
@@ -313,6 +319,10 @@ public sealed partial class RealtimeVoiceConversationRunner : IRealtimeVoiceConv
         using var conversationScope = AIConversationScope.Begin(context.Activity is null
             ? new AIConversationContext { Channel = AIConversationChannels.Phone, Session = context.Session, Profile = context.Profile }
             : await _conversationContextFactory.CreateAsync(context.Activity, context.Session, context.Profile, cancellationToken));
+
+        // The tools run for the person on the line, whatever started the call, and are audited as a voice call's.
+        using var visitorScope = _userAccessor.BeginVisitorScope();
+        using var callPath = AIToolCallPath.Begin(AIToolCallPath.Voice);
 
         // Which call this is, from the call itself, for the tools the profile gives the session.
         PutCallIdentity(AIInvocationScope.Current?.Items, context.Activity);

@@ -11,7 +11,7 @@ Adds PostgreSQL source support for CrestApps Orchard Core AI data sources so ope
 
 ## Usage
 
-1. Enable **AI Data Sources** and **AI Data Sources - PostgreSQL**.
+1. Enable **AI data sources** and **AI Data Sources - PostgreSQL**.
 2. Create or edit an AI data source.
 3. Select **PostgreSQL** as the source type.
 4. Enter the PostgreSQL connection string, table name, and field mappings.

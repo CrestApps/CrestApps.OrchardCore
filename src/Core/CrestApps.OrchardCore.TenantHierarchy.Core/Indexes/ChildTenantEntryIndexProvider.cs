@@ -21,6 +21,8 @@ public sealed class ChildTenantEntryIndexProvider : IndexProvider<ChildTenantEnt
     {
         context
             .For<ChildTenantEntryIndex>()
+            .ExclusiveToDocumentType()
+            .SingleRecordPerDocument()
             .Map(entry => new ChildTenantEntryIndex
             {
                 EntryId = entry.EntryId,
@@ -28,7 +30,11 @@ public sealed class ChildTenantEntryIndexProvider : IndexProvider<ChildTenantEnt
                 TenantName = entry.TenantName,
                 Slug = entry.Slug,
                 DisplayName = entry.DisplayName,
+                OwnerKind = OwnerReference.GetKindKey(entry.Owner),
+                OwnerId = entry.Owner.IsEmpty ? null : entry.Owner.Id,
+                CreationKey = entry.CreationKey,
                 Status = entry.Status.ToString(),
+                IsSetupAccountOpen = entry.IsSetupAccountOpen,
                 CreatedUtc = entry.CreatedUtc,
                 RetainUntilUtc = entry.RetainUntilUtc,
             });

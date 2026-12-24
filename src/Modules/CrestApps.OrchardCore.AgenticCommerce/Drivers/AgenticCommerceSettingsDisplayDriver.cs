@@ -6,17 +6,22 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.AgenticCommerce.Drivers;
 
 /// <summary>
-/// Settings › Commerce › Agentic commerce: how long agent checkouts last, how many a platform may keep open, and how
+/// Settings › Commerce › Agentic Commerce: how long agent checkouts last, how many a platform may keep open, and how
 /// agents pay.
 /// </summary>
 public sealed class AgenticCommerceSettingsDisplayDriver : SiteDisplayDriver<AgenticCommerceSettings>
 {
+    private static readonly LocalizationSource _agentCheckoutsSource = LocalizationSource.Create<AgenticCommerceSettingsDisplayDriver>("Agent checkouts");
+    private static readonly LocalizationSource _howAgentsPaySource = LocalizationSource.Create<AgenticCommerceSettingsDisplayDriver>("How agents pay");
+    private static readonly LocalizationSource _3DSecureByAgentsSource = LocalizationSource.Create<AgenticCommerceSettingsDisplayDriver>("3-D secure by agents");
+
     /// <summary>
     /// The settings group of the page, at <c>Admin/Settings/agentic-commerce</c>.
     /// </summary>
@@ -41,26 +46,40 @@ public sealed class AgenticCommerceSettingsDisplayDriver : SiteDisplayDriver<Age
         => GroupId;
 
     public override IDisplayResult Edit(ISite site, AgenticCommerceSettings settings, BuildEditorContext context)
-        => Initialize<AgenticCommerceSettingsViewModel>("AgenticCommerceSettings_Edit", model =>
-        {
-            model.CheckoutLifetimeHours = settings.CheckoutLifetimeHours;
-            model.MaxOpenCheckoutsPerPlatform = settings.MaxOpenCheckoutsPerPlatform;
-            model.AllowUnregisteredUcpPlatforms = settings.AllowUnregisteredUcpPlatforms;
-            model.AllowEmbeddedCheckout = settings.AllowEmbeddedCheckout;
-            model.StripeBusinessProfileId = settings.StripeBusinessProfileId;
-            model.EnableGooglePay = settings.EnableGooglePay;
-            model.GooglePayMerchantId = settings.GooglePayMerchantId;
-            model.GooglePayMerchantName = settings.GooglePayMerchantName;
-            model.GooglePayTestEnvironment = settings.GooglePayTestEnvironment;
-            model.EnableDelegatedAuthentication = settings.EnableDelegatedAuthentication;
-            model.AcquirerBin = settings.AcquirerBin;
-            model.AcquirerCountry = settings.AcquirerCountry;
-            model.AcquirerMerchantId = settings.AcquirerMerchantId;
-            model.AuthenticationMerchantName = settings.AuthenticationMerchantName;
-            model.ThreeDSecureRequestorId = settings.ThreeDSecureRequestorId;
-        }).Location("Content:1")
-        .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, AgenticCommercePermissions.ManageAgenticCommerceSettings))
-        .OnGroup(SettingsGroupId);
+    {
+        return Combine(
+            Initialize<AgenticCommerceSettingsViewModel>("AgenticCommerceSettings_Edit", model => Fill(model, settings))
+                .Location(l => l.Zone("Content", "1").Card(_agentCheckoutsSource, "10"))
+                .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, AgenticCommercePermissions.ManageAgenticCommerceSettings))
+                .OnGroup(SettingsGroupId),
+            Initialize<AgenticCommerceSettingsViewModel>("AgenticCommerceSettingsPayments_Edit", model => Fill(model, settings))
+                .Location(l => l.Zone("Content", "2").Card(_howAgentsPaySource, "20"))
+                .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, AgenticCommercePermissions.ManageAgenticCommerceSettings))
+                .OnGroup(SettingsGroupId),
+            Initialize<AgenticCommerceSettingsViewModel>("AgenticCommerceSettingsAuthentication_Edit", model => Fill(model, settings))
+                .Location(l => l.Zone("Content", "3").Card(_3DSecureByAgentsSource, "30"))
+                .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, AgenticCommercePermissions.ManageAgenticCommerceSettings))
+                .OnGroup(SettingsGroupId));
+    }
+
+    private static void Fill(AgenticCommerceSettingsViewModel model, AgenticCommerceSettings settings)
+    {
+        model.CheckoutLifetimeHours = settings.CheckoutLifetimeHours;
+        model.MaxOpenCheckoutsPerPlatform = settings.MaxOpenCheckoutsPerPlatform;
+        model.AllowUnregisteredUcpPlatforms = settings.AllowUnregisteredUcpPlatforms;
+        model.AllowEmbeddedCheckout = settings.AllowEmbeddedCheckout;
+        model.StripeBusinessProfileId = settings.StripeBusinessProfileId;
+        model.EnableGooglePay = settings.EnableGooglePay;
+        model.GooglePayMerchantId = settings.GooglePayMerchantId;
+        model.GooglePayMerchantName = settings.GooglePayMerchantName;
+        model.GooglePayTestEnvironment = settings.GooglePayTestEnvironment;
+        model.EnableDelegatedAuthentication = settings.EnableDelegatedAuthentication;
+        model.AcquirerBin = settings.AcquirerBin;
+        model.AcquirerCountry = settings.AcquirerCountry;
+        model.AcquirerMerchantId = settings.AcquirerMerchantId;
+        model.AuthenticationMerchantName = settings.AuthenticationMerchantName;
+        model.ThreeDSecureRequestorId = settings.ThreeDSecureRequestorId;
+    }
 
     public override async Task<IDisplayResult> UpdateAsync(ISite site, AgenticCommerceSettings settings, UpdateEditorContext context)
     {

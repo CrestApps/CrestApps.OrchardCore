@@ -1,0 +1,25 @@
+@model RecurringPlanEditViewModel
+
+@{
+    var isNew = string.IsNullOrEmpty(Model.ItemId);
+}
+
+<zone Name="Title">
+    <breadcrumb name="@(isNew ? "RecurringInvoicesCreate" : "RecurringInvoicesEdit")" title="@(isNew ? T["New recurring plan"] : T["Edit recurring plan"])">
+        <breadcrumb-item id="RecurringInvoicesIndex" action="Index" controller="RecurringPlansAdmin" area="@InvoicingConstants.Features.Area" permission="@InvoicingPermissions.ViewInvoices.Name">@T["Recurring invoices"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form method="post" class="no-multisubmit">
+    @Html.ValidationSummary()
+
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <button type="submit" name="submit" value="save" class="btn btn-primary">@T["Save"]</button>
+        <button type="submit" name="submit" value="update" class="btn btn-secondary">@T["Update"]</button>
+        <a class="btn btn-secondary cancel" role="button" href="@(isNew ? Url.Action("Index", "RecurringPlansAdmin") : Url.Action("Detail", "RecurringPlansAdmin", new { itemId = Model.ItemId }))">@T["Cancel"]</a>
+    </div>
+</form>
+
+<script asp-name="item-selector" depends-on="bootstrap-select" at="Foot"></script>

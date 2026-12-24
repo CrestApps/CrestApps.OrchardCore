@@ -1,0 +1,42 @@
+@model DisbursementReturnsViewModel
+@using Microsoft.AspNetCore.Mvc.Localization
+
+<zone Name="Title">
+    <breadcrumb name="DisbursementBatchesReturns" title="@T["Import a return file"]">
+        <breadcrumb-item id="DisbursementBatches" action="Index" controller="DisbursementBatches" area="CrestApps.OrchardCore.Banking" permission="@DisbursementsPermissions.ManageDisbursements.Name">@T["Disbursement batches"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+@if (Model.Result is { } result)
+{
+    <div class="alert @(result.Problems.Count > 0 ? "alert-warning" : "alert-success")">
+        <p class="mb-1">@T.Plural(result.Returned, "1 disbursement marked returned.", "{0} disbursements marked returned.") @T.Plural(result.Corrected, "1 bank account corrected.", "{0} bank accounts corrected.")</p>
+        @if (result.AccountsToCheck > 0)
+        {
+            <p class="mb-1">@T.Plural(result.AccountsToCheck, "1 corrected account must be checked before money goes to it.", "{0} corrected accounts must be checked before money goes to them.")</p>
+        }
+        @if (result.Problems.Count > 0)
+        {
+            <ul class="mb-0">
+                @foreach (var problem in result.Problems)
+                {
+                    <li>@problem</li>
+                }
+                @if (result.MoreProblems > 0)
+                {
+                    <li>@T.Plural(result.MoreProblems, "1 more problem is not listed.", "{0} more problems are not listed.")</li>
+                }
+            </ul>
+        }
+    </div>
+}
+
+<form method="post" enctype="multipart/form-data" class="no-multisubmit">
+    @Html.ValidationSummary()
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit">@T["Import"]</button>
+        <a class="btn btn-secondary cancel" role="button" asp-route-action="Index">@T["Cancel"]</a>
+    </div>
+</form>

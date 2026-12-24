@@ -3,7 +3,7 @@
 ** Edit its sources under Assets/ and rebuild; see Assets.json for the files it is built from.
 */
 (function() {
-	//#region src/Modules/CrestApps.OrchardCore.Reports/Assets/js/report-designer/designer-state.js
+	// src/Modules/CrestApps.OrchardCore.Reports/Assets/js/report-designer/designer-state.js
 	(function(root) {
 		"use strict";
 		var designer = root.CrestAppsReportDesigner = root.CrestAppsReportDesigner || {};
@@ -504,11 +504,105 @@
 		designer.RELATIVE_PERIODS = [
 			"",
 			"1",
+			"previous:day",
 			"7",
 			"30",
 			"90",
-			"365"
+			"this:week",
+			"todate:week",
+			"previous:week",
+			"last:4:week",
+			"last:6:week",
+			"this:month",
+			"todate:month",
+			"previous:month",
+			"last:3:month",
+			"last:6:month",
+			"365",
+			"this:quarter",
+			"todate:quarter",
+			"previous:quarter",
+			"this:year",
+			"todate:year",
+			"previous:year"
 		];
+		var PERIOD_UNITS = [
+			"day",
+			"week",
+			"month",
+			"quarter",
+			"year"
+		];
+		designer.parsePeriod = function(value) {
+			var parts = String(value || "").trim().toLowerCase().split(":");
+			if (parts.length === 2 && [
+				"this",
+				"previous",
+				"next",
+				"todate"
+			].indexOf(parts[0]) >= 0 && PERIOD_UNITS.indexOf(parts[1]) >= 0 && !(parts[0] === "todate" && parts[1] === "day")) return {
+				kind: parts[0],
+				count: 1,
+				unit: parts[1],
+				counted: false
+			};
+			if (parts.length === 3 && ["last", "next"].indexOf(parts[0]) >= 0 && /^[0-9]+$/.test(parts[1]) && PERIOD_UNITS.indexOf(parts[2]) >= 0) {
+				var count = parseInt(parts[1], 10);
+				return count >= 1 && count <= 1e3 ? {
+					kind: parts[0],
+					count,
+					unit: parts[2],
+					counted: true
+				} : null;
+			}
+			return null;
+		};
+		designer.usesOptions = function(filter, dataType) {
+			if (!filter) return false;
+			switch (filter.control || "Auto") {
+				case "Select":
+				case "MultiSelect": return true;
+				case "Auto": return dataType === "Text" && [
+					"Equals",
+					"In",
+					"NotEquals",
+					"NotIn"
+				].indexOf(filter.operator) >= 0;
+				default: return false;
+			}
+		};
+		designer.isMultiSelect = function(filter, dataType) {
+			return designer.usesOptions(filter, dataType) && (filter.control === "MultiSelect" || (filter.control || "Auto") === "Auto" && ["In", "NotIn"].indexOf(filter.operator) >= 0);
+		};
+		designer.LINK_PRESETS = {
+			Url: "{value}",
+			Email: "mailto:{value}",
+			Phone: "tel:{value}"
+		};
+		designer.linkPreset = function(link) {
+			if (!link || !link.url) return "";
+			var match = "Custom";
+			Object.keys(designer.LINK_PRESETS).forEach(function(name) {
+				if (designer.LINK_PRESETS[name] === link.url) match = name;
+			});
+			return match;
+		};
+		designer.parseChoiceItems = function(text) {
+			return String(text || "").split("\n").map(function(line) {
+				var index = line.indexOf("=");
+				var value = (index >= 0 ? line.slice(0, index) : line).trim();
+				var label = index >= 0 ? line.slice(index + 1).trim() : "";
+				return value ? {
+					value,
+					text: label || null
+				} : null;
+			}).filter(Boolean);
+		};
+		designer.formatChoiceItems = function(items) {
+			return (items || []).map(function(item) {
+				return item.text && item.text !== item.value ? item.value + " = " + item.text : item.value;
+			}).join("\n");
+		};
 		designer.defaultDateFilter = function(query, dataSet, fields) {
 			var name = dataSet && dataSet.defaultDateField;
 			var field = (fields || []).filter(function(candidate) {
@@ -889,8 +983,7 @@
 			return (column.aggregate && column.aggregate !== "None" ? (labels && labels[column.aggregate] || column.aggregate) + " " : "") + base;
 		};
 	})(typeof window !== "undefined" ? window : globalThis);
-	//#endregion
-	//#region src/Modules/CrestApps.OrchardCore.Reports/Assets/js/report-designer/designer-ui.js
+	// src/Modules/CrestApps.OrchardCore.Reports/Assets/js/report-designer/designer-ui.js
 	(function(root) {
 		"use strict";
 		var designer = root.CrestAppsReportDesigner = root.CrestAppsReportDesigner || {};
@@ -1150,8 +1243,7 @@
 			};
 		};
 	})(typeof window !== "undefined" ? window : globalThis);
-	//#endregion
-	//#region src/Modules/CrestApps.OrchardCore.Reports/Assets/js/report-designer/designer-app.js
+	// src/Modules/CrestApps.OrchardCore.Reports/Assets/js/report-designer/designer-app.js
 	(function(root) {
 		"use strict";
 		var designer = root.CrestAppsReportDesigner = root.CrestAppsReportDesigner || {};
@@ -1488,6 +1580,7 @@
 				containers: design.containers,
 				showInAdminMenu: design.showInAdminMenu,
 				allowExport: design.allowExport,
+				runOnRequest: !!design.runOnRequest,
 				sharedUserNames: design.sharedUserNames,
 				sharedRoles: design.sharedRoles,
 				refreshIntervalMinutes: app.isView() ? parseInt(design.refreshIntervalMinutes, 10) || 0 : void 0
@@ -1925,8 +2018,7 @@
 		if (root.document && root.document.readyState === "loading") root.document.addEventListener("DOMContentLoaded", boot);
 		else if (root.document) root.setTimeout(boot, 0);
 	})(typeof window !== "undefined" ? window : globalThis);
-	//#endregion
-	//#region src/Modules/CrestApps.OrchardCore.Reports/Assets/js/report-designer/designer-data.js
+	// src/Modules/CrestApps.OrchardCore.Reports/Assets/js/report-designer/designer-data.js
 	(function(root) {
 		"use strict";
 		var designer = root.CrestAppsReportDesigner;
@@ -2500,6 +2592,7 @@
 				type: "text",
 				className: "form-control mb-2",
 				value: editing.label || "",
+				"aria-label": app.t("Label"),
 				placeholder: app.t("Label, such as Profit margin"),
 				maxlength: "200"
 			});
@@ -2507,6 +2600,7 @@
 				type: "text",
 				className: "form-control mb-2",
 				value: editing.name || "",
+				"aria-label": app.t("Name"),
 				placeholder: app.t("Name used in formulas, such as ProfitMargin"),
 				pattern: "[A-Za-z][A-Za-z0-9_]*",
 				disabled: !!existing
@@ -2515,6 +2609,7 @@
 				className: "form-control font-monospace mb-2",
 				rows: "5",
 				spellcheck: "false",
+				"aria-label": app.t("Formula"),
 				placeholder: "SUM([Order.Total]) / COUNTD([Customer.ContentItemId])"
 			}, editing.expression || "");
 			var feedback = h("div", { className: "small mb-2" });
@@ -2673,8 +2768,7 @@
 			], "modal-xl");
 		};
 	})(typeof window !== "undefined" ? window : globalThis);
-	//#endregion
-	//#region src/Modules/CrestApps.OrchardCore.Reports/Assets/js/report-designer/designer-canvas.js
+	// src/Modules/CrestApps.OrchardCore.Reports/Assets/js/report-designer/designer-canvas.js
 	(function(root) {
 		"use strict";
 		var designer = root.CrestAppsReportDesigner;
@@ -2682,6 +2776,11 @@
 		var h = ui.h;
 		var app = designer.app;
 		var PILL_MIME = "application/x-report-pill";
+		var lastFieldId = 0;
+		function newFieldId() {
+			lastFieldId++;
+			return "rd-field-" + lastFieldId;
+		}
 		function dropIndex(zone, event) {
 			var pills = Array.prototype.slice.call(zone.querySelectorAll("[data-pill-index]"));
 			for (var index = 0; index < pills.length; index++) {
@@ -2941,6 +3040,14 @@
 					app.select("column", column.id);
 				}
 			}, {
+				label: app.t("Link…"),
+				icon: "fa-link",
+				checked: !!(column.link && column.link.url),
+				action: function() {
+					app.select("column", column.id);
+					app.focusLinkEditor = true;
+				}
+			}, {
 				label: app.t("Hide from tables"),
 				checked: !!column.hidden,
 				action: set("hidden", !column.hidden)
@@ -3061,8 +3168,7 @@
 				id: "report-designer-limit",
 				type: "number",
 				min: "1",
-				className: "form-control form-control-sm",
-				style: { width: "6rem" },
+				className: "form-control form-control-sm w-auto",
 				value: query.limit == null ? "" : String(query.limit),
 				placeholder: app.t("All"),
 				onchange: function(event) {
@@ -3073,10 +3179,19 @@
 			}))));
 		};
 		function labelled(text, control, hint) {
-			return h("div", { className: "mb-2" }, h("label", { className: "form-label small mb-1" }, text), control, hint ? h("div", { className: "form-text" }, hint) : null);
+			var attrs = { className: "form-label small mb-1" };
+			var fields = !control || !control.tagName ? [] : /^(INPUT|SELECT|TEXTAREA)$/.test(control.tagName) ? [control] : control.querySelectorAll("input:not([type=\"hidden\"]), select, textarea");
+			if (fields.length === 1 && !fields[0].hasAttribute("aria-label")) {
+				fields[0].id = fields[0].id || newFieldId();
+				attrs.for = fields[0].id;
+			} else if (fields.length > 1 && !control.hasAttribute("role")) {
+				control.setAttribute("role", "group");
+				control.setAttribute("aria-label", text);
+			}
+			return h("div", { className: "mb-2" }, h("label", attrs, text), control, hint ? h("div", { className: "form-text" }, hint) : null);
 		}
 		function check(text, value, onChange, hint) {
-			var id = "rd-" + Math.random().toString(36).slice(2, 9);
+			var id = newFieldId();
 			return h("div", { className: "form-check mb-2" }, h("input", {
 				type: "checkbox",
 				className: "form-check-input",
@@ -3489,31 +3604,161 @@
 					column.hidden = value;
 					app.changed({ render: false });
 				}, app.t("A hidden column still groups the data and can feed charts.")),
-				colorProperties(column, described ? described.dataType : field.dataType)
+				colorProperties(column, described ? described.dataType : field.dataType),
+				linkProperties(column)
 			];
+		}
+		function linkProperties(column) {
+			var link = column.link || null;
+			var preset = designer.linkPreset(link);
+			var ids = app.columns().map(function(candidate) {
+				return candidate.id;
+			}).filter(function(id) {
+				return id !== column.id;
+			});
+			var update = function(apply, render) {
+				column.link = column.link || {
+					url: null,
+					text: null,
+					openInNewTab: false
+				};
+				apply(column.link);
+				if (!column.link.url) column.link = null;
+				app.changed({ render: render !== false });
+			};
+			var urlInput = textInput(link ? link.url : "", function(value) {
+				update(function(target) {
+					target.url = value;
+				});
+			}, {
+				placeholder: "/Admin/Contents/ContentItems/{orderId}/Edit",
+				maxlength: "2000",
+				"aria-label": app.t("Link address")
+			});
+			var parts = [h("div", {
+				className: "small fw-semibold text-muted text-uppercase mt-3 mb-1 border-top pt-2",
+				id: "rd-link-" + column.id
+			}, app.t("Link")), labelled(app.t("Cells link to"), ui.select([
+				{
+					value: "",
+					text: app.t("Nothing")
+				},
+				{
+					value: "Url",
+					text: app.t("The web address in the cell")
+				},
+				{
+					value: "Email",
+					text: app.t("An email to the address in the cell")
+				},
+				{
+					value: "Phone",
+					text: app.t("A call to the number in the cell")
+				},
+				{
+					value: "Custom",
+					text: app.t("An address I write")
+				}
+			], preset, { onchange: function(event) {
+				var name = event.target.value;
+				update(function(target) {
+					target.url = name === "Custom" ? link && preset === "Custom" && link.url || "/{value}" : designer.LINK_PRESETS[name] || null;
+				});
+			} }), app.t("Turns each value into a link, like a URL action in Tableau."))];
+			if (preset) parts.push(labelled(app.t("Address"), urlInput, app.t("Use {value} for this cell, or {id} for another column of the row, even a hidden one. Values are encoded, unless the whole address is one placeholder. Only site paths and http, https, mailto and tel addresses become links.")), ids.length ? h("div", { className: "d-flex flex-wrap gap-1 mb-2" }, ids.map(function(id) {
+				return h("button", {
+					type: "button",
+					className: "btn btn-sm btn-outline-secondary py-0",
+					title: app.t("Add this column to the address"),
+					onclick: function() {
+						update(function(target) {
+							target.url = (target.url || "") + "{" + id + "}";
+						});
+					}
+				}, "{" + id + "}");
+			})) : null, labelled(app.t("Link text"), textInput(link ? link.text : "", function(value) {
+				update(function(target) {
+					target.text = value;
+				});
+			}, {
+				placeholder: app.t("The cell value"),
+				maxlength: "2000"
+			}), app.t("Leave empty to show the cell value. Placeholders show values as the report shows them.")), check(app.t("Open in a new tab"), link && link.openInNewTab, function(value) {
+				update(function(target) {
+					target.openInNewTab = value;
+				}, false);
+			}));
+			if (app.focusLinkEditor) {
+				app.focusLinkEditor = false;
+				root.setTimeout(function() {
+					var heading = root.document.getElementById("rd-link-" + column.id);
+					if (heading && heading.scrollIntoView) heading.scrollIntoView({ block: "start" });
+				}, 0);
+			}
+			return parts;
 		}
 		app.periodLabel = function(days) {
 			switch (days) {
 				case "": return app.t("All time");
 				case "1": return app.t("Today");
 				case "365": return app.t("Last 12 months");
-				default: return app.t("Last") + " " + days + " " + app.t("days");
+				case "previous:day": return app.t("Yesterday");
+				case "this:week": return app.t("This week");
+				case "todate:week": return app.t("Week to date");
+				case "previous:week": return app.t("Last week");
+				case "last:4:week": return app.t("Last 4 weeks");
+				case "last:6:week": return app.t("Last 6 weeks");
+				case "this:month": return app.t("This month");
+				case "todate:month": return app.t("Month to date");
+				case "previous:month": return app.t("Last month");
+				case "last:3:month": return app.t("Last 3 months");
+				case "last:6:month": return app.t("Last 6 months");
+				case "this:quarter": return app.t("This quarter");
+				case "todate:quarter": return app.t("Quarter to date");
+				case "previous:quarter": return app.t("Last quarter");
+				case "this:year": return app.t("This year");
+				case "todate:year": return app.t("Year to date");
+				case "previous:year": return app.t("Last year");
+				default: return /^[0-9]+$/.test(days) ? app.t("Last") + " " + days + " " + app.t("days") : otherPeriodLabel(days);
 			}
 		};
+		function otherPeriodLabel(value) {
+			var period = designer.parsePeriod(value);
+			if (!period) return value;
+			if (period.counted) return app.t(period.kind === "next" ? "Next" : "Last") + " " + period.count + " " + app.t({
+				day: "days",
+				week: "weeks",
+				month: "months",
+				quarter: "quarters",
+				year: "years"
+			}[period.unit]);
+			if (period.kind === "next") return app.t({
+				day: "Tomorrow",
+				week: "Next week",
+				month: "Next month",
+				quarter: "Next quarter",
+				year: "Next year"
+			}[period.unit]);
+			return period.kind === "this" && period.unit === "day" ? app.t("Today") : value;
+		}
 		function valueEditor(filter, dataType) {
 			var arity = designer.valueArity(filter.operator);
 			var inputType = designer.isTemporal(dataType) ? dataType === "DateTime" ? "datetime-local" : "date" : designer.isNumeric(dataType) ? "number" : "text";
 			if (filter.operator === "InLastDays" || filter.operator === "InNextDays") inputType = "number";
 			if (arity === 0) return null;
-			if (filter.control === "RelativeDate") return labelled(app.t("Default period"), ui.select(designer.RELATIVE_PERIODS.map(function(days) {
-				return {
-					value: days,
-					text: app.periodLabel(days)
-				};
-			}), (filter.values || [])[0] || "", { onchange: function(event) {
-				filter.values = event.target.value ? [event.target.value] : [];
-				app.changed();
-			} }), app.t("The people who run the report can pick another period."));
+			if (filter.control === "RelativeDate") {
+				var current = (filter.values || [])[0] || "";
+				var periods = designer.RELATIVE_PERIODS.indexOf(current) >= 0 ? designer.RELATIVE_PERIODS : designer.RELATIVE_PERIODS.concat([current]);
+				return labelled(app.t("Default period"), ui.select(periods.map(function(days) {
+					return {
+						value: days,
+						text: app.periodLabel(days)
+					};
+				}), current, { onchange: function(event) {
+					filter.values = event.target.value ? [event.target.value] : [];
+					app.changed();
+				} }), app.t("The people who run the report can pick another period."));
+			}
 			if (dataType === "Boolean") return labelled(app.t("Value"), ui.select([
 				{
 					value: "",
@@ -3547,6 +3792,7 @@
 					className: "form-control form-control-sm",
 					value: filter.values[index] || "",
 					placeholder,
+					"aria-label": placeholder,
 					onchange: function(event) {
 						var values = filter.values.slice();
 						while (values.length <= index) values.push("");
@@ -3619,8 +3865,166 @@
 					filter.control = event.target.value;
 					filter.operator = designer.operatorForControl(filter.control, filter.operator) || filter.operator;
 					app.changed();
-				} })) : null
+				} })) : null,
+				filter.exposed && filter.stage !== "Result" && designer.usesOptions(filter, dataType) ? choiceProperties(filter) : null,
+				filter.exposed && designer.isMultiSelect(filter, dataType) ? check(app.t("Let viewers exclude the picked values"), filter.allowExclude, function(value) {
+					filter.allowExclude = value;
+					app.changed({ render: false });
+				}, app.t("Adds a switch under the list that keeps every row except those with the values picked, like Exclude Values in Tableau.")) : null
 			];
+		}
+		function choiceProperties(filter) {
+			var source = filter.optionSource || { kind: "Data" };
+			var kind = source.kind || "Data";
+			var update = function(apply, render) {
+				filter.optionSource = filter.optionSource || { kind: "Data" };
+				apply(filter.optionSource);
+				if ((filter.optionSource.kind || "Data") === "Data") filter.optionSource = null;
+				app.changed({ render: render !== false });
+			};
+			var parts = [labelled(app.t("Choices"), ui.select([
+				{
+					value: "Data",
+					text: app.t("The values in the data")
+				},
+				{
+					value: "DataSet",
+					text: app.t("The rows of another data set")
+				},
+				{
+					value: "List",
+					text: app.t("A list I type")
+				}
+			], kind, { onchange: function(event) {
+				var next = event.target.value;
+				update(function(target) {
+					target.kind = next;
+				});
+			} }), app.t("Another data set can list every user or content item, showing a name while the filter compares an id."))];
+			if (kind === "List") parts.push(labelled(app.t("Choices typed"), h("textarea", {
+				className: "form-control form-control-sm font-monospace",
+				rows: "5",
+				placeholder: "NV = Nevada\nCA = California",
+				onchange: function(event) {
+					var items = designer.parseChoiceItems(event.target.value);
+					update(function(target) {
+						target.items = items;
+					}, false);
+				}
+			}, designer.formatChoiceItems(source.items)), app.t("One choice per line: the value the filter compares, then optionally = and the text people see.")));
+			if (kind === "DataSet") {
+				var current = source.source && source.dataSet ? source.source + SEPARATOR + source.dataSet : "";
+				var dataSetSelect = ui.select([{
+					value: current,
+					text: source.dataSet || app.t("Pick a data set…")
+				}], current, { onchange: function(event) {
+					var parts = (event.target.value || "").split(SEPARATOR);
+					update(function(target) {
+						target.source = parts.length === 2 ? parts[0] : null;
+						target.dataSet = parts.length === 2 ? parts[1] : null;
+						target.valueField = null;
+						target.textField = null;
+					});
+				} });
+				var valueSelect = ui.select([{
+					value: source.valueField || "",
+					text: source.valueField || app.t("Pick a field…")
+				}], source.valueField || "", {
+					disabled: !source.dataSet,
+					onchange: function(event) {
+						var value = event.target.value || null;
+						update(function(target) {
+							target.valueField = value;
+						}, false);
+					}
+				});
+				var textSelect = ui.select([{
+					value: source.textField || "",
+					text: source.textField || app.t("Same as the value")
+				}], source.textField || "", {
+					disabled: !source.dataSet,
+					onchange: function(event) {
+						var value = event.target.value || null;
+						update(function(target) {
+							target.textField = value;
+						}, false);
+					}
+				});
+				var fill = function(select, options, selected) {
+					ui.clear(select);
+					options.forEach(function(option) {
+						select.appendChild(h("option", {
+							value: option.value,
+							selected: option.value === (selected || "")
+						}, option.text));
+					});
+				};
+				choiceDataSets().then(function(groups) {
+					ui.clear(dataSetSelect);
+					dataSetSelect.appendChild(h("option", {
+						value: "",
+						selected: !current
+					}, app.t("Pick a data set…")));
+					groups.forEach(function(group) {
+						dataSetSelect.appendChild(h("optgroup", { label: group.label }, group.dataSets.map(function(dataSet) {
+							var value = group.name + SEPARATOR + dataSet.name;
+							return h("option", {
+								value,
+								selected: value === current
+							}, dataSet.displayName || dataSet.name);
+						})));
+					});
+					if (current && dataSetSelect.value !== current) dataSetSelect.appendChild(h("option", {
+						value: current,
+						selected: true
+					}, source.source + " / " + source.dataSet));
+				});
+				if (source.source && source.dataSet) app.fetchSchema({
+					source: source.source,
+					dataSet: source.dataSet
+				}).then(function(schema) {
+					var options = (schema && schema.fields || []).map(function(field) {
+						return {
+							value: field.name,
+							text: field.label || field.displayName || field.name
+						};
+					});
+					fill(valueSelect, [{
+						value: "",
+						text: app.t("Pick a field…")
+					}].concat(options), source.valueField);
+					fill(textSelect, [{
+						value: "",
+						text: app.t("Same as the value")
+					}].concat(options), source.textField);
+				});
+				parts.push(labelled(app.t("Data set"), dataSetSelect, app.t("Grouped by the data source that provides it.")), labelled(app.t("Value field"), valueSelect, app.t("The field holding the value this filter compares, such as a user id.")), labelled(app.t("Text field"), textSelect, app.t("The field people see in the list, such as a user name.")));
+			}
+			return parts;
+		}
+		var SEPARATOR = "";
+		var choiceCatalog = null;
+		function choiceDataSets() {
+			choiceCatalog = choiceCatalog || Promise.all((app.sources || []).map(function(source) {
+				return ui.request(app.url("dataSets") + "?source=" + encodeURIComponent(source.name)).then(function(dataSets) {
+					return {
+						name: source.name,
+						label: source.displayName || source.name,
+						dataSets: dataSets || []
+					};
+				}).catch(function() {
+					return {
+						name: source.name,
+						label: source.displayName || source.name,
+						dataSets: []
+					};
+				});
+			})).then(function(groups) {
+				return groups.filter(function(group) {
+					return group.dataSets.length > 0;
+				});
+			});
+			return choiceCatalog;
 		}
 		app.renderProperties = function() {
 			var target = app.elements.properties;
@@ -4024,7 +4428,7 @@
 					}), check(app.t("Show totals"), visual.showTotals, set("showTotals", false)));
 					break;
 				default:
-					parts.push(labelled(app.t("Columns shown"), checkboxList(all, visual.columnIds || [], set("columnIds")), app.t("Leave all unchecked to show every visible column.")), check(app.t("Show totals"), visual.showTotals, set("showTotals", false)), check(app.t("Show subtotals"), visual.showSubtotals, set("showSubtotals", false), app.t("Adds a subtotal after each group of the leading dimensions, such as per user within each role, then per role.")));
+					parts.push(labelled(app.t("Columns shown"), checkboxList(all, visual.columnIds || [], set("columnIds")), app.t("Leave all unchecked to show every visible column.")), check(app.t("Show totals"), visual.showTotals, set("showTotals", false)), check(app.t("Show subtotals"), visual.showSubtotals, set("showSubtotals", false), app.t("Adds a subtotal after each group of the leading dimensions, such as per user within each role, then per role.")), check(app.t("Let viewers sort by clicking a column header"), visual.allowSorting, set("allowSorting", false), app.t("Each header sorts the table by its column: ascending, then descending, then back to the report order. Cross-tabs keep their order.")));
 					parts.push.apply(parts, actionProperties(visual, columns));
 			}
 			return parts;
@@ -4180,8 +4584,7 @@
 			}, ui.icon("fa-plus"), " ", app.t("Add container"))), selectedContainer ? h("div", { className: "card-body p-2 border-top" }, containerProperties(selectedContainer)) : null));
 		};
 	})(typeof window !== "undefined" ? window : globalThis);
-	//#endregion
-	//#region src/Modules/CrestApps.OrchardCore.Reports/Assets/js/report-designer/designer-model.js
+	// src/Modules/CrestApps.OrchardCore.Reports/Assets/js/report-designer/designer-model.js
 	(function(root) {
 		"use strict";
 		var designer = root.CrestAppsReportDesigner;
@@ -4438,8 +4841,7 @@
 			root.requestAnimationFrame(app.drawModelLines);
 		};
 	})(typeof window !== "undefined" ? window : globalThis);
-	//#endregion
-	//#region src/Modules/CrestApps.OrchardCore.Reports/Assets/js/report-designer/designer-sharing.js
+	// src/Modules/CrestApps.OrchardCore.Reports/Assets/js/report-designer/designer-sharing.js
 	(function(root) {
 		"use strict";
 		var designer = root.CrestAppsReportDesigner;
@@ -4515,6 +4917,10 @@
 					design.allowExport = value;
 					touch();
 				}),
+				app.isView() ? null : checkbox(app.t("Wait for viewers to run the report"), !!design.runOnRequest, function(value) {
+					design.runOnRequest = value;
+					touch();
+				}, app.t("The report opens with its filters only and shows data once the viewer clicks Run Report, like pausing auto updates in Tableau. Use it for slow reports or when people should pick filters first. Exports, workflows and dashboard widgets still run it.")),
 				app.isView() && app.renderRefresh ? app.renderRefresh() : null
 			]);
 		};
@@ -4659,6 +5065,7 @@
 						type: "text",
 						className: "form-control",
 						readonly: true,
+						"aria-label": app.t("Link"),
 						value: newLink.url
 					});
 					table.appendChild(h("div", { className: "alert alert-success" }, h("div", { className: "fw-semibold mb-1" }, newLink.notified && newLink.notified.length ? app.t("The link was emailed to {0}. For security it is not shown again after you leave this page.").replace("{0}", newLink.notified.join(", ")) : app.t("Copy the link and send it to its recipients. For security it is not shown again.")), h("div", { className: "input-group" }, urlInput, h("button", {
@@ -4763,8 +5170,7 @@
 			]);
 		};
 	})(typeof window !== "undefined" ? window : globalThis);
-	//#endregion
-	//#region src/Modules/CrestApps.OrchardCore.Reports/Assets/js/report-designer/designer-refresh.js
+	// src/Modules/CrestApps.OrchardCore.Reports/Assets/js/report-designer/designer-refresh.js
 	(function(root) {
 		"use strict";
 		var designer = root.CrestAppsReportDesigner = root.CrestAppsReportDesigner || {};
@@ -4865,8 +5271,7 @@
 			}, app.t("Refresh")), h("div", { className: "ocat-end" }, select, h("span", { className: "hint" }, app.t("Live runs the view every time a report reads it. A schedule stores the result, so reports read it quickly; the data is as old as the last refresh.")), design.id && app.savedRefreshIntervalMinutes > 0 ? h("div", { className: "mt-2" }, status()) : null));
 		};
 	})(typeof window !== "undefined" ? window : globalThis);
-	//#endregion
-	//#region src/Modules/CrestApps.OrchardCore.Reports/Assets/js/report-designer/designer-history.js
+	// src/Modules/CrestApps.OrchardCore.Reports/Assets/js/report-designer/designer-history.js
 	(function(root) {
 		"use strict";
 		var designer = root.CrestAppsReportDesigner = root.CrestAppsReportDesigner || {};
@@ -5287,5 +5692,4 @@
 			app.startLive();
 		};
 	})(typeof window !== "undefined" ? window : globalThis);
-	//#endregion
 })();

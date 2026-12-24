@@ -25,6 +25,7 @@ using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Indexing;
 using OrchardCore.Indexing.Models;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
@@ -39,6 +40,9 @@ namespace CrestApps.OrchardCore.AI.Documents.Drivers;
 /// </summary>
 public sealed class AICompletionWithConfigDocumentsDisplayDriver : DisplayDriver<IActivity, AICompletionWithConfigTask>
 {
+    private static readonly LocalizationSource _knowledgeSource = LocalizationSource.Create<AICompletionWithConfigDocumentsDisplayDriver>("Knowledge");
+    private static readonly LocalizationSource _documentsSource = LocalizationSource.Create<AICompletionWithConfigDocumentsDisplayDriver>("Documents");
+
     private readonly ISiteService _siteService;
     private readonly IIndexProfileStore _indexProfileStore;
     private readonly IServiceProvider _serviceProvider;
@@ -120,7 +124,7 @@ public sealed class AICompletionWithConfigDocumentsDisplayDriver : DisplayDriver
                     model.HasVectorSearchService = searchService != null;
                 }
             }
-        }).Location("Content:5#Knowledge;2");
+        }).Location(l => l.Zone("Content", "5").Tab(_knowledgeSource, "2").Card(_documentsSource, "20"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AICompletionWithConfigTask activity, UpdateEditorContext context)

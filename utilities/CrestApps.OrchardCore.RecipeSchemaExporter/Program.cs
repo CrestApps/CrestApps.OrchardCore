@@ -302,9 +302,16 @@ internal sealed class Program
 
     private static IContentSchemaDefinition[] CreateContentSchemaDefinitions()
     {
-        return SchemaTypeCatalog.GetImplementations(typeof(IContentSchemaDefinition))
-            .Select(type => (IContentSchemaDefinition)SchemaTypeCatalog.Create(type, null))
-            .ToArray();
+        var definitions = StartupRegistrations.CreateDefinitions<IContentSchemaDefinition>();
+        var unnamed = definitions.FirstOrDefault(definition => string.IsNullOrEmpty(definition.Name));
+
+        // Skipping it would drop its settings from the exported schemas without anyone noticing.
+        if (unnamed is not null)
+        {
+            throw new InvalidOperationException($"The content schema definition '{unnamed.GetType().FullName}' has no name. Register it from its module's startup with the name it describes.");
+        }
+
+        return [.. definitions];
     }
 
     private static ISiteSettingsSchemaDefinition[] CreateSiteSettingsSchemaDefinitions()
@@ -337,6 +344,7 @@ internal sealed class Program
         services.AddSingleton(CreateLocalizationService());
         services.AddSingleton(CreateIndexProfileStore());
         services.AddSingleton(CreateActivityLibrary());
+        SurveySchemaServices.Register(services);
         services.AddSingleton<IRecipeSchemaExampleService, RecipeSchemaExampleService>();
         services.AddSingleton<IWorkflowActivitySchemaService, WorkflowActivitySchemaService>();
         RegisterWorkflowActivitySchemaDefinitions(services);
@@ -459,7 +467,15 @@ internal sealed class Program
 
     private static void RegisterDeploymentStepSchemaDefinitions(IServiceCollection services)
     {
-        RegisterImplementations(services, typeof(IDeploymentStepSchemaDefinition));
+        var fromFactories = StartupRegistrations.GetFactoryDefinitions<IDeploymentStepSchemaDefinition>();
+        var factoryTypes = fromFactories.Select(definition => definition.GetType()).ToHashSet();
+
+        RegisterImplementations(services, typeof(IDeploymentStepSchemaDefinition), factoryTypes);
+
+        foreach (var definition in fromFactories)
+        {
+            services.AddSingleton(definition);
+        }
     }
 
     private static void RegisterAdminNodeSchemaDefinitions(IServiceCollection services)
@@ -482,9 +498,9 @@ internal sealed class Program
         RegisterImplementations(services, typeof(IPlacementNodeFilterSchemaDefinition));
     }
 
-    private static void RegisterImplementations(IServiceCollection services, Type definitionType)
+    private static void RegisterImplementations(IServiceCollection services, Type definitionType, HashSet<Type> except = null)
     {
-        foreach (var implementation in SchemaTypeCatalog.GetImplementations(definitionType))
+        foreach (var implementation in SchemaTypeCatalog.GetImplementations(definitionType).Where(type => except?.Contains(type) != true))
         {
             services.AddSingleton(definitionType, serviceProvider => SchemaTypeCatalog.Create(implementation, serviceProvider));
         }
@@ -524,14 +540,9 @@ internal sealed class Program
     }
 
     private static IEnumerable<string> GetDeploymentStepDefinitionNames()
-    {
-        var definitionType = typeof(IDeploymentStepSchemaDefinition);
-
-        return SchemaTypeCatalog.GetImplementations(definitionType)
-            .Select(type => (IDeploymentStepSchemaDefinition)SchemaTypeCatalog.Create(type, null))
+        => StartupRegistrations.CreateDefinitions<IDeploymentStepSchemaDefinition>()
             .Select(definition => definition.StepType)
             .Where(name => !string.IsNullOrWhiteSpace(name));
-    }
 
     private static IActivityLibrary CreateActivityLibrary()
     {

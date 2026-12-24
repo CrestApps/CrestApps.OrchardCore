@@ -1,0 +1,49 @@
+@model IncomeTaxTableViewModel
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="Method">
+    <label asp-for="Method" class="ocat-label">@T["Worked out as"]</label>
+    <div class="ocat-limited">
+        <select asp-for="Method" asp-items="Model.Methods" class="form-select"></select>
+        <span asp-validation-for="Method" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="TaxTableId">
+    <label asp-for="TaxTableId" class="ocat-label ocat-label-required">@T["Tax table"]</label>
+    <div class="ocat-end">
+        <select asp-for="TaxTableId" asp-items="Model.Tables" class="form-select">
+            <option value="">@T["None"]</option>
+        </select>
+        <span asp-validation-for="TaxTableId" class="text-danger"></span>
+        <span class="hint">@T["A table of 'Commerce' &gt; 'Taxation' &gt; 'Tables', with rates as fractions (0.1 for 10%)."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="WageBase">
+    <label asp-for="WageBase" class="ocat-label">@T["Wage base"]</label>
+    <div class="ocat-limited">
+        <input asp-for="WageBase" class="form-control" inputmode="decimal" />
+        <span asp-validation-for="WageBase" class="text-danger"></span>
+        <span class="hint">@T["The most income taxed in a calendar year; empty for no limit."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="Annualize" type="checkbox" class="form-check-input" />
+            <label asp-for="Annualize" class="form-check-label">@T["Work it out on a year's income"]</label>
+            <span class="hint dashed">@T["The period's income is turned into a year's, the table applied, and the result divided back: how income tax tables are written."]</span>
+        </div>
+        <div class="form-check">
+            <input asp-for="UsesElections" type="checkbox" class="form-check-input" />
+            <label asp-for="UsesElections" class="form-check-label">@T["The person's election applies"]</label>
+            <span class="hint dashed">@T["Exempt withholds nothing, each allowance lowers a year's income by the amount below, and extra withholding is added."]</span>
+        </div>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="AllowanceAmount">
+    <label asp-for="AllowanceAmount" class="ocat-label">@T["Each allowance"]</label>
+    <div class="ocat-limited">
+        <input asp-for="AllowanceAmount" class="form-control" inputmode="decimal" />
+        <span asp-validation-for="AllowanceAmount" class="text-danger"></span>
+        <span class="hint">@T["What one allowance on the person's election lowers a year's income by; empty for none."]</span>
+    </div>
+</div>

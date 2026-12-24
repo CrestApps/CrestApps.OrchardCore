@@ -90,6 +90,10 @@
                 design.allowExport = value;
                 touch();
             }),
+            app.isView() ? null : checkbox(app.t('Wait for viewers to run the report'), !!design.runOnRequest, function (value) {
+                design.runOnRequest = value;
+                touch();
+            }, app.t('The report opens with its filters only and shows data once the viewer clicks Run Report, like pausing auto updates in Tableau. Use it for slow reports or when people should pick filters first. Exports, workflows and dashboard widgets still run it.')),
             // A view's refresh schedule (see designer-refresh.js).
             app.isView() && app.renderRefresh ? app.renderRefresh() : null]);
     };
@@ -228,7 +232,7 @@
             ui.clear(table);
 
             if (newLink) {
-                var urlInput = h('input', { type: 'text', className: 'form-control', readonly: true, value: newLink.url });
+                var urlInput = h('input', { type: 'text', className: 'form-control', readonly: true, 'aria-label': app.t('Link'), value: newLink.url });
 
                 table.appendChild(h('div', { className: 'alert alert-success' },
                     h('div', { className: 'fw-semibold mb-1' }, newLink.notified && newLink.notified.length

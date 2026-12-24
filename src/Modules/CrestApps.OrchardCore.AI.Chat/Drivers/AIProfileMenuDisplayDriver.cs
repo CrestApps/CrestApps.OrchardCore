@@ -1,8 +1,10 @@
 using CrestApps.Core.AI.Models;
 using CrestApps.OrchardCore.AI.Chat.Models;
 using CrestApps.OrchardCore.AI.Chat.ViewModels;
+using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.AI.Chat.Drivers;
 
@@ -11,6 +13,17 @@ namespace CrestApps.OrchardCore.AI.Chat.Drivers;
 /// </summary>
 public sealed class AIProfileMenuDisplayDriver : DisplayDriver<AIProfile>
 {
+    internal readonly IStringLocalizer S;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="AIProfileMenuDisplayDriver"/> class.
+    /// </summary>
+    /// <param name="stringLocalizer">The string localizer.</param>
+    public AIProfileMenuDisplayDriver(IStringLocalizer<AIProfileMenuDisplayDriver> stringLocalizer)
+    {
+        S = stringLocalizer;
+    }
+
     public override IDisplayResult Edit(AIProfile profile, BuildEditorContext context)
     {
         return Initialize<AIProfileMenuViewModel>("AIProfileMenu_Edit", model =>
@@ -23,7 +36,7 @@ public sealed class AIProfileMenuDisplayDriver : DisplayDriver<AIProfile>
             {
                 model.IsOnAdminMenu = profile.Type == AIProfileType.Chat && context.IsNew;
             }
-        }).Location("Content:7%General;1");
+        }).Location(l => l.Zone("Content", "7").Card(CommonLocalizationSources.General, "1"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIProfile profile, UpdateEditorContext context)

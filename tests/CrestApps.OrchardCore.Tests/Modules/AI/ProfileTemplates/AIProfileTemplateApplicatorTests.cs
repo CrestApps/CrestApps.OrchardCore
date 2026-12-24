@@ -1,6 +1,7 @@
 using CrestApps.Core;
 using CrestApps.Core.AI.Models;
 using CrestApps.OrchardCore.AI.Core.Models;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Services;
 
 namespace CrestApps.OrchardCore.Tests.Modules.AI.ProfileTemplates;
@@ -105,7 +106,7 @@ public sealed class AIProfileTemplateApplicatorTests
         var template = new AIProfileTemplate
         {
             Name = "content-agent",
-            DisplayText = "Content Agent",
+            DisplayText = "Content agent",
         };
 
         template.Put(new ProfileTemplateMetadata

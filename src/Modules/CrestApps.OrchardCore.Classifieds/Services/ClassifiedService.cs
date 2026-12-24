@@ -240,7 +240,7 @@ public sealed class ClassifiedService
                 await _contentManager.UnpublishAsync(item);
             }
 
-            await NotifyAsync(item, S["Your listing has expired: {0}", item.DisplayText], S["Your listing {0} has run its term and isn't shown any more. Renew it from My listings in your account.", item.DisplayText]);
+            await NotifyAsync(item, S["Your listing has expired: {0}", item.DisplayText], S["Your listing {0} has run its term and isn't shown any more. Renew it from 'My listings' in your account.", item.DisplayText]);
         }
 
         return ids.Count;

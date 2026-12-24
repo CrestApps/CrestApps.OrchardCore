@@ -1,13 +1,41 @@
 name: PR - CI
+
+# The fast lane: every push to a pull request builds the solution with warnings as errors and runs the unit, feature
+# activation, integration and JavaScript suites on Linux, the platform that catches the casing and path mistakes a
+# Windows workstation hides.
+#
+# Windows and the long suites (the Telephony and site browser tests, Contact Center distributed tests) run in Full - CI: in the
+# merge queue before every merge, and earlier when a pull request is approved or labelled `full-ci`. Nothing is
+# dropped; the slow jobs simply stop running on every intermediate push.
+
 on:
   pull_request:
     branches: [ main, release/** ]
+    # A change that only touches documentation or other text files (Markdown, YAML, plain text) does not build the
+    # project. Validate Documentation and Validate AI Templates check theirs.
+    paths:
+      - '**'
+      - '!**/*.md'
+      - '!**/*.mdx'
+      - '!**/*.markdown'
+      - '!**/*.txt'
+      - '!**/*.yml'
+      - '!**/*.yaml'
+      - '!docs/**'
+      - '!src/CrestApps.Docs/**'
+      # The public API baselines are text, but the tests compare the assemblies with them.
+      - '**/*.approved.txt'
+
 permissions:
   contents: read
+
 concurrency:
   group: ${{ github.head_ref || github.run_id }}
   cancel-in-progress: true
+
 jobs:
   build_test:
     name: Build & Test
     uses: ./.github/workflows/build_and_test.yml
+    with:
+      os: '["ubuntu-latest"]'

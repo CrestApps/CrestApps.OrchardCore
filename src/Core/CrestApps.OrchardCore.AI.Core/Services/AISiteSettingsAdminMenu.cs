@@ -33,7 +33,7 @@ public sealed class AISiteSettingsAdminMenu : AdminNavigationProvider
             .Add(S["Settings"], settings =>
             {
                 settings
-                    .Add(S["Artificial Intelligence"], S["Artificial Intelligence"].PrefixPosition(), ai => ai
+                    .Add(S["Artificial intelligence"], S["Artificial intelligence"].PrefixPosition(), ai => ai
                         .Action("Index", "Admin", _routeValues)
                         .Permission(AIPermissions.ManageAIProfiles)
                         .LocalNav()

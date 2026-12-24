@@ -14,6 +14,7 @@ public sealed class DefaultCalendarAvailabilityService : ICalendarAvailabilitySe
     private readonly ICalendarQueryService _queryService;
     private readonly ICalendarStore _calendarStore;
     private readonly ICalendarTypeManager _typeManager;
+    private readonly CalendarHierarchy _hierarchy;
     private readonly IEnumerable<ICalendarBusyTimeSource> _busyTimeSources;
     private readonly ILogger _logger;
 
@@ -23,18 +24,21 @@ public sealed class DefaultCalendarAvailabilityService : ICalendarAvailabilitySe
     /// <param name="queryService">The occurrence query service.</param>
     /// <param name="calendarStore">The calendar store.</param>
     /// <param name="typeManager">The calendar type manager.</param>
+    /// <param name="hierarchy">The links between resource calendars and their parts.</param>
     /// <param name="busyTimeSources">The busy time sources other modules register.</param>
     /// <param name="logger">The logger.</param>
     public DefaultCalendarAvailabilityService(
         ICalendarQueryService queryService,
         ICalendarStore calendarStore,
         ICalendarTypeManager typeManager,
+        CalendarHierarchy hierarchy,
         IEnumerable<ICalendarBusyTimeSource> busyTimeSources,
         ILogger<DefaultCalendarAvailabilityService> logger)
     {
         _queryService = queryService;
         _calendarStore = calendarStore;
         _typeManager = typeManager;
+        _hierarchy = hierarchy;
         _busyTimeSources = busyTimeSources;
         _logger = logger;
     }
@@ -53,10 +57,14 @@ public sealed class DefaultCalendarAvailabilityService : ICalendarAvailabilitySe
 
         if (query.CalendarIds.Count > 0)
         {
+            // A resource calendar is also busy while a calendar above or below it is booked, such as a field while its ground is.
+            var linkedTo = await GetLinkedCalendarsAsync(query.CalendarIds, cancellationToken);
+            var calendarIds = query.CalendarIds.Concat(linkedTo.Keys).Distinct(StringComparer.Ordinal).ToList();
+
             var occurrences = await _queryService.GetOccurrencesAsync(new CalendarOccurrenceQuery
             {
-                CalendarIds = query.CalendarIds,
-                ResourceCalendarIds = query.CalendarIds,
+                CalendarIds = calendarIds,
+                ResourceCalendarIds = calendarIds,
                 FromUtc = query.FromUtc,
                 ToUtc = query.ToUtc,
                 IncludeFree = true,
@@ -67,6 +75,18 @@ public sealed class DefaultCalendarAvailabilityService : ICalendarAvailabilitySe
                 var calendarId = query.CalendarIds.Contains(occurrence.Event.CalendarId)
                     ? occurrence.Event.CalendarId
                     : occurrence.Event.Attendees.FirstOrDefault(attendee => attendee.ResourceCalendarId is not null && query.CalendarIds.Contains(attendee.ResourceCalendarId))?.ResourceCalendarId;
+
+                if (calendarId is null)
+                {
+                    var linkedId = GetLinkedBooking(occurrence.Event, linkedTo);
+
+                    if (linkedId is not null)
+                    {
+                        Add(result, occurrence, query, linkedTo[linkedId], null);
+                    }
+
+                    continue;
+                }
 
                 var isResourceBooking = calendarId != occurrence.Event.CalendarId;
 
@@ -225,6 +245,39 @@ public sealed class DefaultCalendarAvailabilityService : ICalendarAvailabilitySe
             Source = CalendarSource,
             Tentative = tentative,
         });
+    }
+
+    // Maps each calendar above or below a queried calendar to the queried calendar it makes busy.
+    private async Task<Dictionary<string, string>> GetLinkedCalendarsAsync(IList<string> calendarIds, CancellationToken cancellationToken)
+    {
+        var linkedTo = new Dictionary<string, string>(StringComparer.Ordinal);
+        var calendars = await _calendarStore.GetAsync(calendarIds.Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal), cancellationToken);
+
+        foreach (var (calendarId, relatives) in await _hierarchy.GetRelativesAsync(calendars, cancellationToken))
+        {
+            foreach (var relative in relatives.All)
+            {
+                if (!calendarIds.Contains(relative.ItemId))
+                {
+                    linkedTo.TryAdd(relative.ItemId, calendarId);
+                }
+            }
+        }
+
+        return linkedTo;
+    }
+
+    // The linked calendar an event books: its own calendar when it takes time there, or a resource it books.
+    private static string GetLinkedBooking(CalendarEvent calendarEvent, Dictionary<string, string> linkedTo)
+    {
+        if (calendarEvent.CalendarId is not null && linkedTo.ContainsKey(calendarEvent.CalendarId))
+        {
+            return calendarEvent.Transparency == CalendarTransparency.Busy ? calendarEvent.CalendarId : null;
+        }
+
+        return calendarEvent.Attendees
+            .FirstOrDefault(attendee => attendee.ResourceCalendarId is not null && attendee.Response != CalendarAttendeeResponse.Declined && linkedTo.ContainsKey(attendee.ResourceCalendarId))
+            ?.ResourceCalendarId;
     }
 
     private static DateTime Max(DateTime first, DateTime second)

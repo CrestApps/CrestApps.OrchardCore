@@ -1,7 +1,9 @@
 using System.Text.Encodings.Web;
 using CrestApps.Core.AI.Models;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;
@@ -69,7 +71,23 @@ public sealed class AIApiKeyAuthenticationHandler : AuthenticationHandler<Authen
             await _store.UpdateAsync(stored, Context.RequestAborted);
         }
 
-        return AuthenticateResult.Success(new AuthenticationTicket(AIApiKeys.CreatePrincipal(stored), Scheme.Name));
+        return AuthenticateResult.Success(new AuthenticationTicket(AIApiKeys.CreatePrincipal(stored, await GetUsableRolesAsync(stored)), Scheme.Name));
+    }
+
+    // A role the key may not act as is left out, and logged.
+    private async Task<IReadOnlyList<string>> GetUsableRolesAsync(AIApiKey stored)
+    {
+        var usable = await AIApiKeys.GetUsableRolesAsync(stored, Context.RequestServices?.GetService<AIServiceIdentityRoles>());
+
+        if (stored.Kind == AIApiKeyKind.Server)
+        {
+            foreach (var role in (stored.Roles ?? []).Where(role => !string.IsNullOrEmpty(role) && !usable.Contains(role, StringComparer.OrdinalIgnoreCase)))
+            {
+                Logger.LogWarning("The AI API key '{KeyId}' names the role '{RoleName}', which an API key may not act as, so the key does not get its permissions.", stored.ItemId, role);
+            }
+        }
+
+        return usable;
     }
 
     private string ReadKey()
@@ -97,10 +115,7 @@ public sealed class AIApiKeyProfileAuthorizationHandler : AuthorizationHandler<P
     /// <inheritdoc/>
     protected override Task HandleRequirementAsync(AuthorizationHandlerContext context, PermissionRequirement requirement)
     {
-        if (context.Resource is AIProfile profile &&
-            requirement.Permission.Name == AIPermissions.QueryAnyAIProfile.Name &&
-            AIApiKeys.BrowserKeyAllowsProfile(context.User, profile.ItemId) &&
-            AIApiKeys.AllowsScope(context.User, AIApiKeys.Scopes.Chat))
+        if (AIApiKeys.BrowserKeyGrants(context.User, requirement.Permission.Name, context.Resource))
         {
             context.Succeed(requirement);
         }

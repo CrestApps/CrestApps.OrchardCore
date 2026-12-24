@@ -1,7 +1,10 @@
 using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.DataConnectors.Models;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.DataConnectors.Services;
 
@@ -18,6 +21,34 @@ public interface IDataConnectionSecretManager
     /// <param name="name">The secret's name.</param>
     /// <param name="value">The secret in clear text.</param>
     void Set(DataConnection connection, string name, string value);
+
+    /// <summary>
+    /// Applies what the connection editor posted for a secret: a new value, or the name of an Orchard Core secret. A blank
+    /// value leaves the stored secret as it was.
+    /// </summary>
+    /// <param name="connection">The connection.</param>
+    /// <param name="name">The secret's name.</param>
+    /// <param name="posted">The posted secret.</param>
+    /// <param name="modelState">The model state that receives the validation errors.</param>
+    /// <param name="htmlFieldName">The full HTML field name of the secret.</param>
+    /// <param name="trim">Whether white space around a new value is removed.</param>
+    /// <param name="remove">Whether the user asked to remove the stored secret.</param>
+    Task ApplyAsync(DataConnection connection, string name, SecretInputViewModel posted, ModelStateDictionary modelState, string htmlFieldName, bool trim = true, bool remove = false);
+
+    /// <summary>
+    /// Makes a connection use an Orchard Core secret.
+    /// </summary>
+    /// <param name="connection">The connection.</param>
+    /// <param name="name">The secret's name on the connection.</param>
+    /// <param name="secretName">The name of the Orchard Core secret. An empty value leaves the stored secret as it was.</param>
+    void SetReference(DataConnection connection, string name, string secretName);
+
+    /// <summary>
+    /// Returns how a connection stores a secret.
+    /// </summary>
+    /// <param name="connection">The connection.</param>
+    /// <param name="name">The secret's name.</param>
+    StoredSecret GetStored(DataConnection connection, string name);
 
     /// <summary>
     /// Removes a secret from a connection.
@@ -44,14 +75,14 @@ public interface IDataConnectionSecretManager
 
 internal sealed class DataConnectionSecretManager : IDataConnectionSecretManager
 {
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly ILogger _logger;
 
     public DataConnectionSecretManager(
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         ILogger<DataConnectionSecretManager> logger)
     {
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _logger = logger;
     }
 
@@ -66,7 +97,56 @@ internal sealed class DataConnectionSecretManager : IDataConnectionSecretManager
         }
 
         connection.Secrets ??= new(StringComparer.OrdinalIgnoreCase);
-        connection.Secrets[name] = _dataProtectionProvider.ProtectSetting(DataConnectorConstants.SecretsProtectionPurpose, value);
+        connection.Secrets[name] = _serviceProvider.GetRequiredService<IDataProtectionProvider>().ProtectSetting(DataConnectorConstants.SecretsProtectionPurpose, value);
+        connection.SecretNames?.Remove(name);
+    }
+
+    public async Task ApplyAsync(DataConnection connection, string name, SecretInputViewModel posted, ModelStateDictionary modelState, string htmlFieldName, bool trim = true, bool remove = false)
+    {
+        var (value, secretName) = await _serviceProvider.ApplySecretAsync(
+            DataConnectorConstants.SecretsProtectionPurpose,
+            GetStored(connection, name),
+            posted,
+            modelState,
+            htmlFieldName,
+            remove,
+            trim);
+
+        Remove(connection, name);
+
+        if (!string.IsNullOrEmpty(value))
+        {
+            connection.Secrets ??= new(StringComparer.OrdinalIgnoreCase);
+            connection.Secrets[name] = value;
+        }
+
+        SetReference(connection, name, secretName);
+    }
+
+    public void SetReference(DataConnection connection, string name, string secretName)
+    {
+        ArgumentNullException.ThrowIfNull(connection);
+        ArgumentException.ThrowIfNullOrEmpty(name);
+
+        if (string.IsNullOrWhiteSpace(secretName))
+        {
+            return;
+        }
+
+        connection.SecretNames ??= new(StringComparer.OrdinalIgnoreCase);
+        connection.SecretNames[name] = secretName.Trim();
+
+        // The secret replaces the value the connection held before.
+        connection.Secrets?.Remove(name);
+    }
+
+    public StoredSecret GetStored(DataConnection connection, string name)
+    {
+        ArgumentNullException.ThrowIfNull(connection);
+
+        return string.IsNullOrEmpty(name)
+            ? default
+            : new StoredSecret(connection.Secrets?.GetValueOrDefault(name), connection.SecretNames?.GetValueOrDefault(name));
     }
 
     public void Remove(DataConnection connection, string name)
@@ -75,14 +155,11 @@ internal sealed class DataConnectionSecretManager : IDataConnectionSecretManager
         ArgumentException.ThrowIfNullOrEmpty(name);
 
         connection.Secrets?.Remove(name);
+        connection.SecretNames?.Remove(name);
     }
 
     public bool Has(DataConnection connection, string name)
-    {
-        ArgumentNullException.ThrowIfNull(connection);
-
-        return !string.IsNullOrEmpty(name) && connection.Secrets?.TryGetValue(name, out var value) == true && !string.IsNullOrEmpty(value);
-    }
+        => GetStored(connection, name).IsSet;
 
     public IDataConnectorSecrets CreateReader(DataConnection connection)
     {
@@ -92,19 +169,7 @@ internal sealed class DataConnectionSecretManager : IDataConnectionSecretManager
     }
 
     private string Read(DataConnection connection, string name)
-    {
-        if (connection.Secrets is null || !connection.Secrets.TryGetValue(name, out var protectedValue))
-        {
-            return null;
-        }
-
-        return _dataProtectionProvider.UnprotectSettingOrDefault(
-            DataConnectorConstants.SecretsProtectionPurpose,
-            protectedValue,
-            _logger,
-            // The warning names the connection, not the secret: a secret's name, such as Password, has no place in a log.
-            $"secret of the data connection '{connection.Name}'");
-    }
+        => _serviceProvider.ReadSecret(DataConnectorConstants.SecretsProtectionPurpose, GetStored(connection, name), _logger);
 
     private sealed class Reader : IDataConnectorSecrets
     {

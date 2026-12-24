@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.ContactCenter.BackgroundTasks;
 /// that is no longer connected. Acts as the safety net behind the SignalR disconnect handler.
 /// </summary>
 [BackgroundTask(
-    Title = "Contact Center Agent Session Cleanup",
+    Title = "Contact center agent session cleanup",
     Schedule = "* * * * *",
     Description = "Expires agent sessions whose heartbeat has gone stale and signs the agent out.",
     LockTimeout = 5_000,

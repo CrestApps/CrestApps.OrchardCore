@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using CrestApps.Core;
 using CrestApps.Core.Support;
-using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core;
@@ -40,7 +39,8 @@ public sealed class AdminController : Controller
     private readonly MessagingWorkspaceBuilder _workspaceBuilder;
     private readonly MessagingContactSearch _contactSearch;
     private readonly MessagingAttachmentUploads _attachmentUploads;
-    private readonly IAgentAddressResolver _agentAddressResolver;
+    private readonly MessagingSenderLines _senderLines;
+    private readonly IEnumerable<IBulkSendCheck> _bulkSendChecks;
     private readonly IAuthorizationService _authorizationService;
     private readonly INotifier _notifier;
     private readonly ILogger _logger;
@@ -60,7 +60,8 @@ public sealed class AdminController : Controller
         MessagingWorkspaceBuilder workspaceBuilder,
         MessagingContactSearch contactSearch,
         MessagingAttachmentUploads attachmentUploads,
-        IAgentAddressResolver agentAddressResolver,
+        MessagingSenderLines senderLines,
+        IEnumerable<IBulkSendCheck> bulkSendChecks,
         IAuthorizationService authorizationService,
         INotifier notifier,
         ILogger<AdminController> logger,
@@ -78,7 +79,8 @@ public sealed class AdminController : Controller
         _workspaceBuilder = workspaceBuilder;
         _contactSearch = contactSearch;
         _attachmentUploads = attachmentUploads;
-        _agentAddressResolver = agentAddressResolver;
+        _senderLines = senderLines;
+        _bulkSendChecks = bulkSendChecks;
         _authorizationService = authorizationService;
         _notifier = notifier;
         _logger = logger;
@@ -87,34 +89,36 @@ public sealed class AdminController : Controller
     }
 
     [Admin("messaging", "MessagingIndex")]
-    public async Task<IActionResult> Index(string show, string channel, bool unread = false, int page = 1)
+    public async Task<IActionResult> Index(string show, string channel, bool unread = false, int page = 1, string agent = null, string queue = null, string campaign = null, string q = null)
     {
         if (!await _authorizationService.AuthorizeAsync(User, MessagingPermissions.UseMessagingWorkspace))
         {
             return Forbid();
         }
 
-        var agent = await _workspaceBuilder.GetCurrentAgentAsync(User);
+        var currentAgent = await _workspaceBuilder.GetCurrentAgentAsync(User);
 
         return View("Workspace", new WorkspaceViewModel
         {
-            Inbox = await _workspaceBuilder.BuildInboxAsync(User, agent, show, channel, unread, page, null, HttpContext.RequestAborted),
+            Inbox = await _workspaceBuilder.BuildInboxAsync(
+                User, currentAgent, show, channel, unread, page, null, new MessagingInboxNarrowing(agent, queue, campaign) { Search = q }, includeFilterOptions: true, HttpContext.RequestAborted),
         });
     }
 
     // Re-renders the customer list alone, so a new message can reorder it live without reloading the conversation
     // the agent is typing in.
     [Admin("messaging/inbox", "MessagingInboxList")]
-    public async Task<IActionResult> InboxList(string show, string channel, string selected, bool unread = false, int page = 1)
+    public async Task<IActionResult> InboxList(string show, string channel, string selected, bool unread = false, int page = 1, string agent = null, string queue = null, string campaign = null, string q = null)
     {
         if (!await _authorizationService.AuthorizeAsync(User, MessagingPermissions.UseMessagingWorkspace))
         {
             return Forbid();
         }
 
-        var agent = await _workspaceBuilder.GetCurrentAgentAsync(User);
+        var currentAgent = await _workspaceBuilder.GetCurrentAgentAsync(User);
 
-        return PartialView("_InboxList", await _workspaceBuilder.BuildInboxAsync(User, agent, show, channel, unread, page, selected, HttpContext.RequestAborted));
+        return PartialView("_InboxList", await _workspaceBuilder.BuildInboxAsync(
+            User, currentAgent, show, channel, unread, page, selected, new MessagingInboxNarrowing(agent, queue, campaign) { Search = q }, includeFilterOptions: false, HttpContext.RequestAborted));
     }
 
     // The count on the Messaging admin menu item. The menu is on every admin page, so the pages ask for the number
@@ -131,7 +135,7 @@ public sealed class AdminController : Controller
     }
 
     [Admin("messaging/conversation/{id}", "MessagingConversation"), Filters.EndAbortedRequest]
-    public async Task<IActionResult> Conversation(string id, string show, string channel, bool unread = false, int page = 1, long beforeTicks = 0)
+    public async Task<IActionResult> Conversation(string id, string show, string channel, bool unread = false, int page = 1, long beforeTicks = 0, string agent = null, string queue = null, string campaign = null, string q = null)
     {
         if (!await _authorizationService.AuthorizeAsync(User, MessagingPermissions.UseMessagingWorkspace))
         {
@@ -164,16 +168,17 @@ public sealed class AdminController : Controller
             ? new DateTime(beforeTicks, DateTimeKind.Utc)
             : (DateTime?)null;
 
-        var agent = await _workspaceBuilder.GetCurrentAgentAsync(User);
+        var currentAgent = await _workspaceBuilder.GetCurrentAgentAsync(User);
 
         return View("Workspace", new WorkspaceViewModel
         {
-            Inbox = await _workspaceBuilder.BuildInboxAsync(User, agent, show, channel, unread, page, conversation.GetCustomerKey(), HttpContext.RequestAborted),
+            Inbox = await _workspaceBuilder.BuildInboxAsync(
+                User, currentAgent, show, channel, unread, page, conversation.GetCustomerKey(), new MessagingInboxNarrowing(agent, queue, campaign) { Search = q }, includeFilterOptions: true, HttpContext.RequestAborted),
             Thread = await _workspaceBuilder.BuildThreadAsync(
                 User,
                 conversation,
                 beforeUtc,
-                target => Url.Action(nameof(Conversation), new { id = target.ItemId, show, channel, unread = unread ? true : (bool?)null }),
+                target => Url.Action(nameof(Conversation), new { id = target.ItemId, show, channel, agent, queue, campaign, unread = unread ? true : (bool?)null }),
                 (tabChannel, address) => Url.Action(nameof(Start), new { channel = tabChannel, address }),
                 HttpContext.RequestAborted),
         });
@@ -232,7 +237,7 @@ public sealed class AdminController : Controller
         }
 
         // A new conversation starts from the number the agent texts from: theirs, or the default SMS number.
-        await PopulateEndpointsAsync(model, await GetAgentTextingAddressIdAsync(model.Channel));
+        await PopulateEndpointsAsync(model, await _senderLines.FindAddressIdAsync(User, model.Channel, HttpContext.RequestAborted));
         model.EndpointId = model.Endpoints.FirstOrDefault(item => item.Selected)?.Value;
 
         return await ComposeViewAsync(model);
@@ -248,19 +253,11 @@ public sealed class AdminController : Controller
             return Forbid();
         }
 
-        var endpoint = string.IsNullOrEmpty(model.EndpointId) ? null : await _endpointManager.FindByIdAsync(model.EndpointId);
-        // An address can be used on several channels; the composer sends on the first messaging channel it has.
-        var channel = endpoint is null ? null : _channelResolver.GetAll().FirstOrDefault(candidate => endpoint.HasCapability(candidate.Name));
-
-        var addresses = MessagingRecipients.Parse(model.Recipients)
-            .Concat(model.ContactAddresses ?? [])
-            .Where(address => !string.IsNullOrWhiteSpace(address))
-            .ToList();
-
-        var recipients = addresses
-            .Select(address => channel?.NormalizeAddress(address) ?? address.Trim())
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        var check = await MessagingRecipientRules.CheckAsync(
+            _endpointManager, _channelResolver, _contactSearch, _workspaceBuilder, User, model.EndpointId, model.Recipients, model.ContactAddresses, HttpContext.RequestAborted);
+        var endpoint = check.Endpoint;
+        var channel = check.Channel;
+        var recipients = check.Recipients.ToList();
 
         if (endpoint is null || channel is null)
         {
@@ -268,29 +265,27 @@ public sealed class AdminController : Controller
         }
         else
         {
-            var invalid = recipients.Where(address => !channel.IsValidAddress(address)).ToArray();
-
-            if (invalid.Length > 0)
+            if (check.InvalidAddresses.Count > 0)
             {
-                ModelState.AddModelError(nameof(model.Recipients), S["These are not valid {0} addresses: {1}", channel.DisplayName, string.Join(", ", invalid)]);
+                ModelState.AddModelError(nameof(model.Recipients), S["These are not valid {0} addresses: {1}", channel.DisplayName, string.Join(", ", check.InvalidAddresses)]);
             }
-            else
+            else if (check.UnlistedAddresses.Count > 0)
             {
-                // An address no contact owns is held to the stricter rule for typed addresses, so a number is never
-                // guessed into a country.
-                var unlisted = await _contactSearch.FindInvalidNewAddressesAsync(addresses, channel.Name, HttpContext.RequestAborted);
-
-                if (unlisted.Count > 0)
-                {
-                    ModelState.AddModelError(nameof(model.Recipients), channel.Capabilities.AddressesArePhoneNumbers
-                        ? S["These numbers are not in your contacts, so they must be in international format, for example +12015550123: {0}", string.Join(", ", unlisted)]
-                        : S["These addresses are not in your contacts and are not valid {0} addresses: {1}", channel.DisplayName, string.Join(", ", unlisted)]);
-                }
+                ModelState.AddModelError(nameof(model.Recipients), channel.Capabilities.AddressesArePhoneNumbers
+                    ? S["These numbers are not in your contacts, so they must be in international format, for example +12015550123: {0}", string.Join(", ", check.UnlistedAddresses)]
+                    : S["These addresses are not in your contacts and are not valid {0} addresses: {1}", channel.DisplayName, string.Join(", ", check.UnlistedAddresses)]);
             }
 
             if (recipients.Count > 1 && !channel.Capabilities.SupportsBroadcast)
             {
                 ModelState.AddModelError(nameof(model.Recipients), S["{0} does not support group messages. Send to one recipient at a time.", channel.DisplayName]);
+            }
+            else if (recipients.Count > 1
+                && await _bulkSendChecks.FindProblemAsync(channel.Name, endpoint.Value, HttpContext.RequestAborted) is { } bulkProblem)
+            {
+                // A group message is sent as a broadcast, which is bulk mail: the address must send it the way mailbox
+                // providers require, such as with the one-click unsubscribe headers.
+                ModelState.AddModelError(nameof(model.EndpointId), bulkProblem);
             }
         }
 
@@ -311,19 +306,14 @@ public sealed class AdminController : Controller
 
         // A recipient who already has a conversation is written to in that conversation, so the composer is held to
         // the same rule as replying in it.
-        if (channel is not null && recipients.Count > 0)
+        if (check.UnreachableRecipients.Count > 0)
         {
-            var unreachable = await _workspaceBuilder.FindUnreachableRecipientsAsync(User, channel.Name, recipients, HttpContext.RequestAborted);
+            _logger.LogWarning(
+                "Refused a new message from user '{UserId}' to {Count} recipient(s) whose conversation they may not send on.",
+                User.FindFirstValue(ClaimTypes.NameIdentifier).SanitizeLogValue(),
+                check.UnreachableRecipients.Count);
 
-            if (unreachable.Count > 0)
-            {
-                _logger.LogWarning(
-                    "Refused a new message from user '{UserId}' to {Count} recipient(s) whose conversation they may not send on.",
-                    User.FindFirstValue(ClaimTypes.NameIdentifier).SanitizeLogValue(),
-                    unreachable.Count);
-
-                ModelState.AddModelError(nameof(model.Recipients), S["These recipients already have a conversation you cannot send on, handled by a colleague or another queue: {0}", string.Join(", ", unreachable)]);
-            }
+            ModelState.AddModelError(nameof(model.Recipients), S["These recipients already have a conversation you cannot send on, handled by a colleague or another queue: {0}", string.Join(", ", check.UnreachableRecipients)]);
         }
 
         if (!ModelState.IsValid)
@@ -335,11 +325,22 @@ public sealed class AdminController : Controller
 
         var agent = await _workspaceBuilder.GetCurrentAgentAsync(User);
 
-        // A single recipient starts a 1:1 conversation; multiple recipients fan out as a broadcast (each gets their
-        // own private 1:1 thread).
+        // A single recipient starts a 1:1 conversation; multiple recipients fan out as a broadcast (each gets the
+        // message on their own, and a conversation opens when one replies).
+        var subject = channel.Capabilities.SupportsSubject ? MessagingSubjects.Clean(model.Subject) : null;
+
         if (recipients.Count == 1)
         {
-            var result = await _conversationService.SendDirectAsync(channel.Name, endpoint.Value, recipients[0], model.Body.Trim(), agent?.ItemId);
+            var result = await _conversationService.SendDirectAsync(new MessagingDirectSendRequest
+            {
+                Channel = channel.Name,
+                ServiceAddress = endpoint.Value,
+                ContactAddress = recipients[0],
+                Subject = subject,
+                Body = model.Body.Trim(),
+                ActingAgentId = agent?.ItemId,
+                Purpose = MessagingOutboundPurpose.Reply,
+            });
 
             if (!result.Succeeded)
             {
@@ -357,13 +358,14 @@ public sealed class AdminController : Controller
         broadcast.Name = S["Group message to {0} recipients", recipients.Count].Value;
         broadcast.Channel = channel.Name;
         broadcast.ServiceAddress = endpoint.Value;
+        broadcast.Subject = subject;
         broadcast.Body = model.Body.Trim();
         broadcast.Recipients = recipients;
         broadcast.OwnerAgentId = agent?.ItemId;
         broadcast.Status = MessagingBroadcastStatus.Queued;
 
         await _broadcastManager.CreateAsync(broadcast);
-        await _notifier.SuccessAsync(H["Queued a group message to {0} recipients as individual 1:1 threads.", recipients.Count]);
+        await _notifier.SuccessAsync(H["Queued a group message to {0} recipients. Each gets it on their own; a conversation opens when one replies.", recipients.Count]);
 
         return RedirectToAction(nameof(Index));
     }
@@ -762,23 +764,12 @@ public sealed class AdminController : Controller
         });
     }
 
-    private async Task<string> GetAgentTextingAddressIdAsync(string channel)
-    {
-        if (!string.IsNullOrEmpty(channel) && !string.Equals(channel, OmnichannelConstants.Channels.Sms, StringComparison.OrdinalIgnoreCase))
-        {
-            return null;
-        }
-
-        var addresses = await _agentAddressResolver.ResolveAsync(User.FindFirstValue(ClaimTypes.NameIdentifier), HttpContext.RequestAborted);
-
-        return addresses.SmsAddress?.ItemId;
-    }
-
     private async Task PopulateEndpointsAsync(ComposeViewModel model, string selectedEndpointId = null)
     {
         var options = await _workspaceBuilder.BuildEndpointOptionsAsync(model.Channel, selectedEndpointId);
 
         model.Endpoints = options.Items;
         model.EndpointChannels = options.EndpointChannels;
+        model.SubjectChannels = MessagingSubjects.GetChannelNames(_channelResolver);
     }
 }

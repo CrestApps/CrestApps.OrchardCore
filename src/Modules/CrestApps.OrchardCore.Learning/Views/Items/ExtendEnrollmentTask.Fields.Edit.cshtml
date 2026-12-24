@@ -1,0 +1,43 @@
+@using CrestApps.OrchardCore.Learning.Workflows
+
+@model LearningTaskViewModel
+
+<div class="ocat-wrapper">
+    <label asp-for="EnrollmentId" class="ocat-label">@T["Enrollment ID"]</label>
+    <div class="ocat-end">
+        <input asp-for="EnrollmentId" class="form-control code" />
+        <span class="hint">@T["The ID of the enrollment, a Liquid expression such as Workflow.Input.EnrollmentId between double braces."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="AccessEnds" class="ocat-label">@T["Access ends"]</label>
+    <div class="ocat-end">
+        <input asp-for="AccessEnds" class="form-control code" />
+        <span class="hint">@T["Optional. An ISO 8601 time, such as 2027-01-31T17:00:00Z. Empty keeps the current end, or no end for a new enrollment."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Due" class="ocat-label">@T["Due"]</label>
+    <div class="ocat-end">
+        <input asp-for="Due" class="form-control code" />
+        <span class="hint">@T["Optional. An ISO 8601 time."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Reason" class="ocat-label">@T["Reason"]</label>
+    <div class="ocat-end">
+        <input asp-for="Reason" class="form-control code" />
+        <span class="hint">@T["Why. Kept on the enrollment."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="OutputName" class="ocat-label">@T["Output name"]</label>
+    <div class="ocat-end">
+        <input asp-for="OutputName" class="form-control" />
+        <span class="hint">@T["The name the result is saved under in the workflow output. Leave empty for Enrollment."]</span>
+    </div>
+</div>

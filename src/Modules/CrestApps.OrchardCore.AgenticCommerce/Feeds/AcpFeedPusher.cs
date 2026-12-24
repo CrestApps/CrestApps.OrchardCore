@@ -1,7 +1,6 @@
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Products.Core.Feeds;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Documents;
 using OrchardCore.Modules;
@@ -25,7 +24,7 @@ public sealed class AcpFeedPusher
     private readonly IProductFeedService _productFeeds;
     private readonly AcpFeedApiClient _client;
     private readonly IDocumentManager<AgentFeedStatusDocument> _statusManager;
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly IClock _clock;
     private readonly ILogger _logger;
 
@@ -36,7 +35,7 @@ public sealed class AcpFeedPusher
     /// <param name="productFeeds">The store's product feed.</param>
     /// <param name="client">The ACP feed API client.</param>
     /// <param name="statusManager">The document pushes and created feeds are recorded in.</param>
-    /// <param name="dataProtectionProvider">The tenant's data protection, for the stored bearer keys.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="logger">The logger.</param>
     public AcpFeedPusher(
@@ -44,7 +43,7 @@ public sealed class AcpFeedPusher
         IProductFeedService productFeeds,
         AcpFeedApiClient client,
         IDocumentManager<AgentFeedStatusDocument> statusManager,
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IClock clock,
         ILogger<AcpFeedPusher> logger)
     {
@@ -52,7 +51,7 @@ public sealed class AcpFeedPusher
         _productFeeds = productFeeds;
         _client = client;
         _statusManager = statusManager;
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _clock = clock;
         _logger = logger;
     }
@@ -112,7 +111,7 @@ public sealed class AcpFeedPusher
 
         try
         {
-            var token = _dataProtectionProvider.UnprotectSettingOrDefault(AgentFeedSettings.ProtectionPurpose, target.BearerToken, _logger, "ACP feed API key");
+            var token = await _serviceProvider.ReadSecretAsync(AgentFeedSettings.ProtectionPurpose, target.StoredBearerToken, _logger);
 
             if (string.IsNullOrEmpty(token))
             {

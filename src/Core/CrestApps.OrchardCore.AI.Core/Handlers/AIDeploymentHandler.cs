@@ -80,7 +80,7 @@ public sealed class AIDeploymentHandler : CatalogEntryAuditHandlerBase<AIDeploym
     {
         if (string.IsNullOrWhiteSpace(context.Model.Name))
         {
-            context.Result.Fail(new ValidationResult(S["Deployment Name is required."], [nameof(AIDeployment.Name)]));
+            context.Result.Fail(new ValidationResult(S["Deployment name is required."], [nameof(AIDeployment.Name)]));
         }
 
         if (string.IsNullOrWhiteSpace(context.Model.ModelName))
@@ -186,16 +186,12 @@ public sealed class AIDeploymentHandler : CatalogEntryAuditHandlerBase<AIDeploym
 
         if (properties != null)
         {
-            deployment.Properties ??= new Dictionary<string, object>();
-
-            var currentJson = JsonSerializer.SerializeToNode(deployment.Properties)?.AsObject() ?? [];
             // A list in the payload replaces the stored one. Concatenating them would repeat every capability each
             // time the same deployment is imported again.
-            currentJson.Merge(properties, new JsonMergeSettings
+            deployment.Properties = AIPropertiesMergeHelper.Merge(deployment.Properties, properties, new JsonMergeSettings
             {
                 MergeArrayHandling = MergeArrayHandling.Replace,
             });
-            deployment.Properties = JsonSerializer.Deserialize<Dictionary<string, object>>(currentJson) ?? [];
         }
 
         PopulatePricing(deployment, data);

@@ -35,7 +35,7 @@ public sealed class UserDisplayNameAdminMenu : AdminNavigationProvider
             builder
                 .Add(S["Configuration"], configuration => configuration
                     .Add(S["Settings"], settings => settings
-                        .Add(S["User Display Name"], S["User Display Name"].PrefixPosition(), userDisplayName => userDisplayName
+                        .Add(S["User display name"], S["User display name"].PrefixPosition(), userDisplayName => userDisplayName
                             .AddClass("user-display-name")
                             .Id("userDisplayName")
                             .Action("Index", "Admin", _routeValues)
@@ -50,7 +50,7 @@ public sealed class UserDisplayNameAdminMenu : AdminNavigationProvider
 
         builder
             .Add(S["Settings"], settings => settings
-                .Add(S["User Display Name"], S["User Display Name"].PrefixPosition(), userDisplayName => userDisplayName
+                .Add(S["User display name"], S["User display name"].PrefixPosition(), userDisplayName => userDisplayName
                     .AddClass("user-display-name")
                     .Id("userDisplayName")
                     .Action("Index", "Admin", _routeValues)

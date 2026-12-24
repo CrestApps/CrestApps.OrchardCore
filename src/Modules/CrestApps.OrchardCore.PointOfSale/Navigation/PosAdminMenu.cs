@@ -7,7 +7,7 @@ using OrchardCore.Navigation;
 namespace CrestApps.OrchardCore.PointOfSale.Navigation;
 
 /// <summary>
-/// Commerce › Point of sale › Registers, Shifts and Departments.
+/// Commerce › Point of Sale › Registers, Shifts and Departments.
 /// </summary>
 public sealed class PosAdminMenu : AdminNavigationProvider
 {

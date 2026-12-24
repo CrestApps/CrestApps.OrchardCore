@@ -1,0 +1,10 @@
+@using CrestApps.OrchardCore.Orders.Workflows
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<OrderOversoldEvent>
+
+<h4 class="card-title">
+    <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+    @T["Order Oversold"]
+</h4>
+<p>@T["Starts when a paid order was sold over what was left, such as a buyer who paid after their hold ran out."]</p>

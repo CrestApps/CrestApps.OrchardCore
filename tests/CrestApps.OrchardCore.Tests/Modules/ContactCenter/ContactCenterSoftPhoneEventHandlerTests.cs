@@ -93,6 +93,7 @@ public sealed class ContactCenterSoftPhoneEventHandlerTests
             store.Object,
             new SoftPhoneClientNotifier(hubContext.Object, _shellSettings),
             Mock.Of<IOmnichannelActivityStore>(),
+            Mock.Of<IContactCenterScopeExecutor>(),
             NullLogger<ContactCenterSoftPhoneEventHandler>.Instance);
 
         var interactionEvent = new InteractionEvent
@@ -192,6 +193,7 @@ public sealed class ContactCenterSoftPhoneEventHandlerTests
             store.Object,
             new SoftPhoneClientNotifier(hubContext.Object, _shellSettings),
             Mock.Of<IOmnichannelActivityStore>(),
+            Mock.Of<IContactCenterScopeExecutor>(),
             NullLogger<ContactCenterSoftPhoneEventHandler>.Instance);
 
         var interactionEvent = new InteractionEvent
@@ -279,6 +281,7 @@ public sealed class ContactCenterSoftPhoneEventHandlerTests
             store.Object,
             new SoftPhoneClientNotifier(hubContext.Object, _shellSettings),
             Mock.Of<IOmnichannelActivityStore>(),
+            Mock.Of<IContactCenterScopeExecutor>(),
             NullLogger<ContactCenterSoftPhoneEventHandler>.Instance);
 
         var interactionEvent = new InteractionEvent
@@ -349,6 +352,7 @@ public sealed class ContactCenterSoftPhoneEventHandlerTests
             store.Object,
             new SoftPhoneClientNotifier(hubContext.Object, _shellSettings),
             Mock.Of<IOmnichannelActivityStore>(),
+            Mock.Of<IContactCenterScopeExecutor>(),
             NullLogger<ContactCenterSoftPhoneEventHandler>.Instance);
 
         // Act
@@ -426,6 +430,7 @@ public sealed class ContactCenterSoftPhoneEventHandlerTests
             store.Object,
             new SoftPhoneClientNotifier(hubContext.Object, _shellSettings),
             Mock.Of<IOmnichannelActivityStore>(),
+            Mock.Of<IContactCenterScopeExecutor>(),
             NullLogger<ContactCenterSoftPhoneEventHandler>.Instance);
 
         var interactionEvent = new InteractionEvent
@@ -511,6 +516,7 @@ public sealed class ContactCenterSoftPhoneEventHandlerTests
             store.Object,
             new SoftPhoneClientNotifier(hubContext.Object, _shellSettings),
             Mock.Of<IOmnichannelActivityStore>(),
+            Mock.Of<IContactCenterScopeExecutor>(),
             NullLogger<ContactCenterSoftPhoneEventHandler>.Instance);
 
         var interactionEvent = new InteractionEvent
@@ -604,6 +610,7 @@ public sealed class ContactCenterSoftPhoneEventHandlerTests
             store.Object,
             new SoftPhoneClientNotifier(hubContext.Object, _shellSettings),
             Mock.Of<IOmnichannelActivityStore>(),
+            Mock.Of<IContactCenterScopeExecutor>(),
             NullLogger<ContactCenterSoftPhoneEventHandler>.Instance);
 
         var interactionEvent = new InteractionEvent
@@ -694,6 +701,7 @@ public sealed class ContactCenterSoftPhoneEventHandlerTests
             new Mock<ITelephonyInteractionStore>().Object,
             new SoftPhoneClientNotifier(hubContext.Object, _shellSettings),
             Mock.Of<IOmnichannelActivityStore>(),
+            Mock.Of<IContactCenterScopeExecutor>(),
             NullLogger<ContactCenterSoftPhoneEventHandler>.Instance);
 
         // Act

@@ -13,13 +13,13 @@ description: Configure the AbstractAPI provider for the Phone Number Verificatio
 
 ## Purpose
 
-The **AbstractAPI Phone Number Verification** feature verifies phone numbers using the [AbstractAPI Phone Validation](https://www.abstractapi.com/api/phone-validation-api) service. It is a provider for the [Phone Number Verifications](phone-number-verifications) framework: it calls the AbstractAPI endpoint and maps the response into the framework's provider-agnostic result model.
+The **AbstractAPI Phone Number Verification** feature verifies phone numbers using the [AbstractAPI Phone Validation](https://www.abstractapi.com/api/phone-validation-api) service. It is a provider for the [Phone Number Verifications](phone-number-verifications.md) framework: it calls the AbstractAPI endpoint and maps the response into the framework's provider-agnostic result model.
 
 Enabling this feature automatically enables the core **Phone Number Verifications** feature and registers the AbstractAPI provider under the key `AbstractApi`, making it selectable as the default provider.
 
 ## Configuration
 
-Configure the provider under **Settings** -> **Phone Number Verifications** on the **AbstractAPI** tab. The tab only appears when this feature is enabled.
+Configure the provider under **Settings** → **Phone Number Verifications** on the **AbstractAPI** tab. The tab only appears when this feature is enabled.
 
 | Setting | Default | Purpose |
 | --- | --- | --- |
@@ -76,8 +76,8 @@ When AbstractAPI returns `phone_validation.line_status`, the provider only verif
 ## Sample configuration
 
 1. Create an account at [abstractapi.com](https://www.abstractapi.com/api/phone-validation-api) and copy the Phone Validation API key.
-2. Enable the **AbstractAPI Phone Number Verification** feature under **Configuration** -> **Features**.
-3. Open **Settings** -> **Phone Number Verifications**, select the **AbstractAPI** tab, paste the key, and save.
+2. Enable the **AbstractAPI Phone Number Verification** feature under **Configuration** → **Features**.
+3. Open **Settings** → **Phone Number Verifications**, select the **AbstractAPI** tab, paste the key, and save.
 4. On the **General** tab, select **AbstractAPI** as the default provider.
 
 ## Troubleshooting

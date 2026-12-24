@@ -1,5 +1,7 @@
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.Transactions.Core;
+using CrestApps.OrchardCore.Transactions.Core.Services;
 using CrestApps.OrchardCore.Transactions.Models;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
@@ -50,6 +52,7 @@ public sealed class TransactionDisplayText
             PaymentAttemptState.Succeeded => S["Succeeded"],
             PaymentAttemptState.Failed => S["Failed"],
             PaymentAttemptState.Canceled => S["Canceled"],
+            PaymentAttemptState.Returned => S["Returned"],
             _ => state.ToString(),
         };
 
@@ -86,8 +89,30 @@ public sealed class TransactionDisplayText
             TransactionEventType.Adjusted => S["Adjusted"],
             TransactionEventType.InvoiceSent => S["Invoice sent"],
             TransactionEventType.PaymentFailed => S["Payment failed"],
+            TransactionEventType.Reversed => S["Taken back"],
             _ => type.ToString(),
         };
+
+    /// <summary>
+    /// Gets the message of a timeline event as the transaction's owner reads it on the storefront. The recorded message of a
+    /// charge that wasn't taken names the payment method, which can be that of the account the owner ordered for, so it is
+    /// replaced here, also in entries recorded before.
+    /// </summary>
+    /// <param name="entry">The event.</param>
+    /// <param name="currency">The transaction's currency.</param>
+    public string StorefrontMessage(TransactionEvent entry, string currency)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+
+        if (entry.Type != TransactionEventType.PaymentFailed)
+        {
+            return entry.Message;
+        }
+
+        return entry.Amount is > 0m
+            ? S["A payment of {0} was not taken.", CurrencyFormat.WithCode(entry.Amount.Value, currency)]
+            : S["A payment was not taken."];
+    }
 
     /// <summary>
     /// Gets the label for how a transaction was settled.
@@ -108,6 +133,11 @@ public sealed class TransactionDisplayText
         if (string.Equals(method, TransactionsConstants.SettlementMethods.Adjusted, StringComparison.OrdinalIgnoreCase))
         {
             return S["Nothing left to pay after an adjustment"];
+        }
+
+        if (string.Equals(method, TransactionsConstants.SettlementMethods.CustomerCredit, StringComparison.OrdinalIgnoreCase))
+        {
+            return S["Paid with customer credit"];
         }
 
         return method;
@@ -157,4 +187,39 @@ public sealed class TransactionDisplayText
     /// <param name="providerKey">The stored provider key.</param>
     public ICheckoutPaymentProvider FindPaymentProvider(string providerKey)
         => _paymentProviders.FindByKey(providerKey);
+
+    /// <summary>
+    /// Gets the label of how money recorded by hand arrived: the localized name of one of
+    /// <see cref="TransactionsConstants.OfflinePaymentMethods"/>, or the text staff typed.
+    /// </summary>
+    /// <param name="method">The stored payment method.</param>
+    public string OfflinePaymentMethodName(string method)
+        => OfflinePaymentMethodText.Name(method, S);
+
+    /// <summary>
+    /// Turns what staff entered as the payment method into what is stored: the key of a common method when they picked
+    /// it or typed its key or its label (without regard to case), otherwise their text, trimmed.
+    /// </summary>
+    /// <param name="value">The entered value.</param>
+    /// <returns>The value to store, or <see langword="null"/> when nothing was entered.</returns>
+    public string NormalizeOfflinePaymentMethod(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        var trimmed = value.Trim();
+
+        foreach (var key in TransactionsConstants.OfflinePaymentMethods.All)
+        {
+            if (string.Equals(trimmed, key, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(trimmed, OfflinePaymentMethodName(key), StringComparison.OrdinalIgnoreCase))
+            {
+                return key;
+            }
+        }
+
+        return trimmed;
+    }
 }

@@ -1,7 +1,7 @@
 ---
 sidebar_label: Scheduling
 title: Scheduling
-description: "Appointment types, staff, rooms and equipment with working hours or shifts, availability from the shared calendar, concurrency-safe booking, holds, a waitlist, public booking pages with manage links, workflows, an HTTP API and AI tools."
+description: "Appointment types, staff, rooms and equipment, availability, safe booking, holds, waitlists, public booking pages, workflows and an API."
 user_manual:
   - user-manual/calendars/scheduling
 ---
@@ -24,7 +24,7 @@ The **Scheduling** module books appointments with staff, rooms and equipment. It
 | Scheduling Self-Service | `CrestApps.OrchardCore.Scheduling.SelfService` | Scheduling | Public booking pages (`book/{slug}`) and manage links (`book/manage/{id}/{token}`) |
 | Scheduling API | `CrestApps.OrchardCore.Scheduling.Api` | Scheduling | The `/api/scheduling/v1` endpoints |
 
-Workflow activities are registered when `OrchardCore.Workflows` is enabled; **Appointment Starting Soon** also needs Calendar Reminders (`CrestApps.OrchardCore.Calendars.Reminders`). The [AI tools](#ai-tools) are registered when `CrestApps.OrchardCore.AI` is enabled.
+Workflow activities are registered when `OrchardCore.Workflows` is enabled; **Appointment starting soon** also needs Calendar Reminders (`CrestApps.OrchardCore.Calendars.Reminders`). The [AI tools](#ai-tools) are registered when `CrestApps.OrchardCore.AI` is enabled.
 
 ## Permissions
 
@@ -64,6 +64,10 @@ The video shows the rules on screen:
 
 ## Resource requirements
 
+The video shows the resource groups and the booking rules on the appointment type screen.
+
+<YouTube video="scheduling-booking-policies-and-resource-groups" title="Video of resource groups, shares of appointments and the booking rules for customers" />
+
 An appointment can need more than one kind of resource, such as one person from the staff and one room. `AppointmentType.ResourceRequirements` lists the groups, each with its own way of picking:
 
 ```json
@@ -97,10 +101,11 @@ Every booking and reschedule:
 
 ## Booking policies
 
-An appointment type can hold customers who book for themselves to stricter rules than staff. These rules are enforced inside `IAppointmentService`, so the public booking page, the AI tools, the API and workflows all get the same answer; they apply only when the call is marked as self-service: `AppointmentRequest.SelfService = true` for a booking, and `selfService: true` on `CancelAsync` and `RescheduleAsync`.
+An appointment type can hold customers who book for themselves to stricter rules than staff. These rules are enforced inside `IAppointmentService`, so every caller that marks its call as self-service gets the same answer; they apply only when the call is marked as self-service: `AppointmentRequest.SelfService = true` for a booking, and `selfService: true` on `CancelAsync` and `RescheduleAsync`.
 
 | Property | Self-service rule | Error |
 | --- | --- | --- |
+| `CustomerEmail` | A customer who books for themselves gives an email address. Staff may book with only a phone number. | "Your email address is required." |
 | `MaxUpcomingPerCustomer` | A customer can hold at most this many held, requested or confirmed appointments of the type that haven't started yet. Customers are matched by user id, email (in any case) or phone number. The check runs under a lock on the customer (`SCHEDULING_CUSTOMER_{typeId}_{identifier}`), so two bookings at once can't both slip under the limit. | Not a conflict; the message says how many the customer already has. |
 | `CancelNoticeMinutes` | A customer can't cancel within this many minutes of the start. | The message says how much notice is needed. |
 | `RescheduleNoticeMinutes` | A customer can't move the appointment once it is within this many minutes of its start. The new time still has to be open. | The message says how much notice is needed. |
@@ -110,22 +115,64 @@ Who counts as self-service:
 | Caller | Self-service |
 | --- | --- |
 | Public booking page and manage link | Always |
-| AI tools | Unless the signed-in user has **Manage appointments** |
+| AI tools | For a caller without **Manage appointments**, such as a visitor; never for staff with it |
 | Admin screens, HTTP API (which needs **Manage appointments**) and workflows | Never: staff and automations aren't held to these rules |
 
 `AppointmentTypeExtensions.CustomerCanCancel` and `CustomerCanReschedule` tell a page whether to offer those actions; the manage page hides them, with a note, once the notice has passed.
 
 `MinimumNoticeMinutes`, `HorizonDays`, `MaxPerDay` and `MaxPerWeek` shape the open times themselves, so they apply to everyone.
 
-A group session (`Capacity` > 1) shares one calendar event per time, with `SourceId = session:...`. A new booking is `Confirmed`, or `Requested` when the type asks for confirmation. Cancelling or moving an appointment frees its time: the oldest waiting `WaitlistEntry` whose range covers that time is marked `Notified` and the **Waitlist Slot Available** change is raised.
+A group session (`Capacity` > 1) shares one calendar event per time, with `SourceId = session:...`. A new booking is `Confirmed`, or `Requested` when the type asks for confirmation. Cancelling or moving an appointment frees its time: the oldest waiting `WaitlistEntry` whose range covers that time is marked `Notified` and the **Waitlist slot available** change is raised.
 
 `AppointmentHoldsBackgroundTask` runs every minute and calls `ExpireHoldsAsync`: each expired hold is set to `Expired` and its calendar event is cancelled (for a group session, the customer is taken off the shared event).
+
+## Dated sessions
+
+A **session** (`SchedulingSession`) is a dated occurrence of an appointment type that several people register for, such as a class: one or more meetings, its own capacity, a location or a meeting link, a registration window and a waitlist. Scheduling owns the sessions, their places, the waitlist and its offers, so a module that needs sessions (a course's class, a workshop, a webinar) builds on them instead of keeping seats of its own. [Learning Classes](learning-classes.md) is the first: a class item's sessions are Scheduling sessions with the source `Learning.Class`.
+
+`SchedulingSession` (a catalog item in the `Scheduling` collection) holds:
+
+| Property | Meaning |
+| --- | --- |
+| `AppointmentTypeId` | The appointment type whose rules (confirmation, cancel notice) the registrations follow. |
+| `Title` | The name shown. |
+| `Meetings` | `SchedulingSessionMeeting` rows (`StartUtc`, `EndUtc`), in order. `StartUtc`, `EndUtc` and `TotalMinutes` are read from them. |
+| `Capacity` | How many people may register (1 by default). |
+| `Location`, `MeetingUrl` | Where it takes place, and a meeting link pasted by the organizer. |
+| `ResourceIds` | The resources it uses, such as instructors and rooms. The first one's calendar holds its event (`CalendarEventId`), with the registered people as attendees. |
+| `RegistrationOpensUtc`, `RegistrationClosesUtc` | The registration window. Empty opens it at once and closes it when the first meeting starts. |
+| `WaitlistMode` | What happens when a place frees up: `AutoPromote` (the default: the next person is offered the place, held for `OfferHours`, then it passes on), `Notify` (the next person is told and registers themselves) or `None` (a full session refuses). |
+| `OfferHours` | How many hours an offered place is held (24 by default). |
+| `Status` | `SchedulingSessionStatus`: it takes place, or it was cancelled. |
+| `Source`, `SourceId` | What made it, such as `Learning.Class` and the class item. |
+
+A registration is an `Appointment` with `SessionId` set; one registration covers every meeting. Its `Attendance` (`AppointmentAttendance`: `Unmarked`, `Attended`, `Partial` or `Absent`) and `MinutesAttended` record how the person attended. A person waiting is a `WaitlistEntry` with `SessionId` set.
+
+### ISchedulingSessionService
+
+`ISchedulingSessionService` (Scheduling.Abstractions, registered by `AddSchedulingCore()` as `DefaultSchedulingSessionService`) keeps the sessions and their registrations. Registering, cancelling, accepting an offer and passing an offer on all run under one distributed lock per session, on fresh counts, so a session never takes more people than its capacity.
+
+| Method | What it does |
+| --- | --- |
+| `SaveAsync(session, actor)` | Creates or updates a session and its calendar event; returns the errors, if any. Moving the meetings tells the registrations' observers (`Rescheduled`). |
+| `FindByIdAsync`, `ListBySourceAsync(source, sourceId)`, `ListAsync(fromUtc, toUtc)` | Read sessions. |
+| `CancelAsync(sessionId, reason, actor)` | Cancels the session and every registration and wait of it. |
+| `RegisterAsync(SessionRegistrationRequest)` | Registers a person (`SessionId`, `UserId` or `CustomerName` and `CustomerEmail`, `Source`, `SourceId`, `Actor`), or puts them on the waitlist when the session is full and `JoinWaitlistWhenFull` is set. `IgnoreWindow` skips the registration window, as when staff register someone. The `SessionRegistrationResult` has the `Appointment` or the `WaitlistEntry` (`Waitlisted`), or the `Error`. |
+| `AcceptOfferAsync(appointmentId, actor)` | Confirms a place offered from the waitlist while it is still held. |
+| `CancelRegistrationAsync(appointmentId, reason, actor)` | Cancels a registration and offers the place to the next person waiting. |
+| `LeaveWaitlistAsync(waitlistEntryId)` | Leaves the waitlist. |
+| `ListRegistrationsAsync(sessionId)`, `ListRegistrationsForUserAsync(userId)`, `ListWaitlistAsync(sessionId)`, `CountTakenAsync(sessionId)` | Read the registrations (cancelled ones included), the waitlist (first come first) and the places taken (held offers included). |
+| `RecordAttendanceAsync(sessionId, marks, actor)` | Marks the attendance of several registrations at once (`SessionAttendanceMark`: the appointment, the attendance and the minutes), as from a roster. Saving the same marks again changes nothing. |
+| `ExpireOffersAsync()` | Passes the offers that ran out to the next people waiting. The appointment holds background task calls it every minute. |
+
+Changes reach `IAppointmentObserver` after they commit, as for any appointment, with `WaitlistSlotAvailable` when a place frees up for someone waiting; a module reacts there (Learning Classes completes the class item on attendance and sends its notices).
 
 ## Extension points
 
 | Contract | Use |
 | --- | --- |
 | `IAppointmentService` | Book, confirm, reschedule, cancel and complete appointments from another module. |
+| `ISchedulingSessionService` | Keep dated sessions, their registrations, waitlist and attendance (see [Dated sessions](#dated-sessions)). |
 | `ISchedulingAvailabilityService` | Find open times for an appointment type. |
 | `IAppointmentSlotFilter` | `FilterAsync(AppointmentSlotFilterContext, slots)` narrows the open times the resources' hours give: it can drop slots or lower `Remaining`, never add any. The context has the `AppointmentType` and the `ExcludeAppointmentId` of a booking being moved. Booking and rescheduling check the time against the same slots, so a time a filter drops can't be booked. Dispatch uses it for technicians' capacity. |
 | `IAppointmentObserver` | `OnChangedAsync(AppointmentChange)` after the change commits: `Kind` (`Held`, `Requested`, `Confirmed`, `Rescheduled`, `Cancelled`, `Completed`, `NoShow`, `HoldExpired`, `WaitlistSlotAvailable`), `Appointment`, `AppointmentType`, `PreviousStartUtc`, `WaitlistEntry`, `Actor`. The workflow integration listens here. |
@@ -136,13 +183,13 @@ A group session (`Capacity` > 1) shares one calendar event per time, with `Sourc
 
 With Scheduling Self-Service on, an appointment type with **Customers can book it themselves** (`AllowSelfService`) and a slug gets a public page at `/book/{slug}`: pick a day, pick an open time (shown in the site's time zone), enter a name, email, phone and notes, and book. The customer lands on their manage page, `/book/manage/{id}/{token}`, whose secret `ManageToken` lets them move the appointment to another open time or cancel it without signing in. A disabled type, or one without self-service, returns `404`.
 
-Scheduling sends no email of its own. To send the confirmation and the manage link, add a workflow on **Appointment Confirmed** (or **Appointment Requested**) with a **Send Email** task; the input has `AppointmentId` and `ManageToken` to build the link.
+Scheduling sends no email of its own. To send the confirmation and the manage link, add a workflow on **Appointment confirmed** (or **Appointment requested**) with a **Send Email** task; the input has `AppointmentId` and `ManageToken` to build the link.
 
 ## Workflows
 
 The video builds a workflow from the Scheduling events and tasks:
 
-<YouTube video="scheduling-workflows-and-ai" title="Video of the Scheduling workflow events and tasks" start={17} end={79} />
+<YouTube video="scheduling-workflows-and-ai" title="Video of the Scheduling workflow events and tasks" start={48} end={122} />
 
 Activities are in the **Scheduling** category.
 
@@ -158,7 +205,7 @@ Activities are in the **Scheduling** category.
 | Waitlist Slot Available (`WaitlistSlotAvailableEvent`) | A freed time matched a waiting customer. |
 | Appointment Starting Soon (`AppointmentStartingSoonEvent`) | An appointment starts within **Minutes before the start**. Needs Calendar Reminders. |
 
-Each event can be limited to some appointment types (`AppointmentTypeIds`, empty for all). The input holds `Appointment` (the appointment's fields), `AppointmentId`, `Id`, `AppointmentTypeId`, `AppointmentTypeName`, `ResourceIds`, `StartUtc`, `EndUtc`, `Status`, `CustomerName`, `CustomerEmail`, `CustomerPhone`, `UserId`, `Notes`, `CalendarEventId`, `ManageToken`, `Source`, `CancelReason`, `Actor` and `PreviousStartUtc`. **Waitlist Slot Available** holds `AppointmentTypeId`, `AppointmentTypeName`, `WaitlistEntryId`, `CustomerName`, `CustomerEmail`, `CustomerPhone` and `StartUtc` (the freed time). Times are ISO 8601 UTC.
+Each event can be limited to some appointment types (`AppointmentTypeIds`, empty for all). The input holds `Appointment` (the appointment's fields), `AppointmentId`, `Id`, `AppointmentTypeId`, `AppointmentTypeName`, `ResourceIds`, `StartUtc`, `EndUtc`, `Status`, `CustomerName`, `CustomerEmail`, `CustomerPhone`, `UserId`, `Notes`, `CalendarEventId`, `ManageToken`, `Source`, `CancelReason`, `Actor` and `PreviousStartUtc`. **Waitlist slot available** holds `AppointmentTypeId`, `AppointmentTypeName`, `WaitlistEntryId`, `CustomerName`, `CustomerEmail`, `CustomerPhone` and `StartUtc` (the freed time). Times are ISO 8601 UTC.
 
 Tasks take Liquid fields; each can rename its output with **OutputName**.
 
@@ -178,7 +225,7 @@ Appointments booked by a workflow have `Source = Workflow`.
 
 The video builds a deployment plan with the Calendars and Scheduling steps:
 
-<YouTube video="scheduling-workflows-and-ai" title="Video of copying scheduling to another site with a deployment plan" start={122} end={171} />
+<YouTube video="scheduling-workflows-and-ai" title="Video of copying scheduling to another site with a deployment plan" start={210} end={260} />
 
 The **Scheduling** deployment step exports the scheduling resources and appointment types, with **Include appointments** every appointment (with the customer's name, email and phone, but without its manage link), and with **Include the waitlist** the waitlist. Add the **Calendars** step too (with events when appointments are included), so the resources' calendars and the appointments' calendar events come along.
 
@@ -238,19 +285,29 @@ A time that was taken, or a booking the customer already has, returns `409 Confl
 
 ## AI tools
 
+<YouTube video="ai-agents-calendars-and-appointments" title="Video of the Calendar Agent working with appointments" start={187} end={231} />
+
+<YouTube video="ai-agents-calendars-and-appointments" title="Video of the Visitor Help Agent letting a visitor book" start={282} end={311} />
+
+The **Calendar agent** works with appointments for staff; the **Visitor help agent** lets a visitor who is not signed in find a time and book. It is open to anyone, so it needs no permission of its own.
+
 The video shows the Scheduling tools in an AI profile:
 
-<YouTube video="scheduling-workflows-and-ai" title="Video of the Scheduling AI tools" start={78} end={123} />
+<YouTube video="scheduling-workflows-and-ai" title="Video of the Scheduling AI tools and an assistant booking in a chat" start={122} end={210} />
 
-With `CrestApps.OrchardCore.AI` enabled, Scheduling registers these tools in the **Scheduling** category (an `AIToolsStartup` with `[RequireFeatures("CrestApps.OrchardCore.AI")]`). They are meant for customer-facing assistants, so they work for anonymous visitors, but only with appointment types that are enabled and allow self-service, unless the caller has **Manage appointments**.
+With `CrestApps.OrchardCore.AI` enabled, Scheduling registers these tools in the **Scheduling** category (an `AIToolsStartup` with `[RequireFeatures("CrestApps.OrchardCore.AI")]`). They are meant for customer-facing assistants. Anyone may call them, visitors included, and a customer gets what the public booking pages allow: only the appointment types that customers may book themselves (**Allow self-service**), the per-customer limit of upcoming appointments, a booking only with the customer's email address, and a cancel or move only with the manage code the booking gave, inside the type's cancel and reschedule notice. A caller with **Manage appointments** works as the admin pages do: every enabled type, no self-service limits, and a change with the manage code or the customer's email or phone number on the appointment.
 
 | Function | Title | Description |
 | --- | --- | --- |
 | `listAppointmentTypes` | List appointment types | Lists the kinds of appointments that can be booked. |
 | `findAppointmentSlots` | Find appointment slots | Finds open times for an appointment. |
 | `bookAppointment` | Book appointment | Books an appointment for the customer at a `startUtc` that `findAppointmentSlots` returned. The result names the staff, rooms and equipment it is `with`. |
-| `changeAppointment` | Change appointment | Cancels or moves a customer's appointment. The caller proves it is theirs with the manage code, or the email or phone number on the appointment (a phone number only when the saved one has digits), unless it has **Manage appointments**. |
+| `changeAppointment` | Change appointment | Cancels or moves a customer's appointment. A customer proves it is theirs with the manage code. Staff with **Manage appointments** may give the email or phone number on the appointment instead (a phone number only when the saved one has digits). |
 
-Customers using the tools are held to the type's [booking policies](#booking-policies); a caller with **Manage appointments** isn't.
+For a customer, the tools mark their calls as self-service, so the per-customer limit and the cancel and reschedule notice of the type's [booking policies](#booking-policies) apply, as on the public pages. For staff with **Manage appointments** they do not. The minimum notice, horizon and daily and weekly limits, which shape the open times, apply to everyone.
+
+A second set of tools is for staff: `listAppointments`, `getAppointment`, `setAppointmentStatus`, `getAppointmentType`, `saveAppointmentType`, `deleteAppointmentType`, `listAppointmentWaitlist`, `addToAppointmentWaitlist` and `removeFromAppointmentWaitlist` (registered by `SchedulingAdminAIToolsStartup`). Listing and reading appointments needs **View appointments**, setting a status and the waitlist tools need **Manage appointments**, and the appointment type tools need **Manage scheduling**. They apply the same editor rules as the pages. `setAppointmentStatus` (confirm, completed, no-show) asks for approval and stays apart from `changeAppointment`: approval is set per tool, and a customer's cancel or move through `changeAppointment` does not ask.
+
+The same startup registers the scheduling resources as the `schedulingResource` kind of the [generic record tools](../ai/tools.md#generic-record-tools) (`listRecords`, `getRecord`, `saveRecord` and `deleteRecord`), with **Manage scheduling**, the permission of its admin page. `saveRecord` replays the resource editor (`SchedulingResourceFields_Edit` and any section another module adds), so the editor's checks apply, and then does what the Scheduling Resources page does: a new resource starts with weekday hours from 09:00 to 17:00, and a resource without a calendar (or whose calendar no longer exists) gets its own `Appointments` calendar before it is stored. `WorkingHours` and `DateOverrides` take the editor's text form, one line per day (`Monday 09:00-12:00, 13:00-17:00`) or per date (`2026-12-24 closed`, `2026-12-31 08:00-12:00`). Deleting a resource keeps its calendar and appointments, as the page does. Appointment types keep their own tools, because their editor's resource groups are a list of objects the record tools cannot post.
 
 See [AI Tools](../ai/tools.md#scheduling-tools).

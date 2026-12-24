@@ -1,7 +1,9 @@
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.Staff.Models;
+using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.ContactCenter.Staff;
 
@@ -11,11 +13,18 @@ namespace CrestApps.OrchardCore.ContactCenter.Staff;
 /// </summary>
 internal sealed class AgentStaffDisplayDriver : DisplayDriver<StaffMember>
 {
+    private static readonly LocalizationSource _contactCenterSource = LocalizationSource.Create<AgentStaffDisplayDriver>("Contact center");
+
     private readonly IAgentProfileManager _agentManager;
 
-    public AgentStaffDisplayDriver(IAgentProfileManager agentManager)
+    internal readonly IStringLocalizer S;
+
+    public AgentStaffDisplayDriver(
+        IAgentProfileManager agentManager,
+        IStringLocalizer<AgentStaffDisplayDriver> stringLocalizer)
     {
         _agentManager = agentManager;
+        S = stringLocalizer;
     }
 
     public override async Task<IDisplayResult> EditAsync(StaffMember staff, BuildEditorContext context)
@@ -35,7 +44,7 @@ internal sealed class AgentStaffDisplayDriver : DisplayDriver<StaffMember>
             model.AllowedCampaignCount = agent?.AllowedCampaignIds?.Count ?? 0;
             model.Skills = agent?.SkillProficiencies?.Select(skill => $"{skill.SkillId} ({skill.Proficiency})").ToList() ?? [];
             model.MaxConcurrentInteractions = agent?.MaxConcurrentInteractions ?? 0;
-        }).Location("Content:8");
+        }).Location(l => l.Zone("Content", "8").Card(_contactCenterSource, "8"));
     }
 }
 

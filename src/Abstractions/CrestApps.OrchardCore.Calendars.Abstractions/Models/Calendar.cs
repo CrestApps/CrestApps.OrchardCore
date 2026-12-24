@@ -66,6 +66,13 @@ public sealed class Calendar : CatalogItem, INameAwareModel
     public int Capacity { get; set; } = 1;
 
     /// <summary>
+    /// Gets or sets the resource calendar this one is a part of, such as the ground a field belongs to, or <see langword="null"/>.
+    /// Only resource calendars have parents. An event on the parent takes every part under it, and an event on a part counts
+    /// toward the parent; parts side by side don't limit each other.
+    /// </summary>
+    public string ParentCalendarId { get; set; }
+
+    /// <summary>
     /// Gets or sets a counter raised whenever an event that counts toward the calendar's overlap limit changes. The calendar is
     /// saved with a concurrency check at the same time, so two requests can never both take the last place.
     /// </summary>

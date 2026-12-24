@@ -1,5 +1,6 @@
 using CrestApps.Core;
 using CrestApps.Core.AI;
+using CrestApps.Core.AI.Agents;
 using CrestApps.Core.AI.Chat;
 using CrestApps.Core.AI.Chat.Privacy;
 using CrestApps.Core.AI.Chat.Services;
@@ -18,6 +19,7 @@ using CrestApps.Core.Data.YesSql.Indexes.AIChat;
 using CrestApps.Core.Data.YesSql.Services;
 using CrestApps.Core.Services;
 using CrestApps.Core.Templates.Extensions;
+using CrestApps.OrchardCore;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Conversations;
 using CrestApps.OrchardCore.AI.Core.Handlers;
@@ -47,6 +49,7 @@ using CrestApps.OrchardCore.AI.Workflows.Services;
 using CrestApps.OrchardCore.AI.Workflows.Tools;
 using CrestApps.OrchardCore.AI.Filters;
 using CrestApps.OrchardCore.Core;
+using CrestApps.OrchardCore.Core.Handlers;
 using CrestApps.OrchardCore.Core.Migrations;
 using CrestApps.OrchardCore.Webhooks.Core;
 using CrestApps.OrchardCore.Core.Services;
@@ -66,6 +69,7 @@ using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
+using OrchardCore.RateLimits;
 using OrchardCore.Recipes;
 using OrchardCore.Scripting;
 using OrchardCore.Security.Permissions;
@@ -78,11 +82,24 @@ namespace CrestApps.OrchardCore.AI;
 /// </summary>
 public sealed class Startup : StartupBase
 {
+    // The rules every code-defined agent follows, in this site's words: a tool the agent lacks may belong to a feature that
+    // is turned off.
+    private const string AgentSharedInstructions =
+        "How you work:\n" +
+        "- Look things up with your tools before you change them, and use the ids they return. Never guess an id or a name.\n" +
+        "- Do only what the job asks. When it leaves out something you need and your tools can't find it, say what is missing instead of guessing.\n" +
+        "- When part of the job needs a tool you don't have, say that this part isn't available on this site, maybe because its feature is turned off. Don't say you couldn't retrieve it.\n" +
+        "- Some tools ask the person for approval before they run. When a tool says you are not allowed, or that nothing was changed, report that as it is and don't look for a way around it.\n" +
+        "- When you are done, say what you changed or found, with names and ids, in a few plain sentences. Never say something was done when a tool said it wasn't.";
+
     public override void ConfigureServices(IServiceCollection services)
     {
         // Data migrations that skip records show the people who manage AI profiles a warning on admin pages until it is dismissed.
         services.AddMigrationSkipLog();
         services.Configure<MvcOptions>(options => options.Filters.Add<MigrationSkipNoticeFilter>(order: -1000));
+
+        // Visitor addresses are hashed with a random key kept in the tenant's database.
+        services.AddTenantRemoteAddressProtector();
 
         services.AddAICoreServices()
             .AddCoreAIServicesStoresYesSql()
@@ -139,15 +156,24 @@ public sealed class Startup : StartupBase
             .AddDataMigration<AIDeploymentV1DocumentMigrations>()
             .AddDataMigration<AIDeploymentPricingMigrations>()
             .AddSiteDisplayDriver<DefaultAIDeploymentSettingsDisplayDriver>()
-            .AddSiteDisplayDriver<AICostSettingsDisplayDriver>()
             .AddSiteDisplayDriver<AIContactMemorySettingsDisplayDriver>();
 
         // Add tools core functionality.
         services
             .AddDisplayDriver<AIProfile, AIProfileToolsDisplayDriver>()
+            .AddDisplayDriver<AIProfile, AIProfileToolApprovalDisplayDriver>()
             .AddDisplayDriver<AIProfile, AIProfileAgentsDisplayDriver>()
+            .AddDisplayDriver<AIProfile, AIProfileAgentAccessDisplayDriver>()
             .AddScoped<IAIToolAccessEvaluator, OrchardCoreAIToolAccessEvaluator>()
             .AddPermissionProvider<AIToolPermissionProvider>();
+
+        // Agents the enabled features add: listed unchecked on the Capabilities tab, used only by roles with the
+        // agent's permission. CrestApps.Core lists them and gives them every one of their tools when they run; this site's
+        // wording tells an agent that a missing tool may be a feature that is turned off.
+        services
+            .AddPermissionProvider<AIAgentPermissionProvider>()
+            .AddScoped<IAICompletionContextBuilderHandler, AIAgentAccessCompletionContextBuilderHandler>();
+        services.Configure<AIAgentOptions>(options => options.SharedInstructions = AgentSharedInstructions);
 
         // Conversations: the system message rendered with the conversation's values, and tool parameters filled
         // from the conversation, on every channel.
@@ -193,6 +219,16 @@ public sealed class Startup : StartupBase
         services.AddDataMigration<AIProfileDocumentMigrations>();
         services.AddDataMigration<AILegacyDocumentTypeNameMigrations>();
         services.AddDataMigration<AIProfileV1DocumentMigrations>();
+
+        // Once per tenant, after the profile tables exist: turns on Orchard Core AI Agent on a site upgraded while it used
+        // AI tools that now need it.
+        services.AddDataMigration<AIAgentUpgradeMigrations>();
+
+        // The ways callers who are not signed in reach a profile, and the warning the editors show when such a profile
+        // has tools that are not safe for them.
+        services
+            .AddAIProfileReachProviders()
+            .AddScoped<ICatalogEntryHandler<AIProfile>, AIProfileReachWarningHandler>();
 
         // AI Profile Template services.
         services
@@ -250,7 +286,7 @@ public sealed class CascadedRealtimeStartup : StartupBase
         // The deployment carries no connection of its own; it only names the deployments to chain.
         services.AddCoreAIDeploymentProvider(AIConstants.CascadedRealtimeClientName, options =>
         {
-            options.DisplayName = S["Cascaded Realtime"];
+            options.DisplayName = S["Cascaded realtime"];
             options.Description = S["Answers speech with speech by chaining a speech-to-text, a chat, and a text-to-speech deployment."];
             options.UseContainedConnection = true;
         });
@@ -349,8 +385,16 @@ public sealed class WorkflowToolInstancesStartup : StartupBase
         services.AddAIToolInstanceSource<WorkflowToolInstanceSource>(WorkflowToolConstants.SourceName, entry =>
         {
             entry.DisplayName = S["Workflow"];
-            entry.Description = S["Runs a workflow that starts with the AI Tool Called event, and answers with the workflow's output."];
+            entry.Description = S["Runs a workflow that starts with the 'AI Tool Called' event, and answers with the workflow's output."];
             entry.Category = S["Automation"];
+
+            // A workflow can do anything an activity can, so its tools change data at least and are never open to
+            // anyone: a caller needs the instance's permission, signed-in users or the permissions an administrator chose.
+            entry.Access = new AIToolInstanceSourceAccess
+            {
+                MinimumKind = AIToolKind.Write,
+                AllowsAnyone = false,
+            };
             entry.Parameters = new AIToolInstanceParameterCapabilities
             {
                 Bindings =
@@ -543,6 +587,7 @@ public sealed class ConnectionManagementStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<ICatalogEntryHandler<AIProviderConnection>, AIProviderConnectionHandler>();
+        services.AddScoped<ICatalogEntryHandler<AIProviderConnection>, ImportedCredentialHandler<AIProviderConnection>>();
 
         services.AddDisplayDriver<AIProviderConnection, AIProviderConnectionDisplayDriver>();
         services.AddNavigationProvider<AIConnectionsAdminMenu>();
@@ -624,15 +669,21 @@ public sealed class ToolInstancesStartup : StartupBase
             ServiceDescriptor.Transient<IAIToolInstanceHandler, HttpApiRequestToolInstanceExportHandler>(),
         ]);
 
+        // Has to follow AddToolInstances: it corrects the credentials after CrestApps.Core's handler merged a recipe.
+        services.AddScoped<ICatalogEntryHandler<AIToolInstance>, AIToolInstanceCredentialHandler>();
+
         services
             .AddDataMigration<AIToolInstanceIndexMigrations>()
+            .AddScoped<ICatalogEntryHandler<AIToolInstance>, ImportedCredentialHandler<AIToolInstance>>()
             .AddDisplayDriver<AIToolInstance, AIToolInstanceDisplayDriver>()
-            .AddDisplayDriver<AIToolInstance, AIToolInstanceParametersDisplayDriver>()
             .AddDisplayDriver<AIToolInstance, HttpApiRequestToolInstanceDisplayDriver>()
             .AddDisplayDriver<AIToolInstance, SitemapDocumentationToolInstanceDisplayDriver>()
             .AddDisplayDriver<AIToolInstance, SearchIndexDocumentationToolInstanceDisplayDriver>()
             .AddDisplayDriver<AIToolInstance, AlgoliaDocumentationToolInstanceDisplayDriver>()
             .AddDisplayDriver<AIToolInstance, WebsiteSearchToolInstanceDisplayDriver>()
+            // Has to follow the HTTP API request editor, which removes the secret parameters of a tool that moves.
+            .AddDisplayDriver<AIToolInstance, AIToolInstanceParametersDisplayDriver>()
+            .AddDisplayDriver<AIToolInstance, AIToolInstanceAccessDisplayDriver>()
             .AddDisplayDriver<AIProfile, AIProfileToolInstancesDisplayDriver>()
             .AddDisplayDriver<AIProfileTemplate, AIProfileTemplateToolInstancesDisplayDriver>()
             .AddNavigationProvider<AIToolInstanceAdminMenu>()
@@ -729,5 +780,117 @@ public sealed class ChatInteractionsPersonasWorkflowsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddActivity<AICompletionWithConfigTask, AICompletionWithConfigPersonaDisplayDriver>();
+    }
+}
+
+/// <summary>
+/// Holds each chat API caller to a generous number of calls a minute to the chat completion and AG-UI endpoints, when
+/// Orchard Core's Rate Limits feature is enabled. The limiter runs before the endpoint's own authentication, so a client
+/// that sends an API key or an access token is counted by its IP address; a signed-in browser user is counted by user.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.RateLimits)]
+public sealed class ChatApiRateLimitsStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.Configure<RateLimitsOptions>(options => options.AddGroupRateLimit(
+            AIConstants.RateLimitGroups.ChatApi,
+            RateLimitPartitionHelpers.CreateFixedWindowPolicy(
+                policyName: AIConstants.RateLimitGroups.ChatApi,
+                permitLimit: AIConstants.RateLimitGroups.RequestsPerMinute,
+                window: TimeSpan.FromMinutes(1),
+                partitionKeySelector: RateLimitPartitionHelpers.GetClientPartitionKey)));
+    }
+}
+
+/// <summary>
+/// Registers the driver that remembers what a profile does first, before every other driver of the profile, so the
+/// check that runs last can tell whether the editors changed it.
+/// </summary>
+public sealed class ProfileRoleReachSnapshotStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override int Order => int.MinValue / 2;
+
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+        => services.AddDisplayDriver<AIProfile, AIProfileWorkflowWorkSnapshotDisplayDriver>();
+}
+
+/// <summary>
+/// Registers last the driver that refuses a change of what a profile does while work that runs as a role the editor may
+/// not choose reaches it: workflow AI tasks, and the post-session tasks that are offered always-available agents.
+/// </summary>
+public sealed class ProfileRoleReachCheckStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override int Order => int.MaxValue / 2;
+
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+        => services.AddDisplayDriver<AIProfile, AIProfileWorkflowWorkCheckDisplayDriver>();
+}
+
+/// <summary>
+/// Registers the drivers that remember a workflow AI task's settings first, before every other driver of the task.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.Workflows)]
+public sealed class WorkflowToolIdentitySnapshotStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override int Order => int.MinValue / 2;
+
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddActivity<AICompletionFromProfileTask, AIWorkflowTaskWorkSnapshotDisplayDriver<AICompletionFromProfileTask>>();
+    }
+}
+
+/// <summary>
+/// Registers the "Run AI tools as" editor of the profile task last, so it sees every change the other drivers made.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.Workflows)]
+public sealed class WorkflowToolIdentityEditorStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override int Order => int.MaxValue / 2;
+
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddActivity<AICompletionFromProfileTask, AICompletionFromProfileToolIdentityDisplayDriver>();
+    }
+}
+
+/// <summary>
+/// Registers the driver that remembers the direct-config task's settings first.
+/// </summary>
+[RequireFeatures(AIConstants.Feature.ChatInteractions, OrchardCoreFeatureIds.Workflows)]
+public sealed class ChatInteractionsWorkflowToolIdentitySnapshotStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override int Order => int.MinValue / 2;
+
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddActivity<AICompletionWithConfigTask, AIWorkflowTaskWorkSnapshotDisplayDriver<AICompletionWithConfigTask>>();
+    }
+}
+
+/// <summary>
+/// Registers the "Run AI tools as" editor of the direct-config task last, after the drivers other modules add to it.
+/// </summary>
+[RequireFeatures(AIConstants.Feature.ChatInteractions, OrchardCoreFeatureIds.Workflows)]
+public sealed class ChatInteractionsWorkflowToolIdentityEditorStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override int Order => int.MaxValue / 2;
+
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddActivity<AICompletionWithConfigTask, AICompletionWithConfigToolIdentityDisplayDriver>();
     }
 }

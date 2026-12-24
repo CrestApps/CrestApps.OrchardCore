@@ -10,6 +10,7 @@ using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Environment.Options;
 using OrchardCore.Indexing;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -20,6 +21,8 @@ namespace CrestApps.OrchardCore.AI.Memory.Drivers;
 /// </summary>
 public sealed class AIMemorySettingsDisplayDriver : SiteDisplayDriver<AIMemorySettings>
 {
+    private static readonly LocalizationSource _memorySource = LocalizationSource.Create<AIMemorySettingsDisplayDriver>("Memory");
+
     private readonly IIndexProfileStore _indexProfileStore;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
@@ -59,7 +62,7 @@ public sealed class AIMemorySettingsDisplayDriver : SiteDisplayDriver<AIMemorySe
             model.TopN = settings.TopN;
             model.IndexProfiles = (await _indexProfileStore.GetByTypeAsync(MemoryConstants.IndexingTaskType))
             .Select(x => new SelectListItem(x.Name, x.Name));
-        }).Location("Content:6%Memory;1")
+        }).Location(l => l.Zone("Content", "6").Card(_memorySource, "1"))
         .OnGroup(SettingsGroupId)
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext.User, AIPermissions.ManageAIProfiles));
     }

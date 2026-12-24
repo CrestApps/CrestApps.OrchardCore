@@ -59,7 +59,6 @@ public sealed class DuplicatePatternRatchetTests
     {
         ["GetTimeZones() in a select list"] = new(StringComparer.OrdinalIgnoreCase)
         {
-            ["src/Modules/CrestApps.OrchardCore.ContactCenter/Drivers/BusinessHoursCalendarDisplayDriver.cs"] = 1,
             ["src/Modules/CrestApps.OrchardCore.TimeZones/Drivers/TimeZoneMapDisplayDriver.cs"] = 1,
         },
         ["TimeZoneInfo.ConvertTimeToUtc"] = new(StringComparer.OrdinalIgnoreCase)
@@ -74,6 +73,10 @@ public sealed class DuplicatePatternRatchetTests
         {
             // Orchard's synchronous scripting contract: recipe expressions call renderAITemplate() and read its value.
             ["src/Modules/CrestApps.OrchardCore.AI/Recipes/AITemplateMethodProvider.cs"] = 1,
+
+            // IConfigureOptions<T> is synchronous and Orchard's secrets are read asynchronously. This is the one place
+            // that waits for them, as Orchard Core's own options configurations do.
+            ["src/Core/CrestApps.OrchardCore.Core/Security/StoredSecretExtensions.cs"] = 1,
         },
         ["private FixedTimeEquals"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -178,7 +181,7 @@ public sealed class DuplicatePatternRatchetTests
             StringComparer.Ordinal);
         var scanned = 0;
 
-        foreach (var file in Directory.EnumerateFiles(Path.Combine(repositoryRoot, "src"), "*.cs", SearchOption.AllDirectories))
+        foreach (var file in SourceTreeFiles.Enumerate(Path.Combine(repositoryRoot, "src"), "*.cs", directory => SourceTreeFiles.IsBuildOutputDirectory(directory) || Path.GetFileName(directory) == "node_modules"))
         {
             if (IsExcluded(file))
             {

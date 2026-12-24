@@ -56,19 +56,19 @@ public sealed class CampaignsController : CatalogAdminController<OmnichannelCamp
 
     /// <inheritdoc/>
     protected override LocalizedString NewDisplayName
-        => S["New Campaign"];
+        => S["New campaign"];
 
     /// <inheritdoc/>
     protected override LocalizedHtmlString CreatedNotification
-        => H["A new Campaign has been created successfully."];
+        => H["A new campaign has been created successfully."];
 
     /// <inheritdoc/>
     protected override LocalizedHtmlString UpdatedNotification
-        => H["The Campaign has been updated successfully."];
+        => H["The campaign has been updated successfully."];
 
     /// <inheritdoc/>
     protected override LocalizedHtmlString DeletedNotification
-        => H["The Campaign has been deleted successfully."];
+        => H["The campaign has been deleted successfully."];
 
     /// <summary>
     /// Lists the campaigns.

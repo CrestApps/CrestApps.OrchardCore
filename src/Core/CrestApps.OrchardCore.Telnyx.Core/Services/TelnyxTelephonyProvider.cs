@@ -41,6 +41,11 @@ public sealed partial class TelnyxTelephonyProvider :
     private const int TelnyxMinimumRingTimeoutSeconds = 5;
     private const int TelnyxMaximumRingTimeoutSeconds = 600;
 
+    // Telnyx accepts any analysis time; a second is too little to hear a greeting, and past a minute the call has long
+    // been decided by the person hanging up.
+    private const int TelnyxMinimumAnsweringMachineDetectionSeconds = 1;
+    private const int TelnyxMaximumAnsweringMachineDetectionSeconds = 60;
+
     private readonly TelnyxApiClient _apiClient;
     private readonly ITelnyxAgentCredentialStore _credentialStore;
     private readonly ITelnyxAgentEndpointResolver _agentEndpointResolver;
@@ -191,6 +196,16 @@ public sealed partial class TelnyxTelephonyProvider :
         if (AnsweringMachineDetectionMode(request.Metadata) is { } detection)
         {
             body["answering_machine_detection"] = detection;
+
+            // The person who answers hears silence while Telnyx listens. Bounded, a call it is still unsure about
+            // ends in not_sure, which connects the agent, rather than in up to thirty seconds of dead air.
+            if (AnsweringMachineDetectionTimeoutMilliseconds(request.Metadata) is { } analysisMilliseconds)
+            {
+                body["answering_machine_detection_config"] = new Dictionary<string, object>(StringComparer.Ordinal)
+                {
+                    ["total_analysis_time_millis"] = analysisMilliseconds,
+                };
+            }
         }
 
         // A dialer call says how long it rings before it is given up; without it Telnyx rings for its own default.
@@ -284,6 +299,20 @@ public sealed partial class TelnyxTelephonyProvider :
             "standard" => "detect",
             _ => null,
         };
+
+    /// <summary>
+    /// The milliseconds a dial request lets Telnyx spend telling a person from a machine, or <see langword="null"/>
+    /// when it sets no limit.
+    /// </summary>
+    /// <param name="metadata">The dial request metadata.</param>
+    public static int? AnsweringMachineDetectionTimeoutMilliseconds(IDictionary<string, string> metadata)
+        => int.TryParse(
+            TryGetMetadataValue(metadata, TelephonyConstants.RequestMetadata.AnsweringMachineDetectionTimeoutSeconds),
+            NumberStyles.Integer,
+            CultureInfo.InvariantCulture,
+            out var seconds) && seconds > 0
+            ? Math.Clamp(seconds, TelnyxMinimumAnsweringMachineDetectionSeconds, TelnyxMaximumAnsweringMachineDetectionSeconds) * 1000
+            : null;
 
     /// <summary>
     /// The seconds a dial request asks the call to ring, within what Telnyx accepts, or <see langword="null"/> when it
@@ -469,22 +498,22 @@ public sealed partial class TelnyxTelephonyProvider :
     // reports the target state so the soft phone drives the adapter; no Telnyx REST call is required.
     /// <inheritdoc/>
     public Task<TelephonyResult> HoldAsync(CallReference call, CancellationToken cancellationToken = default)
-        => Task.FromResult(RequireCallId(call?.CallId, S["A call id is required to hold the call."].Value)
+        => Task.FromResult(RequireCallId(call?.CallId, S["A call ID is required to hold the call."].Value)
             ?? TelephonyResult.Success(BuildCall(call?.CallId, CallState.OnHold, call?.Metadata, isOnHold: true)));
 
     /// <inheritdoc/>
     public Task<TelephonyResult> ResumeAsync(CallReference call, CancellationToken cancellationToken = default)
-        => Task.FromResult(RequireCallId(call?.CallId, S["A call id is required to resume the call."].Value)
+        => Task.FromResult(RequireCallId(call?.CallId, S["A call ID is required to resume the call."].Value)
             ?? TelephonyResult.Success(BuildCall(call?.CallId, CallState.Connected, call?.Metadata)));
 
     /// <inheritdoc/>
     public Task<TelephonyResult> MuteAsync(CallReference call, CancellationToken cancellationToken = default)
-        => Task.FromResult(RequireCallId(call?.CallId, S["A call id is required to mute the call."].Value)
+        => Task.FromResult(RequireCallId(call?.CallId, S["A call ID is required to mute the call."].Value)
             ?? TelephonyResult.Success(BuildCall(call?.CallId, CallState.Connected, call?.Metadata, isMuted: true)));
 
     /// <inheritdoc/>
     public Task<TelephonyResult> UnmuteAsync(CallReference call, CancellationToken cancellationToken = default)
-        => Task.FromResult(RequireCallId(call?.CallId, S["A call id is required to unmute the call."].Value)
+        => Task.FromResult(RequireCallId(call?.CallId, S["A call ID is required to unmute the call."].Value)
             ?? TelephonyResult.Success(BuildCall(call?.CallId, CallState.Connected, call?.Metadata)));
 
     /// <inheritdoc/>
@@ -560,7 +589,7 @@ public sealed partial class TelnyxTelephonyProvider :
             return new TelephonyCallLookupResult
             {
                 Succeeded = false,
-                Error = S["A call id is required to query the call state."].Value,
+                Error = S["A call ID is required to query the call state."].Value,
             };
         }
 

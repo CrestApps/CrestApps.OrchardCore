@@ -2,12 +2,12 @@ using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.DncRegistry.Models;
 using CrestApps.OrchardCore.DncRegistry.ViewModels;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -18,11 +18,13 @@ namespace CrestApps.OrchardCore.DncRegistry.Drivers;
 /// </summary>
 public sealed class CanadaDnclRegistrySettingsDisplayDriver : SiteDisplayDriver<CanadaDnclRegistrySettings>
 {
+    private static readonly LocalizationSource _connectionSource = LocalizationSource.Create<CanadaDnclRegistrySettingsDisplayDriver>("Connection");
+
     private const string ProtectorPurpose = DncRegistryConstants.DataProtectionPurposes.CanadaDnclApiKey;
 
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly IStringLocalizer S;
 
     /// <summary>
@@ -33,12 +35,12 @@ public sealed class CanadaDnclRegistrySettingsDisplayDriver : SiteDisplayDriver<
     public CanadaDnclRegistrySettingsDisplayDriver(
         IHttpContextAccessor httpContextAccessor,
         IAuthorizationService authorizationService,
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IStringLocalizer<CanadaDnclRegistrySettingsDisplayDriver> stringLocalizer)
     {
         _httpContextAccessor = httpContextAccessor;
         _authorizationService = authorizationService;
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         S = stringLocalizer;
     }
 
@@ -49,10 +51,11 @@ public sealed class CanadaDnclRegistrySettingsDisplayDriver : SiteDisplayDriver<
     {
         return Initialize<CanadaDnclRegistrySettingsViewModel>("CanadaDnclRegistrySettings_Edit", viewModel =>
         {
-            viewModel.HasApiKey = ProtectedSettingExtensions.HasSecret(settings.ProtectedApiKey);
+            viewModel.ApiKey = settings.StoredApiKey.ToInput();
+            viewModel.HasApiKey = settings.StoredApiKey.IsSet;
             viewModel.AccountNumber = settings.AccountNumber;
             viewModel.BaseUrl = settings.BaseUrl;
-        }).Location("Content:10")
+        }).Location(l => l.Zone("Content", "10").Card(_connectionSource, "10"))
         .OnGroup(SettingsGroupId)
         .RenderWhen(() => _authorizationService.AuthorizeAsync(
             _httpContextAccessor.HttpContext?.User,
@@ -85,9 +88,9 @@ public sealed class CanadaDnclRegistrySettingsDisplayDriver : SiteDisplayDriver<
             context.Updater.ModelState.AddModelError(Prefix, nameof(viewModel.BaseUrl), S["Base URL is required."]);
         }
 
-        settings.ProtectedApiKey = _dataProtectionProvider.ApplySecret(ProtectorPurpose, settings.ProtectedApiKey, viewModel.ApiKey);
+        (settings.ProtectedApiKey, settings.ApiKeySecretName) = await _serviceProvider.ApplySecretAsync(ProtectorPurpose, settings.StoredApiKey, viewModel.ApiKey, context.Updater.ModelState, $"{Prefix}.{nameof(viewModel.ApiKey)}");
 
-        if (!ProtectedSettingExtensions.HasSecret(settings.ProtectedApiKey))
+        if (!settings.StoredApiKey.IsSet)
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(viewModel.ApiKey), S["API key is required."]);
         }

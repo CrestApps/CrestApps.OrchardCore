@@ -3,8 +3,33 @@ name: "CodeQL Security Analysis"
 on:
   push:
     branches: [main]
+    paths:
+      - '**'
+      - '!**/*.md'
+      - '!**/*.mdx'
+      - '!**/*.markdown'
+      - '!**/*.txt'
+      - '!**/*.yml'
+      - '!**/*.yaml'
+      - '!docs/**'
+      - '!src/CrestApps.Docs/**'
+      # The public API baselines are text, but the tests compare the assemblies with them.
+      - '**/*.approved.txt'
   pull_request:
     branches: [main]
+    # A pull request that only changes documentation or other text files has no code to analyze.
+    paths:
+      - '**'
+      - '!**/*.md'
+      - '!**/*.mdx'
+      - '!**/*.markdown'
+      - '!**/*.txt'
+      - '!**/*.yml'
+      - '!**/*.yaml'
+      - '!docs/**'
+      - '!src/CrestApps.Docs/**'
+      # The public API baselines are text, but the tests compare the assemblies with them.
+      - '**/*.approved.txt'
   schedule:
     - cron: "25 14 * * 1"
   workflow_dispatch:
@@ -32,7 +57,7 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: "10.0.x"
+          dotnet-version: "11.0.x"
 
       - name: Cache NuGet packages
         uses: ./.github/actions/cache-nuget-packages

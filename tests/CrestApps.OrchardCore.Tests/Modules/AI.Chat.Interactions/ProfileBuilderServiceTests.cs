@@ -8,6 +8,7 @@ using CrestApps.Core.Services;
 using CrestApps.Core.Templates.Services;
 using CrestApps.OrchardCore.AI.Chat.Interactions.Models;
 using CrestApps.OrchardCore.AI.Chat.Interactions.Services;
+using CrestApps.OrchardCore.AI.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -372,6 +373,7 @@ public sealed class ProfileBuilderServiceTests
             deploymentManager.Object,
             Mock.Of<IAICompletionService>(),
             Mock.Of<IAICompletionContextBuilder>(),
+            Mock.Of<IAIProfileTextRenderer>(),
             clock.Object,
             NullLogger<ProfileBuilderService>.Instance);
     }

@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Workforce.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Workforce.Drivers;
 
@@ -14,6 +15,8 @@ namespace CrestApps.OrchardCore.Workforce.Drivers;
 /// </summary>
 internal sealed class WorkforceStaffDisplayDriver : DisplayDriver<StaffMember>
 {
+    private static readonly LocalizationSource _workforceShiftsSource = LocalizationSource.Create<WorkforceStaffDisplayDriver>("Workforce shifts");
+
     internal readonly IStringLocalizer S;
 
     public WorkforceStaffDisplayDriver(IStringLocalizer<WorkforceStaffDisplayDriver> stringLocalizer)
@@ -74,5 +77,5 @@ internal sealed class WorkforceStaffDisplayDriver : DisplayDriver<StaffMember>
             model.MaxHoursPerWeek = values.MaxHoursPerWeek;
             model.MaxHoursPerDay = values.MaxHoursPerDay;
             model.Availability = values.Availability;
-        }).Location("Content:5");
+        }).Location(l => l.Zone("Content", "5").Card(_workforceShiftsSource, "45"));
 }

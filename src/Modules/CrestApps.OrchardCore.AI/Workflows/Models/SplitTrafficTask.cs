@@ -34,7 +34,7 @@ public sealed class SplitTrafficTask : TaskActivity<SplitTrafficTask>
     public override LocalizedString DisplayText => S["Split Traffic"];
 
     /// <inheritdoc/>
-    public override LocalizedString Category => S["AI Conversations"];
+    public override LocalizedString Category => S["AI conversations"];
 
     /// <summary>
     /// Gets or sets the outcomes and their weights, one <c>name: weight</c> per line.

@@ -11,6 +11,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- OrchardCore.SignalR.Redis asks for MessagePack 4, but Microsoft.AspNetCore.SignalR.StackExchangeRedis is built
+         against 2.5 and fails with it at run time (MissingMethodException on MessagePackWriter), so the Redis backplane
+         sends nothing. 3.x still has what it calls. Remove this once Orchard Core or ASP.NET Core fixes it. -->
+    <PackageReference Include="MessagePack" VersionOverride="3.1.13" NoWarn="NU1605" />
     <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="Moq" />
@@ -23,9 +27,9 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/Core/CrestApps.OrchardCore.SignalR.Core/CrestApps.OrchardCore.SignalR.Core.csproj" />
-    <ProjectReference Include="../../src/Modules/CrestApps.OrchardCore.ContactCenter/CrestApps.OrchardCore.ContactCenter.csproj" />
-    <ProjectReference Include="../../src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/CrestApps.OrchardCore.Omnichannel.Managements.csproj" />
-    <ProjectReference Include="../../src/Modules/CrestApps.OrchardCore.WebSockets/CrestApps.OrchardCore.WebSockets.csproj" />
+    <ProjectReference Include="../../src/Modules/CrestApps.OrchardCore.ContactCenter/CrestApps.OrchardCore.ContactCenter.csproj" PrivateAssets="none" />
+    <ProjectReference Include="../../src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/CrestApps.OrchardCore.Omnichannel.Managements.csproj" PrivateAssets="none" />
+    <ProjectReference Include="../../src/Modules/CrestApps.OrchardCore.WebSockets/CrestApps.OrchardCore.WebSockets.csproj" PrivateAssets="none" />
   </ItemGroup>
 
   <ItemGroup>

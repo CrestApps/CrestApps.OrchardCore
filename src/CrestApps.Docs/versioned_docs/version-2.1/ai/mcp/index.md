@@ -15,14 +15,14 @@ CrestApps provides both **client** and **server** MCP support:
 
 | Feature | Feature ID | Description |
 |---------|-----------|-------------|
-| [MCP Client Integration](client) | `CrestApps.OrchardCore.AI.Mcp` / `CrestApps.OrchardCore.AI.Mcp.Stdio` | Connect to remote (SSE) or local (Stdio) MCP servers |
-| [MCP Server](server) | `CrestApps.OrchardCore.AI.Mcp.Server` | Expose Orchard Core AI capabilities to external MCP clients |
+| [MCP Client Integration](client.md) | `CrestApps.OrchardCore.AI.Mcp` / `CrestApps.OrchardCore.AI.Mcp.Stdio` | Connect to remote (SSE) or local (Stdio) MCP servers |
+| [MCP Server](server.md) | `CrestApps.OrchardCore.AI.Mcp.Server` | Expose Orchard Core AI capabilities to external MCP clients |
 
 ## Orchard admin surfaces
 
 When the relevant features are enabled, Orchard adds these MCP screens under **Artificial Intelligence**:
 
-- **Model Context Protocol -> MCP Hosts**
+- **Model Context Protocol** → **MCP Hosts**
 - **MCP Prompts**
 - **MCP Resources**
 
@@ -41,8 +41,8 @@ The MCP implementation supports the following capabilities:
 
 Additional resource type handlers are available as separate modules:
 
-- **[FTP/FTPS](ftp)** — Access files on FTP servers
-- **[SFTP](sftp)** — Access files via SSH/SFTP
+- **[FTP/FTPS](ftp.md)** — Access files on FTP servers
+- **[SFTP](sftp.md)** — Access files via SSH/SFTP
 
 ## Explore More MCP Servers
 

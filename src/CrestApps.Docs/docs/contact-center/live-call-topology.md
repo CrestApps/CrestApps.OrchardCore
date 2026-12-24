@@ -1,5 +1,6 @@
 ---
 sidebar_position: 12
+description: "How the Contact Center describes who is on a call through holds, consults, supervisors and drop-offs, so it can report on, supervise and recover it."
 ---
 
 # Live call topology

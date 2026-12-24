@@ -61,7 +61,7 @@ Each provider also advertises the operations it supports through the `Capabiliti
 
 ## SignalR hub
 
-The hub is registered with the [SignalR](../modules/signalr) module's `HubRouteManager`:
+The hub is registered with the [SignalR](../modules/signalr.md) module's `HubRouteManager`:
 
 ```csharp
 public override void Configure(IApplicationBuilder app, IEndpointRouteBuilder routes, IServiceProvider serviceProvider)
@@ -77,7 +77,7 @@ the strongly-typed `ITelephonyClient` interface.
 
 ## Site settings
 
-Telephony settings live under **Settings → Communication → Telephony** and require the
+Telephony settings live under **Settings** → **Communication** → **Telephony** and require the
 `Manage telephony settings` permission. The screen follows the same multi-provider tab layout as the
 Orchard Core SMS settings:
 
@@ -186,7 +186,7 @@ redirect URI in your provider's OAuth application.
 
 ## Phone field click-to-dial
 
-When the soft phone is present on a page, the [Phone Field](../modules/content-fields) editor and
+When the soft phone is present on a page, the [Phone Field](../modules/content-fields.md) editor and
 display are enhanced with a **dial** button that calls the number with the soft phone. The Phone
 Field views expose a neutral `data-phone-dial` placeholder, and the soft phone attaches the button to
 it, so the editors are not overridden. Enable the soft phone on the admin to get click-to-dial while

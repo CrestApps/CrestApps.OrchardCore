@@ -13,7 +13,7 @@ namespace CrestApps.OrchardCore.DataConnectors.BackgroundTasks;
 /// refresh started from the admin and a scheduled one never overlap.
 /// </remarks>
 [BackgroundTask(
-    Title = "Connected Data Set Refresh",
+    Title = "Connected data set refresh",
     Schedule = "* * * * *",
     Description = "Refreshes the imported data sets whose schedule is due, or that someone asked to refresh.",
     LockTimeout = 1_000,

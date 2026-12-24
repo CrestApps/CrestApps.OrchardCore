@@ -3,7 +3,7 @@
 @inject OrchardCore.Modules.IClock Clock
 
 <zone Name="Title">
-    <breadcrumb name="WorkforceWorkerTimeClock" title="@T["{0}'s Time Clock", Model.Worker.DisplayName]">
+    <breadcrumb name="WorkforceWorkerTimeClock" title="@T["{0}'s time clock", Model.Worker.DisplayName]">
         <breadcrumb-item id="StaffIndex" action="Index" controller="Staff" area="CrestApps.OrchardCore.Staff">@T["Staff"]</breadcrumb-item>
         <breadcrumb-item id="StaffProfile" action="Profile" controller="Staff" area="CrestApps.OrchardCore.Staff" route-id="@Model.Worker.ItemId">@Model.Worker.DisplayName</breadcrumb-item>
     </breadcrumb>
@@ -48,7 +48,7 @@
                 <div class="alert alert-warning small">@T["Too many wrong PINs: the kiosk refuses theirs until {0}. Setting a new PIN unlocks it.", (await LocalClock.ConvertToLocalAsync(Model.LockedUntilUtc.Value)).ToString("t")]</div>
             }
             <form asp-action="Pin" asp-route-workerId="@Model.Worker.ItemId" method="post" class="d-flex flex-wrap gap-2 align-items-center">
-                <input asp-for="Pin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" minlength="4" maxlength="8" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-bwignore class="form-control" style="max-width: 10rem" placeholder="@T["4 to 8 digits"]" aria-label="@T["New PIN"]" />
+                <input asp-for="Pin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" minlength="4" maxlength="8" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-bwignore class="form-control w-auto" placeholder="@T["4 to 8 digits"]" aria-label="@T["New PIN"]" />
                 <button type="submit" class="btn btn-secondary">@(Model.HasPin ? T["Change PIN"] : T["Set PIN"])</button>
                 @if (Model.HasPin)
                 {
@@ -71,7 +71,7 @@
             else
             {
                 <table class="table table-sm align-middle">
-                    <thead><tr><th scope="col">@T["From"]</th><th scope="col">@T["Rate an hour"]</th><th scope="col">@T["For"]</th><th scope="col"><span class="visually-hidden">@T["Actions"]</span></th></tr></thead>
+                    <thead><tr><th scope="col">@T["From"]</th><th scope="col">@T["Rate an hour"]</th><th scope="col">@T["For"]</th></tr></thead>
                     <tbody>
                         @foreach (var rate in Model.Rates)
                         {
@@ -79,27 +79,12 @@
                                 <td>@rate.EffectiveFrom.ToString("d MMM yyyy")</td>
                                 <td>@rate.HourlyRate.ToString("0.00##")</td>
                                 <td>@(string.IsNullOrEmpty(rate.ActivityCodeId) ? T["All work"].Value : Model.ActivityNames.GetValueOrDefault(rate.ActivityCodeId, rate.ActivityCodeId))</td>
-                                <td class="text-end">
-                                    <form asp-action="RemoveRate" asp-route-workerId="@Model.Worker.ItemId" method="post">
-                                        <input type="hidden" name="from" value="@rate.EffectiveFrom.ToString("yyyy-MM-dd")" />
-                                        <input type="hidden" name="activityCodeId" value="@rate.ActivityCodeId" />
-                                        <button type="submit" class="btn btn-link btn-sm text-danger p-0">@T["Remove"]</button>
-                                    </form>
-                                </td>
                             </tr>
                         }
                     </tbody>
                 </table>
             }
-            <form asp-action="AddRate" asp-route-workerId="@Model.Worker.ItemId" method="post" class="row g-2 align-items-end">
-                <div class="col-sm-auto"><label class="form-label" for="RateFrom">@T["From"]</label><input asp-for="RateFrom" type="date" class="form-control" required /></div>
-                <div class="col-sm-auto"><label class="form-label" for="HourlyRate">@T["Rate an hour"]</label><input asp-for="HourlyRate" type="number" step="0.01" min="0.01" class="form-control" style="max-width: 10rem" required /></div>
-                <div class="col-sm-auto">
-                    <label class="form-label" for="RateActivityCodeId">@T["For"]</label>
-                    <select asp-for="RateActivityCodeId" asp-items="Model.ActivityOptions" class="form-select"><option value="">@T["All work"]</option></select>
-                </div>
-                <div class="col-sm-auto"><button type="submit" class="btn btn-secondary">@T["Add rate"]</button></div>
-            </form>
+            <p class="hint mb-0">@T["Pay is changed in the staff member's 'Pay' card, by people who manage staff pay."] <a asp-area="CrestApps.OrchardCore.Staff" asp-controller="Staff" asp-action="Edit" asp-route-id="@Model.Worker.ItemId">@T["Open the staff member"]</a></p>
         </div>
     </div>
 }

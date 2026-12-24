@@ -1,11 +1,11 @@
 @model CrestApps.OrchardCore.Workforce.ViewModels.WorkforceSetupViewModel
 
-<zone Name="Title"><breadcrumb name="FieldServiceGetStarted" title="@T["Get Started with Field Service"]" /></zone>
+<zone Name="Title"><breadcrumb name="FieldServiceGetStarted" title="@T["Get started with field service"]" /></zone>
 
 <p class="text-muted">@T["Set up field service in this order. Each step shows what is there now."]
     @if (Model.HasRecipes)
     {
-        <span>@T["To try it with a sample team, territories, assets and work order types, run the Field service sample under"] <a href="@Url.Content("~/Admin/Recipes")">@T["Configuration > Recipes"]</a>.</span>
+        <span>@T["To try it with a sample team, territories, assets and work order types, run the 'Field service sample' under"] <a href="@Url.Content("~/Admin/Recipes")">@T["Configuration > recipes"]</a>.</span>
     }
 </p>
 

@@ -36,7 +36,8 @@ public sealed class Startup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddDataMigration<ClassifiedMigrations>()
-            .AddIndexProvider<ClassifiedIndexProvider>();
+            .AddIndexProvider<ClassifiedIndexProvider>()
+            .AddIndexNumberReading();
         services.AddCommerceEmailSender()
             .AddCommerceEmailKind(ClassifiedsConstants.ListingEmailKind, LocalizationSource.Create<Startup>("Classified listing notice"));
         services.AddScoped<ClassifiedService>();
@@ -59,7 +60,7 @@ public sealed class Startup : StartupBase
 }
 
 /// <summary>
-/// Content › Posted listings.
+/// Content › Posted Listings.
 /// </summary>
 public sealed class ClassifiedsAdminMenu : AdminNavigationProvider
 {

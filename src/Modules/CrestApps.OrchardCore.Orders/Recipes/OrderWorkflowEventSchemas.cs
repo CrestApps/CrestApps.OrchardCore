@@ -52,3 +52,15 @@ internal sealed class OrderRefundedEventSchema : OrderEventSchemaBase
 
     protected override string Description => "Starts when an order is refunded. The input carries the order, its id, number, total and customer email, and the amount refunded.";
 }
+
+/// <summary>
+/// Describes the <c>OrderOversoldEvent</c> workflow event.
+/// </summary>
+internal sealed class OrderOversoldEventSchema : OrderEventSchemaBase
+{
+    public override string Name => nameof(OrderOversoldEvent);
+
+    protected override string DisplayText => "Order Oversold";
+
+    protected override string Description => "Starts when a paid order was sold over what was left, such as a buyer who paid after their hold ran out. The input carries the order, its id, number, total and customer email, and the items sold over capacity.";
+}

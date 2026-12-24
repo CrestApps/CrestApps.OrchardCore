@@ -113,7 +113,7 @@
             ["disconnectedHub"] = T["Disconnected"].Value,
             ["reconnecting"] = T["Reconnecting..."].Value,
             ["poorConnection"] = T["Poor connection"].Value,
-            ["notReady"] = T["Not Ready"].Value,
+            ["notReady"] = T["Not ready"].Value,
             ["notConfigured"] = T["No provider is configured. To use the soft phone enable at least one provider and update the site settings by setting the default phone provider."].Value,
             ["notConnected"] = T["Not connected"].Value,
             ["invalidNumber"] = T["Enter a valid phone number to call."].Value,
@@ -271,7 +271,7 @@
             ["answer"] = T["Answer"].Value,
             ["voicemail"] = T["Send to voicemail"].Value,
             ["ignore"] = T["Ignore"].Value,
-            ["answerAndOpen"] = T["Answer & open"].Value,
+            ["answerAndOpen"] = T["Answer and open"].Value,
             ["answering"] = T["Answering…"].Value,
             ["answerTimedOut"] = T["Your phone could not connect in time. Try answering again."].Value,
             ["open"] = T["Open"].Value,
@@ -281,11 +281,11 @@
             ["browserAudioUnavailable"] = T["The configured browser audio adapter is unavailable."].Value,
             ["micPermissionDenied"] = T["Microphone access is blocked for this site. Click the icon at the left of the address bar, allow the microphone, then retry."].Value,
             ["micNotFound"] = T["No microphone was found. Connect a microphone, then retry."].Value,
-            ["micSystemDenied"] = T["Your computer is blocking the browser from using the microphone. On Windows, open Settings > Privacy & security > Microphone and allow microphone access for desktop apps and your browser; on a Mac, allow your browser under System Settings > Privacy & Security > Microphone. Then retry."].Value,
-            ["micPromptDismissed"] = T["The browser asked to use the microphone, but the request was dismissed. Click Retry and choose Allow."].Value,
-            ["micInsecure"] = T["The microphone only works on a secure (https) address. Open this site over https, then retry."].Value,
+            ["micSystemDenied"] = T["Your computer is blocking the browser from using the microphone. On Windows, open 'Settings' > 'Privacy and security' > 'Microphone' and allow microphone access for desktop apps and your browser; on a Mac, allow your browser under 'System Settings' > 'Privacy and Security' > 'Microphone'. Then retry."].Value,
+            ["micPromptDismissed"] = T["The browser asked to use the microphone, but the request was dismissed. Click 'Retry' and choose 'Allow'."].Value,
+            ["micInsecure"] = T["The microphone only works on a secure (HTTPS) address. Open this site over HTTPS, then retry."].Value,
             ["micPolicyBlocked"] = T["This page is not allowed to use the microphone: the browser, or the page it is shown inside, blocks it."].Value,
-            ["micInUse"] = T["The microphone could not be started. Another application (such as Teams or Zoom) may be using it, or the device stopped responding. Close that application or reconnect the microphone, then retry."].Value,
+            ["micInUse"] = T["The microphone could not be started. Another application (such as teams or zoom) may be using it, or the device stopped responding. Close that application or reconnect the microphone, then retry."].Value,
             ["micUnknown"] = T["The microphone could not be started."].Value,
             ["micBrowserError"] = T["Browser error:"].Value,
             ["defaultMicrophone"] = T["Default microphone"].Value,
@@ -344,7 +344,7 @@
     <div class="telephony-soft-phone__panel" data-telephony-panel hidden>
         <audio data-telephony-remote-audio autoplay></audio>
         <div class="telephony-soft-phone__header" data-telephony-drag-handle>
-            <span class="telephony-soft-phone__header-status" data-telephony-status>@T["Not Ready"]</span>
+            <span class="telephony-soft-phone__header-status" data-telephony-status>@T["Not ready"]</span>
             @if (Model.HeaderActions != null)
             {
                 @await DisplayAsync(Model.HeaderActions)
@@ -428,7 +428,7 @@
                         <option value="medium">@T["Medium"]</option>
                         <option value="high">@T["High"]</option>
                     </select>
-                    <small class="telephony-soft-phone__settings-hint">@T["How firmly the room is cut while you are not speaking. Use High on a loud floor. Use Low if the caller says the start or end of your words is cut off."]</small>
+                    <small class="telephony-soft-phone__settings-hint">@T["How firmly the room is cut while you are not speaking. Use 'High' on a loud floor. Use 'Low' if the caller says the start or end of your words is cut off."]</small>
                 </label>
                 <label class="telephony-soft-phone__setting">
                     <span class="telephony-soft-phone__setting-label">
@@ -438,14 +438,14 @@
                         <option value="gtcrn">@T["Enhanced"]</option>
                         <option value="rnnoise">@T["Light"]</option>
                     </select>
-                    <small class="telephony-soft-phone__settings-hint">@T["Enhanced removes more background voices. Choose Light if the caller hears your voice crackle or break up, which can happen on an older computer."]</small>
+                    <small class="telephony-soft-phone__settings-hint">@T["'Enhanced' removes more background voices. Choose 'Light' if the caller hears your voice crackle or break up, which can happen on an older computer."]</small>
                 </label>
                 <div data-telephony-voice-isolation-only>
                     <label class="telephony-soft-phone__setting telephony-soft-phone__setting--check">
                         <input type="checkbox" class="form-check-input" data-telephony-voice-isolation-auto-level checked>
                         <span class="telephony-soft-phone__setting-label">@T["Automatic voice level"]</span>
                     </label>
-                    <small class="telephony-soft-phone__settings-hint">@T["Raises a quiet voice to a normal level while you speak, and leaves the room alone while you listen. Turn it off only if you prefer to set your level yourself with Microphone boost."]</small>
+                    <small class="telephony-soft-phone__settings-hint">@T["Raises a quiet voice to a normal level while you speak, and leaves the room alone while you listen. Turn it off only if you prefer to set your level yourself with 'Microphone boost'."]</small>
                 </div>
                 <label class="telephony-soft-phone__setting telephony-soft-phone__setting--check">
                     <input type="checkbox" class="form-check-input" data-telephony-processing-ec checked>
@@ -499,9 +499,9 @@
                     </span>
                     <select class="form-select form-select-sm" data-telephony-signaling-region aria-label="@T["Region"]">
                         <option value="">@T["Automatic"]</option>
-                        <option value="us-west">@T["US West"]</option>
-                        <option value="us-central">@T["US Central"]</option>
-                        <option value="us-east">@T["US East"]</option>
+                        <option value="us-west">@T["US west"]</option>
+                        <option value="us-central">@T["US central"]</option>
+                        <option value="us-east">@T["US east"]</option>
                         <option value="ca-central">@T["Canada Central"]</option>
                         <option value="eu">@T["Europe"]</option>
                         <option value="apac">@T["Asia Pacific"]</option>

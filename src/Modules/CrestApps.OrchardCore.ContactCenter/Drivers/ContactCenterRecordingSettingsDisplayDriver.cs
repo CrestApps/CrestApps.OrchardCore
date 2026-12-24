@@ -7,6 +7,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -19,6 +20,12 @@ namespace CrestApps.OrchardCore.ContactCenter.Drivers;
 public sealed class ContactCenterRecordingSettingsDisplayDriver
     : SiteDisplayDriver<ContactCenterRecordingSettings>
 {
+    private static readonly LocalizationSource _recordingGovernanceSource = LocalizationSource.Create<ContactCenterRecordingSettingsDisplayDriver>("Recording governance");
+    private static readonly LocalizationSource _recordingSource = LocalizationSource.Create<ContactCenterRecordingSettingsDisplayDriver>("Recording");
+    private static readonly LocalizationSource _recordingDisclosureSource = LocalizationSource.Create<ContactCenterRecordingSettingsDisplayDriver>("Recording disclosure");
+    private static readonly LocalizationSource _retentionSource = LocalizationSource.Create<ContactCenterRecordingSettingsDisplayDriver>("Retention");
+    private static readonly LocalizationSource _agentSecurePauseSource = LocalizationSource.Create<ContactCenterRecordingSettingsDisplayDriver>("Agent secure pause");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
 
@@ -50,31 +57,51 @@ public sealed class ContactCenterRecordingSettingsDisplayDriver
         ContactCenterRecordingSettings settings,
         BuildEditorContext context)
     {
-        return Initialize<ContactCenterRecordingSettingsViewModel>(
-            "ContactCenterRecordingSettings_Edit",
-            model =>
-            {
-                model.RecordAllCalls = settings.RecordAllCalls;
-                model.ConsentModel = settings.ConsentModel;
-                model.RequireExplicitConsent = settings.RequireExplicitConsent;
-                model.EnableRecordingDisclosure = settings.EnableRecordingDisclosure;
-                model.RecordingDisclosureText = string.IsNullOrWhiteSpace(settings.RecordingDisclosureText)
-                    ? S["This call may be recorded for quality assurance and training purposes."].Value
-                    : settings.RecordingDisclosureText;
-                model.DiscloseOnInboundCalls = settings.DiscloseOnInboundCalls;
-                model.DiscloseOnAIVoiceCalls = settings.DiscloseOnAIVoiceCalls;
-                model.PromptAgentsToDisclose = settings.PromptAgentsToDisclose;
-                model.RetentionDays = settings.RetentionDays;
-                model.LegalHoldByDefault = settings.LegalHoldByDefault;
-                model.AllowAgentSecurePause = settings.AllowAgentSecurePause;
-                model.MaxSecurePauseSeconds = settings.MaxSecurePauseSeconds;
-                model.RequirePauseReason = settings.RequirePauseReason;
-            })
-            .Location("Content:4#Recording governance")
-            .OnGroup(SettingsGroupId)
-            .RenderWhen(() => _authorizationService.AuthorizeAsync(
-                _httpContextAccessor.HttpContext?.User,
-                ContactCenterPermissions.ManageContactCenter));
+        // Every card edits the same model under the same prefix, so UpdateAsync still binds it once.
+        void Populate(ContactCenterRecordingSettingsViewModel model)
+        {
+            model.RecordAllCalls = settings.RecordAllCalls;
+            model.ConsentModel = settings.ConsentModel;
+            model.RequireExplicitConsent = settings.RequireExplicitConsent;
+            model.EnableRecordingDisclosure = settings.EnableRecordingDisclosure;
+            model.RecordingDisclosureText = string.IsNullOrWhiteSpace(settings.RecordingDisclosureText)
+                ? S["This call may be recorded for quality assurance and training purposes."].Value
+                : settings.RecordingDisclosureText;
+            model.DiscloseOnInboundCalls = settings.DiscloseOnInboundCalls;
+            model.DiscloseOnAIVoiceCalls = settings.DiscloseOnAIVoiceCalls;
+            model.PromptAgentsToDisclose = settings.PromptAgentsToDisclose;
+            model.RetentionDays = settings.RetentionDays;
+            model.LegalHoldByDefault = settings.LegalHoldByDefault;
+            model.AllowAgentSecurePause = settings.AllowAgentSecurePause;
+            model.MaxSecurePauseSeconds = settings.MaxSecurePauseSeconds;
+            model.RequirePauseReason = settings.RequirePauseReason;
+        }
+
+        return Combine(
+            Initialize<ContactCenterRecordingSettingsViewModel>("ContactCenterRecordingSettings_Edit", Populate)
+                .Location(l => l.Zone("Content", "4").Tab(_recordingGovernanceSource, "4").Card(_recordingSource, "1"))
+                .OnGroup(SettingsGroupId)
+                .RenderWhen(() => _authorizationService.AuthorizeAsync(
+                    _httpContextAccessor.HttpContext?.User,
+                    ContactCenterPermissions.ManageContactCenter)),
+            Initialize<ContactCenterRecordingSettingsViewModel>("ContactCenterRecordingSettingsDisclosure_Edit", Populate)
+                .Location(l => l.Zone("Content", "4").Tab(_recordingGovernanceSource, "4").Card(_recordingDisclosureSource, "2"))
+                .OnGroup(SettingsGroupId)
+                .RenderWhen(() => _authorizationService.AuthorizeAsync(
+                    _httpContextAccessor.HttpContext?.User,
+                    ContactCenterPermissions.ManageContactCenter)),
+            Initialize<ContactCenterRecordingSettingsViewModel>("ContactCenterRecordingSettingsRetention_Edit", Populate)
+                .Location(l => l.Zone("Content", "4").Tab(_recordingGovernanceSource, "4").Card(_retentionSource, "3"))
+                .OnGroup(SettingsGroupId)
+                .RenderWhen(() => _authorizationService.AuthorizeAsync(
+                    _httpContextAccessor.HttpContext?.User,
+                    ContactCenterPermissions.ManageContactCenter)),
+            Initialize<ContactCenterRecordingSettingsViewModel>("ContactCenterRecordingSettingsSecurePause_Edit", Populate)
+                .Location(l => l.Zone("Content", "4").Tab(_recordingGovernanceSource, "4").Card(_agentSecurePauseSource, "4"))
+                .OnGroup(SettingsGroupId)
+                .RenderWhen(() => _authorizationService.AuthorizeAsync(
+                    _httpContextAccessor.HttpContext?.User,
+                    ContactCenterPermissions.ManageContactCenter)));
     }
 
     /// <inheritdoc/>

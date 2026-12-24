@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.AI.Chat.Settings;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
@@ -22,6 +23,11 @@ public class AIChatAdminWidgetSettingsViewModel
     /// Gets or sets the primary color.
     /// </summary>
     public string PrimaryColor { get; set; }
+
+    /// <summary>
+    /// Gets or sets how the widget is shown.
+    /// </summary>
+    public AIChatAdminWidgetDisplayMode DisplayMode { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether the widget sends the page context with each message.

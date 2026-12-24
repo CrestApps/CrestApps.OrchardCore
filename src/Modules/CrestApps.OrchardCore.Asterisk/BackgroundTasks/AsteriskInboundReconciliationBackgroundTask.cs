@@ -16,7 +16,7 @@ namespace CrestApps.OrchardCore.Asterisk.BackgroundTasks;
 /// a no-op for tenants with no Asterisk bindings, so an idle or unconfigured tenant pays only one indexed lookup.
 /// </summary>
 [BackgroundTask(
-    Title = "Asterisk Channel Binding Reconciliation",
+    Title = "Asterisk channel binding reconciliation",
     Schedule = "* * * * *",
     Description = "Reconciles durable Asterisk channel bindings against live ARI state to recover stranded call resources.",
     LockTimeout = 3_000,

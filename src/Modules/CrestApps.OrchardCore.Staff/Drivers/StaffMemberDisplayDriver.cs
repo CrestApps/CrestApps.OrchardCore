@@ -8,12 +8,14 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Localization;
 using OrchardCore.Modules;
+using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Staff.Drivers;
 
@@ -24,10 +26,17 @@ namespace CrestApps.OrchardCore.Staff.Drivers;
 /// </summary>
 internal sealed class StaffMemberDisplayDriver : DisplayDriver<StaffMember>
 {
+    private static readonly LocalizationSource _personSource = LocalizationSource.Create<StaffMemberDisplayDriver>("Person");
+    private static readonly LocalizationSource _employmentSource = LocalizationSource.Create<StaffMemberDisplayDriver>("Employment");
+    private static readonly LocalizationSource _placeOfWorkSource = LocalizationSource.Create<StaffMemberDisplayDriver>("Place of work");
+    private static readonly LocalizationSource _capabilitiesSource = LocalizationSource.Create<StaffMemberDisplayDriver>("Capabilities");
+
     private readonly IAuthorizationService _authorizationService;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IStaffCapabilityService _capabilities;
     private readonly ITimeZoneSelectListProvider _timeZoneSelectListProvider;
+    private readonly ISiteService _siteService;
+    private readonly StaffEditorOptions _editorOptions;
     private readonly IClock _clock;
 
     internal readonly IStringLocalizer S;
@@ -37,6 +46,8 @@ internal sealed class StaffMemberDisplayDriver : DisplayDriver<StaffMember>
         IHttpContextAccessor httpContextAccessor,
         IStaffCapabilityService capabilities,
         ITimeZoneSelectListProvider timeZoneSelectListProvider,
+        ISiteService siteService,
+        IOptions<StaffEditorOptions> editorOptions,
         IClock clock,
         IStringLocalizer<StaffMemberDisplayDriver> stringLocalizer)
     {
@@ -44,6 +55,8 @@ internal sealed class StaffMemberDisplayDriver : DisplayDriver<StaffMember>
         _httpContextAccessor = httpContextAccessor;
         _capabilities = capabilities;
         _timeZoneSelectListProvider = timeZoneSelectListProvider;
+        _siteService = siteService;
+        _editorOptions = editorOptions.Value;
         _clock = clock;
         S = stringLocalizer;
     }
@@ -105,19 +118,15 @@ internal sealed class StaffMemberDisplayDriver : DisplayDriver<StaffMember>
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        // A staff member keeps the user account it was linked to: pay, history and badges never move to another
-        // person. A record without one can be linked once.
-        if (string.IsNullOrEmpty(staff.UserId))
-        {
-            staff.UserId = string.IsNullOrWhiteSpace(model.UserId) ? null : model.UserId.Trim();
-        }
+        // Read before anything changes: a card that wasn't shown posted nothing, and must not clear what it holds.
+        var placeShown = await ShowPlaceAsync(staff);
+        var schedulingShown = ShowScheduling(staff);
 
-        // A person with an account takes their name and e-mail from it when saved.
-        if (string.IsNullOrEmpty(staff.UserId))
-        {
-            staff.DisplayName = model.DisplayName;
-            staff.Email = model.Email;
-        }
+        // A staff member keeps the user account it was linked to: pay, history and badges never move to another
+        // person. A record without one can be linked once. A person with an account takes their name and e-mail from it
+        // when saved.
+        StaffMemberEditorRules.LinkUser(staff, model.UserId);
+        StaffMemberEditorRules.SetNameAndEmail(staff, model.DisplayName, model.Email);
 
         staff.Phone = model.Phone;
         staff.EmployeeNumber = model.EmployeeNumber;
@@ -126,27 +135,34 @@ internal sealed class StaffMemberDisplayDriver : DisplayDriver<StaffMember>
         staff.EmploymentType = Enum.TryParse<EmploymentType>(model.EmploymentType, out var employmentType) ? employmentType : EmploymentType.FullTime;
         staff.Status = Enum.TryParse<StaffStatus>(model.Status, out var status) ? status : StaffStatus.Active;
         staff.HireDate = model.HireDate;
-        staff.SeniorityDate = model.SeniorityDate;
         staff.TerminationDate = model.TerminationDate;
         staff.ManagerId = string.IsNullOrWhiteSpace(model.ManagerId) ? null : model.ManagerId;
-        staff.TimeZoneId = model.TimeZoneId;
-        staff.WorkLocation = model.WorkLocation;
-        staff.ContractedHoursPerWeek = model.ContractedHoursPerWeek;
 
-        var homeBaseMoved = !string.Equals(staff.HomeBase?.Address, model.HomeBase?.Trim(), StringComparison.Ordinal);
-
-        // A new address drops the old coordinates, so they are found again for the new one.
-        staff.HomeBase = string.IsNullOrWhiteSpace(model.HomeBase) ? null : new StaffLocation
+        if (schedulingShown)
         {
-            Address = model.HomeBase.Trim(),
-            Latitude = homeBaseMoved ? null : staff.HomeBase?.Latitude,
-            Longitude = homeBaseMoved ? null : staff.HomeBase?.Longitude,
-        };
+            staff.SeniorityDate = model.SeniorityDate;
+            staff.ContractedHoursPerWeek = model.ContractedHoursPerWeek;
+        }
+
+        if (placeShown)
+        {
+            staff.TimeZoneId = model.TimeZoneId;
+            staff.WorkLocation = model.WorkLocation;
+
+            var homeBaseMoved = !string.Equals(staff.HomeBase?.Address, model.HomeBase?.Trim(), StringComparison.Ordinal);
+
+            // A new address drops the old coordinates, so they are found again for the new one.
+            staff.HomeBase = string.IsNullOrWhiteSpace(model.HomeBase) ? null : new StaffLocation
+            {
+                Address = model.HomeBase.Trim(),
+                Latitude = homeBaseMoved ? null : staff.HomeBase?.Latitude,
+                Longitude = homeBaseMoved ? null : staff.HomeBase?.Longitude,
+            };
+        }
         // Only the capabilities offered here are edited; ones turned off, or that a module set and doesn't show, stay.
         var registered = (await _capabilities.ListAsync()).Select(capability => capability.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var chosen = (model.Capabilities ?? []).Where(registered.Contains);
 
-        staff.Capabilities = staff.Capabilities.Where(capability => !registered.Contains(capability)).Concat(chosen).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        StaffMemberEditorRules.SetCapabilities(staff, registered, model.Capabilities);
 
         if (await CanSeeSensitiveAsync())
         {
@@ -159,6 +175,8 @@ internal sealed class StaffMemberDisplayDriver : DisplayDriver<StaffMember>
     private async Task<IDisplayResult> EditorAsync(StaffMember staff, StaffEditViewModel values)
     {
         var canSeeSensitive = await CanSeeSensitiveAsync();
+        var showPlace = await ShowPlaceAsync(staff);
+        var showScheduling = ShowScheduling(staff);
         var timeZoneOptions = await _timeZoneSelectListProvider.GetTimeZoneOptionsAsync(values.TimeZoneId);
 
         var selectedCapabilities = (values.Capabilities ?? []).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -170,7 +188,7 @@ internal sealed class StaffMemberDisplayDriver : DisplayDriver<StaffMember>
             Selected = selectedCapabilities.Contains(capability.Name),
         }).ToList();
 
-        var fields = Initialize<StaffEditViewModel>("StaffMemberFields_Edit", model =>
+        void Populate(StaffEditViewModel model)
         {
             model.StaffMemberId = staff.ItemId;
             model.DisplayName = string.IsNullOrEmpty(values.UserId) ? values.DisplayName : staff.DisplayName ?? values.DisplayName;
@@ -188,6 +206,7 @@ internal sealed class StaffMemberDisplayDriver : DisplayDriver<StaffMember>
             model.SeniorityDate = values.SeniorityDate;
             model.TerminationDate = values.TerminationDate;
             model.CanSeeSensitive = canSeeSensitive;
+            model.ShowSchedulingFields = showScheduling;
             model.DateOfBirth = canSeeSensitive ? values.DateOfBirth : null;
             model.ManagerId = values.ManagerId;
             model.TimeZoneId = values.TimeZoneId;
@@ -197,11 +216,24 @@ internal sealed class StaffMemberDisplayDriver : DisplayDriver<StaffMember>
             model.EmploymentTypeOptions = StaffSelectLists.EmploymentTypes(S, values.EmploymentType);
             model.StatusOptions = StaffSelectLists.Statuses(S, values.Status);
             model.TimeZoneOptions = timeZoneOptions;
-        }).Location("Content:1");
+        }
+
+        // One shape per card, all of the same editor values, so the fields are bound once.
+        var person = Initialize<StaffEditViewModel>("StaffMemberPerson_Edit", Populate)
+            .Location(l => l.Zone("Content", "1").Card(_personSource, "10"));
+        var employment = Initialize<StaffEditViewModel>("StaffMemberEmployment_Edit", Populate)
+            .Location(l => l.Zone("Content", "2").Card(_employmentSource, "20"));
+        var results = new List<IDisplayResult> { person, employment };
+
+        if (showPlace)
+        {
+            results.Add(Initialize<StaffEditViewModel>("StaffMemberPlace_Edit", Populate)
+                .Location(l => l.Zone("Content", "3").Card(_placeOfWorkSource, "30")));
+        }
 
         if (capabilityOptions.Count == 0)
         {
-            return fields;
+            return Combine([.. results]);
         }
 
         // Its own shape, so a theme or module can move, replace or hide the card.
@@ -209,10 +241,24 @@ internal sealed class StaffMemberDisplayDriver : DisplayDriver<StaffMember>
         {
             model.Capabilities = values.Capabilities;
             model.CapabilityOptions = capabilityOptions;
-        }).Location("Content:20");
+        }).Location(l => l.Zone("Content", "20").Card(_capabilitiesSource, "50"));
 
-        return Combine(fields, capabilities);
+        results.Add(capabilities);
+
+        return Combine([.. results]);
     }
+
+    // The Place of Work card shows when the site turned it on, a module needs it (Dispatch), or the record holds a value.
+    private async Task<bool> ShowPlaceAsync(StaffMember staff)
+        => _editorOptions.ShowPlaceOfWork
+            || !string.IsNullOrEmpty(staff.WorkLocation)
+            || !string.IsNullOrEmpty(staff.HomeBase?.Address)
+            || !string.IsNullOrEmpty(staff.TimeZoneId)
+            || (await _siteService.GetSettingsAsync<StaffSettings>()).ShowPlaceOfWork;
+
+    // Seniority and contracted hours show when a module schedules with them (Workforce), or the record holds one.
+    private bool ShowScheduling(StaffMember staff)
+        => _editorOptions.ShowSchedulingFields || staff.SeniorityDate is not null || staff.ContractedHoursPerWeek is not null;
 
     private async Task<bool> CanSeeSensitiveAsync()
     {

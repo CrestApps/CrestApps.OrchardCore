@@ -160,7 +160,7 @@ public sealed class PromptsController : Controller
 
         var viewModel = new EditCatalogEntryViewModel
         {
-            DisplayName = S["New Prompt"],
+            DisplayName = S["New prompt"],
             Editor = await _displayDriver.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: true),
         };
 

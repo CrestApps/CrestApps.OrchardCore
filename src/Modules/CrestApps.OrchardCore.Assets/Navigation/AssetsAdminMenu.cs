@@ -32,7 +32,7 @@ public sealed class AssetsAdminMenu : AdminNavigationProvider
                 .Action("Index", "Assets", AssetsConstants.Features.Assets)
                 .Permission(AssetsPermissions.ViewAssets)
                 .LocalNav())
-            .Add(S["Asset Types"], S["Asset Types"].PrefixPosition("20"), types => types
+            .Add(S["Asset types"], S["Asset types"].PrefixPosition("20"), types => types
                 .Id("assetTypes")
                 .Action("Index", "AssetTypes", AssetsConstants.Features.Assets)
                 .Permission(AssetsPermissions.ManageAssets)

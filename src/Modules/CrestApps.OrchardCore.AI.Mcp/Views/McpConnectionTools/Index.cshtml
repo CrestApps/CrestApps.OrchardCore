@@ -1,0 +1,69 @@
+@using Microsoft.AspNetCore.Mvc.Localization
+@using CrestApps.Core.AI.Mcp.Services
+@using CrestApps.OrchardCore.AI.Mcp.Core
+@using CrestApps.OrchardCore.AI.Mcp.ViewModels
+
+@model McpConnectionToolsViewModel
+
+<zone Name="Title">
+    <breadcrumb name="McpConnectionTools" title="@T["Tools of '{0}'", Model.ConnectionName]">
+        <breadcrumb-item id="McpConnections" action="Index" controller="Connections" area="CrestApps.OrchardCore.AI.Mcp" permission="@McpPermissions.ManageMcpConnections.Name">@T["MCP connections"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+@if (Model.TooManyTools)
+{
+    <div class="alert alert-danger" role="alert">@T["The server lists more than {0} tools, so none of its tools is offered to the AI, accepted or not. Ask its owner to expose fewer tools.", DefaultMcpToolPinService.MaxToolsPerListing]</div>
+}
+
+@if (!Model.IsHealthy)
+{
+    <div class="alert alert-warning" role="alert">@T["The server did not answer, so its tools could not be listed. Tools already accepted stay accepted and show as Unknown: you can revoke them, and accepting them changes nothing until the server answers. Try again later."]</div>
+}
+else if (Model.PendingCount > 0)
+{
+    <div class="alert alert-info" role="alert">@T.Plural(Model.PendingCount, "1 tool waits for your review. A tool is offered to the AI only after you accept it, and again after each change the server makes to it.", "{0} tools wait for your review. A tool is offered to the AI only after you accept it, and again after each change the server makes to it.")</div>
+}
+
+<form asp-action="Index" asp-route-id="@Model.ConnectionId" method="post" class="no-multisubmit" data-list-management data-minimum-selection="1" data-selected-label="@T["selected"]" data-client-side-search="true">
+    <input asp-for="Options.BulkAction" type="hidden" />
+    <input type="submit" name="submit.BulkAction" class="visually-hidden" />
+
+    <div class="card text-bg-theme mb-3 position-sticky action-bar">
+        <div class="card-body">
+            <div class="row gx-2 align-items-center">
+                <div class="col">
+                    <div class="input-group">
+                        <input id="search-box" class="form-control" placeholder="@T["Search"]" type="search" autofocus autocomplete="off" aria-label="@T["Search"]" />
+                        <span class="input-group-text" aria-hidden="true"><i class="fa-solid fa-magnifying-glass"></i></span>
+                    </div>
+                </div>
+                <div class="col-auto">
+                    <a class="btn btn-secondary" asp-controller="Connections" asp-action="Edit" asp-route-id="@Model.ConnectionId">@T["Edit connection"]</a>
+                </div>
+            </div>
+            @if (Model.AcceptedLocal is { } acceptedLocal)
+            {
+                <div class="hint mt-2">@T["Tools were last accepted or revoked on {0}.", acceptedLocal.DateTime.ToString("g", System.Globalization.CultureInfo.CurrentCulture)]</div>
+            }
+        </div>
+    </div>
+
+    @* The tools, the toolbar and the bulk actions are rendered by the AdminList shape, in the layout (List or Grid) the site or the user picked. *@
+    <admin-list name="McpConnectionTools" context="Model.List"
+                bulk-actions="Model.Options.BulkActions"
+                empty-message="@T["<strong>Nothing here!</strong> The server lists no tools, and none was accepted before."]">
+        <admin-list-list item-css-class="list-group-item" />
+        <admin-list-grid>
+            <admin-list-column type="Select" />
+            <admin-list-column name="Name" position="20" title="@T["Tool"]" />
+            <admin-list-column name="State" position="30" title="@T["State"]" width="auto" />
+        </admin-list-grid>
+    </admin-list>
+
+    <div id="list-alert" class="alert alert-info my-3 d-none text-center" role="alert">
+        @T["Your search returned no results."]
+    </div>
+</form>
+
+<script asp-name="list-management-ui" at="Foot"></script>

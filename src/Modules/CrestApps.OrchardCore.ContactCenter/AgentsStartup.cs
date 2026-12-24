@@ -91,10 +91,15 @@ public sealed class AgentsStartup : StartupBase
             .AddScoped<IActivityDispositionHandler, ContactCenterActivityDispositionHandler>()
             // Every completion with a disposition is published, so a workflow can follow up on it.
             .AddScoped<IActivityDispositionHandler, ActivityDispositionAppliedPublisher>()
+            // A subject action's follow-up can go to the agent the call was placed or connected for.
+            .AddScoped<IActivityCallAgentResolver, InteractionActivityCallAgentResolver>()
             .AddScoped<IAgentSessionStore, AgentSessionStore>()
             .AddScoped<IAgentSessionManager, AgentSessionManager>()
             .AddScoped<IAgentSessionService, AgentSessionService>()
             .AddScoped<IAgentAvailabilityService, AgentAvailabilityService>()
+            // Whether an agent has a phone open: the agent's screens warn with it and routing passes over an agent
+            // without one, so a call is never handed to someone it cannot ring.
+            .AddScoped<IAgentPhoneStatusService, AgentPhoneStatusService>()
             .AddScoped<IAgentAvailabilityRecoveryService, AgentAvailabilityRecoveryService>()
             .AddScoped<IContactCenterRetentionPolicy, AgentSessionRetentionPolicy>();
 

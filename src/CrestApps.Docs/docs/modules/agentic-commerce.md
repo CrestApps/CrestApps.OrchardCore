@@ -1,7 +1,7 @@
 ---
 sidebar_label: Agentic Commerce
 title: Agentic Commerce
-description: Sell through AI agents with the Universal Commerce Protocol (UCP), the Agentic Commerce Protocol (ACP) and the AP2 mandates extension, on the store's own checkout, and publish the products in the feeds agent platforms read.
+description: "Sell through AI agents with UCP, ACP and AP2 on the store's own checkout, and publish product feeds that agent platforms read."
 user_manual:
   - user-manual/commerce/ai-agents
   - user-manual/commerce/product-listings
@@ -13,11 +13,19 @@ The module speaks two open protocols. The **Universal Commerce Protocol** (UCP) 
 
 The admin screens are described in the User Manual: [Sell through AI agents](../user-manual/commerce/ai-agents.md) for the platforms and the settings, and [Product listings](../user-manual/commerce/product-listings.md#feeds-for-ai-agents) for the agent feeds.
 
+This video sets up a first agent platform, step by step:
+
+<YouTube video="agentic-commerce-setup" title="Narrated video of setting up AI agents for your store" />
+
 ## Features
+
+This video shows an administrator turning on the features, running the recipes, setting permissions, linking accounts and moving platforms to another site:
+
+<YouTube video="agentic-commerce-administration" title="Narrated video of administering agentic commerce" />
 
 | Feature ID | Name | Depends on | What it adds |
 | --- | --- | --- | --- |
-| `CrestApps.OrchardCore.AgenticCommerce` | Agentic Commerce | Commerce, Store Profile, Checkout, Orders, Products, Webhooks | Agent platforms (**Commerce > AI agents**), the settings (**Settings > Commerce > Agentic commerce**), the store's signing keys, the protocol-neutral agent checkout, the hand-off link, order updates, and the payment handlers. |
+| `CrestApps.OrchardCore.AgenticCommerce` | Agentic Commerce | Commerce, Store Profile, Checkout, Orders, Products, Webhooks, Secrets | Agent platforms (**Commerce** → **AI agents**), the settings (**Settings** → **Commerce** → **Agentic Commerce**), the store's signing keys, the protocol-neutral agent checkout, the hand-off link, order updates, and the payment handlers. |
 | `CrestApps.OrchardCore.AgenticCommerce.Ucp` | Universal Commerce Protocol | Agentic Commerce | The UCP profile at `/.well-known/ucp`, the REST binding for checkout and orders, the fulfillment, discount and buyer consent extensions, and signed order webhooks. |
 | `CrestApps.OrchardCore.AgenticCommerce.Ucp.IdentityLinking` | UCP Account Linking | UCP, OpenID Server | The `dev.ucp.common.identity_linking` capability: a buyer links their store account to an agent through the tenant's OpenID server. |
 | `CrestApps.OrchardCore.AgenticCommerce.Ucp.Catalog` | UCP Catalog and Cart | UCP, Product Listing | Catalog search and lookup, and the UCP cart. |
@@ -37,6 +45,8 @@ The code lives in three projects:
 | `CrestApps.OrchardCore.AgenticCommerce` (module) | The UCP and ACP endpoints and mappers, `IUcpProfileContributor`, `IUcpCheckoutExtension`, `IAgentOrderPublisher`, the payment handlers, the admin, the recipes and the AI tools. |
 
 ## Permissions
+
+<YouTube video="agentic-commerce-administration" title="Video of the permissions" start={200} end={242} />
 
 | Permission | Name in the role editor | Granted by default to |
 | --- | --- | --- |
@@ -134,7 +144,7 @@ An agent names its platform's profile in the `UCP-Agent` header (`profile="https
 
 ## How a platform signs in
 
-Each business whose agents may buy is an `AgentPlatform`, kept with `IAgentPlatformStore` and edited under **Commerce > AI agents**. A request is signed in by one of these:
+Each business whose agents may buy is an `AgentPlatform`, kept with `IAgentPlatformStore` and edited under **Commerce** → **AI agents**. A request is signed in by one of these:
 
 | Credential | How it is sent | Protocols |
 | --- | --- | --- |
@@ -176,7 +186,7 @@ request.Headers.Add("Timestamp", DateTimeOffset.UtcNow.ToString("yyyy-MM-dd'T'HH
 
 ## Idempotency
 
-The checkout and cart endpoints that change something take an `Idempotency-Key` header, through `WithIdempotency(IdempotencyPolicy)` from `CrestApps.OrchardCore.Commerce.Api.Core`. Keys are kept for each platform.
+The checkout and cart endpoints that change something take an `Idempotency-Key` header, through `WithIdempotency(IdempotencyPolicy)` from `CrestApps.OrchardCore.Api` (in `CrestApps.OrchardCore.Core`). Keys are kept for each platform.
 
 | | UCP | ACP |
 | --- | --- | --- |
@@ -234,7 +244,7 @@ The agent's request runs as the platform, and a store checkout would otherwise t
 
 An ACP agent that can run 3-D Secure itself authenticates the buyer and sends the result, instead of handing the buyer to the store's checkout. The store asks for it only when all of these hold:
 
-- **Let agents run 3-D Secure** is on in **Settings › Commerce › Agentic commerce**, with the **Acquirer BIN**, **Acquirer country**, **Acquirer merchant ID** and **Merchant name** (and, when the acquirer gave one, the **3-D Secure requestor ID**). They are `AgenticCommerceSettings.EnableDelegatedAuthentication`, `AcquirerBin`, `AcquirerCountry`, `AcquirerMerchantId`, `AuthenticationMerchantName` and `ThreeDSecureRequestorId`.
+- **Let agents run 3-D secure** is on in **Settings** → **Commerce** → **Agentic commerce**, with the **Acquirer BIN**, **Acquirer country**, **Acquirer merchant ID** and **Merchant name** (and, when the acquirer gave one, the **3-D secure requestor ID**). They are `AgenticCommerceSettings.EnableDelegatedAuthentication`, `AcquirerBin`, `AcquirerCountry`, `AcquirerMerchantId`, `AuthenticationMerchantName` and `ThreeDSecureRequestorId`.
 - The agent's create request says it can: `capabilities.interventions.supported` holds `3ds`. The answer then carries `capabilities.interventions.supported: ["3ds"]`.
 - The payment provider takes an outside 3-D Secure result (`PaymentProviderCapabilities.AcceptsExternalAuthentication`), as Stripe and the test provider do.
 - The card's brand has a directory server (`visa`, `mastercard` or `american_express`). The agent's `instrument.credential.network` gives it, or the provider reports it (`PaymentBeginResult.CardBrand`).
@@ -261,7 +271,7 @@ UCP's Embedded Checkout Protocol (ECP) lets a platform show the store's checkout
 
 It is off until both of these are set:
 
-- **Allow embedded checkout** in **Settings > Commerce > Agentic commerce** (`AgenticCommerceSettings.AllowEmbeddedCheckout`, off at first);
+- **Allow embedded checkout** in **Settings** → **Commerce** → **Agentic commerce** (`AgenticCommerceSettings.AllowEmbeddedCheckout`, off at first);
 - the platform's **Embedding origins** (`AgentPlatform.EmbeddedCheckoutOrigins`): the `https://host[:port]` origins of its pages that frame the checkout. They are checked and normalized when saved (`EmbeddingPolicy.NormalizeOrigin`), and `http` is only accepted on a loopback host, for development. They aren't secret, so they travel with the platform in deployments and recipes.
 
 Then the store's profile lists the `embedded` transport (`services/shopping/embedded.openrpc.json`), and every checkout answer whose `continue_url` is the hand-off link carries the embedded service binding the checkout binding requires: `ucp.services["dev.ucp.shopping"]` with `{ "transport": "embedded", "config": { "delegate": [] } }`. A `continue_url` that is a bank's 3-D Secure page gets no binding.
@@ -311,9 +321,13 @@ The platform's signing secret is made with **New secret** (`whsec_...`), shown o
 
 ### The store's signing keys
 
-`IMerchantSigningKeyService` keeps the store's ES256 (P-256) keys in the `MerchantSigningKeysDocument`, each private key protected with the tenant's data protection keys. The first key is made when it is first needed. The **Agentic commerce signing key rotation** background task runs once a day and makes a new key when the current one is 90 days old. A retired key stays in the profile's `keys` for 7 days, so a platform can still verify what it signed, and is deleted after 28 days. The keys sign the UCP order webhooks, the AP2 merchant authorizations and the AP2 receipts.
+`IMerchantSigningKeyService` gives the store's ES256 (P-256) keys from the shared signing keys (`CrestApps.OrchardCore.SigningKeys`, key set `AgenticCommerce.Merchant`): each key pair is a secret of Orchard Core **Secrets** (a `TextSecret` named `SigningKeys.AgenticCommerce.Merchant.{kid}` that holds the private JSON Web Key; Secrets has no elliptic curve key type), so the feature depends on Secrets. The first key is made when it is first needed. The **Signing key rotation** background task runs once a day and makes a new key when the current one is 90 days old. A retired key stays in the profile's `keys` for 7 days, so a platform can still verify what it signed, and its secret is removed after 28 days. The keys sign the UCP order webhooks, the AP2 merchant authorizations and the AP2 receipts.
+
+A site that used Agentic Commerce before the keys moved to Secrets keeps its keys: before the shared signing keys make the store's first key, they import the keys of the old `MerchantSigningKeysDocument` (protected with the tenant's data protection keys) with their ids and dates, so the published keys stay the same, and the current key keeps signing and rotates when it would have. The old document is left in place.
 
 ## AP2 mandates (preview)
+
+<YouTube video="agentic-commerce-protocols" title="Video of the Agent Payments Protocol" start={208} end={261} />
 
 :::warning[Preview]
 The AP2 feature follows a protocol that is still changing. Its contracts and behavior can change in a later release.
@@ -330,6 +344,8 @@ The **Agent Payments Protocol (Preview)** feature adds AP2's mandates extension 
 A refused mandate is answered with the checkout, an `error` status and an unrecoverable message with the AP2 error code. ACP checkouts don't use AP2.
 
 ## Account linking (UCP)
+
+<YouTube video="agentic-commerce-administration" title="Video of setting up account linking" start={242} end={313} />
 
 With **UCP Account Linking** on, the profile offers `dev.ucp.common.identity_linking` with two scopes: `dev.ucp.shopping.checkout:manage` (check out as the buyer, with their saved addresses) and `dev.ucp.shopping.order:read` (read the buyer's orders). The buyer links their account through the tenant's OpenID server with the authorization code flow, and the agent then sends the token the buyer's consent gave it.
 
@@ -417,7 +433,7 @@ Each action runs the same `UcpOperations` the REST endpoints run, so checkout ex
 
 ## AI tools
 
-When the AI feature (`CrestApps.OrchardCore.AI`), Product Listing and Product Feeds are on with Agentic Commerce, the module registers five AI tools in the **Commerce** category. Administrators pick them on AI profiles, and can expose them over MCP and WebMCP.
+When the **Orchard Core AI Agent** feature (`CrestApps.OrchardCore.AI.Agent`), Product Listing and Product Feeds are on with Agentic Commerce, the module registers five AI tools in the **Commerce** category. Administrators pick them on AI profiles, and can expose them over MCP and WebMCP.
 
 | Tool | What it does |
 | --- | --- |
@@ -427,13 +443,18 @@ When the AI feature (`CrestApps.OrchardCore.AI`), Product Listing and Product Fe
 | `addToStoreCart` | Adds an item (`id`, `quantity` 1 by default) to the caller's own storefront cart, with the same rules as the store's add to cart button, and returns the cart. |
 | `getStoreCart` | Returns the caller's own storefront cart: each item with its item id, quantity, price and any problem, the subtotal, and `cart_url`, the cart page. |
 
-The tools use the same catalog and agent checkout as UCP. `startStoreCheckout` keeps its checkouts under the platform id `site-assistant` with the protocol `assistant`, and a signed-in user's checkout is theirs. Each call starts a new checkout, which counts toward **Open checkouts per platform** and expires after **Checkout lifetime**. The checkout belongs to nobody until the buyer opens `checkout_url`.
+The tools use the same catalog and agent checkout as UCP. `startStoreCheckout` keeps its checkouts under the platform id `site-assistant` with the protocol `assistant`, and a signed-in caller's checkout is theirs. The caller is the one the AI tools see (`AIToolCallerPrincipal`): on a phone call or a text conversation the customer is a visitor, even when a staff member's request starts the turn, so the checkout is never the staff member's. Each call starts a new checkout, which counts toward **Open checkouts per platform** and expires after **Checkout lifetime**. The checkout belongs to nobody until the buyer opens `checkout_url`.
 
-The cart tools take no cart id. `ICartService` finds the cart from the request: the signed-in user's cart, or the guest's cart from their cart cookie. They need a visitor's request, so they answer with a message when they run elsewhere, and they don't start a guest's cart over a chat connection, which can't set the cookie.
+The cart tools take no cart id. `ICartService` finds the cart from the request: the signed-in user's cart, or the guest's cart from their cart cookie. They need the caller's own request, so they answer with a message when they run elsewhere or when the request belongs to someone other than the caller (such as a staff member's request, or a provider's webhook, that runs a phone customer's turn; a visitor's request is the caller's only when it is the same request the turn came from). Over WebMCP the request comes from the page the shopper has open, so the tools use that shopper's cart, signed in or not. They don't start a guest's cart over a chat connection, which can't set the cookie.
 
-All five tools are marked safe for anyone (`MarkAIToolAnonymousSafe`). With WebMCP's **Offer storefront tools to visitors** on, visitors who aren't signed in can use the ones selected on the **WebMCP** card. See [WebMCP storefront tools](../ai/mcp/webmcp.md#storefront-tools) and [AI Tools](../ai/tools.md#commerce-tools).
+The five tools belong to the **Shop agent**. Tick it on a profile that serves shoppers. The agent is open to anyone, so visitors who are not signed in can use it without a permission of its own. <YouTube video="ai-agents-catalog-inventory-and-marketing" title="Video of the Shop Agent helping a shopper" start={255} end={304} />
+
+All five tools declare that anyone may call them (`AnonymousSafe()`). With WebMCP's **Offer storefront tools to visitors** on, visitors who aren't signed in can use the ones selected on the **WebMCP** card. See [WebMCP storefront tools](../ai/mcp/webmcp.md#storefront-tools) and [AI Tools](../ai/tools.md#commerce-tools).
 
 ## Recipes and deployment
+
+<YouTube video="agentic-commerce-administration" title="Video of the recipes" start={151} end={200} />
+<YouTube video="agentic-commerce-administration" title="Video of moving platforms to another site" start={344} end={387} />
 
 Agent platforms travel with the **AI agent platforms** deployment step and the `AgentPlatforms` recipe step. Credentials never travel: the deployment step leaves the API key hash, its hint and the signing secret out, and the recipe step never reads them. The ACP request signing settings, the platform's public key included, do travel. An imported platform has no API key or signing secret, so give it new ones in the admin.
 
@@ -483,11 +504,11 @@ Agent platforms travel with the **AI agent platforms** deployment step and the `
 }
 ```
 
-The module adds two recipes, which you run from **Configuration > Recipes**:
+The module adds two recipes, which you run from **Tools** → **Recipes**:
 
 | Recipe | What it does |
 | --- | --- |
-| `AgenticCommerceSample` (Agentic commerce: sample) | Turns on Test payments, Agentic Commerce, UCP, UCP Catalog and Cart, UCP over MCP, UCP over A2A, ACP, ACP over MCP and Agent Product Feeds, and adds a *Test agent platform* in test mode for UCP and ACP. Give it an API key under **Commerce > AI agents**. |
+| `AgenticCommerceSample` (Agentic commerce: sample) | Turns on Test payments, Agentic Commerce, UCP, UCP Catalog and Cart, UCP over MCP, UCP over A2A, ACP, ACP over MCP and Agent Product Feeds, and adds a *Test agent platform* in test mode for UCP and ACP. Give it an API key under **Commerce** → **AI agents**. |
 | `AgenticCommerceAccountLinking` (Agentic commerce: UCP account linking) | Turns on the OpenID server, OpenID token validation and UCP Account Linking, and adds the UCP scopes. See [Account linking](#account-linking-ucp). |
 
 The module has no `appsettings.json` configuration of its own.
@@ -504,7 +525,7 @@ The module has no `appsettings.json` configuration of its own.
 | `IAgentOrderPublisher` | AgenticCommerce (module) | Send a protocol's order updates. |
 | `IWebhookOutbox`, `IWebhookDeliveryFormatter` | Webhooks.Abstractions | Queue a signed delivery to one receiver, and sign it the way its protocol asks. See [Direct deliveries](webhooks.md#direct-deliveries). |
 | `ICheckoutContactStep`, `ICheckoutFulfillmentStep` | Checkout.Abstractions | Fill the Contact and Shipping steps from code. See [Checkout](checkout.md#filling-steps-from-code). |
-| `IdempotencyPolicy` | Commerce.Api.Core | Keep a protocol's own idempotency rules. |
+| `IdempotencyPolicy` | `CrestApps.OrchardCore.Core` (`CrestApps.OrchardCore.Api`) | Keep a protocol's own idempotency rules. |
 
 ### Add a payment handler
 
@@ -672,7 +693,7 @@ The **Agent Product Feeds** feature (`CrestApps.OrchardCore.AgenticCommerce.Feed
 - A daily push of the full OpenAI feed over SFTP.
 - An Agentic Commerce Protocol (ACP) feed API client that keeps agent platforms that host one up to date.
 
-**Settings > Commerce > Agent feeds** (permission `ManageAgentFeeds`, settings group `agent-feeds`) shows the feed addresses, how many items are in the feed and why the others were left out, the SFTP push and the feed APIs, the result of the last pushes, and a **Push now** button. See [Product listings](../user-manual/commerce/product-listings.md#feeds-for-ai-agents) for the screen.
+**Settings** → **Commerce** → **Agent feeds** (permission `ManageAgentFeeds`, settings group `agent-feeds`) shows the feed addresses, how many items are in the feed and why the others were left out, the SFTP push and the feed APIs, the result of the last pushes, and a **Push now** button. See [Product listings](../user-manual/commerce/product-listings.md#feeds-for-ai-agents) for the screen.
 
 ### The OpenAI feed
 

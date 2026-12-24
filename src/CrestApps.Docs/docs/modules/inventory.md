@@ -34,7 +34,7 @@ All of these live in the `Inventory` YesSql collection.
 - **`InventoryPart`** (attachable): `TrackInventory` (default true), `AllowBackorder`, `LowStockThreshold` (null for the site default), `ReleaseDateUtc` (the **Ships from** date, kept as noon UTC on the day so it reads as the same day in any time zone).
 - **`StockReservation`**: `StockItemId`, `OrderId`, `LocationId`, `Quantity`, `ReturnedQuantity` (units of the sale returned so far), `Status` (`Held`, `Committed`, `Released`), `ExpiresUtc`, `ReleaseReason`. `StockReservationIndex` maps the stock item, order, status and expiry. A committed reservation is also what keeps an order's sale from being recorded twice.
 - **`StockLocation`**: a place stock is kept. Its `ItemId` is the location id; `Name`, `Address` for staff, `Position` (the order orders take units from the site's locations), and `OwnerKind` and `OwnerId` for a location another record owns, such as a van (`Asset`). `StockLocationStore.FindByOwnerAsync` finds an owner's location.
-- **`InventorySettings`** (Settings › Commerce › Inventory): `DefaultLowStockThreshold` (5) and `HoldMinutes` (60). Its `Locations` list is from before locations had a store: a migration step moves them into the store with their ids and order, and the settings page edits the site's own locations (up to 50) in the store.
+- **`InventorySettings`** (**Settings** → **Commerce** → **Inventory**): `DefaultLowStockThreshold` (5) and `HoldMinutes` (60). Its `Locations` list is from before locations had a store: a migration step moves them into the store with their ids and order, and the settings page edits the site's own locations (up to 50) in the store.
 
 ## Services
 
@@ -49,7 +49,8 @@ All of these live in the `Inventory` YesSql collection.
 - **`IInventoryLocationService.GetLocationsAsync()`** lists the locations in the order orders take units from them: the site's own, then those owned by other records, then any still in the settings; the default location, named *Main location* until it's renamed, is first when it isn't stored. `InventoryLocationService` also implements the Orders module's `IFulfillmentLocationProvider` with the site's own locations only, so Shipping offers them as a pickup location's **Stock comes from** and a van never fulfills an order.
 - **Reservations.**
   - `ReserveAsync(orderId, lines, expiresUtc)` holds every counted line or none: a line short of available units, on an item that doesn't allow backorders, returns a `StockShortage` and holds nothing. Uncounted products are skipped, and an item the order already holds isn't held again.
-  - `CommitAsync(orderId, lines)` sells what the order holds: `Reserved` and `OnHand` go down and a `Sold` movement records the order. A line with no hold left (expired, or the order was replaced) is sold anyway, and an item already sold for the order is skipped, so a retried completion sells nothing twice.
+  - `RenewHoldsAsync(orderId, lines, expiresUtc)` keeps an order's holds for a payment that's starting: holds still on time last until `expiresUtc`, and holds past their time are let go and held again only when the units are still there, all or none: a shortage holds none of what was let go and returns the `StockShortage`s.
+  - `CommitAsync(orderId, lines)` sells what the order holds: `Reserved` and `OnHand` go down and a `Sold` movement records the order. A line with no hold left (expired, or the order was replaced) is sold anyway, since the buyer paid, and the result's `Shortages` lists each such line that was short of available units, on an item that doesn't allow backorders: it's sold over what was left. An item already sold for the order is skipped, so a retried completion sells nothing twice.
   - `ReleaseAsync(orderId, reason)` releases what the order still holds. `ReleaseExpiredAsync(take)` releases holds past `ExpiresUtc`.
 - **Units of work.** Every method works in the caller's YesSql session and is committed with the caller's work.
   - Stock items are concurrency-checked: when two changes to one item race, the later commit throws `ConcurrencyException` and keeps nothing.
@@ -72,7 +73,7 @@ A stock item's level is `StockLevel.InStock` (more than the threshold available)
 - Handlers in the module:
   - `LowStockNotificationHandler` (with **Notifications**) sends `RanLow` changes to the enabled users of `InventorySettings.LowStockNotificationRoles`, at most 100.
   - `LowStockWorkflowHandler` (with **Workflows**) triggers `LowStockEvent` with the product as `ContentItem`, `StockItem`, `StockItemId`, `ContentItemId`, `VariantId`, `Sku`, `Title`, `Available`, `LowStockThreshold` and `SoldOut`, correlated by the stock item id.
-  - `StockSearchIndexHandler` (with **Product Listing**) refreshes the product's search record when it sold out or came back.
+  - `StockSearchIndexHandler` (with **Product listing**) refreshes the product's search record when it sold out or came back.
 
 ## Listings
 
@@ -115,7 +116,7 @@ With Product Listing on, `InventorySearchDocumentContributor` writes the built-i
 With Orders enabled, `InventoryOrderEventHandler` (an `IOrderEventHandler`) ties stock to orders:
 
 - **Created:** reserves the order's lines for `HoldMinutes`. A shortage refuses the order with a message for the buyer: *Only 1 of Mug left. Lower the quantity to check out.* or *Mug is out of stock. Remove it to check out.*
-- **Paid:** sells them in the checkout's own unit of work. A concurrent change to the same item rolls the completion back, and the checkout's reconciliation sweep retries it.
+- **Paid:** sells them in the checkout's own unit of work. A concurrent change to the same item rolls the completion back, and the checkout's reconciliation sweep retries it. A line sold over what was left (its hold ran out and the units were bought or counted away meanwhile) is reported with `OrderPaidContext.ReportOversold`, so Orders notes the order and tells staff (see [Carts and Orders](carts-and-orders.md)).
 - **Canceled:** releases them, and when the store asks, puts back what a paid order sold.
 - **Refunded:** when the store refunds everything and asks for it, puts back what the order sold.
 - **Lines changed** (a store's draft order edited): releases the old hold and holds the new lines for `HoldMinutes`, all or none; a shortage refuses the change and keeps the old lines.
@@ -123,11 +124,19 @@ With Orders enabled, `InventoryOrderEventHandler` (an `IOrderEventHandler`) ties
 
 `IInventoryService.RestockAsync(orderId, reason, actor)` returns an order's sold units to stock with a `Returned` movement per item, once: the reservation is marked `Returned`, so asking again changes nothing. `RestockAsync(orderId, lines, locationId, reason, actor)` returns some units, never more of an item than the order bought and hasn't returned yet (`StockReservation.ReturnedQuantity`), and returns how many went back.
 
+**Before the buyer pays**, `InventoryHoldPaymentGate` (an `ICheckoutPaymentGate`, with Checkout on) renews the order's holds for `HoldMinutes` with `RenewHoldsAsync`, before any provider is charged. When a hold ran out and its units are gone, the payment is refused with *The time we held your items for ran out, and they're no longer all available. Mug is out of stock. You weren't charged.* A paid or canceled order is left alone.
+
 `ExpiredStockHoldsBackgroundTask` releases expired holds every five minutes, up to 500 per run. The cart's **Checkout** commits the order, and what it holds, before the checkout starts, and turns a concurrency conflict into *Someone else is buying the same items right now.* An item's admin page lists the orders holding it.
+
+## Ask an assistant
+
+<YouTube video="ai-agents-catalog-inventory-and-marketing" title="Video of asking the Inventory Agent about stock" start={162} end={214} />
+
+The **Inventory agent** tells what is on hand, held and available to sell, adjusts the stock with your reason, moves stock between locations and works purchase orders: ask how many of a product are in stock, or to record a delivery. Tick it on the profile; the role needs **Access AI agent - Inventory Agent**.
 
 ## Reports
 
-With the [Reports](reports) feature on, **Stock on hand** (under **Reports > Commerce**, permission `ViewInventory`) lists every counted item with its units on hand, held and available, out of stock and low first, with totals. It shows stock as it is when it runs.
+With the [Reports](reports.md) feature on, **Stock on hand** (under **Reports** → **Commerce**, permission `ViewInventory`) lists every counted item with its units on hand, held and available, out of stock and low first, with totals. It shows stock as it is when it runs.
 
 ## Report Builder data source
 
@@ -284,7 +293,7 @@ See [Commerce API](commerce-api.md) for the endpoints, the conventions they shar
 
 ## Admin
 
-- **Commerce > Inventory** (`inventory`, `InventoryAdminController`) lists stock items, fewest available first.
+- **Commerce** → **Inventory** (`inventory`, `InventoryAdminController`) lists stock items, fewest available first.
   - Search matches the start of the SKU or title. Filters: *Low stock*, *Out of stock*, *Backordered*.
   - Each item's page (`inventory/{stockItemId}`) shows its counts and paged movement history, with forms to receive or adjust, count, and recount from history. With more than one location it shows the units by location, the receive, adjust and count forms ask for a location, and `inventory/{stockItemId}/transfer` moves units between them.
   - **Export CSV** and **Import CSV** download and apply counts.
@@ -310,7 +319,7 @@ The **Back-in-Stock Alerts** feature (`CrestApps.OrchardCore.Inventory.StockAler
 
 ## Purchase orders
 
-The **Purchase Orders** feature (`CrestApps.OrchardCore.Inventory.PurchaseOrders`) adds **Commerce > Purchase orders**. A `PurchaseOrder` (`Inventory` collection, `PurchaseOrderIndex` on number, supplier, status, location and dates) has a `Number` (such as `PO-261019-K3QZ7`: the date and five characters made from the purchase order's place in the `Inventory.PurchaseOrder` series of the shared `INumberSequence`, so two purchase orders never share a number), `Supplier`, `SupplierEmail`, the `LocationId` received at, `Currency`, `ExpectedUtc`, `Note`, `Lines` (`PurchaseOrderLine`: `StockItemId`, title, SKU, `Ordered`, `Received`, `UnitCost`) and a `Status`: `Draft`, `Ordered`, `PartiallyReceived`, `Received` or `Canceled`.
+The **Purchase Orders** feature (`CrestApps.OrchardCore.Inventory.PurchaseOrders`) adds **Commerce** → **Purchase Orders**. A `PurchaseOrder` (`Inventory` collection, `PurchaseOrderIndex` on number, supplier, status, location and dates) has a `Number` (such as `PO-261019-K3QZ7`: the date and five characters made from the purchase order's place in the `Inventory.PurchaseOrder` series of the shared `INumberSequence`, so two purchase orders never share a number), `Supplier`, `SupplierEmail`, the `LocationId` received at, `Currency`, `ExpectedUtc`, `Note`, `Lines` (`PurchaseOrderLine`: `StockItemId`, title, SKU, `Ordered`, `Received`, `UnitCost`) and a `Status`: `Draft`, `Ordered`, `PartiallyReceived`, `Received` or `Canceled`.
 
 - `PurchaseOrdersAdminController` (`purchase-orders`, viewing with `ViewInventory`, changes with `ManageInventory`) lists them through an `AdminList` with a status filter and search by number or supplier, and creates (optionally from the location's low-stock items, each up to twice its threshold), edits, marks ordered, receives, cancels and deletes drafts. Lines can be added and removed only while it's a draft. Items are found through `Admin/api/crestapps/inventory/stock-items/search`.
 - `PurchaseOrderReceiver.ReceiveAsync(order, quantities, actor)` receives units of its lines at its location through `IInventoryService.ReceiveAsync`, never more than are still to come, with the order's number as the movement's reason, and marks it received once nothing is.

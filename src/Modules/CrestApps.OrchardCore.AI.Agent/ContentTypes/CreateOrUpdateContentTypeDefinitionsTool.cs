@@ -7,7 +7,8 @@ using Microsoft.Extensions.Logging;
 namespace CrestApps.OrchardCore.AI.Agent.ContentTypes;
 
 /// <summary>
-/// Represents the create or update content type definitions tool.
+/// Represents the create or update content type definitions tool. The recipe is imported as the JSON import of the
+/// Deployment admin imports one.
 /// </summary>
 public sealed class CreateOrUpdateContentTypeDefinitionsTool : ImportRecipeBaseTool
 {

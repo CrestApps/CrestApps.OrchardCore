@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.Accounts.Recipes;
 using CrestApps.OrchardCore.Accounts.Services;
 using CrestApps.OrchardCore.Accounts.ViewModels;
+using Microsoft.Extensions.Localization;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Records;
 using OrchardCore.Deployment;
@@ -18,23 +19,21 @@ namespace CrestApps.OrchardCore.Accounts.Deployments;
 /// Exports every account, with all of its parts, and optionally the records the accounts hold, as an <c>Accounts</c>
 /// recipe step.
 /// </summary>
-public sealed class AccountsDeploymentStep : DeploymentStep
+public sealed class AccountsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<AccountsDeploymentStep>("Content");
     private static readonly LocalizationSource _title = LocalizationSource.Create<AccountsDeploymentStep>("Accounts");
 
-    public override string Name => nameof(AccountsDeploymentStep);
+    public static string Name => nameof(AccountsDeploymentStep);
 
     /// <summary>
     /// Gets or sets whether the records the accounts hold, such as their contacts and opportunities, are exported too.
     /// </summary>
     public bool IncludeRecords { get; set; } = true;
 
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 internal sealed class AccountsDeploymentSource : DeploymentSourceBase<AccountsDeploymentStep>
@@ -119,6 +118,15 @@ internal sealed class AccountsDeploymentSource : DeploymentSourceBase<AccountsDe
 
 internal sealed class AccountsDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, AccountsDeploymentStep>
 {
+    private static readonly LocalizationSource _exportSource = LocalizationSource.Create<AccountsDeploymentStepDisplayDriver>("Export");
+
+    internal readonly IStringLocalizer S;
+
+    public AccountsDeploymentStepDisplayDriver(IStringLocalizer<AccountsDeploymentStepDisplayDriver> stringLocalizer)
+    {
+        S = stringLocalizer;
+    }
+
     public override IDisplayResult Display(AccountsDeploymentStep step, BuildDisplayContext context)
         => Combine(
             View("AccountsDeploymentStep_Summary", step).Location("Summary", "Content"),
@@ -126,7 +134,7 @@ internal sealed class AccountsDeploymentStepDisplayDriver : DisplayDriver<Deploy
 
     public override IDisplayResult Edit(AccountsDeploymentStep step, BuildEditorContext context)
         => Initialize<AccountsDeploymentStepViewModel>("AccountsDeploymentStep_Fields_Edit", model => model.IncludeRecords = step.IncludeRecords)
-            .Location("Content");
+            .Location(l => l.Zone("Content", "1").Card(_exportSource, "10"));
 
     public override async Task<IDisplayResult> UpdateAsync(AccountsDeploymentStep step, UpdateEditorContext context)
     {

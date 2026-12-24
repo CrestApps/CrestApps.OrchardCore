@@ -21,5 +21,5 @@ public sealed class WorkforceAttendanceExceptionRaisedEvent : WorkforceEventActi
     public override string Name => WorkforceEvents.AttendanceExceptionRaised;
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Attendance Exception Raised"];
+    public override LocalizedString DisplayText => S["Attendance exception raised"];
 }

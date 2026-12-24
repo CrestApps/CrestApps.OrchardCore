@@ -24,21 +24,21 @@ public sealed class LaborRulesAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder.Add(S["Workforce"], workforce => workforce
-            .Add(S["Time Management"], S["Time Management"].PrefixPosition("20"), time => time
+            .Add(S["Time management"], S["Time management"].PrefixPosition("20"), time => time
                 .Id("workforceTimeManagement")
-                .Add(S["Predictability Pay"], S["Predictability Pay"].PrefixPosition("13"), pay => pay
+                .Add(S["Predictability pay"], S["Predictability pay"].PrefixPosition("13"), pay => pay
                     .Id("workforcePredictabilityPay")
                     .Action("Index", "PredictabilityPay", WorkforceConstants.Features.Workforce)
                     .Permission(WorkforcePermissions.ApprovePredictabilityPay)
                     .LocalNav())));
 
         builder.Add(S["Workforce"], workforce => workforce
-            .Add(S["Labor Rules"], S["Labor Rules"].PrefixPosition("85"), rules => rules
+            .Add(S["Labor rules"], S["Labor rules"].PrefixPosition("85"), rules => rules
                 .Id("workforceLaborRules")
                 .Action("Index", "LaborRuleSets", WorkforceConstants.Features.Workforce)
                 .Permission(WorkforcePermissions.ManageLaborRules)
                 .LocalNav())
-            .Add(S["Rule Overrides"], S["Rule Overrides"].PrefixPosition("86"), overrides => overrides
+            .Add(S["Rule overrides"], S["Rule overrides"].PrefixPosition("86"), overrides => overrides
                 .Id("workforceRuleOverrides")
                 .Action("Index", "LaborRuleOverrides", WorkforceConstants.Features.Workforce)
                 .Permission(WorkforcePermissions.ManageLaborRules)

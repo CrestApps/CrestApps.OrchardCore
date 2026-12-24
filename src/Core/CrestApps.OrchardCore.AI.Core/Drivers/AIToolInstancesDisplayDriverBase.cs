@@ -33,10 +33,11 @@ public abstract class AIToolInstancesDisplayDriverBase<TModel> : DisplayDriver<T
     protected virtual string EditorShapeType => "EditToolInstances_Edit";
 
     /// <summary>
-    /// Gets the shape location used to place the tool instances editor. Override this to place the editor
-    /// on a host model that uses a different zone or tab layout.
+    /// Gets the shape location used to place the tool instances editor. The tab and card names of the location
+    /// are localized by the derived driver, for instance with <c>PlacementLocationBuilder.Tab(S["Capabilities"], "9")</c>
+    /// and <c>Card(S["Agents and tools"], "10")</c>.
     /// </summary>
-    protected virtual string EditorLocation => "Content:7#Capabilities;9";
+    protected abstract string EditorLocation { get; }
 
     /// <summary>
     /// Determines whether the tool instances editor applies to the given model.
@@ -79,16 +80,22 @@ public abstract class AIToolInstancesDisplayDriverBase<TModel> : DisplayDriver<T
         }
 
         var accessibleInstances = await _instanceAccessor.GetAccessibleInstancesAsync();
+        var selectedNames = GetSelectedInstanceNames(model) ?? [];
 
-        if (accessibleInstances.Count == 0)
+        // The instances someone with more access chose are shown, and the user can't change them.
+        var keptNames = AIToolPicker.GetKept(
+            selectedNames,
+            accessibleInstances.Select(instance => instance.Name),
+            await _instanceAccessor.GetInstanceNamesAsync());
+
+        if (accessibleInstances.Count == 0 && keptNames.Length == 0)
         {
             return null;
         }
 
         return Initialize<EditToolInstancesViewModel>(EditorShapeType, viewModel =>
         {
-            var selectedNames = GetSelectedInstanceNames(model) ?? [];
-
+            viewModel.KeptInstanceNames = keptNames;
             viewModel.Instances = accessibleInstances
                 .Select(instance => new ToolInstanceEntry
                 {
@@ -109,12 +116,6 @@ public abstract class AIToolInstancesDisplayDriverBase<TModel> : DisplayDriver<T
         }
 
         var accessibleInstances = await _instanceAccessor.GetAccessibleInstancesAsync();
-
-        if (accessibleInstances.Count == 0)
-        {
-            return null;
-        }
-
         var viewModel = new EditToolInstancesViewModel();
 
         await context.Updater.TryUpdateModelAsync(viewModel, Prefix);
@@ -123,12 +124,12 @@ public abstract class AIToolInstancesDisplayDriverBase<TModel> : DisplayDriver<T
             .Where(entry => entry.IsSelected)
             .Select(entry => entry.Name);
 
-        SetSelectedInstanceNames(model, selectedNames is null
-            ? []
-            : accessibleInstances
-                .Select(instance => instance.Name)
-                .Intersect(selectedNames, StringComparer.OrdinalIgnoreCase)
-                .ToArray());
+        // A user changes only the instances they may pick; the ones someone with more access chose stay.
+        SetSelectedInstanceNames(model, AIToolPicker.Merge(
+            selectedNames,
+            GetSelectedInstanceNames(model),
+            accessibleInstances.Select(instance => instance.Name),
+            await _instanceAccessor.GetInstanceNamesAsync()));
 
         return await EditAsync(model, context);
     }

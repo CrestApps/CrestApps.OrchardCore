@@ -189,7 +189,7 @@ public sealed class IntradayController : Controller
         else
         {
             await _session.SaveChangesAsync(HttpContext.RequestAborted);
-            await _notifier.SuccessAsync(H["The offer is in the team's My Work. Workers take it first come, first served."]);
+            await _notifier.SuccessAsync(H["The offer is in the team's 'My work'. Workers take it first come, first served."]);
         }
 
         return RedirectToAction(nameof(Index), new { planningGroupId = group.ItemId, date = offer.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) });

@@ -22,7 +22,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.BackgroundTasks;
 /// activation would hold up the tenant on a large list.
 /// </remarks>
 [BackgroundTask(
-    Title = "Omnichannel Activity Dialer Profile Backfill",
+    Title = "Omnichannel activity dialer profile backfill",
     Schedule = "* * * * *",
     Description = "Indexes the dialer profile of open dialer activities saved before the index carried it.",
     LockTimeout = 5_000,

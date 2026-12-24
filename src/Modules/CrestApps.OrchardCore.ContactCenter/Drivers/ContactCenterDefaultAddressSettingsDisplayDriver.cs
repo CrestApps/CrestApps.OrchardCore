@@ -11,6 +11,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -22,6 +23,8 @@ namespace CrestApps.OrchardCore.ContactCenter.Drivers;
 /// </summary>
 public sealed class ContactCenterDefaultAddressSettingsDisplayDriver : SiteDisplayDriver<ContactCenterDefaultAddressSettings>
 {
+    private static readonly LocalizationSource _defaultNumbersSource = LocalizationSource.Create<ContactCenterDefaultAddressSettingsDisplayDriver>("Default numbers");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly IOmnichannelChannelEndpointManager _addressManager;
@@ -63,7 +66,7 @@ public sealed class ContactCenterDefaultAddressSettingsDisplayDriver : SiteDispl
             model.PhoneAddressOptions = BuildOptions(addresses, OmnichannelConstants.Channels.Phone, settings.DefaultPhoneAddressId);
             model.SmsAddressOptions = BuildOptions(addresses, OmnichannelConstants.Channels.Sms, settings.DefaultSmsAddressId);
         })
-        .Location("Content:4#Default numbers")
+        .Location(l => l.Zone("Content", "4").Tab(_defaultNumbersSource, "4").Card(_defaultNumbersSource, "1"))
         .OnGroup(SettingsGroupId)
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, ContactCenterPermissions.ManageContactCenter));
     }

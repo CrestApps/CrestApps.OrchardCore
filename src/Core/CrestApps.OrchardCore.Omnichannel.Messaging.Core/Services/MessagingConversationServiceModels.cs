@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Models;
 
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services;
@@ -48,6 +49,77 @@ public sealed class MessagingSendRequest
     /// does not own. Null for a system-sent message such as an auto-reply.
     /// </summary>
     public ClaimsPrincipal Principal { get; set; }
+}
+
+/// <summary>
+/// A request to send a message to a contact address, in the contact's existing conversation on the channel or in a
+/// new one. Bulk mail (a <see cref="MessagingOutboundPurpose.Broadcast"/> or an
+/// <see cref="MessagingOutboundPurpose.Outreach"/> message) opens no conversation: it joins one the contact already has,
+/// and is otherwise kept against the contact's address until they reply.
+/// </summary>
+public sealed class MessagingDirectSendRequest
+{
+    /// <summary>
+    /// Gets or sets the technical name of the channel to send on.
+    /// </summary>
+    public string Channel { get; set; }
+
+    /// <summary>
+    /// Gets or sets our address the message leaves from.
+    /// </summary>
+    public string ServiceAddress { get; set; }
+
+    /// <summary>
+    /// Gets or sets the contact's address.
+    /// </summary>
+    public string ContactAddress { get; set; }
+
+    /// <summary>
+    /// Gets or sets the subject line, on a channel that supports one.
+    /// </summary>
+    public string Subject { get; set; }
+
+    /// <summary>
+    /// Gets or sets the message body. When <see cref="HtmlBody"/> is set, it is the plain-text version of it, which the
+    /// workspace shows.
+    /// </summary>
+    public string Body { get; set; }
+
+    /// <summary>
+    /// Gets or sets the ready-made HTML body, on a channel that sends HTML (an email). It is sent as written and kept on
+    /// the message, so a message held back or retried later goes out the same.
+    /// </summary>
+    public string HtmlBody { get; set; }
+
+    /// <summary>
+    /// Gets or sets the unsubscribe link the message carries itself, when it carries its own (see
+    /// <see cref="MessagingOutboundMessage.UnsubscribeUrl"/>).
+    /// </summary>
+    public string UnsubscribeUrl { get; set; }
+
+    /// <summary>
+    /// Gets or sets the identifier of the agent sending the message. Null for a message automation sends.
+    /// </summary>
+    public string ActingAgentId { get; set; }
+
+    /// <summary>
+    /// Gets or sets why the message is being sent.
+    /// </summary>
+    public MessagingOutboundPurpose Purpose { get; set; }
+
+    /// <summary>
+    /// Gets or sets the identifier a bulk message's outcome is counted under: the broadcast it is sent for, or, for a
+    /// message another outreach run sends (a marketing campaign's), that run. The message carries it, so a message the
+    /// channel holds back is counted there when it is sent, or fails, later.
+    /// </summary>
+    public string BroadcastId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the identifier of the campaign the message is sent for, such as the campaign of the dialer call a
+    /// workflow follows up. The contact's conversation is moved to it, so the routing rules that name the campaign take
+    /// the contact's reply and the inbox lists the conversation under it.
+    /// </summary>
+    public string CampaignId { get; set; }
 }
 
 /// <summary>

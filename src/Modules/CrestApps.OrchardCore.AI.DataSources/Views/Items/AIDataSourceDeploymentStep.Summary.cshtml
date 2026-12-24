@@ -4,11 +4,11 @@
 
 @model ShapeViewModel<AIDataSourceDeploymentStep>
 
-<h5>@T["AI Data Sources"]</h5>
+<h5>@T["AI data sources"]</h5>
 
 @if (Model.Value.IncludeAll)
 {
-    <span class="badge text-bg-success">@T["All Data Sources"]</span>
+    <span class="badge text-bg-success">@T["All data sources"]</span>
 }
 else if (Model.Value.SourceIds?.Length > 0)
 {

@@ -12,6 +12,7 @@ user_manual:
   - user-manual/administration/do-not-call-lists
   - user-manual/administration/phone-number-verification
   - user-manual/administration/time-zones
+  - user-manual/administration/site-theme
   - user-manual/reports
   - user-manual/report-builder/index
 ---
@@ -63,6 +64,7 @@ The administrators who use these features in the browser have their own guides i
 | [Resources](resources.md) | `CrestApps.OrchardCore.Resources` | Shared scripts, stylesheets and view components | |
 | [SignalR compatibility](signalr.md) | `CrestApps.OrchardCore.SignalR` | Deprecated compatibility feature for the Orchard Core SignalR module | |
 | [Time Zones](time-zones.md) | `CrestApps.OrchardCore.TimeZones` | Friendly named time zone maps that replace the Orchard Core time zone list | [Time Zones](../user-manual/administration/time-zones.md) |
+| [CrestApps Theme](theming.md) | `CrestApps.OrchardCore.CrestAppsTheme` (theme), `CrestApps.OrchardCore.Theming` (dependency only) | The default front-end theme, with color schemes, a scheme picker and an uploaded logo | [Site Theme](../user-manual/administration/site-theme.md) |
 | [WebSockets](websockets.md) | `CrestApps.OrchardCore.WebSockets` (dependency only) | Per-tenant WebSocket middleware and a swappable connection registry | |
 
 The [Recipe Schemas](workflow-activity-schemas.md) pages in this section document the JSON schemas the Recipes
@@ -86,7 +88,7 @@ dotnet add package CrestApps.OrchardCore.Users
 # etc.
 ```
 
-After installation, enable the features under **Tools** -> **Features**, or with the `Feature` recipe step. Features
+After installation, enable the features under **Tools** → **Features**, or with the `Feature` recipe step. Features
 marked "dependency only" do not appear as a toggle; they are enabled automatically by the features that need them.
 Settings that the modules read from `appsettings.json` and environment variables are listed on the
 [Configuration](../configuration.md) page.

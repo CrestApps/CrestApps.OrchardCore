@@ -6,19 +6,17 @@ namespace CrestApps.OrchardCore.Asterisk.Deployments.Steps;
 /// <summary>
 /// Represents a deployment step that exports the Asterisk provider settings, without any of the secrets they hold.
 /// </summary>
-public sealed class AsteriskSettingsDeploymentStep : DeploymentStep
+public sealed class AsteriskSettingsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<AsteriskSettingsDeploymentStep>("Telephony");
-    private static readonly LocalizationSource _title = LocalizationSource.Create<AsteriskSettingsDeploymentStep>("Asterisk Settings");
+    private static readonly LocalizationSource _title = LocalizationSource.Create<AsteriskSettingsDeploymentStep>("Asterisk settings");
 
     /// <inheritdoc />
-    public override string Name => AsteriskDeploymentSteps.Settings;
+    public static string Name => AsteriskDeploymentSteps.Settings;
 
     /// <inheritdoc />
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [System.Text.Json.Serialization.JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }

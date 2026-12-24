@@ -33,6 +33,7 @@ public sealed class BookingsAdminController : Controller
     private readonly BookingService _service;
     private readonly BookingCapacityService _capacity;
     private readonly BookingBalanceCharger _charger;
+    private readonly BookingDates _dates;
     private readonly IContentManager _contentManager;
     private readonly IAuthorizationService _authorizationService;
     private readonly INotifier _notifier;
@@ -49,6 +50,7 @@ public sealed class BookingsAdminController : Controller
         BookingService service,
         BookingCapacityService capacity,
         BookingBalanceCharger charger,
+        BookingDates dates,
         IContentManager contentManager,
         IAuthorizationService authorizationService,
         INotifier notifier,
@@ -63,6 +65,7 @@ public sealed class BookingsAdminController : Controller
         _service = service;
         _capacity = capacity;
         _charger = charger;
+        _dates = dates;
         _contentManager = contentManager;
         _authorizationService = authorizationService;
         _notifier = notifier;
@@ -160,9 +163,23 @@ public sealed class BookingsAdminController : Controller
             Cancellation = booking.Status is BookingStatus.Confirmed or BookingStatus.Requested or BookingStatus.Held
                 ? await _service.QuoteCancellationAsync(booking, HttpContext.RequestAborted)
                 : null,
+            IsBalanceBeingPaid = await _service.IsBalanceBeingPaidAsync(booking, HttpContext.RequestAborted),
             TimeZone = await _capacity.GetTimeZoneAsync(),
             OrderUrl = Url.RouteUrl("OrdersDetail", new { orderId = booking.OrderId }),
         };
+
+        // A time of a series shows the others, and can cancel the rest of the series with it.
+        if (!string.IsNullOrEmpty(booking.SeriesId))
+        {
+            model.Series = [.. await _service.ListSeriesAsync(booking, HttpContext.RequestAborted)];
+            model.RestOfSeries = [.. await _service.ListRestOfSeriesAsync(booking, HttpContext.RequestAborted)];
+
+            // Only from a time that is still booked: the rest of the series is that time and the later ones.
+            if (model.Cancellation is not null && model.RestOfSeries.Count > 1)
+            {
+                model.SeriesCancellation = await _service.QuoteCancellationAsync([.. model.RestOfSeries], HttpContext.RequestAborted);
+            }
+        }
 
         foreach (var traveler in booking.Travelers ?? [])
         {
@@ -173,6 +190,47 @@ public sealed class BookingsAdminController : Controller
         }
 
         return View(model);
+    }
+
+    /// <summary>
+    /// Links each person of a booking to the party they are, such as the child who attends, or unlinks them.
+    /// </summary>
+    [HttpPost]
+    public async Task<IActionResult> SaveAttendees(string itemId, [FromServices] CrestApps.OrchardCore.Parties.Services.IPartyDirectory directory)
+    {
+        if (!await _authorizationService.AuthorizeAsync(User, BookingsPermissions.ManageBookings))
+        {
+            return Forbid();
+        }
+
+        if (await _bookings.FindByIdAsync(itemId) is not { } booking)
+        {
+            return NotFound();
+        }
+
+        var chosen = new List<BookingAttendee>();
+
+        // Each person's picker posts on its own, so one left empty doesn't move the others.
+        var form = Request.HasFormContentType ? await Request.ReadFormAsync(HttpContext.RequestAborted) : null;
+
+        for (var person = 0; form is not null && person < BookingDetailViewModel.MaxAttendees; person++)
+        {
+            if (CrestApps.OrchardCore.Parties.Models.PartyRef.TryParse(form[BookingDetailViewModel.AttendeeField + person].ToString(), out var party))
+            {
+                chosen.Add(new BookingAttendee { Person = person, Party = party });
+            }
+        }
+
+        // Only parties that exist are kept: a value posted by hand can't link a person to nobody.
+        var names = await directory.GetNamesAsync(chosen.Select(attendee => attendee.Party), HttpContext.RequestAborted);
+
+        booking.Attendees = [.. chosen.Where(attendee => names.ContainsKey(attendee.Party))];
+        booking.ModifiedUtc = _clock.UtcNow;
+
+        await _bookings.UpdateAsync(booking, HttpContext.RequestAborted);
+        await _notifier.SuccessAsync(H["The attendees were saved."]);
+
+        return RedirectToAction(nameof(Detail), new { itemId });
     }
 
     [HttpPost]
@@ -201,7 +259,14 @@ public sealed class BookingsAdminController : Controller
     }
 
     [HttpPost]
-    public async Task<IActionResult> Cancel(string itemId, string refund, string reason)
+    public Task<IActionResult> Cancel(string itemId, string refund, string reason)
+        => CancelAsync(itemId, refund, reason, restOfSeries: false);
+
+    [HttpPost]
+    public Task<IActionResult> CancelSeries(string itemId, string refund, string reason)
+        => CancelAsync(itemId, refund, reason, restOfSeries: true);
+
+    private async Task<IActionResult> CancelAsync(string itemId, string refund, string reason, bool restOfSeries)
     {
         if (!await _authorizationService.AuthorizeAsync(User, BookingsPermissions.ManageBookings))
         {
@@ -227,11 +292,15 @@ public sealed class BookingsAdminController : Controller
             amount = parsed;
         }
 
-        var (succeeded, errors) = await _service.CancelAsync(booking, amount, reason, User.Identity?.Name, HttpContext.RequestAborted);
+        var (succeeded, errors) = restOfSeries
+            ? await _service.CancelRestOfSeriesAsync(booking, amount, reason, User.Identity?.Name, HttpContext.RequestAborted)
+            : await _service.CancelAsync(booking, amount, reason, User.Identity?.Name, HttpContext.RequestAborted);
 
         if (succeeded)
         {
-            await _notifier.SuccessAsync(H["The booking was canceled, and the buyer was told."]);
+            await _notifier.SuccessAsync(restOfSeries
+                ? H["The rest of the series was canceled, and the buyer was told."]
+                : H["The booking was canceled, and the buyer was told."]);
         }
         else
         {
@@ -264,19 +333,22 @@ public sealed class BookingsAdminController : Controller
             return RedirectToAction(nameof(Detail), new { itemId });
         }
 
-        if (balance.Status == BookingBalanceStatus.Failed)
-        {
-            balance.Status = BookingBalanceStatus.Scheduled;
-            balance.Attempts = 0;
-        }
+        var charge = await _charger.ChargeNowAsync(balance, HttpContext.RequestAborted);
 
-        if (await _charger.ChargeAsync(balance, HttpContext.RequestAborted) is { } failure)
+        switch (charge.Status)
         {
-            await _notifier.ErrorAsync(H["The card wasn't charged: {0}", failure]);
-        }
-        else
-        {
-            await _notifier.SuccessAsync(H["The balance was charged to the card."]);
+            case BookingBalanceChargeStatus.Charged:
+                await _notifier.SuccessAsync(H["The balance was charged to the card."]);
+                break;
+            case BookingBalanceChargeStatus.Processing:
+                await _notifier.InformationAsync(H["The payment is being processed. The balance is marked as paid when it clears."]);
+                break;
+            case BookingBalanceChargeStatus.NotOwed:
+                await _notifier.InformationAsync(H["{0}", charge.Message]);
+                break;
+            default:
+                await _notifier.ErrorAsync(H["The balance wasn't charged: {0}", charge.Message]);
+                break;
         }
 
         return RedirectToAction(nameof(Detail), new { itemId });
@@ -311,47 +383,29 @@ public sealed class BookingsAdminController : Controller
             return NotFound();
         }
 
-        var part = item.TryGet<BookingPart>(out var bookingPart) ? bookingPart : new BookingPart();
-        var key = part.Kind == BookingKind.TimeSlot && !string.IsNullOrWhiteSpace(model.NewTime)
-            ? model.NewDate?.Trim() + "T" + model.NewTime.Trim()
-            : model.NewDate?.Trim();
-        var startsUtc = BookingSchedule.GetStartUtc(key, await _capacity.GetTimeZoneAsync());
-        decimal? price = null;
-
-        if (!string.IsNullOrWhiteSpace(model.NewPrice))
-        {
-            if (!decimal.TryParse(model.NewPrice.Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed) || parsed < 0m)
-            {
-                ModelState.AddModelError(nameof(model.NewPrice), S["Enter the price as a number, such as 1200, or leave it empty for the product's."]);
-            }
-
-            price = parsed;
-        }
-
-        if (startsUtc is null)
-        {
-            ModelState.AddModelError(nameof(model.NewDate), S["Choose the date."]);
-        }
-        else if (await _slots.FindAsync(item.ContentItemId, key) is not null)
-        {
-            ModelState.AddModelError(nameof(model.NewDate), S["That date is there already. Change it below."]);
-        }
-
+        // AddAsync saves the date, so a form that did not bind (a capacity too big for a number) is only checked: the
+        // date's own errors show with the field's, and nothing is saved.
         if (!ModelState.IsValid)
         {
+            foreach (var (field, error) in await _dates.CheckAddAsync(item, model.NewDate, model.NewTime, model.NewPrice, HttpContext.RequestAborted))
+            {
+                ModelState.AddModelError(field, error);
+            }
+
             return View(await BuildDatesAsync(item, model));
         }
 
-        await _slots.CreateAsync(new BookingSlot
+        var (slot, errors) = await _dates.AddAsync(item, model.NewDate, model.NewTime, model.NewCapacity, model.NewPrice, HttpContext.RequestAborted);
+
+        foreach (var (field, error) in errors)
         {
-            ItemId = global::OrchardCore.IdGenerator.GenerateId(),
-            ContentItemId = item.ContentItemId,
-            SlotKey = key,
-            StartsUtc = startsUtc.Value,
-            Capacity = Math.Max(0, model.NewCapacity ?? part.Capacity),
-            Price = price,
-            ModifiedUtc = _clock.UtcNow,
-        });
+            ModelState.AddModelError(field, error);
+        }
+
+        if (slot is null || !ModelState.IsValid)
+        {
+            return View(await BuildDatesAsync(item, model));
+        }
 
         await _notifier.SuccessAsync(H["The date was added."]);
 
@@ -371,20 +425,14 @@ public sealed class BookingsAdminController : Controller
             return NotFound();
         }
 
-        if (!string.IsNullOrWhiteSpace(price) && (!decimal.TryParse(price.Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed) || parsed < 0m))
+        // What's booked already stays booked: the capacity can't go below it.
+        if (await _dates.UpdateAsync(slot, capacity, price, closed, HttpContext.RequestAborted) is { } error)
         {
-            await _notifier.ErrorAsync(H["Enter the price as a number, such as 1200, or leave it empty for the product's."]);
+            await _notifier.ErrorAsync(H["{0}", error]);
 
             return RedirectToAction(nameof(Dates), new { contentItemId = slot.ContentItemId });
         }
 
-        // What's booked already stays booked: the capacity can't go below it.
-        slot.Capacity = Math.Max(slot.Held + slot.Sold, Math.Max(0, capacity));
-        slot.Price = string.IsNullOrWhiteSpace(price) ? null : decimal.Parse(price.Trim(), NumberStyles.Number, CultureInfo.InvariantCulture);
-        slot.Closed = closed;
-        slot.ModifiedUtc = _clock.UtcNow;
-
-        await _slots.UpdateAsync(slot);
         await _notifier.SuccessAsync(H["The date was changed."]);
 
         return RedirectToAction(nameof(Dates), new { contentItemId = slot.ContentItemId });
@@ -442,6 +490,12 @@ public sealed class BookingsAdminController : Controller
         model.Part = item.TryGet<BookingPart>(out var part) ? part : new BookingPart();
         model.Currency = item.TryGet<CrestApps.OrchardCore.Products.Core.Models.ProductPart>(out var product) ? product.Currency : null;
         model.Slots = [.. await _slots.ListAsync(item.ContentItemId, _clock.UtcNow.AddDays(-1), _clock.UtcNow.AddDays(800), HttpContext.RequestAborted)];
+
+        // Who waits for each full departure date, and who was offered places on it.
+        if (model.Part.Kind == BookingKind.Departure && HttpContext.RequestServices?.GetService(typeof(IBookingWaitlistStore)) is IBookingWaitlistStore waitlist)
+        {
+            model.Waitlist = await waitlist.CountOpenAsync(item.ContentItemId, HttpContext.RequestAborted);
+        }
 
         return model;
     }

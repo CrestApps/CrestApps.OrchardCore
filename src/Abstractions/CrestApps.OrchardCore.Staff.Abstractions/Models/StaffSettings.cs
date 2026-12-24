@@ -11,4 +11,11 @@ public sealed class StaffSettings
     /// until its staff are set up.
     /// </summary>
     public bool LimitPickersToStaff { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the staff editor shows the Place of Work card: work location, home base and time zone. Off
+    /// by default, for a business where everyone works at one place in one time zone; a module that needs it, such as
+    /// Dispatch, shows it anyway (<see cref="StaffEditorOptions.ShowPlaceOfWork"/>).
+    /// </summary>
+    public bool ShowPlaceOfWork { get; set; }
 }

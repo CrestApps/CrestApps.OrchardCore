@@ -30,7 +30,7 @@ internal sealed class WorkforceStaffHomeLinks : IStaffHomeLinkProvider
 
         return
         [
-            new StaffHomeLink(S["My Work"], "~/Admin/my-work", S["Your shifts, time off, inbox and settings."], "fa-solid fa-briefcase", 10),
+            new StaffHomeLink(S["My work"], "~/Admin/my-work", S["Your shifts, time off, inbox and settings."], "fa-solid fa-briefcase", 10),
             new StaffHomeLink(S["My schedule"], "~/Admin/my-work/schedule", S["The shifts you are scheduled for."], "fa-solid fa-calendar-days", 11),
         ];
     }

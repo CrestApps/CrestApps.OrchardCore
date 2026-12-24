@@ -7,7 +7,7 @@ using OrchardCore.Navigation;
 namespace CrestApps.OrchardCore.PointOfSale.Navigation;
 
 /// <summary>
-/// Commerce › Point of sale › Web register, for staff who may sell at a register.
+/// Commerce › Point of Sale › Web Register, for staff who may sell at a register.
 /// </summary>
 public sealed class PosWebRegisterMenu : AdminNavigationProvider
 {

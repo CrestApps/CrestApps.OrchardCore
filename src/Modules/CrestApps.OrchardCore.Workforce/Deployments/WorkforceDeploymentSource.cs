@@ -39,7 +39,7 @@ internal sealed class WorkforceDeploymentSource : DeploymentSourceBase<Workforce
 
         var node = new JsonObject
         {
-            ["name"] = step.Name,
+            ["name"] = WorkforceDeploymentStep.Name,
             ["ActivityCodes"] = new JsonArray([.. (await _activityCodeManager.GetAllAsync()).Select(code => Serialize(code))]),
             ["Teams"] = new JsonArray([.. tree.Select(item =>
             {
@@ -70,7 +70,7 @@ internal sealed class WorkforceDeploymentSource : DeploymentSourceBase<Workforce
 
                 foreach (var worker in page)
                 {
-                    var item = Serialize(worker, "dateOfBirth", "primaryTeamId", "managerWorkerId");
+                    var item = Serialize(worker, "dateOfBirth", "primaryTeamId");
 
                     if (item["teamMemberships"] is JsonArray memberships)
                     {

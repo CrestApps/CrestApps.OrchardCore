@@ -5,7 +5,7 @@ namespace CrestApps.OrchardCore.Tests.Architecture;
 /// <summary>
 /// Create pages were titled <c>T["New '{0}' Disposition", Model.DisplayName]</c>, and the display name passed in
 /// was the entity's own name, so the page read "New 'Disposition' Disposition". They now use a fixed title such as
-/// "New Disposition". This guard fails when a Create view goes back to quoting the display name in front of a noun,
+/// "New disposition". This guard fails when a Create view goes back to quoting the display name in front of a noun,
 /// except for the views where <c>{0}</c> is a real provider or type name the user picked (a deployment, provider
 /// connection, data source, MCP connection, channel endpoint or inventory load source).
 /// </summary>

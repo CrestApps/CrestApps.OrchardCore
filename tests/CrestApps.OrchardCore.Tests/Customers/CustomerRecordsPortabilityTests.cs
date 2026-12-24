@@ -76,6 +76,36 @@ public sealed class CustomerRecordsPortabilityTests
     }
 
     [Fact]
+    public async Task StoreCredit_OfAParty_ExportsAndImportsOnce()
+    {
+        // Arrange
+        var source = new InMemoryStoreCreditStore();
+
+        source.Entries.Add(new StoreCreditAccount { ItemId = "4cr00000000000000000000002", PartyKind = "Account", PartyId = "account-1", Currency = "USD", Balance = 40m, CreatedUtc = _created });
+
+        var target = new InMemoryStoreCreditStore();
+        var step = new StoreCreditAccountsStep(target, RecipeRoundTrip.Localizer<StoreCreditAccountsStep>());
+
+        // Act
+        var exported = await RecipeRoundTrip.ExportAsync(new StoreCreditAccountsDeploymentSource(source), new StoreCreditAccountsDeploymentStep());
+        var first = await RecipeRoundTrip.RunAsync(step, exported);
+
+        // The same credit written by hand, without an id, finds the account by its party and currency.
+        var byParty = await RecipeRoundTrip.RunAsync(step, JsonNode.Parse("""{ "name": "StoreCreditAccounts", "Accounts": [ { "PartyKind": "Account", "PartyId": "account-1", "Currency": "usd", "Balance": 15 } ] }""").AsObject());
+
+        // Assert
+        Assert.Empty(first);
+        Assert.Empty(byParty);
+
+        var imported = Assert.Single(target.Entries);
+
+        Assert.Equal("Account", imported.PartyKind);
+        Assert.Equal("account-1", imported.PartyId);
+        Assert.Null(imported.CustomerId);
+        Assert.Equal(15m, imported.Balance);
+    }
+
+    [Fact]
     public async Task StoreCredit_RefusesAnAccountWithoutACustomer()
     {
         // Arrange
@@ -196,6 +226,11 @@ public sealed class CustomerRecordsPortabilityTests
     {
         public Task<StoreCreditAccount> FindAsync(string customerId, string currency, CancellationToken cancellationToken = default)
             => Task.FromResult(Entries.FirstOrDefault(entry => entry.CustomerId == customerId && entry.Currency == currency));
+
+        public Task<StoreCreditAccount> FindAsync(StoreCreditHolder holder, string currency, CancellationToken cancellationToken = default)
+            => Task.FromResult(Entries.FirstOrDefault(entry =>
+                (string.IsNullOrEmpty(holder.CustomerId) ? entry.PartyKind == holder.Party.Kind && entry.PartyId == holder.Party.Id : entry.CustomerId == holder.CustomerId) &&
+                entry.Currency == currency));
 
         public Task<IReadOnlyList<StoreCreditAccount>> ListByCustomerAsync(string customerId, CancellationToken cancellationToken = default)
             => Task.FromResult<IReadOnlyList<StoreCreditAccount>>(Entries.Where(entry => entry.CustomerId == customerId).ToList());

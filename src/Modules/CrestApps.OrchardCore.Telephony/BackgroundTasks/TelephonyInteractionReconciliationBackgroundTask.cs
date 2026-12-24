@@ -9,7 +9,7 @@ namespace CrestApps.OrchardCore.Telephony.BackgroundTasks;
 /// Periodically reconciles in-progress telephony interactions with provider-authoritative state.
 /// </summary>
 [BackgroundTask(
-    Title = "Telephony Interaction Reconciliation",
+    Title = "Telephony interaction reconciliation",
     Schedule = "* * * * *",
     Description = "Reconciles in-progress soft-phone calls against the current provider state.",
     LockTimeout = 5_000,

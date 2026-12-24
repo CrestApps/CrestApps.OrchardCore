@@ -3,15 +3,17 @@ using CrestApps.OrchardCore.Stripe.Core;
 using CrestApps.OrchardCore.Stripe.Models;
 using CrestApps.OrchardCore.Stripe.ViewModels;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Environment.Options;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
+using OrchardCore.Secrets;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Stripe.Drivers;
@@ -26,6 +28,10 @@ namespace CrestApps.OrchardCore.Stripe.Drivers;
 /// </remarks>
 public sealed class StripeSettingsDisplayDriver : SiteDisplayDriver<StripeSettings>
 {
+    private static readonly LocalizationSource _environmentSource = LocalizationSource.Create<StripeSettingsDisplayDriver>("Environment");
+    private static readonly LocalizationSource _productionSource = LocalizationSource.Create<StripeSettingsDisplayDriver>("Production");
+    private static readonly LocalizationSource _testSource = LocalizationSource.Create<StripeSettingsDisplayDriver>("Test");
+
     /// <summary>
     /// The data protection purpose used to protect Stripe secrets stored in site settings.
     /// </summary>
@@ -38,7 +44,7 @@ public sealed class StripeSettingsDisplayDriver : SiteDisplayDriver<StripeSettin
 
     private readonly IAuthorizationService _authorizationService;
     private readonly IHttpContextAccessor _httpContextAccessor;
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly IOptionsUpdateNotifier _optionsUpdateNotifier;
     private readonly StripeConfigurationOptions _configurationOptions;
 
@@ -49,21 +55,21 @@ public sealed class StripeSettingsDisplayDriver : SiteDisplayDriver<StripeSettin
     /// </summary>
     /// <param name="authorizationService">The authorization service used to verify access to Stripe settings.</param>
     /// <param name="httpContextAccessor">The accessor used to read the current HTTP context.</param>
-    /// <param name="dataProtectionProvider">The provider used to protect Stripe private keys and webhook secrets.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="optionsUpdateNotifier">The notifier that refreshes the runtime Stripe options after settings change.</param>
     /// <param name="configurationOptions">The Stripe values supplied by the application configuration.</param>
     /// <param name="stringLocalizer">The localizer used to build validation messages.</param>
     public StripeSettingsDisplayDriver(
         IAuthorizationService authorizationService,
         IHttpContextAccessor httpContextAccessor,
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IOptionsUpdateNotifier optionsUpdateNotifier,
         IOptions<StripeConfigurationOptions> configurationOptions,
         IStringLocalizer<StripeSettingsDisplayDriver> stringLocalizer)
     {
         _authorizationService = authorizationService;
         _httpContextAccessor = httpContextAccessor;
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _optionsUpdateNotifier = optionsUpdateNotifier;
         _configurationOptions = configurationOptions.Value;
         S = stringLocalizer;
@@ -92,29 +98,39 @@ public sealed class StripeSettingsDisplayDriver : SiteDisplayDriver<StripeSettin
         var live = _configurationOptions.GetKeys(isLive: true);
         var test = _configurationOptions.GetKeys(isLive: false);
 
-        return Initialize<StripeSettingsViewModel>("StripeSettings_Edit", model =>
-        {
-            // A configured value is shown as the one in effect; a configured secret is never shown, only reported.
-            model.IsLive = _configurationOptions.IsLive ?? settings.IsLive;
-            model.IsLiveFromConfiguration = _configurationOptions.IsLive.HasValue;
+        ShapeResult Card(string shapeType, string position, LocalizationSource card, string cardPosition)
+            => Initialize<StripeSettingsViewModel>(shapeType, model =>
+            {
+                // A configured value is shown as the one in effect; a configured secret is never shown, only reported.
+                model.IsLive = _configurationOptions.IsLive ?? settings.IsLive;
+                model.IsLiveFromConfiguration = _configurationOptions.IsLive.HasValue;
 
-            model.LivePublishableKey = live.HasPublishableKey ? live.PublishableKey.Trim() : settings.LivePublishableKey;
-            model.LivePublishableKeyFromConfiguration = live.HasPublishableKey;
-            model.HasLivePrivateSecret = live.HasSecretKey || !string.IsNullOrEmpty(settings.LivePrivateSecret);
-            model.LivePrivateSecretFromConfiguration = live.HasSecretKey;
-            model.HasLiveWebhookSecret = live.HasWebhookSecret || !string.IsNullOrEmpty(settings.LiveWebhookSecret);
-            model.LiveWebhookSecretFromConfiguration = live.HasWebhookSecret;
-            model.LiveAccountId = settings.LiveAccountId;
+                model.LivePublishableKey = live.HasPublishableKey ? live.PublishableKey.Trim() : settings.LivePublishableKey;
+                model.LivePublishableKeyFromConfiguration = live.HasPublishableKey;
+                model.LivePrivateSecret = settings.GetPrivateSecret(true).ToInput();
+                model.HasLivePrivateSecret = live.HasSecretKey || settings.GetPrivateSecret(true).IsSet;
+                model.LivePrivateSecretFromConfiguration = live.HasSecretKey;
+                model.LiveWebhookSecret = settings.GetWebhookSecret(true).ToInput();
+                model.HasLiveWebhookSecret = live.HasWebhookSecret || settings.GetWebhookSecret(true).IsSet;
+                model.LiveWebhookSecretFromConfiguration = live.HasWebhookSecret;
+                model.LiveAccountId = settings.LiveAccountId;
 
-            model.TestPublishableKey = test.HasPublishableKey ? test.PublishableKey.Trim() : settings.TestPublishableKey;
-            model.TestPublishableKeyFromConfiguration = test.HasPublishableKey;
-            model.HasTestPrivateSecret = test.HasSecretKey || !string.IsNullOrEmpty(settings.TestPrivateSecret);
-            model.TestPrivateSecretFromConfiguration = test.HasSecretKey;
-            model.HasTestWebhookSecret = test.HasWebhookSecret || !string.IsNullOrEmpty(settings.TestWebhookSecret);
-            model.TestWebhookSecretFromConfiguration = test.HasWebhookSecret;
-            model.TestAccountId = settings.TestAccountId;
-        }).Location("Content:5")
-        .OnGroup(SettingsGroupId);
+                model.TestPublishableKey = test.HasPublishableKey ? test.PublishableKey.Trim() : settings.TestPublishableKey;
+                model.TestPublishableKeyFromConfiguration = test.HasPublishableKey;
+                model.TestPrivateSecret = settings.GetPrivateSecret(false).ToInput();
+                model.HasTestPrivateSecret = test.HasSecretKey || settings.GetPrivateSecret(false).IsSet;
+                model.TestPrivateSecretFromConfiguration = test.HasSecretKey;
+                model.TestWebhookSecret = settings.GetWebhookSecret(false).ToInput();
+                model.HasTestWebhookSecret = test.HasWebhookSecret || settings.GetWebhookSecret(false).IsSet;
+                model.TestWebhookSecretFromConfiguration = test.HasWebhookSecret;
+                model.TestAccountId = settings.TestAccountId;
+            }).Location(l => l.Zone("Content", position).Card(card, cardPosition))
+            .OnGroup(SettingsGroupId);
+
+        return Combine(
+            Card("StripeSettingsEnvironment_Edit", "5", _environmentSource, "10"),
+            Card("StripeSettingsProduction_Edit", "5.1", _productionSource, "20"),
+            Card("StripeSettingsTest_Edit", "5.2", _testSource, "30"));
     }
 
     /// <summary>
@@ -147,10 +163,31 @@ public sealed class StripeSettingsDisplayDriver : SiteDisplayDriver<StripeSettin
             settings.IsLive = model.IsLive;
         }
 
-        changed |= UpdateEnvironment(settings, model, context, isLive: true);
-        changed |= UpdateEnvironment(settings, model, context, isLive: false);
+        // The page shows the card of one environment and hides the other, and both are posted. What was typed or chosen in
+        // the hidden card is saved too. A field of it that was left as it was keeps its stored value without a word, even
+        // when it can't be applied: a secret of it that was deleted since would otherwise stop the page from saving with an
+        // error on a field nobody can see.
+        var isLive = _configurationOptions.IsLive ?? model.IsLive;
 
-        if (changed)
+        changed |= await UpdateEnvironmentAsync(settings, model, context, isLive, isShown: true);
+
+        var errorCount = context.Updater.ModelState.ErrorCount;
+
+        changed |= await UpdateEnvironmentAsync(settings, model, context, !isLive, isShown: false);
+
+        // An error in a field of the hidden card can't be seen where it is, so the switch says where to look.
+        if (context.Updater.ModelState.ErrorCount > errorCount)
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.IsLive), isLive
+                ? S["The test keys you changed can't be saved. Turn off 'Enable production' to see why."]
+                : S["The production keys you changed can't be saved. Turn on 'Enable production' to see why."]);
+        }
+
+        // StripeOptions keeps the keys it was built with, so saving the page is also how a secret that was changed since is
+        // picked up.
+        if (changed ||
+            !string.IsNullOrEmpty(settings.GetPrivateSecret(isLive).SecretName) ||
+            !string.IsNullOrEmpty(settings.GetWebhookSecret(isLive).SecretName))
         {
             _optionsUpdateNotifier.RequestUpdate<StripeOptions>();
         }
@@ -158,15 +195,18 @@ public sealed class StripeSettingsDisplayDriver : SiteDisplayDriver<StripeSettin
         return await EditAsync(site, settings, context);
     }
 
-    private bool UpdateEnvironment(
+    private async Task<bool> UpdateEnvironmentAsync(
         StripeSettings settings,
         StripeSettingsViewModel model,
         UpdateEditorContext context,
-        bool isLive)
+        bool isLive,
+        bool isShown)
     {
+        // A field of the hidden card reports its errors only when it was changed.
+        ModelStateDictionary Errors(bool edited)
+            => isShown || edited ? context.Updater.ModelState : new ModelStateDictionary();
+
         var publishable = (isLive ? model.LivePublishableKey : model.TestPublishableKey)?.Trim();
-        var secret = (isLive ? model.LivePrivateSecret : model.TestPrivateSecret)?.Trim();
-        var webhook = (isLive ? model.LiveWebhookSecret : model.TestWebhookSecret)?.Trim();
 
         var publishablePrefix = isLive ? "pk_live_" : "pk_test_";
         var secretPrefix = isLive ? "sk_live_" : "sk_test_";
@@ -180,11 +220,13 @@ public sealed class StripeSettingsDisplayDriver : SiteDisplayDriver<StripeSettin
 
         if (!configured.HasPublishableKey)
         {
+            var edited = !string.Equals(storedPublishable, publishable, StringComparison.Ordinal);
+
             if (!string.IsNullOrEmpty(publishable) && !publishable.StartsWith(publishablePrefix, StringComparison.Ordinal))
             {
-                context.Updater.ModelState.AddModelError(Prefix, isLive ? nameof(model.LivePublishableKey) : nameof(model.TestPublishableKey), S["The publishable key must start with: {0}", publishablePrefix]);
+                Errors(edited).AddModelError(Prefix, isLive ? nameof(model.LivePublishableKey) : nameof(model.TestPublishableKey), S["The publishable key must start with: {0}", publishablePrefix]);
             }
-            else if (!string.Equals(storedPublishable, publishable, StringComparison.Ordinal))
+            else if (edited)
             {
                 if (isLive)
                 {
@@ -199,52 +241,77 @@ public sealed class StripeSettingsDisplayDriver : SiteDisplayDriver<StripeSettin
             }
         }
 
-        if (!configured.HasSecretKey && !string.IsNullOrEmpty(secret))
+        if (!configured.HasSecretKey)
         {
-            if (!secret.StartsWith(secretPrefix, StringComparison.Ordinal))
-            {
-                context.Updater.ModelState.AddModelError(Prefix, isLive ? nameof(model.LivePrivateSecret) : nameof(model.TestPrivateSecret), S["The secret key must start with: {0}", secretPrefix]);
-            }
-            else
-            {
-                var protectedSecret = _dataProtectionProvider.ProtectSetting(ProtectionPurpose, secret);
+            var stored = settings.GetPrivateSecret(isLive);
+            var posted = isLive ? model.LivePrivateSecret : model.TestPrivateSecret;
+            var secret = await ApplySecretAsync(
+                Errors(IsEdited(stored, posted)),
+                stored,
+                posted,
+                isLive ? nameof(model.LivePrivateSecret) : nameof(model.TestPrivateSecret),
+                secretPrefix,
+                S["The secret key must start with: {0}", secretPrefix]);
 
-                if (isLive)
-                {
-                    settings.LivePrivateSecret = protectedSecret;
-                }
-                else
-                {
-                    settings.TestPrivateSecret = protectedSecret;
-                }
-
-                changed = true;
-            }
+            settings.SetPrivateSecret(isLive, secret);
+            changed |= secret != stored;
         }
 
-        if (!configured.HasWebhookSecret && !string.IsNullOrEmpty(webhook))
+        if (!configured.HasWebhookSecret)
         {
-            if (!webhook.StartsWith("whsec_", StringComparison.Ordinal))
-            {
-                context.Updater.ModelState.AddModelError(Prefix, isLive ? nameof(model.LiveWebhookSecret) : nameof(model.TestWebhookSecret), S["The webhook signing secret must start with: {0}", "whsec_"]);
-            }
-            else
-            {
-                var protectedWebhook = _dataProtectionProvider.ProtectSetting(ProtectionPurpose, webhook);
+            var stored = settings.GetWebhookSecret(isLive);
+            var posted = isLive ? model.LiveWebhookSecret : model.TestWebhookSecret;
+            var webhook = await ApplySecretAsync(
+                Errors(IsEdited(stored, posted)),
+                stored,
+                posted,
+                isLive ? nameof(model.LiveWebhookSecret) : nameof(model.TestWebhookSecret),
+                "whsec_",
+                S["The webhook signing secret must start with: {0}", "whsec_"],
+                isLive ? model.RemoveLiveWebhookSecret : model.RemoveTestWebhookSecret);
 
-                if (isLive)
-                {
-                    settings.LiveWebhookSecret = protectedWebhook;
-                }
-                else
-                {
-                    settings.TestWebhookSecret = protectedWebhook;
-                }
-
-                changed = true;
-            }
+            settings.SetWebhookSecret(isLive, webhook);
+            changed |= webhook != stored;
         }
 
         return changed;
     }
+
+    // A key typed in and a key kept in a secret are checked the same way: Stripe gives each kind of key its own prefix, so
+    // a test key, or another service's secret, is refused before it is used.
+    private async Task<StoredSecret> ApplySecretAsync(
+        ModelStateDictionary modelState,
+        StoredSecret stored,
+        SecretInputViewModel posted,
+        string fieldName,
+        string prefix,
+        LocalizedString prefixError,
+        bool remove = false)
+    {
+        var secret = await _serviceProvider.ApplySecretAsync(ProtectionPurpose, stored, posted, modelState, $"{Prefix}.{fieldName}", remove);
+
+        if (remove || secret == stored)
+        {
+            return secret;
+        }
+
+        var value = await _serviceProvider.ReadSecretAsync(ProtectionPurpose, secret, logger: null);
+
+        if (value?.StartsWith(prefix, StringComparison.Ordinal) == true)
+        {
+            return secret;
+        }
+
+        modelState.AddModelError(Prefix, fieldName, prefixError);
+
+        return stored;
+    }
+
+    // A key typed in, or a secret other than the stored one chosen, is a change. A blank box, or the stored secret posted back
+    // (or none, when it was deleted since and the list no longer holds it), is not.
+    private static bool IsEdited(StoredSecret stored, SecretInputViewModel posted)
+        => posted is not null &&
+            (posted.Source == SecretInputSource.Secret
+                ? !string.IsNullOrWhiteSpace(posted.SecretName) && !string.Equals(posted.SecretName.Trim(), stored.SecretName, StringComparison.OrdinalIgnoreCase)
+                : !string.IsNullOrWhiteSpace(posted.Value));
 }

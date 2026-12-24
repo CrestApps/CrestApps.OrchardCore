@@ -12,7 +12,7 @@ public sealed class MembershipRoleGrantSource : IRoleGrantSource
     /// <summary>
     /// The source name that memberships' role grants are recorded under.
     /// </summary>
-    public const string SourceName = "Membership";
+    public const string SourceName = MembershipsConstants.RoleGrantSourceName;
 
     private readonly IMembershipStore _memberships;
 

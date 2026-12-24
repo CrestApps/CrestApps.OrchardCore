@@ -46,7 +46,7 @@ internal sealed class StripeSetupStep : IStoreSetupStep
         return Task.FromResult(new StoreSetupStepDescription
         {
             Title = S["Take card payments"],
-            Description = S["Customers pay by card through Stripe. Make an account at stripe.com, then copy your keys from the Stripe dashboard, under Developers, API keys, into the Stripe settings. Start with the test keys: a sale with Stripe's test card takes no real money."],
+            Description = S["Customers pay by card through Stripe. Make an account at stripe.com, then copy your keys from the Stripe dashboard, under 'Developers', 'API keys', into the Stripe settings. Start with the test keys: a sale with Stripe's test card takes no real money."],
             IsDone = done,
             Status = !done ? null : stripeOptions.IsLive ? S["Stripe is taking real payments."] : S["Stripe is in test mode: no real money is taken."],
             Url = _linkGenerator.GetPathByName(_httpContextAccessor.HttpContext, "AdminSettings", new { groupId = StripeSettingsDisplayDriver.GroupId }),

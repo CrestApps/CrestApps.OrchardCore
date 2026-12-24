@@ -43,7 +43,7 @@ public sealed class CreateOrUpdateContentToolTests
         contentDefinitionManager
             .Setup(x => x.GetTypeDefinitionAsync("LandingPage"))
             .ReturnsAsync(new ContentTypeDefinition("LandingPage", "LandingPage"));
-        var services = new ServiceCollection()
+        var services = AgentToolTestContext.CreateServices()
             .AddSingleton<ILogger<CreateOrUpdateContentTool>>(NullLogger<CreateOrUpdateContentTool>.Instance)
             .AddSingleton<IContentItemPayloadAssistanceService>(payloadAssistanceService)
             .AddSingleton(contentManager.Object)

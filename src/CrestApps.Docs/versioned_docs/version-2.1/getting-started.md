@@ -34,11 +34,11 @@ dotnet add package CrestApps.OrchardCore.AI.Chat
 dotnet add package CrestApps.OrchardCore.OpenAI
 ```
 
-After installing packages, enable the required features in **Tools -> Features** inside the Orchard admin.
+After installing packages, enable the required features in **Tools** → **Features** inside the Orchard admin.
 
 ## Release notes
 
-Review the current [Version 2.0.0 Release Notes](changelog/2.0.0) before updating package references or tenant code.
+Review the current [Version 2.0.0 Release Notes](changelog/2.0.0.md) before updating package references or tenant code.
 
 The current repository version is the `2.0.0` line on `.NET 10` and Orchard Core `3.0.x`.
 

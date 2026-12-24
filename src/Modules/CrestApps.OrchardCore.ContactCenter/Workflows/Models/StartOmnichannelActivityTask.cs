@@ -59,7 +59,7 @@ public sealed class StartOmnichannelActivityTask : TaskActivity<StartOmnichannel
     public override LocalizedString DisplayText => S["Place Call or Send Message"];
 
     /// <inheritdoc/>
-    public override LocalizedString Category => S["Contact Center"];
+    public override LocalizedString Category => S["Contact center"];
 
     /// <summary>
     /// Gets or sets the Liquid expression that resolves the CRM activity identifier to start.
@@ -73,6 +73,8 @@ public sealed class StartOmnichannelActivityTask : TaskActivity<StartOmnichannel
     /// <inheritdoc/>
     public override IEnumerable<Outcome> GetPossibleOutcomes(WorkflowExecutionContext workflowContext, ActivityContext activityContext)
     {
+        // A saved workflow stores these names and Orchard Core compares them with the returned one, casing included,
+        // so they stay in Title Case. Renaming one disconnects the branches that use it.
         return
         [
             new Outcome(S["Done"]),
@@ -153,7 +155,40 @@ public sealed class StartOmnichannelActivityTask : TaskActivity<StartOmnichannel
                 }
             }
 
-            await processor.StartAsync(activity, CancellationToken.None);
+            try
+            {
+                await processor.StartAsync(activity, CancellationToken.None);
+            }
+            catch (OmnichannelActivityDeferredException ex)
+            {
+                // The sending address is at its limit or paused. The activity keeps its place and the automated
+                // activity processor starts it when its turn comes, so the workflow has done its part.
+                activity.ScheduledUtc = ex.RetryAtUtc;
+                await _activityManager.UpdateAsync(activity);
+
+                if (_logger.IsEnabled(LogLevel.Information))
+                {
+                    _logger.LogInformation(
+                        "The Place Call or Send Message task scheduled activity '{ActivityItemId}' for {RetryAtUtc}: {Reason}",
+                        activityItemId.SanitizeLogValue(),
+                        ex.RetryAtUtc,
+                        ex.Message.SanitizeLogValue());
+                }
+            }
+            catch (OmnichannelActivityRefusedException ex)
+            {
+                activity.Status = ActivityStatus.Cancelled;
+                activity.TerminalReasonCode = ex.TerminalReasonCode;
+                activity.Notes = string.IsNullOrWhiteSpace(activity.Notes) ? ex.Message : activity.Notes + Environment.NewLine + ex.Message;
+                await _activityManager.UpdateAsync(activity);
+
+                _logger.LogWarning(
+                    "The Place Call or Send Message task cancelled activity '{ActivityItemId}' because its destination was refused: {Reason}",
+                    activityItemId.SanitizeLogValue(),
+                    ex.Message.SanitizeLogValue());
+
+                return WorkflowOutcomeResults.From("Failed");
+            }
 
             return WorkflowOutcomeResults.From("Done");
         }

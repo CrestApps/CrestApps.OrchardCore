@@ -10,7 +10,7 @@ Orchard Core **Workflows** let you automate work without code. The AI features a
 
 | | |
 | --- | --- |
-| **Menu** | Design > Workflows |
+| **Menu** | **Design** → **Workflows** |
 | **Permission** | Manage workflows |
 | **Feature** | Workflows, plus AI Services. **AI Completion using Direct Config** also needs AI Chat Interactions. |
 
@@ -22,8 +22,8 @@ Orchard Core **Workflows** let you automate work without code. The AI features a
 
 ## Add an AI task to a workflow
 
-1. Open **Design > Workflows** and open your workflow, or click **Create Workflow** to start a new one.
-2. Click **Add Task**, find **AI Completion using Profile** (or **AI Completion using Direct Config**) under **Artificial Intelligence**, and click **Add**.
+1. Open **Design** → **Workflows** and open your workflow, or click **Create Workflow** to start a new one.
+2. Click **Add task**, find **AI Completion using Profile** (or **AI Completion using Direct Config**) under **Artificial intelligence**, and click **Add**.
 3. Fill in the fields described below and click **Save**.
 4. On the canvas, connect the task to the step before it, and connect its outcomes to the steps that follow.
 5. Click **Save**.
@@ -70,7 +70,7 @@ Sets up the model and the instructions right inside the task, without a profile.
 
 <YouTube video="ai-workflows" title="Video of the AI Chat events" start={75} end={101} />
 
-Four events, under **AI Chat**, start a workflow when something happens in a chat. Each has one field, **Profile**: leave it on **Any profile**, or pick one profile to react only to its chats. Each event has one outcome, **Done**.
+Four events, under **AI chat**, start a workflow when something happens in a chat. Each has one field, **Profile**: leave it on **Any profile**, or pick one profile to react only to its chats. Each event has one outcome, **Done**.
 
 | Event | When it starts |
 | --- | --- |

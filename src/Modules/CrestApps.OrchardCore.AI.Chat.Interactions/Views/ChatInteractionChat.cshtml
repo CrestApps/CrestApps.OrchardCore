@@ -91,7 +91,7 @@
 }
 
 <div class="d-flex flex-column h-100">
-    <div class="flex-grow-1 overflow-y-auto rounded-2 border bg-theme p-3 mb-3" id="@chatContainerHtmlId">
+    <div class="ai-chat-panel flex-grow-1 overflow-y-auto border bg-theme p-3 mb-3" id="@chatContainerHtmlId">
         <div class="w-100 ai-chat-messages">
             <div id="@placeholderHtmlId" class="text-center p-3@(Model.Prompts.Count > 0 ? " d-none" : string.Empty)">
                 <h1>
@@ -107,11 +107,11 @@
         @* The conversation deployment and the realtime voice picker live in the settings panel, beside the
            chat deployment they are not. See ChatInteractionConversationDeployment.Edit.cshtml and
            ChatInteractionRealtimeVoice.Edit.cshtml. *@
-        <div class="ai-chat-prompt-container bg-body text-body rounded border w-100">
+        <div class="ai-chat-prompt-container ai-chat-panel bg-body text-body border w-100">
             @* Typing stays available whatever the voice toggle is doing: a typed message ends the voice
                session and is sent as an ordinary text turn into the same interaction. The client hides it
                only while a session is actually live, and gives it straight back when the session ends. *@
-            <textarea class="form-control bg-transparent border-0 chat-user-prompt-input px-4" id="@userPromptHtmlId" data-interaction-id="@Model.Interaction.ItemId" placeholder="@(string.IsNullOrEmpty(clientOverrides?.PromptPlaceholder) ? T["Message AI Chat"].Value : clientOverrides.PromptPlaceholder) ..." aria-label="@T["Message AI Chat"]" aria-describedby="@buttonHtmlId"></textarea>
+            <textarea class="form-control bg-transparent border-0 chat-user-prompt-input px-4" id="@userPromptHtmlId" data-interaction-id="@Model.Interaction.ItemId" placeholder="@(string.IsNullOrEmpty(clientOverrides?.PromptPlaceholder) ? T["Message AI chat"].Value : clientOverrides.PromptPlaceholder) ..." aria-label="@T["Message AI chat"]" aria-describedby="@buttonHtmlId"></textarea>
 
             @* Single flex row: whichever voice button is live takes the space the message box and send leave
                behind. The shared realtime-audio controller inserts its settings gear as a sibling of the
@@ -119,7 +119,7 @@
                (the prompt container), below the row — mirroring the CrestApps.Core layout. *@
             <div class="d-flex gap-2 align-items-center px-3 my-2">
                 <div class="d-flex gap-2 align-items-center ms-auto">
-                    <button class="btn btn-outline-secondary rounded stt-mic-btn" type="button" id="@micBtnHtmlId" title="@T["Voice input"]" style="display: none;">
+                    <button class="btn btn-outline-secondary stt-mic-btn" type="button" id="@micBtnHtmlId" title="@T["Voice input"]" style="display: none;">
                         <i class="fa-solid fa-microphone"></i>
                     </button>
                     @* Send sits with the message box it belongs to. *@
@@ -137,7 +137,7 @@
                    keeps its words because stopping a live conversation should be unmistakable. *@
                 @if (conversationModeEnabled)
                 {
-                    <button class="btn btn-dark rounded" type="button" id="@conversationBtnHtmlId" title="@T["Start Conversation"]" aria-label="@T["Start Conversation"]" data-start-title="@T["Start Conversation"]" data-end-title="@T["End Conversation"]" data-start-html="<i class='fa-solid fa-wave-square'></i>" data-end-html="<i class='fa-solid fa-stop me-1'></i> @T["End Conversation"]">
+                    <button class="btn btn-dark" type="button" id="@conversationBtnHtmlId" title="@T["Start conversation"]" aria-label="@T["Start conversation"]" data-start-title="@T["Start conversation"]" data-end-title="@T["End conversation"]" data-start-html="<i class='fa-solid fa-wave-square'></i>" data-end-html="<i class='fa-solid fa-stop me-1'></i> @T["End conversation"]">
                         <i class="fa-solid fa-wave-square"></i>
                     </button>
                 }
@@ -145,9 +145,9 @@
                 @* Realtime toggle. Hidden until the client sees that a realtime deployment resolves, which it
                    re-checks whenever the conversation deployment changes. *@
                 <button class="btn btn-outline-dark" type="button" id="@realtimeBtnHtmlId" title="@T["Start speaking"]" aria-label="@T["Start speaking"]"
-                        data-start-title="@T["Start speaking"]" data-end-title="@T["End Conversation"]"
+                        data-start-title="@T["Start speaking"]" data-end-title="@T["End conversation"]"
                         data-start-html="<i class='fa-solid fa-wave-square'></i>"
-                        data-end-html="<i class='fa-solid fa-stop me-1'></i> @T["End Conversation"]"
+                        data-end-html="<i class='fa-solid fa-stop me-1'></i> @T["End conversation"]"
                         hidden>
                     <i class="fa-solid fa-wave-square"></i>
                 </button>
@@ -186,7 +186,7 @@
         assistantLabel = assistantDisplay.GetAssistantLabel(T["Assistant"].Value),
         assistantAvatarUrl = assistantDisplay.AvatarUrl,
         untitledText = T["Untitled"].Value,
-        clearHistoryTitle = T["Clear History"].Value,
+        clearHistoryTitle = T["Clear history"].Value,
         clearHistoryMessage = T["Are you sure you want to clear the chat history? This action cannot be undone. Your documents, parameters, and tools will be preserved."].Value,
         clearHistoryOkText = T["Yes"].Value,
         clearHistoryCancelText = T["Cancel"].Value,
@@ -224,6 +224,10 @@
 }
 
 <style at="Head">
+    /* The chat's panels take the admin theme's card corners, so they follow the scheme's Corners setting. */
+    .ai-chat-panel {
+        border-radius: var(--ta-radius, var(--bs-border-radius));
+    }
     .chat-user-prompt-input:focus {
         border: none;
         box-shadow: none;

@@ -1,0 +1,41 @@
+@model AgreementEntitlementsViewModel
+@{
+    var listName = Html.NameFor(model => model.Rows).ToString();
+
+    Task<Microsoft.AspNetCore.Html.IHtmlContent> RowAsync(string key, EntitlementRowViewModel row, int number)
+        => Html.PartialAsync("_AgreementEntitlementRow", row, AgreementRepeaterRows.For(ViewData, Model, listName, key, row, number));
+}
+<div class="ocat-limited-wrapper" asp-validation-class-for="RoundingMinutes">
+    <label asp-for="RoundingMinutes" class="ocat-label">@T["Round each entry up to"]</label>
+    <div class="ocat-limited">
+        <select asp-for="RoundingMinutes" class="form-select">
+            <option value="0">@T["Don't round"]</option>
+            <option value="6">@T["6 minutes"]</option>
+            <option value="15">@T["15 minutes"]</option>
+            <option value="30">@T["30 minutes"]</option>
+        </select>
+        <span class="hint">@T["Applies to time drawn from hours and unlimited entitlements; money and incidents are never rounded. The usage already counted stays on the agreement when an entitlement is removed."]</span>
+    </div>
+</div>
+<div data-repeater>
+    <div class="ocat-wrapper" data-repeater-empty hidden="@(Model.Rows.Count > 0)">
+        <div class="ocat-end-offset">
+            <p class="text-body-secondary mb-0">@T["No entitlements yet."]</p>
+        </div>
+    </div>
+    <div data-repeater-rows>
+        @for (var i = 0; i < Model.Rows.Count; i++)
+        {
+            @await RowAsync(AgreementRepeaterRows.KeyOf(Model.RowKeys, i), Model.Rows[i], i + 1)
+        }
+    </div>
+    <template data-repeater-template>
+        @await RowAsync(AgreementRepeaterRows.TemplateKey, new EntitlementRowViewModel(), 0)
+    </template>
+    <div class="ocat-wrapper">
+        <div class="ocat-end-offset">
+            <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add entitlement"]</button>
+        </div>
+    </div>
+</div>
+<partial name="_AgreementRepeaterScript" />

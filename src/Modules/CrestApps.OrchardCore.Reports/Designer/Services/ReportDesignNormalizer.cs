@@ -25,6 +25,11 @@ public static class ReportDesignNormalizer
     public const int MaxReferenceLines = 10;
 
     /// <summary>
+    /// The most choices a filter keeps in a typed list.
+    /// </summary>
+    public const int MaxFilterListItems = 500;
+
+    /// <summary>
     /// Normalizes a query in place.
     /// </summary>
     /// <param name="query">The query.</param>
@@ -63,12 +68,14 @@ public static class ReportDesignNormalizer
             column.Label = Truncate(column.Label);
             column.Format = Truncate(column.Format);
             column.Colors = Normalize(column.Colors);
+            column.Link = Normalize(column.Link);
         }
 
         foreach (var filter in query.Filters)
         {
             filter.Label = Truncate(filter.Label);
             filter.Values = (filter.Values ?? []).Select(value => value ?? string.Empty).Take(500).ToList();
+            filter.OptionSource = Normalize(filter.OptionSource);
 
             if (filter.Exposed)
             {
@@ -85,6 +92,81 @@ public static class ReportDesignNormalizer
         }
 
         return query;
+    }
+
+    /// <summary>
+    /// Cleans the link of a column: templates are trimmed and kept to <see cref="ReportLinkTemplates.MaxLength"/>
+    /// characters, and a link without an address becomes <see langword="null"/>.
+    /// </summary>
+    /// <param name="link">The link received.</param>
+    /// <returns>The cleaned link, or <see langword="null"/> when it links nowhere.</returns>
+    public static ReportColumnLink Normalize(ReportColumnLink link)
+    {
+        var url = TruncateTemplate(link?.Url);
+
+        if (link is null || string.IsNullOrEmpty(url))
+        {
+            return null;
+        }
+
+        link.Url = url;
+        link.Text = TruncateTemplate(link.Text);
+
+        return link;
+    }
+
+    /// <summary>
+    /// Cleans where a filter takes its choices from: names are trimmed, a typed list keeps at most
+    /// <see cref="MaxFilterListItems"/> choices with a value, and the values in the report's data become
+    /// <see langword="null"/>, the default.
+    /// </summary>
+    /// <param name="source">The source received.</param>
+    /// <returns>The cleaned source, or <see langword="null"/> for the values in the report's data.</returns>
+    public static ReportFilterOptionSource Normalize(ReportFilterOptionSource source)
+    {
+        if (source is null || source.Kind == ReportFilterOptionKind.Data || !Enum.IsDefined(source.Kind))
+        {
+            return null;
+        }
+
+        source.Source = TrimToNull(source.Source);
+        source.DataSet = TrimToNull(source.DataSet);
+        source.ValueField = TrimToNull(source.ValueField);
+        source.TextField = TrimToNull(source.TextField);
+        source.Items = source.Kind == ReportFilterOptionKind.List
+            ? (source.Items ?? [])
+                .Where(item => !string.IsNullOrWhiteSpace(item?.Value))
+                .Select(item => new ReportFilterListItem { Value = Truncate(item.Value.Trim()), Text = Truncate(item.Text) })
+                .Take(MaxFilterListItems)
+                .ToList()
+            : [];
+
+        if (source.Kind == ReportFilterOptionKind.List)
+        {
+            source.Source = null;
+            source.DataSet = null;
+            source.ValueField = null;
+            source.TextField = null;
+        }
+
+        return source;
+    }
+
+    private static string TrimToNull(string value)
+    {
+        return string.IsNullOrWhiteSpace(value) ? null : Truncate(value.Trim());
+    }
+
+    private static string TruncateTemplate(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        value = value.Trim();
+
+        return value.Length > ReportLinkTemplates.MaxLength ? value[..ReportLinkTemplates.MaxLength] : value;
     }
 
     /// <summary>

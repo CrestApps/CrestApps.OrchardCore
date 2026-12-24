@@ -1,0 +1,19 @@
+@model PackageUploadViewModel
+
+<zone Name="Title">
+    <breadcrumb name="LearningPackageUpload" title="@T["Import a package"]">
+        <breadcrumb-item id="LearningPackageItem" url="@Url.Action("Edit", "Admin", new { area = "OrchardCore.Contents", contentItemId = Model.ContentItemId })">@Model.Title</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form method="post" enctype="multipart/form-data" action="@Url.RouteUrl("LearningPackageImport", new { contentItemId = Model.ContentItemId })" class="no-multisubmit">
+    @Html.AntiForgeryToken()
+    @Html.ValidationSummary()
+
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit"><i class="fa-solid fa-file-import me-1" aria-hidden="true"></i>@T["Import"]</button>
+        <a class="btn btn-secondary cancel" role="button" asp-action="Edit" asp-controller="Admin" asp-area="OrchardCore.Contents" asp-route-contentItemId="@Model.ContentItemId">@T["Cancel"]</a>
+    </div>
+</form>

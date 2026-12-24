@@ -2,6 +2,7 @@ using CrestApps.Core;
 using CrestApps.Core.Data.YesSql;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core.Conversations;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.BusinessHours.Core;
 using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Omnichannel.Core;
@@ -15,6 +16,7 @@ using CrestApps.OrchardCore.Omnichannel.Managements.Indexes;
 using CrestApps.OrchardCore.Omnichannel.Managements.Migrations;
 using CrestApps.OrchardCore.Omnichannel.Managements.Services;
 using CrestApps.OrchardCore.PersonalData.Core;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using Fluid;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
@@ -163,6 +165,7 @@ public sealed class OmnichannelActivitiesStartup : StartupBase
         services.AddSingleton<IContentDefinitionEventHandler>(sp => sp.GetRequiredService<OmnichannelContentTypeProvider>());
 
         services.AddScoped<ISubjectFlowSettingsService, SubjectFlowSettingsService>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IAIProfileReachProvider, SubjectFlowAIProfileReachProvider>());
 
         // The conversation an activity's AI is having, as the system message, tools and workflows see it.
         services.AddScoped<IOmnichannelConversationContextFactory, OmnichannelConversationContextFactory>();
@@ -180,13 +183,13 @@ public sealed class OmnichannelActivitiesStartup : StartupBase
 
             options.AddActionType(OmnichannelConstants.ActionTypes.TryAgain, entry =>
             {
-                entry.DisplayName = S["Try Again"];
+                entry.DisplayName = S["Try again"];
                 entry.Description = S["Creates a retry activity with the same details and an incremented attempt count."];
             });
 
             options.AddActionType(OmnichannelConstants.ActionTypes.NewActivity, entry =>
             {
-                entry.DisplayName = S["New Activity"];
+                entry.DisplayName = S["New activity"];
                 entry.Description = S["Creates a brand new activity, optionally targeting a different subject type."];
             });
         });
@@ -259,7 +262,12 @@ public sealed class OmnichannelActivitiesStartup : StartupBase
             .AddContactMethods()
             .AddIndexProvider<OmnichannelContactIndexProvider>()
             .AddIndexProvider<OmnichannelContactPhoneNumberIndexProvider>()
+            .AddIndexProvider<OmnichannelContactEmailAddressIndexProvider>()
             .AddDataMigration<OmnichannelContactsMigrations>();
+
+        // Indexes every email address of the contacts saved before the email address index existed; the contacts
+        // migration asks for it, and it needs the resumable steps service that migration is given.
+        services.AddResumableStep<ContactEmailAddressIndexStep>();
 
         // Privacy requests export and anonymize a person's contacts, leads and activities.
         services.AddScoped<CrmPersonalDataContacts>();

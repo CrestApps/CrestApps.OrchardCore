@@ -4,7 +4,7 @@
 @model EditCatalogEntryViewModel
 
 <zone Name="Title">
-    <breadcrumb name="ProductsCurrenciesEdit" title="@(T["Edit Currency '{0}'", Model.DisplayName])">
+    <breadcrumb name="ProductsCurrenciesEdit" title="@(T["Edit currency '{0}'", Model.DisplayName])">
         <breadcrumb-item id="ProductsCurrencies" action="Index" controller="Currencies" area="CrestApps.OrchardCore.Products" permission="@ProductsConstants.Permissions.ManageCurrencies.Name">@T["Currencies"]</breadcrumb-item>
     </breadcrumb>
 </zone>

@@ -6,7 +6,7 @@
     var culture = CultureInfo.CurrentCulture;
     var sla = workOrder.Sla ?? new WorkOrderSla();
     var open = workOrder.Status is not (WorkOrderStatus.Completed or WorkOrderStatus.Closed or WorkOrderStatus.Canceled);
-    var currency = Model.Type?.Currency ?? "USD";
+    var currency = CrestApps.OrchardCore.WorkOrders.Core.Services.WorkOrderService.CurrencyOf(workOrder, Model.Type);
     var address = workOrder.ServiceAddress;
 
     // Photos and signatures are kept in the media library when Media is on.
@@ -121,10 +121,16 @@
                     <dt class="col-4">@T["Agreement"]</dt>
                     <dd class="col-8">
                         <a href="@Url.Action("Details", "ServiceAgreements", new { area = WorkOrdersConstants.Features.WorkOrders, id = workOrder.AgreementId })">@T["View the agreement"]</a>
-                        <span class="badge ta-badge fw-normal">@(workOrder.AgreedPrice is > 0 ? T["{0} a visit", workOrder.AgreedPrice.Value.ToString("N2", culture)] : T["Included"])</span>
+                        <span class="badge ta-badge fw-normal">@(workOrder.AgreedPrice is > 0 ? T["{0} a visit", $"{workOrder.AgreedPrice.Value.ToString("N2", culture)} {currency}"] : T["Included"])</span>
                     </dd>
                 }
-                @if (!string.IsNullOrEmpty(workOrder.InvoiceTransactionId))
+                @* Billed by Invoicing: the invoice's page, by its route name; otherwise the debt Transactions posted. *@
+                @if (!string.IsNullOrEmpty(workOrder.InvoiceId))
+                {
+                    <dt class="col-4">@T["Invoice"]</dt>
+                    <dd class="col-8"><a href="@Url.RouteUrl("InvoicesDetail", new { itemId = workOrder.InvoiceId })">@T["View the invoice"]</a></dd>
+                }
+                else if (!string.IsNullOrEmpty(workOrder.InvoiceTransactionId))
                 {
                     <dt class="col-4">@T["Invoice"]</dt>
                     <dd class="col-8"><a href="@Url.Action("Detail", "Admin", new { area = "CrestApps.OrchardCore.Transactions", itemId = workOrder.InvoiceTransactionId })">@T["View the invoice"]</a></dd>
@@ -278,12 +284,12 @@
                             @if (Model.CanManage && open)
                             {
                                 <td>
-                                    <form asp-action="Use" asp-route-id="@workOrder.ItemId" method="post" class="d-flex gap-1">
+                                    <form asp-action="Use" asp-route-id="@workOrder.ItemId" method="post" class="d-flex gap-1 flex-wrap">
                                         <input type="hidden" name="lineId" value="@line.Id" />
-                                        <input name="quantity" type="number" min="0" step="@(counted ? "1" : "any")" class="form-control form-control-sm" style="max-width: 6rem" aria-label="@T["How many"]" required />
+                                        <input name="quantity" type="number" min="0" step="@(counted ? "1" : "any")" class="form-control form-control-sm w-auto" aria-label="@T["How many"]" required />
                                         @if (counted)
                                         {
-                                            <select name="locationId" class="form-select form-select-sm" style="max-width: 12rem" aria-label="@T["Taken from"]" required>
+                                            <select name="locationId" class="form-select form-select-sm w-auto mw-100" aria-label="@T["Taken from"]" required>
                                                 <option value="">@T["Taken from…"]</option>
                                                 @foreach (var location in Model.LocationOptions)
                                                 {
@@ -324,7 +330,8 @@
                     var field = WorkOrdersController.AnswerField(question);
                     var answer = checklist.Answers.FirstOrDefault(item => item.QuestionId == question.Id)?.Value;
                     var editable = Model.CanManage && open;
-                    var conditional = question.ShowWhen is { QuestionId.Length: > 0 } ? checklist.Questions.FirstOrDefault(item => item.Id == question.ShowWhen.QuestionId) : null;
+                    var showWhen = question.GetRule()?.Conditions.FirstOrDefault();
+                    var conditional = showWhen is { Source.Length: > 0 } ? checklist.Questions.FirstOrDefault(item => item.Id == showWhen.Source) : null;
                     <div class="row g-2 mb-2 align-items-center">
                         <label class="col-12 col-md-6 col-form-label col-form-label-sm" for="@field">
                             @question.Text@(question.Required ? " *" : null)
@@ -334,7 +341,7 @@
                             }
                             @if (conditional is not null)
                             {
-                                <span class="hint d-block">@T["Only when \"{0}\" is {1}.", conditional.Text, question.ShowWhen.EqualsValue]</span>
+                                <span class="hint d-block">@T["Only when \"{0}\" is {1}.", conditional.Text, showWhen.Values.FirstOrDefault()]</span>
                             }
                         </label>
                         <div class="col-12 col-md-6">
@@ -407,7 +414,7 @@
         <h2 class="h6">@T["Photos and documents"]@(Model.Type?.RequiredPhotos > 0 ? T[" ({0} photos needed)", Model.Type.RequiredPhotos] : null)</h2>
         @if (workOrder.Attachments.Count == 0)
         {
-            <p class="small text-muted mb-0">@T["None yet. Technicians add photos from the Field page of My Work."]</p>
+            <p class="small text-muted mb-0">@T["None yet. Technicians add photos from the 'Field' page of 'My work'."]</p>
         }
         else
         {
@@ -417,7 +424,7 @@
                     <a href="@FileUrl(path)" target="_blank" rel="noopener" class="d-inline-block small text-break" style="max-width: 10rem">
                         @if (IsImage(path))
                         {
-                            <img src="@FileUrl(path)" alt="@System.IO.Path.GetFileName(path)" class="img-thumbnail" style="width: 10rem; height: 7.5rem; object-fit: cover" />
+                            <img src="@FileUrl(path)" alt="@System.IO.Path.GetFileName(path)" class="img-thumbnail object-fit-cover" style="width: 10rem; height: 7.5rem" />
                         }
                         else
                         {
@@ -477,19 +484,4 @@
     </div>
 </div>
 
-<div class="card mb-3"><div class="card-body">
-    <h2 class="h6">@T["Notes and history"]</h2>
-    @if (Model.CanManage)
-    {
-        <form asp-action="Note" asp-route-id="@workOrder.ItemId" method="post" class="d-flex gap-2 mb-3">
-            <input name="text" class="form-control form-control-sm" placeholder="@T["Add a note"]" aria-label="@T["Add a note"]" required />
-            <button type="submit" class="btn btn-secondary btn-sm">@T["Add"]</button>
-        </form>
-    }
-    <ul class="list-unstyled small mb-0">
-        @foreach (var note in workOrder.Notes.AsEnumerable().Reverse())
-        {
-            <li class="mb-1"><span class="text-muted">@await DisplayAsync(await New.DateTime(Utc: note.Utc, Format: "g"))@(string.IsNullOrEmpty(note.By) ? null : $" · {note.By}")</span> @note.Text</li>
-        }
-    </ul>
-</div></div>
+@await Component.InvokeAsync("Timeline", new { subject = $"{WorkOrdersConstants.RecordKind}:{workOrder.ItemId}", title = T["Notes and history"].Value })

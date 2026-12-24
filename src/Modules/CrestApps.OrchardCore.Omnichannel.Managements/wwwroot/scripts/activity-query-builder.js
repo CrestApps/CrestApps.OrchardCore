@@ -3,7 +3,7 @@
 ** Edit its sources under Assets/ and rebuild; see Assets.json for the files it is built from.
 */
 (function() {
-	//#region src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/Assets/js/activity-query-builder.js
+	// src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/Assets/js/activity-query-builder.js
 	window.activityQueryBuilder = (function() {
 		"use strict";
 		const defaultConfig = {
@@ -118,6 +118,7 @@
 			const select = document.createElement("select");
 			select.className = "form-select form-select-sm";
 			select.name = field.inputName;
+			select.setAttribute("aria-label", field.label);
 			if (field.options) for (const opt of field.options) {
 				const option = document.createElement("option");
 				option.value = opt.value;
@@ -155,6 +156,7 @@
 			input.type = "text";
 			input.className = "form-control form-control-sm";
 			input.name = field.inputName;
+			input.setAttribute("aria-label", field.label);
 			input.placeholder = field.placeholder || "Select date...";
 			if (presetValue) input.value = presetValue;
 			setTimeout(function() {
@@ -178,6 +180,7 @@
 			input.type = "text";
 			input.className = "form-control form-control-sm";
 			input.name = field.inputName;
+			input.setAttribute("aria-label", field.label);
 			input.placeholder = field.placeholder || "";
 			if (presetValue) input.value = presetValue;
 			return input;
@@ -195,9 +198,8 @@
 		function escapeHtml(text) {
 			var div = document.createElement("div");
 			div.appendChild(document.createTextNode(text));
-			return div.innerHTML;
+			return div.innerHTML.replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 		}
 		return { initialize };
 	})();
-	//#endregion
 })();

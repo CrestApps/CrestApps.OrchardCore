@@ -17,11 +17,13 @@ import { formatPhoneNumber } from './soft-phone/format.js';
     // A guard test (CallStateNamesJsSyncTests) fails the build when it drifts from the enum.
     var CALL_STATE_NAMES = ['Idle', 'Connecting', 'Ringing', 'Connected', 'OnHold', 'Disconnected', 'Failed'];
 
+    // Safe in the content of an element and in a quoted attribute: innerHTML leaves quotes as they are, so a name with a
+    // quote would end the attribute it is in.
     function escapeHtml(value) {
         var node = document.createElement('div');
         node.textContent = value == null ? '' : String(value);
 
-        return node.innerHTML;
+        return node.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
     function normalizeCallState(state) {

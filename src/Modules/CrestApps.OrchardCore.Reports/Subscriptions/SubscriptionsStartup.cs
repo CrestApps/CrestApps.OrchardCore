@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Reports.Designer;
 using CrestApps.OrchardCore.Reports.Designer.Services;
 using CrestApps.OrchardCore.Reports.Subscriptions.Models;
 using CrestApps.OrchardCore.Reports.Subscriptions.Services;
+using CrestApps.OrchardCore.Reports.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
@@ -34,6 +35,7 @@ public sealed class SubscriptionsStartup : StartupBase
             .AddIndexProvider<ReportSubscriptionIndexProvider>();
         services.AddScoped<IReportSubscriptionStore, ReportSubscriptionStore>();
         services.AddScoped<ReportSubscriptionService>();
+        services.AddScoped<ReportSubscriptionEditor>();
 
         // A subscription that attaches an export checks the export permission of the person who saved it.
         services.TryAddScoped<ReportOwnerPrincipalResolver>();
@@ -41,6 +43,7 @@ public sealed class SubscriptionsStartup : StartupBase
         services.AddPermissionProvider<ReportSubscriptionPermissionProvider>();
         services.AddNavigationProvider<ReportSubscriptionsAdminMenu>();
         services.AddDisplayDriver<ReportSubscription, ReportSubscriptionDisplayDriver>();
+        services.AddDisplayDriver<ReportSubscriptionEditViewModel, ReportSubscriptionEditDisplayDriver>();
     }
 }
 

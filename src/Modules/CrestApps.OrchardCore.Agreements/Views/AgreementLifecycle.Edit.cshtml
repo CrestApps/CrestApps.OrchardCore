@@ -1,0 +1,142 @@
+@model AgreementLifecycleViewModel
+@using System.Globalization
+@{
+    string StatusName(AgreementStatus status) => status switch
+    {
+        AgreementStatus.Active => T["Active"].Value,
+        AgreementStatus.PendingSignature => T["Pending signature"].Value,
+        AgreementStatus.Paused => T["Suspended"].Value,
+        AgreementStatus.Expired => T["Expired"].Value,
+        AgreementStatus.Canceled => T["Canceled"].Value,
+        AgreementStatus.Renewed => T["Renewed"].Value,
+        _ => T["Draft"].Value,
+    };
+    string ActionName(CrestApps.OrchardCore.Agreements.Services.AgreementAction action) => action switch
+    {
+        CrestApps.OrchardCore.Agreements.Services.AgreementAction.Activate => T["Activate"].Value,
+        CrestApps.OrchardCore.Agreements.Services.AgreementAction.SendForSignature => T["Send for signature"].Value,
+        CrestApps.OrchardCore.Agreements.Services.AgreementAction.Sign => T["Mark as signed"].Value,
+        CrestApps.OrchardCore.Agreements.Services.AgreementAction.Suspend => T["Suspend"].Value,
+        CrestApps.OrchardCore.Agreements.Services.AgreementAction.Resume => T["Resume"].Value,
+        _ => T["Cancel agreement"].Value,
+    };
+    Microsoft.AspNetCore.Html.IHtmlContent Question(CrestApps.OrchardCore.Agreements.Services.AgreementAction action)
+    {
+        if (action is not CrestApps.OrchardCore.Agreements.Services.AgreementAction.Cancel)
+        {
+            return T["Move this agreement? Changes on this page that aren't saved are lost."];
+        }
+
+        var question = new Microsoft.AspNetCore.Html.HtmlContentBuilder();
+
+        // Said before it happens: canceling a renewal that hasn't started stops the one before it from making it again.
+        if (!string.IsNullOrEmpty(Model.NoLongerRenews))
+        {
+            question.AppendHtml(T["This renewal hasn't started. Canceling it also turns off the automatic renewal of {0}, so it isn't made again; you can turn that back on there.", Model.NoLongerRenews]).AppendHtml(" ");
+        }
+
+        return question.AppendHtml(string.IsNullOrEmpty(Model.RenewalCanceledToo)
+            ? T["Cancel this agreement? It can't be activated again. Changes on this page that aren't saved are lost."]
+            : T["Cancel this agreement? Its renewal {0}, which hasn't started, is canceled too. Neither can be activated again. Changes on this page that aren't saved are lost.", Model.RenewalCanceledToo]);
+    }
+}
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <p class="mb-2">
+            <span class="badge text-bg-light border fw-normal">@StatusName(Model.Status)</span>
+            <span class="badge ta-badge fw-normal">@T["Version {0}", Model.VersionNumber]</span>
+            @if (!string.IsNullOrEmpty(Model.ParentAgreementId))
+            {
+                <a asp-action="Edit" asp-controller="Agreements" asp-route-id="@Model.ParentAgreementId" class="ms-2">@T["Earlier version"]</a>
+            }
+            @if (!string.IsNullOrEmpty(Model.RenewedById))
+            {
+                <a asp-action="Edit" asp-controller="Agreements" asp-route-id="@Model.RenewedById" class="ms-2">@T["Renewal"]</a>
+            }
+        </p>
+        @if (!string.IsNullOrEmpty(Model.AgreementId) && (Model.Actions.Count > 0 || Model.CanRenew))
+        {
+            <div class="d-flex flex-wrap gap-2">
+                @foreach (var action in Model.Actions)
+                {
+                    @* A link, not a button of the editor's form: TheAdmin posts its href with the antiforgery token after the
+                       confirmation. A button with formaction posts nothing once confirmed. *@
+                    <a class="btn btn-sm @(action is CrestApps.OrchardCore.Agreements.Services.AgreementAction.Cancel ? "btn-outline-danger" : "btn-outline-secondary")"
+                       role="button"
+                       href="@Url.Action("Lifecycle", "Agreements", new { area = "CrestApps.OrchardCore.Agreements", id = Model.AgreementId, move = action })"
+                       data-url-af="RemoveUrl UnsafeUrl"
+                       data-title="@ActionName(action)"
+                       data-message="@Question(action)"
+                       data-ok-text="@T["Yes"]"
+                       data-cancel-text="@T["Cancel"]">@ActionName(action)</a>
+                }
+                @if (Model.CanRenew)
+                {
+                    <a class="btn btn-sm btn-outline-primary"
+                       role="button"
+                       href="@Url.Action("Renew", "Agreements", new { area = "CrestApps.OrchardCore.Agreements", id = Model.AgreementId })"
+                       data-url-af="RemoveUrl UnsafeUrl"
+                       data-title="@T["Renew"]"
+                       data-message="@T["Renew this agreement as a new version, its recurring lines raised by the uplift?"]"
+                       data-ok-text="@T["Renew"]"
+                       data-cancel-text="@T["Cancel"]">@T["Renew"]</a>
+                }
+            </div>
+        }
+    </div>
+</div>
+<partial name="_AgreementRenewalFields" />
+@if (Model.ShowMilestones)
+{
+    var listName = Html.NameFor(model => model.Milestones).ToString();
+
+    Task<Microsoft.AspNetCore.Html.IHtmlContent> MilestoneAsync(string key, MilestoneRowViewModel row, int number)
+        => Html.PartialAsync("_AgreementMilestoneRow", row, AgreementRepeaterRows.For(ViewData, Model, listName, key, row, number));
+
+    <hr />
+    <p class="fw-semibold mb-2">@T["Milestones"]</p>
+    <div data-repeater>
+        <div class="ocat-wrapper" data-repeater-empty hidden="@(Model.Milestones.Count > 0)">
+            <div class="ocat-end-offset">
+                <p class="text-body-secondary mb-0">@T["No milestones yet."]</p>
+            </div>
+        </div>
+        <div data-repeater-rows>
+            @for (var i = 0; i < Model.Milestones.Count; i++)
+            {
+                @await MilestoneAsync(AgreementRepeaterRows.KeyOf(Model.MilestoneKeys, i), Model.Milestones[i], i + 1)
+            }
+        </div>
+        <template data-repeater-template>
+            @await MilestoneAsync(AgreementRepeaterRows.TemplateKey, new MilestoneRowViewModel { IsNew = true }, 0)
+        </template>
+        @if (Model.ShowMoney)
+        {
+            <div class="ocat-wrapper">
+                <div class="ocat-end-offset">
+                    <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add milestone"]</button>
+                </div>
+            </div>
+        }
+    </div>
+    <partial name="_AgreementRepeaterScript" />
+}
+@if (Model.Amendments.Count > 0)
+{
+    <hr />
+    <p class="fw-semibold mb-2">@T["Amendments"]</p>
+    <ul class="mb-0">
+        @foreach (var amendment in Model.Amendments)
+        {
+            <li>
+                <span class="fw-semibold">@T["Amendment {0}", amendment.Sequence]</span>
+                <span class="text-body-secondary">@amendment.EffectiveDate.ToString("d", CultureInfo.CurrentCulture)</span>
+                @amendment.Reason
+                @if (Model.AmendmentChanges.TryGetValue(amendment.ItemId, out var changes) && changes.Count > 0)
+                {
+                    <span class="hint d-block">@string.Join("; ", changes)</span>
+                }
+            </li>
+        }
+    </ul>
+}

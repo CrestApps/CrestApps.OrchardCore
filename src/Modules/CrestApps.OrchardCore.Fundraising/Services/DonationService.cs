@@ -255,8 +255,8 @@ public sealed class DonationService
             html.Append("<tr><td style=\"padding:2px 0\">").Append(_encoder.Encode(line)).Append("</td></tr>");
         }
 
-        html.Append("</table><p>").Append(_encoder.Encode(S["Keep this receipt for your records. You'll also find it under Donations in your account."])).Append("</p>");
-        text.AppendLine().AppendLine(S["Keep this receipt for your records. You'll also find it under Donations in your account."]);
+        html.Append("</table><p>").Append(_encoder.Encode(S["Keep this receipt for your records. You'll also find it under 'Donations' in your account."])).Append("</p>");
+        text.AppendLine().AppendLine(S["Keep this receipt for your records. You'll also find it under 'Donations' in your account."]);
 
         return new CommerceEmailContent
         {

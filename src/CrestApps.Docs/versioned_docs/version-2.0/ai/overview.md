@@ -46,33 +46,35 @@ In a typical Orchard setup:
 
 Once enabled, the main AI screens are available under **Artificial Intelligence**:
 
-- **Artificial Intelligence -> Profiles**
-- **Artificial Intelligence -> Provider Connections**
-- **Artificial Intelligence -> Templates**
+- **Artificial Intelligence** → **Profiles**
+- **Artificial Intelligence** → **Provider Connections**
+- **Artificial Intelligence** → **Templates**
 
-Site-wide settings are available under **Settings -> Artificial Intelligence**.
+Site-wide settings are available under **Settings** → **Artificial Intelligence**.
 
-The screencast below tours those admin surfaces in order — provider connections, the deployments they expose, and the AI profiles built on top of them.
+The video below is an overview of the AI features: connections, deployments, profiles, chat and knowledge.
 
-<YouTube video="ai-walkthroughs" title="Screen cast touring the AI provider connections, deployments, and profiles admin screens" start={7} end={23} />
+<YouTube video="ai-overview" title="Video overview of the AI features: connections, deployments, profiles, chat and knowledge (recorded on a later version)" />
+
+This video was recorded on a later version; some names and screens differ.
 
 ## Common module combinations
 
 | Goal | Enable these areas |
 | --- | --- |
-| Manage providers and AI profiles | AI Services + one or more [provider modules](./providers/) |
-| Add profile-driven chat | AI Services + [AI Chat](chat) |
-| Add ad-hoc chat sessions | AI Services + [AI Chat Interactions](chat-interactions) |
-| Add retrieval over uploaded documents | AI Services + [Documents](./documents/) |
-| Add retrieval over external indexes | AI Services + [Data Sources](./data-sources/) |
-| Add model-to-tool connectivity | AI Services + [MCP](./mcp/) or [A2A](./a2a/) |
+| Manage providers and AI profiles | AI Services + one or more [provider modules](providers/index.md) |
+| Add profile-driven chat | AI Services + [AI Chat](chat.md) |
+| Add ad-hoc chat sessions | AI Services + [AI Chat Interactions](chat-interactions.md) |
+| Add retrieval over uploaded documents | AI Services + [Documents](documents/index.md) |
+| Add retrieval over external indexes | AI Services + [Data Sources](data-sources/index.md) |
+| Add model-to-tool connectivity | AI Services + [MCP](mcp/index.md) or [A2A](a2a/index.md) |
 
 ## Key admin surfaces
 
 After enabling the relevant features, Orchard Core exposes AI management in the admin UI, including:
 
-- AI settings under **Settings -> Artificial Intelligence**
-- feature enablement under **Tools -> Features**
+- AI settings under **Settings** → **Artificial Intelligence**
+- feature enablement under **Tools** → **Features**
 - AI connection and deployment editors
 - AI profile editors used by chat, agents, and related modules
 - submit-based AI list screens that keep **Enter** support and now expose a visible **Go** button next to the search box on screens such as AI Profiles, AI Templates, AI Provider Connections, and Chat Interactions
@@ -100,11 +102,11 @@ Use `appsettings.json` when you want startup defaults for Orchard-hosted AI beha
 }
 ```
 
-This configuration is useful for default completion parameters. Provider-specific connection examples are documented on the individual [provider pages](./providers/).
+This configuration is useful for default completion parameters. Provider-specific connection examples are documented on the individual [provider pages](providers/index.md).
 
 ### Site settings
 
-Use **Settings -> Artificial Intelligence** for tenant-managed options such as:
+Use **Settings** → **Artificial Intelligence** for tenant-managed options such as:
 
 - usage tracking
 - preemptive memory retrieval
@@ -113,7 +115,7 @@ Use **Settings -> Artificial Intelligence** for tenant-managed options such as:
 
 ## Creating AI profiles
 
-Once at least one provider is configured, create AI profiles from **Artificial Intelligence -> Profiles** and attach the capabilities you need for that profile, such as:
+Once at least one provider is configured, create AI profiles from **Artificial Intelligence** → **Profiles** and attach the capabilities you need for that profile, such as:
 
 - documents
 - data sources
@@ -147,6 +149,6 @@ The modules in this repository build on **CrestApps.Core**. Framework-oriented t
 
 ## Next steps
 
-1. Configure one or more [AI Providers](./providers/).
-2. Choose a UI surface with [AI Chat](chat) or [AI Chat Interactions](chat-interactions).
-3. Add optional capabilities such as [Memory](memory), [Documents](./documents/), [MCP](./mcp/), or [A2A](./a2a/).
+1. Configure one or more [AI Providers](providers/index.md).
+2. Choose a UI surface with [AI Chat](chat.md) or [AI Chat Interactions](chat-interactions.md).
+3. Add optional capabilities such as [Memory](memory.md), [Documents](documents/index.md), [MCP](mcp/index.md), or [A2A](a2a/index.md).

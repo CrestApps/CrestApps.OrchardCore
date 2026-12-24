@@ -30,10 +30,10 @@ internal sealed class CanadaDnclRegistryAdminMenu : AdminNavigationProvider
     {
         builder
             .Add(S["Settings"], settings => settings
-                .Add(S["DNC Registries"], S["DNC Registries"].PrefixPosition(), registries => registries
+                .Add(S["DNC registries"], S["DNC registries"].PrefixPosition(), registries => registries
                     .AddClass("dnc-registries")
                     .Id("dncRegistries")
-                    .Add(S["Canada LNNTE-DNCL Registry"], S["Canada LNNTE-DNCL Registry"].PrefixPosition(), canadaDncl => canadaDncl
+                    .Add(S["Canada LNNTE-DNCL registry"], S["Canada LNNTE-DNCL registry"].PrefixPosition(), canadaDncl => canadaDncl
                         .AddClass("canada-dncl-registry")
                         .Id("canadaDnclRegistry")
                         .Action("Index", "Admin", _routeValues)

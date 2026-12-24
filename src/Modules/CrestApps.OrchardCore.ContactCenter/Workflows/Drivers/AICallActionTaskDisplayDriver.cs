@@ -4,6 +4,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Liquid;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Workflows.Display;
 
@@ -36,6 +37,13 @@ public sealed class AICallActionTaskDisplayDriver : ActivityDisplayDriver<AICall
     {
         _liquidTemplateManager = liquidTemplateManager;
         S = stringLocalizer;
+    }
+
+    /// <inheritdoc/>
+    public override IDisplayResult Edit(AICallActionTask activity, BuildEditorContext context)
+    {
+        return Initialize<AICallActionTaskViewModel>($"{ActivityName}_Fields_Edit", model => EditActivityAsync(activity, model))
+            .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.Settings, "10"));
     }
 
     /// <inheritdoc/>

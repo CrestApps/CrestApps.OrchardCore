@@ -15,10 +15,12 @@ using CrestApps.OrchardCore.Omnichannel.Managements.Models;
 using CrestApps.OrchardCore.Omnichannel.Managements.Reports;
 using CrestApps.OrchardCore.Omnichannel.Managements.Services;
 using CrestApps.OrchardCore.Omnichannel.Managements.Tools;
+using CrestApps.OrchardCore.Parties;
 using CrestApps.OrchardCore.Omnichannel.Managements.ViewModels;
 using CrestApps.OrchardCore.PhoneNumbers.Core;
 using CrestApps.OrchardCore.Reports;
 using CrestApps.OrchardCore.Reports.Models;
+using CrestApps.OrchardCore.Teams;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -38,8 +40,23 @@ using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using YesSql.Filters.Query;
+using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Timeline;
 
 namespace CrestApps.OrchardCore.Omnichannel.Managements;
+
+/// <summary>
+/// Adds the Notes card to contact and lead pages: their timelines.
+/// </summary>
+[RequireFeatures(TimelineConstants.Features.Timeline)]
+public sealed class TimelineStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<IContentDisplayDriver, ContactTimelineDisplayDriver>();
+    }
+}
 
 /// <summary>
 /// Registers services and configuration for this feature.
@@ -58,6 +75,7 @@ public sealed class Startup : StartupBase
         services.AddResourceConfiguration<ResourceManagementOptionsConfiguration>();
 
         services.AddDisplayDriver<OmnichannelActivityBatch, OmnichannelActivityBatchDisplayDriver>();
+        services.AddDisplayDriver<ConvertLeadViewModel, ConvertLeadDisplayDriver>();
 
         services.AddScoped<ActivityHandlerDescriber>();
         services.TryAddScoped<AIActivityStarter>();
@@ -69,8 +87,15 @@ public sealed class Startup : StartupBase
         services.AddContentPart<OmnichannelContactPart>()
             .UseDisplayDriver<OmnichannelContactPartDisplayDriver>();
         services.AddContactMethods();
+
+        // Contacts are parties: pickers and lists in any module (asset owners, ticket requesters) find and name them.
+        services.TryAddScoped<IOmnichannelContactTypeProvider, ContentDefinitionOmnichannelContactTypeProvider>();
+        services.AddPartySource<ContactPartySource>(PartyKinds.Contact, LocalizationSource.Create<Startup>("Contact"), global::OrchardCore.Contents.CommonPermissions.ListContent);
         services.AddScoped<IContentHandler, OmnichannelContactTimeZoneHandler>();
         services.AddScoped<IContentHandler, OmnichannelContactMethodIdsHandler>();
+
+        // A CRM contact can be billed: its name, e-mail, phone and address reach its billing profile.
+        services.AddPartyBillingProfileSource<ContactBillingProfileSource>();
 
         services
             .AddDisplayDriver<OmnichannelActivity, OmnichannelActivityDisplayDriver>()
@@ -105,6 +130,7 @@ public sealed class Startup : StartupBase
         services
             .AddDisplayDriver<SubjectAction, SubjectActionDisplayDriver>()
             .AddDisplayDriver<SubjectAction, TryAgainSubjectActionDisplayDriver>()
+            .AddDisplayDriver<SubjectAction, FollowUpRoutingSubjectActionDisplayDriver>()
             .AddDisplayDriver<SubjectAction, NewActivitySubjectActionDisplayDriver>();
 
         // The rows of the Subject Flows pages and of the numbers known not to be in service.
@@ -145,7 +171,7 @@ public sealed class Startup : StartupBase
     }
 }
 
-[RequireFeatures(AIConstants.Feature.Area)]
+[RequireFeatures(AIFeatureIds.Area)]
 public sealed class AISubjectFlowStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -192,7 +218,9 @@ public sealed class AISubjectFlowStartup : StartupBase
             .WithTitle(S["Transfer to live agent"])
             .WithDescription(S["Hands the automated conversation off to a human agent."])
             .WithCategory(S["Omnichannel"])
-            .Hidden();
+            .Hidden()
+            .AsWrite()
+            .AnonymousSafe();
     }
 }
 
@@ -283,5 +311,19 @@ public sealed class ReportsStartup : StartupBase
             OmnichannelConstants.Permissions.ViewReports,
             typeof(EnterpriseActivityReportProvider),
             serviceProvider => _enterpriseReportFactory(serviceProvider, [kind]))));
+    }
+}
+
+/// <summary>
+/// Lets a "Try again" or "New activity" subject action give its follow-up to one user of a pool -- a team's members, the
+/// users in roles, or a list of users -- through the Teams assignment service.
+/// </summary>
+[RequireFeatures(TeamsConstants.Features.Teams)]
+public sealed class FollowUpOwnerPoolStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<FollowUpOwnerPicker>();
+        services.AddTeamMemberLoadSource<OmnichannelActivityTeamLoadSource>();
     }
 }

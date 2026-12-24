@@ -81,6 +81,13 @@ public sealed class CalendarEvent : CatalogItem
     public CalendarTransparency Transparency { get; set; }
 
     /// <summary>
+    /// Gets or sets how many places the event takes of each calendar that limits overlapping events: its own calendar and every
+    /// resource it books, unless the resource's attendee says otherwise (<see cref="CalendarAttendee.CapacityUnits"/>). An event
+    /// that uses 3 desks of an office takes 3. At least 1.
+    /// </summary>
+    public int CapacityUnits { get; set; } = 1;
+
+    /// <summary>
     /// Gets or sets who can see the event's details.
     /// </summary>
     public CalendarEventVisibility Visibility { get; set; }

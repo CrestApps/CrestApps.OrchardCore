@@ -1,0 +1,134 @@
+@model RequestPaymentAuthorizationViewModel
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="SourceScope">
+    <label asp-for="SourceScope" class="ocat-label">@T["What the payments are for"]</label>
+    <div class="ocat-limited">
+        <select asp-for="SourceScope" class="form-select" data-payment-authorization-scope>
+            <option value="@PaymentAuthorizationSourceScope.Any">@T["Anything the payer owes"]</option>
+            @if (Model.KindOptions.Count > 0)
+            {
+                <option value="@PaymentAuthorizationSourceScope.Kind">@T["Any record of one kind"]</option>
+                <option value="@PaymentAuthorizationSourceScope.Record">@T["One record"]</option>
+            }
+        </select>
+        <span asp-validation-for="SourceScope" class="text-danger"></span>
+    </div>
+</div>
+
+@if (Model.KindOptions.Count > 0)
+{
+    <div class="ocat-limited-wrapper" asp-validation-class-for="SourceKind" data-payment-authorization-kind>
+        <label asp-for="SourceKind" class="ocat-label">@T["Kind of record"]</label>
+        <div class="ocat-limited">
+            <select asp-for="SourceKind" asp-items="Model.KindOptions" class="form-select"></select>
+            <span asp-validation-for="SourceKind" class="text-danger"></span>
+        </div>
+    </div>
+
+    foreach (var kind in Model.KindOptions)
+    {
+        var selected = Model.Records is not null && Model.Records.TryGetValue(kind.Value, out var record) && !string.IsNullOrEmpty(record) ? new[] { record } : Array.Empty<string>();
+        <div class="ocat-wrapper" data-payment-authorization-record="@kind.Value">
+            <label for="@Html.IdFor(m => m.Records)_@(kind.Value)_" class="ocat-label">@kind.Text</label>
+            <div class="ocat-end">
+                @await Component.InvokeAsync("RecordPicker", new { name = $"{Html.NameFor(m => m.Records)}[{kind.Value}]", kind = kind.Value, valueType = "reference", selectedValues = selected })
+            </div>
+        </div>
+    }
+}
+
+<div class="ocat-wrapper" asp-validation-class-for="SourceDescription">
+    <label asp-for="SourceDescription" class="ocat-label">@T["Description of the payments"]</label>
+    <div class="ocat-end">
+        <input asp-for="SourceDescription" class="form-control" maxlength="255" autocomplete="off" />
+        <span asp-validation-for="SourceDescription" class="text-danger"></span>
+        <span class="hint">@T["Optional. Extra wording for the payer, such as invoices for your support plan. The text always says what the choice above really allows; this doesn't change it."]</span>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="MaxAmount">
+    <label asp-for="MaxAmount" class="ocat-label">@T["Most one payment may take"]</label>
+    <div class="ocat-limited">
+        <input asp-for="MaxAmount" class="form-control" type="number" min="0" step="any" inputmode="decimal" required />
+        <span asp-validation-for="MaxAmount" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="Currency">
+    <label asp-for="Currency" class="ocat-label">@T["Currency"]</label>
+    <div class="ocat-limited">
+        @if (Model.CurrencyOptions.Count > 0)
+        {
+            <select asp-for="Currency" asp-items="Model.CurrencyOptions" class="form-select"></select>
+        }
+        else
+        {
+            <input asp-for="Currency" class="form-control" maxlength="3" autocomplete="off" />
+        }
+        <span asp-validation-for="Currency" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="Frequency">
+    <label asp-for="Frequency" class="ocat-label">@T["How often"]</label>
+    <div class="ocat-limited">
+        <select asp-for="Frequency" class="form-select" data-payment-authorization-frequency>
+            <option value="@PaymentAuthorizationFrequency.Once">@T["One time only"]</option>
+            <option value="@PaymentAuthorizationFrequency.Weekly">@T["Each week"]</option>
+            <option value="@PaymentAuthorizationFrequency.EveryTwoWeeks">@T["Every two weeks"]</option>
+            <option value="@PaymentAuthorizationFrequency.Monthly">@T["Each month"]</option>
+            <option value="@PaymentAuthorizationFrequency.Quarterly">@T["Each quarter"]</option>
+            <option value="@PaymentAuthorizationFrequency.Yearly">@T["Each year"]</option>
+            <option value="@PaymentAuthorizationFrequency.AsNeeded">@T["As payments fall due, without a limit"]</option>
+        </select>
+        <span asp-validation-for="Frequency" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="MaxChargesPerPeriod" data-payment-authorization-count>
+    <label asp-for="MaxChargesPerPeriod" class="ocat-label">@T["Payments in each period"]</label>
+    <div class="ocat-limited">
+        <input asp-for="MaxChargesPerPeriod" class="form-control" type="number" min="1" max="1000" />
+        <span asp-validation-for="MaxChargesPerPeriod" class="text-danger"></span>
+        <span class="hint">@T["How many payments one week, month, quarter or year allows. Periods follow the calendar in the site's time zone."]</span>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="StartDate">
+    <label asp-for="StartDate" class="ocat-label">@T["First day"]</label>
+    <div class="ocat-limited">
+        <input asp-for="StartDate" class="form-control" type="date" />
+        <span asp-validation-for="StartDate" class="text-danger"></span>
+        <span class="hint">@T["Leave it empty for today."]</span>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="EndDate">
+    <label asp-for="EndDate" class="ocat-label">@T["Last day"]</label>
+    <div class="ocat-limited">
+        <input asp-for="EndDate" class="form-control" type="date" />
+        <span asp-validation-for="EndDate" class="text-danger"></span>
+        <span class="hint">@T["Leave it empty for no last day: the authorization then lasts until it is revoked."]</span>
+    </div>
+</div>
+
+<script at="Foot">
+    (() => {
+        const scope = document.querySelector('[data-payment-authorization-scope]');
+        const kindRow = document.querySelector('[data-payment-authorization-kind]');
+        const kind = kindRow?.querySelector('select');
+        const frequency = document.querySelector('[data-payment-authorization-frequency]');
+        const count = document.querySelector('[data-payment-authorization-count]');
+        const show = () => {
+            if (kindRow) {
+                kindRow.hidden = scope.value === '@PaymentAuthorizationSourceScope.Any';
+            }
+            document.querySelectorAll('[data-payment-authorization-record]').forEach(row => {
+                row.hidden = scope.value !== '@PaymentAuthorizationSourceScope.Record' || row.dataset.paymentAuthorizationRecord !== kind?.value;
+            });
+            count.hidden = frequency.value === '@PaymentAuthorizationFrequency.Once' || frequency.value === '@PaymentAuthorizationFrequency.AsNeeded';
+        };
+        [scope, kind, frequency].forEach(input => input?.addEventListener('change', show));
+        show();
+    })();
+</script>

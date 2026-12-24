@@ -1,0 +1,69 @@
+@model WebMcpSettingsViewModel
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            @if (Model.CanExposeAllTools)
+            {
+                <input type="checkbox" class="form-check-input" asp-for="ExposeAllTools" data-webmcp-expose-all-tools="true" />
+            }
+            else
+            {
+                @* Not posted: only a user who may pick every tool can change it. *@
+                <input type="checkbox" class="form-check-input" id="@Html.IdFor(m => m.ExposeAllTools)" checked="@Model.ExposeAllTools" data-webmcp-expose-all-tools="true" disabled />
+            }
+            <label class="form-check-label" for="@Html.IdFor(m => m.ExposeAllTools)">
+                @T["Expose all tools except destructive and security ones"]
+            </label>
+            <span class="hint dashed">@T["When enabled, every selectable tool and tool instance is offered, except destructive and security ones, and the selection below is ignored. Tools that need an approval are never offered and aren't listed, because nobody can approve a call the browser makes. Leave disabled to offer only the tools you select."]</span>
+            @if (!Model.CanExposeAllTools)
+            {
+                <span class="hint dashed">@T["Only a user with the Access any AI tool permission can change this."]</span>
+            }
+        </div>
+    </div>
+</div>
+
+<script at="Foot">
+    (() => {
+        const init = () => {
+            const exposeAllTools = document.querySelector('[data-webmcp-expose-all-tools="true"]');
+
+            if (!exposeAllTools) {
+                return;
+            }
+
+            // The tool pickers are separate shapes, and other cards on the settings page (such as the MCP Server) render
+            // the same pickers. Every field of this card is posted under the same prefix (for example "WebMcpSettings."),
+            // so pick the pickers whose fields share the prefix of this checkbox.
+            const prefix = exposeAllTools.name.substring(0, exposeAllTools.name.lastIndexOf('.') + 1);
+
+            if (!prefix) {
+                return;
+            }
+
+            const sections = new Set();
+
+            document.querySelectorAll('.tool-picker input, .tool-instance-picker input').forEach(input => {
+                if (input.name && input.name.startsWith(prefix)) {
+                    const section = input.closest('.ocat-wrapper');
+
+                    if (section) {
+                        sections.add(section);
+                    }
+                }
+            });
+
+            const toggleToolSelectors = () => sections.forEach(section => section.classList.toggle('d-none', exposeAllTools.checked));
+
+            exposeAllTools.addEventListener('change', toggleToolSelectors);
+            toggleToolSelectors();
+        };
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
+            init();
+        }
+    })();
+</script>

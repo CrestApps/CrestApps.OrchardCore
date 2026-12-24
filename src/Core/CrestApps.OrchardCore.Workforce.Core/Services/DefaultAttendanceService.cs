@@ -204,6 +204,8 @@ internal sealed class DefaultAttendanceService : IAttendanceService
                 return result;
             }
 
+            // The punch saved the session, so load the correction again to update the stored one instead of saving a copy beside it.
+            correction = await _correctionStore.FindByIdAsync(id, cancellationToken) ?? correction;
             correction.PunchId = punch.Value.ItemId;
         }
 

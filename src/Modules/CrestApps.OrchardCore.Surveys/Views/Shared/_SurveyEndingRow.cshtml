@@ -1,0 +1,37 @@
+@using CrestApps.OrchardCore.Surveys.ViewModels
+@model SurveyRepeaterRowViewModel<SurveyEndingsEditViewModel>
+
+@* One ending of the endings editor: the endings the survey has and the template of a new one both render here. A new
+   ending gets its id from the list script, so it can be the default before it is saved. *@
+@{
+    var editor = Model.Editor;
+    var ending = Model.IsTemplate ? new SurveyEnding { Id = SurveyRepeaterRowViewModel<SurveyEndingsEditViewModel>.TemplateId } : editor.Endings[Model.Index.Value];
+    var rule = Model.IsTemplate || Model.Index.Value >= editor.EndingRules.Count ? string.Empty : editor.EndingRules[Model.Index.Value];
+}
+
+<div class="border rounded p-2 mb-2" data-repeater-item>
+    <input type="hidden" name="@Model.Name("Id")" value="@ending.Id" />
+    <div class="input-group mb-1">
+        <span class="input-group-text">
+            <input type="radio" class="form-check-input mt-0" name="@Model.SharedName" value="@ending.Id" checked="@(!Model.IsTemplate && ending.IsDefault)" aria-label="@T["Default ending"]" title="@T["Default ending"]" />
+        </span>
+        <input name="@Model.Name("Title")" value="@ending.Title" class="form-control" placeholder="@T["Title"]" aria-label="@T["Title"]" />
+        <input name="@Model.Name("Name")" value="@ending.Name" class="form-control flex-grow-0 w-25" placeholder="@T["Code"]" aria-label="@T["Code"]" />
+        <select name="@Model.Name("Outcome")" class="form-select flex-grow-0 w-auto" aria-label="@T["Outcome"]">
+            <option value="@EndingOutcome.Completed" selected="@(ending.Outcome == EndingOutcome.Completed)">@T["Completed"]</option>
+            <option value="@EndingOutcome.ScreenedOut" selected="@(ending.Outcome == EndingOutcome.ScreenedOut)">@T["Screened out"]</option>
+        </select>
+        <button type="button" class="btn btn-outline-danger" data-repeater-remove aria-label="@T["Remove"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+    </div>
+    <textarea name="@Model.Name("Message")" class="form-control mb-1" rows="2" placeholder="@T["Message"]" aria-label="@T["Message"]">@ending.Message</textarea>
+    <input name="@Model.Name("RedirectUrl")" value="@ending.RedirectUrl" class="form-control form-control-sm mb-1" placeholder="@T["Redirect to (optional)"]" aria-label="@T["Redirect to"]" />
+    <details data-rule-field>
+        <summary class="small">@(ending.Condition?.Mode == VisibilityMode.HideWhen ? T["Use this ending unless"] : T["Use this ending when"])</summary>
+        <input type="hidden" name="@Model.RuleName" value="@rule" data-rule-value />
+        <div data-rule-builder></div>
+        @if (!string.IsNullOrWhiteSpace(ending.Condition?.Formula))
+        {
+            <span class="hint">@T["Its formula is kept and checked on the server: {0}", ending.Condition.Formula]</span>
+        }
+    </details>
+</div>

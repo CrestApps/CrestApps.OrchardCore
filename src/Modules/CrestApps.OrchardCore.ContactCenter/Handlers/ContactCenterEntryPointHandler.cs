@@ -106,7 +106,7 @@ internal sealed class ContactCenterEntryPointHandler : CatalogEntryHandlerBase<C
             {
                 context.Result.Fail(new ValidationResult(answersCalls
                     ? S["Select the AI agent that answers this entry point's calls."]
-                    : S["Select the AI agent that answers this entry point's texts."], [nameof(ContactCenterEntryPoint.TargetAIProfileId)]));
+                    : S["Select the AI agent that answers this entry point's messages."], [nameof(ContactCenterEntryPoint.TargetAIProfileId)]));
             }
         }
 
@@ -191,7 +191,7 @@ internal sealed class ContactCenterEntryPointHandler : CatalogEntryHandlerBase<C
             IvrFlowValidationErrorKind.RootNodeNotFound => S["The IVR root menu '{0}' is not among the menus.", error.TargetId],
             IvrFlowValidationErrorKind.NodeIdMissing => S["An IVR menu has no NodeId."],
             IvrFlowValidationErrorKind.NodeIdDuplicate => S["More than one IVR menu is named '{0}'.", error.NodeId],
-            IvrFlowValidationErrorKind.NodePromptMissing => S["IVR menu '{0}' has neither a Prompt nor a PromptMediaId, so callers would hear nothing.", error.NodeId],
+            IvrFlowValidationErrorKind.NodePromptMissing => S["IVR menu '{0}' has neither a 'Prompt' nor a PromptMediaId, so callers would hear nothing.", error.NodeId],
             IvrFlowValidationErrorKind.NodeHasNoOptions => S["IVR menu '{0}' offers no keys, so callers could never leave it.", error.NodeId],
             IvrFlowValidationErrorKind.OptionDigitInvalid => S["IVR menu '{0}' has an option whose key '{1}' is not a single telephone key (0-9, * or #).", error.NodeId, error.Digit],
             IvrFlowValidationErrorKind.OptionDigitDuplicate => S["IVR menu '{0}' answers key '{1}' more than once.", error.NodeId, error.Digit],

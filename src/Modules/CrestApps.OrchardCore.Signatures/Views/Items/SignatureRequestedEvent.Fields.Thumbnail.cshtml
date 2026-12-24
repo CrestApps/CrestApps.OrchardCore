@@ -1,0 +1,7 @@
+@using CrestApps.OrchardCore.Signatures.Workflows
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<SignatureRequestedEvent>
+
+<h4 class="card-title"><i class="fa-solid fa-file-signature" aria-hidden="true"></i> @T["Signature Requested"]</h4>
+<p>@T["Starts when a signature is requested or a new signing link is sent. The input holds SignatureRequestId, OwnerKind, OwnerId, DocumentTitle, SignerName, SignerEmail and Status."]</p>

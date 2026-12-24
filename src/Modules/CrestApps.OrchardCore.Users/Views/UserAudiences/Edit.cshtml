@@ -1,0 +1,73 @@
+@using CrestApps.OrchardCore.Users.Audiences
+@model UserAudienceEditViewModel
+
+<zone Name="Title">
+    <breadcrumb name="UserAudiencesEdit" title="@(Model.IsNew ? T["New audience"] : T["Edit '{0}' audience", Model.DisplayName ?? Model.Name])">
+        <breadcrumb-item id="UserAudiences" action="Index" controller="UserAudiences" area="CrestApps.OrchardCore.Users">@T["User audiences"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form asp-action="Edit" asp-route-name="@(Model.IsNew ? null : Model.Name)" method="post" class="no-multisubmit" id="user-audience-form">
+    <input type="hidden" asp-for="IsNew" />
+    @Html.ValidationSummary()
+
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit">@T["Save"]</button>
+        <a class="btn btn-secondary cancel" role="button" asp-action="Index">@T["Cancel"]</a>
+    </div>
+</form>
+
+<script at="Foot">
+    (function () {
+        const rules = document.getElementById('user-audience-rules');
+        const template = document.getElementById('user-audience-rule-template');
+
+        function sync(row) {
+            const source = row.querySelector('[data-rule-source]').value;
+
+            row.querySelectorAll('[data-rule-for]').forEach(function (part) {
+                const active = part.getAttribute('data-rule-for') === source;
+
+                part.hidden = !active;
+                // The part is a flex column: its d-flex class wins over the hidden attribute, so d-none hides it.
+                part.classList.toggle('d-none', !active);
+                part.querySelectorAll('select, input').forEach(function (input) { input.disabled = !active; });
+            });
+        }
+
+        function renumber() {
+            rules.querySelectorAll('[data-rule-row]').forEach(function (row, index) {
+                row.querySelectorAll('[name]').forEach(function (input) {
+                    input.name = input.name.replace(/Rules\[[^\]]*\]/, 'Rules[' + index + ']');
+                });
+            });
+        }
+
+        rules.addEventListener('change', function (event) {
+            if (event.target.matches('[data-rule-source]')) {
+                sync(event.target.closest('[data-rule-row]'));
+            }
+        });
+
+        rules.addEventListener('click', function (event) {
+            const remove = event.target.closest('[data-rule-remove]');
+
+            if (remove) {
+                remove.closest('[data-rule-row]').remove();
+                renumber();
+            }
+        });
+
+        document.getElementById('user-audience-add-rule').addEventListener('click', function () {
+            const fragment = template.content.cloneNode(true);
+
+            rules.appendChild(fragment);
+            renumber();
+            sync(rules.lastElementChild);
+        });
+
+        rules.querySelectorAll('[data-rule-row]').forEach(sync);
+    })();
+</script>

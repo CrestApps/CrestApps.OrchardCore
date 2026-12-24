@@ -330,6 +330,7 @@ namespace CrestApps.OrchardCore.Telephony
         public static class RequestMetadata
         {
             public const string AnsweringMachineDetection = "answeringMachineDetection";
+            public const string AnsweringMachineDetectionTimeoutSeconds = "answeringMachineDetectionTimeoutSeconds";
             public const string ConferenceEnd = "conferenceEnd";
             public const string ConferenceLeave = "conferenceLeave";
             public const string ConferenceParticipant = "conferenceParticipant";
@@ -354,6 +355,12 @@ namespace CrestApps.OrchardCore.Telephony
             public const string HeldOfferLeg = "held-offer-leg";
             public static readonly System.Collections.Generic.IReadOnlyCollection<string> All;
         }
+    }
+    public sealed class TelephonyCostSettings
+    {
+        public TelephonyCostSettings() { }
+        public string Currency { get; set; }
+        public decimal PerMinute { get; set; }
     }
     public static class TelephonyPermissions
     {

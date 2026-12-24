@@ -36,7 +36,7 @@ namespace CrestApps.OrchardCore.ContactCenter.BackgroundTasks;
 /// </para>
 /// </summary>
 [BackgroundTask(
-    Title = "Contact Center Dialer Pacing",
+    Title = "Contact center dialer pacing",
     Schedule = "* * * * *",
     Description = "Reserves agents and places outbound calls for enabled dialer profiles.",
     LockTimeout = 5_000,

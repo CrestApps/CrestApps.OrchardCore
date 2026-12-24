@@ -79,7 +79,7 @@ AI. When it qualifies, it is **converted** into a contact, and its history moves
 | Concept | Salesforce behavior | What we take from it |
 | --- | --- | --- |
 | Separate object | `Lead` is its own object with its own list views, fields, page layouts and permissions. It is not a Contact with a flag. | A separate **Leads** menu and list. Lead types are never shown as contacts. |
-| Lead Status | A picklist such as *Open – Not Contacted*, *Working – Contacted*, *Closed – Converted* and *Closed – Not Converted*. One value is marked as the "converted" status. | A **Lead Status** catalog. One status is flagged *Converted*, and some statuses are flagged *Closed*. |
+| Lead Status | A picklist such as *Open – Not Contacted*, *Working – Contacted*, *Closed – Converted* and *Closed – Not Converted*. One value is marked as the "converted" status. | A **Lead status** catalog. One status is flagged *Converted*, and some statuses are flagged *Closed*. |
 | Lead Source, Rating, Company | Standard fields used for reporting and routing. | They go on the lead part as indexed columns. |
 | Owner / queues | Leads are owned by a user or a lead queue, and assignment rules route new leads. | An owner is stored on the lead. Assignment is done through inventory loads, which we already have, rather than a new rules engine. |
 | Polymorphic activities | Tasks and events have `WhoId` pointing to a Lead **or** a Contact. Calls are logged against the lead before conversion. | `OmnichannelActivity.ContactContentItemId` + `ContactContentType` already work this way. The activity points at whichever record it is about. |
@@ -381,7 +381,7 @@ content type with its own fields, and each is contained in an account.
   have deals without accounts.
 - Unlike `AccountPart`, `OpportunityPart` cannot be a bare marker. Pipeline reports and conversion need these values
   in code:
-  - `StageId`, from an **Opportunity Stage** catalog. Each stage has a fixed name, an order, a default probability
+  - `StageId`, from an **Opportunity stage** catalog. Each stage has a fixed name, an order, a default probability
     and `IsClosed` / `IsWon` flags.
   - `Amount`, `CloseDate`, `OwnerId` and `Source`.
   - `CampaignId`: the primary campaign source.
@@ -609,7 +609,7 @@ choice.
 **Registry-listed rows.** Today a registry match always skips the row. Add a **When a number is on a registry** mode:
 
 - **Skip the row**: the default, today's behavior.
-- **Import it marked Do not call**: sets `DoNotCall` + `DoNotCallUtc`, keeps the record so it is never bought or
+- **Import it marked do not call**: sets `DoNotCall` + `DoNotCallUtc`, keeps the record so it is never bought or
   imported again, and still keeps it out of every call path through the existing flag checks.
 
 `EnforceGlobally` still forces the check. The mode only changes what a match does. The check still fails closed.

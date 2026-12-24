@@ -26,13 +26,25 @@ public interface ICertificationRecordService
     Task<SkillsResult> SaveAsync(CertificationRecord record, string actor, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Marks a record as checked, so it counts.
+    /// Marks a record as checked, so it counts. When it wasn't valid before, the change is committed and the
+    /// <see cref="ICertificationRecordObserver"/>s hear of it, so the holder is told.
     /// </summary>
     /// <param name="id">The record id.</param>
     /// <param name="actor">Who checked it.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>Whether it was saved, or why not.</returns>
     Task<SkillsResult> VerifyAsync(string id, string actor, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Turns down a record waiting for a check, with the reason the holder is told. The change is committed before the
+    /// <see cref="ICertificationRecordObserver"/>s hear of it.
+    /// </summary>
+    /// <param name="id">The record id.</param>
+    /// <param name="actor">Who checked it.</param>
+    /// <param name="reason">Why it is turned down; required.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>Whether it was saved, or why not.</returns>
+    Task<SkillsResult> RejectAsync(string id, string actor, string reason, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Withdraws a record, so it no longer counts.

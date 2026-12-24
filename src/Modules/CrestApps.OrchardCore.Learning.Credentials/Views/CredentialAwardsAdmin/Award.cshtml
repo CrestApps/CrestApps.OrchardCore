@@ -1,0 +1,16 @@
+@model AwardCredentialViewModel
+
+<zone Name="Title">
+    <breadcrumb name="LearningCredentialAwardsNew" title="@T["Award a credential"]">
+        <breadcrumb-item id="LearningCredentialAwards" route-name="LearningCredentialAwards" permission="@LearningCredentialsPermissions.ViewCredentialAwards.Name">@T["Credential awards"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form method="post" class="no-multisubmit">
+    @Html.ValidationSummary(true)
+    @await DisplayAsync(Model.Editor)
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit">@T["Award"]</button>
+        <a class="btn btn-secondary cancel" role="button" href="@Url.RouteUrl("LearningCredentialAwards")">@T["Cancel"]</a>
+    </div>
+</form>

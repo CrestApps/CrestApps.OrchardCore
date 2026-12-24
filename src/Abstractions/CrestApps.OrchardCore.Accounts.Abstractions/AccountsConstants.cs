@@ -26,6 +26,29 @@ public static class AccountsConstants
     public const string TeamFeature = "CrestApps.OrchardCore.Accounts.Team";
 
     /// <summary>
+    /// The source recorded when Account Members puts an account's admin in the role of
+    /// <see cref="Models.AccountMembersOptions.AdministratorRoleName"/>, for <c>IRoleGrantService</c>; the grant's id is
+    /// the account's content item id.
+    /// </summary>
+    public const string AdministratorRoleGrantSource = "Account";
+
+    /// <summary>
+    /// The rate-limit group of sending account invitations from the members page, held per signed-in user when Orchard
+    /// Core's Rate Limits feature is on: each invitation sends an e-mail.
+    /// </summary>
+    public const string InvitationsRateLimitGroup = "account-invitations";
+
+    /// <summary>
+    /// The YesSql collection of account invitations.
+    /// </summary>
+    public const string InvitationsCollectionName = "AccountInvitations";
+
+    /// <summary>
+    /// The feature that keeps the e-mail domains an account's people write from.
+    /// </summary>
+    public const string EmailDomainsFeature = "CrestApps.OrchardCore.Accounts.EmailDomains";
+
+    /// <summary>
     /// The technical names of the content parts an account is made of.
     /// </summary>
     public static class ContentParts
@@ -49,6 +72,11 @@ public static class AccountsConstants
         /// The part that holds an account's addresses.
         /// </summary>
         public const string Locations = "AccountLocationsPart";
+
+        /// <summary>
+        /// The part holding an account's e-mail domains.
+        /// </summary>
+        public const string EmailDomains = "AccountEmailDomainsPart";
 
         /// <summary>
         /// Orchard Core's list part, which holds an account's contacts.

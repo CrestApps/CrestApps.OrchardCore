@@ -5,11 +5,11 @@
 @model ShapeViewModel<ChatInteraction>
 
 <a class="dropdown-item" asp-action="New" asp-controller="Admin" asp-area="@ChatInteractionsConstants.Feature.ChatInteractions">
-    <i class="fa-solid fa-plus"></i> @T["Empty Chat"]
+    <i class="fa-solid fa-plus"></i> @T["Empty chat"]
 </a>
 
 <a class="dropdown-item" asp-action="Clone" asp-controller="Admin" asp-route-itemId="@Model.Value.ItemId" asp-area="@ChatInteractionsConstants.Feature.ChatInteractions">
-    <i class="fa-solid fa-plus"></i> @T["Chat with Preset Settings"]
+    <i class="fa-solid fa-plus"></i> @T["Chat with preset settings"]
 </a>
 
 <a asp-action="Delete"

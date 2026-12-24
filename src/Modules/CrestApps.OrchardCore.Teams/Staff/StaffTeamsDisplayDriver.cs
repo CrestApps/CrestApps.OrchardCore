@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Teams.Staff;
 
@@ -16,6 +17,8 @@ namespace CrestApps.OrchardCore.Teams.Staff;
 /// </summary>
 internal sealed class StaffTeamsDisplayDriver : DisplayDriver<StaffMember>
 {
+    private static readonly LocalizationSource _teamsSource = LocalizationSource.Create<StaffTeamsDisplayDriver>("Teams");
+
     internal const string DriverPrefix = "StaffTeams";
 
     private const int EmptyMembershipRows = 2;
@@ -99,16 +102,14 @@ internal sealed class StaffTeamsDisplayDriver : DisplayDriver<StaffMember>
 
         // A manager can only add people to the teams they manage; memberships already there stay as they are.
         var scope = await _scopeService.GetScopeAsync(_httpContextAccessor.HttpContext?.User);
-        var existing = staff.TeamMemberships.Select(membership => membership.TeamId).ToHashSet(StringComparer.Ordinal);
 
-        if (!scope.All && memberships.Any(membership => !existing.Contains(membership.TeamId) && !scope.CoversTeam(membership.TeamId)))
+        if (StaffTeamMemberships.AddsTeamOutsideScope(scope, staff, memberships))
         {
             context.Updater.ModelState.AddModelError($"{Prefix}.{nameof(StaffTeamsEditViewModel.Memberships)}", S["You can only add people to the teams you manage."]);
         }
         else
         {
-            staff.TeamMemberships = memberships;
-            staff.PrimaryTeamId = memberships.FirstOrDefault()?.TeamId;
+            StaffTeamMemberships.Apply(staff, memberships);
         }
 
         return await EditorAsync(staff, model.Memberships ?? []);
@@ -133,6 +134,6 @@ internal sealed class StaffTeamsDisplayDriver : DisplayDriver<StaffMember>
         {
             model.Memberships = memberships;
             model.TeamOptions = teamOptions;
-        }).Location("Content:5");
+        }).Location(l => l.Zone("Content", "5").Card(_teamsSource, "30"));
     }
 }

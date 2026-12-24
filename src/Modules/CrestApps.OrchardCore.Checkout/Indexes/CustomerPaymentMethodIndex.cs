@@ -10,6 +10,12 @@ public sealed class CustomerPaymentMethodIndex : MapIndex
 {
     public string ItemId { get; set; }
 
+    /// <summary>
+    /// Gets or sets the kind of party the payment method belongs to. It is <see langword="null"/> on a row kept before
+    /// owners had a kind, until the document is saved again; such a row belongs to a user.
+    /// </summary>
+    public string OwnerKind { get; set; }
+
     public string OwnerId { get; set; }
 
     public string ProviderKey { get; set; }
@@ -29,9 +35,12 @@ public sealed class CustomerPaymentMethodIndexProvider : IndexProvider<CustomerP
     public override void Describe(DescribeContext<CustomerPaymentMethod> context)
     {
         context.For<CustomerPaymentMethodIndex>()
+            .ExclusiveToDocumentType()
+            .SingleRecordPerDocument()
             .Map(method => new CustomerPaymentMethodIndex
             {
                 ItemId = method.ItemId,
+                OwnerKind = method.OwnerKind,
                 OwnerId = method.OwnerId,
                 ProviderKey = method.PaymentMethod?.ProviderKey,
                 PaymentMethodReference = method.PaymentMethod?.PaymentMethodReference,

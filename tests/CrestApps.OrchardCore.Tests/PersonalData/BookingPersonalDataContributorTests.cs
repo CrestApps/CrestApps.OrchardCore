@@ -37,7 +37,7 @@ public sealed class BookingPersonalDataContributorTests : IAsyncLifetime
         await using var session = _store.CreateSession();
         var transaction = await session.BeginTransactionAsync(cancellationToken);
 
-        await new BookingMigrations(Mock.Of<IContentDefinitionManager>()) { SchemaBuilder = new SchemaBuilder(_store.Configuration, transaction) }.CreateAsync();
+        await new BookingMigrations(Mock.Of<IContentDefinitionManager>(), _store) { SchemaBuilder = new SchemaBuilder(_store.Configuration, transaction) }.CreateAsync();
 
         await transaction.CommitAsync(cancellationToken);
     }

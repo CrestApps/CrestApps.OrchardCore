@@ -28,6 +28,8 @@ public sealed class Startup : StartupBase
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
+        // When a Pay Later balance is due: the payer's own payment term, the one chosen for Pay Later, or a number of days.
+        services.AddScoped<PayLaterDueDateResolver>();
         services.AddScoped<PayLaterCheckoutPaymentProvider>();
         services.AddScoped<ICheckoutPaymentProvider>(sp => sp.GetRequiredService<PayLaterCheckoutPaymentProvider>());
         services.AddScoped<ICheckoutRecurringPaymentProvider>(sp => sp.GetRequiredService<PayLaterCheckoutPaymentProvider>());
@@ -50,7 +52,7 @@ public sealed class Startup : StartupBase
 
         services.AddTransactionSource(PayLaterCheckoutPaymentProvider.ProcessorKey, source =>
         {
-            source.DisplayName = LocalizationSource.Create<Startup>("Pay Later");
+            source.DisplayName = LocalizationSource.Create<Startup>("Pay later");
             source.Description = LocalizationSource.Create<Startup>("Outstanding balances committed through the offline Pay Later option.");
         });
 

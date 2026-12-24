@@ -34,7 +34,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Sms.BackgroundTasks;
 /// meanwhile answered, the owed-reply gate simply sends nothing.
 /// </remarks>
 [BackgroundTask(
-    Title = "Automated SMS Owed-Reply Recovery",
+    Title = "Automated SMS owed-reply recovery",
     Schedule = "*/10 * * * *",
     Description = "Re-drives automated SMS conversations whose AI reply was lost before it was sent.",
     LockTimeout = 5_000,

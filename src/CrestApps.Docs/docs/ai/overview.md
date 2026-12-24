@@ -50,17 +50,17 @@ In a typical Orchard setup:
 
 ## Where to manage AI in the Orchard admin
 
-Once enabled, the main AI screens are available under **Artificial Intelligence**:
+Once enabled, the main AI screens are available under **Artificial intelligence**:
 
 | Admin screen | Permission | User Manual |
 | --- | --- | --- |
-| **Artificial Intelligence -> Provider Connections** | `ManageProviderConnections` | [Connections and deployments](../user-manual/ai/connections.md) |
-| **Artificial Intelligence -> Deployments** | `ManageAIDeployments` | [Connections and deployments](../user-manual/ai/connections.md) |
-| **Artificial Intelligence -> Personas** | `ManageAIPersonas` | [AI Personas](personas) |
-| **Artificial Intelligence -> Profiles** | `ManageAIProfiles` | [AI profiles](../user-manual/ai/profiles.md) |
-| **Artificial Intelligence -> Templates** | `ManageAIProfileTemplates` | [Templates](../user-manual/ai/prompt-templates.md) |
-| **Artificial Intelligence -> Tool Instances** | `ManageAIToolInstances` | [Tools and agents](../user-manual/ai/tools-and-agents.md) |
-| **Settings -> Artificial Intelligence** | `ManageAIProfiles` | [Connections and deployments](../user-manual/ai/connections.md#choose-the-default-models) |
+| **Artificial Intelligence** → **Provider connections** | `ManageProviderConnections` | [Connections and deployments](../user-manual/ai/connections.md) |
+| **Artificial Intelligence** → **Deployments** | `ManageAIDeployments` | [Connections and deployments](../user-manual/ai/connections.md) |
+| **Artificial Intelligence** → **Personas** | `ManageAIPersonas` | [AI Personas](personas.md) |
+| **Artificial Intelligence** → **Profiles** | `ManageAIProfiles` | [AI profiles](../user-manual/ai/profiles.md) |
+| **Artificial Intelligence** → **Templates** | `ManageAIProfileTemplates` | [Templates](../user-manual/ai/prompt-templates.md) |
+| **Artificial Intelligence** → **Tool instances** | `ManageAIToolInstances` | [Tools and agents](../user-manual/ai/tools-and-agents.md) |
+| **Settings** → **Artificial Intelligence** | `ManageAIProfiles` | [Connections and deployments](../user-manual/ai/connections.md#choose-the-default-models) |
 
 The [AI features at a glance](../user-manual/ai/index.md) page in the User Manual has a screencast that tours these screens.
 
@@ -68,19 +68,19 @@ The [AI features at a glance](../user-manual/ai/index.md) page in the User Manua
 
 | Goal | Enable these areas |
 | --- | --- |
-| Manage providers and AI profiles | AI Services + one or more [provider modules](./providers/) |
-| Add profile-driven chat | AI Services + [AI Chat](chat) |
-| Add ad-hoc chat sessions | AI Services + [AI Chat Interactions](chat-interactions) |
-| Add retrieval over uploaded documents | AI Services + [Documents](./documents/) |
-| Add retrieval over external indexes | AI Services + [Data Sources](./data-sources/) |
-| Add model-to-tool connectivity | AI Services + [MCP](./mcp/) or [A2A](./a2a/) |
+| Manage providers and AI profiles | AI Services + one or more [provider modules](providers/index.md) |
+| Add profile-driven chat | AI Services + [AI Chat](chat.md) |
+| Add ad-hoc chat sessions | AI Services + [AI Chat Interactions](chat-interactions.md) |
+| Add retrieval over uploaded documents | AI Services + [Documents](documents/index.md) |
+| Add retrieval over external indexes | AI Services + [Data Sources](data-sources/index.md) |
+| Add model-to-tool connectivity | AI Services + [MCP](mcp/index.md) or [A2A](a2a/index.md) |
 
 ## Key admin surfaces
 
 After enabling the relevant features, Orchard Core exposes AI management in the admin UI, including:
 
-- AI settings under **Settings -> Artificial Intelligence**
-- feature enablement under **Tools -> Features**
+- AI settings under **Settings** → **Artificial intelligence**
+- feature enablement under **Tools** → **Features**
 - AI connection and deployment editors
 - AI profile editors used by chat, agents, and related modules
 - submit-based AI list screens that keep **Enter** support and now expose a visible **Go** button next to the search box on screens such as AI Profiles, AI Templates, AI Provider Connections, and Chat Interactions
@@ -109,21 +109,21 @@ Use `appsettings.json` when you want startup defaults for Orchard-hosted AI beha
 }
 ```
 
-This configuration is useful for default completion parameters. Provider-specific connection examples are documented on the individual [provider pages](./providers/).
+This configuration is useful for default completion parameters. Provider-specific connection examples are documented on the individual [provider pages](providers/index.md).
 
 ### Site settings
 
-Use **Settings -> Artificial Intelligence** for tenant-managed options such as:
+Use **Settings** → **Artificial intelligence** for tenant-managed options such as:
 
 - preemptive memory retrieval
 - orchestrator defaults
 - distributed caching and OpenTelemetry overrides
 
-The page is made of cards contributed by the enabled features. The **General** card holds **Enable preemptive memory retrieval**, **Maximum iterations per request** (capped by the host), **Enable distributed caching** and **Enable OpenTelemetry**. The other cards are **Default Deployments**, **Prompt Security**, **Visitor Identity**, **Default Orchestrator**, **Data Sources**, **Chat Interactions**, **Documents**, **Memory**, **Admin Widget**, **Copilot**, **Claude**, **MCP Server** and **WebMCP**; each is described on the page of the feature that adds it. The User Manual explains the ones administrators change in the browser, starting at [Choose the default models](../user-manual/ai/connections.md#choose-the-default-models).
+The page is made of cards contributed by the enabled features. The **General** card holds **Enable preemptive memory retrieval**, **Maximum iterations per request** (capped by the host), **Enable distributed caching** and **Enable OpenTelemetry**. The other cards are **Default deployments**, **Prompt security**, **Visitor identity**, **Default orchestrator**, **Data sources**, **Chat interactions**, **Documents**, **Memory**, **Admin widget**, **Copilot**, **Claude**, **MCP server** and **WebMCP**; each is described on the page of the feature that adds it. The User Manual explains the ones administrators change in the browser, starting at [Choose the default models](../user-manual/ai/connections.md#choose-the-default-models).
 
 ## Creating AI profiles
 
-Once at least one provider is configured, create AI profiles from **Artificial Intelligence -> Profiles** and attach the capabilities you need for that profile, such as:
+Once at least one provider is configured, create AI profiles from **Artificial intelligence** → **Profiles** and attach the capabilities you need for that profile, such as:
 
 - documents
 - data sources
@@ -153,9 +153,18 @@ This module also wires Orchard integrations beyond the admin UI:
 
 <YouTube video="ai-export-import" title="Video of building an AI deployment plan, exporting it and importing it" start={52} end={162} />
 
-Enable **OrchardCore.Deployment** (and the same AI features on both sites), then open **Tools > Deployments > Plans**, add a plan, and add the steps you need under **Artificial Intelligence**: **AI Provider Connections**, **AI Deployments**, **AI Profiles**, **AI Profile Templates**, **AI Tool Instances**, **AI Data Sources**, and the **MCP Connections**, **MCP Prompts** and **MCP Resources** steps. Each step exports every item (**Include all**) or only the ones you pick. Put the steps in this order: connections, deployments, tool instances and data sources, then profiles, because profiles point at the others.
+Enable **OrchardCore.Deployment** (and the same AI features on both sites), then open **Tools** → **Deployments** → **Plans**, add a plan, and add the steps you need under **Artificial Intelligence**: **AI provider connections**, **AI deployments**, **AI profiles**, **AI profile templates**, **AI Tool Instances**, **AI Data Sources**, and the **MCP connections**, **MCP prompts** and **MCP resources** steps. Each step exports every item (**Include all**) or only the ones you pick. Put the steps in this order: connections, deployments, tool instances and data sources, then profiles, because profiles point at the others.
 
-Click **Execute** on the plan and choose **File Download** to get the result as a file, then import it on the other site with **Tools > Deployments > JSON Import** (paste a recipe) or **Package Import** (upload the file). Treat the exported file as sensitive, re-enter any secret that was left out, and run the knowledge syncs again on the new site: uploaded files and indexed content are not part of these steps.
+Click **Execute** on the plan and choose **File Download** to get the result as a file, then import it on the other site with **Tools** → **Deployments** → **JSON import** (paste a recipe) or **Package Import** (upload the file). Treat the exported file as sensitive, re-enter any secret that was left out, and run the knowledge syncs again on the new site: uploaded files and indexed content are not part of these steps.
+
+When a recipe updates an AI provider connection (OpenAI, Azure OpenAI or Azure AI Inference) and leaves out the API key, or gives it blank as an export does, the stored key is kept while the endpoint stays on the same server. When the recipe changes the endpoint to another server without giving a key, the connection is saved without one, a warning is logged, and the recipe reports that the key is missing if the connection signs in with an API key. Give the key of the new server in the recipe, or enter it on the connection's page.
+
+The same rule holds for a recipe that updates:
+
+- **An AI deployment with its own address and key** (Azure Speech, Cartesia or ElevenLabs). A deployment without an address uses its provider's default one, so giving it an address counts as moving it.
+- **An AI data source** (Elasticsearch or Azure AI Search), for each of its credentials. A recipe's `Properties` replace the stored settings, so repeat the ones to keep, `EnvironmentType` included for Elasticsearch: only the credentials can be left out.
+
+For these records the logged warning is the only sign that a stored credential was removed. An export never holds these credentials, not even encrypted, so enter them again after importing on another site. Give a credential in a recipe in clear text; it is stored protected. Encrypted text, such as from an export of an earlier version, is left out with a warning, and the knowledge API refuses it for data sources, file sources and web crawlers.
 
 ## Upgrade migrations that skip records
 
@@ -169,10 +178,10 @@ The modules in this repository build on **CrestApps.Core**. Framework-oriented t
 - [AI profiles](https://core.crestapps.com/docs/core/ai-profiles)
 - [Tools](https://core.crestapps.com/docs/core/tools)
 - [Response handlers](https://core.crestapps.com/docs/core/response-handlers)
-- [Orchestration](https://core.crestapps.com/docs/core/orchestration)
+- [Orchestration](https://core.crestapps.com/docs/orchestration/)
 
 ## Next steps
 
-1. Configure one or more [AI Providers](./providers/).
-2. Choose a UI surface with [AI Chat](chat) or [AI Chat Interactions](chat-interactions).
-3. Add optional capabilities such as [Memory](memory), [Documents](./documents/), [MCP](./mcp/), or [A2A](./a2a/).
+1. Configure one or more [AI Providers](providers/index.md).
+2. Choose a UI surface with [AI Chat](chat.md) or [AI Chat Interactions](chat-interactions.md).
+3. Add optional capabilities such as [Memory](memory.md), [Documents](documents/index.md), [MCP](mcp/index.md), or [A2A](a2a/index.md).

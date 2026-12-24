@@ -12,12 +12,15 @@ using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Indexing;
 using OrchardCore.Indexing.Core;
 using OrchardCore.Indexing.Models;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.AI.DataSources.Drivers;
 
 internal sealed class AIDataSourceSearchIndexProfileDisplayDriver : DisplayDriver<AIDataSource>
 {
+    private static readonly LocalizationSource _sourceSource = LocalizationSource.Create<AIDataSourceSearchIndexProfileDisplayDriver>("Source");
+
     private readonly IIndexProfileStore _indexProfileStore;
     private readonly IndexingOptions _indexingOptions;
 
@@ -62,7 +65,7 @@ internal sealed class AIDataSourceSearchIndexProfileDisplayDriver : DisplayDrive
                     !string.Equals(index.Type, DataSourceConstants.IndexingTaskType, StringComparison.OrdinalIgnoreCase));
             model.SourceIndexProfileNames = BuildGroupedIndexProfileItems(sourceIndexes);
             model.FieldNames = [];
-        }).Location("Content:10");
+        }).Location(l => l.Zone("Content", "10").Card(_sourceSource, "20"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIDataSource dataSource, UpdateEditorContext context)

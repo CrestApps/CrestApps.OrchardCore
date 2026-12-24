@@ -1,0 +1,19 @@
+@model EducationCreditTypeEditViewModel
+
+<zone Name="Title">
+    <breadcrumb name="LearningCreditTypesEdit" title="@(string.IsNullOrEmpty(Model.Id) ? T["New credit type"] : T["Edit '{0}' credit type", Model.Name ?? string.Empty])">
+        <breadcrumb-item id="LearningCreditTypes" action="Index" controller="EducationCreditTypes" area="CrestApps.OrchardCore.Learning.Certifications">@T["Education credits"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form asp-action="Edit" asp-route-id="@Model.Id" method="post" class="no-multisubmit">
+    <input type="hidden" asp-for="Id" />
+    @Html.ValidationSummary()
+
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit">@T["Save"]</button>
+        <a class="btn btn-secondary cancel" role="button" asp-action="Index">@T["Cancel"]</a>
+    </div>
+</form>

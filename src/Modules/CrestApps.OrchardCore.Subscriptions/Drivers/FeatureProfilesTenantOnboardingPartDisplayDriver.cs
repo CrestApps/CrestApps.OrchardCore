@@ -71,7 +71,7 @@ public sealed class FeatureProfilesTenantOnboardingPartDisplayDriver : ContentPa
 
             if (!profiles.Values.Any(recipe => recipe.Id == model.FeatureProfile))
             {
-                context.Updater.ModelState.AddModelError(Prefix, nameof(model.FeatureProfile), S["Invalid Features Profile."]);
+                context.Updater.ModelState.AddModelError(Prefix, nameof(model.FeatureProfile), S["Invalid features profile."]);
             }
         }
 

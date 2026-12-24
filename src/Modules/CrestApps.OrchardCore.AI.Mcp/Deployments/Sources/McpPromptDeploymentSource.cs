@@ -1,4 +1,5 @@
-﻿using System.Text.Json.Nodes;
+﻿using System.Text.Json;
+using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Mcp.Deployments.Steps;
@@ -73,6 +74,7 @@ internal sealed class McpPromptDeploymentSource : CatalogDeploymentSourceBase<Mc
             { nameof(McpPrompt.OwnerId), entry.OwnerId },
             { nameof(McpPrompt.Prompt), promptData },
             { nameof(McpPrompt.Messages), messagesArray },
+            { nameof(McpPrompt.Properties), JsonSerializer.SerializeToNode(entry.Properties) },
         };
     }
 }

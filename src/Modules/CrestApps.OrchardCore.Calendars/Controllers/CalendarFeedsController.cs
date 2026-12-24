@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using System.Text;
 using CrestApps.OrchardCore.Calendars.Core.ICalendar;
 using CrestApps.OrchardCore.Calendars.Core.Services;
@@ -10,6 +9,8 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Admin;
+using OrchardCore.DisplayManagement;
+using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Modules;
 
@@ -30,6 +31,8 @@ public sealed class CalendarFeedsController : Controller
     private readonly ICalendarImporter _importer;
     private readonly INotifier _notifier;
     private readonly IClock _clock;
+    private readonly IDisplayManager<CalendarFeedViewModel> _displayManager;
+    private readonly IUpdateModelAccessor _updateModelAccessor;
 
     internal readonly IHtmlLocalizer H;
     internal readonly IStringLocalizer S;
@@ -43,6 +46,8 @@ public sealed class CalendarFeedsController : Controller
     /// <param name="importer">The iCalendar importer.</param>
     /// <param name="notifier">The notifier.</param>
     /// <param name="clock">The clock.</param>
+    /// <param name="displayManager">The display manager of the import editor.</param>
+    /// <param name="updateModelAccessor">The update model accessor.</param>
     /// <param name="htmlLocalizer">The HTML localizer.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public CalendarFeedsController(
@@ -52,6 +57,8 @@ public sealed class CalendarFeedsController : Controller
         ICalendarImporter importer,
         INotifier notifier,
         IClock clock,
+        IDisplayManager<CalendarFeedViewModel> displayManager,
+        IUpdateModelAccessor updateModelAccessor,
         IHtmlLocalizer<CalendarFeedsController> htmlLocalizer,
         IStringLocalizer<CalendarFeedsController> stringLocalizer)
     {
@@ -61,6 +68,8 @@ public sealed class CalendarFeedsController : Controller
         _importer = importer;
         _notifier = notifier;
         _clock = clock;
+        _displayManager = displayManager;
+        _updateModelAccessor = updateModelAccessor;
         H = htmlLocalizer;
         S = stringLocalizer;
     }
@@ -116,7 +125,7 @@ public sealed class CalendarFeedsController : Controller
             return Forbid();
         }
 
-        calendar.FeedToken = remove ? null : Convert.ToHexString(RandomNumberGenerator.GetBytes(24)).ToLowerInvariant();
+        CalendarFeedAddress.Reset(calendar, remove);
 
         await _calendarService.UpdateAsync(calendar, new CalendarChangeOptions { Actor = CalendarUser.GetId(User) });
         await _notifier.SuccessAsync(remove ? H["The subscription address has been removed."] : H["A new subscription address has been made. The old one no longer works."]);
@@ -184,7 +193,11 @@ public sealed class CalendarFeedsController : Controller
             return Forbid();
         }
 
-        return View(new CalendarFeedViewModel { Id = calendar.ItemId, Name = calendar.Name });
+        var model = new CalendarFeedViewModel { Id = calendar.ItemId, Name = calendar.Name };
+
+        model.Editor = await _displayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: false);
+
+        return View(model);
     }
 
     /// <summary>

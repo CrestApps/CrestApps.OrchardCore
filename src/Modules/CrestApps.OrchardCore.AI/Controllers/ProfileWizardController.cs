@@ -1,9 +1,12 @@
+using System.Security.Claims;
 using CrestApps.Core;
 using CrestApps.Core.AI;
 using CrestApps.Core.AI.Deployments;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Services;
 using CrestApps.OrchardCore.AI.ViewModels;
 using Microsoft.AspNetCore.Authorization;
@@ -156,6 +159,8 @@ public sealed class ProfileWizardController : Controller
             return RedirectToAction(nameof(ProfilesController.Index), "Profiles");
         }
 
+        await AIServiceIdentityTemplates.KeepOnlyChoosableRoleAsync(HttpContext.RequestServices, profile, User);
+
         profile.Name = model.Name?.Trim();
         profile.DisplayText = model.DisplayText?.Trim();
         profile.ChatDeploymentName = string.IsNullOrWhiteSpace(model.ChatDeploymentName)
@@ -189,6 +194,15 @@ public sealed class ProfileWizardController : Controller
             ModelState.AddModelError(nameof(model.DisplayText), S["Title is required."]);
         }
 
+        // The rule of the profile editors, the profiles API and the Profile Builder: a template gives the new profile only
+        // the tools, tool instances, agents and connections the user may add.
+        var refusal = await CheckTemplateCapabilitiesAsync(HttpContext.RequestServices, profile, User, HttpContext.RequestAborted);
+
+        if (refusal is not null)
+        {
+            ModelState.AddModelError(string.Empty, S["This starting point adds what you can't add with your access. {0}", refusal]);
+        }
+
         if (!ModelState.IsValid)
         {
             await PopulateSetupAsync(model, template, scenario, preselectTemplateDeployment: false);
@@ -199,6 +213,11 @@ public sealed class ProfileWizardController : Controller
         await profileFactory.CreateAsync(profile, template);
 
         await _notifier.SuccessAsync(H["Created from <em>{0}</em>. Everything below is optional.", scenario.Title]);
+
+        if (AIProfileTemplateProfileFactory.GetLeftOut(profile, template) is { Length: > 0 } leftOut)
+        {
+            await _notifier.WarningAsync(H["These tools or agents of the starting point were left out, because their feature is off: {0}. Turn the feature on and add them below to use them.", string.Join(", ", leftOut)]);
+        }
 
         return RedirectToAction(nameof(ProfilesController.Edit), "Profiles", new { id = profile.ItemId });
     }
@@ -262,6 +281,24 @@ public sealed class ProfileWizardController : Controller
 
         var settings = await _siteService.GetSettingsAsync<DefaultAIDeploymentSettings>();
         model.ShowMissingDefaultChatDeploymentWarning = string.IsNullOrEmpty(settings.DefaultChatDeploymentName);
+    }
+
+    /// <summary>
+    /// Checks what a template gives a new profile (its tools, tool instances, agents and MCP or A2A connections) for the
+    /// user creating it, with <see cref="AIProfileCapabilityAccess"/>.
+    /// </summary>
+    /// <param name="services">The services.</param>
+    /// <param name="profile">The new profile, built from the template.</param>
+    /// <param name="user">The user creating it.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The refused capabilities as sentences, or <see langword="null"/> when the profile may be created.</returns>
+    internal static async Task<string> CheckTemplateCapabilitiesAsync(IServiceProvider services, AIProfile profile, ClaimsPrincipal user, CancellationToken cancellationToken)
+    {
+        var errors = await AIProfileCapabilityAccess.CheckAsync(services, null, profile, user, cancellationToken);
+
+        return errors.Count > 0
+            ? string.Join(' ', errors.Values.SelectMany(messages => messages))
+            : null;
     }
 
     private RedirectResult RedirectToPicker()

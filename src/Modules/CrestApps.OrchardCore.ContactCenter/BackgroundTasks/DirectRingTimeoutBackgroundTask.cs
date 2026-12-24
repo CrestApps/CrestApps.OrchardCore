@@ -21,7 +21,7 @@ namespace CrestApps.OrchardCore.ContactCenter.BackgroundTasks;
 /// a per-reservation lock and skips anything another path is already transitioning.
 /// </remarks>
 [BackgroundTask(
-    Title = "Contact Center Ring Timeout Enforcement",
+    Title = "Contact center ring timeout enforcement",
     Schedule = "* * * * *",
     Description = "Expires unanswered agent offers and held direct calls that their in-process deadline missed.",
     LockTimeout = 1_000,

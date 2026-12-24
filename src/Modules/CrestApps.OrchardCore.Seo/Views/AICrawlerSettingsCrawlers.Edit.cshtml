@@ -1,0 +1,131 @@
+@using Microsoft.AspNetCore.Html
+@using CrestApps.OrchardCore.Seo.AICrawlers
+@using CrestApps.OrchardCore.Seo.Models
+@model AICrawlerSettingsViewModel
+
+@functions {
+    private AICrawlerPolicy OverrideOf(string userAgent) => Model.Overrides != null && Model.Overrides.TryGetValue(userAgent, out var policy) ? policy : AICrawlerPolicy.NoRule;
+
+    private string CustomName(string key, string property) => Html.NameFor(m => m.CustomCrawlers) + "[" + key + "]." + property;
+
+    // The policy list is the same for a known crawler and an added one.
+    private IHtmlContent PolicyOptions(AICrawlerPolicy selected)
+        => new HtmlContentBuilder()
+            .AppendHtml($"<option value=\"{nameof(AICrawlerPolicy.NoRule)}\"{(selected == AICrawlerPolicy.NoRule ? " selected" : string.Empty)}>").Append(T["Same as its kind"].Value).AppendHtml("</option>")
+            .AppendHtml($"<option value=\"{nameof(AICrawlerPolicy.Allow)}\"{(selected == AICrawlerPolicy.Allow ? " selected" : string.Empty)}>").Append(T["Allow"].Value).AppendHtml("</option>")
+            .AppendHtml($"<option value=\"{nameof(AICrawlerPolicy.Disallow)}\"{(selected == AICrawlerPolicy.Disallow ? " selected" : string.Empty)}>").Append(T["Disallow"].Value).AppendHtml("</option>");
+
+    // A crawler the site added: every field can be changed, and the row can be removed.
+    private IHtmlContent CustomRow(string key, AICustomCrawlerViewModel crawler)
+    {
+        var builder = new HtmlContentBuilder();
+        var userAgent = CustomName(key, nameof(AICustomCrawlerViewModel.UserAgent));
+        var owner = CustomName(key, nameof(AICustomCrawlerViewModel.Owner));
+        var purpose = CustomName(key, nameof(AICustomCrawlerViewModel.Purpose));
+        var policy = CustomName(key, nameof(AICustomCrawlerViewModel.Policy));
+
+        builder.AppendHtml("<tr data-ai-crawler-custom><td>");
+        builder.AppendHtml($"<input name=\"{userAgent}\" class=\"form-control form-control-sm font-monospace\" maxlength=\"100\" pattern=\"[A-Za-z0-9._\\-]+\" placeholder=\"ExampleBot\" spellcheck=\"false\" autocomplete=\"off\" value=\"").Append(crawler.UserAgent ?? string.Empty).AppendHtml("\" aria-label=\"").Append(T["User agent"].Value).AppendHtml("\" /></td><td>");
+        builder.AppendHtml($"<input name=\"{owner}\" class=\"form-control form-control-sm\" maxlength=\"100\" value=\"").Append(crawler.Owner ?? string.Empty).AppendHtml("\" aria-label=\"").Append(T["Company"].Value).AppendHtml("\" /></td><td>");
+        builder.AppendHtml($"<select name=\"{purpose}\" class=\"form-select form-select-sm\" aria-label=\"").Append(T["Kind"].Value).AppendHtml("\">");
+
+        foreach (var (value, text) in new[]
+        {
+            (AICrawlerPurpose.Search, T["AI search"].Value),
+            (AICrawlerPurpose.UserFetch, T["Assistant fetch"].Value),
+            (AICrawlerPurpose.Training, T["AI training"].Value),
+            (AICrawlerPurpose.UseToken, T["AI use token"].Value),
+        })
+        {
+            builder.AppendHtml($"<option value=\"{value}\"{(crawler.Purpose == value ? " selected" : string.Empty)}>").Append(text).AppendHtml("</option>");
+        }
+
+        builder.AppendHtml("</select></td><td>").Append(crawler.EffectivePolicy ?? string.Empty).AppendHtml("</td><td>");
+        builder.AppendHtml($"<select name=\"{policy}\" class=\"form-select form-select-sm\" aria-label=\"").Append(T["Policy"].Value).AppendHtml("\">").AppendHtml(PolicyOptions(crawler.Policy)).AppendHtml("</select></td><td>");
+        builder.AppendHtml("<button type=\"button\" class=\"btn btn-sm btn-outline-danger\" data-remove-ai-crawler title=\"").Append(T["Remove"].Value).AppendHtml("\"><i class=\"fa-solid fa-trash\" aria-hidden=\"true\"></i><span class=\"visually-hidden\">").Append(T["Remove"].Value).AppendHtml("</span></button></td></tr>");
+
+        return builder;
+    }
+}
+
+<p class="hint">@T["The AI crawlers the site knows. A crawler follows the policy of its kind unless you choose one for it here. Add a crawler that is not in the list to give it rules too."]</p>
+
+<span asp-validation-for="CustomCrawlers"></span>
+
+<div class="table-responsive" data-ai-crawlers>
+    <table class="table table-sm align-middle">
+        <thead>
+            <tr>
+                <th scope="col" class="text-nowrap">@T["User agent"]</th>
+                <th scope="col" class="text-nowrap">@T["Company"]</th>
+                <th scope="col" class="text-nowrap">@T["Kind"]</th>
+                <th scope="col" class="text-nowrap">@T["Now"]</th>
+                <th scope="col" class="text-nowrap">@T["Policy"]</th>
+                <th scope="col"><span class="visually-hidden">@T["Actions"]</span></th>
+            </tr>
+        </thead>
+        <tbody data-ai-crawler-rows>
+            @foreach (var crawler in Model.Crawlers)
+            {
+                var name = Html.NameFor(m => m.Overrides) + "[" + crawler.UserAgent + "]";
+
+                <tr>
+                    <td class="text-nowrap">
+                        <span class="font-monospace">@crawler.UserAgent</span>
+                        @if (!string.IsNullOrEmpty(crawler.DocumentationUrl))
+                        {
+                            <a href="@crawler.DocumentationUrl" target="_blank" rel="noopener noreferrer" class="ms-1" title="@T["About {0}", crawler.UserAgent]"><i class="fa-solid fa-arrow-up-right-from-square fa-xs" aria-hidden="true"></i><span class="visually-hidden">@T["About {0}", crawler.UserAgent]</span></a>
+                        }
+                    </td>
+                    <td>@crawler.Owner</td>
+                    <td>@crawler.Purpose</td>
+                    <td>@crawler.EffectivePolicy</td>
+                    <td>
+                        <select name="@name" class="form-select form-select-sm" aria-label="@T["Policy of {0}", crawler.UserAgent]">@PolicyOptions(OverrideOf(crawler.UserAgent))</select>
+                    </td>
+                    <td></td>
+                </tr>
+            }
+            @foreach (var (key, crawler) in Model.CustomCrawlers)
+            {
+                @CustomRow(key, crawler)
+            }
+        </tbody>
+    </table>
+    <button type="button" class="btn btn-sm btn-secondary" data-add-ai-crawler><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add crawler"]</button>
+    <template data-ai-crawler-template>@CustomRow("__key__", new AICustomCrawlerViewModel { Purpose = AICrawlerPurpose.Training })</template>
+</div>
+
+<script at="Foot">
+    (function () {
+        const root = document.querySelector('[data-ai-crawlers]');
+
+        if (!root) {
+            return;
+        }
+
+        const rows = root.querySelector('[data-ai-crawler-rows]');
+        const template = root.querySelector('[data-ai-crawler-template]');
+        let next = 0;
+
+        root.querySelector('[data-add-ai-crawler]').addEventListener('click', function () {
+            const key = 'n' + Date.now().toString(36) + (next++);
+            const holder = document.createElement('tbody');
+
+            holder.innerHTML = template.innerHTML.replaceAll('__key__', key);
+
+            const row = holder.firstElementChild;
+
+            rows.appendChild(row);
+            row.querySelector('input')?.focus();
+        });
+
+        root.addEventListener('click', function (event) {
+            const remove = event.target.closest('[data-remove-ai-crawler]');
+
+            if (remove) {
+                remove.closest('tr').remove();
+            }
+        });
+    })();
+</script>

@@ -84,7 +84,7 @@ internal sealed class ShippingSetupStep : IStoreSetupStep
 
         if (await _catalog.FindByNameAsync(name, cancellationToken) is not null)
         {
-            return StoreSetupActionResult.Failure(S["There's a shipping zone named {0} already. Add a rate to it under Shipping zones.", name]);
+            return StoreSetupActionResult.Failure(S["There's a shipping zone named {0} already. Add a rate to it under 'Shipping zones'.", name]);
         }
 
         var currency = (await _siteService.GetSettingsAsync<CheckoutSettings>()).Currency;

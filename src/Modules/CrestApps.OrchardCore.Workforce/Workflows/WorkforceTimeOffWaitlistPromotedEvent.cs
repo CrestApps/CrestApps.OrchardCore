@@ -21,5 +21,5 @@ public sealed class WorkforceTimeOffWaitlistPromotedEvent : WorkforceEventActivi
     public override string Name => WorkforceEvents.TimeOffWaitlistPromoted;
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Time Off Waitlist Promoted"];
+    public override LocalizedString DisplayText => S["Time off waitlist promoted"];
 }

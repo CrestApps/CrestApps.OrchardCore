@@ -11,8 +11,7 @@
         }
         else
         {
-            <input value="@Model.Name" class="form-control text-uppercase" readonly />
-            <input asp-for="Name" type="hidden" />
+            <input asp-for="Name" class="form-control text-uppercase" readonly />
             <span class="hint">@T["The currency code is fixed after creation."]</span>
         }
         <span asp-validation-for="Name" class="text-danger"></span>

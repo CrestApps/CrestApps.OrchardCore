@@ -10,7 +10,7 @@ An administrator sells something on a payment plan without the customer going th
 2. Enter the total, the down payment collected now, the number of later payments, how often they fall due
    (weekly, every two weeks, monthly, quarterly) and the first due date.
 3. Choose how the later payments are collected: **charge the saved card automatically** on each due date, or
-   **invoice the customer**, who pays each one from **My Transactions**.
+   **invoice the customer**, who pays each one from **My transactions**.
 4. Take the down payment by entering the customer's card on the admin screen (a phone or in-person order). The
    card is saved to the customer at the gateway so the later payments can be charged without them present.
 
@@ -22,7 +22,7 @@ admin sees what is paid, what is outstanding and what failed.
 
 A plan is a durable `InstallmentPlan` record that owns a schedule. **Every payment in the schedule is an ordinary
 `Transaction`** (`Source = "installment-plan"`, `ReferenceType = "InstallmentPlan"`, `ReferenceId = plan id`), so
-the ledger, the Transactions admin screens, **My Transactions** with its **Pay** action, offline recording, the
+the ledger, the Transactions admin screens, **My transactions** with its **Pay** action, offline recording, the
 overdue reminders and refunds all work on installments without knowing about plans. **All money moves through the
 checkout engine**: the down payment and every automatic charge are checkout sessions that settle a transaction
 (`ReferenceType = "Transaction"`), so attempts, verification, the reconciliation sweep and refunds are the same as
@@ -111,12 +111,12 @@ collection method. Settings → Subscriptions → Installment plans.
    - invoice mode: `Pending` payments that are due become `Outstanding` (the overdue reminders take over);
    - auto-charge mode: due payments are charged through the engine (`offSession`); a decline records the failure,
      schedules the next retry from `RetryDays`, and notifies the customer; after the last retry the payment
-     becomes `Outstanding` (customer can pay from **My Transactions**) and the plan `PastDue`;
+     becomes `Outstanding` (customer can pay from **My transactions**) and the plan `PastDue`;
    - recompute status: all paid → `Completed`; any failed/overdue → `PastDue`; otherwise `Active`.
 5. **Admin detail** (`installment-plans/detail/{id}`): summary (paid, outstanding, next due, card on file),
    schedule table with each payment's state and links to its transaction, actions: **Charge now** (auto-charge),
    **Cancel plan** (cancels unpaid future transactions), and the history.
-6. **Customer**: every payment shows in **My Transactions** with **Pay**; reminders before each due date; a
+6. **Customer**: every payment shows in **My transactions** with **Pay**; reminders before each due date; a
    receipt after each payment.
 
 ### Guard rails

@@ -34,8 +34,6 @@
 <script asp-name="tool-instance-parameters" at="Foot"></script>
 
 <div class="source-fields" data-source="@capableSources">
-    <h5 class="mt-4 border-bottom pb-2"><i class="fa-solid fa-sliders"></i> @T["Parameters"]</h5>
-
     <p class="text-body-secondary small">
         @T["Parameters define exactly what this tool accepts. The model sees the ones you mark AI model provides and fills them in when it calls the tool; fixed and context values are applied on the server and are never shown to the model."]
     </p>
@@ -53,12 +51,12 @@
                 <div class="card-body py-3">
                     <div class="row g-2">
                         <div class="col-12 col-xl-3">
-                            <label class="form-label small mb-1">@T["Name"] <span class="text-danger">*</span></label>
-                            <input name="@(namePrefix)Parameters[@i].Name" value="@parameter.Name" class="form-control form-control-sm font-monospace param-name" placeholder="orderId" />
+                            <label for="@(namePrefix)Parameters[@i].Name" class="form-label small mb-1">@T["Name"] <span class="text-danger">*</span></label>
+                            <input id="@(namePrefix)Parameters[@i].Name" name="@(namePrefix)Parameters[@i].Name" value="@parameter.Name" class="form-control form-control-sm font-monospace param-name" placeholder="orderId" />
                         </div>
                         <div class="col-6 col-xl-2">
-                            <label class="form-label small mb-1">@T["Type"]</label>
-                            <select name="@(namePrefix)Parameters[@i].Type" class="form-select form-select-sm param-type">
+                            <label for="@(namePrefix)Parameters[@i].Type" class="form-label small mb-1">@T["Type"]</label>
+                            <select id="@(namePrefix)Parameters[@i].Type" name="@(namePrefix)Parameters[@i].Type" class="form-select form-select-sm param-type">
                                 @foreach (var type in Enum.GetValues<AIToolParameterType>())
                                 {
                                     <option value="@type" selected="@(parameter.Type == type)">@type</option>
@@ -66,8 +64,8 @@
                             </select>
                         </div>
                         <div class="col-6 col-xl-3">
-                            <label class="form-label small mb-1">@T["Filled by"]</label>
-                            <select name="@(namePrefix)Parameters[@i].Fill" class="form-select form-select-sm param-fill">
+                            <label for="@(namePrefix)Parameters[@i].Fill" class="form-label small mb-1">@T["Filled by"]</label>
+                            <select id="@(namePrefix)Parameters[@i].Fill" name="@(namePrefix)Parameters[@i].Fill" class="form-select form-select-sm param-fill">
                                 @foreach (var fill in Enum.GetValues<AIToolParameterFill>())
                                 {
                                     <option value="@fill" selected="@(parameter.Fill == fill)">@FillLabel(fill)</option>
@@ -75,8 +73,8 @@
                             </select>
                         </div>
                         <div class="col-10 col-xl-3">
-                            <label class="form-label small mb-1">@T["Send as"] <span class="text-danger">*</span></label>
-                            <select name="@(namePrefix)Parameters[@i].BindingTarget" class="form-select form-select-sm param-binding">
+                            <label for="@(namePrefix)Parameters[@i].BindingTarget" class="form-label small mb-1">@T["Send as"] <span class="text-danger">*</span></label>
+                            <select id="@(namePrefix)Parameters[@i].BindingTarget" name="@(namePrefix)Parameters[@i].BindingTarget" class="form-select form-select-sm param-binding">
                                 <option value="">@T["Choose…"]</option>
                                 @foreach (var (sourceName, capability) in capabilities)
                                 {
@@ -102,32 +100,32 @@
 
                     <div class="row g-2 mt-1 fill-model">
                         <div class="col-12 col-xl-8">
-                            <label class="form-label small mb-1">@T["Description"] <span class="text-danger">*</span></label>
-                            <input name="@(namePrefix)Parameters[@i].Description" value="@parameter.Description" class="form-control form-control-sm" placeholder="The order to look up." />
+                            <label for="@(namePrefix)Parameters[@i].Description" class="form-label small mb-1">@T["Description"] <span class="text-danger">*</span></label>
+                            <input id="@(namePrefix)Parameters[@i].Description" name="@(namePrefix)Parameters[@i].Description" value="@parameter.Description" class="form-control form-control-sm" placeholder="The order to look up." />
                             <div class="form-text">@T["The model reads this to decide what to pass."]</div>
                         </div>
                         <div class="col-6 col-xl-2">
-                            <label class="form-label small mb-1">@T["Default"]</label>
-                            <input name="@(namePrefix)Parameters[@i].DefaultValue" value="@parameter.DefaultValue" class="form-control form-control-sm param-default" />
+                            <label for="@(namePrefix)Parameters[@i].DefaultValue" class="form-label small mb-1">@T["Default"]</label>
+                            <input id="@(namePrefix)Parameters[@i].DefaultValue" name="@(namePrefix)Parameters[@i].DefaultValue" value="@parameter.DefaultValue" class="form-control form-control-sm param-default" />
                         </div>
                         <div class="col-6 col-xl-2 d-flex align-items-center pt-3">
                             <div class="form-check">
-                                <input type="checkbox" name="@(namePrefix)Parameters[@i].Required" value="true" class="form-check-input param-required" checked="@parameter.Required" />
+                                <input id="@(namePrefix)Parameters[@i].Required" type="checkbox" name="@(namePrefix)Parameters[@i].Required" value="true" class="form-check-input param-required" checked="@parameter.Required" />
                                 <input type="hidden" name="@(namePrefix)Parameters[@i].Required" value="false" />
-                                <label class="form-check-label small">@T["Required"]</label>
+                                <label for="@(namePrefix)Parameters[@i].Required" class="form-check-label small">@T["Required"]</label>
                             </div>
                         </div>
                         <div class="col-12">
-                            <label class="form-label small mb-1">@T["Allowed values"]</label>
-                            <input name="@(namePrefix)Parameters[@i].AllowedValues" value="@parameter.AllowedValues" class="form-control form-control-sm" placeholder="open, closed, cancelled" />
+                            <label for="@(namePrefix)Parameters[@i].AllowedValues" class="form-label small mb-1">@T["Allowed values"]</label>
+                            <input id="@(namePrefix)Parameters[@i].AllowedValues" name="@(namePrefix)Parameters[@i].AllowedValues" value="@parameter.AllowedValues" class="form-control form-control-sm" placeholder="open, closed, cancelled" />
                             <div class="form-text">@T["Optional, comma separated. Leave blank to accept any value of the selected type."]</div>
                         </div>
                     </div>
 
                     <div class="row g-2 mt-1 fill-fixed">
                         <div class="col-12 col-xl-8">
-                            <label class="form-label small mb-1">@T["Value"] <span class="text-danger">*</span></label>
-                            <input name="@(namePrefix)Parameters[@i].FixedValue" value="@parameter.FixedValue"
+                            <label for="@(namePrefix)Parameters[@i].FixedValue" class="form-label small mb-1">@T["Value"] <span class="text-danger">*</span></label>
+                            <input id="@(namePrefix)Parameters[@i].FixedValue" name="@(namePrefix)Parameters[@i].FixedValue" value="@parameter.FixedValue"
                                    class="form-control form-control-sm param-fixed-value"
                                    type="@(parameter.IsSecret ? "password" : "text")"
                                    autocomplete="new-password"
@@ -135,17 +133,17 @@
                         </div>
                         <div class="col-12 col-xl-4 d-flex align-items-center pt-3">
                             <div class="form-check">
-                                <input type="checkbox" name="@(namePrefix)Parameters[@i].IsSecret" value="true" class="form-check-input param-secret" checked="@parameter.IsSecret" />
+                                <input id="@(namePrefix)Parameters[@i].IsSecret" type="checkbox" name="@(namePrefix)Parameters[@i].IsSecret" value="true" class="form-check-input param-secret" checked="@parameter.IsSecret" />
                                 <input type="hidden" name="@(namePrefix)Parameters[@i].IsSecret" value="false" />
-                                <label class="form-check-label small">@T["Treat as secret"]</label>
+                                <label for="@(namePrefix)Parameters[@i].IsSecret" class="form-check-label small">@T["Treat as secret"]</label>
                             </div>
                         </div>
                     </div>
 
                     <div class="row g-2 mt-1 fill-context">
                         <div class="col-12 col-xl-8">
-                            <label class="form-label small mb-1">@T["Context key"] <span class="text-danger">*</span></label>
-                            <input name="@(namePrefix)Parameters[@i].ContextKey" value="@parameter.ContextKey" list="@(contextKeysListId)" class="form-control form-control-sm param-context" autocomplete="off" placeholder="@T["Choose or type a key"]" />
+                            <label for="@(namePrefix)Parameters[@i].ContextKey" class="form-label small mb-1">@T["Context key"] <span class="text-danger">*</span></label>
+                            <input id="@(namePrefix)Parameters[@i].ContextKey" name="@(namePrefix)Parameters[@i].ContextKey" value="@parameter.ContextKey" list="@(contextKeysListId)" class="form-control form-control-sm param-context" autocomplete="off" placeholder="@T["Choose or type a key"]" />
                             <div class="form-text">@T["Resolved on the server for every call. The model never sees or supplies this value. Pick a key from the list, or type <code>variables.</code> followed by a conversation variable's name."]</div>
                         </div>
                     </div>
@@ -154,8 +152,8 @@
                         <div class="col-12">
                             <a class="small toggle-advanced" href="#" role="button">@T["Advanced"]</a>
                             <div class="advanced-fields mt-1" style="display:none;">
-                                <label class="form-label small mb-1">@T["Target name"]</label>
-                                <input name="@(namePrefix)Parameters[@i].BindingName" value="@parameter.BindingName" class="form-control form-control-sm font-monospace param-binding-name" />
+                                <label for="@(namePrefix)Parameters[@i].BindingName" class="form-label small mb-1">@T["Target name"]</label>
+                                <input id="@(namePrefix)Parameters[@i].BindingName" name="@(namePrefix)Parameters[@i].BindingName" value="@parameter.BindingName" class="form-control form-control-sm font-monospace param-binding-name" />
                                 <div class="form-text">@T["The query key, header name, path token, or dotted body path. Defaults to the parameter name."]</div>
                             </div>
                         </div>
@@ -192,12 +190,12 @@
         <div class="card-body py-3">
             <div class="row g-2">
                 <div class="col-12 col-xl-3">
-                    <label class="form-label small mb-1">@T["Name"] <span class="text-danger">*</span></label>
-                    <input name="@(namePrefix)Parameters[__index__].Name" class="form-control form-control-sm font-monospace param-name" placeholder="orderId" />
+                    <label for="@(namePrefix)Parameters[__index__].Name" class="form-label small mb-1">@T["Name"] <span class="text-danger">*</span></label>
+                    <input id="@(namePrefix)Parameters[__index__].Name" name="@(namePrefix)Parameters[__index__].Name" class="form-control form-control-sm font-monospace param-name" placeholder="orderId" />
                 </div>
                 <div class="col-6 col-xl-2">
-                    <label class="form-label small mb-1">@T["Type"]</label>
-                    <select name="@(namePrefix)Parameters[__index__].Type" class="form-select form-select-sm param-type">
+                    <label for="@(namePrefix)Parameters[__index__].Type" class="form-label small mb-1">@T["Type"]</label>
+                    <select id="@(namePrefix)Parameters[__index__].Type" name="@(namePrefix)Parameters[__index__].Type" class="form-select form-select-sm param-type">
                         @foreach (var type in Enum.GetValues<AIToolParameterType>())
                         {
                             <option value="@type">@type</option>
@@ -205,8 +203,8 @@
                     </select>
                 </div>
                 <div class="col-6 col-xl-3">
-                    <label class="form-label small mb-1">@T["Filled by"]</label>
-                    <select name="@(namePrefix)Parameters[__index__].Fill" class="form-select form-select-sm param-fill">
+                    <label for="@(namePrefix)Parameters[__index__].Fill" class="form-label small mb-1">@T["Filled by"]</label>
+                    <select id="@(namePrefix)Parameters[__index__].Fill" name="@(namePrefix)Parameters[__index__].Fill" class="form-select form-select-sm param-fill">
                         @foreach (var fill in Enum.GetValues<AIToolParameterFill>())
                         {
                             <option value="@fill">@FillLabel(fill)</option>
@@ -214,8 +212,8 @@
                     </select>
                 </div>
                 <div class="col-10 col-xl-3">
-                    <label class="form-label small mb-1">@T["Send as"] <span class="text-danger">*</span></label>
-                    <select name="@(namePrefix)Parameters[__index__].BindingTarget" class="form-select form-select-sm param-binding">
+                    <label for="@(namePrefix)Parameters[__index__].BindingTarget" class="form-label small mb-1">@T["Send as"] <span class="text-danger">*</span></label>
+                    <select id="@(namePrefix)Parameters[__index__].BindingTarget" name="@(namePrefix)Parameters[__index__].BindingTarget" class="form-select form-select-sm param-binding">
                         <option value="">@T["Choose…"]</option>
                         @foreach (var (sourceName, capability) in capabilities)
                         {
@@ -240,46 +238,46 @@
 
             <div class="row g-2 mt-1 fill-model">
                 <div class="col-12 col-xl-8">
-                    <label class="form-label small mb-1">@T["Description"] <span class="text-danger">*</span></label>
-                    <input name="@(namePrefix)Parameters[__index__].Description" class="form-control form-control-sm" placeholder="The order to look up." />
+                    <label for="@(namePrefix)Parameters[__index__].Description" class="form-label small mb-1">@T["Description"] <span class="text-danger">*</span></label>
+                    <input id="@(namePrefix)Parameters[__index__].Description" name="@(namePrefix)Parameters[__index__].Description" class="form-control form-control-sm" placeholder="The order to look up." />
                     <div class="form-text">@T["The model reads this to decide what to pass."]</div>
                 </div>
                 <div class="col-6 col-xl-2">
-                    <label class="form-label small mb-1">@T["Default"]</label>
-                    <input name="@(namePrefix)Parameters[__index__].DefaultValue" class="form-control form-control-sm param-default" />
+                    <label for="@(namePrefix)Parameters[__index__].DefaultValue" class="form-label small mb-1">@T["Default"]</label>
+                    <input id="@(namePrefix)Parameters[__index__].DefaultValue" name="@(namePrefix)Parameters[__index__].DefaultValue" class="form-control form-control-sm param-default" />
                 </div>
                 <div class="col-6 col-xl-2 d-flex align-items-center pt-3">
                     <div class="form-check">
-                        <input type="checkbox" name="@(namePrefix)Parameters[__index__].Required" value="true" class="form-check-input param-required" />
+                        <input id="@(namePrefix)Parameters[__index__].Required" type="checkbox" name="@(namePrefix)Parameters[__index__].Required" value="true" class="form-check-input param-required" />
                         <input type="hidden" name="@(namePrefix)Parameters[__index__].Required" value="false" />
-                        <label class="form-check-label small">@T["Required"]</label>
+                        <label for="@(namePrefix)Parameters[__index__].Required" class="form-check-label small">@T["Required"]</label>
                     </div>
                 </div>
                 <div class="col-12">
-                    <label class="form-label small mb-1">@T["Allowed values"]</label>
-                    <input name="@(namePrefix)Parameters[__index__].AllowedValues" class="form-control form-control-sm" placeholder="open, closed, cancelled" />
+                    <label for="@(namePrefix)Parameters[__index__].AllowedValues" class="form-label small mb-1">@T["Allowed values"]</label>
+                    <input id="@(namePrefix)Parameters[__index__].AllowedValues" name="@(namePrefix)Parameters[__index__].AllowedValues" class="form-control form-control-sm" placeholder="open, closed, cancelled" />
                     <div class="form-text">@T["Optional, comma separated. Leave blank to accept any value of the selected type."]</div>
                 </div>
             </div>
 
             <div class="row g-2 mt-1 fill-fixed">
                 <div class="col-12 col-xl-8">
-                    <label class="form-label small mb-1">@T["Value"] <span class="text-danger">*</span></label>
-                    <input name="@(namePrefix)Parameters[__index__].FixedValue" class="form-control form-control-sm param-fixed-value" autocomplete="new-password" />
+                    <label for="@(namePrefix)Parameters[__index__].FixedValue" class="form-label small mb-1">@T["Value"] <span class="text-danger">*</span></label>
+                    <input id="@(namePrefix)Parameters[__index__].FixedValue" name="@(namePrefix)Parameters[__index__].FixedValue" class="form-control form-control-sm param-fixed-value" autocomplete="new-password" />
                 </div>
                 <div class="col-12 col-xl-4 d-flex align-items-center pt-3">
                     <div class="form-check">
-                        <input type="checkbox" name="@(namePrefix)Parameters[__index__].IsSecret" value="true" class="form-check-input param-secret" />
+                        <input id="@(namePrefix)Parameters[__index__].IsSecret" type="checkbox" name="@(namePrefix)Parameters[__index__].IsSecret" value="true" class="form-check-input param-secret" />
                         <input type="hidden" name="@(namePrefix)Parameters[__index__].IsSecret" value="false" />
-                        <label class="form-check-label small">@T["Treat as secret"]</label>
+                        <label for="@(namePrefix)Parameters[__index__].IsSecret" class="form-check-label small">@T["Treat as secret"]</label>
                     </div>
                 </div>
             </div>
 
             <div class="row g-2 mt-1 fill-context">
                 <div class="col-12 col-xl-8">
-                    <label class="form-label small mb-1">@T["Context key"] <span class="text-danger">*</span></label>
-                    <input name="@(namePrefix)Parameters[__index__].ContextKey" list="@(contextKeysListId)" class="form-control form-control-sm param-context" autocomplete="off" placeholder="@T["Choose or type a key"]" />
+                    <label for="@(namePrefix)Parameters[__index__].ContextKey" class="form-label small mb-1">@T["Context key"] <span class="text-danger">*</span></label>
+                    <input id="@(namePrefix)Parameters[__index__].ContextKey" name="@(namePrefix)Parameters[__index__].ContextKey" list="@(contextKeysListId)" class="form-control form-control-sm param-context" autocomplete="off" placeholder="@T["Choose or type a key"]" />
                     <div class="form-text">@T["Resolved on the server for every call. The model never sees or supplies this value. Pick a key from the list, or type <code>variables.</code> followed by a conversation variable's name."]</div>
                 </div>
             </div>
@@ -288,8 +286,8 @@
                 <div class="col-12">
                     <a class="small toggle-advanced" href="#" role="button">@T["Advanced"]</a>
                     <div class="advanced-fields mt-1" style="display:none;">
-                        <label class="form-label small mb-1">@T["Target name"]</label>
-                        <input name="@(namePrefix)Parameters[__index__].BindingName" class="form-control form-control-sm font-monospace param-binding-name" />
+                        <label for="@(namePrefix)Parameters[__index__].BindingName" class="form-label small mb-1">@T["Target name"]</label>
+                        <input id="@(namePrefix)Parameters[__index__].BindingName" name="@(namePrefix)Parameters[__index__].BindingName" class="form-control form-control-sm font-monospace param-binding-name" />
                         <div class="form-text">@T["The query key, header name, path token, or dotted body path. Defaults to the parameter name."]</div>
                     </div>
                 </div>

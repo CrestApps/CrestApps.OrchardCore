@@ -1,7 +1,7 @@
 ---
 sidebar_label: Installment Plans
 title: Installment Plans
-description: How installment plans are configured, how a plan collects its payments through the checkout and the transaction ledger, how a module ties a plan to its own record, how customers choose installments at checkout, how double charges are prevented, and how to extend the feature.
+description: "Configure installment plans, collect payments through checkout, offer them to customers, prevent double charges and extend the feature."
 user_manual:
   - user-manual/commerce/installment-plans
   - user-manual/use-cases/sell-on-a-payment-plan
@@ -26,7 +26,7 @@ The remaining balance is collected in a fixed number of equal payments, either c
 
 The feature lives in the Subscriptions module but does not depend on the **Subscriptions** feature or on **Products**: a site that only lets customers pay balances in installments enables **Subscriptions - Installment Plans** with Transactions and Checkout alone. When Products is enabled, the admin form offers its managed currencies in a list; without it, the currency code is typed.
 
-The feature owns no payment code. Every payment on a plan is an ordinary [transaction](transactions), and every charge goes through the [Checkout](checkout) engine. So plan payments are verified against the gateway, recorded on the durable payment ledger, receipted, reminded and refundable exactly like any other payment.
+The feature owns no payment code. Every payment on a plan is an ordinary [transaction](transactions.md), and every charge goes through the [Checkout](checkout.md) engine. So plan payments are verified against the gateway, recorded on the durable payment ledger, receipted, reminded and refundable exactly like any other payment.
 
 For the admin screens, see the User Manual page [Installment Plans](../user-manual/commerce/installment-plans.md).
 
@@ -36,21 +36,21 @@ For the admin screens, see the User Manual page [Installment Plans](../user-manu
 
 | Requirement | Why |
 | --- | --- |
-| A payment provider that can **keep a card** and show its card form **on the page** | The down payment is taken on the plan's own admin page, and the card is kept for the schedule. In the checkout's terms, the provider sets both `PaymentProviderCapabilities.SupportsSavedPaymentMethods` and `SupportsEmbeddedElements` and registers an `ICheckoutSavedPaymentMethodProvider`. The [Stripe](payments) provider does all three. Without one, a new plan is refused with a message saying so. |
+| A payment provider that can **keep a card** and show its card form **on the page** | The down payment is taken on the plan's own admin page, and the card is kept for the schedule. In the checkout's terms, the provider sets both `PaymentProviderCapabilities.SupportsSavedPaymentMethods` and `SupportsEmbeddedElements` and registers an `ICheckoutSavedPaymentMethodProvider`. The [Stripe](payments.md) provider does all three. Without one, a new plan is refused with a message saying so. |
 | **Transactions** | Each payment is a transaction with the source `installment-plan`. |
-| **Transaction Reminders** (optional) | Tells the customer before each payment falls due and chases overdue ones. Invoiced payments rely on it: it sends the invoice and its pay link. See [Reminders](transactions#reminders). |
-| **Send Payment Receipts** (optional) | Sends a receipt after every payment and a notice after every refund. Printable receipts and invoices need only the Receipts module, which Subscriptions already enables. See [Payment receipts](transactions#payment-receipts). |
-| A public **Base URL** (**Settings > General**) | Pay links in reminders are absolute URLs built from it. When it is empty, a link made outside a request (by the background task) is left out. |
+| **Transaction Reminders** (optional) | Tells the customer before each payment falls due and chases overdue ones. Invoiced payments rely on it: it sends the invoice and its pay link. See [Reminders](transactions.md#reminders). |
+| **Send Payment Receipts** (optional) | Sends a receipt after every payment and a notice after every refund. Printable receipts and invoices need only the Receipts module, which Subscriptions already enables. See [Payment receipts](transactions.md#payment-receipts). |
+| A public **Base URL** (**Settings** → **General**) | Pay links in reminders are absolute URLs built from it. When it is empty, a link made outside a request (by the background task) is left out. |
 | Background tasks running | The schedule is driven by a background task. See [The background task](#the-background-task). |
 
 ## Configuration
 
-The settings are site settings, edited on **Settings > Installment Plans** (site settings group `installment-plans`). Editing them requires the *Manage installment plans and charge customers' saved cards* permission. The *Manage subscriptions settings* permission also still lets a user edit them, because they used to be a card on **Settings > Subscriptions**.
+The settings are site settings, edited on **Settings** → **Installment plans** (site settings group `installment-plans`). Editing them requires the *Manage installment plans and charge customers' saved cards* permission. The *Manage subscriptions settings* permission also still lets a user edit them, because they used to be a card on **Settings** → **Subscriptions**.
 
 | Setting | Property | Default | Meaning |
 | --- | --- | --- | --- |
 | Collect scheduled payments by | `DefaultCollectionMethod` | `0` (charge the saved card) | What a new plan preselects. `0` charges the kept card on each due date; `1` invoices the customer. The administrator can change it for each plan. |
-| Retry a declined card after (days) | `RetryDays` | `[1, 3, 5]` | The number of days after each declined automatic charge before the next try, in order. After the last retry, the payment is handed to the customer. An empty list hands a declined payment to the customer straight away. |
+| Retry a declined charge after (days) | `RetryDays` | `[1, 3, 5]` | The number of days after each declined automatic charge before the next try, in order. After the last retry, the payment is handed to the customer. An empty list hands a declined payment to the customer straight away. |
 | Offer for balances from | `CheckoutSources` | `[]` | The transaction sources (`Transaction.Source`) whose balances the built-in option provider lets a customer split at checkout, for example `pay-later`. Empty offers nothing from these settings. |
 | Numbers of payments offered | `CheckoutInstallmentCounts` | `[]` | The choices the built-in provider offers, for example `[3, 6]`. Up to six numbers between 2 and 120. |
 | Payments fall due | `CheckoutFrequency` | `2` (monthly) | How often the payments chosen at checkout fall due: `0` weekly, `1` every two weeks, `2` monthly, `3` every three months. |
@@ -147,25 +147,35 @@ Nothing is scheduled until the first payment (the down payment, or payment `1` o
 
 | Collection method | On the due date |
 | --- | --- |
-| Charge the saved card (`AutoCharge`) | The kept card is charged off-session through a new checkout session. The provider data is `CheckoutPaymentDataKeys.ForOffSessionCharge(plan.PaymentMethod)`. |
-| Invoice the customer (`Invoice`) | The transaction becomes `Outstanding`. It then appears in the customer's **My Transactions** and gets an invoice number, and the reminders send a pay link. |
+| Charge the saved card (`AutoCharge`) | Each payment's transaction carries its charge (`Transaction.AutoCharge`): the card the first payment's checkout kept (`SourceSessionId`), or, for a schedule set by staff, the payer's default saved payment method on that date, on its due date, retried on `RetryDays`. The [saved card charge service](transactions.md#charging-on-a-schedule-with-retries) charges it off-session, retries it and hands it over; the plan follows the outcome. |
+| Invoice the customer (`Invoice`) | The transaction becomes `Outstanding`. It then appears in the customer's **My transactions** and gets an invoice number, and the reminders send a pay link. |
 
 A payment can also be paid another way:
 
-- the customer pays it early from **My Transactions** or a pay link;
+- the customer pays it early from **My transactions** or a pay link;
 - an administrator records it in the Transactions console.
 
 Either way it is picked up from its transaction, so it is never charged again.
 
 ### Declines and retries
 
+The plan does not charge cards itself: the saved card charge service (`ISavedPaymentMethodChargeService`) is the one
+charge-and-retry path, with the plan's due dates and `RetryDays` as its inputs. The plan reacts to its events
+(`InstallmentPlanAutoChargeHandler`: `AutoChargeDeclinedAsync`, `AutoChargeAbandonedAsync`) and to the payment being
+recorded (`InstallmentPlanTransactionPaymentHandler`). A payment of a plan started before this has its charge set on its
+transaction by `ProcessAsync` when it is due, with its declined attempts and next retry carried over.
+
 | What happened | Result |
 | --- | --- |
-| The gateway could not be reached, or refused to start | Nothing is known about the card. The charge is tried again an hour later and does not use up a retry. |
+| The gateway answered that nothing was charged, without saying anything about the card | The charge is tried again an hour later and does not use up a retry. |
+| The payment is being processed, or the gateway never answered | The payment stays `Scheduled` and the plan isn't past due. Nothing new is charged, **Charge now** is refused, and the plan can't be canceled until the payment clears or fails. |
+| The payment method can't be charged any more, such as a closed account | The payment is handed to the customer at once, without retries. |
+| The bank returned a payment that had been received | The payment is `Failed` and owed again, and a completed plan is `PastDue` again. It isn't charged again on its own; an administrator can click **Charge now**. |
 | The card was declined, and retries are left | The payment is `Failed`, and so is its transaction (`TransactionStatus.Failed`, still collectable). The next try is scheduled from `RetryDays`, and the customer is told *We could not take your payment*. A retry that goes through settles the transaction. |
-| The card was declined on the last retry | The payment is handed to the customer: its transaction becomes `Outstanding` with no automatic collection. The customer is told *Your payment is overdue*, and the overdue reminders take over. It is not charged again unless an administrator clicks **Charge now**. |
-| An administrator's **Charge now** on or after the due date was declined | The payment and its transaction are `Failed`. No automatic retry is scheduled. |
-| An administrator's **Charge now** before the due date was declined | The payment stays `Scheduled`, and it is still charged (with its retries) from its due date. An early charge is a favor, not a deadline. |
+| The card was declined on the last retry | The payment is handed to the customer: its transaction becomes `Outstanding` with no automatic collection. The payer is told *Your payment is overdue* ([who that is](#customer-notices)), and the overdue reminders take over. It is not charged again unless an administrator clicks **Charge now**. |
+| An administrator's **Charge now** on or after the due date was declined | The charge counts as one of the payment's attempts: the payment and its transaction are `Failed` and the next retry follows `RetryDays` (no notice to the customer). A payment already handed to the customer is charged once, with no retry. |
+| An administrator's **Charge now** before the due date was declined, or failed days later | The payment stays `Scheduled`, and it is still charged (with its retries) from its due date. An early charge is a favor, not a deadline. |
+| The payment was paid from the pay link, or canceled, while an administrator's **Charge now** waited for its turn | Nothing is charged. The plan is brought up to date, and the administrator reads *This payment does not need collecting.* |
 
 ### Statuses
 
@@ -191,11 +201,12 @@ Every change is recorded in the plan's history as an `InstallmentPlanEvent`, wit
 
 `CancelAsync` keeps the payments already received:
 
+- It is refused while any of its payments is being processed or charged, one the customer pays by link included, since that money may still arrive.
 - It cancels every payment not yet received, together with its transaction.
 - It closes a draft's open checkout session.
 - It tells a customer whose plan had started (any status but `Draft`) *Your payment plan was canceled*.
 
-Money already collected is refunded separately, from **Commerce > Payments**.
+Money already collected is refunded separately, from **Commerce** → **Payments**.
 
 ## Installments at checkout
 
@@ -244,6 +255,7 @@ services.AddScoped<IInstallmentOptionProvider, SeasonFeeInstallmentOptionProvide
 `InstallmentOptionResolver` collects the options and keeps only the ones the plan service accepts. It offers nothing unless:
 
 - the transaction can be split (`InstallmentTransactionEligibility.CanSplit`): it is `Outstanding` with nothing paid yet, it belongs to an authenticated owner (`CustomerOwnerKind.Authenticated`, which includes paying it from a pay link), it has a currency, and it is not a plan payment, a recurring charge or a balance with automatic collection;
+- its owner owes it themselves (`TransactionPaymentMethodOwners.IsPaidByItsOwnerAsync`): the card kept at checkout is the buyer's own, so an account's debt is not offered in installments to the buyer who placed the order. Staff can still split it with a payment schedule on the [invoice](invoicing.md), charged to the account's own payment method;
 - a payment provider that can keep a card and show its form on the page is enabled (the same test as for administrator plans).
 
 A provider that throws is logged and skipped; the others still offer theirs.
@@ -256,7 +268,7 @@ A provider that throws is logged and skipped; the others still offer theirs.
 
 ### Turning the transaction into a plan
 
-`IInstallmentPlanService.CreateFromTransactionAsync(CreateInstallmentPlanFromTransactionRequest)` takes the `TransactionId`, the `CheckoutSessionId` the customer is paying in, and the chosen `Option`. It refuses when the transaction can't be split, when the checkout is no longer `Pending`, no longer references the transaction or already has payment attempts, or when an active, past-due or completed plan already replaces the transaction. A draft plan left by an earlier abandoned checkout for the same transaction is canceled first.
+`IInstallmentPlanService.CreateFromTransactionAsync(CreateInstallmentPlanFromTransactionRequest)` takes the `TransactionId`, the `CheckoutSessionId` the customer is paying in, and the chosen `Option`. It refuses when the transaction can't be split, when someone other than its owner owes it, when the checkout is no longer `Pending`, no longer references the transaction or already has payment attempts, or when an active, past-due or completed plan already replaces the transaction. A draft plan left by an earlier abandoned checkout for the same transaction is canceled first.
 
 The plan it creates:
 
@@ -286,29 +298,30 @@ The public begin-payment endpoint (`checkout/{sessionId}/payment/begin`) drops `
 
 A payment plan charges a card without the customer present, so the feature is built never to take money twice:
 
+- **One charge path.** The saved card charge service charges each payment under its own lock (`Transactions:AutoCharge:{transactionId}`), the same path invoices and booking balances use.
 - **One writer per plan.** Every change to a plan runs under the distributed lock `INSTALLMENT_PLAN_{planId}`.
-  - The background task and **Charge now** wait for the lock, for up to 10 seconds.
+  - The background task, **Charge now** and the charge events wait for the lock, for up to 10 seconds. **Charge now** makes the charge after releasing it.
   - The payment handler does not wait. If the plan is locked, the plan is collecting that very payment, and it reads the result itself when the charge returns.
   - On deployments with several nodes, enable a distributed lock provider such as Redis.
 - **Money taken is applied before charging again.** The checkout's payment attempts are committed before anything that records the payment elsewhere.
-  - Before each charge, every succeeded attempt for the transaction (`IPaymentAttemptStore.GetByReferenceAsync`) that is not yet on the transaction is applied through `ITransactionSettlementService`.
+  - Before each charge, the ledger's charge command applies every succeeded attempt for the transaction (`IPaymentAttemptStore.GetByReferenceAsync`) that is not yet on the transaction through `ITransactionSettlementService`.
   - So a charge the gateway accepted counts even when its recording was interrupted by a crash, a timeout or a lost response. The payment is not charged again because of a balance that was never recorded.
 - **A charge still settling is finished, not repeated.**
-  - When the payment's previous session is `AwaitingProvider` or `PaymentPending`, the plan completes it instead of starting a new one.
+  - When the payment's previous session is `AwaitingProvider` or `PaymentPending`, the charge command completes it instead of starting a new one.
   - A session that never reached the gateway is canceled, so it cannot be paid later by accident.
 - **Off-session charges are server-only.** Only the server sets the saved-card keys, so nothing the browser sends can spend a kept card.
-- **Idempotent gateway calls.** The Stripe provider sends deterministic idempotency keys. See [Payment resiliency](payments#payment-resiliency).
+- **Idempotent gateway calls.** The Stripe provider sends deterministic idempotency keys. See [Payment resiliency](payments.md#payment-resiliency).
 
 ## The background task
 
 `InstallmentPlanBackgroundTask` runs every 15 minutes (`*/15 * * * *`):
 
 - It loads the open plans with `IInstallmentPlanStore.GetOpenAsync`. Those are the `Draft`, `Active` and `PastDue` plans.
-- It calls `ProcessAsync` on each one. When a plan fails, it logs the error and continues with the next.
+- It calls `ProcessAsync` on each one: it activates plans whose first payment came in, makes invoiced payments due, records what was paid or canceled, and completes or marks plans past due. When a plan fails, it logs the error and continues with the next.
 
-So a payment is charged within 15 minutes after its due time (00:00 UTC on the due date), and a retry within 15 minutes of its retry time.
+Payments charged to the card are charged by the **Saved card charges** task of the Transactions feature, every hour at half past: within the hour after the due time (00:00 UTC on the due date), and a retry within the hour of its retry time.
 
-Like every Orchard Core background task, its schedule can be changed, or the task disabled, for each tenant under **Configuration > Tasks**. Disabling it stops all scheduled collection.
+Like every Orchard Core background task, its schedule can be changed, or the task disabled, for each tenant under **Configuration** → **Tasks**. Disabling it stops invoiced payments falling due and plans being brought up to date; disabling **Saved card charges** stops the card charges.
 
 ## Customer notices
 
@@ -325,6 +338,10 @@ Like every Orchard Core background task, its schedule can be changed, or the tas
 
 The Installment Plans notices go through Orchard Core's `INotificationService` when the Notifications feature is enabled, so they honor each user's preferred notification methods.
 
+When another party than the customer owes the payments, such as the account they ordered for, *Your payment is overdue* and the reminders that ask for a payment go to that party's billing contacts, and to the customer only when it has none. *We could not take your payment* goes to both. An overdue notice to someone without a user account has a link that pays it without signing in. The customer's own notices don't name the payment method that was charged, unless it is theirs or they manage the payer's billing. See [Reminders](transactions.md#reminders).
+
+The plan's page and the `getInstallmentPlan` AI tool show the payment method that would be charged now: for a plan nobody chose one for, the payer's default today.
+
 ## Data
 
 | What | Where |
@@ -337,9 +354,9 @@ The plan's computed values (`DownPayment`, `FirstPayment`, `AmountPaid`, `Amount
 
 ## Report Builder data source
 
-When **Data Pipelines Core** (`OrchardCore.DataPipelines.Core`) is enabled, which the Report Builder enables, the feature adds the `InstallmentPlans` and `Installments` data sets to the **Subscriptions** data source (technical name `Subscriptions`). The Report Builder and Orchard Core data pipelines both read it. The feature registers the source itself, so the data sets are there without the **Subscriptions** feature; with it, the source also has the subscription data sets (see [Subscriptions](subscriptions#report-builder-data-source)).
+When **Data Pipelines Core** (`OrchardCore.DataPipelines.Core`) is enabled, which the Report Builder enables, the feature adds the `InstallmentPlans` and `Installments` data sets to the **Subscriptions** data source (technical name `Subscriptions`). The Report Builder and Orchard Core data pipelines both read it. The feature registers the source itself, so the data sets are there without the **Subscriptions** feature; with it, the source also has the subscription data sets (see [Subscriptions](subscriptions.md#report-builder-data-source)).
 
-Both data sets need **Manage installment plans** (`ManageInstallmentPlans`), the permission of the **Installment Plans** screens. Without it, or without a principal, they are not listed and give no rows. The rows come newest first by when the plan was created. A date range on the creation date, a join on the plan, its customer or the transaction it replaces, and a filter on the status or the currency narrow the read. The `InstallmentPlans` rows can be grouped and added up in the database by the fields the index holds unchanged. The index cuts the title, the customer's name and email, and the record type and identifier to 255 characters, so the report groups by those itself, as it does for the computed amounts and for the payments.
+Both data sets need **Manage installment plans** (`ManageInstallmentPlans`), the permission of the **Installment plans** screens. Without it, or without a principal, they are not listed and give no rows. The rows come newest first by when the plan was created. A date range on the creation date, a join on the plan, its customer or the transaction it replaces, and a filter on the status or the currency narrow the read. The `InstallmentPlans` rows can be grouped and added up in the database by the fields the index holds unchanged. The index cuts the title, the customer's name and email, and the record type and identifier to 255 characters, so the report groups by those itself, as it does for the computed amounts and for the payments.
 
 Money is in the plan's own currency, which the `Currency` field names. The saved card, the note, the history messages and what the payment provider said about a declined charge are not exposed.
 
@@ -433,6 +450,7 @@ public sealed class PhoneSalesService
 | --- | --- |
 | `CreateAsync` | Creates a draft plan with its first-payment transaction and checkout session. |
 | `CreateFromTransactionAsync` | Turns an outstanding transaction into a plan in the customer's own checkout. See [Installments at checkout](#installments-at-checkout). |
+| `CreateScheduleAsync` | Splits an outstanding transaction (with nothing paid, a guest's too) into a schedule set by staff: dated payments of their own amounts adding up to what it owes, started at once with no down payment. Each payment copies the transaction's owner, guest contact and payer and names its record; invoiced payments are outstanding from now, charged ones (`InstallmentCollectionMethod.AutoCharge`) pending until their date, when the default saved payment method of the [payer](checkout.md#who-pays-payer-resolution) is charged, such as the account's for an invoice billed to an account. It is refused when the payer keeps none that can be charged now. The transaction is canceled as replaced. Invoicing uses it for an invoice's payment schedule. |
 | `ActivateAsync` | Starts the schedule once the down payment is paid. It is idempotent, and `ProcessAsync` calls it for you. |
 | `ChargeAsync(planId, paymentNumber)` | Charges one payment now, as **Charge now** does. |
 | `ProcessAsync` | Brings a plan up to date. It is safe to call at any time. |
@@ -511,7 +529,7 @@ public sealed class AcmeSavedPaymentMethodProvider : ICheckoutSavedPaymentMethod
 }
 ```
 
-For the rest of the provider contract, see [Adding another payment provider](payments#adding-another-payment-provider).
+For the rest of the provider contract, see [Adding another payment provider](payments.md#adding-another-payment-provider).
 
 ### Reacting to plan payments
 
@@ -552,11 +570,11 @@ Plan payments use the Transactions services. Each can be replaced like any other
 
 | Service | Default | Replace it to |
 | --- | --- | --- |
-| `IFinancialDocumentNumberGenerator` | `SequentialFinancialDocumentNumberGenerator`: a per-tenant series under a distributed lock, starting at 1001 (`R-1001` for receipts, `INV-1001` for invoices). | Use your own numbering, for example a series per year. |
+| `IFinancialDocumentNumberGenerator` | `SequentialFinancialDocumentNumberGenerator`: an adapter over the shared number series, one series per kind of document with a format the site chooses under **Settings** → **Business Documents** → **Number series** (`R-{seq}` for receipts, `INV-{seq}` for invoices, from 1001), numbered in the caller's unit of work under the series lock. | Take numbers from somewhere else, such as an accounting system. A yearly series is a format, not a replacement. |
 | `ITransactionInvoiceService` | Gives a transaction its invoice number the first time its owner is told about it. | Change when invoices are numbered. |
 | `ITransactionPayLinkService` | Signed links to `/transactions/pay/{token}` that expire after 60 days. | Change the link's format or lifetime. |
 
-See [Invoices and pay links](transactions#invoices-and-pay-links).
+See [Invoices and pay links](transactions.md#invoices-and-pay-links).
 
 ### Notices
 
@@ -569,15 +587,15 @@ The plan's own notices are sent through `ICustomerOwnerNotifier`, the same notif
 
 ## Operations
 
-- **Reconciling a plan.** Every plan payment is a transaction, and each attempt the gateway accepted or declined is listed in **Commerce > Payments** with a link to its transaction.
+- **Reconciling a plan.** Every plan payment is a transaction, and each attempt the gateway accepted or declined is listed in **Commerce** → **Payments** with a link to its transaction.
 - **A plan is stuck in `Draft`.** The first payment was never completed. Open the plan and take the payment again, or cancel the plan. A plan a customer chose at checkout is closed automatically once its checkout expires.
-- **Payments are not being charged.** Check that background tasks run on the tenant, and that `InstallmentPlanBackgroundTask` is not disabled under **Configuration > Tasks**. Then check the plan's history for declines.
+- **Payments are not being charged.** Check that background tasks run on the tenant, and that `InstallmentPlanBackgroundTask` is not disabled under **Configuration** → **Tasks**. Then check the plan's history for declines.
 - **Reminders have no pay link.** Set the site's **Base URL**.
 - **An auto-charge plan switched to invoicing.** The provider did not keep the card used for the down payment, for example because the card or wallet does not allow future use. The plan's history says so.
 
 ## Related
 
-- [Subscriptions](subscriptions): the module this feature belongs to (the feature does not need the Subscriptions feature itself).
-- [Transactions](transactions): the ledger every plan payment is recorded on, with reminders, receipts, invoices and pay links.
-- [Checkout](checkout): the engine every charge goes through.
-- [Payments](payments): the Stripe provider, saved cards, and Apple Pay / Google Pay.
+- [Subscriptions](subscriptions.md): the module this feature belongs to (the feature does not need the Subscriptions feature itself).
+- [Transactions](transactions.md): the ledger every plan payment is recorded on, with reminders, receipts, invoices and pay links.
+- [Checkout](checkout.md): the engine every charge goes through.
+- [Payments](payments.md): the Stripe provider, saved cards, and Apple Pay / Google Pay.

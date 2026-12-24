@@ -18,7 +18,7 @@ namespace CrestApps.OrchardCore.ContactCenter.BackgroundTasks;
 /// holds it back while its Voice feature drains, as it did when the inbox was part of Contact Center.
 /// </remarks>
 [BackgroundTask(
-    Title = "Provider Webhook Inbox Dispatch",
+    Title = "Provider webhook inbox dispatch",
     Schedule = "* * * * *",
     Description = "Processes durable provider webhook deliveries with bounded retries and dead-lettering.",
     LockTimeout = 5_000,

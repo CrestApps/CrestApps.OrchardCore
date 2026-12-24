@@ -68,6 +68,23 @@ public sealed class OrderRefundedEvent : OrderEvent
 }
 
 /// <summary>
+/// Starts when a paid order turned out to be sold over what was left, such as a buyer who paid after their hold ran out
+/// and someone else took the last place. The input adds <c>Items</c>, what was sold over capacity, so a workflow can tell
+/// staff or refund the buyer.
+/// </summary>
+public sealed class OrderOversoldEvent : OrderEvent
+{
+    public OrderOversoldEvent(IStringLocalizer<OrderOversoldEvent> stringLocalizer)
+        : base(stringLocalizer)
+    {
+    }
+
+    public override string Name => nameof(OrderOversoldEvent);
+
+    public override LocalizedString DisplayText => S["Order Oversold"];
+}
+
+/// <summary>
 /// The order events have no settings, so they only render their thumbnail and design shapes.
 /// </summary>
 public sealed class OrderEventDisplayDriver<TActivity> : ActivityDisplayDriver<TActivity>

@@ -21,6 +21,7 @@ public sealed class RecipeSchemasStartup : StartupBase
         services.AddDeploymentStepSchema<ShippingZonesDeploymentStepSchema>();
         services.AddScoped<ISiteSettingsSchemaDefinition, ShippingSettingsSchema>();
         services.AddScoped<ISiteSettingsSchemaDefinition, CarrierProviderSettingsSchema>();
+        services.AddScoped<IContentSchemaDefinition, ShippingPartSchemaDefinition>();
     }
 }
 

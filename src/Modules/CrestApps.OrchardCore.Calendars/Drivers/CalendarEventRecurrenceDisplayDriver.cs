@@ -7,6 +7,7 @@ using Microsoft.Extensions.Localization;
 using NodaTime;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Calendars.Drivers;
@@ -16,6 +17,8 @@ namespace CrestApps.OrchardCore.Calendars.Drivers;
 /// </summary>
 internal sealed class CalendarEventRecurrenceDisplayDriver : DisplayDriver<CalendarEvent>
 {
+    private static readonly LocalizationSource _repeatSource = LocalizationSource.Create<CalendarEventRecurrenceDisplayDriver>("Repeat");
+
     private readonly ICalendarService _calendarService;
     private readonly ICalendarTypeManager _typeManager;
 
@@ -42,7 +45,7 @@ internal sealed class CalendarEventRecurrenceDisplayDriver : DisplayDriver<Calen
         {
             model.IsOccurrence = calendarEvent.SeriesId is not null;
             Load(calendarEvent, model);
-        }).Location("Content:5%Repeat;2");
+        }).Location(l => l.Zone("Content", "5").Card(_repeatSource, "2"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(CalendarEvent calendarEvent, UpdateEditorContext context)

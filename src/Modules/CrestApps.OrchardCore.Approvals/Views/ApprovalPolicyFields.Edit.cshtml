@@ -1,0 +1,31 @@
+@model ApprovalPolicyViewModel
+
+<div class="ocat-wrapper">
+    <span class="ocat-label">@T["Approval type"]</span>
+    <div class="ocat-end">
+        <span class="form-control-plaintext fw-semibold">@Model.TypeDisplayName</span>
+        <span class="hint">@T["What the policy approves, chosen when it was added. It decides the conditions and fields below."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="Title">
+    <label asp-for="Title" class="ocat-label ocat-label-required">@T["Title"]</label>
+    <div class="ocat-end">
+        <input asp-for="Title" class="form-control" maxlength="255" />
+        <span asp-validation-for="Title" class="text-danger"></span>
+        <span class="hint">@T["What approvers see, such as Pay run approval."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="Name">
+    <label asp-for="Name" class="ocat-label ocat-label-required">@T["Technical name"]</label>
+    <div class="ocat-end">
+        <input asp-for="Name" class="form-control" maxlength="255" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+        <span class="hint">@T["What modules and workflows ask for, such as PayRunApproval. Letters, digits and underscores."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="Description">
+    <label asp-for="Description" class="ocat-label">@T["Description"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="Description" class="form-control" rows="2"></textarea>
+    </div>
+</div>

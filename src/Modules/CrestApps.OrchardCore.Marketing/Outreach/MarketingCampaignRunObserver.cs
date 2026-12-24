@@ -34,6 +34,7 @@ public sealed class MarketingCampaignRunObserver : IOutreachRunObserver
         }
 
         campaign.Sent = run.Sent;
+        campaign.Queued = run.Queued;
         campaign.Skipped = run.Skipped;
         campaign.Failed = run.Failed;
         campaign.Cursor = run.Cursor;

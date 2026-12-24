@@ -5,12 +5,16 @@ using CrestApps.OrchardCore.AI.Chat.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.AI.Chat.Drivers;
 
 internal sealed class AIProfileTemplateAnalyticsDisplayDriver : DisplayDriver<AIProfileTemplate>
 {
+    private static readonly LocalizationSource _dataProcessingAndMetricsSource = LocalizationSource.Create<AIProfileTemplateAnalyticsDisplayDriver>("Data processing and metrics");
+    private static readonly LocalizationSource _analyticsSource = LocalizationSource.Create<AIProfileTemplateAnalyticsDisplayDriver>("Analytics");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -40,7 +44,7 @@ internal sealed class AIProfileTemplateAnalyticsDisplayDriver : DisplayDriver<AI
                 MaxScore = g.MaxScore,
             })
         .ToList();
-        }).Location("Content:15#Data Processing & Metrics;10")
+        }).Location(l => l.Zone("Content", "15").Tab(_dataProcessingAndMetricsSource, "10").Card(_analyticsSource, "15"))
         .RenderWhen(() =>
         {
             if (template.Source != AITemplateSources.Profile)

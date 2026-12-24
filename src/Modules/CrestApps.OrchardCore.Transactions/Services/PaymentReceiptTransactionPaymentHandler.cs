@@ -2,6 +2,7 @@ using System.Text.Encodings.Web;
 using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.Customers.Models;
 using CrestApps.OrchardCore.Customers.Services;
+using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Receipts;
 using CrestApps.OrchardCore.Transactions.FinancialDocuments;
@@ -17,7 +18,7 @@ namespace CrestApps.OrchardCore.Transactions.Services;
 /// Sends the customer a receipt for every payment applied to a transaction, however it was paid, and a notice for
 /// every refund of one, however the refund finished. A signed-up customer receives them through the notification
 /// system, so they honor their channel preference; a guest receives them by email at the address captured when they
-/// bought.
+/// bought. When an account pays and there is no buyer to reach, its billing contacts receive them.
 /// </summary>
 public sealed class PaymentReceiptTransactionPaymentHandler : ITransactionPaymentHandler, IPaymentRefundHandler
 {
@@ -94,7 +95,7 @@ public sealed class PaymentReceiptTransactionPaymentHandler : ITransactionPaymen
         var title = string.IsNullOrEmpty(transaction.Title) ? S["your purchase"].Value : transaction.Title;
         var subject = S["Receipt for your payment of {0}", amount].Value;
         var text = S["Thank you. We received your payment of {0} for {1}. Your receipt reference is {2}.", amount, title, receipt.Reference].Value;
-        var html = _htmlRenderer.Render(receipt);
+        var html = await _htmlRenderer.RenderAsync(receipt, cancellationToken);
 
         // A signed-up customer can open the receipt online again later, in the admin or in the site theme as the site
         // chose. A guest has no account to sign in with, so their email carries the receipt alone.
@@ -118,6 +119,8 @@ public sealed class PaymentReceiptTransactionPaymentHandler : ITransactionPaymen
             {
                 await _transactionManager.UpdateAsync(transaction, data: null, cancellationToken);
             }
+
+            await ReportUnreachablePayerAsync(transaction, cancellationToken);
 
             return;
         }
@@ -219,6 +222,8 @@ public sealed class PaymentReceiptTransactionPaymentHandler : ITransactionPaymen
         {
             _logger.LogWarning("The notice for refund '{RefundId}' on transaction '{TransactionId}' could not be delivered to its owner.", refund.ItemId, transaction.ItemId);
 
+            await ReportUnreachablePayerAsync(transaction, cancellationToken);
+
             return;
         }
 
@@ -232,18 +237,50 @@ public sealed class PaymentReceiptTransactionPaymentHandler : ITransactionPaymen
         await _transactionManager.UpdateAsync(transaction, data: null, cancellationToken);
     }
 
-    private Task<bool> NotifyOwnerAsync(string kind, Transaction transaction, string subject, string text, string html, CancellationToken cancellationToken)
-        => _ownerNotifier.NotifyAsync(
-            transaction.GetOwner(),
-            transaction.GetGuestContact(),
-            new CustomerOwnerMessage
-            {
-                Kind = kind,
-                Models = new Dictionary<string, object>(StringComparer.Ordinal) { [TransactionEmailKinds.TransactionModelName] = transaction },
-                Subject = subject,
-                Summary = text,
-                TextBody = text,
-                HtmlBody = html,
-            },
-            cancellationToken);
+    // Told to the buyer. A debt an account owes without a buyer, such as its work order's, has nobody at its own address, so
+    // the account's billing contacts are told instead.
+    private async Task<bool> NotifyOwnerAsync(string kind, Transaction transaction, string subject, string text, string html, CancellationToken cancellationToken)
+    {
+        var message = new CustomerOwnerMessage
+        {
+            Kind = kind,
+            Models = new Dictionary<string, object>(StringComparer.Ordinal) { [TransactionEmailKinds.TransactionModelName] = transaction },
+            Subject = subject,
+            Summary = text,
+            TextBody = text,
+            HtmlBody = html,
+        };
+
+        if (await _ownerNotifier.NotifyAsync(transaction.GetOwner(), transaction.GetGuestContact(), message, cancellationToken))
+        {
+            return true;
+        }
+
+        if (transaction.OwnerKind != CustomerOwnerKind.Guest)
+        {
+            return false;
+        }
+
+        var delivered = false;
+
+        foreach (var contact in await TransactionBillingContacts.GetAsync(
+            transaction,
+            _serviceProvider.GetService<IPartyMembershipService>(),
+            _serviceProvider.GetService<IPartyBillingProfileService>(),
+            cancellationToken))
+        {
+            delivered |= await _ownerNotifier.NotifyAsync(contact.Owner, contact.Contact, message, cancellationToken);
+        }
+
+        return delivered;
+    }
+
+    // An account nobody can be told for is a person's to put right.
+    private async Task ReportUnreachablePayerAsync(Transaction transaction, CancellationToken cancellationToken)
+    {
+        if (_serviceProvider.GetService<IUnreachablePayerReporter>() is { } reporter)
+        {
+            await reporter.ReportAsync(transaction, cancellationToken);
+        }
+    }
 }

@@ -1,4 +1,5 @@
-﻿using Json.Schema;
+﻿using CrestApps.OrchardCore.AI.Core.Recipes;
+using Json.Schema;
 
 namespace CrestApps.OrchardCore.AI.Recipes.Schemas;
 
@@ -33,6 +34,7 @@ internal static class AIProfileRecipeSchemaBuilder
         =>
         [
             ("AgentMetadata", BuildAgentMetadataSchema()),
+            ("AIAgentAccessMetadata", AIToolAccessRecipeSchemas.BuildCallerSettingsSchema("Who may call the agent. An agent without it needs its own permission (AccessAIAgent_{name}).")),
             ("AIProfileMetadata", BuildAIProfileMetadataSchema()),
             ("FunctionInvocationMetadata", BuildFunctionInvocationMetadataSchema()),
             ("AgentInvocationMetadata", BuildAgentInvocationMetadataSchema()),
@@ -55,10 +57,16 @@ internal static class AIProfileRecipeSchemaBuilder
         =>
         [
             ("AIProfileSettings", BuildAIProfileSettingsSchema()),
+            ("AIClientToolSettings", new JsonSchemaBuilder()
+                .Type(SchemaValueType.Object)
+                .Description("Whether the profile offers the model the tools an AG-UI client declares and runs itself. Off when missing.")
+                .Properties(("AllowClientTools", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Offer the tools a client declares.")))
+                .AdditionalProperties(true)),
             ("ResponseHandlerProfileSettings", BuildResponseHandlerProfileSettingsSchema()),
             ("AIChatProfileSettings", BuildAIChatProfileSettingsSchema()),
             ("AIProfileDataExtractionSettings", BuildAIProfileDataExtractionSettingsSchema()),
             ("AIProfilePostSessionSettings", BuildAIProfilePostSessionSettingsSchema()),
+            ("AIServiceIdentitySettings", BuildServiceIdentitySettingsSchema()),
             ("ChatModeProfileSettings", BuildChatModeProfileSettingsSchema()),
             ("AIProfileGuardrailSettings", BuildGuardrailSettingsSchema()),
             ("AIProfileDataPrivacySettings", BuildDataPrivacySettingsSchema()),
@@ -247,7 +255,7 @@ internal static class AIProfileRecipeSchemaBuilder
             .Description("Known Copilot orchestrator overrides when the AI Copilot Orchestrator feature is enabled.")
             .Properties(
                 ("CopilotModel", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("Copilot model override for this profile.")),
-                ("IsAllowAll", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether Copilot should run with the allow-all flag.")),
+                ("AllowAllPermissions", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether Copilot approves every permission request of the session without asking.")),
                 ("ReasoningEffort", new JsonSchemaBuilder()
                     .Type(SchemaValueType.String)
                     .Enum("Default", "Low", "Medium", "High")
@@ -372,6 +380,14 @@ internal static class AIProfileRecipeSchemaBuilder
                             ("AllowedValues", BuildStringArraySchema("The values an Enum or List field may take.")))
                         .AdditionalProperties(true))
                     .Description("Structured extraction definitions.")))
+            .AdditionalProperties(true);
+
+    private static JsonSchemaBuilder BuildServiceIdentitySettingsSchema()
+        => new JsonSchemaBuilder()
+            .Type(SchemaValueType.Object)
+            .Description("Who the post-session tasks run as.")
+            .Properties(
+                ("RoleName", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The role the post-session tasks act as. Leave it out to run them as a visitor. The Administrator role, a role that holds the site owner permission or a permission that runs the site (tenants, features, settings, the OpenID server, secrets, AI API keys), and a role that does not exist are cleared on import.")))
             .AdditionalProperties(true);
 
     private static JsonSchemaBuilder BuildAIProfilePostSessionSettingsSchema()

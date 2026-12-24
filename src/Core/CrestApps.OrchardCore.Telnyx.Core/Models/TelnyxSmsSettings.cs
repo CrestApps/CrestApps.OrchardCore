@@ -20,6 +20,11 @@ public sealed class TelnyxSmsSettings
     public string ApiKey { get; set; }
 
     /// <summary>
+    /// Gets or sets the name of the Orchard Core secret that holds the API key. It wins over the protected value.
+    /// </summary>
+    public string ApiKeySecretName { get; set; }
+
+    /// <summary>
     /// Gets or sets the optional Telnyx messaging profile identifier used when sending.
     /// </summary>
     public string MessagingProfileId { get; set; }

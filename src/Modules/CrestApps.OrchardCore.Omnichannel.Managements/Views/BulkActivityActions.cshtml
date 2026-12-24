@@ -34,18 +34,18 @@
                         <li><a class="dropdown-item bulk-action-item" href="javascript:void(0)" data-bulk-action="@nameof(BulkActivityAction.Assign)" data-title="@T["Assign activities"]">@T["Assign"]</a></li>
                         <li><a class="dropdown-item bulk-action-item" href="javascript:void(0)" data-bulk-action="@nameof(BulkActivityAction.Reschedule)" data-title="@T["Reschedule activities"]">@T["Reschedule"]</a></li>
                         <li><a class="dropdown-item bulk-action-item" href="javascript:void(0)" data-bulk-action="@nameof(BulkActivityAction.Purge)" data-title="@T["Purge activities"]">@T["Purge"]</a></li>
-                        <li><a class="dropdown-item bulk-action-item" href="javascript:void(0)" data-bulk-action="@nameof(BulkActivityAction.SetInstructions)" data-title="@T["Set instructions"]">@T["Set Instructions"]</a></li>
-                        <li><a class="dropdown-item bulk-action-item" href="javascript:void(0)" data-bulk-action="@nameof(BulkActivityAction.SetUrgencyLevel)" data-title="@T["Set urgency level"]">@T["Set Urgency Level"]</a></li>
-                        <li><a class="dropdown-item bulk-action-item" href="javascript:void(0)" data-bulk-action="@nameof(BulkActivityAction.ChangeSubject)" data-title="@T["Change subject"]">@T["Change Subject"]</a></li>
-                        <li><a class="dropdown-item bulk-action-item" href="javascript:void(0)" data-bulk-action="@nameof(BulkActivityAction.ClearAssignment)" data-title="@T["Clear assignment"]">@T["Clear Assignment"]</a></li>
-                        <li><a class="dropdown-item bulk-action-item" href="javascript:void(0)" data-bulk-action="@nameof(BulkActivityAction.ChangeSource)" data-title="@T["Change activity source"]">@T["Change Source"]</a></li>
+                        <li><a class="dropdown-item bulk-action-item" href="javascript:void(0)" data-bulk-action="@nameof(BulkActivityAction.SetInstructions)" data-title="@T["Set instructions"]">@T["Set instructions"]</a></li>
+                        <li><a class="dropdown-item bulk-action-item" href="javascript:void(0)" data-bulk-action="@nameof(BulkActivityAction.SetUrgencyLevel)" data-title="@T["Set urgency level"]">@T["Set urgency level"]</a></li>
+                        <li><a class="dropdown-item bulk-action-item" href="javascript:void(0)" data-bulk-action="@nameof(BulkActivityAction.ChangeSubject)" data-title="@T["Change subject"]">@T["Change subject"]</a></li>
+                        <li><a class="dropdown-item bulk-action-item" href="javascript:void(0)" data-bulk-action="@nameof(BulkActivityAction.ClearAssignment)" data-title="@T["Clear assignment"]">@T["Clear assignment"]</a></li>
+                        <li><a class="dropdown-item bulk-action-item" href="javascript:void(0)" data-bulk-action="@nameof(BulkActivityAction.ChangeSource)" data-title="@T["Change activity source"]">@T["Change source"]</a></li>
                         @if (Model.CampaignOptions.Count() > 1)
                         {
-                            <li><a class="dropdown-item bulk-action-item" href="javascript:void(0)" data-bulk-action="@nameof(BulkActivityAction.ChangeCampaign)" data-title="@T["Change campaign"]">@T["Change Campaign"]</a></li>
+                            <li><a class="dropdown-item bulk-action-item" href="javascript:void(0)" data-bulk-action="@nameof(BulkActivityAction.ChangeCampaign)" data-title="@T["Change campaign"]">@T["Change campaign"]</a></li>
                         }
                         @if (Model.DialerProfileOptions.Count() > 1)
                         {
-                            <li><a class="dropdown-item bulk-action-item" href="javascript:void(0)" data-bulk-action="@nameof(BulkActivityAction.ChangeDialerProfile)" data-title="@T["Change dialer profile"]">@T["Change Dialer Profile"]</a></li>
+                            <li><a class="dropdown-item bulk-action-item" href="javascript:void(0)" data-bulk-action="@nameof(BulkActivityAction.ChangeDialerProfile)" data-title="@T["Change dialer profile"]">@T["Change dialer profile"]</a></li>
                         }
                     </ul>
                 </div>
@@ -57,7 +57,7 @@
             @* Assign Parameters *@
             <div id="params-Assign" class="bulk-action-param d-none">
                 <div class="mb-3">
-                    <label class="form-label">@T["Assign to user(s)"]</label>
+                    <label for="bulk-assign-user-selector" class="form-label">@T["Assign to user(s)"]</label>
                     <p class="text-muted small">@T["When multiple users are selected, activities will be evenly distributed among them."]</p>
                     @await Component.InvokeAsync("ItemSelector", new
                     {
@@ -88,7 +88,7 @@
             @* Reschedule Parameters *@
             <div id="params-Reschedule" class="bulk-action-param d-none">
                 <div class="mb-3">
-                    <label class="form-label">@T["New scheduled date"]</label>
+                    <label for="new-scheduled-date" class="form-label">@T["New scheduled date"]</label>
                     <input type="text" id="new-scheduled-date" name="NewScheduledDate" class="form-control" placeholder="@T["Select a date..."]" />
                 </div>
             </div>
@@ -96,16 +96,16 @@
             @* Set Instructions Parameters *@
             <div id="params-SetInstructions" class="bulk-action-param d-none">
                 <div class="mb-3">
-                    <label class="form-label">@T["Instructions"]</label>
-                    <textarea name="Instructions" class="form-control" rows="4" placeholder="@T["Enter instructions for the agent to read before completing the task..."]"></textarea>
+                    <label for="Instructions" class="form-label">@T["Instructions"]</label>
+                    <textarea id="Instructions" name="Instructions" class="form-control" rows="4" placeholder="@T["Enter instructions for the agent to read before completing the task..."]"></textarea>
                 </div>
             </div>
 
             @* Set Urgency Level Parameters *@
             <div id="params-SetUrgencyLevel" class="bulk-action-param d-none">
                 <div class="mb-3">
-                    <label class="form-label">@T["Urgency level"]</label>
-                    <select name="NewUrgencyLevel" class="form-select">
+                    <label for="NewUrgencyLevel" class="form-label">@T["Urgency level"]</label>
+                    <select id="NewUrgencyLevel" name="NewUrgencyLevel" class="form-select">
                         @foreach (var level in Model.UrgencyLevels)
                         {
                             <option value="@level.Value">@level.Text</option>
@@ -117,8 +117,8 @@
             @* Change Subject Parameters *@
             <div id="params-ChangeSubject" class="bulk-action-param d-none">
                 <div class="mb-3">
-                    <label class="form-label">@T["New subject type"]</label>
-                    <select name="NewSubjectContentType" class="form-select">
+                    <label for="NewSubjectContentType" class="form-label">@T["New subject type"]</label>
+                    <select id="NewSubjectContentType" name="NewSubjectContentType" class="form-select">
                         @foreach (var subjectType in Model.SubjectContentTypes)
                         {
                             <option value="@subjectType.Value">@subjectType.Text</option>
@@ -137,8 +137,8 @@
             @* Change Source Parameters *@
             <div id="params-ChangeSource" class="bulk-action-param d-none">
                 <div class="mb-3">
-                    <label class="form-label">@T["New source"]</label>
-                    <select name="NewSource" class="form-select">
+                    <label for="NewSource" class="form-label">@T["New source"]</label>
+                    <select id="NewSource" name="NewSource" class="form-select">
                         @foreach (var source in Model.SourceOptions)
                         {
                             <option value="@source.Value">@source.Text</option>
@@ -148,13 +148,13 @@
                         @T["Only sources that are not owned by another feature can be set by hand."]
                         @if (Model.DialerProfileOptions.Count() > 1)
                         {
-                            @T["To move activities to the dialer, use Change Dialer Profile instead."]
+                            @T["To move activities to the dialer, use 'Change dialer profile' instead."]
                         }
                     </div>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label">@T["Interaction type"]</label>
-                    <select name="NewInteractionType" class="form-select">
+                    <label for="NewInteractionType" class="form-label">@T["Interaction type"]</label>
+                    <select id="NewInteractionType" name="NewInteractionType" class="form-select">
                         @foreach (var interactionType in Model.InteractionTypeOptions)
                         {
                             <option value="@interactionType.Value">@interactionType.Text</option>
@@ -172,8 +172,8 @@
             @* Change Dialer Profile Parameters *@
             <div id="params-ChangeDialerProfile" class="bulk-action-param d-none">
                 <div class="mb-3">
-                    <label class="form-label">@T["Dialer profile"]</label>
-                    <select name="NewDialerProfileId" class="form-select">
+                    <label for="NewDialerProfileId" class="form-label">@T["Dialer profile"]</label>
+                    <select id="NewDialerProfileId" name="NewDialerProfileId" class="form-select">
                         @foreach (var profile in Model.DialerProfileOptions)
                         {
                             <option value="@profile.Value">@profile.Text</option>
@@ -184,8 +184,8 @@
                     </div>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label">@T["Campaign"]</label>
-                    <select name="NewDialerCampaignId" class="form-select">
+                    <label for="NewDialerCampaignId" class="form-label">@T["Campaign"]</label>
+                    <select id="NewDialerCampaignId" name="NewDialerCampaignId" class="form-select">
                         @foreach (var campaign in Model.DialerCampaignOptions)
                         {
                             <option value="@campaign.Value">@campaign.Text</option>
@@ -200,8 +200,8 @@
             @* Change Campaign Parameters *@
             <div id="params-ChangeCampaign" class="bulk-action-param d-none">
                 <div class="mb-3">
-                    <label class="form-label">@T["Campaign"]</label>
-                    <select name="NewCampaignId" class="form-select">
+                    <label for="NewCampaignId" class="form-label">@T["Campaign"]</label>
+                    <select id="NewCampaignId" name="NewCampaignId" class="form-select">
                         @foreach (var campaign in Model.CampaignOptions)
                         {
                             <option value="@campaign.Value">@campaign.Text</option>
@@ -215,7 +215,7 @@
 
             <div class="text-end">
                 <button type="submit" name="submit.BulkAction" value="Execute" class="btn btn-warning" id="execute-bulk-action">
-                    <i class="fa-solid fa-bolt"></i> @T["Execute Action"]
+                    <i class="fa-solid fa-bolt"></i> @T["Execute action"]
                 </button>
             </div>
         </div>

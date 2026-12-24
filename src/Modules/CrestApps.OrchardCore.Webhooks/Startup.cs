@@ -7,7 +7,9 @@ using CrestApps.OrchardCore.Webhooks.Core.Models;
 using CrestApps.OrchardCore.Webhooks.Deployments;
 using CrestApps.OrchardCore.Webhooks.Drivers;
 using CrestApps.OrchardCore.Webhooks.Navigation;
+using CrestApps.OrchardCore.Webhooks.ViewModels;
 using CrestApps.OrchardCore.Webhooks.Recipes;
+using CrestApps.OrchardCore.Webhooks.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.BackgroundTasks;
@@ -33,6 +35,7 @@ public sealed class Startup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddWebhooks();
+        services.AddScoped<WebhookSubscriptionCommands>();
 
         services
             .AddDataMigration<WebhookMigrations>()
@@ -45,6 +48,7 @@ public sealed class Startup : StartupBase
         services.AddNavigationProvider<WebhooksAdminMenu>();
         services.AddDisplayDriver<WebhookSubscription, WebhookSubscriptionDisplayDriver>();
         services.AddDisplayDriver<WebhookDelivery, WebhookDeliveryDisplayDriver>();
+        services.AddDisplayDriver<WebhookEditViewModel, WebhookEditDisplayDriver>();
     }
 }
 
@@ -69,7 +73,7 @@ public sealed class DeploymentStartup : StartupBase
 {
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
-        => services.AddDeployment<WebhookSubscriptionsDeploymentSource, WebhookSubscriptionsDeploymentStep>();
+        => services.AddDeployment<WebhookSubscriptionsDeploymentSource, WebhookSubscriptionsDeploymentStep, WebhookSubscriptionsDeploymentStepDisplayDriver>();
 }
 
 /// <summary>

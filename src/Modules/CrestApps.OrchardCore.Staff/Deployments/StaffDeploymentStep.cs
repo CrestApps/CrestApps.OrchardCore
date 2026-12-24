@@ -1,12 +1,12 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Deployment;
 using CrestApps.OrchardCore.Staff.Core.Services;
 using CrestApps.OrchardCore.Staff.Recipes;
 using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.Users;
 using Json.Schema;
+using Microsoft.Extensions.Localization;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
@@ -17,21 +17,19 @@ namespace CrestApps.OrchardCore.Staff.Deployments;
 /// <summary>
 /// Exports staff members.
 /// </summary>
-public sealed class StaffDeploymentStep : DeploymentStep
+public sealed class StaffDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<StaffDeploymentStep>("Organization");
     private static readonly LocalizationSource _title = LocalizationSource.Create<StaffDeploymentStep>("Staff");
 
     /// <inheritdoc />
-    public override string Name => StaffConstants.RecipeStepName;
+    public static string Name => StaffConstants.RecipeStepName;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 
     /// <summary>
     /// Gets or sets whether the date of birth is exported.
@@ -80,7 +78,7 @@ internal sealed class StaffDeploymentSource : DeploymentSourceBase<StaffDeployme
 
         result.Steps.Add(new JsonObject
         {
-            ["name"] = step.Name,
+            ["name"] = StaffDeploymentStep.Name,
             ["Capabilities"] = JsonSerializer.SerializeToNode(await _capabilities.GetDefinitionsAsync(), StaffRecipeStep.JsonOptions),
             ["Staff"] = new JsonArray([.. people.Select(person =>
             {
@@ -122,6 +120,15 @@ internal sealed class StaffDeploymentSource : DeploymentSourceBase<StaffDeployme
 
 internal sealed class StaffDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, StaffDeploymentStep>
 {
+    private static readonly LocalizationSource _staffSource = LocalizationSource.Create<StaffDeploymentStepDisplayDriver>("Staff");
+
+    internal readonly IStringLocalizer S;
+
+    public StaffDeploymentStepDisplayDriver(IStringLocalizer<StaffDeploymentStepDisplayDriver> stringLocalizer)
+    {
+        S = stringLocalizer;
+    }
+
     public override Task<IDisplayResult> DisplayAsync(StaffDeploymentStep step, BuildDisplayContext context)
     {
         return CombineAsync(
@@ -131,7 +138,8 @@ internal sealed class StaffDeploymentStepDisplayDriver : DisplayDriver<Deploymen
 
     public override IDisplayResult Edit(StaffDeploymentStep step, BuildEditorContext context)
     {
-        return Initialize<StaffDeploymentStepViewModel>("StaffDeploymentStep_Fields_Edit", model => model.IncludeSensitiveData = step.IncludeSensitiveData).Location("Content");
+        return Initialize<StaffDeploymentStepViewModel>("StaffDeploymentStep_Fields_Edit", model => model.IncludeSensitiveData = step.IncludeSensitiveData)
+            .Location(l => l.Zone("Content").Card(_staffSource, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(StaffDeploymentStep step, UpdateEditorContext context)

@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.AI.Core.Services;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.AI.Chat.Drivers;
@@ -17,6 +18,8 @@ namespace CrestApps.OrchardCore.AI.Chat.Drivers;
 /// </summary>
 public sealed class AIProfileGuardrailDisplayDriver : DisplayDriver<AIProfile>
 {
+    private static readonly LocalizationSource _guardrailsSource = LocalizationSource.Create<AIProfileGuardrailDisplayDriver>("Guardrails");
+
     private const int MaxPlaceholderLength = 500;
 
     private readonly ITemplateService _templateService;
@@ -48,7 +51,7 @@ public sealed class AIProfileGuardrailDisplayDriver : DisplayDriver<AIProfile>
             model.AvailableTopics = await _templateService.ListOptionsByCategoryAsync(AIGuardrailTopics.Category);
             model.OtherTopics = settings.OtherTopics;
             model.PlaceholderReply = settings.PlaceholderReply;
-        }).Location("Content:1%Guardrails;100.5");
+        }).Location(l => l.Zone("Content", "1").Card(_guardrailsSource, "100.5"));
     }
 
     /// <inheritdoc/>

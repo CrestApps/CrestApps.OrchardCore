@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.AI.Core.Models;
 using CrestApps.OrchardCore.AI.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -20,6 +21,9 @@ namespace CrestApps.OrchardCore.AI.Drivers;
 /// </summary>
 public sealed class AITestCaseDisplayDriver : DisplayDriver<AITestCase>
 {
+    private static readonly LocalizationSource _scenarioSource = LocalizationSource.Create<AITestCaseDisplayDriver>("Scenario");
+    private static readonly LocalizationSource _evaluationSource = LocalizationSource.Create<AITestCaseDisplayDriver>("Evaluation");
+
     private readonly IAIProfileStore _profileStore;
     private readonly IAIDeploymentManager _deploymentManager;
 
@@ -75,30 +79,37 @@ public sealed class AITestCaseDisplayDriver : DisplayDriver<AITestCase>
     /// <inheritdoc/>
     public override IDisplayResult Edit(AITestCase testCase, BuildEditorContext context)
     {
-        return Initialize<AITestCaseViewModel>("AITestCaseFields_Edit", async model =>
-        {
-            model.Name = testCase.Name;
-            model.ProfileId = testCase.ProfileId;
-            model.ProfileVersion = testCase.ProfileVersion;
-            model.Scenario = testCase.Scenario;
-            model.Criteria = testCase.Criteria;
-            model.Variables = FormatPairs(testCase.Variables);
-            model.MockedTools = FormatPairs(testCase.MockedTools);
-            model.MaxTurns = testCase.MaxTurns;
-            model.PassingScore = testCase.PassingScore;
-            model.CustomerDeploymentName = testCase.CustomerDeploymentName;
-            model.JudgeDeploymentName = testCase.JudgeDeploymentName;
-            model.Profiles = (await _profileStore.GetByTypeAsync(AIProfileType.Chat))
-                .Where(profile => !profile.Has<AIProfileVersionCopy>())
-                .OrderBy(profile => profile.DisplayText, StringComparer.CurrentCultureIgnoreCase)
-                .Select(profile => new SelectListItem(profile.DisplayText ?? profile.Name, profile.ItemId))
-                .ToList();
-            model.Deployments = (await _deploymentManager.GetAllBySlotAsync(AIDeploymentSlotNames.Chat))
-                .Where(deployment => !string.IsNullOrWhiteSpace(deployment.Name))
-                .OrderBy(deployment => deployment.Name, StringComparer.CurrentCultureIgnoreCase)
-                .Select(deployment => new SelectListItem(deployment.Name, deployment.Name))
-                .ToList();
-        }).Location("Content:1");
+        return Combine(
+            Initialize<AITestCaseViewModel>("AITestCaseFields_Edit", async model =>
+            {
+                model.Name = testCase.Name;
+                model.ProfileId = testCase.ProfileId;
+                model.ProfileVersion = testCase.ProfileVersion;
+                model.Profiles = (await _profileStore.GetByTypeAsync(AIProfileType.Chat))
+                    .Where(profile => !profile.Has<AIProfileVersionCopy>())
+                    .OrderBy(profile => profile.DisplayText, StringComparer.CurrentCultureIgnoreCase)
+                    .Select(profile => new SelectListItem(profile.DisplayText ?? profile.Name, profile.ItemId))
+                    .ToList();
+            }).Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10")),
+            Initialize<AITestCaseViewModel>("AITestCaseScenario_Edit", model =>
+            {
+                model.Scenario = testCase.Scenario;
+                model.Variables = FormatPairs(testCase.Variables);
+                model.MockedTools = FormatPairs(testCase.MockedTools);
+            }).Location(l => l.Zone("Content", "1").Card(_scenarioSource, "20")),
+            Initialize<AITestCaseViewModel>("AITestCaseEvaluation_Edit", async model =>
+            {
+                model.Criteria = testCase.Criteria;
+                model.MaxTurns = testCase.MaxTurns;
+                model.PassingScore = testCase.PassingScore;
+                model.CustomerDeploymentName = testCase.CustomerDeploymentName;
+                model.JudgeDeploymentName = testCase.JudgeDeploymentName;
+                model.Deployments = (await _deploymentManager.GetAllBySlotAsync(AIDeploymentSlotNames.Chat))
+                    .Where(deployment => !string.IsNullOrWhiteSpace(deployment.Name))
+                    .OrderBy(deployment => deployment.Name, StringComparer.CurrentCultureIgnoreCase)
+                    .Select(deployment => new SelectListItem(deployment.Name, deployment.Name))
+                    .ToList();
+            }).Location(l => l.Zone("Content", "1").Card(_evaluationSource, "30")));
     }
 
     /// <inheritdoc/>
@@ -106,36 +117,6 @@ public sealed class AITestCaseDisplayDriver : DisplayDriver<AITestCase>
     {
         var model = new AITestCaseViewModel();
         await context.Updater.TryUpdateModelAsync(model, Prefix);
-
-        if (string.IsNullOrWhiteSpace(model.Name))
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Name), S["The name is required."]);
-        }
-
-        if (string.IsNullOrWhiteSpace(model.ProfileId))
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ProfileId), S["Choose the AI profile to test."]);
-        }
-
-        if (string.IsNullOrWhiteSpace(model.Scenario))
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Scenario), S["Describe the customer the AI talks to."]);
-        }
-
-        if (model.ProfileVersion is <= 0)
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ProfileVersion), S["The version must be a positive number, or empty for the current one."]);
-        }
-
-        if (model.MaxTurns is < 1 or > 50)
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.MaxTurns), S["The conversation must have between 1 and 50 customer turns."]);
-        }
-
-        if (model.PassingScore is < 0 or > 100)
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.PassingScore), S["The passing score must be between 0 and 100."]);
-        }
 
         testCase.Name = model.Name?.Trim();
         testCase.ProfileId = model.ProfileId;
@@ -148,6 +129,11 @@ public sealed class AITestCaseDisplayDriver : DisplayDriver<AITestCase>
         testCase.PassingScore = model.PassingScore;
         testCase.CustomerDeploymentName = string.IsNullOrWhiteSpace(model.CustomerDeploymentName) ? null : model.CustomerDeploymentName;
         testCase.JudgeDeploymentName = string.IsNullOrWhiteSpace(model.JudgeDeploymentName) ? null : model.JudgeDeploymentName;
+
+        foreach (var error in AITestCaseValidator.Validate(testCase, S))
+        {
+            context.Updater.ModelState.AddModelError(Prefix, error.MemberNames.First(), error.ErrorMessage);
+        }
 
         return Edit(testCase, context);
     }

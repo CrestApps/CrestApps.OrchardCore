@@ -1,0 +1,11 @@
+@model ProposalSettingsViewModel
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="SendRenewalProposals" type="checkbox" class="form-check-input" />
+            <label asp-for="SendRenewalProposals" class="form-check-label">@T["Send renewal proposals by themselves"]</label>
+            <span class="hint dashed">@T["Agreements that renew by a proposal get one when their term ends soon. Otherwise it stays a draft for someone to check and send. One a person changed is never sent by itself."]</span>
+        </div>
+    </div>
+</div>

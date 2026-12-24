@@ -6,6 +6,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -13,6 +14,8 @@ namespace CrestApps.OrchardCore.Downloads.Drivers;
 
 public sealed class DownloadSettingsDisplayDriver : SiteDisplayDriver<DownloadSettings>
 {
+    private static readonly LocalizationSource _downloadsSource = LocalizationSource.Create<DownloadSettingsDisplayDriver>("Downloads");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
 
@@ -33,7 +36,7 @@ public sealed class DownloadSettingsDisplayDriver : SiteDisplayDriver<DownloadSe
         {
             model.DownloadLimit = settings.DownloadLimit;
             model.LinkLifetimeDays = settings.LinkLifetimeDays;
-        }).Location("Content:1")
+        }).Location(l => l.Zone("Content", "1").Card(_downloadsSource, "10"))
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, DownloadsPermissions.ManageDownloads))
         .OnGroup(SettingsGroupId);
 

@@ -9,6 +9,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Liquid;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Workflows.Display;
 
@@ -19,6 +20,9 @@ namespace CrestApps.OrchardCore.AI.Workflows.Drivers;
 /// </summary>
 public sealed class SimulateConversationTaskDisplayDriver : ActivityDisplayDriver<SimulateConversationTask, SimulateConversationTaskViewModel>
 {
+    private static readonly LocalizationSource _scenarioSource = LocalizationSource.Create<SimulateConversationTaskDisplayDriver>("Scenario");
+    private static readonly LocalizationSource _evaluationSource = LocalizationSource.Create<SimulateConversationTaskDisplayDriver>("Evaluation");
+
     private readonly IAIProfileStore _profileStore;
     private readonly IAIDeploymentManager _deploymentManager;
     private readonly ILiquidTemplateManager _liquidTemplateManager;
@@ -58,6 +62,16 @@ public sealed class SimulateConversationTaskDisplayDriver : ActivityDisplayDrive
             .OrderBy(deployment => deployment.Name, StringComparer.CurrentCultureIgnoreCase)
             .Select(deployment => new SelectListItem(deployment.Name, deployment.Name))
             .ToList();
+    }
+
+    /// <inheritdoc/>
+    public override IDisplayResult Edit(SimulateConversationTask activity, BuildEditorContext context)
+    {
+        return Combine(
+            Initialize<SimulateConversationTaskViewModel>(ActivityName + "_Fields_Edit", model => EditActivityAsync(activity, model))
+                .Location(l => l.Zone("Content", "1").Card(_scenarioSource, "10")),
+            Initialize<SimulateConversationTaskViewModel>("SimulateConversationTaskEvaluation_Fields_Edit", model => EditActivityAsync(activity, model))
+                .Location(l => l.Zone("Content", "1").Card(_evaluationSource, "20")));
     }
 
     /// <inheritdoc/>

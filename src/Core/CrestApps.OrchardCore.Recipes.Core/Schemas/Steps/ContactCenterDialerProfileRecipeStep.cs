@@ -34,6 +34,7 @@ public sealed class ContactCenterDialerProfileRecipeStep : IRecipeStep
                             ("MaxAttempts", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Description("Maximum number of dialing attempts allowed per activity.")),
                             ("RetryDelayMinutes", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Description("Delay, in minutes, before a no-answer activity is retried.")),
                             ("AnsweringMachineDetection", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Disabled", "Standard", "Premium").Description("Whether Power and Progressive dialing asks the provider to screen out answering machines before connecting an agent. A machine-answered call is hung up and retried.")),
+                            ("AnsweringMachineDetectionSeconds", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Description("The most seconds the provider may take to tell a person from an answering machine, from 2 to 30 (0 for the default of 4). The person who answers hears silence until it decides; when the time is up the agent is connected.")),
                             ("RingTimeoutSeconds", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Description("Seconds a Power, Progressive or Predictive call rings before it is given up as unanswered, from 15 to 120 (0 for the default of 30). Automated calls never ring for less than 15 seconds.")),
                             ("PreviewOfferTimeoutSeconds", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Description("Seconds a preview record stays reserved for the agent it is offered to before it goes back to the queue. Zero uses the default.")),
                             ("PreviewExtensionSeconds", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Description("Seconds each extension adds when a preview agent asks for more time to review a record before it is dialed.")),
@@ -42,7 +43,7 @@ public sealed class ContactCenterDialerProfileRecipeStep : IRecipeStep
                             ("AlwaysUseCallerId", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether the caller identifier is presented even for an agent who has their own outbound line; when false, agents with a line call from it.")),
                             ("DefaultRegionCode", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("ISO 3166-1 alpha-2 region a destination is read in when it carries no country calling code.")),
                             ("RespectDoNotCall", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether do-not-call and communication preferences suppress activities.")),
-                            ("EnforceCallingWindow", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether calls are restricted by business-hours calendars.")),
+                            ("EnforceCallingWindow", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether calls are restricted by Business Hours schedules.")),
                             ("EnforceAbandonmentCap", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether outbound dialing is gated by a rolling abandonment-rate cap.")),
                             ("MaxAbandonmentRatePercent", new JsonSchemaBuilder().Type(SchemaValueType.Number).Description("Maximum tolerated rolling abandonment rate, expressed as a percentage of calls a live person answered.")),
                             ("AbandonmentSampleFloor", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Description("Minimum number of live-answered calls that must accumulate in the rolling window before the abandonment rate is enforced.")),
@@ -59,11 +60,11 @@ public sealed class ContactCenterDialerProfileRecipeStep : IRecipeStep
                             ("ConnectWaitMilliseconds", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Description("Milliseconds, from 0 to 1500, a person who answered an over-dialed call may wait for an agent to free up before the abandoned-call message plays.")),
                             ("AbandonedRetryRequiresAgent", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether a Predictive call that was abandoned is retried only with an agent reserved for it.")),
                             ("ShowDialProgressToAgent", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether the agent's screens show who is being dialed and each step of an automated dial placed for them, rather than only that they are waiting for a connected call.")),
-                            ("CallingCalendarId", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("Default business-hours calendar used to evaluate outbound calls.")),
+                            ("CallingCalendarId", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("Default Business Hours schedule used to evaluate outbound calls.")),
                             ("RegionalCallingCalendarIds", new JsonSchemaBuilder()
                                 .Type(SchemaValueType.Object)
-                                .AdditionalProperties(new JsonSchemaBuilder().Type(SchemaValueType.String).Description("A business-hours calendar identifier."))
-                                .Description("Region-specific business-hours calendar overrides keyed by ISO 3166-1 alpha-2 region code.")),
+                                .AdditionalProperties(new JsonSchemaBuilder().Type(SchemaValueType.String).Description("A Business Hours schedule identifier."))
+                                .Description("Region-specific Business Hours schedule overrides keyed by ISO 3166-1 alpha-2 region code.")),
                             ("Enabled", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether the dialer profile is enabled.")),
                             ("Properties", CatalogRecipeStepSchemas.Properties("dialer profile")))
                         .Required("Name")

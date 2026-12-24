@@ -54,6 +54,13 @@ public sealed class DialerProfile : CatalogItem, INameAwareModel, IModifiedUtcAw
     public DialerAnsweringMachineDetection AnsweringMachineDetection { get; set; }
 
     /// <summary>
+    /// Gets or sets the most seconds the provider may take to tell a person from an answering machine. The person who
+    /// answers hears silence until it decides, so the agent is connected when the time is up even if it is still unsure.
+    /// Zero means <see cref="DialerAbandonment.DefaultAnsweringMachineDetectionSeconds"/>.
+    /// </summary>
+    public int AnsweringMachineDetectionSeconds { get; set; } = DialerAbandonment.DefaultAnsweringMachineDetectionSeconds;
+
+    /// <summary>
     /// Gets or sets how many seconds an automated call rings before it is given up as unanswered. Automated dialing
     /// never rings for less than <see cref="DialerAbandonment.MinimumRingTimeoutSeconds"/>, whatever is stored here,
     /// because the common abandoned-call rules expect an unanswered call to ring for at least fifteen seconds.
@@ -241,12 +248,12 @@ public sealed class DialerProfile : CatalogItem, INameAwareModel, IModifiedUtcAw
     public bool ShowDialProgressToAgent { get; set; }
 
     /// <summary>
-    /// Gets or sets the default business-hours calendar used to evaluate outbound calls.
+    /// Gets or sets the default Business Hours schedule used to evaluate outbound calls.
     /// </summary>
     public string CallingCalendarId { get; set; }
 
     /// <summary>
-    /// Gets or sets region-specific business-hours calendar overrides keyed by ISO 3166-1 alpha-2 region code.
+    /// Gets or sets region-specific Business Hours schedule overrides keyed by ISO 3166-1 alpha-2 region code.
     /// </summary>
     public IDictionary<string, string> RegionalCallingCalendarIds { get; set; } =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);

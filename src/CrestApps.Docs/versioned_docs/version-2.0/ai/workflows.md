@@ -23,9 +23,11 @@ For example, if the **Result Property Name** is `AI-CrestApps-Step1`, you can ac
 
 To prevent naming conflicts with other workflow tasks, it's recommended to prefix your **Result Property Name** with `AI-`.
 
-The screencast below enables the **Workflows** feature, creates a workflow, adds the **AI Completion using Profile** task, and binds it to the `Demo Assistant` profile with the result property `AI-CrestApps-Step1`.
+The video below shows adding the AI Completion using Profile task to a workflow.
 
-<YouTube video="ai-walkthroughs" title="Video of adding an AI Completion using Profile task to a workflow" start={618} end={656} />
+<YouTube video="ai-workflows" title="Video of adding the AI Completion using Profile task to a workflow (recorded on a later version)" start={101} end={141} />
+
+This video was recorded on a later version; some names and screens differ.
 
 ## AI Completion using Direct Config Task
 

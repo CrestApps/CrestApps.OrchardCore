@@ -1,11 +1,24 @@
 @using CrestApps.OrchardCore.AI.Chat.ViewModels
 @using CrestApps.Core.AI.Models
+@using System.Text.Encodings.Web
+@using Microsoft.AspNetCore.Html
+@using Microsoft.AspNetCore.Mvc.Localization
+@functions {
+    // A complete JavaScript string, quotes included, that becomes HTML: encoded for HTML, then for JavaScript, so an
+    // apostrophe or a tag in a translation can neither end the string nor add markup.
+    private static IHtmlContent JsHtml(LocalizedHtmlString text)
+        => new HtmlString("'" + JavaScriptEncoder.Default.Encode(HtmlEncoder.Default.Encode(text.Value)) + "'");
+
+    // A text placed in a JavaScript string literal that is shown as text, quotes included.
+    private static IHtmlContent JsText(LocalizedHtmlString text)
+        => new HtmlString("'" + JavaScriptEncoder.Default.Encode(text.Value) + "'");
+}
 
 @model AIProfilePostSessionViewModel
 
 @{
-    var hasTools = Model.PostSessionTools is not null && Model.PostSessionTools.Count > 0;
-    var hasToolInstances = Model.PostSessionToolInstances is not null && Model.PostSessionToolInstances.Length > 0;
+    var hasTools = (Model.PostSessionTools is not null && Model.PostSessionTools.Count > 0) || Model.KeptTools?.Length > 0 || Model.UnavailableToolNames?.Length > 0;
+    var hasToolInstances = (Model.PostSessionToolInstances is not null && Model.PostSessionToolInstances.Length > 0) || Model.KeptToolInstanceNames?.Length > 0;
     var hasCapabilities = hasTools || hasToolInstances;
     var postSessionSettingsId = Html.IdFor(m => m.EnablePostSessionProcessing) + "_settings";
     var tasksContainerId = Html.IdFor(m => m.Tasks) + "_container";
@@ -69,7 +82,7 @@
                                 <div class="card-header d-flex justify-content-between align-items-center py-2">
                                     <a class="btn btn-sm btn-link text-start text-decoration-none flex-grow-1 px-0 task-collapse-toggle" data-bs-toggle="collapse" href="#@(tasksContainerId)_collapse_@i" role="button" aria-expanded="true">
                                         <i class="fa-solid fa-chevron-down me-1"></i>
-                                        <span class="task-name-display fw-semibold">@(string.IsNullOrWhiteSpace(task.Name) ? T["New Task"] : task.Name)</span>
+                                        <span class="task-name-display fw-semibold">@(string.IsNullOrWhiteSpace(task.Name) ? T["New task"] : task.Name)</span>
                                     </a>
                                     <button type="button" class="btn btn-sm btn-danger remove-task-btn" title="@T["Remove"]">
                                         <i class="fa-solid fa-trash"></i>
@@ -78,27 +91,27 @@
                                 <div id="@(tasksContainerId)_collapse_@i" class="collapse show">
                                     <div class="card-body">
                                         <div class="mb-3">
-                                            <label class="form-label ocat-label-required">@T["Name"]</label>
-                                            <input type="text" class="form-control task-name-input" name="@Html.NameFor(m => m.Tasks[i].Name)" value="@task.Name" pattern="^[a-zA-Z0-9_]+$" required placeholder="@T["e.g., disposition"]" />
+                                            <label for="@Html.IdFor(m => m.Tasks[i].Name)" class="form-label ocat-label-required">@T["Name"]</label>
+                                            <input id="@Html.IdFor(m => m.Tasks[i].Name)" type="text" class="form-control task-name-input" name="@Html.NameFor(m => m.Tasks[i].Name)" value="@task.Name" pattern="^[a-zA-Z0-9_]+$" required placeholder="@T["e.g., disposition"]" />
                                             <span class="hint">@T["A unique identifier for this task. Only alphanumeric characters and underscores are allowed."]</span>
                                         </div>
                                         <div class="mb-3">
-                                            <label class="form-label">@T["Type"]</label>
-                                            <select class="form-select task-type-select" name="@Html.NameFor(m => m.Tasks[i].Type)">
+                                            <label for="@Html.IdFor(m => m.Tasks[i].Type)" class="form-label">@T["Type"]</label>
+                                            <select id="@Html.IdFor(m => m.Tasks[i].Type)" class="form-select task-type-select" name="@Html.NameFor(m => m.Tasks[i].Type)">
                                                 <option value="Semantic" selected="@(task.Type == PostSessionTaskType.Semantic)">@T["Semantic"]</option>
-                                                <option value="PredefinedOptions" selected="@(task.Type == PostSessionTaskType.PredefinedOptions)">@T["Predefined Options"]</option>
+                                                <option value="PredefinedOptions" selected="@(task.Type == PostSessionTaskType.PredefinedOptions)">@T["Predefined options"]</option>
                                             </select>
-                                            <span class="hint">@T["Predefined Options: the AI selects from a list of values you define. Semantic: the AI generates freeform text based on your instructions."]</span>
+                                            <span class="hint">@T["'Predefined options': the AI selects from a list of values you define. 'Semantic': the AI generates freeform text based on your instructions."]</span>
                                         </div>
                                         <div class="mb-3">
-                                            <label class="form-label">@T["Instructions"]</label>
-                                            <textarea class="form-control post-session-instructions-editor" name="@Html.NameFor(m => m.Tasks[i].Instructions)" rows="3" placeholder="@T["Optional instructions for the AI model"]">@task.Instructions</textarea>
+                                            <label for="@Html.IdFor(m => m.Tasks[i].Instructions)" class="form-label">@T["Instructions"]</label>
+                                            <textarea id="@Html.IdFor(m => m.Tasks[i].Instructions)" class="form-control post-session-instructions-editor" name="@Html.NameFor(m => m.Tasks[i].Instructions)" rows="3" placeholder="@T["Optional instructions for the AI model"]">@task.Instructions</textarea>
                                             <span class="hint">@T["Additional instructions for the AI model when processing this task."]</span>
                                         </div>
                                         <div class="task-options-group @(task.Type == PostSessionTaskType.PredefinedOptions ? "" : "d-none")">
                                             <div class="form-check mb-3">
-                                                <input type="checkbox" class="form-check-input" name="@Html.NameFor(m => m.Tasks[i].AllowMultipleValues)" value="true" @(task.AllowMultipleValues ? "checked" : "") />
-                                                <label class="form-check-label">@T["Allow multiple values"]</label>
+                                                <input id="@Html.IdFor(m => m.Tasks[i].AllowMultipleValues)" type="checkbox" class="form-check-input" name="@Html.NameFor(m => m.Tasks[i].AllowMultipleValues)" value="true" @(task.AllowMultipleValues ? "checked" : "") />
+                                                <label for="@Html.IdFor(m => m.Tasks[i].AllowMultipleValues)" class="form-check-label">@T["Allow multiple values"]</label>
                                                 <span class="hint dashed">@T["When enabled, the AI model can select more than one option from the list."]</span>
                                             </div>
                                             <div class="mb-3">
@@ -109,25 +122,25 @@
                                                     {
                                                         <div class="card mb-2 task-option-card">
                                                             <div class="card-header d-flex justify-content-between align-items-center py-1">
-                                                                <span class="option-value-display fw-semibold small">@(string.IsNullOrWhiteSpace(task.Options[j].Value) ? T["New Option"] : task.Options[j].Value)</span>
+                                                                <span class="option-value-display fw-semibold small">@(string.IsNullOrWhiteSpace(task.Options[j].Value) ? T["New option"] : task.Options[j].Value)</span>
                                                                 <button type="button" class="btn btn-sm btn-outline-danger remove-option-btn" title="@T["Remove"]">
                                                                     <i class="fa-solid fa-trash"></i>
                                                                 </button>
                                                             </div>
                                                             <div class="card-body py-2">
                                                                 <div class="mb-2">
-                                                                    <label class="form-label small ocat-label-required">@T["Value"]</label>
-                                                                    <input type="text" class="form-control form-control-sm option-value-input" name="@Html.NameFor(m => m.Tasks[i].Options[j].Value)" value="@task.Options[j].Value" required placeholder="@T["e.g., Resolved"]" />
+                                                                    <label for="@Html.IdFor(m => m.Tasks[i].Options[j].Value)" class="form-label small ocat-label-required">@T["Value"]</label>
+                                                                    <input id="@Html.IdFor(m => m.Tasks[i].Options[j].Value)" type="text" class="form-control form-control-sm option-value-input" name="@Html.NameFor(m => m.Tasks[i].Options[j].Value)" value="@task.Options[j].Value" required placeholder="@T["e.g., resolved"]" />
                                                                 </div>
                                                                 <div class="mb-1">
-                                                                    <label class="form-label small">@T["Description"]</label>
-                                                                    <input type="text" class="form-control form-control-sm" name="@Html.NameFor(m => m.Tasks[i].Options[j].Description)" value="@task.Options[j].Description" placeholder="@T["Optional: helps the AI understand when to select this option"]" />
+                                                                    <label for="@Html.IdFor(m => m.Tasks[i].Options[j].Description)" class="form-label small">@T["Description"]</label>
+                                                                    <input id="@Html.IdFor(m => m.Tasks[i].Options[j].Description)" type="text" class="form-control form-control-sm" name="@Html.NameFor(m => m.Tasks[i].Options[j].Description)" value="@task.Options[j].Description" placeholder="@T["Optional: helps the AI understand when to select this option"]" />
                                                                 </div>
                                                             </div>
                                                         </div>
                                                     }
                                                 </div>
-                                                <button type="button" class="btn btn-sm btn-outline-success add-option-btn"><i class="fa-solid fa-plus"></i> @T["Add Option"]</button>
+                                                <button type="button" class="btn btn-sm btn-outline-success add-option-btn"><i class="fa-solid fa-plus"></i> @T["Add option"]</button>
                                             </div>
                                         </div>
                                     </div>
@@ -135,7 +148,7 @@
                             </div>
                         }
                     </div>
-                    <button type="button" class="btn btn-sm btn-success" id="@addTaskBtnId"><i class="fa-solid fa-plus"></i> @T["Add Task"]</button>
+                    <button type="button" class="btn btn-sm btn-success" id="@addTaskBtnId"><i class="fa-solid fa-plus"></i> @T["Add task"]</button>
                 </div>
             </div>
         </div>
@@ -148,93 +161,159 @@
             <div class="tab-pane fade" id="@capabilitiesPaneId" role="tabpanel" aria-labelledby="@capabilitiesTabId">
                 @if (hasTools)
                 {
-                <div class="mb-3">
-                    <span class="hint dashed d-block mb-3">@T["Select AI tools that should be available during post-session processing. When tools are configured, the AI model can invoke them to perform actions beyond text analysis."]</span>
+                <div class="ocat-wrapper">
+                    <div class="ocat-end-offset">
+                        <span class="hint dashed d-block mb-3">@T["Select AI tools that should be available during post-session processing. When tools are configured, the AI model can invoke them to perform actions beyond text analysis."]</span>
 
-                    <div class="mb-3">
-                        <input type="text"
-                               class="form-control form-control-sm ps-tool-search-input"
-                               placeholder="@T["Search tools..."]"
-                               aria-label="@T["Search tools"]" />
-                    </div>
+                        <div class="mb-3">
+                            <input type="text"
+                                   class="form-control form-control-sm ps-tool-search-input"
+                                   placeholder="@T["Search tools..."]"
+                                   aria-label="@T["Search tools"]" />
+                        </div>
 
-                    <div class="form-check mb-2">
-                        <input class="form-check-input ps-global-tool-toggle"
-                               type="checkbox"
-                               id="@selectAllToolsId" />
-                        <label class="form-check-label fw-semibold" for="@selectAllToolsId">
-                            @T["Select All Tools"]
-                        </label>
-                    </div>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input ps-global-tool-toggle"
+                                   type="checkbox"
+                                   id="@selectAllToolsId" />
+                            <label class="form-check-label fw-semibold" for="@selectAllToolsId">
+                                @T["Select all tools"]
+                            </label>
+                        </div>
 
-                    <div class="ps-tool-groups-container">
-                        @foreach (var tools in Model.PostSessionTools)
+                        <div class="ps-tool-groups-container">
+                            @foreach (var tools in Model.PostSessionTools ?? [])
+                            {
+                                var groupKey = tools.Key;
+                                var groupId = Html.IdFor(m => m.PostSessionTools) + "_" + groupKey.Replace(" ", "-");
+                                var selectAllGroupId = groupId + "_selectAll";
+
+                                <div class="mb-3 ps-tool-group" data-group-name="@groupKey">
+                                    <h5>@groupKey</h5>
+
+                                    <div class="form-check">
+                                        <input class="form-check-input ps-group-toggle"
+                                               type="checkbox"
+                                               id="@selectAllGroupId"
+                                               data-group="@groupId" />
+                                        <label class="form-check-label" for="@selectAllGroupId">
+                                            @T["Select all in {0}", groupKey]
+                                        </label>
+                                    </div>
+
+                                    <div class="ms-3">
+                                        @for (var i = 0; i < tools.Value.Length; i++)
+                                        {
+                                            var tool = tools.Value[i];
+                                            var toolId = $"{groupId}_{i}";
+
+                                            @* Each checkbox posts its tool's name, so only the ticked tools are posted. *@
+                                            <div class="form-check ps-tool-item" data-tool-name="@tool.DisplayText" data-tool-description="@tool.Description">
+                                                <input type="checkbox"
+                                                       name="@Html.NameFor(m => m.SelectedPostSessionToolNames)"
+                                                       value="@tool.ItemId"
+                                                       checked="@tool.IsSelected"
+                                                       class="form-check-input ps-group-checkbox"
+                                                       data-group="@groupId"
+                                                       id="@toolId" />
+
+                                                <label class="form-check-label" for="@toolId">
+                                                    @tool.DisplayText
+                                                </label>
+                                                <span class="hint dashed">@tool.Description</span>
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        </div>
+
+                        <div class="ps-tool-no-results text-muted small d-none">@T["No tools match your search."]</div>
+
+                        @for (var i = 0; i < (Model.KeptTools?.Length ?? 0); i++)
                         {
-                            var groupKey = tools.Key;
-                            var groupId = Html.IdFor(m => m.PostSessionTools) + "_" + groupKey.Replace(" ", "-");
-                            var selectAllGroupId = groupId + "_selectAll";
+                            var kept = Model.KeptTools[i];
+                            var keptId = $"{Html.IdFor(m => m.SelectedPostSessionToolNames)}_kept_{i}";
 
-                            <div class="mb-3 ps-tool-group" data-group-name="@groupKey">
-                                <h5>@groupKey</h5>
+                            @* Not posted: the tool stays chosen whatever the form says. *@
+                            <div class="form-check">
+                                <input type="checkbox" class="form-check-input" id="@keptId" checked disabled />
+                                <label class="form-check-label" for="@keptId">@kept.DisplayText</label>
+                                <span class="hint dashed">@T["Chosen by someone with more access; you can't change it."]</span>
+                            </div>
+                        }
 
-                                <div class="form-check">
-                                    <input class="form-check-input ps-group-toggle"
-                                           type="checkbox"
-                                           id="@selectAllGroupId"
-                                           data-group="@groupId" />
-                                    <label class="form-check-label" for="@selectAllGroupId">
-                                        @T["Select All in {0}", groupKey]
-                                    </label>
-                                </div>
+                        @if (Model.UnavailableToolNames?.Length > 0)
+                        {
+                            <div class="tool-unavailable mt-3">
+                                @for (var i = 0; i < Model.UnavailableToolNames.Length; i++)
+                                {
+                                    var unavailable = Model.UnavailableToolNames[i];
+                                    var unavailableId = $"{Html.IdFor(m => m.SelectedPostSessionToolNames)}_unavailable_{i}";
 
-                                <div class="ms-3">
-                                    @for (var i = 0; i < tools.Value.Length; i++)
-                                    {
-                                        <div class="form-check ps-tool-item" data-tool-name="@tools.Value[i].DisplayText" data-tool-description="@tools.Value[i].Description">
-                                            <input type="hidden" asp-for="@Model.PostSessionTools[groupKey][i].ItemId" />
-                                            <input asp-for="@Model.PostSessionTools[groupKey][i].IsSelected"
-                                                   type="checkbox"
-                                                   class="form-check-input ps-group-checkbox"
-                                                   data-group="@groupId"
-                                                   id="@(groupId)_@i" />
-
-                                            <label class="form-check-label"
-                                                   asp-for="@Model.PostSessionTools[groupKey][i].IsSelected">
-                                                @tools.Value[i].DisplayText
-                                            </label>
-                                            <span class="hint dashed">@tools.Value[i].Description</span>
-                                        </div>
-                                    }
-                                </div>
+                                    <div class="form-check">
+                                        @if (Model.CanRemoveUnavailableTools)
+                                        {
+                                            @* Posted while ticked: untick it to remove the tool. *@
+                                            <input type="checkbox" class="form-check-input" name="@Html.NameFor(m => m.SelectedPostSessionToolNames)" value="@unavailable" id="@unavailableId" checked />
+                                        }
+                                        else
+                                        {
+                                            @* Not posted: the tool stays chosen whatever the form says. *@
+                                            <input type="checkbox" class="form-check-input" id="@unavailableId" checked disabled />
+                                        }
+                                        <label class="form-check-label" for="@unavailableId">@unavailable <span class="badge text-bg-secondary">@T["Unavailable"]</span></label>
+                                        @if (Model.CanRemoveUnavailableTools)
+                                        {
+                                            <span class="hint dashed">@T["This tool isn't available now: its feature is off or it was removed. It comes back with its feature; untick it to remove it."]</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="hint dashed">@T["This tool isn't available now: its feature is off or it was removed. It stays and comes back with its feature."]</span>
+                                        }
+                                    </div>
+                                }
                             </div>
                         }
                     </div>
-
-                    <div class="ps-tool-no-results text-muted small d-none">@T["No tools match your search."]</div>
                 </div>
                 }
 
                 @if (hasToolInstances)
                 {
-                <div class="mb-3">
-                    <h5>@T["Tool Instances"]</h5>
-                    <span class="hint dashed d-block mb-3">@T["Configured tool instances the AI model may call while post-session processing runs. Each selected instance is exposed as its own function."]</span>
+                <div class="ocat-wrapper">
+                    <div class="ocat-end-offset">
+                        <h5>@T["Tool instances"]</h5>
+                        <span class="hint dashed d-block mb-3">@T["Configured tool instances the AI model may call while post-session processing runs. Each selected instance is exposed as its own function."]</span>
 
-                    @for (var i = 0; i < Model.PostSessionToolInstances.Length; i++)
-                    {
-                        <div class="form-check">
-                            <input type="hidden" asp-for="@Model.PostSessionToolInstances[i].Name" />
-                            <input asp-for="@Model.PostSessionToolInstances[i].IsSelected"
-                                   type="checkbox"
-                                   class="form-check-input"
-                                   id="post-session-tool-instance-@i" />
+                        @for (var i = 0; i < (Model.PostSessionToolInstances?.Length ?? 0); i++)
+                        {
+                            <div class="form-check">
+                                <input type="hidden" asp-for="@Model.PostSessionToolInstances[i].Name" />
+                                <input asp-for="@Model.PostSessionToolInstances[i].IsSelected"
+                                       type="checkbox"
+                                       class="form-check-input"
+                                       id="post-session-tool-instance-@i" />
 
-                            <label class="form-check-label" for="post-session-tool-instance-@i">
-                                @Model.PostSessionToolInstances[i].Name
-                            </label>
-                            <span class="hint dashed">@Model.PostSessionToolInstances[i].Description</span>
-                        </div>
-                    }
+                                <label class="form-check-label" for="post-session-tool-instance-@i">
+                                    @Model.PostSessionToolInstances[i].Name
+                                </label>
+                                <span class="hint dashed">@Model.PostSessionToolInstances[i].Description</span>
+                            </div>
+                        }
+
+                        @for (var i = 0; i < (Model.KeptToolInstanceNames?.Length ?? 0); i++)
+                        {
+                            var keptId = $"{Html.IdFor(m => m.KeptToolInstanceNames)}_{i}";
+
+                            @* Not posted: the instance stays chosen whatever the form says. *@
+                            <div class="form-check">
+                                <input type="checkbox" class="form-check-input" id="@keptId" checked disabled />
+                                <label class="form-check-label" for="@keptId">@Model.KeptToolInstanceNames[i]</label>
+                                <span class="hint dashed">@T["Chosen by someone with more access; you can't change it."]</span>
+                            </div>
+                        }
+                    </div>
                 </div>
                 }
             </div>
@@ -339,12 +418,12 @@
             card.className = 'card mb-2 task-option-card';
             card.innerHTML =
             '<div class="card-header d-flex justify-content-between align-items-center py-1">' +
-            '<span class="option-value-display fw-semibold small">@T["New Option"]</span>' +
-            '<button type="button" class="btn btn-sm btn-outline-danger remove-option-btn" title="@T["Remove"]"><i class="fa-solid fa-trash"></i></button>' +
+            '<span class="option-value-display fw-semibold small">' + @JsHtml(T["New option"]) + '</span>' +
+            '<button type="button" class="btn btn-sm btn-outline-danger remove-option-btn" title="' + @JsHtml(T["Remove"]) + '"><i class="fa-solid fa-trash"></i></button>' +
             '</div>' +
             '<div class="card-body py-2">' +
-            '<div class="mb-2"><label class="form-label small ocat-label-required">@T["Value"]</label><input type="text" class="form-control form-control-sm option-value-input" name="' + optionPrefix + '[' + optionIndex + '].Value" required placeholder="@T["e.g., Resolved"]" /></div>' +
-            '<div class="mb-1"><label class="form-label small">@T["Description"]</label><input type="text" class="form-control form-control-sm" name="' + optionPrefix + '[' + optionIndex + '].Description" placeholder="@T["Optional: helps the AI understand when to select this option"]" /></div>' +
+            '<div class="mb-2"><label for="' + optionPrefix + '[' + optionIndex + '].Value" class="form-label small ocat-label-required">' + @JsHtml(T["Value"]) + '</label><input id="' + optionPrefix + '[' + optionIndex + '].Value" type="text" class="form-control form-control-sm option-value-input" name="' + optionPrefix + '[' + optionIndex + '].Value" required placeholder="' + @JsHtml(T["e.g., resolved"]) + '" /></div>' +
+            '<div class="mb-1"><label for="' + optionPrefix + '[' + optionIndex + '].Description" class="form-label small">' + @JsHtml(T["Description"]) + '</label><input id="' + optionPrefix + '[' + optionIndex + '].Description" type="text" class="form-control form-control-sm" name="' + optionPrefix + '[' + optionIndex + '].Description" placeholder="' + @JsHtml(T["Optional: helps the AI understand when to select this option"]) + '" /></div>' +
             '</div>';
             return card;
         }
@@ -359,18 +438,18 @@
                 '<div class="card-header d-flex justify-content-between align-items-center py-2">' +
                 '<a class="btn btn-sm btn-link text-start text-decoration-none flex-grow-1 px-0 task-collapse-toggle" data-bs-toggle="collapse" href="#' + collapseId + '" role="button" aria-expanded="true">' +
                 '<i class="fa-solid fa-chevron-down me-1"></i>' +
-                '<span class="task-name-display fw-semibold">@T["New Task"]</span>' +
+                '<span class="task-name-display fw-semibold">' + @JsHtml(T["New task"]) + '</span>' +
                 '</a>' +
-                '<button type="button" class="btn btn-sm btn-danger remove-task-btn" title="@T["Remove"]"><i class="fa-solid fa-trash"></i></button>' +
+                '<button type="button" class="btn btn-sm btn-danger remove-task-btn" title="' + @JsHtml(T["Remove"]) + '"><i class="fa-solid fa-trash"></i></button>' +
                 '</div>' +
                 '<div id="' + collapseId + '" class="collapse show">' +
                 '<div class="card-body">' +
-                '<div class="mb-3"><label class="form-label ocat-label-required">@T["Name"]</label><input type="text" class="form-control task-name-input" name="' + tasksPrefix + '[' + index + '].Name" pattern="^[a-zA-Z0-9_]+$" required placeholder="@T["e.g., disposition"]" /><span class="hint">@T["A unique identifier for this task. Only alphanumeric characters and underscores are allowed."]</span></div>' +
-                '<div class="mb-3"><label class="form-label">@T["Type"]</label><select class="form-select task-type-select" name="' + tasksPrefix + '[' + index + '].Type"><option value="Semantic">@T["Semantic"]</option><option value="PredefinedOptions">@T["Predefined Options"]</option></select><span class="hint">@T["Predefined Options: the AI selects from a list of values you define. Semantic: the AI generates freeform text based on your instructions."]</span></div>' +
-                '<div class="mb-3"><label class="form-label">@T["Instructions"]</label><textarea class="form-control post-session-instructions-editor" name="' + tasksPrefix + '[' + index + '].Instructions" rows="3" placeholder="@T["Optional instructions for the AI model"]"></textarea><span class="hint">@T["Additional instructions for the AI model when processing this task."]</span></div>' +
+                '<div class="mb-3"><label for="' + tasksPrefix + '[' + index + '].Name" class="form-label ocat-label-required">' + @JsHtml(T["Name"]) + '</label><input id="' + tasksPrefix + '[' + index + '].Name" type="text" class="form-control task-name-input" name="' + tasksPrefix + '[' + index + '].Name" pattern="^[a-zA-Z0-9_]+$" required placeholder="' + @JsHtml(T["e.g., disposition"]) + '" /><span class="hint">' + @JsHtml(T["A unique identifier for this task. Only alphanumeric characters and underscores are allowed."]) + '</span></div>' +
+                '<div class="mb-3"><label for="' + tasksPrefix + '[' + index + '].Type" class="form-label">' + @JsHtml(T["Type"]) + '</label><select id="' + tasksPrefix + '[' + index + '].Type" class="form-select task-type-select" name="' + tasksPrefix + '[' + index + '].Type"><option value="Semantic">' + @JsHtml(T["Semantic"]) + '</option><option value="PredefinedOptions">' + @JsHtml(T["Predefined options"]) + '</option></select><span class="hint">' + @JsHtml(T["'Predefined options': the AI selects from a list of values you define. 'Semantic': the AI generates freeform text based on your instructions."]) + '</span></div>' +
+                '<div class="mb-3"><label for="' + tasksPrefix + '[' + index + '].Instructions" class="form-label">' + @JsHtml(T["Instructions"]) + '</label><textarea id="' + tasksPrefix + '[' + index + '].Instructions" class="form-control post-session-instructions-editor" name="' + tasksPrefix + '[' + index + '].Instructions" rows="3" placeholder="' + @JsHtml(T["Optional instructions for the AI model"]) + '"></textarea><span class="hint">' + @JsHtml(T["Additional instructions for the AI model when processing this task."]) + '</span></div>' +
                 '<div class="task-options-group d-none">' +
-                '<div class="form-check mb-3"><input type="checkbox" class="form-check-input" name="' + tasksPrefix + '[' + index + '].AllowMultipleValues" value="true" /><label class="form-check-label">@T["Allow Multiple Values"]</label><span class="hint dashed">@T["When enabled, the AI model can select more than one option from the list."]</span></div>' +
-                '<div class="mb-3"><label class="form-label ocat-label-required">@T["Options"]</label><span class="hint dashed d-block mb-2">@T["Define the options the AI model can select from."]</span><div class="task-options-container"></div><button type="button" class="btn btn-sm btn-outline-success add-option-btn"><i class="fa-solid fa-plus"></i> @T["Add Option"]</button></div>' +
+                '<div class="form-check mb-3"><input id="' + tasksPrefix + '[' + index + '].AllowMultipleValues" type="checkbox" class="form-check-input" name="' + tasksPrefix + '[' + index + '].AllowMultipleValues" value="true" /><label for="' + tasksPrefix + '[' + index + '].AllowMultipleValues" class="form-check-label">' + @JsHtml(T["Allow multiple values"]) + '</label><span class="hint dashed">' + @JsHtml(T["When enabled, the AI model can select more than one option from the list."]) + '</span></div>' +
+                '<div class="mb-3"><label class="form-label ocat-label-required">' + @JsHtml(T["Options"]) + '</label><span class="hint dashed d-block mb-2">' + @JsHtml(T["Define the options the AI model can select from."]) + '</span><div class="task-options-container"></div><button type="button" class="btn btn-sm btn-outline-success add-option-btn"><i class="fa-solid fa-plus"></i> ' + @JsHtml(T["Add option"]) + '</button></div>' +
                 '</div>' +
                 '</div>' +
                 '</div>';
@@ -418,7 +497,7 @@
                 if (card) {
                     var display = card.querySelector('.task-name-display');
                     if (display) {
-                        display.textContent = e.target.value || '@T["New Task"]';
+                        display.textContent = e.target.value || @JsText(T["New task"]);
                     }
                 }
             }
@@ -431,7 +510,7 @@
                 if (card) {
                     var display = card.querySelector('.option-value-display');
                     if (display) {
-                        display.textContent = e.target.value || '@T["New Option"]';
+                        display.textContent = e.target.value || @JsText(T["New option"]);
                     }
                 }
             }

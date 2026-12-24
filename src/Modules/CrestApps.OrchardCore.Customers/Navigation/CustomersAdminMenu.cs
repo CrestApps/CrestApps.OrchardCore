@@ -40,7 +40,7 @@ public sealed class CustomersAdminMenu : AdminNavigationProvider
                     .Permission(CustomerPermissions.ViewCustomers)
                     .LocalNav()
                 )
-                .Add(S["My Account"], S["My Account"].PrefixPosition("1"), account => account
+                .Add(S["My account"], S["My account"].PrefixPosition("1"), account => account
                     .Id("my-account")
                     .Action(_myAccountRouteValues)
                     .Permission(CustomerPermissions.ManageOwnCustomerProfile)

@@ -40,7 +40,7 @@ public sealed class CreateCalendarEventTask : CalendarTaskActivity<CreateCalenda
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Create Calendar Event"];
+    public override LocalizedString DisplayText => S["Create calendar event"];
 
     /// <summary>
     /// Gets or sets the calendar id field, a Liquid expression.

@@ -1,12 +1,18 @@
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Services;
 using CrestApps.Core.Infrastructure;
+using CrestApps.Core.Security;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.ElevenLabs.Drivers;
 using CrestApps.OrchardCore.ElevenLabs.ViewModels;
+using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Tests.SigningKeys;
 using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging.Abstractions;
 using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.Tests.Modules.SpeechVendors;
 
@@ -19,7 +25,7 @@ public sealed class ElevenLabsDeploymentDisplayDriverTests
     {
         // Arrange
         var deployment = new AIDeployment { ClientName = "ElevenLabs" };
-        var context = CreateContext(new ElevenLabsDeploymentViewModel { ApiKey = "el-secret" });
+        var context = CreateContext(new ElevenLabsDeploymentViewModel { ApiKey = new SecretInputViewModel { Value = "el-secret" } });
 
         // Act
         await CreateDriver().UpdateAsync(deployment, context);
@@ -27,7 +33,8 @@ public sealed class ElevenLabsDeploymentDisplayDriverTests
         // Assert
         Assert.Equal(0, context.Updater.ModelState.ErrorCount);
         Assert.NotEqual("el-secret", deployment.Properties["ApiKey"]);
-        Assert.Equal("el-secret", AIDeploymentConnectionEntryFactory.Create(deployment, _dataProtectionProvider).GetApiKey());
+        var entry = await AIDeploymentConnectionEntryFactory.CreateAsync(deployment, new DataProtectionCredentialReader(_dataProtectionProvider), TestContext.Current.CancellationToken);
+        Assert.Equal("el-secret", entry.GetApiKey());
     }
 
     [Fact]
@@ -51,6 +58,27 @@ public sealed class ElevenLabsDeploymentDisplayDriverTests
     }
 
     [Fact]
+    public async Task UpdateAsync_SecretChosen_IsReadByTheProviderAndReplacesTheStoredKey()
+    {
+        // Arrange
+        var secrets = new InMemorySecretManager();
+        await secrets.SaveSecretAsync("ElevenLabs.ApiKey", new TextSecret { Text = "from-secret" });
+        var services = SecretServices.Create(_dataProtectionProvider, secrets);
+        var deployment = new AIDeployment { ClientName = "ElevenLabs", Properties = new Dictionary<string, object> { ["ApiKey"] = "old" } };
+        var context = CreateContext(new ElevenLabsDeploymentViewModel { ApiKey = new SecretInputViewModel { Source = SecretInputSource.Secret, SecretName = "ElevenLabs.ApiKey" } });
+
+        // Act
+        await new ElevenLabsDeploymentDisplayDriver(services, new PassThroughLocalizer<ElevenLabsDeploymentDisplayDriver>()).UpdateAsync(deployment, context);
+
+        // Assert
+        Assert.Equal(0, context.Updater.ModelState.ErrorCount);
+        Assert.False(deployment.Properties.ContainsKey("ApiKey"));
+
+        var reader = new SecretCredentialReader(services, _dataProtectionProvider, NullLogger<SecretCredentialReader>.Instance);
+        Assert.Equal("from-secret", (await AIDeploymentConnectionEntryFactory.CreateAsync(deployment, reader, TestContext.Current.CancellationToken)).GetApiKey());
+    }
+
+    [Fact]
     public async Task UpdateAsync_NoApiKeyAndNoneStored_IsRefused()
     {
         // Arrange
@@ -71,7 +99,7 @@ public sealed class ElevenLabsDeploymentDisplayDriverTests
     {
         // Arrange
         var deployment = new AIDeployment { ClientName = "ElevenLabs" };
-        var context = CreateContext(new ElevenLabsDeploymentViewModel { ApiKey = "el-secret", Endpoint = endpoint });
+        var context = CreateContext(new ElevenLabsDeploymentViewModel { ApiKey = new SecretInputViewModel { Value = "el-secret" }, Endpoint = endpoint });
 
         // Act
         await CreateDriver().UpdateAsync(deployment, context);
@@ -90,7 +118,7 @@ public sealed class ElevenLabsDeploymentDisplayDriverTests
             ClientName = "ElevenLabs",
             Properties = new Dictionary<string, object> { ["Endpoint"] = "https://api.elevenlabs.io" },
         };
-        var context = CreateContext(new ElevenLabsDeploymentViewModel { ApiKey = "el-secret" });
+        var context = CreateContext(new ElevenLabsDeploymentViewModel { ApiKey = new SecretInputViewModel { Value = "el-secret" } });
 
         // Act
         await CreateDriver().UpdateAsync(deployment, context);
@@ -104,7 +132,7 @@ public sealed class ElevenLabsDeploymentDisplayDriverTests
     {
         // Arrange
         var deployment = new AIDeployment { ClientName = "OpenAI" };
-        var context = CreateContext(new ElevenLabsDeploymentViewModel { ApiKey = "el-secret" });
+        var context = CreateContext(new ElevenLabsDeploymentViewModel { ApiKey = new SecretInputViewModel { Value = "el-secret" } });
 
         // Act
         var result = await CreateDriver().UpdateAsync(deployment, context);
@@ -116,7 +144,7 @@ public sealed class ElevenLabsDeploymentDisplayDriverTests
 
     private ElevenLabsDeploymentDisplayDriver CreateDriver()
     {
-        return new ElevenLabsDeploymentDisplayDriver(_dataProtectionProvider, new PassThroughLocalizer<ElevenLabsDeploymentDisplayDriver>());
+        return new ElevenLabsDeploymentDisplayDriver(SecretServices.Create(_dataProtectionProvider), new PassThroughLocalizer<ElevenLabsDeploymentDisplayDriver>());
     }
 
     private static UpdateEditorContext CreateContext(ElevenLabsDeploymentViewModel posted)

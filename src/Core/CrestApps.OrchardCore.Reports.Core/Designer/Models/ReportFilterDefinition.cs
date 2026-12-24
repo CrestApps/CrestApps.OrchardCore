@@ -51,4 +51,16 @@ public sealed class ReportFilterDefinition
     /// Gets or sets the control used to render an exposed filter.
     /// </summary>
     public ReportFilterControl Control { get; set; }
+
+    /// <summary>
+    /// Gets or sets where a drop-down or multi-select filter takes its choices from, or <see langword="null"/> for the
+    /// values found in the report's data.
+    /// </summary>
+    public ReportFilterOptionSource OptionSource { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the people who run the report may turn an exposed multi-select filter
+    /// around, to keep every row except those with the values they pick.
+    /// </summary>
+    public bool AllowExclude { get; set; }
 }

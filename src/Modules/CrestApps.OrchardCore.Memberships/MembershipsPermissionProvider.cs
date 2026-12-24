@@ -9,6 +9,7 @@ internal sealed class MembershipsPermissionProvider : IPermissionProvider
     private readonly IEnumerable<Permission> _allPermissions =
     [
         MembershipsPermissions.ManageMemberships,
+        MembershipsPermissions.CheckInMembers,
     ];
 
     public Task<IEnumerable<Permission>> GetPermissionsAsync()
@@ -25,12 +26,12 @@ internal sealed class MembershipsPermissionProvider : IPermissionProvider
             new PermissionStereotype
             {
                 Name = CommerceConstants.StaffRoles.StoreManager,
-                Permissions = [MembershipsPermissions.ManageMemberships],
+                Permissions = [MembershipsPermissions.ManageMemberships, MembershipsPermissions.CheckInMembers],
             },
             new PermissionStereotype
             {
                 Name = CommerceConstants.StaffRoles.CustomerSupport,
-                Permissions = [MembershipsPermissions.ManageMemberships],
+                Permissions = [MembershipsPermissions.ManageMemberships, MembershipsPermissions.CheckInMembers],
             },
         ];
 }

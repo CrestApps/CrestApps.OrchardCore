@@ -14,9 +14,11 @@ Provides a way to enhance the role management experience.
 
 ## RolePickerPart
 
-The screencast below enables **Enhanced Roles**, adds the **Role Picker** part to the *Page* content type, and then picks roles with the Role Picker while creating a page.
+The video below shows adding the Role Picker part to a content type and its settings.
 
-<YouTube video="site-administration-walkthroughs" title="Video of enabling Enhanced Roles, adding the Role Picker part, and selecting roles on a content item" start={45} end={72} />
+<YouTube video="content-access-control" title="Video of adding the Role Picker part to a content type and its settings (recorded on a later version)" start={89} end={144} />
+
+This video was recorded on a later version; some names and screens differ.
 
 This adds a role-picker to any content type. You can use the Orchard Core content types UI to add it to any content type, or you can do it via code using a migration. For example:
 

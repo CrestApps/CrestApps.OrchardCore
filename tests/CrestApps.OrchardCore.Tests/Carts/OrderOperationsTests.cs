@@ -1,11 +1,15 @@
 using CrestApps.Core.Models;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Orders.Core;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Orders.Services;
 using CrestApps.OrchardCore.Tests.Customers;
+using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Timeline;
+using CrestApps.OrchardCore.Timeline.Models;
 using CrestApps.OrchardCore.Transactions;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
@@ -26,6 +30,7 @@ public sealed class OrderOperationsTests
     private static readonly DateTime _now = new(2026, 10, 18, 12, 0, 0, DateTimeKind.Utc);
 
     private readonly InMemoryOrderStore _orders = new();
+    private readonly InMemoryTimelineService _timeline = new();
     private readonly RecordingHandler _handler = new();
 
     [Fact]
@@ -84,6 +89,54 @@ public sealed class OrderOperationsTests
         Assert.Equal("Scratched strap", refund.Reason);
     }
 
+    [Theory]
+    [InlineData("the order's own payment")]
+    [InlineData("a payment of what is still owed")]
+    public async Task CancelingAnOrder_WithAPaymentOnItsWay_IsRefusedBeforeAnythingChanges(string onItsWay)
+    {
+        // Arrange
+        var order = PaidOrder();
+        var pending = new PaymentAttempt { ItemId = "a2", SessionId = "session-1", State = PaymentAttemptState.Pending, IsOffSession = true, ProviderKey = "test", Currency = "USD" };
+        var commands = new Mock<ITransactionCommandService>(MockBehavior.Strict);
+        var transactions = new Mock<ITransactionStore>();
+        transactions
+            .Setup(value => value.PageAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<TransactionQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new PageResult<Transaction>
+            {
+                Count = 1,
+                Entries = [new Transaction { ItemId = "tx-1", Status = TransactionStatus.Outstanding, TotalAmount = 100m, Amount = 100m, Currency = "USD" }],
+            });
+
+        var attempts = new Mock<IPaymentAttemptStore>();
+        attempts
+            .Setup(value => value.GetBySessionAsync("session-1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(onItsWay == "the order's own payment" ? [pending] : []);
+
+        var inFlight = new Mock<IPaymentsInFlight>();
+        inFlight
+            .Setup(value => value.FindAsync("tx-1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(onItsWay == "the order's own payment" ? null : pending);
+
+        var refundService = new Mock<ICheckoutRefundService>(MockBehavior.Strict);
+        var services = new ServiceCollection()
+            .AddSingleton(commands.Object)
+            .AddSingleton(transactions.Object)
+            .AddSingleton(attempts.Object)
+            .AddSingleton(inFlight.Object)
+            .AddSingleton(refundService.Object)
+            .BuildServiceProvider();
+        var status = order.Status;
+
+        // Act
+        var result = await Operations(services).CancelAsync(order, "Out of stock", refund: true, restock: true, "admin", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(result.Succeeded);
+        Assert.Contains("still being processed", Assert.Single(result.Errors), StringComparison.Ordinal);
+        Assert.Equal(status, order.Status);
+        Assert.Empty(_handler.Cancels);
+    }
+
     [Fact]
     public async Task CancelingAPayLaterOrder_CancelsWhatIsStillOwed_AndSaysWhoDidIt()
     {
@@ -117,9 +170,9 @@ public sealed class OrderOperationsTests
         Assert.Equal("Out of stock", order.CancelNote);
         commands.Verify(value => value.CancelAsync("tx-1", "Out of stock", It.IsAny<CancellationToken>()), Times.Once);
 
-        var note = Assert.Single(order.Notes);
+        var note = Assert.Single(_timeline.Of(new RecordRef(OrderConstants.RecordKind, order.ItemId)));
         Assert.Equal("admin", note.AuthorName);
-        Assert.Contains("Out of stock", note.Text, StringComparison.Ordinal);
+        Assert.Contains("Out of stock", note.Body, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -150,14 +203,15 @@ public sealed class OrderOperationsTests
         Assert.Equal(50m, Assert.Single(order.Refunds).Amount);
         Assert.Equal(OrderRefundStatus.PartiallyRefunded, order.RefundStatus);
 
-        var note = Assert.Single(order.Notes);
+        var note = Assert.Single(_timeline.Of(new RecordRef(OrderConstants.RecordKind, order.ItemId)));
         Assert.Equal("admin", note.AuthorName);
-        Assert.Equal(OrderNoteKind.Event, note.Kind);
-        Assert.Contains("Scratched strap", note.Text, StringComparison.Ordinal);
+        Assert.Equal(TimelineConstants.Kinds.Event, note.Kind);
+        Assert.Equal(TimelineVisibility.Internal, note.Visibility);
+        Assert.Contains("Scratched strap", note.Body, StringComparison.Ordinal);
     }
 
     private OrderService OrderService()
-        => new(_orders, [_handler], new InMemoryNumberSequence(), Clock(), NullLogger<OrderService>.Instance);
+        => new(_orders, [_handler], new InMemoryNumberSequence(), _timeline, Clock(), NullLogger<OrderService>.Instance);
 
     private OrderOperationsService Operations(IServiceProvider services)
         => new(

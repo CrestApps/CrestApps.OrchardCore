@@ -14,7 +14,7 @@ namespace CrestApps.OrchardCore.AI.Services;
 /// Checks the AI alert rules that are due and notifies each change.
 /// </summary>
 [BackgroundTask(
-    Title = "AI Alert Rules",
+    Title = "AI alert rules",
     Schedule = "* * * * *",
     Description = "Checks the AI alert rules and notifies when one triggers or resolves.",
     LockTimeout = 3_000,
@@ -35,20 +35,30 @@ public sealed class AIAlertRuleBackgroundTask : IBackgroundTask
         var logger = serviceProvider.GetRequiredService<ILogger<AIAlertRuleBackgroundTask>>();
         var now = clock.UtcNow;
 
-        foreach (var rule in await store.ListEnabledAsync(cancellationToken))
+        foreach (var listed in await store.ListEnabledAsync(cancellationToken))
         {
             if (cancellationToken.IsCancellationRequested)
             {
                 break;
             }
 
-            if (!AIAlertRuleEvaluator.IsDue(rule, now))
+            if (!AIAlertRuleEvaluator.IsDue(listed, now))
             {
                 continue;
             }
 
             try
             {
+                // YesSql stops tracking every document once the session commits, and saving an untracked instance adds
+                // a second document with the same identifier. The rule listed above was loaded before the previous rule
+                // committed, so it is loaded again here.
+                var rule = await store.FindByIdAsync(listed.ItemId, cancellationToken);
+
+                if (rule is null)
+                {
+                    continue;
+                }
+
                 var change = await evaluator.CheckAsync(rule, now, cancellationToken);
 
                 await store.UpdateAsync(rule, cancellationToken);
@@ -59,7 +69,7 @@ public sealed class AIAlertRuleBackgroundTask : IBackgroundTask
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                logger.LogError(ex, "AI alert rule '{RuleId}' could not be checked.", rule.ItemId.SanitizeLogValue());
+                logger.LogError(ex, "AI alert rule '{RuleId}' could not be checked.", listed.ItemId.SanitizeLogValue());
 
                 run.AddItems(1, "failed");
                 run.ReportError(ex);

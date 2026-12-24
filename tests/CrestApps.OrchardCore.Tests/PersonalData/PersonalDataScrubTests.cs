@@ -51,6 +51,18 @@ public sealed class PersonalDataScrubTests
     }
 
     [Fact]
+    public void Scrub_LeavesPhoneNumbersOfFewerThanSevenDigitsAlone_ThoughRecordsAreFoundByThem()
+    {
+        var subject = new PersonalDataSubject(phoneNumber: "1");
+        subject.AddPhoneNumber("555-010");
+        subject.AddPhoneNumber("+17025550142");
+
+        Assert.False(subject.IsMentionedIn("Visit 1 of 4, room 555-010"));
+        Assert.Equal("Visit 1 of 4, room 555-010, call [x]", subject.Scrub("Visit 1 of 4, room 555-010, call +17025550142", "[x]"));
+        Assert.True(subject.IsPhoneNumber("1"));
+    }
+
+    [Fact]
     public void Scrub_ReplacesOnlyWholeWords()
     {
         var subject = new PersonalDataSubject(email: "lee@example.com");

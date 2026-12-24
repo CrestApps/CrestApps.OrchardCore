@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Customers.Models;
 using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Reports;
 using CrestApps.OrchardCore.Reports.DataSources;
+using CrestApps.OrchardCore.Tests.Checkout;
 using CrestApps.OrchardCore.Tests.Modules.Reports.Designer;
 using CrestApps.OrchardCore.Tests.Modules.Reports.Designer.Module;
 using CrestApps.OrchardCore.Tests.Utilities;
@@ -56,7 +57,7 @@ public sealed class TransactionReportDataSourceTests : IAsyncLifetime
             var schemaBuilder = new SchemaBuilder(_store.Configuration, transaction);
 
             await new TransactionMigrations { SchemaBuilder = schemaBuilder }.CreateAsync();
-            await new CheckoutMigrations { SchemaBuilder = schemaBuilder }.CreateAsync();
+            await CheckoutMigrationTestHelper.Create(schemaBuilder).CreateAsync();
 
             await transaction.CommitAsync(cancellationToken);
         }
@@ -309,6 +310,28 @@ public sealed class TransactionReportDataSourceTests : IAsyncLifetime
         Assert.False(string.IsNullOrEmpty(schema.FindField("OutstandingAmount").Description));
         Assert.Equal(DataFieldType.Text, schema.FindField("Currency").Type);
         Assert.DoesNotContain(schema.Fields, field => field.Name is "Events" or "SettlementReference" or "ObligationId" or "PaymentAttemptId" or "AutoCollection" or "Recurrence");
+    }
+
+    [Fact]
+    public async Task Schema_Transactions_NamesThePayerTheTaxAndTheDocument()
+    {
+        // Arrange
+        await using var session = _store.CreateSession();
+        var source = Source(session);
+        var context = new DataSourceContext { User = _user };
+
+        // Act
+        var schema = await source.GetSchemaAsync(CommerceReportDataSets.TransactionSource.Transactions, context, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(schema.FindField("PayerId").IsKeyFilterable);
+        Assert.Equal(DataFieldType.Text, schema.FindField("PayerKind").Type);
+        Assert.Equal(DataFieldType.Text, schema.FindField("PayerName").Type);
+        Assert.Equal(DataFieldType.Text, schema.FindField("PayerEmail").Type);
+        Assert.Equal(DataFieldType.Text, schema.FindField("TaxRates").Type);
+        Assert.Equal(DataFieldType.Decimal, schema.FindField("ExchangeRate").Type);
+        Assert.Equal(DataFieldType.Text, schema.FindField("BaseCurrency").Type);
+        Assert.Equal(DataFieldType.Boolean, schema.FindField("AllowPartialPayment").Type);
     }
 
     [Fact]

@@ -1,0 +1,19 @@
+@using CrestApps.OrchardCore.Payroll.Workflows
+
+@model PayrollTaskViewModel
+
+<p class="hint">@T["Rejects a pay run's pending approval as the person the workflow runs for, under the policy. The note is required."]</p>
+<div class="ocat-wrapper">
+    <label asp-for="PayRunId" class="ocat-label">@T["Pay run ID"]</label>
+    <div class="ocat-end">
+        <input asp-for="PayRunId" class="form-control code" />
+        <span class="hint">@T["The run's ID or number. Liquid."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="Note" class="ocat-label">@T["Note"]</label>
+    <div class="ocat-end">
+        <input asp-for="Note" class="form-control code" />
+        <span class="hint">@T["Why it is rejected. Liquid."]</span>
+    </div>
+</div>

@@ -1,0 +1,72 @@
+@using CrestApps.OrchardCore.Invoicing
+@using CrestApps.OrchardCore.Invoicing.Models
+@using CrestApps.OrchardCore.Omnichannel.Managements.ViewModels
+@inject CrestApps.OrchardCore.Payments.IMoneyFormatter MoneyFormatter
+
+@model OpportunityQuotesViewModel
+
+@{
+    string Money(decimal amount, string currency) => string.IsNullOrEmpty(currency) ? amount.ToString("N2") : MoneyFormatter.Format(amount, currency);
+
+    string StatusText(EstimateStatus status) => status switch
+    {
+        EstimateStatus.Draft => T["Draft"].Value,
+        EstimateStatus.Sent => T["Sent"].Value,
+        EstimateStatus.Accepted => T["Accepted"].Value,
+        EstimateStatus.Declined => T["Declined"].Value,
+        EstimateStatus.Expired => T["Expired"].Value,
+        EstimateStatus.Invoiced => T["Invoiced"].Value,
+        EstimateStatus.Canceled => T["Canceled"].Value,
+        _ => status.ToString(),
+    };
+}
+
+@if (Model.OneTimeAmount.HasValue || Model.RecurringAmount.HasValue)
+{
+    <div class="ocat-wrapper">
+        <span class="ocat-label">@T["Primary quote"]</span>
+        <div class="ocat-end">
+            <div>@T["One-time: {0}", Money(Model.OneTimeAmount ?? 0m, Model.Currency)]</div>
+            <div>@T["Recurring each month: {0}", Money(Model.RecurringAmount ?? 0m, Model.Currency)]</div>
+            <span class="hint">@T["From the accepted quote, else the newest one still open."]</span>
+        </div>
+    </div>
+}
+
+@if (Model.Quotes.Count == 0)
+{
+    <p class="text-muted mb-2">@T["No quote was made for this opportunity yet."]</p>
+}
+else
+{
+    <ul class="list-group mb-2">
+        @foreach (var quote in Model.Quotes)
+        {
+            <li class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <span>
+                    <a asp-area="@InvoicingConstants.Features.Area" asp-controller="EstimatesAdmin" asp-action="Detail" asp-route-itemId="@quote.ItemId">@(string.IsNullOrEmpty(quote.Number) ? T["Draft quote"].Value : quote.Number)</a>
+                    @if (quote.ItemId == Model.PrimaryQuoteId)
+                    {
+                        <span class="badge text-bg-primary ms-1">@T["Primary"]</span>
+                    }
+                    <span class="badge ta-badge fw-normal ms-1">@StatusText(quote.Status)</span>
+                </span>
+                <span class="small text-muted">
+                    @Money(quote.Totals?.Total ?? 0m, quote.Currency)
+                    @if (quote.MonthlyRecurringTotal != 0m)
+                    {
+                        <span>+ @T["{0} a month", Money(quote.MonthlyRecurringTotal, quote.Currency)]</span>
+                    }
+                </span>
+            </li>
+        }
+    </ul>
+}
+
+@if (Model.CanCreate)
+{
+    <button type="submit" class="btn btn-sm btn-outline-primary" formnovalidate formaction="@Url.Action("Create", "OpportunityQuotes", new { area = CrestApps.OrchardCore.Omnichannel.Core.OmnichannelConstants.Features.Managements, opportunityId = Model.OpportunityId })">
+        <i class="fa-solid fa-file-signature" aria-hidden="true"></i> @T["Create quote"]
+    </button>
+    <span class="hint d-block">@T["Makes a draft quote for the opportunity's account, linked to the opportunity. Changes not saved on this page are left out."]</span>
+}

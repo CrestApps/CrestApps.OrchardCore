@@ -1,0 +1,19 @@
+@using CrestApps.OrchardCore.Learning.Programs.Workflows
+
+@model RequireLearningTaskViewModel
+
+<div class="ocat-wrapper">
+    <label asp-for="RequirementId" class="ocat-label">@T["Required learning"]</label>
+    <div class="ocat-end">
+        <select asp-for="RequirementId" asp-items="Model.RequirementOptions" class="form-select">
+            <option value="">@T["Choose a rule"]</option>
+        </select>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="UserId" class="ocat-label">@T["User ID"]</label>
+    <div class="ocat-end">
+        <input asp-for="UserId" class="form-control code" />
+        <span class="hint">@T["The person, such as {0}.", "{{ Workflow.Input.UserId }}"]</span>
+    </div>
+</div>

@@ -1,7 +1,7 @@
-using System.ComponentModel.DataAnnotations;
 using System.Text;
 using System.Text.Json;
 using CrestApps.Core;
+using CrestApps.OrchardCore.Consent;
 using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Core.Models;
 using CrestApps.OrchardCore.Customers.Core.Models;
@@ -37,10 +37,13 @@ namespace CrestApps.OrchardCore.Customers.Controllers;
 /// </summary>
 public sealed class CustomersAdminController : Controller
 {
+    /// <summary>
+    /// Where a marketing choice changed by a person who manages customers is said to come from, kept with it.
+    /// </summary>
+    public const string ConsentSource = "customer-admin";
+
     private const string OptionsSearch = "Options.Search";
     private const string OptionsFilter = "Options.Filter";
-
-    private static readonly EmailAddressAttribute _emailAddress = new();
 
     private static readonly JsonSerializerOptions _exportOptions = new(JsonSerializerDefaults.Web)
     {
@@ -57,7 +60,10 @@ public sealed class CustomersAdminController : Controller
     private readonly IClock _clock;
     private readonly PagerOptions _pagerOptions;
     private readonly IDisplayManager<Customer> _customerDisplayManager;
+    private readonly IDisplayManager<CustomerEditViewModel> _editorDisplayManager;
+    private readonly IDisplayManager<CustomerAddressViewModel> _addressDisplayManager;
     private readonly IUpdateModelAccessor _updateModelAccessor;
+    private readonly IConsentService _consentService;
 
     internal readonly IStringLocalizer S;
     internal readonly IHtmlLocalizer H;
@@ -75,7 +81,10 @@ public sealed class CustomersAdminController : Controller
         IStringLocalizer<CustomersAdminController> stringLocalizer,
         IHtmlLocalizer<CustomersAdminController> htmlLocalizer,
         IDisplayManager<Customer> customerDisplayManager,
-        IUpdateModelAccessor updateModelAccessor)
+        IDisplayManager<CustomerEditViewModel> editorDisplayManager,
+        IDisplayManager<CustomerAddressViewModel> addressDisplayManager,
+        IUpdateModelAccessor updateModelAccessor,
+        IConsentService consentService)
     {
         _store = store;
         _privacy = privacy;
@@ -87,7 +96,10 @@ public sealed class CustomersAdminController : Controller
         _clock = clock;
         _pagerOptions = pagerOptions.Value;
         _customerDisplayManager = customerDisplayManager;
+        _editorDisplayManager = editorDisplayManager;
+        _addressDisplayManager = addressDisplayManager;
         _updateModelAccessor = updateModelAccessor;
+        _consentService = consentService;
         S = stringLocalizer;
         H = htmlLocalizer;
     }
@@ -103,30 +115,7 @@ public sealed class CustomersAdminController : Controller
         options ??= new CustomersIndexOptions();
 
         var pager = new Pager(pagerParameters, _pagerOptions);
-        var query = new CustomerQuery { Search = options.Search };
-
-        switch (options.Filter)
-        {
-            case CustomerListFilter.Active:
-                query.Status = CustomerStatus.Active;
-                break;
-            case CustomerListFilter.WithAccount:
-                query.Status = CustomerStatus.Active;
-                query.HasAccount = true;
-                break;
-            case CustomerListFilter.Guests:
-                query.Status = CustomerStatus.Active;
-                query.HasAccount = false;
-                break;
-            case CustomerListFilter.Businesses:
-                query.Status = CustomerStatus.Active;
-                query.Kind = CustomerKind.Business;
-                break;
-            case CustomerListFilter.Disabled:
-                query.Status = CustomerStatus.Disabled;
-                break;
-        }
-
+        var query = CustomerEditorRules.ToQuery(options.Filter, options.Search);
         var (count, customers) = await _store.PageAsync(query, pager.GetStartIndex(), pager.PageSize, HttpContext.RequestAborted);
 
         options.Filters =
@@ -190,7 +179,10 @@ public sealed class CustomersAdminController : Controller
             return Forbid();
         }
 
-        return View("Edit", await BuildEditorAsync(new CustomerEditViewModel { IsNew = true, CanManage = true }));
+        var model = await BuildEditorAsync(new CustomerEditViewModel { IsNew = true, CanManage = true });
+        model.Editor = await _editorDisplayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: true);
+
+        return View("Edit", model);
     }
 
     [HttpPost]
@@ -211,17 +203,23 @@ public sealed class CustomersAdminController : Controller
             LastActivityUtc = now,
         };
 
+        model.IsNew = true;
+        model.CanManage = true;
+
+        await BuildEditorAsync(model);
+        model.Editor = await _editorDisplayManager.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: true);
+
         Validate(model, customer);
 
         if (!ModelState.IsValid)
         {
-            model.IsNew = true;
-            model.CanManage = true;
-
-            return View("Edit", await BuildEditorAsync(model));
+            return View("Edit", model);
         }
 
         Apply(model, customer, now);
+
+        // A new customer's first choice, with nothing to withdraw: the store can't find the customer yet to record it.
+        customer.AcceptsMarketing = model.AcceptsMarketing;
 
         await _store.CreateAsync(customer, HttpContext.RequestAborted);
         await _notifier.SuccessAsync(H["The customer {0} was added.", customer.GetName()]);
@@ -251,25 +249,22 @@ public sealed class CustomersAdminController : Controller
             .BuildDisplayAsync(customer, _updateModelAccessor.ModelUpdater, "DetailAdmin");
 
         await AddHistoryAsync(model, customer);
+        await BuildEditorAsync(model);
 
-        return View(await BuildEditorAsync(model));
+        model.Editor = await _editorDisplayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: false);
+
+        return View(model);
     }
 
     // Recent orders, and the merges that joined guests to this customer or this guest to an account.
     private async Task AddHistoryAsync(CustomerEditViewModel model, Customer customer)
     {
-        if (HttpContext.RequestServices.GetService<IOrderStore>() is { } orders)
-        {
-            // An account holder's orders include those from before the customer record existed.
-            var (count, recent) = await orders.PageAsync(new OrderQuery
-            {
-                UserId = customer.UserId,
-                CustomerId = string.IsNullOrEmpty(customer.UserId) ? customer.ItemId : null,
-                Statuses = [OrderStatus.Paid, OrderStatus.AwaitingPayment],
-            }, 0, 20, HttpContext.RequestAborted);
+        var history = await CustomerEditorRules.GetHistoryAsync(customer, _store, HttpContext.RequestServices.GetService<IOrderStore>(), HttpContext.RequestAborted);
 
+        if (history.HasOrders)
+        {
             model.HasOrders = true;
-            model.Orders = recent
+            model.Orders = history.Orders
                 .Select(order => new CustomerOrderSummary
                 {
                     OrderId = order.ItemId,
@@ -281,23 +276,13 @@ public sealed class CustomersAdminController : Controller
                 .ToArray();
         }
 
-        if (!string.IsNullOrEmpty(customer.MergedIntoCustomerId) && await _store.FindByIdAsync(customer.MergedIntoCustomerId, HttpContext.RequestAborted) is { } into)
+        if (history.MergedInto is { } into)
         {
             model.MergedInto = new CustomerMergeSummary { CustomerId = into.ItemId, Name = into.GetName() };
-            model.MergedUtc = customer.MergedUtc;
+            model.MergedUtc = history.MergedUtc;
         }
 
-        var merged = new List<CustomerMergeSummary>();
-
-        foreach (var mergedId in customer.MergedCustomerIds ?? [])
-        {
-            if (await _store.FindByIdAsync(mergedId, HttpContext.RequestAborted) is { } guest)
-            {
-                merged.Add(new CustomerMergeSummary { CustomerId = guest.ItemId, Name = guest.GetName() });
-            }
-        }
-
-        model.MergedCustomers = merged;
+        model.MergedCustomers = [.. history.MergedCustomers.Select(guest => new CustomerMergeSummary { CustomerId = guest.ItemId, Name = guest.GetName() })];
         model.PrivacyLog = customer.PrivacyLog ?? [];
     }
 
@@ -362,7 +347,12 @@ public sealed class CustomersAdminController : Controller
 
         var customer = await FindEditableAsync(customerId);
 
-        return customer is null ? NotFound() : View("AddressEdit", await _addressBook.BuildEditorAsync(customer, null));
+        if (customer is null)
+        {
+            return NotFound();
+        }
+
+        return View("AddressEdit", await BuildAddressEditorAsync(customer, null, input: null));
     }
 
     [HttpPost]
@@ -382,7 +372,7 @@ public sealed class CustomersAdminController : Controller
         var customer = await FindEditableAsync(customerId);
         var address = customer?.FindAddress(addressId);
 
-        return address is null ? NotFound() : View(await _addressBook.BuildEditorAsync(customer, address));
+        return address is null ? NotFound() : View(await BuildAddressEditorAsync(customer, address, input: null));
     }
 
     [HttpPost]
@@ -430,11 +420,14 @@ public sealed class CustomersAdminController : Controller
             return NotFound();
         }
 
+        // The fields of the page are read first, so what other modules add to the editor is validated with them.
+        await _addressDisplayManager.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: address is null);
+
         var value = await _addressBook.ValidateAsync(customer, model, address is null, ModelState);
 
         if (value is null)
         {
-            return View("AddressEdit", await _addressBook.BuildEditorAsync(customer, address, model));
+            return View("AddressEdit", await BuildAddressEditorAsync(customer, address, model));
         }
 
         CustomerAddressBook.Apply(customer, address, model, value);
@@ -452,7 +445,7 @@ public sealed class CustomersAdminController : Controller
     {
         var customer = string.IsNullOrEmpty(customerId) ? null : await _store.FindByIdAsync(customerId, HttpContext.RequestAborted);
 
-        return customer?.Status is CustomerStatus.Anonymized or CustomerStatus.Merged ? null : customer;
+        return CustomerEditorRules.IsEditable(customer) ? customer : null;
     }
 
     private async Task<bool> TrySaveAsync(Customer customer)
@@ -496,6 +489,13 @@ public sealed class CustomersAdminController : Controller
             return RedirectToAction(nameof(Edit), new { customerId });
         }
 
+        // The shapes of the editor show what the customer record decides, such as an account's read-only email.
+        model.UserId = customer.UserId;
+        model.CanManage = true;
+
+        await BuildEditorAsync(model);
+        model.Editor = await _editorDisplayManager.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: false);
+
         Validate(model, customer);
 
         if (!ModelState.IsValid)
@@ -504,14 +504,14 @@ public sealed class CustomersAdminController : Controller
             CopyInput(model, invalid);
             invalid.CanManage = true;
             invalid.Addresses = await _addressBook.SummarizeAsync(customer);
+            invalid.Editor = model.Editor;
 
             return View(await BuildEditorAsync(invalid));
         }
 
-        Apply(model, customer, _clock.UtcNow);
-
         try
         {
+            await CustomerEditorRules.ApplyChangesAsync(model, customer, _clock.UtcNow, _consentService, HttpContext.RequestAborted);
             await _store.UpdateAsync(customer, HttpContext.RequestAborted);
         }
         catch (ConcurrencyException)
@@ -528,76 +528,31 @@ public sealed class CustomersAdminController : Controller
 
     private void Validate(CustomerEditViewModel model, Customer customer)
     {
-        // A customer with an account takes the account's email, so it is not edited here.
-        var email = string.IsNullOrEmpty(customer.UserId) ? model.Email?.Trim() : customer.Email;
-
-        if (string.IsNullOrEmpty(customer.UserId) && !string.IsNullOrEmpty(email) && !_emailAddress.IsValid(email))
+        foreach (var problem in CustomerEditorRules.Check(model, customer))
         {
-            ModelState.AddModelError(nameof(model.Email), S["Enter a valid email address."]);
-        }
-
-        if (model.Kind == CustomerKind.Business && string.IsNullOrWhiteSpace(model.CompanyName))
-        {
-            ModelState.AddModelError(nameof(model.CompanyName), S["A business needs a company name."]);
-        }
-
-        if (string.IsNullOrWhiteSpace(model.DisplayName) &&
-            string.IsNullOrWhiteSpace(model.FirstName) &&
-            string.IsNullOrWhiteSpace(model.LastName) &&
-            string.IsNullOrWhiteSpace(model.CompanyName) &&
-            string.IsNullOrEmpty(email))
-        {
-            ModelState.AddModelError(string.Empty, S["Enter a name, a company or an email, so the customer can be found again."]);
-        }
-
-        if (model.Status == CustomerStatus.Anonymized)
-        {
-            ModelState.AddModelError(nameof(model.Status), S["A customer is anonymized by erasing them, not by changing their status."]);
+            switch (problem)
+            {
+                case CustomerEditProblem.InvalidEmail:
+                    ModelState.AddModelError(nameof(model.Email), S["Enter a valid email address."]);
+                    break;
+                case CustomerEditProblem.CompanyNameRequired:
+                    ModelState.AddModelError(nameof(model.CompanyName), S["A business needs a company name."]);
+                    break;
+                case CustomerEditProblem.NameRequired:
+                    ModelState.AddModelError(string.Empty, S["Enter a name, a company or an email, so the customer can be found again."]);
+                    break;
+                case CustomerEditProblem.AnonymizedStatus:
+                    ModelState.AddModelError(nameof(model.Status), S["A customer is anonymized by erasing them, not by changing their status."]);
+                    break;
+            }
         }
     }
 
     private static void Apply(CustomerEditViewModel model, Customer customer, DateTime now)
-    {
-        customer.Kind = model.Kind;
-        customer.Status = model.Status;
-        customer.DisplayName = Trim(model.DisplayName);
-        customer.FirstName = Trim(model.FirstName);
-        customer.LastName = Trim(model.LastName);
-        customer.CompanyName = Trim(model.CompanyName);
-        customer.TaxId = Trim(model.TaxId);
-        customer.IsTaxExempt = model.IsTaxExempt;
-        customer.TaxExemptionReason = model.IsTaxExempt ? Trim(model.TaxExemptionReason) : null;
-        customer.Phone = Trim(model.Phone);
-        customer.AcceptsMarketing = model.AcceptsMarketing;
-
-        if (string.IsNullOrEmpty(customer.UserId))
-        {
-            customer.Email = Trim(model.Email);
-        }
-
-        customer.ModifiedUtc = now;
-    }
+        => CustomerEditorRules.Apply(model, customer, now);
 
     private static CustomerEditViewModel ToViewModel(Customer customer)
-        => new()
-        {
-            CustomerId = customer.ItemId,
-            UserId = customer.UserId,
-            CreatedUtc = customer.CreatedUtc,
-            LastActivityUtc = customer.LastActivityUtc,
-            Kind = customer.Kind,
-            Status = customer.Status,
-            DisplayName = customer.DisplayName,
-            FirstName = customer.FirstName,
-            LastName = customer.LastName,
-            CompanyName = customer.CompanyName,
-            TaxId = customer.TaxId,
-            IsTaxExempt = customer.IsTaxExempt,
-            TaxExemptionReason = customer.TaxExemptionReason,
-            Email = customer.Email,
-            Phone = customer.Phone,
-            AcceptsMarketing = customer.AcceptsMarketing,
-        };
+        => CustomerEditorRules.ToViewModel(customer);
 
     private static void CopyInput(CustomerEditViewModel from, CustomerEditViewModel to)
     {
@@ -617,6 +572,16 @@ public sealed class CustomersAdminController : Controller
         {
             to.Email = from.Email;
         }
+    }
+
+    // The address page for an administrator: the address book's view model, with its editor built in cards.
+    private async Task<CustomerAddressViewModel> BuildAddressEditorAsync(Customer customer, CustomerAddress address, CustomerAddressViewModel input)
+    {
+        var model = await _addressBook.BuildEditorAsync(customer, address, input);
+
+        model.Editor = await _addressDisplayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: address is null);
+
+        return model;
     }
 
     private async Task<CustomerEditViewModel> BuildEditorAsync(CustomerEditViewModel model)
@@ -640,9 +605,6 @@ public sealed class CustomersAdminController : Controller
 
         return model;
     }
-
-    private static string Trim(string value)
-        => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private static RouteValueDictionary FilterRouteValues(CustomersIndexOptions options, PagerParameters pagerParameters)
     {

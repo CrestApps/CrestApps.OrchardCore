@@ -1,0 +1,53 @@
+@model BankDebitSettingsViewModel
+
+<p class="hint">@T["These follow the Nacha Operating Rules and your agreement with your bank. Confirm them with your bank before you collect money."]</p>
+<div class="ocat-limited-wrapper" asp-validation-class-for="ClearingDays">
+    <label asp-for="ClearingDays" class="ocat-label ocat-label-required">@T["Clearing time in banking days"]</label>
+    <div class="ocat-limited">
+        <input asp-for="ClearingDays" class="form-control" type="number" min="@BankDebitSettings.MinClearingDays" max="@BankDebitSettings.MaxClearingDays" step="1" />
+        <span asp-validation-for="ClearingDays" class="text-danger"></span>
+        <span class="hint">@T["A debit counts as paid this many banking days after the money moved. The bank can return one later than that; what it paid is owed again then."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="MaxRepresentments">
+    <label asp-for="MaxRepresentments" class="ocat-label ocat-label-required">@T["Times to present a debit again"]</label>
+    <div class="ocat-limited">
+        <input asp-for="MaxRepresentments" class="form-control" type="number" min="0" max="@BankDebitSettings.MaxRepresentmentLimit" step="1" />
+        <span asp-validation-for="MaxRepresentments" class="text-danger"></span>
+        <span class="hint">@T["Only when the bank returned it for missing funds. The Nacha rules allow two."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="RepresentmentDelayDays">
+    <label asp-for="RepresentmentDelayDays" class="ocat-label ocat-label-required">@T["Banking days before it is presented again"]</label>
+    <div class="ocat-limited">
+        <input asp-for="RepresentmentDelayDays" class="form-control" type="number" min="0" max="@BankDebitSettings.MaxRepresentmentDelayDays" step="1" />
+        <span asp-validation-for="RepresentmentDelayDays" class="text-danger"></span>
+        <span class="hint">@T["Counted from the day the return was imported."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="MaxAmount">
+    <label asp-for="MaxAmount" class="ocat-label">@T["Largest debit"]</label>
+    <div class="ocat-limited">
+        <input asp-for="MaxAmount" class="form-control" inputmode="decimal" autocomplete="off" />
+        <span asp-validation-for="MaxAmount" class="text-danger"></span>
+        <span class="hint">@T["In US dollars. Leave it empty for no limit besides those of the ACH originator."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="EntryDescription">
+    <label asp-for="EntryDescription" class="ocat-label ocat-label-required">@T["Description on the bank statement"]</label>
+    <div class="ocat-limited">
+        <input asp-for="EntryDescription" class="form-control" maxlength="@BankDebitSettings.MaxEntryDescriptionLength" autocomplete="off" />
+        <span asp-validation-for="EntryDescription" class="text-danger"></span>
+        <span class="hint">@T["What payers read beside your company name, such as PAYMENT. At most ten letters, digits and spaces."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="KeepAuthorizationAfterCorrection">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="KeepAuthorizationAfterCorrection" class="form-check-input" />
+            <label asp-for="KeepAuthorizationAfterCorrection" class="form-check-label">@T["Keep authorizations after the bank corrects an account"]</label>
+            <span class="hint dashed">@T["When the payer's bank corrects the numbers of an account, the account stays verified. Off, the payer signs a new authorization before anything more is collected. After a correction that someone imported by hand the payer always signs again. Ask your bank or an attorney before you turn it on."]</span>
+        </div>
+        <span asp-validation-for="KeepAuthorizationAfterCorrection" class="text-danger"></span>
+    </div>
+</div>

@@ -4,10 +4,10 @@ using CrestApps.Core.AI.Sftp;
 using CrestApps.Core.AI.Sftp.Models;
 using CrestApps.OrchardCore.AI.FileTransfer.Core.Drivers;
 using CrestApps.OrchardCore.AI.FileTransfer.Core.ViewModels;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.AI.Mcp.Resources.Sftp.Drivers;
 
@@ -16,15 +16,20 @@ namespace CrestApps.OrchardCore.AI.Mcp.Resources.Sftp.Drivers;
 /// </summary>
 public sealed class SftpResourceDisplayDriver : SftpConnectionDisplayDriverBase<McpResource>
 {
+    private static readonly LocalizationSource _serverSource = LocalizationSource.Create<SftpResourceDisplayDriver>("Server");
+    private static readonly LocalizationSource _authenticationSource = LocalizationSource.Create<SftpResourceDisplayDriver>("Authentication");
+    private static readonly LocalizationSource _connectionOptionsSource = LocalizationSource.Create<SftpResourceDisplayDriver>("Connection options");
+    private static readonly LocalizationSource _proxySource = LocalizationSource.Create<SftpResourceDisplayDriver>("Proxy");
+
     /// <summary>
     /// Initializes a new instance of the <see cref="SftpResourceDisplayDriver"/> class.
     /// </summary>
-    /// <param name="dataProtectionProvider">The data protection provider.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public SftpResourceDisplayDriver(
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IStringLocalizer<SftpResourceDisplayDriver> stringLocalizer)
-        : base(dataProtectionProvider, stringLocalizer)
+        : base(serviceProvider, stringLocalizer)
     {
     }
 
@@ -35,10 +40,22 @@ public sealed class SftpResourceDisplayDriver : SftpConnectionDisplayDriverBase<
             return null;
         }
 
-        return Initialize<SftpConnectionFieldsViewModel>("SftpResourceConnection_Edit", model =>
-        {
-            PopulateConnectionFields(resource.GetOrCreate<SftpConnectionMetadata>(), model);
-        }).Location("Content:5");
+        return Combine(
+            Initialize<SftpConnectionFieldsViewModel>("SftpResourceServer_Edit", model => Populate(resource, model))
+                .Location(l => l.Zone("Content", "5").Card(_serverSource, "40")),
+            Initialize<RemoteResourceFolderViewModel>("SftpResourceFolder_Edit", model => model.RootPath = resource.GetOrCreate<SftpConnectionMetadata>().RootPath)
+                .Location(l => l.Zone("Content", "5.01").Card(_serverSource, "40")),
+            Initialize<SftpConnectionFieldsViewModel>("SftpResourceAuthentication_Edit", model => Populate(resource, model))
+                .Location(l => l.Zone("Content", "5.05").Card(_authenticationSource, "45")),
+            Initialize<SftpConnectionFieldsViewModel>("SftpResourceConnectionOptions_Edit", model => Populate(resource, model))
+                .Location(l => l.Zone("Content", "5.2").Card(_connectionOptionsSource, "60")),
+            Initialize<SftpConnectionFieldsViewModel>("SftpResourceProxy_Edit", model => Populate(resource, model))
+                .Location(l => l.Zone("Content", "5.3").Card(_proxySource, "70")));
+    }
+
+    private static void Populate(McpResource resource, SftpConnectionFieldsViewModel model)
+    {
+        PopulateConnectionFields(resource, resource.GetOrCreate<SftpConnectionMetadata>(), model);
     }
 
     public override async Task<IDisplayResult> UpdateAsync(McpResource resource, UpdateEditorContext context)
@@ -52,7 +69,13 @@ public sealed class SftpResourceDisplayDriver : SftpConnectionDisplayDriverBase<
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        resource.Put(ApplyConnectionFields(context, model, resource.GetOrCreate<SftpConnectionMetadata>()));
+        var folder = new RemoteResourceFolderViewModel();
+
+        await context.Updater.TryUpdateModelAsync(folder, Prefix);
+
+        var metadata = await ApplyConnectionFieldsAsync(context, model, resource, resource.GetOrCreate<SftpConnectionMetadata>());
+        metadata.RootPath = RemoteResourceFolder.Apply(context, folder, Prefix, S);
+        resource.Put(metadata);
 
         return Edit(resource, context);
     }

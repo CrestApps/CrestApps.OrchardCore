@@ -71,7 +71,7 @@ public sealed class TransferToAgentTask : TaskActivity<TransferToAgentTask>
     public override LocalizedString DisplayText => S["Hand Off to Live Agent"];
 
     /// <inheritdoc/>
-    public override LocalizedString Category => S["Contact Center"];
+    public override LocalizedString Category => S["Contact center"];
 
     /// <summary>
     /// Gets or sets the Liquid expression that resolves the CRM activity identifier to transfer.
@@ -114,6 +114,8 @@ public sealed class TransferToAgentTask : TaskActivity<TransferToAgentTask>
     /// <inheritdoc/>
     public override IEnumerable<Outcome> GetPossibleOutcomes(WorkflowExecutionContext workflowContext, ActivityContext activityContext)
     {
+        // A saved workflow stores these names and Orchard Core compares them with the returned one, casing included,
+        // so they stay in Title Case. Renaming one disconnects the branches that use it.
         return
         [
             new Outcome(S["Connected"]),

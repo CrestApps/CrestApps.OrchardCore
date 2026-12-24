@@ -3,7 +3,7 @@ using Microsoft.Extensions.Localization;
 namespace CrestApps.OrchardCore.Commerce;
 
 /// <summary>
-/// One step of the store's setup guide, under Commerce › Set up your store, such as the store's details, how it's
+/// One step of the store's setup guide, under Commerce › Set Up Your Store, such as the store's details, how it's
 /// paid or its first product. Each module adds the steps for what it does, so a store sees only the steps of the
 /// features it has on.
 /// </summary>
@@ -96,6 +96,12 @@ public sealed class StoreSetupField
     public LocalizedString Hint { get; init; }
 
     public bool Required { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the field holds sensitive details, such as a bank account number. The AI tools say
+    /// only whether it is set and never take a value for it: a person enters it on the step's page.
+    /// </summary>
+    public bool IsSensitive { get; init; }
 
     /// <summary>
     /// Gets a select's choices, by value.

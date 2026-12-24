@@ -4,13 +4,16 @@ using CrestApps.Core;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Services;
+using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
+using CrestApps.OrchardCore.AI.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Options;
 
 namespace CrestApps.OrchardCore.AI.Endpoints.Api;
 
@@ -108,11 +111,14 @@ internal static class AIProfilesApiEndpoints
         return profile is null ? NotFound() : TypedResults.Ok(profile);
     }
 
-    private static async Task<Results<Created<AIProfile>, ValidationProblem, ProblemHttpResult>> CreateAsync(
+    internal static async Task<Results<Created<AIProfile>, ValidationProblem, ProblemHttpResult>> CreateAsync(
         JsonObject body,
         HttpContext httpContext,
         IAuthorizationService authorizationService,
-        IAIProfileManager profileManager)
+        IAIProfileManager profileManager,
+        IAIToolAccessEvaluator toolAccessEvaluator,
+        IAIToolInstanceAccessor toolInstanceAccessor,
+        IOptions<AIToolDefinitionOptions> toolDefinitions)
     {
         if (!await AIApiKeys.AuthorizeAsync(authorizationService, httpContext, AIApiKeys.Scopes.Profiles, AIPermissions.ManageAIProfiles))
         {
@@ -122,6 +128,11 @@ internal static class AIProfilesApiEndpoints
         if (body is null)
         {
             return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["body"] = ["Send the profile as JSON."] });
+        }
+
+        if (AISourceCatalogApi.RefuseUnclear(body) is { } unclear)
+        {
+            return unclear;
         }
 
         // The id is always new, so a copied profile is not mistaken for the one it came from.
@@ -135,7 +146,16 @@ internal static class AIProfilesApiEndpoints
         }
 
         var profile = await profileManager.NewAsync(body, httpContext.RequestAborted);
-        var validation = await profileManager.ValidateAsync(profile, httpContext.RequestAborted);
+
+        // The checks read the profile as it reads once saved, so a setting sent in other casing is not missed.
+        var stored = AISourceCatalogApi.AsStored(profile);
+
+        if (await CheckToolsAsync(null, stored, httpContext, toolAccessEvaluator, toolInstanceAccessor, toolDefinitions.Value, profileManager, authorizationService) is { } refusedTools)
+        {
+            return refusedTools;
+        }
+
+        var validation = await profileManager.ValidateAsync(stored, httpContext.RequestAborted);
 
         if (!validation.Succeeded)
         {
@@ -147,12 +167,15 @@ internal static class AIProfilesApiEndpoints
         return TypedResults.Created($"/{AIConversationsApiEndpoints.RoutePrefix}/profiles/{profile.ItemId}", profile);
     }
 
-    private static async Task<Results<Ok<AIProfile>, ValidationProblem, ProblemHttpResult>> UpdateAsync(
+    internal static async Task<Results<Ok<AIProfile>, ValidationProblem, ProblemHttpResult>> UpdateAsync(
         string profileId,
         JsonObject body,
         HttpContext httpContext,
         IAuthorizationService authorizationService,
-        IAIProfileManager profileManager)
+        IAIProfileManager profileManager,
+        IAIToolAccessEvaluator toolAccessEvaluator,
+        IAIToolInstanceAccessor toolInstanceAccessor,
+        IOptions<AIToolDefinitionOptions> toolDefinitions)
     {
         if (!await AIApiKeys.AuthorizeAsync(authorizationService, httpContext, AIApiKeys.Scopes.Profiles, AIPermissions.ManageAIProfiles))
         {
@@ -171,14 +194,33 @@ internal static class AIProfilesApiEndpoints
             return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["body"] = ["Send the settings to change as JSON."] });
         }
 
+        // The save ignores Settings that is null, while the copy checked below would hold none: a locked role would look gone.
+        if (AISourceCatalogApi.RefuseUnclear(body) is { } unclear)
+        {
+            return unclear;
+        }
+
         // The id and the name are what links and tools point to, so they stay.
         body.Remove(nameof(AIProfile.ItemId));
         body.Remove(nameof(AIProfile.Name));
+
+        // The copy below holds the deployments under their current names, so an older name sent for one must be renamed, or
+        // the save would apply a deployment the checks never saw.
+        UseCurrentDeploymentNames(body);
 
         // Validate a copy first: the manager saves as it updates.
         var copy = await profileManager.NewAsync(JsonSerializer.SerializeToNode(profile) is JsonObject current ? AISourceCatalogApi.Merge(current, body) : body, httpContext.RequestAborted);
         copy.ItemId = profile.ItemId;
         copy.Name = profile.Name;
+
+        // The checks read the copy as it reads once saved, so a setting sent in other casing is not missed.
+        copy = AISourceCatalogApi.AsStored(copy);
+
+        if (await CheckToolsAsync(profile, copy, httpContext, toolAccessEvaluator, toolInstanceAccessor, toolDefinitions.Value, profileManager, authorizationService) is { } refusedTools)
+        {
+            return refusedTools;
+        }
+
         var validation = await profileManager.ValidateAsync(copy, httpContext.RequestAborted);
 
         if (!validation.Succeeded)
@@ -214,13 +256,16 @@ internal static class AIProfilesApiEndpoints
         return TypedResults.NoContent();
     }
 
-    private static async Task<Results<Ok<AIProfile>, ProblemHttpResult>> RestoreAsync(
+    private static async Task<Results<Ok<AIProfile>, ValidationProblem, ProblemHttpResult>> RestoreAsync(
         string profileId,
         string versionId,
         HttpContext httpContext,
         IAuthorizationService authorizationService,
         IAIProfileManager profileManager,
-        IAIProfileVersionStore versionStore)
+        IAIProfileVersionStore versionStore,
+        IAIToolAccessEvaluator toolAccessEvaluator,
+        IAIToolInstanceAccessor toolInstanceAccessor,
+        IOptions<AIToolDefinitionOptions> toolDefinitions)
     {
         if (!await AIApiKeys.AuthorizeAsync(authorizationService, httpContext, AIApiKeys.Scopes.Profiles, AIPermissions.ManageAIProfiles))
         {
@@ -233,6 +278,15 @@ internal static class AIProfilesApiEndpoints
         if (profile is null || version.Snapshot is null)
         {
             return NotFound();
+        }
+
+        // A version can bring back tools, tool instances and agents, so it is checked like any other change of them.
+        var copy = profile.Clone();
+        AIProfileVersionRestorer.Restore(copy, version.Snapshot);
+
+        if (await CheckToolsAsync(profile, copy, httpContext, toolAccessEvaluator, toolInstanceAccessor, toolDefinitions.Value, profileManager, authorizationService) is { } refusedTools)
+        {
+            return refusedTools;
         }
 
         AIProfileVersionRestorer.Restore(profile, version.Snapshot);
@@ -254,6 +308,63 @@ internal static class AIProfilesApiEndpoints
             profile.Type.ToString(),
             profile.TryGet<AIProfileVersionMetadata>(out var version) ? version.Version : null,
             profile.CreatedUtc);
+
+    // The API applies the rule of the profile editors, shared with the AI tools that change a profile's capabilities: a
+    // caller changes only the tools, tool instances, agents and connections they may pick, and a change to any other one is
+    // refused.
+    internal static async Task<ValidationProblem> CheckToolsAsync(
+        AIProfile current,
+        AIProfile changed,
+        HttpContext httpContext,
+        IAIToolAccessEvaluator toolAccessEvaluator,
+        IAIToolInstanceAccessor toolInstanceAccessor,
+        AIToolDefinitionOptions toolDefinitions,
+        IAIProfileManager profileManager,
+        IAuthorizationService authorizationService)
+    {
+        var errors = await AIProfileCapabilityAccess.CheckAsync(
+            current,
+            changed,
+            httpContext.User,
+            toolAccessEvaluator,
+            toolInstanceAccessor,
+            toolDefinitions,
+            profileManager,
+            authorizationService,
+            httpContext.RequestServices,
+            httpContext.RequestAborted);
+
+        await AIProfileCapabilityAccess.CheckOwnedCapabilitiesAsync(httpContext.RequestServices, current, changed, httpContext.User, errors, httpContext.RequestAborted);
+
+        return errors.Count == 0 ? null : TypedResults.ValidationProblem(errors);
+    }
+
+    // In the order the profile handler reads them; the current name wins over an older one.
+    private static void UseCurrentDeploymentNames(JsonObject body)
+    {
+        Rename(body, nameof(AIProfile.ChatDeploymentName), "ChatDeploymentId", "DeploymentId");
+        Rename(body, nameof(AIProfile.UtilityDeploymentName), "UtilityDeploymentId");
+
+        static void Rename(JsonObject body, string currentName, params string[] olderNames)
+        {
+            var sent = body.Any(property => string.Equals(property.Key, currentName, StringComparison.OrdinalIgnoreCase));
+
+            foreach (var olderName in olderNames)
+            {
+                foreach (var key in body.Select(property => property.Key).Where(key => string.Equals(key, olderName, StringComparison.OrdinalIgnoreCase)).ToList())
+                {
+                    var value = body[key];
+                    body.Remove(key);
+
+                    if (!sent)
+                    {
+                        body[currentName] = value;
+                        sent = true;
+                    }
+                }
+            }
+        }
+    }
 
     private static ProblemHttpResult Forbidden()
         => TypedResults.Problem(statusCode: StatusCodes.Status403Forbidden, title: "Forbidden");

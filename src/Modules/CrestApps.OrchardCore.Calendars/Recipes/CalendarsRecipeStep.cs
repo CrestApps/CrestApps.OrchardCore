@@ -57,7 +57,7 @@ internal sealed class CalendarsRecipeStep : NamedRecipeStepHandler
             await _categoryService.SaveAsync(category);
         }
 
-        foreach (var node in (context.Step["Calendars"] as JsonArray ?? []).OfType<JsonObject>())
+        foreach (var node in ParentsFirst((context.Step["Calendars"] as JsonArray ?? []).OfType<JsonObject>()))
         {
             var events = node["Events"] as JsonArray;
             var data = node.DeepClone().AsObject();
@@ -128,6 +128,48 @@ internal sealed class CalendarsRecipeStep : NamedRecipeStepHandler
         }
     }
 
+    // A calendar that is part of another one in the same step comes after it, so its parent exists when it is saved.
+    private static List<JsonObject> ParentsFirst(IEnumerable<JsonObject> nodes)
+    {
+        var pending = nodes.ToList();
+        var ordered = new List<JsonObject>(pending.Count);
+
+        while (pending.Count > 0)
+        {
+            var waiting = pending
+                .Select(node => GetString(node, "itemId"))
+                .Where(id => !string.IsNullOrEmpty(id))
+                .ToHashSet(StringComparer.Ordinal);
+
+            var ready = pending.Where(node => GetString(node, "parentCalendarId") is not { Length: > 0 } parentId || !waiting.Contains(parentId) || parentId == GetString(node, "itemId")).ToList();
+
+            // Parents that point at each other are left to the calendar service, which refuses them.
+            if (ready.Count == 0)
+            {
+                ready = pending;
+            }
+
+            ordered.AddRange(ready);
+            pending = pending.Except(ready).ToList();
+        }
+
+        return ordered;
+    }
+
+    // Members are read case-insensitively, as the step's deserialization reads them.
+    private static string GetString(JsonObject node, string name)
+    {
+        foreach (var property in node)
+        {
+            if (string.Equals(property.Key, name, StringComparison.OrdinalIgnoreCase) && property.Value is JsonValue value && value.TryGetValue<string>(out var text))
+            {
+                return text;
+            }
+        }
+
+        return null;
+    }
+
     private static void Copy(Calendar source, Calendar target)
     {
         target.Name = source.Name;
@@ -139,6 +181,7 @@ internal sealed class CalendarsRecipeStep : NamedRecipeStepHandler
         target.Shares = source.Shares ?? [];
         target.ConflictPolicy = source.ConflictPolicy;
         target.Capacity = source.Capacity < 1 ? target.Capacity : source.Capacity;
+        target.ParentCalendarId = source.ParentCalendarId;
         target.Enabled = source.Enabled;
         target.Source = source.Source;
         target.SourceId = source.SourceId;

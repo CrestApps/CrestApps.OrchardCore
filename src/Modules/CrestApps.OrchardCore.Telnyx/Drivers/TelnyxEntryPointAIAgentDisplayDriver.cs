@@ -5,8 +5,10 @@ using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Telnyx.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Telnyx.Drivers;
 
@@ -16,15 +18,23 @@ namespace CrestApps.OrchardCore.Telnyx.Drivers;
 /// </summary>
 internal sealed class TelnyxEntryPointAIAgentDisplayDriver : DisplayDriver<ContactCenterEntryPoint>
 {
+    private static readonly LocalizationSource _routingSource = LocalizationSource.Create<TelnyxEntryPointAIAgentDisplayDriver>("Routing");
+
     private readonly IAIProfileManager _profileManager;
+
+    internal readonly IStringLocalizer S;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TelnyxEntryPointAIAgentDisplayDriver"/> class.
     /// </summary>
     /// <param name="profileManager">The AI profiles.</param>
-    public TelnyxEntryPointAIAgentDisplayDriver(IAIProfileManager profileManager)
+    /// <param name="stringLocalizer">The string localizer.</param>
+    public TelnyxEntryPointAIAgentDisplayDriver(
+        IAIProfileManager profileManager,
+        IStringLocalizer<TelnyxEntryPointAIAgentDisplayDriver> stringLocalizer)
     {
         _profileManager = profileManager;
+        S = stringLocalizer;
     }
 
     /// <inheritdoc/>
@@ -48,7 +58,7 @@ internal sealed class TelnyxEntryPointAIAgentDisplayDriver : DisplayDriver<Conta
                     profile.ItemId,
                     string.Equals(profile.ItemId, entryPoint.TargetAIProfileId, StringComparison.Ordinal)))
                 .ToList();
-        }).Location("Content:2.1%Routing;2");
+        }).Location(l => l.Zone("Content", "2.1").Card(_routingSource, "2"));
     }
 
     /// <inheritdoc/>

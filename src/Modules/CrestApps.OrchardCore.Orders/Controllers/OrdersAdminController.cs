@@ -133,7 +133,18 @@ public sealed class OrdersAdminController : Controller
 
         var order = string.IsNullOrEmpty(orderId) ? null : await _orderStore.FindByIdAsync(orderId, HttpContext.RequestAborted);
 
-        if (order is null || order.Status == OrderStatus.Draft)
+        if (order is null)
+        {
+            return NotFound();
+        }
+
+        // Invoiced by another module (Invoicing): its invoice is the order's invoice, a sent draft order's included.
+        if (await OrderDocumentLinks.GetInvoiceUrlAsync(HttpContext.RequestServices.GetServices<IOrderDocumentSender>(), order, forStaff: true, HttpContext.RequestAborted) is { } invoiceUrl)
+        {
+            return Redirect(invoiceUrl);
+        }
+
+        if (order.Status == OrderStatus.Draft)
         {
             return NotFound();
         }
@@ -278,27 +289,6 @@ public sealed class OrdersAdminController : Controller
         }
 
         return View(model);
-    }
-
-    [HttpPost]
-    [Admin("orders/{orderId}/notes", "OrdersAddNote")]
-    public async Task<IActionResult> AddNote(string orderId, string text, [FromServices] IOrderService orderService)
-    {
-        if (await FindManagedAsync(orderId) is not { } order)
-        {
-            return NotFound();
-        }
-
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            await _notifier.WarningAsync(H["Write the note first."]);
-        }
-        else
-        {
-            await orderService.AddNoteAsync(order, text, OrderNoteKind.Note, User.Identity?.Name, HttpContext.RequestAborted);
-        }
-
-        return RedirectToAction(nameof(Detail), new { orderId });
     }
 
     [HttpPost]
@@ -455,23 +445,7 @@ public sealed class OrdersAdminController : Controller
 
     // The list's search and status as a query, shared by the list and its export.
     private static OrderQuery BuildQuery(OrdersIndexOptions options, string userId)
-        => new()
-        {
-            UserId = userId,
-            Search = userId is null ? options.Search : null,
-            Channel = userId is null && options.Channel is OrderChannels.Online or OrderChannels.PointOfSale or OrderChannels.Draft or OrderChannels.Agent ? options.Channel : null,
-            Statuses = userId is not null
-                ? [OrderStatus.Paid, OrderStatus.AwaitingPayment]
-                : options.Status switch
-                {
-                    OrderStatusFilter.Paid => [OrderStatus.Paid],
-                    OrderStatusFilter.AwaitingPayment => [OrderStatus.AwaitingPayment],
-                    OrderStatusFilter.Canceled => [OrderStatus.Canceled],
-                    OrderStatusFilter.Drafts => [OrderStatus.Draft],
-                    OrderStatusFilter.All => [],
-                    _ => [OrderStatus.Paid, OrderStatus.AwaitingPayment],
-                },
-        };
+        => OrderListQuery.Build(options.Status, options.Channel, options.Search, userId);
 
     private static RouteValueDictionary FilterRouteValues(OrdersIndexOptions options, PagerParameters pagerParameters)
     {

@@ -20,5 +20,5 @@ public sealed class SkillsChangedEvent : SkillsEventActivity
     public override string Name => nameof(SkillsChangedEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Skills Changed"];
+    public override LocalizedString DisplayText => S["Skills changed"];
 }

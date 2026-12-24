@@ -10,6 +10,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.AI.Chat.Interactions.Drivers;
@@ -19,6 +20,8 @@ namespace CrestApps.OrchardCore.AI.Chat.Interactions.Drivers;
 /// </summary>
 public sealed class ChatInteractionChatModeSettingsDisplayDriver : SiteDisplayDriver<ChatInteractionChatModeSettings>
 {
+    private static readonly LocalizationSource _chatInteractionsSource = LocalizationSource.Create<ChatInteractionChatModeSettingsDisplayDriver>("Chat interactions");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly IAIDeploymentManager _deploymentManager;
@@ -53,7 +56,7 @@ public sealed class ChatInteractionChatModeSettingsDisplayDriver : SiteDisplayDr
             model.ChatMode = settings.ChatMode;
             model.EnableTextToSpeechPlayback = settings.EnableTextToSpeechPlayback;
             model.AvailableModes = await GetAvailableModesAsync();
-        }).Location("Content:4.5%Chat Interactions;1")
+        }).Location(l => l.Zone("Content", "4.5").Card(_chatInteractionsSource, "1"))
         .OnGroup(SettingsGroupId)
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext.User, AIPermissions.EditChatInteractions));
     }

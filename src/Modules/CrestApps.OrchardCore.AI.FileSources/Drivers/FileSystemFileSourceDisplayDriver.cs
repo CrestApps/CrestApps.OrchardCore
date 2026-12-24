@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.AI.FileSources.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.AI.FileSources.Drivers;
@@ -20,6 +21,8 @@ namespace CrestApps.OrchardCore.AI.FileSources.Drivers;
 /// </remarks>
 internal sealed class FileSystemFileSourceDisplayDriver : DisplayDriver<FileSource>
 {
+    private static readonly LocalizationSource _folderSource = LocalizationSource.Create<FileSystemFileSourceDisplayDriver>("Folder");
+
     private readonly ITenantFileSourceRoot _tenantRoot;
 
     internal readonly IStringLocalizer S;
@@ -59,7 +62,7 @@ internal sealed class FileSystemFileSourceDisplayDriver : DisplayDriver<FileSour
             }
 
             model.IsEmpty = IsEmpty(model.RootPath);
-        }).Location("Content:5");
+        }).Location(l => l.Zone("Content", "5").Card(_folderSource, "50"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(FileSource fileSource, UpdateEditorContext context)

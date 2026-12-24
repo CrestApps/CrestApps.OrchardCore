@@ -1,0 +1,31 @@
+@using CrestApps.OrchardCore.Learning.Certifications.Workflows
+
+@model AwardEducationCreditsTaskViewModel
+
+<div class="ocat-wrapper">
+    <label asp-for="CreditType" class="ocat-label">@T["Credit type"]</label>
+    <div class="ocat-end">
+        <input asp-for="CreditType" class="form-control code" />
+        <span class="hint">@T["The credit type, by name or ID. Liquid is allowed."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="UserId" class="ocat-label">@T["User ID"]</label>
+    <div class="ocat-end">
+        <input asp-for="UserId" class="form-control code" />
+        <span class="hint">@T["The person, such as {0}.", "{{ Workflow.Input.UserId }}"]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="Amount" class="ocat-label">@T["Credits"]</label>
+    <div class="ocat-end">
+        <input asp-for="Amount" class="form-control code" />
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="SourceId" class="ocat-label">@T["Source ID"]</label>
+    <div class="ocat-end">
+        <input asp-for="SourceId" class="form-control code" />
+        <span class="hint">@T["What the credits are for, such as {0}. The same source ID awards each person once; the task ends with 'Already awarded' when it posted nothing new.", "{{ Workflow.Input.ContentItemId }}"]</span>
+    </div>
+</div>

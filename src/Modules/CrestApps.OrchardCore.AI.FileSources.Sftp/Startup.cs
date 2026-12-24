@@ -1,5 +1,7 @@
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Sftp;
+using CrestApps.Core.AI.Sftp.Models;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.FileSources.Sftp.Drivers;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.DisplayManagement.Handlers;
@@ -19,5 +21,9 @@ public sealed class Startup : StartupBase
         services.AddCoreSftpIngestionConnector();
 
         services.AddDisplayDriver<FileSource, SftpFileSourceDisplayDriver>();
+
+        // Encrypts the credentials that a recipe or an API call brings in clear text.
+        services.Configure<ImportedSecretOptions<FileSource>>(options
+            => options.DataProtectionPurposes[nameof(SftpConnectionMetadata)] = SftpResourceConstants.DataProtectionPurpose);
     }
 }

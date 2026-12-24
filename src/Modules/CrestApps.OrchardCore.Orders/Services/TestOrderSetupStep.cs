@@ -43,7 +43,7 @@ internal sealed class TestOrderSetupStep : IStoreSetupStep
         return new StoreSetupStepDescription
         {
             Title = S["Place a test order"],
-            Description = S["Open your store, add a product to the cart and check out as a customer would. With Stripe in test mode, pay with the card 4242 4242 4242 4242, any future date and any three digits: no money is taken. Then find the order under Commerce, Orders, and refund or cancel it."],
+            Description = S["Open your store, add a product to the cart and check out as a customer would. With Stripe in test mode, pay with the card 4242 4242 4242 4242, any future date and any three digits: no money is taken. Then find the order under 'Commerce', 'Orders', and refund or cancel it."],
             IsDone = count > 0,
             Status = count == 0 ? null : S["Order {0} was paid.", orders[0].OrderNumber],
             Url = count == 0 ? "~/" : _linkGenerator.GetPathByName(_httpContextAccessor.HttpContext, "OrdersIndex"),

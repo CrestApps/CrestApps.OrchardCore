@@ -26,6 +26,24 @@ public sealed class CalendarAttendee
     public string ResourceCalendarId { get; set; }
 
     /// <summary>
+    /// Gets or sets how many places of the resource calendar the event takes, or <see langword="null"/> for the event's
+    /// <see cref="CalendarEvent.CapacityUnits"/>. Only a resource attendee uses it.
+    /// </summary>
+    public int? CapacityUnits { get; set; }
+
+    /// <summary>
+    /// Gets how many places of <paramref name="calendarEvent"/>'s resource this attendee takes: its own number, or the event's.
+    /// </summary>
+    /// <param name="calendarEvent">The event the attendee is invited to.</param>
+    /// <returns>The number of places, at least 1.</returns>
+    public int GetCapacityUnits(CalendarEvent calendarEvent)
+    {
+        ArgumentNullException.ThrowIfNull(calendarEvent);
+
+        return Math.Max(1, CapacityUnits ?? calendarEvent.CapacityUnits);
+    }
+
+    /// <summary>
     /// Gets or sets the part the attendee plays.
     /// </summary>
     public CalendarAttendeeRole Role { get; set; }

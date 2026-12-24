@@ -17,7 +17,7 @@ namespace CrestApps.OrchardCore.ContactCenter.BackgroundTasks;
 /// </para>
 /// </summary>
 [BackgroundTask(
-    Title = "Contact Center Agent Availability Recovery",
+    Title = "Contact center agent availability recovery",
     Schedule = "* * * * *",
     Description = "Recovers agent capacity from orphaned or expired after-call work.",
     LockTimeout = 5_000,

@@ -26,7 +26,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Voice.BackgroundTasks;
 /// <see cref="StrandedVoiceCallPolicy"/> for when a call is taken as over.
 /// </remarks>
 [BackgroundTask(
-    Title = "Stranded Automated Voice Call Recovery",
+    Title = "Stranded automated voice call recovery",
     Schedule = "*/5 * * * *",
     Description = "Concludes automated voice calls whose end the telephony provider never reported.",
     LockTimeout = 5_000,

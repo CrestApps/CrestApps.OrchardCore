@@ -1,4 +1,3 @@
-using CrestApps.OrchardCore.Geo.Core.Indexes;
 using CrestApps.OrchardCore.Geo.Models;
 using CrestApps.OrchardCore.Geo.Services;
 using CrestApps.OrchardCore.Geo.ViewModels;
@@ -9,8 +8,8 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
-using YesSql;
 using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Geo.Drivers;
@@ -20,6 +19,10 @@ namespace CrestApps.OrchardCore.Geo.Drivers;
 /// </summary>
 public sealed class GeoSettingsDisplayDriver : SiteDisplayDriver<GeoSettings>
 {
+    private static readonly LocalizationSource _providersSource = LocalizationSource.Create<GeoSettingsDisplayDriver>("Providers");
+    private static readonly LocalizationSource _builtInTravelEstimateSource = LocalizationSource.Create<GeoSettingsDisplayDriver>("Built-in travel estimate");
+    private static readonly LocalizationSource _mapsSource = LocalizationSource.Create<GeoSettingsDisplayDriver>("Maps");
+
     /// <summary>
     /// The settings group.
     /// </summary>
@@ -71,25 +74,36 @@ public sealed class GeoSettingsDisplayDriver : SiteDisplayDriver<GeoSettings>
 
     /// <inheritdoc/>
     public override IDisplayResult Edit(ISite site, GeoSettings settings, BuildEditorContext context)
-        => Initialize<GeoSettingsViewModel>("GeoSettings_Edit", async model =>
-        {
-            var requests = await _session.QueryIndex<GeocodeRequestIndex>(collection: GeoConstants.CollectionName).ListAsync();
-
-            model.Waiting = requests.Count(index => index.Status == nameof(GeocodeRequestStatus.Pending));
-            model.Done = requests.Count(index => index.Status == nameof(GeocodeRequestStatus.Done));
-            model.Failed = requests.Count(index => index.Status == nameof(GeocodeRequestStatus.Failed));
-
-            if (model.Waiting + model.Failed > 0)
+        => Combine(
+            Initialize<GeoSettingsViewModel>("GeoSettings_Edit", async model =>
             {
-                var done = nameof(GeocodeRequestStatus.Done);
-                var troubled = await _session.Query<GeocodeRequest, GeocodeRequestIndex>(index => index.Status != done, collection: GeoConstants.CollectionName)
-                    .OrderByDescending(index => index.NextAttemptUtc)
-                    .Take(20)
-                    .ListAsync();
+                FillValues(model, settings);
+                await FillStatusAsync(model);
+            })
+                .Location(l => l.Zone("Content", "1").Card(_providersSource, "10"))
+                .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, GeoPermissions.ManageGeoSettings))
+                .OnGroup(SettingsGroupId),
+            Initialize<GeoSettingsViewModel>("GeoSettingsEstimate_Edit", model => FillValues(model, settings))
+                .Location(l => l.Zone("Content", "2").Card(_builtInTravelEstimateSource, "20"))
+                .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, GeoPermissions.ManageGeoSettings))
+                .OnGroup(SettingsGroupId),
+            Initialize<GeoSettingsViewModel>("GeoSettingsMaps_Edit", model => FillValues(model, settings))
+                .Location(l => l.Zone("Content", "3").Card(_mapsSource, "30"))
+                .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, GeoPermissions.ManageGeoSettings))
+                .OnGroup(SettingsGroupId));
 
-                model.LastError = troubled.Select(request => request.LastError).FirstOrDefault(error => !string.IsNullOrEmpty(error));
-            }
+    private async Task FillStatusAsync(GeoSettingsViewModel model)
+    {
+        var queue = await TerritoryCommands.GetQueueStatusAsync(_session);
 
+        model.Waiting = queue.Waiting;
+        model.Done = queue.Done;
+        model.Failed = queue.Failed;
+        model.LastError = queue.LastError;
+    }
+
+    private void FillValues(GeoSettingsViewModel model, GeoSettings settings)
+    {
             model.GeocodingProvider = settings.GeocodingProvider;
             model.TravelTimeProvider = settings.TravelTimeProvider;
             model.RouteProvider = settings.RouteProvider;
@@ -104,9 +118,7 @@ public sealed class GeoSettingsDisplayDriver : SiteDisplayDriver<GeoSettings>
             model.GeocodingProviders = Options(_geocoders.Select(provider => (provider.Name, provider.DisplayName)), settings.GeocodingProvider, S["None: addresses aren't geocoded"]);
             model.TravelTimeProviders = Options(_travelProviders.Where(provider => provider.Name != GeoConstants.HaversineProviderName).Select(provider => (provider.Name, provider.DisplayName)), settings.TravelTimeProvider, S["Built-in estimate"]);
             model.RouteProviders = Options(_routeProviders.Where(provider => provider.Name != GeoConstants.HaversineProviderName).Select(provider => (provider.Name, provider.DisplayName)), settings.RouteProvider, S["Straight lines"]);
-        }).Location("Content:1")
-        .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, GeoPermissions.ManageGeoSettings))
-        .OnGroup(SettingsGroupId);
+    }
 
     /// <inheritdoc/>
     public override async Task<IDisplayResult> UpdateAsync(ISite site, GeoSettings settings, UpdateEditorContext context)

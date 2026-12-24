@@ -5,6 +5,7 @@ using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.ContentTypes.Editors;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Products.Drivers;
@@ -15,6 +16,8 @@ namespace CrestApps.OrchardCore.Products.Drivers;
 /// </summary>
 public sealed class ProductVariantsPartSettingsDisplayDriver : ContentTypePartDefinitionDisplayDriver<ProductVariantsPart>
 {
+    private static readonly LocalizationSource _variantOptionsSource = LocalizationSource.Create<ProductVariantsPartSettingsDisplayDriver>("Variant options");
+
     // Rows left blank for adding options without a script.
     private const int BlankRows = 2;
 
@@ -39,7 +42,7 @@ public sealed class ProductVariantsPartSettingsDisplayDriver : ContentTypePartDe
             {
                 model.Options.Add(new ProductVariantOptionSettingsViewModel());
             }
-        }).Location("Content");
+        }).Location(l => l.Zone("Content", "1").Card(_variantOptionsSource, "20"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ContentTypePartDefinition contentTypePartDefinition, UpdateTypePartEditorContext context)

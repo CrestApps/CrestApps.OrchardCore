@@ -2,6 +2,8 @@
 
 <zone Name="Title"><breadcrumb name="Skills" title="@T["Skills"]" /></zone>
 
+<p class="hint">@T["A skill is how good someone is at something, from 1 to 5, such as Spanish or forklift driving, with the certifications that prove it; routing, scheduling and assignments ask for a skill at a level. Which pool someone belongs to, such as contact center agent, technician or cashier, is a capability under 'Staff' > 'Capabilities'."]</p>
+
 <form asp-action="Index" method="get">
     <div class="card text-bg-theme mb-3 position-sticky action-bar">
         <div class="card-body">
@@ -12,6 +14,10 @@
                         <button type="submit" class="btn btn-outline-secondary" title="@T["Search"]" aria-label="@T["Search"]"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
                     </div>
                 </div>
+                @if (Model.ImportUrl is not null)
+                {
+                    <div class="col-auto"><a href="@Model.ImportUrl" class="btn btn-outline-secondary">@T["Import"]</a></div>
+                }
                 <div class="col-auto"><a asp-action="Edit" class="btn btn-secondary create">@T["Add skill"]</a></div>
             </div>
         </div>

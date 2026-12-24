@@ -1,7 +1,7 @@
 ---
 sidebar_label: Coupons
 title: Coupons
-description: Create promotion codes and automatic discounts, buy X get Y offers, discount links and unique single-use codes, decide which discounts combine, and see how buyers get them at checkout.
+description: "Create promotion codes, automatic discounts, buy X get Y offers, discount links and single-use codes, and choose which combine."
 technical_manual:
   - modules/checkout
 ---
@@ -12,7 +12,7 @@ A buyer can use several codes on one order. Each coupon says which other kinds o
 
 | | |
 | --- | --- |
-| **Menu** | Commerce > Coupons |
+| **Menu** | **Commerce** → **Coupons** |
 | **Permission** | Manage coupons |
 | **Feature** | Checkout |
 
@@ -24,7 +24,7 @@ A buyer can use several codes on one order. Each coupon says which other kinds o
 
 <YouTube video="coupons-and-discounts" title="Finding coupons and their recent uses" start={314} end={355} />
 
-**Commerce > Coupons** lists your coupons, newest first.
+**Commerce** → **Coupons** lists your coupons, newest first.
 
 - **Search by code or description** at the top: type part of a code or description and press Enter.
 - The status filter in the list header (**Filter by status**) shows **Any status**, **Active**, **Not available** or **Disabled** coupons.
@@ -53,7 +53,7 @@ When at least one enabled coupon has neither a usage limit nor an end date, a wa
 
 <YouTube video="coupons-and-discounts" title="Creating a code" start={99} end={151} />
 
-1. Open **Commerce > Coupons** and click **Add coupon**.
+1. Open **Commerce** → **Coupons** and click **Add coupon**.
 2. Under **How it's applied**, choose **The customer enters a code** or **Automatically, on every order that qualifies**.
 3. Enter a **Code** and, optionally, a **Description**. An automatic discount needs a description, because that's what the buyer sees; its code is optional.
 4. Pick the **Discount type** and fill in **Percentage**, or **Amount** and **Currency**, or what the customer buys and gets.
@@ -125,12 +125,14 @@ The link opens the home page. To land somewhere else, add `?redirect=` and a pag
 
 ### Generate unique codes
 
+<YouTube video="mailing-lists-welcome-coupon" title="Video of preparing a coupon for welcome codes" start={69} end={92} />
+
 To give each customer their own code, for example single-use codes printed on cards or sent one per email, generate them from a coupon:
 
 1. Create the coupon with the discount and rules the codes share. Tick **Only the generated codes work** if its own code shouldn't work.
 2. Save it, then under **Share and generate codes** on its page, enter **How many** (up to 5,000 at a time), an optional **Prefix** such as *VIP-*, and **Uses per code** (1 for single-use; blank for no limit).
 3. Click **Generate codes**. The message *Generated 100 codes.* confirms it, and the page shows how many codes there are and how many have been used.
-4. Click **Download them (CSV)** for a file with every code, how often it was used, its limit and when it was made.
+4. Click **Download them (CSV)** for a file with every code, how often it was used, its limit and when it was made. A code made for one person, such as a mailing list's [welcome code](../mailing-lists/welcome-coupon.md), also shows the e-mail address it is for, when it ends and what it was made for.
 
 Codes are eight letters and digits after the prefix, without 0, O, 1 or I, which are easy to misread. Each code shares the coupon's discount, dates, limits per customer, products and who it's for, and has its own uses: a single-use code that was used is used up, while the others still work. Changing or disabling the coupon changes or disables all its codes. Deleting it deletes them.
 
@@ -153,7 +155,7 @@ The coupon then takes its discount off those products only, and only they count 
 
 ### Coupons on a payment for a transaction
 
-A customer can use a promotion code when paying a transaction, from **My Transactions** or a pay link. What the code takes off is recorded on the transaction as a **Discount** adjustment, so the customer owes that much less:
+A customer can use a promotion code when paying a transaction, from **My transactions** or a pay link. What the code takes off is recorded on the transaction as a **Discount** adjustment, so the customer owes that much less:
 
 - A 100% code pays the whole balance: the transaction becomes **Paid** without any money being collected.
 - A smaller code takes its share off, and the customer pays the rest. Once that payment arrives, the transaction is **Paid** in full.

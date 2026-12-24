@@ -14,6 +14,7 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
 using OrchardCore.DisplayManagement;
+using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Modules;
@@ -39,11 +40,14 @@ public sealed class ChildTenantsController : Controller
     private readonly ITenantHierarchyBroker _broker;
     private readonly DelegatedAccessIssuer _issuer;
     private readonly HierarchyLabelsProvider _labelsProvider;
+    private readonly ChildTenantOwnerService _ownerService;
     private readonly IAuthorizationService _authorizationService;
     private readonly INotifier _notifier;
     private readonly ShellSettings _shellSettings;
     private readonly TenantHierarchyOptions _options;
     private readonly IWebHostEnvironment _environment;
+    private readonly IDisplayManager<ChildTenantEditViewModel> _displayManager;
+    private readonly IUpdateModelAccessor _updateModelAccessor;
 
     internal readonly IHtmlLocalizer H;
     internal readonly IStringLocalizer S;
@@ -55,11 +59,14 @@ public sealed class ChildTenantsController : Controller
     /// <param name="broker">The tenant hierarchy broker.</param>
     /// <param name="issuer">The delegated access issuer.</param>
     /// <param name="labelsProvider">The labels provider.</param>
+    /// <param name="ownerService">The service that describes the records child tenants belong to.</param>
     /// <param name="authorizationService">The authorization service.</param>
     /// <param name="notifier">The notifier.</param>
     /// <param name="shellSettings">The settings of the parent tenant.</param>
     /// <param name="options">The tenant hierarchy options.</param>
     /// <param name="environment">The host environment.</param>
+    /// <param name="displayManager">The display manager of the child tenant editor.</param>
+    /// <param name="updateModelAccessor">The update model accessor.</param>
     /// <param name="htmlLocalizer">The HTML localizer.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public ChildTenantsController(
@@ -67,11 +74,14 @@ public sealed class ChildTenantsController : Controller
         ITenantHierarchyBroker broker,
         DelegatedAccessIssuer issuer,
         HierarchyLabelsProvider labelsProvider,
+        ChildTenantOwnerService ownerService,
         IAuthorizationService authorizationService,
         INotifier notifier,
         ShellSettings shellSettings,
         IOptions<TenantHierarchyOptions> options,
         IWebHostEnvironment environment,
+        IDisplayManager<ChildTenantEditViewModel> displayManager,
+        IUpdateModelAccessor updateModelAccessor,
         IHtmlLocalizer<ChildTenantsController> htmlLocalizer,
         IStringLocalizer<ChildTenantsController> stringLocalizer)
     {
@@ -79,11 +89,14 @@ public sealed class ChildTenantsController : Controller
         _broker = broker;
         _issuer = issuer;
         _labelsProvider = labelsProvider;
+        _ownerService = ownerService;
         _authorizationService = authorizationService;
         _notifier = notifier;
         _shellSettings = shellSettings;
         _options = options.Value;
         _environment = environment;
+        _displayManager = displayManager;
+        _updateModelAccessor = updateModelAccessor;
         H = htmlLocalizer;
         S = stringLocalizer;
     }
@@ -110,7 +123,7 @@ public sealed class ChildTenantsController : Controller
         options ??= new ChildTenantListOptions();
 
         var all = await _broker.ListChildrenAsync();
-        var filtered = Filter(all, options).ToList();
+        var filtered = ChildTenantListFilter.Apply(all, options).ToList();
         var pager = new Pager(pagerParameters, pagerOptions.Value);
         var routeData = new RouteData();
 
@@ -185,12 +198,16 @@ public sealed class ChildTenantsController : Controller
             model.BulkActions.Add(new SelectListItem(S["Remove"], nameof(ChildTenantBulkAction.Remove)));
         }
 
+        var owners = await _ownerService.DescribeAsync(model.Items.Select(info => info.Entry.Owner), User, HttpContext.RequestAborted);
+        model.HasOwners = owners.Count > 0;
+
         // A row per child tenant, with what the user may do with it, so its row shapes need no other lookup.
         var items = model.Items.Select(info =>
         {
             var item = new ChildTenantListItem
             {
                 Info = info,
+                Owner = info.Entry.Owner.IsEmpty ? null : owners[info.Entry.Owner],
                 Labels = labels,
                 CanEnter = info.CanEnter && model.EnterableEntryIds.Contains(info.Entry.EntryId),
                 CanSelect = model.BulkActions.Count > 0,
@@ -327,6 +344,8 @@ public sealed class ChildTenantsController : Controller
             model.RecipeName = model.Recipes[0].Value;
         }
 
+        model.Editor = await _displayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: true);
+
         return View(model);
     }
 
@@ -343,6 +362,8 @@ public sealed class ChildTenantsController : Controller
         {
             return Forbid();
         }
+
+        model.Editor = await _displayManager.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: true);
 
         var request = new CreateChildTenantRequest
         {
@@ -406,12 +427,13 @@ public sealed class ChildTenantsController : Controller
         };
 
         await PopulateEditorAsync(model, isNew: false);
+        model.Editor = await _displayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: false);
 
         return View(model);
     }
 
     /// <summary>
-    /// Saves the display name, address and description of a child tenant.
+    /// Saves the display name, address, description and owner of a child tenant.
     /// </summary>
     /// <param name="id">The registry entry identifier.</param>
     /// <param name="model">The edit model.</param>
@@ -432,7 +454,27 @@ public sealed class ChildTenantsController : Controller
             return NotFound();
         }
 
+        model.EntryId = id;
+        model.Info = info;
+        model.Editor = await _displayManager.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: false);
+
+        // The owner is checked before anything is saved, so a refused owner does not leave half of the changes behind.
+        var (owner, ownerError) = await _ownerService.ReadChoiceAsync(model.OwnerKind, model.OwnerValues, info.Entry.Owner, User, HttpContext.RequestAborted);
+
+        if (ownerError is not null)
+        {
+            ModelState.AddModelError(nameof(model.OwnerKind), ownerError);
+            await PopulateEditorAsync(model, isNew: false);
+
+            return View(model);
+        }
+
         var (result, errors) = await _manager.UpdateAsync(id, model.DisplayName, model.Slug, model.Description);
+
+        if (result.Succeeded)
+        {
+            result = await _manager.SetOwnerAsync(id, owner);
+        }
 
         if (result.Succeeded)
         {
@@ -451,8 +493,6 @@ public sealed class ChildTenantsController : Controller
             ModelState.AddModelError(string.Empty, result.Error);
         }
 
-        model.EntryId = id;
-        model.Info = info;
         await PopulateEditorAsync(model, isNew: false);
 
         return View(model);
@@ -534,13 +574,52 @@ public sealed class ChildTenantsController : Controller
     }
 
     /// <summary>
+    /// Shows the screen that suspends a child tenant, or that keeps one suspended that a workflow suspended.
+    /// </summary>
+    /// <param name="id">The registry entry identifier.</param>
+    [HttpGet]
+    [Admin("children/{id}/suspend", "TenantHierarchyChildrenSuspend")]
+    public async Task<IActionResult> Suspend(string id)
+    {
+        if (!IsParent() || !await AuthorizeAsync(TenantHierarchyPermissions.ManageChildTenants))
+        {
+            return Forbid();
+        }
+
+        var info = await _broker.GetChildAsync(id);
+
+        if (info is null || info.State == ChildTenantRuntimeState.ChangedByPlatform)
+        {
+            return NotFound();
+        }
+
+        return View(new ChildTenantSuspendViewModel
+        {
+            Info = info,
+            Labels = _labelsProvider.GetLabels(),
+        });
+    }
+
+    /// <summary>
     /// Suspends a child tenant.
     /// </summary>
     /// <param name="id">The registry entry identifier.</param>
+    /// <param name="reason">Why it is suspended. It may be empty.</param>
     [HttpPost]
+    [ActionName(nameof(Suspend))]
     [Admin("children/{id}/suspend", "TenantHierarchyChildrenSuspend")]
-    public Task<IActionResult> Suspend(string id)
-        => RunAsync(id, TenantHierarchyPermissions.ManageChildTenants, _manager.SuspendAsync, name => H["{0} was suspended.", name]);
+    public Task<IActionResult> SuspendPost(string id, string reason)
+        => RunAsync(id, TenantHierarchyPermissions.ManageChildTenants, entryId => _manager.SuspendAsync(entryId, reason), name => H["{0} was suspended.", name]);
+
+    /// <summary>
+    /// Keeps a child tenant suspended that a workflow suspended, so only a person resumes it.
+    /// </summary>
+    /// <param name="id">The registry entry identifier.</param>
+    /// <param name="reason">Why it is kept suspended. It may be empty.</param>
+    [HttpPost]
+    [Admin("children/{id}/keep-suspended", "TenantHierarchyChildrenKeepSuspended")]
+    public Task<IActionResult> KeepSuspended(string id, string reason)
+        => RunAsync(id, TenantHierarchyPermissions.ManageChildTenants, entryId => _manager.HoldSuspensionAsync(entryId, reason), name => H["{0} stays suspended until a person resumes it.", name]);
 
     /// <summary>
     /// Resumes a suspended child tenant.
@@ -825,6 +904,8 @@ public sealed class ChildTenantsController : Controller
 
         if (!isNew)
         {
+            await PopulateOwnerAsync(model);
+
             return;
         }
 
@@ -835,34 +916,37 @@ public sealed class ChildTenantsController : Controller
         model.RecipeDescriptions = recipes.ToDictionary(recipe => recipe.Name, recipe => recipe.Description ?? string.Empty);
     }
 
-    private static IEnumerable<ChildTenantInfo> Filter(IEnumerable<ChildTenantInfo> items, ChildTenantListOptions options)
+    private async Task PopulateOwnerAsync(ChildTenantEditViewModel model)
     {
-        if (!string.IsNullOrWhiteSpace(options.Search))
+        var current = _ownerService.Normalize(model.Info.Entry.Owner);
+        var kinds = await _ownerService.GetPickableKindsAsync(User, HttpContext.RequestAborted);
+
+        model.Owner = await _ownerService.DescribeAsync(current, User, HttpContext.RequestAborted);
+        model.OwnerKinds = [.. kinds.Select(kind => new SelectListItem(kind.Name, kind.Kind))];
+        model.OwnerKind ??= model.Owner switch
         {
-            var search = options.Search.Trim();
-            items = items.Where(item =>
-                (item.Entry.DisplayName?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false) ||
-                (item.Entry.Host?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false) ||
-                (item.Entry.Description?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false));
+            null => ChildTenantOwnerService.NoOwner,
+            { IsVisible: true } => current.Kind,
+            _ => ChildTenantOwnerService.CurrentOwner,
+        };
+
+        // The pickers name the records they start with, so only records the user may see are given to them.
+        var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        if (model.Owner is { IsVisible: true })
+        {
+            values[current.Kind] = current.ToString();
         }
 
-        items = options.State switch
+        foreach (var value in (model.OwnerValues ?? []).Values)
         {
-            ChildTenantStateFilter.Running => items.Where(item => item.State == ChildTenantRuntimeState.Running && item.Entry.Status == ChildTenantStatus.Ready),
-            ChildTenantStateFilter.Suspended => items.Where(item => item.State == ChildTenantRuntimeState.Suspended && item.Entry.Status == ChildTenantStatus.Ready),
-            ChildTenantStateFilter.SettingUp => items.Where(item => item.Entry.Status == ChildTenantStatus.Provisioning || item.State == ChildTenantRuntimeState.Initializing),
-            ChildTenantStateFilter.Failed => items.Where(item => item.Entry.Status == ChildTenantStatus.Failed),
-            ChildTenantStateFilter.PendingRemoval => items.Where(item => item.Entry.Status is ChildTenantStatus.PendingRemoval or ChildTenantStatus.Removing),
-            ChildTenantStateFilter.ChangedByPlatform => items.Where(item => item.State == ChildTenantRuntimeState.ChangedByPlatform),
-            _ => items,
-        };
+            if (_ownerService.TryRead(value, out var picked) && await _ownerService.CanViewAsync(picked, User, HttpContext.RequestAborted))
+            {
+                values[picked.Kind] = picked.ToString();
+            }
+        }
 
-        return options.OrderBy switch
-        {
-            ChildTenantSort.Newest => items.OrderByDescending(item => item.Entry.CreatedUtc),
-            ChildTenantSort.State => items.OrderBy(item => item.State).ThenBy(item => item.Entry.DisplayName, StringComparer.CurrentCultureIgnoreCase),
-            _ => items.OrderBy(item => item.Entry.DisplayName, StringComparer.CurrentCultureIgnoreCase),
-        };
+        model.OwnerValues = values;
     }
 
     private string GetScheme()

@@ -40,4 +40,15 @@ public sealed class ReportColumn
     /// color-coded. Ignored by export formats that do not support styling.
     /// </summary>
     public ReportStyle HeaderStyle { get; set; }
+
+    /// <summary>
+    /// Gets or sets the key a viewer sorts the table by when clicking the column header, or <see langword="null"/>
+    /// when the column cannot be sorted that way. Ignored by export formats.
+    /// </summary>
+    public string SortKey { get; set; }
+
+    /// <summary>
+    /// Gets or sets the order the viewer sorted the table by this column in.
+    /// </summary>
+    public ReportColumnSort Sort { get; set; }
 }

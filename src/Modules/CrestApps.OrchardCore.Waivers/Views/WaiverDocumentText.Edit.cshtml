@@ -1,0 +1,38 @@
+@model WaiverDocumentTextViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="Body">
+    <label asp-for="Body" class="ocat-label ocat-label-required">@T["Text"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="Body" rows="14" class="form-control font-monospace"></textarea>
+        <span asp-validation-for="Body" class="text-danger"></span>
+        @if (Model.NextVersionNumber > 1)
+        {
+            <span class="hint">@T["The text people sign, in HTML. Saving a changed text publishes it as version {0}; the versions before stay as they were signed.", Model.NextVersionNumber]</span>
+        }
+        else
+        {
+            <span class="hint">@T["The text people sign, in HTML. Saving publishes it as version 1."]</span>
+        }
+    </div>
+</div>
+
+@if (Model.NextVersionNumber > 1)
+{
+    <div class="ocat-wrapper">
+        <div class="ocat-end-offset">
+            <div class="form-check">
+                <input asp-for="RequiresResign" class="form-check-input" />
+                <label asp-for="RequiresResign" class="form-check-label">@T["Everyone signs the new version again"]</label>
+                <span class="hint dashed">@T["Clear it for a small change, such as a typo: signatures of earlier versions then still count."]</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="ocat-wrapper">
+        <label asp-for="ChangeNote" class="ocat-label">@T["What changed"]</label>
+        <div class="ocat-end">
+            <input asp-for="ChangeNote" class="form-control" />
+            <span class="hint">@T["A note for the people who manage the document, kept with the new version."]</span>
+        </div>
+    </div>
+}

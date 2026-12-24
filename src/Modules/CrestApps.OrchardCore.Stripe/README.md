@@ -32,6 +32,7 @@ So the boundary is deliberately narrow, and a few decisions are enforced here ra
 | --- | --- |
 | One-time payment | A PaymentIntent confirmed in the browser, verified server-side before anything is recorded as paid. |
 | Recurring payment | A real Stripe subscription with the price defined **inline**, so any amount can be sold without synchronizing a price to Stripe first. |
+| A card without a payment | An account's admin adds one on Stripe's own page (Checkout in setup mode) from the account's **Payment methods** page, so invoices billed to the account can be charged to it. |
 | Verification | Reads the PaymentIntent or the subscription's latest invoice back from Stripe, so an agreement settles only when its first cycle is genuinely paid. |
 | Cancellation | Voids an unsettled intent, refunds a settled one, or cancels the subscription when a checkout is rolled back. |
 | Refunds | Through the durable refund service, never straight to the gateway. |
@@ -52,7 +53,7 @@ The keys and the mode can also come from the tenant's application configuration,
 section (`IsLive`, and `PublishableKey`, `SecretKey` and `WebhookSecret` under `Test` and `Live`), for example
 `OrchardCore__CrestApps_Stripe__Test__SecretKey` as an environment variable. A configured value wins over the
 settings page and is shown read-only there. The `StripeSettings` recipe step imports the settings and protects any
-clear-text secret, and the **Stripe Settings** deployment step exports them without any secret.
+clear-text secret, and the **Stripe settings** deployment step exports them without any secret.
 
 ## Documentation
 

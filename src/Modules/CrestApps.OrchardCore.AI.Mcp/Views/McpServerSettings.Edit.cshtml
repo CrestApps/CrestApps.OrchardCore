@@ -1,3 +1,4 @@
+@using CrestApps.OrchardCore.AI.Mcp.Services
 @using CrestApps.OrchardCore.AI.Mcp.ViewModels
 
 @model McpServerSettingsViewModel
@@ -6,15 +7,24 @@
     <label asp-for="AuthenticationType" class="ocat-label">@T["Authentication type"]</label>
     <div class="ocat-end">
         <select asp-for="AuthenticationType" asp-items="Model.AuthenticationTypes" class="form-select"></select>
-        <span class="hint">@T["Controls how MCP clients authenticate with the server. Use OpenID Connect or API key in production, and None only for local development."]</span>
+        <span class="hint">@T["Controls how MCP clients authenticate with the server. Use 'OpenID Connect' or 'API key' in production, and 'None' only for local development."]</span>
     </div>
 </div>
 
 <div class="ocat-wrapper" data-auth-section="ApiKey">
     <label asp-for="ApiKey" class="ocat-label @(!Model.HasApiKey ? "ocat-label-required" : "")">@T["API key"]</label>
     <div class="ocat-end">
-        <input asp-for="ApiKey" class="form-control" autocomplete="off" placeholder="@(Model.HasApiKey ? T["Leave blank to keep the current API key."] : T["Enter an API key."])" />
-        <span class="hint">@T["The API key MCP clients must send in the Authorization header. Required when the API key authentication type is selected."]</span>
+        @if (Model.HasApiKey)
+        {
+            <div class="form-text mb-1"><i class="fa-solid fa-key" aria-hidden="true"></i> @T["An API key is set. The site keeps only its hash, or reads it from a secret, so it isn't shown again."]</div>
+        }
+        <div data-mcp-api-key>
+            <secret-input asp-for="ApiKey" secret-name="McpServer.ApiKey" />
+        </div>
+        <span asp-validation-for="ApiKey" class="text-danger"></span>
+        <button type="button" class="btn btn-sm btn-outline-secondary mt-2" data-mcp-generate-api-key>@T["Generate"]</button>
+        <div class="form-text text-warning d-none" data-mcp-generated-api-key-note>@T["Copy this key now and give it to your MCP clients. After you save, it can't be shown again."]</div>
+        <span class="hint">@T["The API key MCP clients must send in the Authorization header, at least {0} characters. Required when the API key authentication type is selected. Copy a key you enter here before you save: the site keeps only its hash.", McpServerApiKeys.MinimumLength]</span>
     </div>
 </div>
 
@@ -25,26 +35,14 @@
             <label class="form-check-label" asp-for="RequireAccessPermission">
                 @T["Require access permission"]
             </label>
-            <span class="hint dashed">@T["When enabled, authenticated callers must also hold the Access the MCP Server permission. Applies only to OpenID Connect authentication."]</span>
-        </div>
-    </div>
-</div>
-
-<div class="ocat-wrapper">
-    <div class="ocat-end-offset">
-        <div class="form-check">
-            <input type="checkbox" class="form-check-input" asp-for="ExposeAllTools" id="mcpServerExposeAllTools" />
-            <label class="form-check-label" asp-for="ExposeAllTools">
-                @T["Expose all tools"]
-            </label>
-            <span class="hint dashed">@T["When enabled, every non-hidden tool and configured tool instance is exposed to MCP clients and the selection below is ignored. Leave disabled to expose only the tools you select."]</span>
+            <span class="hint dashed">@T["When enabled, authenticated callers must also hold the 'Access the MCP server' permission. Applies only to OpenID Connect authentication."]</span>
         </div>
     </div>
 </div>
 
 <script at="Foot">
     document.addEventListener('DOMContentLoaded', () => {
-        const authSelect = document.querySelector('[name$="AuthenticationType"]');
+        const authSelect = document.querySelector('[name$="McpServerSettings.AuthenticationType"]');
 
         if (authSelect) {
             function toggleAuthSections() {
@@ -59,20 +57,29 @@
             toggleAuthSections();
         }
 
-        const exposeAllTools = document.getElementById('mcpServerExposeAllTools');
+        // Creates a strong random key in the browser and shows it once, so it can be copied before saving.
+        const generateButton = document.querySelector('[data-mcp-generate-api-key]');
 
-        if (exposeAllTools) {
-            const toolSelectors = [
-                document.querySelector('.tool-groups-container')?.closest('.ocat-wrapper'),
-                document.querySelector('[id^="tool-instance-"]')?.closest('.ocat-wrapper'),
-            ].filter(Boolean);
+        if (generateButton) {
+            const keyEditor = document.querySelector('[data-mcp-api-key]');
+            const input = keyEditor.querySelector('input[type="password"]');
+            const source = keyEditor.querySelector('select[name$=".Source"]');
 
-            function toggleToolSelectors() {
-                toolSelectors.forEach(section => section.classList.toggle('d-none', exposeAllTools.checked));
-            }
+            // A key kept in a secret is created with the secret.
+            const toggleGenerate = () => generateButton.classList.toggle('d-none', !!source && source.value !== 'Value');
 
-            exposeAllTools.addEventListener('change', toggleToolSelectors);
-            toggleToolSelectors();
+            source?.addEventListener('change', toggleGenerate);
+            toggleGenerate();
+
+            generateButton.addEventListener('click', () => {
+                const bytes = new Uint8Array(32);
+                crypto.getRandomValues(bytes);
+
+                input.value = btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+                input.type = 'text';
+                input.select();
+                document.querySelector('[data-mcp-generated-api-key-note]')?.classList.remove('d-none');
+            });
         }
     });
 </script>

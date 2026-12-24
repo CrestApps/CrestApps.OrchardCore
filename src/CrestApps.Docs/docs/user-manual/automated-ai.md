@@ -2,7 +2,7 @@
 sidebar_label: Automated AI SMS & Voice
 sidebar_position: 18
 title: Automated AI SMS and Voice Campaigns
-description: Set up an AI profile and an automatic activity load so the AI texts or calls your contacts, follows up, picks the disposition, and hands off to a person when needed.
+description: "Set up AI to text or call your contacts automatically, follow up, pick the disposition and hand off to a person when needed."
 technical_manual:
   - omnichannel/sms
   - telephony/telnyx
@@ -13,13 +13,17 @@ technical_manual:
 
 <YouTube video="contact-center-ai-outbound-calls" title="Video overview of AI outbound calls: the profile, the subject, the automatic load, screening, what the agent does and how to review it" />
 
-This page is about conversations the AI starts. To have the AI answer the calls and texts customers send to your numbers, see [Let the AI answer incoming calls](#let-the-ai-answer-incoming-calls) and [Let the AI answer incoming texts](#let-the-ai-answer-incoming-texts).
+This page is about conversations the AI starts. To have the AI answer the calls and texts customers send to your numbers, see [Let the AI answer incoming calls](#let-the-ai-answer-incoming-calls), [Let the AI answer incoming texts](#let-the-ai-answer-incoming-texts) and [Let the AI answer incoming email](#let-the-ai-answer-incoming-email).
+
+For email, this video follows the whole path:
+
+<YouTube video="omnichannel-email-ai-automation" title="Video of letting the AI answer and write email" />
 
 An **automatic** activity load creates activities that an **AI profile** works by itself: it sends the opening text (or places the call), holds the conversation, and completes the activity with a disposition and a summary. If the subject allows it, the AI hands the customer to a live agent.
 
 | | |
 | --- | --- |
-| **Menu** | Interaction Center > Management > Load Activities > Add Activity Load > Automatic |
+| **Menu** | **Interaction center** → **Management** → **Load activities** → **Add activity load** → **Automatic** |
 | **Permission** | Manage activity batches |
 | **Features** | **SMS Omnichannel Automation** for texts; **Telnyx AI Voice Agent** (which turns on **Automated Voice**) for calls. Both turn on the AI features they need; an AI provider connection must also be set up. |
 
@@ -29,22 +33,22 @@ An **automatic** activity load creates activities that an **AI profile** works b
 
 ## Before you start
 
-1. **An AI profile.** Under **Artificial Intelligence > Profiles**, create a profile of type **Chat** with **Start the conversation automatically** turned on. The **Opening message** is the first message the customer receives. It can use Liquid, for example `{{ Contact.DisplayText }}`. The quickest way is **Add Profile** and one of the **Text messaging** or **Phone calls** starting points (**Qualify leads by text**, **Customer care by text**, **Answer calls at the front desk**, **Qualify leads by phone**, **Confirm appointments by phone**), which fill in the opening message and the instructions for you. Then name your business in the opening message and fill in the **About the business** section of the system prompt. See [Text messaging and phone call starting points](../ai/profile-templates.md#text-messaging-and-phone-call-starting-points).
+1. **An AI profile.** Under **Artificial intelligence** → **Profiles**, create a profile of type **Chat** with **Start the conversation automatically** turned on. The **Opening message** is the first message the customer receives. It can use Liquid, for example `{{ Contact.DisplayText }}`. The quickest way is **Add profile** and one of the **Text messaging** or **Phone calls** starting points (**Qualify leads by text**, **Customer care by text**, **Answer calls at the front desk**, **Qualify leads by phone**, **Confirm appointments by phone**), which fill in the opening message and the instructions for you. Then name your business in the opening message and fill in the **About the business** section of the system prompt. See [Text messaging and phone call starting points](../ai/profile-templates.md#text-messaging-and-phone-call-starting-points).
 2. **A subject and its flow**, with the dispositions the AI may choose and a **When to choose this disposition** hint on each action. See [Subject flows](subject-flows.md).
 3. **An omnichannel address** for the number you send from or call from, with **Text messages (SMS)** or **Voice calls** ticked. See [Omnichannel Addresses](channel-endpoints.md).
-4. **The SMS provider connected to the site**, for texts. Your administrator points the provider's incoming-message webhook at the site, so that customers' replies reach the AI. For Twilio, the address to give Twilio shows as **Webhook URL** on the Twilio tab of **Settings > Communication > SMS**. See the [technical manual](../omnichannel/sms.md).
+4. **The SMS provider connected to the site**, for texts. Your administrator points the provider's incoming-message webhook at the site, so that customers' replies reach the AI. For Twilio, the address to give Twilio shows as **Webhook URL** on the Twilio tab of **Settings** → **Communication** → **SMS**. See the [technical manual](../omnichannel/sms.md).
 5. **Optionally a cadence** for follow-ups ([Cadences](cadences.md)) and a **business hours** calendar ([Business hours](business-hours.md)).
 
 ## Load automated SMS activities
 
-<YouTube video="contact-center-setup-walkthroughs" title="Video of creating an automatic SMS activity load driven by an AI profile and loading it to generate automated activities" start={1231} end={1290} />
+<YouTube video="omnichannel-automated-sms" title="Video of creating an automatic SMS load with an AI profile and loading it" start={102} end={194} />
 
-1. Open **Interaction Center > Management > Load Activities**, click **Add Activity Load** and choose **Automatic**.
+1. Open **Interaction center** → **Management** → **Load activities**, click **Add activity load** and choose **Automatic**.
 2. Enter a **Title**, pick the **Subject content type** and the **Campaign**.
 3. Pick the **AI profile**. An outbound subject cannot hold a profile, so the load must name one. An inbound subject can, and then the field may stay empty to use the subject's profile.
 4. Pick **SMS** as the **Channel**, and the **Address** to send from. Only addresses used for text messages are listed.
 5. Set the AI options (below), the record filters, and **Save**. For a lead type you can also let the AI convert the leads it qualifies; see [Let the AI convert leads](leads-accounts-opportunities.md#let-the-ai-convert-leads).
-6. Choose **Actions > Load activities**.
+6. Choose **Actions** → **Load activities**.
 
 A background task picks up due automated activities every five minutes and sends the opening message. Replies are answered by the AI after the reply delay. Each time the task starts a text or a call, it checks the contact's opt-out first. A workflow that starts the conversation with the **Place Call or Send Message** task begins it at once and runs none of these checks; see [Workflows](workflows.md).
 
@@ -56,13 +60,11 @@ While the conversation runs:
 
 ## Load automated voice calls
 
-<YouTube video="contact-center-setup-walkthroughs" title="Video of creating an automatic voice activity load with an AI profile, background office sound and reply delay" start={1293} end={1348} />
-
 <YouTube video="contact-center-ai-outbound-calls" title="Video of creating the AI profile, the outbound subject and the automatic voice load, and reviewing the conversation" start={63} end={229} />
 
 Follow the same steps with **Phone** as the channel and an address used for voice calls. The AI places each call, talks with the person who answers, and hangs up when the conversation is done. An AI call is not a dialer mode and uses no dialer profile; it is an automated activity. Only the **Telnyx** provider can place it: the Asterisk provider cannot place or answer AI calls. If the **Address** is left empty, the call shows the **Default outbound caller ID** of the Telnyx settings.
 
-The **Phone calls** starting points of **Add Profile** (**Answer calls at the front desk**, **Confirm appointments by phone** and **Qualify leads by phone**) need the **Automated Voice** feature, which the **Telnyx AI Voice Agent** feature turns on. The load refuses a profile that does not have **Start the conversation automatically** turned on.
+The **Phone calls** starting points of **Add profile** (**Answer calls at the front desk**, **Confirm appointments by phone** and **Qualify leads by phone**) need the **Automated Voice** feature, which the **Telnyx AI Voice Agent** feature turns on. The load refuses a profile that does not have **Start the conversation automatically** turned on.
 
 An outbound subject shows only the **Live agent handoff** card (**Allow the AI to hand off to a live agent**, **Handoff queue** and **Escalate when**): the speech and voice settings belong to inbound subjects. A call is handed over only when the card is ticked, a queue is chosen and at least one **Escalate when** reason is ticked. The agent who takes it sees the **AI assistant's summary**.
 
@@ -72,7 +74,7 @@ The background task runs every five minutes, so the first call can start up to f
 
 ### Before and after the call
 
-The recording notice: under **Settings > Contact Center > Recording governance** (which needs **Contact Center Call Recording**), **Tell callers the call is recorded** sets the text, and **Have automated voice agents say it first** makes the AI say it before anything else. A turn-based call speaks it before the profile's opening message; in a live conversation the model is told to say it and the platform checks that it did.
+The recording notice: under **Settings** → **Contact center** → **Recording governance** (which needs **Contact Center Call Recording**), **Tell callers the call is recorded** sets the text, and **Have automated voice agents say it first** makes the AI say it before anything else. A turn-based call speaks it before the profile's opening message; in a live conversation the model is told to say it and the platform checks that it did.
 
 To review a finished call, open the contact's activities. **Dispositioned by** reads *AI voice agent (profile: ...)*, and the disposition and notes hold the AI's summary. **Review AI conversation** opens the transcript read only. It appears when the activity has an AI conversation, and it needs the **AI Chat** feature and permission to query AI profiles and to list activities.
 
@@ -96,8 +98,8 @@ When nobody speaks for 8 seconds, the AI asks whether the person is still there.
 
 An automatic load is for conversations the AI starts. To have an AI profile **answer** the calls customers make to one of your numbers, set it on the number's **inbound entry point**, not on a queue. A queue only holds callers for people.
 
-1. Make the profile under **Artificial Intelligence > Profiles**. **Add Profile** with the **Answer calls at the front desk** starting point fills in the greeting and the instructions. Every **Chat** profile can be picked.
-2. Open **Interaction Center > Management > Inbound entry points** and edit (or add) the **Voice calls** entry point that picks the number under **Numbers**.
+1. Make the profile under **Artificial intelligence** → **Profiles**. **Add profile** with the **Answer calls at the front desk** starting point fills in the greeting and the instructions. Every **Chat** profile can be picked.
+2. Open **Interaction center** → **Management** → **Inbound entry points** and edit (or add) the **Voice calls** entry point that picks the number under **Numbers**.
 3. On the **Routing** card, set **Route to** to **AI voice agent** and choose the profile under **AI agent**. Click **Save**.
 4. Optionally, give the number an inbound **Phone** [subject](subjects.md) whose **Address** is that number. Its subject, campaign and [subject flow](subject-flows.md) are used for the call: the dispositions the AI picks from, and whether it may hand the caller to a person.
 
@@ -111,8 +113,8 @@ This needs the **Telnyx AI Voice Agent** feature, which adds **AI voice agent** 
 
 Texts work the same way as calls. Set the AI profile on the number's **text entry point**, and the AI takes the customer's first text itself.
 
-1. Make the profile under **Artificial Intelligence > Profiles**. **Add Profile** with the **Customer care by text** starting point fills in the instructions. Every **Chat** profile can be picked. The AI replies to the customer, so its opening message is not used.
-2. Open **Interaction Center > Management > Inbound entry points** and edit (or add) the **Text messages** entry point that picks the number under **Numbers**.
+1. Make the profile under **Artificial intelligence** → **Profiles**. **Add profile** with the **Customer care by text** starting point fills in the instructions. Every **Chat** profile can be picked. The AI replies to the customer, so its opening message is not used.
+2. Open **Interaction center** → **Management** → **Inbound entry points** and edit (or add) the **Text messages** entry point that picks the number under **Numbers**.
 3. On the **Routing** card, set **Route to** to **AI agent** and choose the profile under **AI agent**. Click **Save**.
 4. Optionally, give the number an inbound **SMS** [subject](subjects.md) whose **Address** is that number. Its subject, campaign and [subject flow](subject-flows.md) are used for the conversation: the dispositions the AI picks from, the no-response timeout, and whether it may hand the customer to a person. Without one, the AI still answers, but it has no dispositions to choose from and cannot hand the conversation over.
 
@@ -127,6 +129,26 @@ A text goes to people instead, in the shared inbox and with the entry point's au
 
 This needs the **SMS Omnichannel Automation** and **SMS Messaging Channel** features, which add **AI agent** to the **Route to** list of text entry points.
 
+## Let the AI answer incoming email
+
+Email works the same way as texts. Set the AI profile on the address's **email entry point**, and the AI takes the customer's first email itself.
+
+<YouTube video="omnichannel-email-ai-automation" title="Video of making the profile and routing an email address to it" start={90} end={213} />
+
+1. Enable **Email Omnichannel Automation** under **Tools** → **Features**.
+2. Make the profile under **Artificial intelligence** → **Profiles**. **Add profile**, pick the category **Email** and **Start** the **Customer care by email** starting point, then give it a title and a chat deployment. In the instructions, fill in the section **About the business**: the AI answers only from those facts and from what the customer tells it.
+3. Open **Interaction center** → **Management** → **Inbound entry points** and edit (or add) the **Email** entry point that picks the address.
+4. On the **Routing** card, set **Route to** to **AI agent** and choose the profile under **AI agent**. Click **Save**.
+5. Give the address an inbound **Email** [subject](subjects.md) whose **Address** is that address, so the AI has dispositions to choose from and, if you allow it, someone to hand the customer to. Without one, the AI still answers, but the conversation never completes and cannot be handed over.
+
+While the entry point is open, the first email from a customer starts an automated conversation. The AI waits at least 15 seconds, in case another email follows, and answers in the same thread. The conversation does not appear in the messaging workspace unless the AI hands it to a person. To read it, open the contact, click **List activities**, and under **Completed activities** choose **Review AI conversation**.
+
+An email goes to people instead, in the shared inbox, when the entry point is closed, a person already has an open conversation with the customer on that address, or the customer's last AI conversation on that address ended less than an hour ago.
+
+The AI can also write first. On **Load activities**, **Add activity load**, choose **Automatic**, pick the subject, the campaign and the AI profile, set **Channel** to **Email** and **Address** to the address the opening emails come from, and optionally a **Re-engagement** cadence and **Business hours**. The load needs a **Record type**, such as **Contact**.
+
+This needs the **Email Omnichannel Automation** and **Email Messaging Channel** features, which add **AI agent** to the **Route to** list of email entry points. See the [Email channel](../omnichannel/email.md#automate-email-ai).
+
 ## AI options on an automatic load
 
 | Field | What it does |
@@ -140,15 +162,15 @@ This needs the **SMS Omnichannel Automation** and **SMS Messaging Channel** feat
 
 ## When the conversation ends
 
-The AI picks a disposition using your hints and what the customer said, the summary is saved as the activity's notes, and the subject flow runs exactly as if an agent had completed it. When the customer never spoke, or decided nothing your dispositions record, no disposition is picked for them: the call takes the one for its outcome, such as the one wired to **Try Again** so the contact is called again, or the one for *No answer* or *Disconnected* (see [Dispositions](dispositions.md#outcomes)). Open **Review AI conversation** on the activity to read the full transcript. When the profile's [AI persona](../ai/personas.md) has a **Language**, the summary is written in that language, and so is the briefing an agent reads when a call is handed to them.
+The AI picks a disposition using your hints and what the customer said, the summary is saved as the activity's notes, and the subject flow runs exactly as if an agent had completed it. When the customer never spoke, or decided nothing your dispositions record, no disposition is picked for them: the call takes the one for its outcome, such as the one wired to **Try again** so the contact is called again, or the one for *No answer* or *Disconnected* (see [Dispositions](dispositions.md#outcomes)). Open **Review AI conversation** on the activity to read the full transcript. When the profile's [AI persona](../ai/personas.md) has a **Language**, the summary is written in that language, and so is the briefing an agent reads when a call is handed to them.
 
-To find it, open the contact from **Interaction Center > Contacts**, click **List Activities**, and look under **Completed Activities**: each completed AI activity shows its disposition, channel and summary, with a **Review AI conversation** button. The transcript is read-only: the page says the conversation was handled automatically, and there is no reply box. The screencast opens a completed AI phone call and reads the whole conversation:
+To find it, open the contact from **Interaction center** → **Contacts**, click **List activities**, and look under **Completed activities**: each completed AI activity shows its disposition, channel and summary, with a **Review AI conversation** button. The transcript is read-only: the page says the conversation was handled automatically, and there is no reply box. The screencast opens a completed AI phone call and reads the whole conversation:
 
-<YouTube video="contact-center-agent-walkthroughs" title="Video of opening a contact's completed AI call and reading its transcript with Review AI conversation" start={695} end={717} />
+<YouTube video="contact-center-ai-outbound-calls" title="Video of a completed AI call on a contact and its transcript opened with Review AI conversation" start={315} end={362} />
 
 ### When an AI call is cut off
 
-If the AI's live voice connection drops in the middle of a call, the platform first tries to reconnect, up to two times, and the AI carries on with the conversation so far. If that does not work, the caller is handed to a live agent when the subject allows it. Otherwise the caller hears a short apology and the call ends. The activity then takes the disposition the subject's **Try Again** action is wired to, so the contact is called again, and its notes say the conversation was cut short. A subject with no **Try Again** action keeps the disposition the AI picked.
+If the AI's live voice connection drops in the middle of a call, the platform first tries to reconnect, up to two times, and the AI carries on with the conversation so far. If that does not work, the caller is handed to a live agent when the subject allows it. Otherwise the caller hears a short apology and the call ends. The activity then takes the disposition the subject's **Try again** action is wired to, so the contact is called again, and its notes say the conversation was cut short. A subject with no **Try again** action keeps the disposition the AI picked.
 
 ### Live agent handoff
 

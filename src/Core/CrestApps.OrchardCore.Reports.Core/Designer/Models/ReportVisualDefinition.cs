@@ -85,6 +85,12 @@ public sealed class ReportVisualDefinition
     public bool ShowSubtotals { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether the people who run the report may sort a table by clicking a column
+    /// header: ascending, then descending, then back to the report's own order. Cross-tabs keep their order.
+    /// </summary>
+    public bool AllowSorting { get; set; }
+
+    /// <summary>
     /// Gets or sets a value indicating whether a bar or area chart stacks its series.
     /// </summary>
     public bool Stacked { get; set; }

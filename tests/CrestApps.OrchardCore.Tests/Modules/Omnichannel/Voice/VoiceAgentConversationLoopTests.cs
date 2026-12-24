@@ -1,4 +1,5 @@
-﻿using CrestApps.Core;
+﻿using System.Security.Claims;
+using CrestApps.Core;
 using CrestApps.Core.AI;
 using CrestApps.Core.AI.Capabilities;
 using CrestApps.Core.AI.Chat;
@@ -8,6 +9,7 @@ using CrestApps.Core.AI.Handlers;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.Omnichannel.Core;
@@ -21,8 +23,8 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.ContentManagement;
-using OrchardCore.Liquid;
 using OrchardCore.Modules;
+using HttpContextAccessor = Microsoft.AspNetCore.Http.HttpContextAccessor;
 
 namespace CrestApps.OrchardCore.Tests.Modules.Omnichannel.Voice;
 
@@ -46,6 +48,26 @@ public sealed partial class VoiceAgentConversationLoopTests
         // Assert
         Assert.Single(harness.Media.Spoken);
         Assert.Equal(0, harness.Media.Hangups);
+    }
+
+    [Fact]
+    public async Task TheTurnsTools_RunForTheVisitorOnTheLine()
+    {
+        // Arrange
+        var harness = new LoopHarness();
+        harness.Caller.User = new ClaimsPrincipal(new ClaimsIdentity("test"));
+
+        ClaimsPrincipal caller = null;
+        harness.Reply = "We have a few that would suit you.";
+        harness.DuringCompletion = () => caller = harness.Caller.User;
+
+        // Act
+        await harness.HandleAsync(VoiceAgentEventKind.Answered, cancellationToken: TestContext.Current.CancellationToken);
+        await harness.HandleAsync(VoiceAgentEventKind.Transcription, "I am looking for a small SUV.", cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.NotNull(caller);
+        Assert.False(caller.Identity.IsAuthenticated);
     }
 
     [Fact]
@@ -1431,7 +1453,9 @@ public sealed partial class VoiceAgentConversationLoopTests
                     CompletionContext = context;
                     DuringCompletion?.Invoke();
                 })
-                .ReturnsAsync(() => new ChatResponse(new ChatMessage(ChatRole.Assistant, Reply)));
+                .Returns((AIDeployment _, IEnumerable<ChatMessage> messages, AICompletionContext context, CancellationToken token) => ToolCall is null
+                    ? Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, Reply)))
+                    : ToolCall.CompleteAsync(context, messages, CreateToolServices(), token));
 
             DeploymentManager = new Mock<IAIDeploymentManager>();
             var deploymentManager = DeploymentManager;
@@ -1508,12 +1532,16 @@ public sealed partial class VoiceAgentConversationLoopTests
                 CallerKeys,
                 SessionTracker,
                 CallShutdown,
-                Mock.Of<ILiquidTemplateManager>(),
-                Mock.Of<CrestApps.Core.AI.Tooling.IToolRegistry>(),
+                Mock.Of<IAIProfileTextRenderer>(),
+                ToolRegistry.Object,
                 new CrestApps.OrchardCore.Omnichannel.Core.Services.OmnichannelConversationContextFactory(Mock.Of<IContentManager>(), Mock.Of<CrestApps.Core.Services.ICatalog<CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelCampaign>>(), Mock.Of<CrestApps.OrchardCore.Omnichannel.Core.Services.IOmnichannelChannelEndpointStore>()),
-                new CrestApps.OrchardCore.Omnichannel.Voice.Services.AIVoiceCallCommands(), Mock.Of<CrestApps.OrchardCore.AI.Core.Conversations.IAIConversationTurnNotifier>(), null,
+                new CrestApps.OrchardCore.Omnichannel.Voice.Services.AIVoiceCallCommands(), Mock.Of<CrestApps.OrchardCore.AI.Core.Conversations.IAIConversationTurnNotifier>(),
+                Caller,
+                null,
                 Mock.Of<IContentManager>(),
                 Clock,
+                CrestApps.OrchardCore.Tests.Omnichannel.ChannelToolTestServices.CreateGate(),
+                CrestApps.OrchardCore.Tests.Omnichannel.ChannelToolTestServices.CreateToolDefinitions(),
                 NullLogger<VoiceAgentConversationLoop>.Instance,
                 new CrestApps.OrchardCore.Tests.Telephony.Doubles.PassThroughStringLocalizer<VoiceAgentConversationLoop>());
         }
@@ -1522,6 +1550,11 @@ public sealed partial class VoiceAgentConversationLoopTests
         /// The loop's clock, which a test moves forward to put time between the moments of a call.
         /// </summary>
         public CrestApps.OrchardCore.Tests.Modules.ContactCenter.AdvanceableClock Clock { get; } = new(new DateTime(2026, 9, 24, 15, 42, 50, DateTimeKind.Utc));
+
+        /// <summary>
+        /// Who the call's tools are called for.
+        /// </summary>
+        public UserAccessor Caller { get; } = new(new HttpContextAccessor());
 
         public OmnichannelActivity Activity { get; }
 

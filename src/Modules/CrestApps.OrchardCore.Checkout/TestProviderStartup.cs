@@ -1,9 +1,11 @@
 using CrestApps.OrchardCore.Checkout.Drivers;
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Checkout.Tasks;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using OrchardCore.BackgroundTasks;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Environment.Shell.Configuration;
 using OrchardCore.Modules;
@@ -69,7 +71,9 @@ public sealed class TestProviderStartup : StartupBase
         services.AddScoped<ICheckoutPaymentProvider>(sp => sp.GetRequiredService<TestCheckoutPaymentProvider>());
         services.AddScoped<ICheckoutPaymentRefundProvider>(sp => sp.GetRequiredService<TestCheckoutPaymentProvider>());
         services.AddScoped<ICheckoutSavedPaymentMethodProvider>(sp => sp.GetRequiredService<TestCheckoutPaymentProvider>());
+        services.AddScoped<ICheckoutPaymentMethodSetupProvider>(sp => sp.GetRequiredService<TestCheckoutPaymentProvider>());
         services.AddScoped<ICheckoutRecurringPaymentProvider>(sp => sp.GetRequiredService<TestCheckoutPaymentProvider>());
+        services.AddSingleton<IBackgroundTask, TestPaymentReturnBackgroundTask>();
         services.AddDisplayDriver<CheckoutFlowPaymentMethod, TestCheckoutPaymentMethodDisplayDriver>();
     }
 }

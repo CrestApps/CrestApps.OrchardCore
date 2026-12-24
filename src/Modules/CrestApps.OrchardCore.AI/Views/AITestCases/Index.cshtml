@@ -3,7 +3,7 @@
 @model AITestCasesIndexViewModel
 
 <zone Name="Title">
-    <breadcrumb name="AITestCases" title="@T["AI Tests"]" />
+    <breadcrumb name="AITestCases" title="@T["AI tests"]" />
 </zone>
 
 <form asp-action="Index" asp-route-pageSize="@Context.Request.Query["pageSize"]" method="post" class="no-multisubmit" data-list-management data-selected-label="@T["selected"]" data-client-side-search="false">
@@ -30,7 +30,7 @@
 
     <admin-list name="AITestCases" context="Model.List"
                 bulk-actions="Model.Options.BulkActions"
-                empty-message="@(Model.HasTests ? T["No test cases match your search."] : T["<strong>Nothing here!</strong> A test case plays a simulated customer against an AI profile and judges the conversation. Add one, or open a conversation in AI Chat sessions and choose <strong>Create test</strong>."])">
+                empty-message="@(Model.HasTests ? T["No test cases match your search."] : T["<strong>Nothing here!</strong> A test case plays a simulated customer against an AI profile and judges the conversation. Add one, or open a conversation in 'AI chat sessions' and choose <strong>Create test</strong>."])">
         <admin-list-list item-css-class="list-group-item" />
         <admin-list-grid>
             <admin-list-column type="Select" />

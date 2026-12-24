@@ -11,9 +11,13 @@ using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Reports;
 using CrestApps.OrchardCore.Reports.Models;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
+using OrchardCore.Environment.Shell;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Tests.Modules.ContactCenter.Reports;
@@ -53,7 +57,7 @@ public sealed class AgentAvailabilityReportProviderTests
 
         var campaign = QueueRow(document, "ghost", "Spring promo");
         Assert.Equal("No", campaign.Cells[6]);
-        Assert.Contains("Not Available (presence is Busy).", campaign.Cells[7], StringComparison.Ordinal);
+        Assert.Contains("Not available (presence is Busy).", campaign.Cells[7], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -523,7 +527,11 @@ public sealed class AgentAvailabilityReportProviderTests
             sessionManager.Object,
             interactionManager.Object,
             availabilityOptions,
-            clock.Object);
+            clock.Object,
+            new AgentPhoneStatusService([]),
+            new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions())),
+            new ShellSettings { Name = "Default" },
+            NullLogger<AgentAvailabilityService>.Instance);
         var routingService = new ActivityRoutingService(
         [
             new RequiredSkillsRoutingStrategy(clock.Object),
@@ -558,7 +566,8 @@ public sealed class AgentAvailabilityReportProviderTests
             availabilityOptions,
             clock.Object,
             LocalClock(timeZoneId),
-            new FormattingLocalizer<AgentAvailabilityReportProvider>());
+            new FormattingLocalizer<AgentAvailabilityReportProvider>(),
+            new AgentPhoneStatusService([]));
 
         var filter = new ReportFilter();
         ContactCenterReportFilter.SetString(filter, ContactCenterReportFilter.AgentId, agentId);

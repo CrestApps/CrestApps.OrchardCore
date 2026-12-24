@@ -1,0 +1,54 @@
+@model SeoPagesViewModel
+
+<zone Name="Title">
+    <breadcrumb name="SeoPages" title="@T["SEO pages"]">
+        <breadcrumb-item id="SeoOverview" action="Overview" controller="SeoAdmin" area="CrestApps.OrchardCore.Seo" permission="@AdvancedSeoPermissionsProvider.ViewSeoReports.Name">@T["SEO"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form asp-action="Pages" method="get" id="seo-pages-filter">
+    @if (!string.IsNullOrEmpty(Model.Issue))
+    {
+        <input type="hidden" name="issue" value="@Model.Issue" />
+    }
+    <div class="card text-bg-theme mb-3 position-sticky action-bar">
+        <div class="card-body">
+            <div class="row gx-2">
+                <div class="col">
+                    <div class="input-group">
+                        <input id="search-box" name="q" value="@Model.Search" class="form-control" placeholder="@T["Search by title"]" type="search" autocomplete="off" />
+                        <button type="submit" class="btn btn-outline-secondary" title="@T["Search"]" aria-label="@T["Search"]"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
+                    </div>
+                </div>
+                <div class="col-auto">
+                    <a asp-action="Overview" class="btn btn-secondary text-nowrap">@T["Overview"]</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+@if (!string.IsNullOrEmpty(Model.Issue))
+{
+    <div class="alert alert-info d-flex align-items-center" role="status">
+        <div class="flex-grow-1">@T["Pages with the issue '{0}'.", Model.IssueTitle]</div>
+        <a asp-action="Pages" asp-route-q="@Model.Search" asp-route-type="@Model.ContentType" asp-route-grade="@Model.Grade" class="btn btn-sm btn-secondary">@T["Show all pages"]</a>
+    </div>
+}
+
+<admin-list name="SeoPages" context="Model.List"
+            show-select-all="false"
+            empty-message="@T["<strong>Nothing here!</strong> No page has been audited yet. Pages are audited a few minutes after they are published, and the background task audits the others."]">
+    <admin-list-list item-css-class="list-group-item" />
+    <admin-list-grid>
+        <admin-list-column name="Page" position="20" title="@T["Page"]" />
+        <admin-list-column name="Grade" position="30" title="@T["SEO"]" width="auto" />
+        <admin-list-column name="Scores" position="40" title="@T["Scores"]" width="auto" />
+        <admin-list-column name="Audited" position="50" title="@T["Audited"]" width="auto" />
+        <admin-list-column type="Actions" title="@T["Actions"]" />
+    </admin-list-grid>
+</admin-list>
+
+<script at="Foot">
+    document.querySelectorAll('[data-seo-filter]').forEach(select => select.addEventListener('change', () => select.form.submit()));
+</script>

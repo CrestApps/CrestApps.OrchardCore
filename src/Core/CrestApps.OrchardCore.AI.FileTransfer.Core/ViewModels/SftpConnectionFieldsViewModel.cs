@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc.ModelBinding;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.AI.FileTransfer.Core.ViewModels;
 
@@ -18,6 +19,11 @@ public class SftpConnectionFieldsViewModel
     public int? Port { get; set; }
 
     /// <summary>
+    /// Gets or sets the fingerprint the server's host key must have, such as <c>SHA256:...</c>, or several separated by commas.
+    /// </summary>
+    public string HostKeyFingerprint { get; set; }
+
+    /// <summary>
     /// Gets or sets the username.
     /// </summary>
     public string Username { get; set; }
@@ -25,13 +31,18 @@ public class SftpConnectionFieldsViewModel
     /// <summary>
     /// Gets or sets the password.
     /// </summary>
-    public string Password { get; set; }
+    public SecretInputViewModel Password { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether has password.
     /// </summary>
     [BindNever]
     public bool HasPassword { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether to remove the stored password, or the reference to the secret that holds it.
+    /// </summary>
+    public bool RemovePassword { get; set; }
 
     /// <summary>
     /// Gets or sets the private key.
@@ -47,13 +58,18 @@ public class SftpConnectionFieldsViewModel
     /// <summary>
     /// Gets or sets the passphrase.
     /// </summary>
-    public string Passphrase { get; set; }
+    public SecretInputViewModel Passphrase { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether has passphrase.
     /// </summary>
     [BindNever]
     public bool HasPassphrase { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether to remove the stored passphrase, or the reference to the secret that holds it.
+    /// </summary>
+    public bool RemovePassphrase { get; set; }
 
     /// <summary>
     /// Gets or sets the proxy type.
@@ -78,13 +94,18 @@ public class SftpConnectionFieldsViewModel
     /// <summary>
     /// Gets or sets the proxy password.
     /// </summary>
-    public string ProxyPassword { get; set; }
+    public SecretInputViewModel ProxyPassword { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether has proxy password.
     /// </summary>
     [BindNever]
     public bool HasProxyPassword { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether to remove the stored proxy password, or the reference to the secret that holds it.
+    /// </summary>
+    public bool RemoveProxyPassword { get; set; }
 
     /// <summary>
     /// Gets or sets the connection timeout.

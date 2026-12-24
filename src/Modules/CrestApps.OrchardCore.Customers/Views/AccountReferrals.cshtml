@@ -57,7 +57,7 @@
 
         button.addEventListener('click', function () {
             navigator.clipboard.writeText(input.value).then(function () {
-                button.textContent = '@T["Copied"]';
+                button.textContent = @Json.Serialize(T["Copied"].Value);
             });
         });
     })();

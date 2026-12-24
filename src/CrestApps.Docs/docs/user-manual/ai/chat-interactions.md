@@ -10,7 +10,7 @@ A **chat interaction** is a free-form chat where you set everything up yourself,
 
 | | |
 | --- | --- |
-| **Menu** | Artificial Intelligence > Chat Interactions |
+| **Menu** | **Artificial Intelligence** → **Chat interactions** |
 | **Permission** | List chat interactions; Edit own chat interactions; Delete own chat interaction |
 | **Feature** | AI Chat Interactions; AI Documents for Chat Interactions to attach files |
 
@@ -24,7 +24,7 @@ The video covers why chat interactions exist, how to start one and set it up, th
 
 <YouTube video="ai-chat-interactions" title="Video of starting a chat interaction" start={92} end={145} />
 
-1. Open **Artificial Intelligence > Chat Interactions** and click **New Chat**. A new interaction opens and is saved straight away.
+1. Open **Artificial intelligence** → **Chat interactions** and click **New chat**. A new interaction opens and is saved straight away.
 2. In the settings panel on the left, give it a **Title** and pick a **Chat deployment** (or leave **Default**).
 3. Type your question in the message box and press **Enter**.
 
@@ -37,9 +37,9 @@ The chat area works like the chat page of an assistant: answers appear as they a
 <YouTube video="ai-chat-interactions" title="Video of reopening, copying, clearing and deleting interactions" start={255} end={306} />
 
 - The list shows your interactions with their titles. Click **Chat** to reopen one and continue. Type in **Search** and click the search button to find one.
-- In an open interaction, **New Chat** offers **Empty Chat** (start fresh) or **Chat with Preset Settings** (a new interaction with the same model, instructions, files and tools).
-- **Clear History** removes the messages but keeps your files, settings and tools. It cannot be undone.
-- To delete an interaction, open its **Actions** menu in the list and choose **Delete**. To delete several, tick them and use **Actions > Delete** above the list. Deleting an interaction also deletes its files.
+- In an open interaction, **New chat** offers **Empty chat** (start fresh) or **Chat with Preset Settings** (a new interaction with the same model, instructions, files and tools).
+- **Clear history** removes the messages but keeps your files, settings and tools. It cannot be undone.
+- To delete an interaction, open its **Actions** menu in the list and choose **Delete**. To delete several, tick them and use **Actions** → **Delete** above the list. Deleting an interaction also deletes its files.
 
 You see only your own interactions, unless you have the **List chat interactions for others** permission.
 
@@ -66,7 +66,7 @@ When your site uses the GitHub Copilot or Claude engine, its model and **Effort 
 
 Ask questions about your own files or knowledge base.
 
-<YouTube video="ai-walkthroughs" title="Video of uploading a PDF to a chat interaction and receiving a grounded answer that cites the file" start={133} end={201} />
+<YouTube video="ai-chat-interactions-knowledge-and-mcp" title="Video of adding a file on the Knowledge tab of a chat interaction and asking about it" start={99} end={147} />
 
 1. Open the **Knowledge** tab.
 2. Drag files onto **Drag and drop files here**, or click **Browse files**. **Supported formats** lists the file types you can use.
@@ -81,21 +81,27 @@ The answer cites your file as a numbered source. Files you attach belong to this
 | **Document retrieval mode** | **Chunk** (only matching passages of your files) or **Hierarchical** (whole files). **Use site default** keeps the site's choice. |
 | **Attached files** | Your uploaded files. Use **Download file** or **Remove file** on each. |
 
+<YouTube video="ai-chat-interactions-knowledge-and-mcp" title="Video of the files of a chat interaction: download, remove, the document retrieval mode and Clear History" start={147} end={182} />
+
+<YouTube video="ai-chat-interactions-knowledge-and-mcp" title="Video of answering from a data source in a chat interaction and restricting the answers to it" start={182} end={218} />
+
 If the **Knowledge** tab has no upload area, your administrator has not set up document storage or has turned off uploads for chat interactions.
 
 ## Capabilities tab
 
 <YouTube video="ai-chat-interactions" title="Video of letting the AI use tools in a chat interaction" start={215} end={255} />
 
-Let the AI use tools in this interaction. Tick what you need. In **Tools**, type in **Search tools...** to find a tool by name or description, and use **Select All Tools** or **Select All** in a category to tick several at once:
+<YouTube video="ai-chat-interactions-knowledge-and-mcp" title="Video of ticking an MCP connection in a chat interaction and asking a question that needs its tool" start={218} end={258} />
+
+Let the AI use tools in this interaction. Tick what you need. In **Tools**, type in **Search tools...** to find a tool by name or description, and use **Select all tools** or **Select all** in a category to tick several at once:
 
 | Section | What it does |
 | --- | --- |
-| **Connections** | External MCP tool servers. |
-| **A2A Connections** | Remote AI agents. |
+| **MCP connections** | External MCP tool servers. |
+| **A2A connections** | Remote AI agents. |
 | **Agents** | Agent profiles on this site. |
 | **Tools** | Built-in actions, grouped by category. |
-| **Tool Instances** | Tools your team set up, such as a call to your order system. |
+| **Tool instances** | Tools your team set up, such as a call to your order system. |
 
 You can only use tools your role is allowed to use. See [Tools and agents](tools-and-agents.md).
 
@@ -104,7 +110,7 @@ You can only use tools your role is allowed to use. See [Tools and agents](tools
 Voice in chat interactions is set for the whole site by an administrator (see below). Depending on the setting:
 
 - **Audio input** adds a microphone (**Voice input**) to dictate your message.
-- **Conversation** adds a **Start Conversation** button for spoken back-and-forth. Click **End Conversation** to go back to typing.
+- **Conversation** adds a **Start conversation** button for spoken back-and-forth. Click **End conversation** to go back to typing.
 - With read-aloud turned on, each answer has a **Read aloud** button.
 
 How these buttons work is described in [Chat with an AI assistant](chat.md#talk-instead-of-type).
@@ -113,12 +119,14 @@ How these buttons work is described in [Chat with an AI assistant](chat.md#talk-
 
 <YouTube video="ai-chat-interactions" title="Video of the site settings for chat interactions" start={306} end={342} />
 
-Open **Settings > Artificial Intelligence**:
+<YouTube video="ai-chat-interactions-knowledge-and-mcp" title="Video of the Documents card of the AI settings: the index profile and uploads in chat interactions" start={74} end={99} />
+
+Open **Settings** → **Artificial intelligence**:
 
 | Section | Field | What it does |
 | --- | --- | --- |
-| **Chat Interactions** | **Chat mode** | **Text input**, **Audio input** (needs a default speech-to-text deployment) or **Conversation** (needs speech-to-text and text-to-speech). Applies to every chat interaction. |
-| **Chat Interactions** | **Enable text-to-speech playback** | Adds a **Read aloud** button to every answer. Needs a default text-to-speech deployment. |
+| **Chat interactions** | **Chat mode** | **Text input**, **Audio input** (needs a default speech-to-text deployment) or **Conversation** (needs speech-to-text and text-to-speech). Applies to every chat interaction. |
+| **Chat interactions** | **Enable text-to-speech playback** | Adds a **Read aloud** button to every answer. Needs a default text-to-speech deployment. |
 | **Documents** | **Index profile**, **Document retrieval mode** | Where attached files are stored and how they are searched. See [Knowledge](knowledge.md#before-you-start). |
 | **Documents** | **Allow document uploads in chat interactions** / **Allow image uploads in chat interactions** | Which kinds of files people can attach. Pictures also need a default vision deployment. |
 | **Documents** | **Largest document that can be indexed** / **Describe figures in uploaded documents** | Limits for attached files. |

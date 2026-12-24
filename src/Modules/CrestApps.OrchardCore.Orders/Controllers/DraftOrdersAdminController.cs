@@ -16,6 +16,8 @@ using OrchardCore.ContentManagement;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Email;
 using YesSql;
+using OrchardCore.DisplayManagement;
+using OrchardCore.DisplayManagement.ModelBinding;
 
 namespace CrestApps.OrchardCore.Orders.Controllers;
 
@@ -25,14 +27,14 @@ namespace CrestApps.OrchardCore.Orders.Controllers;
 /// </summary>
 public sealed class DraftOrdersAdminController : Controller
 {
-    private const int MaxLines = 100;
-
     private readonly IOrderStore _orderStore;
     private readonly DraftOrderService _drafts;
     private readonly IContentManager _contentManager;
     private readonly IAuthorizationService _authorizationService;
     private readonly INotifier _notifier;
     private readonly ISession _session;
+    private readonly IDisplayManager<DraftOrderEditViewModel> _editorManager;
+    private readonly IUpdateModelAccessor _updateModelAccessor;
 
     internal readonly IHtmlLocalizer H;
 
@@ -43,6 +45,8 @@ public sealed class DraftOrdersAdminController : Controller
         IAuthorizationService authorizationService,
         INotifier notifier,
         ISession session,
+        IDisplayManager<DraftOrderEditViewModel> editorManager,
+        IUpdateModelAccessor updateModelAccessor,
         IHtmlLocalizer<DraftOrdersAdminController> htmlLocalizer)
     {
         _orderStore = orderStore;
@@ -51,6 +55,8 @@ public sealed class DraftOrdersAdminController : Controller
         _authorizationService = authorizationService;
         _notifier = notifier;
         _session = session;
+        _editorManager = editorManager;
+        _updateModelAccessor = updateModelAccessor;
         H = htmlLocalizer;
     }
 
@@ -150,13 +156,18 @@ public sealed class DraftOrdersAdminController : Controller
             return NotFound();
         }
 
-        if (await _drafts.SendInvoiceAsync(order, User.Identity?.Name, HttpContext.RequestAborted))
+        var sent = await _drafts.SendAsync(order, User.Identity?.Name, HttpContext.RequestAborted);
+
+        if (sent.Sent)
         {
-            await _notifier.SuccessAsync(order.Quote is null ? H["Invoice emailed to {0}.", order.CustomerEmail] : H["Quote emailed to {0}.", order.CustomerEmail]);
+            await _notifier.SuccessAsync(H["{0}", sent.Message]);
         }
         else
         {
-            await _notifier.ErrorAsync(H["The invoice couldn't be emailed. Check the email settings and the site's base URL."]);
+            foreach (var error in sent.Errors)
+            {
+                await _notifier.ErrorAsync(H["{0}", error]);
+            }
         }
 
         return RedirectToAction("Detail", "OrdersAdmin", new { orderId });
@@ -169,6 +180,8 @@ public sealed class DraftOrdersAdminController : Controller
         {
             return Forbid();
         }
+
+        model.Editor = await _editorManager.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: order is null);
 
         var input = ToInput(model);
 
@@ -221,13 +234,13 @@ public sealed class DraftOrdersAdminController : Controller
                 string.IsNullOrEmpty(line.LineId) ? UniqueId.GenerateId() : line.LineId,
                 line.ContentItemId,
                 line.VariantId,
-                Math.Clamp(line.Quantity, 0, 10_000),
+                Math.Clamp(line.Quantity, 0, DraftOrderInputRules.MaxQuantity),
                 ParsePrice(line.UnitPrice)))
             .ToList();
 
         foreach (var productId in (model.AddProductIds ?? []).Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal))
         {
-            if (lines.Count < MaxLines)
+            if (lines.Count < DraftOrderInputRules.MaxLines)
             {
                 // An id now, so the line keeps it from one pricing to the next.
                 lines.Add(new DraftOrderLineInput(UniqueId.GenerateId(), productId, null, 1));
@@ -239,7 +252,7 @@ public sealed class DraftOrdersAdminController : Controller
             CustomerEmail = model.CustomerEmail,
             CustomerName = model.CustomerName,
             Note = model.Note,
-            DueUtc = model.DueDate is { } due ? DateTime.SpecifyKind(due.Date.AddHours(12), DateTimeKind.Utc) : null,
+            DueUtc = model.DueDate is { } due ? DraftOrderInputRules.ToDueUtc(due) : null,
             AddsToOrderId = model.AddsToOrderId,
             Lines = lines,
         };
@@ -256,7 +269,7 @@ public sealed class DraftOrdersAdminController : Controller
         })];
 
     private static decimal? ParsePrice(string value)
-        => decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var price) && price is >= 0 and < 100_000_000
+        => decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var price) && DraftOrderInputRules.IsAcceptedPrice(price)
             ? price
             : null;
 
@@ -313,6 +326,8 @@ public sealed class DraftOrdersAdminController : Controller
             model.Subtotal = order.Subtotal;
             model.Currency = order.Currency;
         }
+
+        model.Editor = await _editorManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: order is null);
     }
 
     private async Task<Order> FindDraftAsync(string orderId)

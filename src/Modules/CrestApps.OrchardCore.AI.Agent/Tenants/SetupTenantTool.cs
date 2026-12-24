@@ -15,7 +15,7 @@ using OrchardCore.Setup.Services;
 namespace CrestApps.OrchardCore.AI.Agent.Tenants;
 
 /// <summary>
-/// Represents the setup tenant tool.
+/// Sets up a tenant that was created, with the checks of the Tenants admin page on its address and database.
 /// </summary>
 public sealed class SetupTenantTool : AIFunction
 {
@@ -28,7 +28,7 @@ public sealed class SetupTenantTool : AIFunction
       "properties": {
         "name": {
           "type": "string",
-          "description": "A unique name for the tenant to be used as identifier."
+          "description": "The name of the tenant to set up."
         },
         "username": {
           "type": "string",
@@ -52,7 +52,7 @@ public sealed class SetupTenantTool : AIFunction
         },
         "databaseProvider": {
           "type": "string",
-          "description": "The database provider to use.",
+          "description": "The database provider to use instead of the tenant's own.",
           "enum": [
             "SqlConnection",
             "MySql",
@@ -62,11 +62,11 @@ public sealed class SetupTenantTool : AIFunction
         },
         "requestUrlPrefix": {
           "type": "string",
-          "description": "A URI prefix to use."
+          "description": "A URI prefix to use instead of the tenant's own: one segment without slashes. No other tenant can have the same host and prefix."
         },
         "requestUrlHost": {
           "type": "string",
-          "description": "One or more qualified domain to use with this tenant."
+          "description": "One or more qualified domain to use with this tenant instead of its own."
         },
         "connectionString": {
           "type": "string",
@@ -121,7 +121,7 @@ public sealed class SetupTenantTool : AIFunction
         var setupService = arguments.Services.GetRequiredService<ISetupService>();
         var identityOptions = arguments.Services.GetRequiredService<IOptions<IdentityOptions>>().Value;
         var emailAddressValidator = arguments.Services.GetRequiredService<IEmailAddressValidator>();
-
+        var shellSettingsManager = arguments.Services.GetRequiredService<IShellSettingsManager>();
         var clock = arguments.Services.GetRequiredService<IClock>();
 
         if (!shellSettings.IsDefaultShell())
@@ -205,35 +205,35 @@ public sealed class SetupTenantTool : AIFunction
             return "The recipe name is invalid.";
         }
 
-        var databaseProvider = arguments.GetFirstValueOrDefault("databaseProvider", tenantSettings["DatabaseProvider"]);
+        var input = TenantSettingsInput.Read(arguments, tenantSettings.Name, tenantSettings);
 
-        if (string.IsNullOrEmpty(databaseProvider))
+        using (var defaultSettings = shellSettingsManager.CreateDefaultSettings().AsDisposable())
+        {
+            TenantSettingsValidator.ApplyConfiguredDatabase(arguments.Services, input, defaultSettings);
+        }
+
+        if (string.IsNullOrEmpty(input.DatabaseProvider))
         {
             logger.LogWarning("AI tool '{ToolName}' failed: missing 'databaseProvider' argument for tenant '{TenantName}'.", Name, name);
 
             return "The databaseProvider argument is required.";
         }
 
-        var requestUrlHost = arguments.GetFirstValueOrDefault("requestUrlHost", tenantSettings.RequestUrlHost);
+        // The setup itself checks that the database can be reached and is not in use.
+        var errors = TenantSettingsValidator.Validate(arguments.Services, input, tenantSettings);
+        var provider = TenantSettingsValidator.FindProvider(arguments.Services, input.DatabaseProvider);
 
-        var requestUrlPrefix = arguments.GetFirstValueOrDefault("requestUrlPrefix", tenantSettings.RequestUrlPrefix);
-
-        if (string.IsNullOrEmpty(requestUrlPrefix) && string.IsNullOrEmpty(requestUrlHost))
+        if (provider?.HasConnectionString == true && string.IsNullOrWhiteSpace(input.ConnectionString))
         {
-            logger.LogWarning("AI tool '{ToolName}' failed: neither 'requestUrlHost' nor 'requestUrlPrefix' was provided for tenant '{TenantName}'.", Name, name);
-
-            return "The requestUrlHost or requestUrlPrefix argument must be provided.";
+            errors.Add("The connection string is required for this database provider.");
         }
 
-        tenantSettings["ConnectionString"] = arguments.GetFirstValueOrDefault("connectionString", tenantSettings["ConnectionString"]);
+        if (errors.Count > 0)
+        {
+            logger.LogWarning("AI tool '{ToolName}' failed: the settings of tenant '{TenantName}' are not valid.", Name, name);
 
-        tenantSettings["Category"] = arguments.GetFirstValueOrDefault("category", tenantSettings["Category"]);
-
-        tenantSettings["Description"] = arguments.GetFirstValueOrDefault("description", tenantSettings["Description"]);
-
-        tenantSettings["TablePrefix"] = arguments.GetFirstValueOrDefault("tablePrefix", tenantSettings["TablePrefix"]);
-
-        tenantSettings["Schema"] = arguments.GetFirstValueOrDefault("schema", tenantSettings["Schema"]);
+            return $"The tenant was not set up. {string.Join(' ', errors)}";
+        }
 
         string timeZoneId = null;
 
@@ -250,9 +250,20 @@ public sealed class SetupTenantTool : AIFunction
 
         timeZoneId ??= clock.GetSystemTimeZone().TimeZoneId;
 
+        // The settings the site keeps in memory are not changed: a setup that fails must leave the tenant as it was.
+        var newSettings = new ShellSettings(tenantSettings)
+        {
+            RequestUrlHost = input.RequestUrlHost,
+            RequestUrlPrefix = input.RequestUrlPrefix,
+        };
+
+        newSettings["RecipeName"] = recipe.Name;
+        newSettings["Category"] = arguments.GetFirstValueOrDefault("category", tenantSettings["Category"]);
+        newSettings["Description"] = arguments.GetFirstValueOrDefault("description", tenantSettings["Description"]);
+
         var setupContext = new SetupContext
         {
-            ShellSettings = tenantSettings,
+            ShellSettings = newSettings,
             EnabledFeatures = null, // default list.
             Errors = new Dictionary<string, string>(),
             Recipe = recipe,
@@ -263,25 +274,31 @@ public sealed class SetupTenantTool : AIFunction
                 { SetupConstants.AdminEmail, email },
                 { SetupConstants.AdminPassword, password },
                 { SetupConstants.SiteTimeZone, timeZoneId },
+                { SetupConstants.DatabaseProvider, input.DatabaseProvider },
+                { SetupConstants.DatabaseConnectionString, provider.HasConnectionString ? input.ConnectionString : null },
+                { SetupConstants.DatabaseTablePrefix, input.TablePrefix },
+                { SetupConstants.DatabaseSchema, input.Schema },
             },
         };
 
-        if (!string.IsNullOrEmpty(tenantSettings["ConnectionString"]))
-        {
-            setupContext.Properties[SetupConstants.DatabaseProvider] = tenantSettings["DatabaseProvider"];
-            setupContext.Properties[SetupConstants.DatabaseConnectionString] = tenantSettings["ConnectionString"];
-            setupContext.Properties[SetupConstants.DatabaseTablePrefix] = tenantSettings["TablePrefix"];
-            setupContext.Properties[SetupConstants.DatabaseSchema] = tenantSettings["Schema"];
-        }
-        else
-        {
-            setupContext.Properties[SetupConstants.DatabaseProvider] = databaseProvider;
-            setupContext.Properties[SetupConstants.DatabaseConnectionString] = null;
-            setupContext.Properties[SetupConstants.DatabaseTablePrefix] = tenantSettings["TablePrefix"];
-            setupContext.Properties[SetupConstants.DatabaseSchema] = tenantSettings["Schema"];
-        }
+        // Requests to the tenant wait while it is set up, as they do when its setup page is used.
+        tenantSettings.AsInitializing();
 
-        var executionId = await setupService.SetupAsync(setupContext);
+        var completed = false;
+
+        try
+        {
+            await setupService.SetupAsync(setupContext);
+
+            completed = setupContext.Errors.Count == 0;
+        }
+        finally
+        {
+            if (!completed)
+            {
+                tenantSettings.AsUninitialized();
+            }
+        }
 
         // Check if any Setup component failed (e.g., database connection validation).
         if (setupContext.Errors.Count > 0)

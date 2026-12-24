@@ -1,0 +1,51 @@
+@using CrestApps.OrchardCore.Surveys.Workflows
+
+@model SurveyTaskViewModel
+
+<div class="ocat-wrapper">
+    <label asp-for="SurveyId" class="ocat-label">@T["Survey ID"]</label>
+    <div class="ocat-end">
+        <input asp-for="SurveyId" class="form-control code" />
+        <span class="hint">@T["The ID of the survey, a Liquid expression such as Workflow.Input.SurveyId between double braces."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="UserId" class="ocat-label">@T["User ID"]</label>
+    <div class="ocat-end">
+        <input asp-for="UserId" class="form-control code" />
+        <span class="hint">@T["The ID of the user. Supports Liquid."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="ExtraMinutes" class="ocat-label">@T["Extra minutes"]</label>
+    <div class="ocat-end">
+        <input asp-for="ExtraMinutes" class="form-control code" />
+        <span class="hint">@T["The minutes added to the time limit."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="ExtraAttempts" class="ocat-label">@T["Extra attempts"]</label>
+    <div class="ocat-end">
+        <input asp-for="ExtraAttempts" class="form-control code" />
+        <span class="hint">@T["The attempts added to the limit."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Reason" class="ocat-label">@T["Reason"]</label>
+    <div class="ocat-end">
+        <input asp-for="Reason" class="form-control code" />
+        <span class="hint">@T["Why. Required; kept with the change."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="OutputName" class="ocat-label">@T["Output name"]</label>
+    <div class="ocat-end">
+        <input asp-for="OutputName" class="form-control code" />
+        <span class="hint">@T["The workflow output that holds the result."]</span>
+    </div>
+</div>

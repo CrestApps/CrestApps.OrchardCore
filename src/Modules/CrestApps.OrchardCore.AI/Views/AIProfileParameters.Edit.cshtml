@@ -18,26 +18,26 @@
 <div class="ocat-wrapper">
     <label asp-for="Temperature" class="ocat-label">
         @T["Temperature"]
-        <span class="text-muted ms-1" data-bs-toggle="tooltip" title="@T["Controls randomness. Lowering the temperature means that the model will produce more repetitive and deterministic responses. Increasing the temperature will result in more unexpected or creative responses. Try adjusting temperature or Top P but not both."]">
+        <span class="text-muted ms-1" data-bs-toggle="tooltip" title="@T["Controls randomness. Lowering the temperature means that the model will produce more repetitive and deterministic responses. Increasing the temperature will result in more unexpected or creative responses. Try adjusting temperature or top P but not both."]">
             <i class="fa-solid fa-circle-question" aria-hidden="true"></i>
         </span>
     </label>
     <div class="ocat-end">
         <input type="number" class="form-control" asp-for="Temperature" step="0.01" min="0" max="1">
-        <span class="hint">@T["Controls randomness. Lowering the temperature means that the model will produce more repetitive and deterministic responses. Increasing the temperature will result in more unexpected or creative responses. Try adjusting temperature or Top P but not both."]</span>
+        <span class="hint">@T["Controls randomness. Lowering the temperature means that the model will produce more repetitive and deterministic responses. Increasing the temperature will result in more unexpected or creative responses. Try adjusting temperature or top P but not both."]</span>
     </div>
 </div>
 
 <div class="ocat-wrapper">
     <label asp-for="TopP" class="ocat-label">
         @T["Top P"]
-        <span class="text-muted ms-1" data-bs-toggle="tooltip" title="@T["Similar to temperature, this controls randomness but uses a different method. Lowering Top P will narrow the model's token selection to likelier tokens. Increasing Top P will let the model choose from tokens with both high and low likelihood. Try adjusting temperature or Top P but not both."]">
+        <span class="text-muted ms-1" data-bs-toggle="tooltip" title="@T["Similar to temperature, this controls randomness but uses a different method. Lowering top P will narrow the model's token selection to likelier tokens. Increasing Top P will let the model choose from tokens with both high and low likelihood. Try adjusting temperature or Top P but not both."]">
             <i class="fa-solid fa-circle-question" aria-hidden="true"></i>
         </span>
     </label>
     <div class="ocat-end">
         <input type="number" class="form-control" asp-for="TopP" step="0.01" min="0" max="1">
-        <span class="hint">@T["Similar to temperature, this controls randomness but uses a different method. Lowering Top P will narrow the model's token selection to likelier tokens. Increasing Top P will let the model choose from tokens with both high and low likelihood. Try adjusting temperature or Top P but not both."]</span>
+        <span class="hint">@T["Similar to temperature, this controls randomness but uses a different method. Lowering top P will narrow the model's token selection to likelier tokens. Increasing Top P will let the model choose from tokens with both high and low likelihood. Try adjusting temperature or Top P but not both."]</span>
     </div>
 </div>
 

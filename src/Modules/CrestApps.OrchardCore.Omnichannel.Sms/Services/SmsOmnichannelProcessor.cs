@@ -4,18 +4,16 @@ using CrestApps.Core.AI.Chat;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.Consent;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Telemetry;
-using Fluid;
-using Fluid.Values;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Localization;
 using OrchardCore.ContentManagement;
-using OrchardCore.Liquid;
 using OrchardCore.Modules;
 using OrchardCore.Sms;
 
@@ -33,7 +31,7 @@ public sealed class SmsOmnichannelProcessor : IOmnichannelProcessor
     private readonly ISubjectFlowSettingsService _subjectFlowSettingsService;
     private readonly ICatalog<OmnichannelChannelEndpoint> _channelEndpointCatalog;
     private readonly ISmsProviderRouter _smsProviderRouter;
-    private readonly ILiquidTemplateManager _liquidTemplateManager;
+    private readonly IAIProfileTextRenderer _textRenderer;
     private readonly IContentManager _contentManager;
     private readonly IConsentService _consentService;
     private readonly IClock _clock;
@@ -50,7 +48,7 @@ public sealed class SmsOmnichannelProcessor : IOmnichannelProcessor
     /// <param name="subjectFlowSettingsService">The subject flow settings service.</param>
     /// <param name="channelEndpointCatalog">The channel endpoint catalog.</param>
     /// <param name="smsProviderRouter">The router that sends through the provider owning the sending number.</param>
-    /// <param name="liquidTemplateManager">The liquid template manager.</param>
+    /// <param name="textRenderer">Renders the opening message the profile's author wrote.</param>
     /// <param name="contentManager">The content manager.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
@@ -62,7 +60,7 @@ public sealed class SmsOmnichannelProcessor : IOmnichannelProcessor
         ISubjectFlowSettingsService subjectFlowSettingsService,
         ICatalog<OmnichannelChannelEndpoint> channelEndpointCatalog,
         ISmsProviderRouter smsProviderRouter,
-        ILiquidTemplateManager liquidTemplateManager,
+        IAIProfileTextRenderer textRenderer,
         IContentManager contentManager,
         IConsentService consentService,
         IClock clock,
@@ -75,7 +73,7 @@ public sealed class SmsOmnichannelProcessor : IOmnichannelProcessor
         _subjectFlowSettingsService = subjectFlowSettingsService;
         _channelEndpointCatalog = channelEndpointCatalog;
         _smsProviderRouter = smsProviderRouter;
-        _liquidTemplateManager = liquidTemplateManager;
+        _textRenderer = textRenderer;
         _contentManager = contentManager;
         _consentService = consentService;
         _clock = clock;
@@ -155,30 +153,27 @@ public sealed class SmsOmnichannelProcessor : IOmnichannelProcessor
                 ProfileId = profile.ItemId,
                 CreatedUtc = _clock.UtcNow,
                 LastActivityUtc = _clock.UtcNow,
-                Title = S["Automated SMS Activity"],
+                Title = S["Automated SMS activity"],
             };
         }
 
         var contact = await _contentManager.GetAsync(activity.ContactContentItemId, VersionOptions.Latest);
 
-        var templateContext = new Dictionary<string, FluidValue>
+        var templateContext = new Dictionary<string, object>
         {
-            ["Activity"] = ObjectValue.Create(activity),
-            ["Contact"] = ObjectValue.Create(contact),
-            ["FlowSettings"] = ObjectValue.Create(flowSettings),
-            ["Profile"] = ObjectValue.Create(profile),
-            ["Session"] = ObjectValue.Create(chatSession),
+            ["Activity"] = activity,
+            ["Contact"] = contact,
+            ["FlowSettings"] = flowSettings,
+            ["Profile"] = profile,
+            ["Session"] = chatSession,
         };
 
         if (campaign is not null)
         {
-            templateContext["Campaign"] = ObjectValue.Create(campaign);
+            templateContext["Campaign"] = campaign;
         }
 
-        var initialPrompt = await _liquidTemplateManager.RenderStringAsync(
-            initialPromptPattern,
-            NullEncoder.Default,
-            templateContext);
+        var initialPrompt = await _textRenderer.RenderAsync(initialPromptPattern, templateContext);
 
         initialPrompt = initialPrompt?.Trim();
 

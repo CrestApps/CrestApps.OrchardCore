@@ -17,13 +17,15 @@ This is the difference between a tool and a tool instance:
 | Tool instance source | Developer, in code | Blueprint only, never callable directly | `http-api-request` |
 | Tool instance | Administrator, in the admin UI | Many per source, one function each | `Order Lookup API`, `Shipping Rates API` |
 
+<YouTube video="ai-tool-instance-parameters" title="Video overview of the parameters of a tool instance" />
+
 ## Enabling the feature
 
-Enable the **AI Tool Instances** feature (`CrestApps.OrchardCore.AI.ToolInstances`). It depends on the **AI Services** feature and adds the **Artificial Intelligence → Tool Instances** admin menu entry.
+Enable the **AI Tool Instances** feature (`CrestApps.OrchardCore.AI.ToolInstances`). It depends on the **AI Services** feature and adds the **Artificial Intelligence** → **Tool instances** admin menu entry.
 
 ## Managing tool instances
 
-**Artificial Intelligence → Tool Instances** lists the instances. **Add Tool Instance** opens a modal of every registered source; the editor then renders the shared **Name** and **Description** fields first, followed by the fields the source contributes. Creating instances in the admin, with a screencast, is described in the User Manual under [Tool instances](../user-manual/ai/tools-and-agents.md#tool-instances).
+**Artificial intelligence** → **Tool instances** lists the instances. **Add tool instance** opens a modal of every registered source; the editor then renders the shared **Name** and **Description** fields first, followed by the fields the source contributes. Creating instances in the admin, with a screencast, is described in the User Manual under [Tool instances](../user-manual/ai/tools-and-agents.md#tool-instances).
 
 The **Name** must be unique across all tool instances and cannot be changed after the instance is created, because it is used to derive the function name that the AI model calls. Function names are prefixed and sanitized automatically, so `Order Lookup API` becomes something like `tool_instance_order_lookup_api`.
 
@@ -59,12 +61,12 @@ All four sources carry the **Knowledgebase** category. Each source captures its 
 
 - **Sitemap** — a **Base URL** (the site root, for example `https://example.com`), an optional **Sitemap URL** (defaults to `{BaseUrl}/sitemap.xml`), an optional **Maximum results**, and an optional **Maximum pages**.
 - **Search index** — a **Base URL** (used to resolve relative links and the default index URL), an optional **Index URL** (defaults to `{BaseUrl}/search/search_index.json`), and an optional **Maximum results**.
-- **Algolia** — an **Application id**, a **search-only API key** (never a write key), an **Index name**, and an optional **Maximum results**. The API key is encrypted with ASP.NET Core data protection before it is stored; when you edit an existing instance, leaving the API key field empty keeps the previously stored key.
+- **Algolia** — an **Application ID**, a **search-only API key** (never a write key), an **Index name**, and an optional **Maximum results**. The API key is encrypted with ASP.NET Core data protection before it is stored; when you edit an existing instance, leaving the API key field empty keeps the previously stored key. Changing the application ID changes the server, so enter the key of the new application.
 - **Website search** — a **Base URL** (the site root) plus overridable request and response-mapping fields, all defaulting to the WordPress REST search endpoint, so a WordPress site needs only a base URL. The **Search endpoint path** (`/wp-json/wp/v2/search`), **Query parameter** (`search`), and **Extra query parameters** (`_embed=1`) shape the request; the **Results array path**, **Title path** (`title`), **URL path** (`url`), and **Snippet path** (`_embedded.self[0].excerpt.rendered`) are dotted paths (supporting `[index]`) that map the JSON response to each result's title, URL, and text snippet. An optional **Maximum results** caps how many results a search returns.
 
 The sitemap and search index sources materialize a corpus (the crawled pages or the downloaded index) on the first search and cache it; later searches reuse the cache until the instance settings change. The website search source keeps no corpus — it issues a live query per request — so there is no cold-start indexing delay and results reflect the site's own relevance ranking.
 
-These instances are usable anywhere tool instances are — on a profile, a chat interaction, or exposed to external clients through the [MCP server](mcp/server#tool-exposure), or to AI agents in the browser through [WebMCP](mcp/webmcp), site-wide or on one content item's page.
+These instances are usable anywhere tool instances are — on a profile, a chat interaction, or exposed to external clients through the [MCP server](mcp/server.md#tool-exposure), or to AI agents in the browser through [WebMCP](mcp/webmcp.md), site-wide or on one content item's page.
 
 ## The data source search source
 
@@ -74,7 +76,7 @@ Each instance binds **one** data source plus the retrieval parameters applied to
 
 - **Data source** — the knowledge base this tool searches. Required.
 - **Retrieval mode** — *Chunk* returns only the matching chunks; *Hierarchical* returns the full source documents those chunks belong to, which gives the model complete context at a much larger payload.
-- **Strictness** — how relevant a result must be to survive (1–5). Leave it empty to use the site default from **Settings → Artificial Intelligence → Data Sources**.
+- **Strictness** — how relevant a result must be to survive (1–5). Leave it empty to use the site default from **Settings** → **Artificial intelligence** → **Data sources**.
 - **Retrieved documents** — the number of top-scoring results to return (3–20). Leave it empty to use the site default.
 - **Filter** — an optional OData filter expression, validated as you save and translated to the index provider's own filter syntax before the search runs.
 
@@ -92,21 +94,33 @@ This source and the data source attached directly to an AI profile share one ret
 
 ## Assigning instances to a profile
 
-The **Tool Instances** section of the **Capabilities** tab on an **AI Profile** (or an **AI Profile Template** of the *Profile* source) lists every instance the current user is allowed to access. Selected instances are stored in `AIToolInstanceMetadata` and passed to the AI model alongside the profile's regular tools.
+The **Tool instances** section of the **Capabilities** tab on an **AI Profile** (or an **AI Profile Template** of the *Profile* source) lists every instance the current user is allowed to access. Selected instances are stored in `AIToolInstanceMetadata` and passed to the AI model alongside the profile's regular tools.
 
 Because AI profile templates copy their properties onto the profiles created from them, instances selected on a template are inherited by every profile created from that template.
 
 ## Assigning instances to a chat interaction
 
-The **Capabilities** tab of a **Chat Interaction** has the same **Tool Instances** section. Cloning an interaction (**Chat with Preset Settings**) carries the selected instances over to the copy.
+The **Capabilities** tab of a **Chat Interaction** has the same **Tool instances** section. Cloning an interaction (**Chat with Preset Settings**) carries the selected instances over to the copy.
 
 See [Use a tool instance](../user-manual/ai/tools-and-agents.md#use-a-tool-instance) in the User Manual.
 
 ## Using instances during post-session processing
 
-AI profiles and profile templates that use post-session processing can also invoke tool instances while analyzing a closed conversation. Open the **Data Processing & Metrics** tab, then open the post-session **Capabilities** tab, where tools and tool instances are selected together.
+AI profiles and profile templates that use post-session processing can also invoke tool instances while analyzing a closed conversation. Open the **Data processing and metrics** tab, then open the post-session **Capabilities** tab, where tools and tool instances are selected together.
 
 This selection is stored separately from the **Capabilities** selection, so an instance that a live conversation may call is not automatically available during post-session analysis, and vice versa. Selecting only tool instances is enough to run post-session processing through the tool-enabled path; no regular tools are required.
+
+## Who may use an instance
+
+Each instance editor has a **Who may use it** card. Its rule is stored in the instance's `AIToolInstanceAccessMetadata` and checked right before every call, whichever profile, agent, MCP client or workflow makes it:
+
+- **Who may call it**: holders of the instance's own permission (the default, `AccessAITool_{functionName}`, implied by **Access any AI tool**), anyone, signed-in users, or holders of specific permissions picked from the site's permissions. You can pick only permissions you hold, and a permission name the site doesn't know is refused. Opening an instance to more callers (signed-in users over a permission, anyone over signed-in users, or a permission it didn't name before), saying it does less than before, or turning its approval off also needs **Access any AI tool**. A new instance starts from its own permission, so without **Access any AI tool** you can save it only with that permission or narrower, and copying an instance whose rule names other permissions needs it too; the same goes for connections, agents, prompts and resources with their own "any" permission. A permission the **Anonymous** role holds, such as **View content** by default, lets every visitor in, so the editor treats it as anyone: moving to it from signed-in users counts as opening the record to more callers, and it can't be chosen where anyone isn't allowed (an instance that deletes data or changes security settings, or a source that keeps anyone out). The gate also never opens an instance that deletes data or changes security settings to a visitor through a permission. The editor checks the Anonymous role when the record is saved: a permission saved before stays when visitors are granted it later, and so does the instance's own permission if you grant that to **Anonymous**. Granting a role to visitors opens to them every instance of another kind that the role's permissions let in, so review the instances that use a permission before you grant it to **Anonymous**.
+- **What it does**: reads data, changes data, reaches outside the site, deletes data or changes security settings. The card lists only the kinds at or above the floor of the instance's source and says what that floor is: an HTTP API request reaches outside the site, a workflow changes data at least, a documentation search reads data.
+- **Requires approval**: a person approves each call. It is always on for instances that reach outside the site, delete data or change security settings.
+
+The MCP server and WebMCP treat an instance like any other tool: their settings decide whether it is exposed (picked by name, or **Expose all tools except destructive and security ones**), and this rule decides which clients see and call it. An instance that requires approval is never exposed to their clients, and isn't listed in their pickers, because nobody can approve a call they make directly. HTTP API request instances reach outside the site, so they always require approval.
+
+**Anyone** is shown only when the instance's source allows it (the documentation and data source searches do; HTTP API requests and workflows don't), and it is refused for instances that delete data or change security settings. The editor refuses what CrestApps.Core's catalog validation refuses, so a saved rule always passes it.
 
 ## Permissions
 
@@ -119,7 +133,9 @@ The feature adds two permissions:
 
 Only `ManageAIToolInstances` is ever checked to decide whether the user may reach the management surface. The ownership check is applied afterwards, so a user who does not hold `ManageAIToolInstancesCreatedByOthers` may still manage their own instances.
 
-In addition, every configured instance produces a dynamic `AccessAITool_{functionName}` permission, exactly like a regular AI tool. The feature replaces the default tool instance registry with a permission-aware one, so an instance is only surfaced to the AI model when the current user is authorized for that instance.
+In addition, an instance has its own permission, `AccessAITool_{functionName}`, implied by **Access any AI tool**. It is only the fallback of the instance's **Who may call it**: it is listed on the **Roles** page while the rule is left on **Holders of its own permission**, or is set to **Holders of specific permissions** but names none. When the rule names other permissions, or opens the instance to signed-in users or anyone, the instance's own permission isn't listed. **Access any AI tool** is always listed. A role that was granted the instance's permission keeps that grant stored, and it applies again if the rule is set back to its default.
+
+Picking an instance follows the same rule. The **Tool instances** pickers of AI profiles, profile templates, chat interactions and the MCP server and WebMCP settings list an instance for a user its rule lets in (its own permission only as the fallback), and **Access any AI tool** can always pick every instance. The feature replaces the default tool instance registry with a permission-aware one, so an instance is only surfaced to the AI model when the current user is authorized for that instance.
 
 ## Importing and exporting
 
@@ -127,9 +143,11 @@ Tool instances can be moved between tenants with the standard Orchard Core deplo
 
 ### Deployment plan
 
-Enable **OrchardCore.Deployment** together with **AI Tool Instances**. The **AI Tool Instances** deployment step then becomes available when you build a deployment plan under **Tools > Deployments > Plans**. The step exports either every tool instance or only the instances you select. Each exported instance keeps its source, name, description, owner, and source-specific settings.
+Enable **OrchardCore.Deployment** together with **AI tool instances**. The **AI tool instances** deployment step then becomes available when you build a deployment plan under **Tools** → **Deployments** → **Plans**. The step exports either every tool instance or only the instances you select. Each exported instance keeps its source, name, description, owner, and source-specific settings.
 
-Secrets are never written to the export. During export, each source can remove its own sensitive data through an `IAIToolInstanceHandler`. The built-in sources use this to strip their credentials: the **HTTP API request** source clears the API key, bearer token, password, client secret, and any cached OAuth tokens, and the **Algolia** source clears the search-only API key. After importing on the target tenant, edit the instance and re-enter the required credentials.
+Secrets are never written to the export. During export, each source can remove its own sensitive data through an `IAIToolInstanceHandler`. The built-in sources use this to strip their credentials: the **HTTP API request** source clears the API key, bearer token, password, client secret, the values of its default headers and secret parameters, and any cached OAuth tokens, and the **Algolia** source clears the search-only API key. After importing on the target tenant, edit the instance and re-enter the required credentials.
+
+A recipe that updates an existing **HTTP API request** or **Algolia** instance keeps its stored credentials and header values when it leaves them out or blank and the instance stays on the same server. A recipe that moves the instance to another server or Algolia application, or its credentials to another token endpoint, removes the ones it doesn't give again and logs a warning, and so does one that makes a password for a token endpoint a Basic password. The values of secret parameters follow the same rule. An instance that lost a credential is still imported, and works again once the credential is entered on its page. Give credentials in a recipe in clear text; they are stored protected. Text this site encrypted, such as from an export of an earlier version, is not accepted.
 
 ### Recipe step
 
@@ -148,6 +166,12 @@ The deployment step emits an `AIToolInstances` recipe step, which is also the st
           "Properties": {
             "HttpApiRequestToolSettings": {
               "BaseUrl": "https://api.example.com/orders"
+            },
+            "AIToolInstanceAccessMetadata": {
+              "Callers": "Permissions",
+              "Permissions": ["ViewOrders"],
+              "Kind": "External",
+              "RequiresApproval": true
             }
           }
         }
@@ -156,6 +180,8 @@ The deployment step emits an `AIToolInstances` recipe step, which is also the st
   ]
 }
 ```
+
+`AIToolInstanceAccessMetadata` carries the [Who may use it](#who-may-use-an-instance) card. `Callers` is `Default` (the instance's own permission), `Anyone`, `SignedInUsers` or `Permissions`; `Kind` is `Read`, `Write`, `External`, `Destructive` or `Security`. The step applies CrestApps.Core's catalog validation (the source's floor, no anyone for instances that delete data or change security settings), but not the editor's checks of the person saving: it accepts permission names the site doesn't know (they let nobody in) and permissions nobody running the recipe holds, and it may open an instance to more callers. Review recipes from others before you run them. An instance without it needs its own permission.
 
 ## Registering a custom source
 
@@ -282,6 +308,6 @@ Register the driver from a startup class gated with `[RequireFeatures(AIConstant
 
 ## Related
 
-- [AI Tools](tools)
-- [AI Profiles](overview)
-- [AI Profile Templates](profile-templates)
+- [AI Tools](tools.md)
+- [AI Profiles](overview.md)
+- [AI Profile Templates](profile-templates.md)

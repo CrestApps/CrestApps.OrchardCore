@@ -11,7 +11,7 @@ The AI features let you build assistants that answer questions, chat with your w
 
 This section explains each feature in plain words. For installation, configuration files and the technical details, see the [Technical Manual AI overview](../../ai/index.md).
 
-<YouTube video="ai-walkthroughs" title="Screencast touring the AI provider connections, deployments, and profiles admin screens" start={7} end={23} />
+<YouTube video="ai-overview" title="Video overview of the AI features: where connections, deployments, profiles, chat and knowledge are in the admin" />
 
 ## What each feature does
 
@@ -27,11 +27,12 @@ This section explains each feature in plain words. For installation, configurati
 | **Tools and agents** | Let the AI look things up or take action: call your own web services, search documentation sites, or work with other AI agents and services. | Look up an order's status; search your product documentation. |
 | **Memory** | The AI remembers stable preferences of a signed-in user across conversations. | "Always answer in short bullet points." |
 | **Analytics** | Reports on how chats go, how many tokens they use, and what they cost. | See how many questions the assistant resolves, and which days are busiest. |
+| **API keys** | Let a back-office system or a web page use the site's AI without a person signing in, and switch each key off when you need to. | A CRM that starts AI calls; a website chat that only chats with one profile. |
 | **Workflows** | Use AI inside automated workflows, and start a workflow when a chat ends or collects information. | Summarize a form submission; send the details a visitor gave to your sales team. |
 
 ## AI permissions at a glance
 
-Give each role only what it needs, under **Access Control > Roles**. The permissions are grouped by feature on the role page; use **Search permissions** to find one.
+Give each role only what it needs, under **Access control** → **Roles**. The permissions are grouped by feature on the role page; use **Search permissions** to find one.
 
 | For | Permissions |
 | --- | --- |
@@ -39,8 +40,8 @@ Give each role only what it needs, under **Access Control > Roles**. The permiss
 | Changing the connections to AI services | **Manage AI Provider Connections** (give it with care) |
 | Chatting | **Query any AI profile**, or **Query AI profile** for one profile only; **Delete chat session**, **Delete all chat sessions**, **Clear AI memory**; the chat interaction permissions, such as **List chat interactions** |
 | Reports | **View AI Chat Analytics** to see the AI reports; **Export AI Chat Analytics** as well to export AI Chat Session Analytics, AI Chat Extracted Data and AI Chat Conversion Goals |
-| Tools | **Access any AI tool** (marked Security Critical) opens every tool; each tool also has its own **Access AI tool** permission |
-| Public assistants | Give the **Anonymous** role only **Query AI profile** for the public profile |
+| Tools | **Access any AI tool** (marked Security Critical) lets a role pick every tool. Otherwise a role picks a tool with the permission that the tool needs, or with the tool's own **Access AI tool** permission where the list of permissions has one. They decide which tools a person can tick on a profile and pick in a chat interaction. Everyone who can chat with a profile can use every tool ticked on it, except a tool that needs a permission they do not have |
+| Public assistants | Give the **Anonymous** role only **Query AI profile** for the public profile. Do not give it a **Manage** permission so that visitors or outside apps can use a tool: that opens the admin pages behind the permission to everyone |
 
 A feature that works for the administrator and for nobody else is almost always a missing permission: the administrator has them all. Check the role of the person, the **Query** permission of the profile, the tool permissions, and, for a public chat, the **Anonymous** role.
 

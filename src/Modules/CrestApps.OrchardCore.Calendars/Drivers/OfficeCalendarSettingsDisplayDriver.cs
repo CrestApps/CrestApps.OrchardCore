@@ -1,8 +1,10 @@
 using CrestApps.Core;
 using CrestApps.OrchardCore.Calendars.Models;
 using CrestApps.OrchardCore.Calendars.ViewModels;
+using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Calendars.Drivers;
 
@@ -11,6 +13,15 @@ namespace CrestApps.OrchardCore.Calendars.Drivers;
 /// </summary>
 internal sealed class OfficeCalendarSettingsDisplayDriver : DisplayDriver<Calendar>
 {
+    private static readonly LocalizationSource _detailsSource = LocalizationSource.Create<OfficeCalendarSettingsDisplayDriver>("Details");
+
+    internal readonly IStringLocalizer S;
+
+    public OfficeCalendarSettingsDisplayDriver(IStringLocalizer<OfficeCalendarSettingsDisplayDriver> stringLocalizer)
+    {
+        S = stringLocalizer;
+    }
+
     public override IDisplayResult Edit(Calendar calendar, BuildEditorContext context)
     {
         if (!string.Equals(calendar.Type, CalendarsConstants.Types.Office, StringComparison.OrdinalIgnoreCase))
@@ -24,7 +35,7 @@ internal sealed class OfficeCalendarSettingsDisplayDriver : DisplayDriver<Calend
         {
             model.Address = settings.Address;
             model.Contact = settings.Contact;
-        }).Location("Content:3%General;1");
+        }).Location(l => l.Zone("Content", "3").Card(_detailsSource, "6"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(Calendar calendar, UpdateEditorContext context)

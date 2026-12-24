@@ -58,11 +58,11 @@ public sealed class LeadStatusesController : CatalogAdminController<LeadStatus>
 
     /// <inheritdoc/>
     protected override LocalizedString CreateDisplayName
-        => S["Lead Status"];
+        => S["Lead status"];
 
     /// <inheritdoc/>
     protected override LocalizedString NewDisplayName
-        => S["New Lead Status"];
+        => S["New lead status"];
 
     /// <inheritdoc/>
     protected override LocalizedHtmlString CreatedNotification

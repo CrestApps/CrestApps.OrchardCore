@@ -19,7 +19,7 @@ namespace CrestApps.OrchardCore.Products.Tasks;
 /// was down is caught up; building a record again is harmless.
 /// </remarks>
 [BackgroundTask(
-    Title = "Product Sales",
+    Title = "Product sales",
     Schedule = "* * * * *",
     Description = "Updates listings when a product's sale starts or ends.",
     LockTimeout = 3_000,

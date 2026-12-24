@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 using USR = OrchardCore.Users;
 
@@ -60,7 +61,7 @@ internal sealed class AIProfileCopilotDisplayDriver : DisplayDriver<AIProfile>
             // Load site-level settings to determine auth mode.
             var siteSettings = await _siteService.GetSettingsAsync<CopilotSettings>();
             model.AuthenticationType = siteSettings.AuthenticationType;
-            model.IsCopilotConfigured = siteSettings.IsConfigured();
+            model.IsCopilotConfigured = siteSettings.IsConfigured(await _siteService.GetSettingsAsync<CopilotSecretSettings>());
 
             if (!model.IsCopilotConfigured)
             {
@@ -106,7 +107,7 @@ internal sealed class AIProfileCopilotDisplayDriver : DisplayDriver<AIProfile>
             {
                 model.AvailableModels = [];
             }
-        }).Location("Content:3.5%General;1");
+        }).Location(l => l.Zone("Content", "3.5").Card(CommonLocalizationSources.General, "1"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIProfile profile, UpdateEditorContext context)

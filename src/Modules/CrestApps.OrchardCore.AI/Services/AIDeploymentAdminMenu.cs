@@ -23,11 +23,11 @@ public sealed class AIDeploymentAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder
-            .Add(S["Artificial Intelligence"], ai => ai
+            .Add(S["Artificial intelligence"], ai => ai
                 .Add(S["Deployments"], S["Deployments"].PrefixPosition(), deployments => deployments
                     .AddClass("ai-deployments")
                     .Id("aiDeployments")
-                    .Action("Index", "Deployments", AIConstants.Feature.Area)
+                    .Action("Index", "Deployments", AIFeatureIds.Area)
                     .Permission(AIPermissions.ManageAIDeployments)
                     .LocalNav()
                 )

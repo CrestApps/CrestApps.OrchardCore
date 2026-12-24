@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Threading.Channels;
 using CrestApps.Core.AI;
 using CrestApps.Core.AI.Chat;
+using CrestApps.Core.AI.Chat.AGUI;
 using CrestApps.Core.AI.Chat.Hubs;
 using CrestApps.Core.AI.Chat.Models;
 using CrestApps.Core.AI.Clients;
@@ -13,23 +14,21 @@ using CrestApps.Core.AI.Orchestration;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.ResponseHandling;
 using CrestApps.Core.AI.Security;
+using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Security;
 using CrestApps.OrchardCore.AI.Chat.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Services;
 using Cysharp.Text;
-using Fluid;
-using Fluid.Values;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using OrchardCore;
 using OrchardCore.Environment.Shell.Scope;
-using OrchardCore.Liquid;
-using OrchardCore.Modules;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.AI.Chat.Hubs;
@@ -53,6 +52,9 @@ namespace CrestApps.OrchardCore.AI.Chat.Hubs;
 public class AIChatHub : AIChatHubCore<IAIChatHubClient>
 {
     private readonly IStringLocalizer S;
+
+    // Whether the last check found the sign-in still valid. A hub object serves one call, so it is that call's answer.
+    private bool _isSignInCurrent = true;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AIChatHub"/> class.
@@ -82,9 +84,69 @@ public class AIChatHub : AIChatHubCore<IAIChatHubClient>
     protected override async Task<bool> AuthorizeProfileAsync(IServiceProvider services, AIProfile profile)
     {
         var accessEvaluator = services.GetRequiredService<AIChatProfileAccessEvaluator>();
-        var httpContext = Context.GetHttpContext();
 
-        return await accessEvaluator.CanAccessProfileAsync(httpContext?.User ?? Context.User, profile);
+        // The caller is the one of the connection. Its HttpContext is not read here: a turn can outlive the request, and
+        // reading a request that ended throws.
+        var user = Context.User;
+
+        // The connection keeps the user from when it opened. The check goes on when the connection has ended, as the turn does.
+        _isSignInCurrent = await services.GetRequiredService<IAIUserSignInCheck>().IsCurrentAsync(user, CancellationToken.None);
+
+        return _isSignInCurrent && await accessEvaluator.CanAccessProfileAsync(user, profile);
+    }
+
+    /// <inheritdoc/>
+    protected override Task HandleRunAgentAsync(AGUIChatTurn turn, IServiceProvider services, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(turn);
+
+        turn.Events.ToolDisplayTextResolver = CreateToolDisplayTextResolver(services, turn.Events.ToolDisplayTextResolver, Logger);
+
+        return base.HandleRunAgentAsync(turn, services, cancellationToken);
+    }
+
+    /// <summary>
+    /// Creates what finds the title of a tool call: the agent's title, else the title of the registered tool, so a tool
+    /// card shows "Delete content item" rather than <c>deleteContent</c>. The title goes with the call and only when the
+    /// tool may be offered to the caller, so neither the page nor the chat names a tool the caller can't use.
+    /// </summary>
+    /// <param name="services">The services of the run.</param>
+    /// <param name="agentTitleResolver">What finds the title of an agent, or <see langword="null"/>.</param>
+    /// <param name="logger">The logger.</param>
+    /// <returns>The resolver.</returns>
+    internal static Func<string, CancellationToken, ValueTask<string>> CreateToolDisplayTextResolver(
+        IServiceProvider services,
+        Func<string, CancellationToken, ValueTask<string>> agentTitleResolver,
+        ILogger logger)
+    {
+        return async (toolName, cancellationToken) =>
+        {
+            if (agentTitleResolver is not null && await agentTitleResolver(toolName, cancellationToken) is { Length: > 0 } agentTitle)
+            {
+                return agentTitle;
+            }
+
+            // A tool registered without a title has its name as the title; the chat makes a readable text of a name itself.
+            if (services.GetService<IOptions<AIToolDefinitionOptions>>()?.Value.TryGetTool(toolName, out var definition) != true ||
+                string.IsNullOrWhiteSpace(definition.Title) ||
+                string.Equals(definition.Title, definition.Name, StringComparison.Ordinal))
+            {
+                return null;
+            }
+
+            try
+            {
+                return await services.IsAIToolOfferedAsync(AIToolAccessSubject.ForDefinition(definition), cancellationToken)
+                    ? definition.Title
+                    : null;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogWarning(ex, "The title of an AI tool could not be read; its call shows the tool's name.");
+
+                return null;
+            }
+        };
     }
 
     /// <inheritdoc/>
@@ -359,12 +421,6 @@ public class AIChatHub : AIChatHubCore<IAIChatHubClient>
         }
     }
 
-    protected override DateTime GetUtcNow()
-    {
-        var clock = Context.GetHttpContext()?.RequestServices?.GetService<IClock>();
-        return clock?.UtcNow ?? base.GetUtcNow();
-    }
-
     protected override string GenerateId()
         => IdGenerator.GenerateId();
 
@@ -389,7 +445,9 @@ public class AIChatHub : AIChatHubCore<IAIChatHubClient>
         => S["Session not found."].Value;
 
     protected override string GetNotAuthorizedMessage()
-        => S["You are not authorized to interact with the given profile."].Value;
+        => _isSignInCurrent
+            ? S["You are not authorized to interact with the given profile."].Value
+            : S["Your account has changed since you signed in. Sign in again to go on with this chat."].Value;
 
     /// <summary>
     /// Gets the message shown when a caller is throttled while starting a new chat session.
@@ -532,7 +590,8 @@ public class AIChatHub : AIChatHubCore<IAIChatHubClient>
                         return;
                     }
 
-                    if (!await AuthorizeProfileAsync(services, parentProfile))
+                    // The caller must be allowed to use the template prompt itself, as well as the chat it runs in.
+                    if (!await AuthorizeProfileAsync(services, profile) || !await AuthorizeProfileAsync(services, parentProfile))
                     {
                         await Clients.Caller.ReceiveError(GetNotAuthorizedMessage());
 
@@ -583,7 +642,7 @@ public class AIChatHub : AIChatHubCore<IAIChatHubClient>
     /// <summary>
     /// Processes a TemplatePrompt profile by rendering a Liquid template and streaming
     /// the AI response. This is OrchardCore-specific because it depends on
-    /// <see cref="ILiquidTemplateManager"/>.
+    /// <see cref="IAIProfileTextRenderer"/>.
     /// </summary>
     protected override async Task ProcessGeneratedPromptAsync(
         ChannelWriter<CompletionPartialMessage> writer,
@@ -595,7 +654,7 @@ public class AIChatHub : AIChatHubCore<IAIChatHubClient>
     {
         var sessionManager = services.GetRequiredService<IAIChatSessionManager>();
         var promptStore = services.GetRequiredService<IAIChatSessionPromptStore>();
-        var liquidTemplateManager = services.GetRequiredService<ILiquidTemplateManager>();
+        var textRenderer = services.GetRequiredService<IAIProfileTextRenderer>();
         var completionContextBuilder = services.GetRequiredService<IAICompletionContextBuilder>();
         var completionService = services.GetRequiredService<IAICompletionService>();
         AIChatSession chatSession;
@@ -620,12 +679,18 @@ public class AIChatHub : AIChatHubCore<IAIChatHubClient>
             return;
         }
 
-        var generatedPrompt = await liquidTemplateManager.RenderStringAsync(profile.PromptTemplate, NullEncoder.Default,
-        new Dictionary<string, FluidValue>
+        var generatedPrompt = await textRenderer.RenderAsync(profile.PromptTemplate, new Dictionary<string, object>
         {
-            ["Profile"] = ObjectValue.Create(profile),
-            ["Session"] = ObjectValue.Create(chatSession),
+            ["Profile"] = profile,
+            ["Session"] = chatSession,
         });
+
+        if (string.IsNullOrWhiteSpace(generatedPrompt))
+        {
+            await Clients.Caller.ReceiveError(S["The prompt of this profile could not be prepared. Its template may be invalid or use a filter that isn't available."].Value);
+
+            return;
+        }
 
         var assistantMessage = new AIChatSessionPrompt
         {
@@ -646,6 +711,12 @@ public class AIChatHub : AIChatHubCore<IAIChatHubClient>
 
         using var builder = ZString.CreateStringBuilder();
         var references = new Dictionary<string, AICompletionReference>();
+
+        // The session is saved, and the commit releases the YesSql connection, before the model runs. A turn waits on
+        // the model for seconds, or for minutes when the provider throttles, and a connection held for that time drains
+        // the pool for every other request. The session manager saves the session read before the commit onto the
+        // stored one, so the save after the answer updates it instead of adding a second one.
+        await SaveChatSessionAsync(services, sessionManager, chatSession);
 
         await foreach (var chunk in completionService.CompleteStreamingAsync(chatDeployment, [new ChatMessage(ChatRole.User, generatedPrompt)], completionContext, cancellationToken))
         {
@@ -670,7 +741,8 @@ public class AIChatHub : AIChatHubCore<IAIChatHubClient>
         assistantMessage.Content = builder.ToString();
         assistantMessage.References = references;
 
-        await promptStore.CreateAsync(assistantMessage, cancellationToken);
+        // The answer has streamed, so a Stop click from here on must not lose it.
+        await promptStore.CreateAsync(assistantMessage, CancellationToken.None);
         await SaveChatSessionAsync(services, sessionManager, chatSession);
     }
 }

@@ -6,12 +6,11 @@
         @if (Model.IsNew)
         {
             <input asp-for="Name" class="form-control" />
-            <span class="hint">@T["The name of the tax type, for example Sales Tax or VAT. This value is stored on tax lines."]</span>
+            <span class="hint">@T["The name of the tax type, for example sales tax or VAT. This value is stored on tax lines."]</span>
         }
         else
         {
-            <input value="@Model.Name" class="form-control" readonly />
-            <input asp-for="Name" type="hidden" />
+            <input asp-for="Name" class="form-control" readonly />
             <span class="hint">@T["The name is fixed after creation."]</span>
         }
         <span asp-validation-for="Name" class="text-danger"></span>

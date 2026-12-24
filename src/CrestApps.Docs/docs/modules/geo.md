@@ -1,7 +1,7 @@
 ---
 sidebar_label: Geo
 title: Geo, Maps and Territories
-description: "Geography for every module that works with places: points, geocoding in the background with retries, travel times with a built-in estimate, service territories by shape or postal code, and a Leaflet map component."
+description: "Points, background geocoding with retries, travel times, service territories by shape or postal code, and a Leaflet map component."
 user_manual:
   - user-manual/geo/territories
 ---
@@ -9,6 +9,8 @@ user_manual:
 The **Geo** module (`CrestApps.OrchardCore.Geo`) gives modules a shared way to work with places. It references no vertical module, so field service, CRM, commerce or classifieds can all build on it. Its contracts are in `CrestApps.OrchardCore.Geo.Abstractions` and its services in `CrestApps.OrchardCore.Geo.Core`.
 
 The admin screens are described in the User Manual: [Territories and Maps](../user-manual/geo/territories.md).
+
+<YouTube video="geo-territories" title="Narrated video of drawing a territory, finding the territory of a place and setting up maps and providers" />
 
 ## Features
 
@@ -39,7 +41,7 @@ The built-in **Haversine** provider (`HaversineTravelTimeProvider`) is always re
 
 ## Providers
 
-Each provider is its own module and feature, adds its section to **Settings > Maps and Geocoding**, and is then chosen there. Keys are kept encrypted with data protection and never shown again. A provider throws `GeoProviderException` when it has no key or address, when its key is refused, or when it finds no route between two points; `IGeoService` then falls back to the built-in estimate for travel times and routes, and the geocoding queue retries.
+Each provider is its own module and feature, adds its section to **Settings** → **Maps and geocoding**, and is then chosen there. Keys are kept encrypted with data protection and never shown again. A provider throws `GeoProviderException` when it has no key or address, when its key is refused, or when it finds no route between two points; `IGeoService` then falls back to the built-in estimate for travel times and routes, and the geocoding queue retries.
 
 | Provider | Geocoding | Travel times | Routes | Notes |
 | --- | --- | --- | --- | --- |
@@ -52,6 +54,10 @@ Each provider is its own module and feature, adds its section to **Settings > Ma
 Choosing a geocoding provider wakes the addresses that waited for one (`IGeocodeQueue.WakeAsync`).
 
 ## Service territories
+
+With the **Orchard Core AI Agent** feature on, the **Field service setup agent** lists, saves and deletes territories, and finds the territory of an address or postal code only when the profile also has the **Find service territory** tool ticked; the **Dispatch agent** carries it.
+
+<YouTube video="field-service-ai-setup-agent" title="Video of adding and finding service territories by chat" start={292} end={330} />
 
 A `ServiceTerritory` has a name, an optional parent, a shape (GeoJSON Polygon or MultiPolygon, as a geometry, Feature or FeatureCollection), postal codes (a code ending with `*` matches every code that starts with the rest), a time zone, a travel speed and `Members` (teams or people by the identifiers of the modules that own them, Primary or Secondary). The handler tidies postal codes, checks the shape can be read (`GeoShape.TryParse`) and refuses a territory inside itself.
 
@@ -76,11 +82,11 @@ The settings page shows how many addresses are waiting, geocoded and not found, 
 
 ## Map component
 
-CrestApps Resources vendors Leaflet 1.9.4, Leaflet.markercluster 1.5.3 and Leaflet-Geoman free 2.20.4 (all MIT) as the `leaflet`, `leaflet-markercluster` (with `leaflet-markercluster-default`) and `leaflet-geoman` scripts and styles, and the `crestapps-map` wrapper:
+CrestApps Resources vendors Leaflet 1.9.4, Leaflet.markercluster 2.0.0 and Leaflet-Geoman free 2.20.4 (all MIT) as the `leaflet`, `leaflet-markercluster` (with `leaflet-markercluster-default`) and `leaflet-geoman` scripts and styles, and the `crestapps-map` wrapper:
 
 ```javascript
 const map = window.crestappsMap.create('my-map');           // reads data-tile-url, data-attribution, data-latitude, data-longitude, data-zoom
-window.crestappsMap.showShapes(map, [{ label, geoJson }]);   // read-only shapes, fitted
+window.crestappsMap.showShapes(map, [{ label, geoJson }]);   // read-only shapes, fitted; a label is text, or an element you built
 window.crestappsMap.addMarkers(map, [{ latitude, longitude, label }], { fit: true });
 window.crestappsMap.pin(map, latitudeInput, longitudeInput); // a draggable pin that writes two inputs
 window.crestappsMap.editShapes(map, textarea);              // Geoman drawing kept as a GeoJSON FeatureCollection
@@ -90,13 +96,17 @@ The Geo module's `_GeoMap` partial renders a map element with the site's tile se
 
 ## Settings
 
-**Settings > Maps and Geocoding** (`GeoSettings`, permission **Manage maps and geocoding settings**): the geocoding, travel-time and route providers, the built-in estimate's average speed and road factor, how long travel times are cached, the tile address and attribution, and where maps open. The default tile server is OpenStreetMap's, for trying things out only: a live site must use its own tiles or a commercial tile service, under the OpenStreetMap tile usage policy.
+**Settings** → **Maps and geocoding** (`GeoSettings`, permission **Manage maps and geocoding settings**): the geocoding, travel-time and route providers, the built-in estimate's average speed and road factor, how long travel times are cached, the tile address and attribution, and where maps open. The default tile server is OpenStreetMap's, for trying things out only: a live site must use its own tiles or a commercial tile service, under the OpenStreetMap tile usage policy.
 
 ## Recipes and deployment
+
+<YouTube video="field-service-administration" title="Video of copying the territories and map settings with a deployment plan" start={298} end={359} />
 
 The `Geo` recipe step creates or updates service territories by `ItemId` (`Territories`), parents first, with the same checks as the editor; the **Service territories** deployment step exports them. The **Maps and geocoding settings** deployment step exports `GeoSettings` (the providers chosen, the built-in estimate and the tiles) through Orchard Core's Settings step; provider keys stay on each site.
 
 ## Permissions
+
+<YouTube video="field-service-administration" title="Video of the field service permissions" start={197} end={256} />
 
 | Permission | Allows |
 | --- | --- |

@@ -10,7 +10,7 @@
 }
 
 <div class="ocat-wrapper" id="@listId" data-prefix="@prefix" data-upload-url="@Model.UploadUrl" data-file-url="@Model.FileUrlFormat">
-    <label class="ocat-label">@T["Files"]</label>
+    <label for="@inputId" class="ocat-label">@T["Files"]</label>
     <div class="ocat-end">
         <ul class="list-group mb-2" data-digital-files>
             @for (var i = 0; i < Model.Files.Count; i++)
@@ -120,13 +120,13 @@
                     var response = await fetch(root.dataset.uploadUrl, { method: 'POST', body: data, credentials: 'same-origin' });
 
                     if (!response.ok) {
-                        showError('@T["{0} could not be uploaded.", "__name__"]'.replace('__name__', input.files[i].name));
+                        showError((@Json.Serialize(T["{0} could not be uploaded."].Value)).replace('{0}', () => input.files[i].name));
                         continue;
                     }
 
                     add(await response.json());
                 } catch (e) {
-                    showError('@T["{0} could not be uploaded.", "__name__"]'.replace('__name__', input.files[i].name));
+                    showError((@Json.Serialize(T["{0} could not be uploaded."].Value)).replace('{0}', () => input.files[i].name));
                 }
             }
 

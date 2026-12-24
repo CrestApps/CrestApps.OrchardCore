@@ -18,7 +18,7 @@ using OrchardCore.Modules.Manifest;
     Category = "Artificial Intelligence - A2A",
     Dependencies =
     [
-        AIConstants.Feature.Area,
+        AIFeatureIds.Area,
         ResourcesConstants.Feature.Area,
     ]
 )]
@@ -30,6 +30,6 @@ using OrchardCore.Modules.Manifest;
     Category = "Artificial Intelligence - A2A",
     Dependencies =
     [
-        AIConstants.Feature.Area,
+        AIFeatureIds.Area,
     ]
 )]

@@ -43,6 +43,10 @@ public sealed class Startup : StartupBase
             .AddDataMigration<ChatInteractionMigrations>()
             .AddDataMigration<ChatInteractionPromptIndexMigrations>();
 
+        // Once per tenant, after the chat interaction tables exist: turns on Orchard Core AI Agent on a site upgraded while a
+        // chat interaction used AI tools that now need it.
+        services.AddDataMigration<ChatInteractionAIAgentUpgradeMigrations>();
+
         services
             .AddScoped<IAuthorizationHandler, ChatInteractionAuthorizationHandler>()
             .AddPermissionProvider<ChatInteractionPermissionProvider>()

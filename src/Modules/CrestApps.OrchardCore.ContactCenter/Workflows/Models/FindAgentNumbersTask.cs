@@ -62,7 +62,7 @@ public sealed class FindAgentNumbersTask : TaskActivity<FindAgentNumbersTask>
     public override LocalizedString DisplayText => S["Find Agent Numbers"];
 
     /// <inheritdoc/>
-    public override LocalizedString Category => S["Contact Center"];
+    public override LocalizedString Category => S["Contact center"];
 
     /// <summary>
     /// Gets or sets the Liquid expression that resolves the agent's user name. A user identifier or an email address is

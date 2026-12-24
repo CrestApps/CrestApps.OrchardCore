@@ -7,6 +7,11 @@
    asp-route-id="@Model.Value.ItemId"
    class="btn btn-primary btn-sm">@T["Edit"]</a>
 
+<a asp-controller="McpConnectionTools"
+   asp-action="Index"
+   asp-route-id="@Model.Value.ItemId"
+   class="btn btn-secondary btn-sm">@T["Tools"]</a>
+
 <a asp-action="Delete"
    asp-route-id="@Model.Value.ItemId"
    class="btn btn-danger btn-sm"

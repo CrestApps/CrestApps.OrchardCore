@@ -8,16 +8,21 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Seo.Drivers;
 
 /// <summary>
-/// Settings › Search › Search Engine Optimization › Advanced SEO, Structured data: the site's publisher and web site, and whether
+/// Settings › Search › Search Engine Optimization › Advanced SEO, 'Structured data' tab: the site's publisher and web site, and whether
 /// pages get a JSON-LD script.
 /// </summary>
 internal sealed class StructuredDataSettingsDisplayDriver : SiteDisplayDriver<StructuredDataSettings>
 {
+    private static readonly LocalizationSource _structuredDataSource = LocalizationSource.Create<StructuredDataSettingsDisplayDriver>("Pages");
+    private static readonly LocalizationSource _tab = LocalizationSource.Create<StructuredDataSettingsDisplayDriver>("Structured data");
+    private static readonly LocalizationSource _publisherSource = LocalizationSource.Create<StructuredDataSettingsDisplayDriver>("Publisher");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
 
@@ -45,24 +50,31 @@ internal sealed class StructuredDataSettingsDisplayDriver : SiteDisplayDriver<St
 
     /// <inheritdoc/>
     public override IDisplayResult Edit(ISite site, StructuredDataSettings settings, BuildEditorContext context)
-        => Initialize<StructuredDataSettingsViewModel>("StructuredDataSettings_Edit", model =>
-        {
-            model.RenderOnPages = settings.RenderOnPages;
-            model.PublisherType = settings.PublisherType;
-            model.PublisherName = settings.PublisherName;
-            model.PublisherLogoUrl = settings.PublisherLogoUrl;
-            model.SameAs = string.Join(Environment.NewLine, settings.SameAs ?? []);
-            model.IncludeWebSite = settings.IncludeWebSite;
-            model.IncludeSearchAction = settings.IncludeSearchAction;
-            model.PublisherTypes =
-            [
-                new SelectListItem(S["Organization"], StructuredDataPublisherTypes.Organization),
-                new SelectListItem(S["Person"], StructuredDataPublisherTypes.Person),
-                new SelectListItem(S["None"], string.Empty),
-            ];
-        }).Location("Content:1")
-        .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, AdvancedSeoPermissionsProvider.ManageAdvancedSeoSettings))
-        .OnGroup(SettingsGroupId);
+        => Combine(
+            Initialize<StructuredDataSettingsViewModel>("StructuredDataSettings_Edit", model =>
+            {
+                model.RenderOnPages = settings.RenderOnPages;
+                model.IncludeWebSite = settings.IncludeWebSite;
+                model.IncludeSearchAction = settings.IncludeSearchAction;
+                model.IncludeBreadcrumbs = settings.IncludeBreadcrumbs;
+            }).Location(l => l.Zone("Content", "1").Tab(_tab, "1").Card(_structuredDataSource, "10"))
+            .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, AdvancedSeoPermissionsProvider.ManageAdvancedSeoSettings))
+            .OnGroup(SettingsGroupId),
+            Initialize<StructuredDataSettingsViewModel>("StructuredDataSettingsPublisher_Edit", model =>
+            {
+                model.PublisherType = settings.PublisherType;
+                model.PublisherName = settings.PublisherName;
+                model.PublisherLogoUrl = settings.PublisherLogoUrl;
+                model.SameAs = string.Join(Environment.NewLine, settings.SameAs ?? []);
+                model.PublisherTypes =
+                [
+                    new SelectListItem(S["Organization"], StructuredDataPublisherTypes.Organization),
+                    new SelectListItem(S["Person"], StructuredDataPublisherTypes.Person),
+                    new SelectListItem(S["None"], string.Empty),
+                ];
+            }).Location(l => l.Zone("Content", "1").Tab(_tab, "1").Card(_publisherSource, "20"))
+            .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, AdvancedSeoPermissionsProvider.ManageAdvancedSeoSettings))
+            .OnGroup(SettingsGroupId));
 
     /// <inheritdoc/>
     public override async Task<IDisplayResult> UpdateAsync(ISite site, StructuredDataSettings settings, UpdateEditorContext context)
@@ -90,6 +102,7 @@ internal sealed class StructuredDataSettingsDisplayDriver : SiteDisplayDriver<St
             .ToArray();
         settings.IncludeWebSite = model.IncludeWebSite;
         settings.IncludeSearchAction = model.IncludeSearchAction;
+        settings.IncludeBreadcrumbs = model.IncludeBreadcrumbs;
 
         return Edit(site, settings, context);
     }

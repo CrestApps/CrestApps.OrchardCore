@@ -56,7 +56,7 @@ public sealed class Startup : StartupBase
 
         services.AddAzureAISearchIndexingSource(DataSourceConstants.IndexingTaskType, o =>
         {
-            o.DisplayName = S["AI Knowledge Base Index (Azure AI Search)"];
+            o.DisplayName = S["AI knowledge base index (Azure AI Search)"];
             o.Description = S["Create an Azure AI Search index to store AI knowledge base document embeddings for vector search."];
         });
 

@@ -7,7 +7,7 @@
     var stateClass = Model.Value.State switch
     {
         PaymentAttemptState.Succeeded => "text-bg-success",
-        PaymentAttemptState.Failed => "text-bg-danger",
+        PaymentAttemptState.Failed or PaymentAttemptState.Returned => "text-bg-danger",
         _ => "text-bg-secondary",
     };
 }

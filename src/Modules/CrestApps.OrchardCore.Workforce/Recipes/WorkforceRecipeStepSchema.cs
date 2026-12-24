@@ -55,7 +55,15 @@ internal sealed class WorkforceRecipeStepSchema : IRecipeStep
             ("linkedRoleName", Text("A role whose members can read the team's calendar.")),
             ("timeZoneId", Text("The team's IANA time zone, such as America/Chicago.")),
             ("enabled", Flag("Whether the team is in use.")),
-            ("location", Location("Where the team works from.")),
+            ("address", new JsonSchemaBuilder().Type(SchemaValueType.Object | SchemaValueType.Null).AdditionalProperties(true).Description("Where the team works: addressLine1, addressLine2, city, region, postalCode, country (two-letter code) and the other address parts.")),
+            ("location", new JsonSchemaBuilder()
+                .Type(SchemaValueType.Object | SchemaValueType.Null)
+                .Description("The coordinates of the team's site; found from its address when left empty.")
+                .Properties(
+                    ("latitude", OptionalNumber("The latitude, in degrees.")),
+                    ("longitude", OptionalNumber("The longitude, in degrees.")),
+                    ("address", Text("Older recipes kept the address here, as one line. It becomes the team's addressLine1 when the team has no address.")))
+                .AdditionalProperties(true)),
             ("leadWorkerId", Text("The id of the worker who leads the crew.")),
             ("openShiftClaimPolicy", OptionalEnum<OpenShiftClaimPolicy>("How the team's open shifts are given out; null uses the parent team's policy.")),
             ("shiftTradesNeedApproval", OptionalFlag("Whether a manager approves shift trades once a colleague accepts; null uses the parent team's choice.")),
@@ -96,16 +104,26 @@ internal sealed class WorkforceRecipeStepSchema : IRecipeStep
             ("seniorityDate", OptionalDate("The date seniority counts from, when not the hire date.")),
             ("terminationDate", OptionalDate("The last day of employment.")),
             ("dateOfBirth", OptionalDate("The date of birth, used by the minor labor rules.")),
-            ("managerWorkerId", Text("The id of the worker this worker reports to.")),
+            ("managerId", Text("The id of the staff member this worker reports to. Older recipes that name it managerWorkerId are still read.")),
             ("primaryTeamId", Text("The id of the worker's main team.")),
             ("teamMemberships", Array(membership, "The teams the worker belongs to.")),
             ("timeZoneId", Text("The worker's IANA time zone, when not the team's.")),
             ("homeBase", Location("Where the worker starts and ends the day.")),
+            ("workLocation", Text("The name of the place the worker works at, such as an office, store or depot.")),
             ("contractedHoursPerWeek", OptionalNumber("The hours a week the worker is contracted for.")),
-            ("minHoursPerWeek", OptionalNumber("The fewest hours a week the worker should be scheduled.")),
-            ("maxHoursPerWeek", OptionalNumber("The most hours a week the worker may be scheduled.")),
-            ("maxHoursPerDay", OptionalNumber("The most hours a day the worker may be scheduled.")),
-            ("availability", Array(availability, "The worker's weekly availability.")))
+            ("capabilities", Strings("The kinds of work the worker does, by capability key, such as Technician.")),
+            ("properties", Object(
+                "What other features keep on the worker, by the name of the settings object; it replaces the stored properties. WorkforceStaffSettings holds the scheduling values, as the Workforce deployment step writes them.",
+                ("WorkforceStaffSettings", Object(
+                    "The worker's scheduling values.",
+                    ("minHoursPerWeek", OptionalNumber("The fewest hours a week the worker should be scheduled.")),
+                    ("maxHoursPerWeek", OptionalNumber("The most hours a week the worker may be scheduled.")),
+                    ("maxHoursPerDay", OptionalNumber("The most hours a day the worker may be scheduled.")),
+                    ("availability", Array(availability, "The worker's weekly availability; empty means any time.")))))),
+            ("minHoursPerWeek", OptionalNumber("Shorthand for properties.WorkforceStaffSettings.minHoursPerWeek, which it wins over.")),
+            ("maxHoursPerWeek", OptionalNumber("Shorthand for properties.WorkforceStaffSettings.maxHoursPerWeek, which it wins over.")),
+            ("maxHoursPerDay", OptionalNumber("Shorthand for properties.WorkforceStaffSettings.maxHoursPerDay, which it wins over.")),
+            ("availability", Array(availability, "Shorthand for properties.WorkforceStaffSettings.availability, which it wins over.")))
         .Required("displayName");
     }
 }
