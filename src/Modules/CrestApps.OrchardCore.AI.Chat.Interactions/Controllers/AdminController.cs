@@ -238,7 +238,8 @@ public sealed class AdminController : Controller
     [Admin("ai/chat/interaction/chat/{itemId?}", "ChatInteractionsChat")]
     public async Task<ActionResult> Chat(string itemId)
     {
-        if (!await _authorizationService.AuthorizeAsync(User, AIPermissions.EditChatInteractions))
+        // "Edit any chat interactions" implies this permission. The checks below decide on the interaction itself.
+        if (!await _authorizationService.AuthorizeAsync(User, AIPermissions.EditOwnChatInteractions))
         {
             return Forbid();
         }

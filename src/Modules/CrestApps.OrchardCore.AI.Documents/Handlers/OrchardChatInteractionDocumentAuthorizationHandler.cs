@@ -38,11 +38,6 @@ public sealed class OrchardChatInteractionDocumentAuthorizationHandler : Authori
 
         _authorizationService ??= _serviceProvider.GetRequiredService<IAuthorizationService>();
 
-        if (!await _authorizationService.AuthorizeAsync(context.User, AIPermissions.EditChatInteractions))
-        {
-            return;
-        }
-
         if (await _authorizationService.AuthorizeAsync(context.User, AIPermissions.EditChatInteractions, resource))
         {
             context.Succeed(requirement);
