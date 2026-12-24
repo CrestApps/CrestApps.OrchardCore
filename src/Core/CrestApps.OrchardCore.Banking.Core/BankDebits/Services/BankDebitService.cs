@@ -1,3 +1,4 @@
+using System.Globalization;
 using CrestApps.Core;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Ach;
@@ -506,7 +507,7 @@ public sealed class BankDebitService : IBankDebitService
 
         if (settings.MaxAmount is { } most && request.Amount > most)
         {
-            return (null, Refused(S["At most {0} can be collected from a bank account at a time.", CurrencyScale.FormatForDisplay(most, BankDebitsConstants.Currency) + " " + BankDebitsConstants.Currency], BankDebitFailure.Other));
+            return (null, Refused(S["At most {0} can be collected from a bank account at a time.", CurrencyScale.FormatForDisplay(most, BankDebitsConstants.Currency, CultureInfo.CurrentCulture) + " " + BankDebitsConstants.Currency], BankDebitFailure.Other));
         }
 
         var account = string.IsNullOrEmpty(request.BankAccountId) ? null : await _bankAccounts.FindByIdAsync(request.BankAccountId, cancellationToken);
@@ -960,7 +961,7 @@ public sealed class BankDebitService : IBankDebitService
         => DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
 
     private static string Money(decimal amount)
-        => CurrencyScale.FormatForDisplay(amount, BankDebitsConstants.Currency) + " " + BankDebitsConstants.Currency;
+        => CurrencyScale.FormatForDisplay(amount, BankDebitsConstants.Currency, CultureInfo.CurrentCulture) + " " + BankDebitsConstants.Currency;
 
     private static string Trimmed(string value)
         => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

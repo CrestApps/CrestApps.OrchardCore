@@ -122,7 +122,12 @@ public sealed class PaymentAuthorizationDescriptions
     /// <param name="day">The day.</param>
     /// <returns>The words.</returns>
     public static string GetDay(DateOnly day)
-        => day.ToString("D", CultureInfo.CurrentUICulture);
+    {
+        // The month and weekday are words, so they are in the language of the page's other words.
+        var language = CultureInfo.CurrentUICulture;
+
+        return day.ToString("D", language);
+    }
 
     /// <summary>
     /// Gets the name of a kind of record, or its key when the module that adds it is off.
