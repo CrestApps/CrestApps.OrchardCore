@@ -40,7 +40,7 @@ The feature also registers reusable scripts that other modules can require by na
 | `flatpickr` | – | The [Flatpickr](https://flatpickr.js.org/) date/time picker (script and matching `flatpickr` style). |
 | `flatpickr-culture` | `flatpickr` | Exposes `flatpickrCulture.createLocalizedDateConfig` / `createLocalizedDateTimeConfig` helpers that translate .NET culture date/time patterns into Flatpickr configuration. |
 | `list-management-ui` | – | Select-all / row-selection behavior for admin list tables. |
-| `item-selector` | – | A reusable item selector widget (script and style). |
+| `item-selector` | – | A reusable item selector widget (script and style). The style also gives every `bootstrap-select` picker of the page a visible focus ring. |
 | `collapsible-panel` | – | Toggle behavior for collapsible admin panels. |
 | `date-range-picker` | `flatpickr`, `flatpickr-culture` | A reusable date-range dropdown described below. |
 | `crestapps-repeater` | – | **Add** and **Remove** buttons for the rows of a list edited in a form, described below. |
