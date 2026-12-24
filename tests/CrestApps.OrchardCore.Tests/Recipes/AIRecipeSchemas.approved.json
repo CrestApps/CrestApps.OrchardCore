@@ -5813,7 +5813,7 @@
                     },
                     "HostKeyFingerprint": {
                       "type": "string",
-                      "description": "Fingerprint of the server\u0027s host key, such as SHA256:..., as ssh-keyscan -p PORT HOST | ssh-keygen -lf - prints it, or several separated by commas. The connection is refused without one, and when the server shows another key."
+                      "description": "Required. The server\u0027s host key fingerprint as \u0027ssh-keygen -lf\u0027 prints it: SHA256:... or the older MD5:... form, several separated by commas, semicolons or spaces. The connection is refused when it is missing or the server shows another key."
                     },
                     "Username": {
                       "type": "string",
@@ -5830,10 +5830,6 @@
                     "Passphrase": {
                       "type": "string",
                       "description": "Optional passphrase for the private key. Recipe exports may sanitize this value."
-                    },
-                    "HostKeyFingerprint": {
-                      "type": "string",
-                      "description": "Required. The server\u0027s host key fingerprint as \u0027ssh-keygen -lf\u0027 prints it: SHA256:... or the older MD5:... form, several separated by commas, semicolons or spaces. The connection is refused when it is missing or the server shows another key."
                     },
                     "ProxyType": {
                       "type": "string",

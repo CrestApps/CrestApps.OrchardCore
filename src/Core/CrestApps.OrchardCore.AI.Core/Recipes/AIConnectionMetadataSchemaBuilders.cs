@@ -62,12 +62,11 @@ public static class AIConnectionMetadataSchemaBuilders
                 ("Host", RecipeStepSchemaBuilders.String().Description("SFTP server host name.")),
                 ("RootPath", RecipeStepSchemaBuilders.String().Description("The folder on the server a resource reads under, such as /public/reports. A request can't reach outside it. Missing reads from the server's root.")),
                 ("Port", RecipeStepSchemaBuilders.Integer().Description("Optional SFTP server port. The usual default is 22.")),
-                ("HostKeyFingerprint", RecipeStepSchemaBuilders.String().Description("Fingerprint of the server's host key, such as SHA256:..., as ssh-keyscan -p PORT HOST | ssh-keygen -lf - prints it, or several separated by commas. The connection is refused without one, and when the server shows another key.")),
+                ("HostKeyFingerprint", RecipeStepSchemaBuilders.String().Description("Required. The server's host key fingerprint as 'ssh-keygen -lf' prints it: SHA256:... or the older MD5:... form, several separated by commas, semicolons or spaces. The connection is refused when it is missing or the server shows another key.")),
                 ("Username", RecipeStepSchemaBuilders.String().Description("Username used to authenticate to the SFTP server.")),
                 ("Password", RecipeStepSchemaBuilders.String().Description("Password used for SFTP password authentication. Recipe exports may sanitize this value.")),
                 ("PrivateKey", RecipeStepSchemaBuilders.String().Description("Private key payload used for SFTP key-based authentication. Recipe exports may sanitize this value.")),
                 ("Passphrase", RecipeStepSchemaBuilders.String().Description("Optional passphrase for the private key. Recipe exports may sanitize this value.")),
-                ("HostKeyFingerprint", RecipeStepSchemaBuilders.String().Description("Required. The server's host key fingerprint as 'ssh-keygen -lf' prints it: SHA256:... or the older MD5:... form, several separated by commas, semicolons or spaces. The connection is refused when it is missing or the server shows another key.")),
                 ("ProxyType", RecipeStepSchemaBuilders.String()
                     .Enum("None", "Socks4", "Socks5", "Http")
                     .Description("Optional proxy type used when the SFTP server is reached through a proxy.")),
