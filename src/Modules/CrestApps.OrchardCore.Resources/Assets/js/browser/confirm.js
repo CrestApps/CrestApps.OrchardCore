@@ -1,5 +1,3 @@
-import { escapeHtml } from './html.js';
-
 function hostWindow() {
     return typeof window !== 'undefined' ? window : {};
 }
@@ -14,20 +12,19 @@ function dialogOptions(title, message, options, callback) {
     const dialog = { callback };
 
     if (hasValue(title)) {
-        dialog.title = escapeHtml(title);
+        dialog.title = title;
     }
 
     if (hasValue(message)) {
-        dialog.message = escapeHtml(message);
+        dialog.message = message;
     }
 
-    // The theme writes the button texts into the page as markup too, so a text from data-confirm-ok shows as text.
     if (hasValue(options.okText)) {
-        dialog.okText = escapeHtml(options.okText);
+        dialog.okText = options.okText;
     }
 
     if (hasValue(options.cancelText)) {
-        dialog.cancelText = escapeHtml(options.cancelText);
+        dialog.cancelText = options.cancelText;
     }
 
     return dialog;
@@ -35,8 +32,8 @@ function dialogOptions(title, message, options, callback) {
 
 // Asks a question before something that cannot be taken back. In the admin the question is Orchard Core's own dialog
 // (the confirmDialog of TheAdmin); elsewhere it is the browser's confirm. Resolves with true when the person agrees.
-// The admin dialog writes its title, message and button texts into the page as markup, so they are escaped first: a
-// question that names a record (a subscription's title) shows that name as text.
+// The admin dialog shows its title, message and button texts as text (Orchard Core 4.0.0-preview-19272 and later), so they
+// are handed over as they are: a question that names a record (a subscription's title) shows that name as it was typed.
 export function confirmAction(title, message, options = {}) {
     const host = hostWindow();
 
@@ -50,10 +47,9 @@ export function confirmAction(title, message, options = {}) {
 }
 
 // The admin theme asks before a [data-url-af~="RemoveUrl"] link or button, with the element's data-title and
-// data-message, and writes both into its dialog as markup. A question that names a record (a child tenant's name) is
-// written in data-confirm instead, with data-confirm-title when the title names one too, and is handed to the theme's
-// dialog escaped, just before the theme's own click listener reads it, so the name shows as text. Without this script
-// the theme asks its default question, which names nothing.
+// data-message. A view that writes its question in data-confirm, as a form does, with data-confirm-title for the title, has
+// it handed to the theme's dialog just before the theme's own click listener reads it. Without this script the theme asks
+// its default question, which names nothing.
 export function bindRemoveLinks(root) {
     root.addEventListener('click', event => {
         const element = event.target && typeof event.target.closest === 'function'
@@ -64,10 +60,10 @@ export function bindRemoveLinks(root) {
             return;
         }
 
-        element.dataset.message = escapeHtml(element.dataset.confirm);
+        element.dataset.message = element.dataset.confirm;
 
         if (hasValue(element.dataset.confirmTitle)) {
-            element.dataset.title = escapeHtml(element.dataset.confirmTitle);
+            element.dataset.title = element.dataset.confirmTitle;
         }
     }, true);
 }

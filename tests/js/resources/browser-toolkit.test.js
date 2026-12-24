@@ -179,9 +179,9 @@ describe('crestapps.http.request', () => {
     });
 });
 
-// Final security review (low): the admin theme's dialog for a [data-url-af~="RemoveUrl"] element writes its data-title
-// and data-message into the page as markup, so a child tenant's name in the question ran as script. A question that
-// names a record is written in data-confirm, and handed to the theme escaped just before its own click listener reads it.
+// The admin theme's dialog for a [data-url-af~="RemoveUrl"] element shows its data-title and data-message as text since
+// Orchard Core 4.0.0-preview-19272. A question written in data-confirm is handed to the theme as it is, just before its
+// own click listener reads it: escaping it here too would show the codes ("O&#39;Brien").
 describe('the [data-url-af~="RemoveUrl"][data-confirm] binding', () => {
     function clickOn(element) {
         let listener;
@@ -192,14 +192,14 @@ describe('the [data-url-af~="RemoveUrl"][data-confirm] binding', () => {
         return capture;
     }
 
-    it('hands the theme the question and its title escaped, before the theme\'s own listener runs', () => {
+    it('hands the theme the question and its title as they are, before the theme\'s own listener runs', () => {
         const element = { dataset: { confirm: 'Suspend <img src=x onerror=alert(1)>?', confirmTitle: 'Suspend <b>x</b>' } };
 
         const capture = clickOn(element);
 
         expect(capture).toBe(true);
-        expect(element.dataset.message).toBe('Suspend &lt;img src=x onerror=alert(1)&gt;?');
-        expect(element.dataset.title).toBe('Suspend &lt;b&gt;x&lt;/b&gt;');
+        expect(element.dataset.message).toBe('Suspend <img src=x onerror=alert(1)>?');
+        expect(element.dataset.title).toBe('Suspend <b>x</b>');
     });
 
     it('leaves the theme\'s own title alone when the question has none, and every other element alone', () => {
@@ -208,7 +208,7 @@ describe('the [data-url-af~="RemoveUrl"][data-confirm] binding', () => {
         clickOn(element);
         clickOn(null);
 
-        expect(element.dataset.message).toBe('Discard &quot;x&quot;?');
+        expect(element.dataset.message).toBe('Discard "x"?');
         expect(element.dataset.title).toBe('Discard');
     });
 });
@@ -227,15 +227,15 @@ describe('crestapps.confirm', () => {
         expect(globalThis.window.confirm).not.toHaveBeenCalled();
     });
 
-    // The admin dialog writes its title and message into the page as markup.
-    it('hands the admin dialog a question that names a record as text', async () => {
+    // The admin dialog shows its title and message as text.
+    it('hands the admin dialog a question that names a record as it is', async () => {
         const confirmDialog = vi.fn(options => options.callback(false));
         globalThis.window = { confirmDialog };
 
         await expect(confirmAction('Stop <b>Gold</b>', 'Stop "Gold" & co?')).resolves.toBe(false);
         expect(confirmDialog).toHaveBeenCalledWith(expect.objectContaining({
-            title: 'Stop &lt;b&gt;Gold&lt;/b&gt;',
-            message: 'Stop &quot;Gold&quot; &amp; co?',
+            title: 'Stop <b>Gold</b>',
+            message: 'Stop "Gold" & co?',
         }));
     });
 
@@ -264,19 +264,13 @@ describe('crestapps.confirm', () => {
         expect(confirmDialog.mock.calls[1][0]).toEqual(expect.objectContaining({ title: 'Stop', okText: 'Stop', cancelText: 'Keep' }));
     });
 
-    // Round 3: TheAdmin writes okText and cancelText into its dialog as markup, like the title and message, but they were
-    // passed as they came.
-    it('escapes the button texts it hands the admin dialog', async () => {
+    it('hands the admin dialog the button texts as they are', async () => {
         const confirmDialog = vi.fn(options => options.callback(true));
         globalThis.window = { confirmDialog };
 
-        await confirmAction('Stop', 'Stop renewing?', { okText: '<img src=x onerror=alert(1)>', cancelText: 'Keep "Gold" & co' });
+        await confirmAction('Stop', 'Stop renewing?', { okText: 'Stop "Gold"', cancelText: 'Keep "Gold" & co' });
 
-        const options = confirmDialog.mock.calls[0][0];
-
-        expect(options.okText).toBe('&lt;img src=x onerror=alert(1)&gt;');
-        expect(options.cancelText).not.toContain('"');
-        expect(options.cancelText).toContain('&amp;');
+        expect(confirmDialog).toHaveBeenCalledWith(expect.objectContaining({ okText: 'Stop "Gold"', cancelText: 'Keep "Gold" & co' }));
     });
 });
 
