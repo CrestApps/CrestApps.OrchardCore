@@ -2,7 +2,6 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Recipes;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using System.Globalization;
-using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Calendars.Recurrence;
 using CrestApps.OrchardCore.Commerce;
 using CrestApps.OrchardCore.Core.Deployments;
@@ -415,7 +414,7 @@ internal sealed class RecurringRunFailedEventSchema : WorkflowActivitySchemaDefi
 /// <summary>
 /// Exports every recurring plan.
 /// </summary>
-public sealed class RecurringPlansDeploymentStep : DeploymentStep
+public sealed class RecurringPlansDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     public const string StepName = "RecurringPlans";
 
@@ -424,13 +423,11 @@ public sealed class RecurringPlansDeploymentStep : DeploymentStep
     private static readonly LocalizationSource _category = LocalizationSource.Create<RecurringPlansDeploymentStep>("Commerce");
     private static readonly LocalizationSource _title = LocalizationSource.Create<RecurringPlansDeploymentStep>("Recurring invoices");
 
-    public override string Name => StepName;
+    public static string Name => StepName;
 
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 internal sealed class RecurringPlansDeploymentSource : CatalogDeploymentSource<RecurringPlansDeploymentStep, RecurringPlan>

@@ -17,7 +17,7 @@ namespace CrestApps.OrchardCore.Tickets.Deployments;
 /// <typeparam name="TStep">The deployment step.</typeparam>
 /// <typeparam name="T">The record.</typeparam>
 internal abstract class TicketSharedRecordsDeploymentSource<TStep, T> : CatalogDeploymentSource<TStep, T>
-    where TStep : DeploymentStep
+    where TStep : DeploymentStep, IDeploymentStepDescriptor
     where T : CatalogItem, ITicketSharedRecord
 {
     private readonly UserManager<IUser> _users;

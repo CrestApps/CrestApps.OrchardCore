@@ -128,7 +128,7 @@ internal sealed class LearningEnrollmentsDeploymentSource : DeploymentSourceBase
 
         result.Steps.Add(new JsonObject
         {
-            ["name"] = step.Name,
+            ["name"] = LearningEnrollmentsDeploymentStep.Name,
             ["CourseKeys"] = keys,
             ["Enrollments"] = rows,
         });
@@ -144,7 +144,7 @@ internal sealed class LearningEnrollmentsDeploymentSource : DeploymentSourceBase
 
         foreach (var observer in _exportObservers)
         {
-            await observer.ExportedAsync(step.Name, rows.Count, user?.FindFirstValue(ClaimTypes.NameIdentifier), filter);
+            await observer.ExportedAsync(LearningEnrollmentsDeploymentStep.Name, rows.Count, user?.FindFirstValue(ClaimTypes.NameIdentifier), filter);
         }
     }
 }

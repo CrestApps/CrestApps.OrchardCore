@@ -1,5 +1,4 @@
 using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Core.Recipes;
 using CrestApps.OrchardCore.Taxation.Models;
@@ -15,21 +14,19 @@ namespace CrestApps.OrchardCore.Taxation.Deployments;
 /// <summary>
 /// Exports the tax forms: who each reports, its fields and formulas, yearly values, checks and statement texts.
 /// </summary>
-public sealed class TaxFormsDeploymentStep : DeploymentStep
+public sealed class TaxFormsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<TaxFormsDeploymentStep>("Taxation");
     private static readonly LocalizationSource _title = LocalizationSource.Create<TaxFormsDeploymentStep>("Tax forms");
 
     /// <inheritdoc />
-    public override string Name => TaxationConstants.TaxFormsRecipeStepName;
+    public static string Name => TaxationConstants.TaxFormsRecipeStepName;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 }
 
 internal sealed class TaxFormsDeploymentSource : CatalogDeploymentSource<TaxFormsDeploymentStep, TaxForm>

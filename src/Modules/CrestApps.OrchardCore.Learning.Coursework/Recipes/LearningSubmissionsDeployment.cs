@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Learning.Core.Services;
 using CrestApps.OrchardCore.Learning.Coursework.Core.Services;
 using CrestApps.OrchardCore.Learning.Services;
@@ -27,21 +26,19 @@ namespace CrestApps.OrchardCore.Learning.Coursework.Recipes;
 /// Exports coursework submissions, naming people by user name. Submissions are learner records: the step is opt-in and
 /// needs the Export learner records permission.
 /// </summary>
-public sealed class LearningSubmissionsDeploymentStep : DeploymentStep
+public sealed class LearningSubmissionsDeploymentStep : DeploymentStep, IDeploymentStepDescriptor
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<LearningSubmissionsDeploymentStep>("Learning");
     private static readonly LocalizationSource _title = LocalizationSource.Create<LearningSubmissionsDeploymentStep>("Learning coursework submissions (learner records)");
 
     /// <inheritdoc />
-    public override string Name => CourseworkConstants.SubmissionsRecipeStep;
+    public static string Name => CourseworkConstants.SubmissionsRecipeStep;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Category => _category;
+    public static LocalizationSource Category => _category;
 
     /// <inheritdoc />
-    [JsonIgnore]
-    public override LocalizationSource Title => _title;
+    public static LocalizationSource Title => _title;
 
     /// <summary>
     /// Gets or sets the coursework to export, or <see langword="null"/> for every coursework item.
@@ -154,13 +151,13 @@ internal sealed class LearningSubmissionsDeploymentSource : DeploymentSourceBase
 
         result.Steps.Add(new JsonObject
         {
-            ["name"] = step.Name,
+            ["name"] = LearningSubmissionsDeploymentStep.Name,
             ["Submissions"] = rows,
         });
 
         foreach (var observer in _exportObservers)
         {
-            await observer.ExportedAsync(step.Name, rows.Count, user?.FindFirstValue(ClaimTypes.NameIdentifier), step.CourseworkId is null ? null : "Coursework " + step.CourseworkId);
+            await observer.ExportedAsync(LearningSubmissionsDeploymentStep.Name, rows.Count, user?.FindFirstValue(ClaimTypes.NameIdentifier), step.CourseworkId is null ? null : "Coursework " + step.CourseworkId);
         }
     }
 

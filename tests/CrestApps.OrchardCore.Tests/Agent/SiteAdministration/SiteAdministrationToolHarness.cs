@@ -15,6 +15,7 @@ using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Environment.Shell.Models;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Navigation;
 using OrchardCore.Recipes.Models;
@@ -229,8 +230,8 @@ internal sealed class SiteAdministrationToolHarness
 
         services.AddSingleton<IRecipeStepHandler>(new RecordingRecipeStepHandler(this));
 
-        services.AddSingleton<IDeploymentStepFactory>(new TestStepFactory("AdminMenuDeploymentStep", () => new TestAdminMenuStep()));
-        services.AddSingleton<IDeploymentStepFactory>(new TestStepFactory(nameof(TestExportStep), () => new TestExportStep()));
+        services.AddSingleton<IDeploymentStepFactory>(new TestStepFactory<TestAdminMenuStep>("AdminMenuDeploymentStep", () => new TestAdminMenuStep()));
+        services.AddSingleton<IDeploymentStepFactory>(new TestStepFactory<TestExportStep>(nameof(TestExportStep), () => new TestExportStep()));
         services.AddSingleton<IDeploymentManager>(new TestDeploymentManager(this));
 
         var planService = new Mock<IDeploymentPlanService>();
@@ -395,25 +396,24 @@ internal sealed class SiteAdministrationToolHarness
         }
     }
 
-    public sealed class TestAdminMenuStep : DeploymentStep
+    public sealed class TestAdminMenuStep : DeploymentStep, IDeploymentStepDescriptor
     {
-        public TestAdminMenuStep()
-        {
-            Name = "AdminMenu";
-        }
+        public static string Name => "AdminMenu";
+
+        public static LocalizationSource Category { get; } = LocalizationSource.Create<TestAdminMenuStep>("Test");
     }
 
-    public sealed class TestExportStep : DeploymentStep
+    public sealed class TestExportStep : DeploymentStep, IDeploymentStepDescriptor
     {
-        public TestExportStep()
-        {
-            Name = "Export";
-        }
+        public static string Name => "Export";
+
+        public static LocalizationSource Category { get; } = LocalizationSource.Create<TestExportStep>("Test");
 
         public bool IncludeAll { get; set; } = true;
     }
 
-    private sealed class TestStepFactory : IDeploymentStepFactory
+    private sealed class TestStepFactory<TStep> : IDeploymentStepFactory
+        where TStep : DeploymentStep, IDeploymentStepDescriptor
     {
         private readonly Func<DeploymentStep> _create;
 
@@ -424,6 +424,12 @@ internal sealed class SiteAdministrationToolHarness
         }
 
         public string Name { get; }
+
+        public Type StepType => typeof(TStep);
+
+        public LocalizationSource Category => TStep.Category;
+
+        public LocalizationSource Title => TStep.Title;
 
         public DeploymentStep Create()
             => _create();

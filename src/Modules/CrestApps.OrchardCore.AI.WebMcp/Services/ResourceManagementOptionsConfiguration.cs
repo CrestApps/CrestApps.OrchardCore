@@ -41,8 +41,8 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
             .SetUrl("~/CrestApps.OrchardCore.AI.WebMcp/scripts/webmcp-page-tools.min.js", "~/CrestApps.OrchardCore.AI.WebMcp/scripts/webmcp-page-tools.js")
             .SetCdn(WebMcpCdn.DistUrl + "webmcp-page-tools.min.js", WebMcpCdn.DistUrl + "webmcp-page-tools.js")
             .SetCdnIntegrity(
-                "sha384-uQZTqFxjfvcU4eUO7Kydd7rF00qhNShxURygd8su/Mk2nwsc35ipONHxtx6KuJja",
-                "sha384-4zsTyx0I/nF4JbnKDMbu/WT/I4rtkLScnc+1iVeMNz5p9+9Mlzq2LzwKlpFapC0u")
+                "sha384-jWbUhFesbdfQDBXnUSAbAm6wLA9CnIuizg03PP4bTeCI/abIb2vLaMzIYjnDKUGc",
+                "sha384-+dFJOxhU8de3VCpuBCJD2HfF+CHE3fueC++knLyz7LruDaWKQU25OtNGQ3557OD4")
             .SetDependencies(WebMcpConstants.ResourceNames.Script)
             .SetVersion("2.0.0");
     }
