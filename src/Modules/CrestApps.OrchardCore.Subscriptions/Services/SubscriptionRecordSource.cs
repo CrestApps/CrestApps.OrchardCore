@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Subscriptions.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Localization;
 using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Subscriptions.Services;
@@ -21,31 +22,35 @@ public sealed class SubscriptionRecordSource : IRecordSource
     private const string DetailController = "SubscriptionAgreements";
 
     private readonly ISubscriptionStore _store;
-    private readonly SubscriptionDisplayText _displayText;
     private readonly IAuthorizationService _authorizationService;
     private readonly LinkGenerator _linkGenerator;
     private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly IStringLocalizer _statusLocalizer;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SubscriptionRecordSource"/> class.
     /// </summary>
     /// <param name="store">The subscription store.</param>
-    /// <param name="displayText">The words the subscription screens show for a status.</param>
     /// <param name="authorizationService">The authorization service.</param>
     /// <param name="linkGenerator">The link generator.</param>
     /// <param name="httpContextAccessor">The HTTP context accessor.</param>
+    /// <param name="statusLocalizer">
+    /// The localizer of the words the subscription screens show for a status. Taken instead of
+    /// <see cref="SubscriptionDisplayText"/>, which needs the payment providers: the one for bank debits needs the payment
+    /// authorizations, and those need the record directory this source belongs to.
+    /// </param>
     public SubscriptionRecordSource(
         ISubscriptionStore store,
-        SubscriptionDisplayText displayText,
         IAuthorizationService authorizationService,
         LinkGenerator linkGenerator,
-        IHttpContextAccessor httpContextAccessor)
+        IHttpContextAccessor httpContextAccessor,
+        IStringLocalizer<SubscriptionDisplayText> statusLocalizer)
     {
         _store = store;
-        _displayText = displayText;
         _authorizationService = authorizationService;
         _linkGenerator = linkGenerator;
         _httpContextAccessor = httpContextAccessor;
+        _statusLocalizer = statusLocalizer;
     }
 
     /// <inheritdoc/>
@@ -102,7 +107,7 @@ public sealed class SubscriptionRecordSource : IRecordSource
         {
             Id = subscription.ItemId,
             Title = subscription.Title,
-            Description = _displayText.StatusName(subscription.Status),
+            Description = SubscriptionDisplayText.StatusName(subscription.Status, _statusLocalizer),
             AdminUrl = httpContext is null
                 ? null
                 : _linkGenerator.GetPathByAction(httpContext, DetailAction, DetailController, new { area = SubscriptionConstants.Features.Area, itemId = subscription.ItemId }),

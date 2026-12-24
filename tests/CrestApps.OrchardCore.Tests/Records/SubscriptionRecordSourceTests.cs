@@ -79,9 +79,9 @@ public sealed class SubscriptionRecordSourceTests
 
         return new SubscriptionRecordSource(
             store,
-            new SubscriptionDisplayText([], new StringLocalizer<SubscriptionDisplayText>(new SourceTextLocalizerFactory())),
             new PermissionClaimAuthorizationService(),
             new TemplateLinkGenerator((_, values) => $"/Admin/subscription-agreements/{values["action"]}/{values["itemId"]}"),
-            httpContextAccessor.Object);
+            httpContextAccessor.Object,
+            new StringLocalizer<SubscriptionDisplayText>(new SourceTextLocalizerFactory()));
     }
 }

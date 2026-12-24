@@ -34,6 +34,14 @@ public sealed class SubscriptionDisplayText
     /// </summary>
     /// <param name="status">The status.</param>
     public string StatusName(SubscriptionStatus status)
+        => StatusName(status, S);
+
+    /// <summary>
+    /// Gets the label for a subscription's status without the payment providers, for a service one of them may depend on.
+    /// </summary>
+    /// <param name="status">The status.</param>
+    /// <param name="S">The string localizer of this class.</param>
+    internal static string StatusName(SubscriptionStatus status, IStringLocalizer S)
         => status switch
         {
             SubscriptionStatus.Active => S["Active"],
