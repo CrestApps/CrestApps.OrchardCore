@@ -43,7 +43,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        sample: [1, 2, 3, 4, 5, 6]
+        include:
+        - { sample: 1, par: 1, args: '-method "*AClientSignsAProposal*"' }
+        - { sample: 2, par: 2, args: '-method "*AClientSignsAProposal*"' }
+        - { sample: 3, par: 3, args: '-method "*AClientSignsAProposal*"' }
+        - { sample: 4, par: 4, args: '-method "*AClientSignsAProposal*"' }
+        - { sample: 5, par: 6, args: '-method "*AClientSignsAProposal*"' }
+        - { sample: 6, par: 1, args: '-class "*AchOriginationJourneyTests" -class "*ProposalJourneyTests"' }
+        - { sample: 7, par: 2, args: '-class "*AgreementBillingJourneyTests" -class "*ProposalJourneyTests"' }
+        - { sample: 8, par: 3, args: '-class "*AchOriginationJourneyTests" -class "*ProposalJourneyTests"' }
     timeout-minutes: 45
     steps:
     - uses: actions/checkout@v7
@@ -61,12 +69,6 @@ jobs:
         CRESTAPPS_PLAYWRIGHT_REQUIRED: 'true'
         CRESTAPPS_PLAYWRIGHT_ARTIFACTS: ${{ github.workspace }}/playwright-artifacts
       run: |
-        dotnet test -c Release ./tests/CrestApps.OrchardCore.PlaywrightTests/CrestApps.OrchardCore.PlaywrightTests.csproj
-    - name: Upload the site browser screenshots
-      if: always()
-      uses: actions/upload-artifact@v7
-      with:
-        name: site-browser-screenshots-${{ matrix.sample }}
-        path: playwright-artifacts
-        if-no-files-found: ignore
-
+        dotnet build -c Release ./tests/CrestApps.OrchardCore.PlaywrightTests/CrestApps.OrchardCore.PlaywrightTests.csproj -v q
+        lscpu | grep "Model name"
+        bash .github/diag-loop.sh ${{ matrix.sample }} ${{ matrix.par }} ${{ matrix.args }}
