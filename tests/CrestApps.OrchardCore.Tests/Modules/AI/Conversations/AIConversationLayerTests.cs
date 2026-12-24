@@ -120,6 +120,7 @@ public sealed class AIConversationLayerTests
             RequiresApproval = true,
             ApprovalFloor = ToolApprovalMode.EveryCall,
             Kind = Enum.GetValues<AIToolKind>().Last(),
+            AccessSubject = AIToolAccessSubject.Create(AIToolAccessSubjectType.McpTool, "book", "crm", null, AIToolKind.Write, true),
         };
 
         (string Case, Action<AICompletionContext> Wrap)[] wraps =
