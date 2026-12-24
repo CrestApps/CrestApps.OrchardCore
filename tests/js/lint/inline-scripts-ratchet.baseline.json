@@ -9,6 +9,7 @@
         "src/Modules/CrestApps.OrchardCore.AI.Chat.Copilot/Views/AIProfileTemplateCopilotConfig.Edit.cshtml": 96,
         "src/Modules/CrestApps.OrchardCore.AI.Chat.Copilot/Views/ChatInteractionCopilotConfig.Edit.cshtml": 133,
         "src/Modules/CrestApps.OrchardCore.AI.Chat.Copilot/Views/CopilotSettings.Edit.cshtml": 44,
+        "src/Modules/CrestApps.OrchardCore.AI.Chat.Interactions/Views/Admin/Chat.cshtml": 5,
         "src/Modules/CrestApps.OrchardCore.AI.Chat.Interactions/Views/ChatInteraction.Edit.cshtml": 36,
         "src/Modules/CrestApps.OrchardCore.AI.Chat.Interactions/Views/ChatInteractionAgents.Edit.cshtml": 48,
         "src/Modules/CrestApps.OrchardCore.AI.Chat.Interactions/Views/ChatInteractionDataSource.Edit.cshtml": 22,

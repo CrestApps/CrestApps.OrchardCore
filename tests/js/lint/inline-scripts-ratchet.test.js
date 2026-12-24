@@ -44,6 +44,8 @@ const sourceRoot = join(repositoryRoot, 'src');
 // #1682), the AI crawler and SEO pages (#1609), _AgreementRepeaterScript (#1648), Sign/Index, SignatureDocument and the
 // signature request filters (#1650), the ACH filters (#1651), ChildTenantOwner.Edit (#1652), the payment authorization
 // views (#1654), the bank debit views (#1664), and Proposal/Index (#1666).
+// Existing debt from main's #1704, baselined when PR #1319 merged main; remove as it is paid down: Chat Interactions
+// Admin/Chat, which puts a new chat's id into the address.
 const baselinePath = join(__dirname, 'inline-scripts-ratchet.baseline.json');
 
 // A <script> element with its attributes and body. Razor writes these as plain HTML, so a regular expression is enough.
