@@ -248,18 +248,20 @@ public sealed class ConnectionAuthDisplayDriverBaseTests
     }
 
     // An earlier recipe may have left the name beside another way to sign in; nobody knows any more which token endpoint
-    // it was chosen for.
+    // it was chosen for, also when one is still stored.
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task ApplyAuthFields_WhenOAuthIsChosenAgain_NeedsViewSecretsForALeftoverSecret(bool canViewSecrets)
+    [InlineData(null, false)]
+    [InlineData(null, true)]
+    [InlineData("https://elsewhere.example.net/token", false)]
+    [InlineData("https://elsewhere.example.net/token", true)]
+    public async Task ApplyAuthFields_WhenOAuthIsChosenAgain_NeedsViewSecretsForALeftoverSecret(string storedTokenEndpoint, bool canViewSecrets)
     {
         // Arrange
         var secrets = new InMemorySecretManager();
         await secrets.SaveSecretAsync("Mcp.Secret", new TextSecret { Text = "from-secret" });
         var connection = new McpConnection();
         connection.SetSecretName(nameof(SseMcpConnectionMetadata.OAuth2ClientSecret), "Mcp.Secret");
-        var metadata = new SseMcpConnectionMetadata { AuthenticationType = ClientAuthenticationType.Anonymous };
+        var metadata = new SseMcpConnectionMetadata { AuthenticationType = ClientAuthenticationType.Anonymous, OAuth2TokenEndpoint = storedTokenEndpoint };
         var model = new ConnectionAuthFieldsViewModel
         {
             AuthenticationType = ClientAuthenticationType.OAuth2ClientCredentials,
