@@ -9,6 +9,7 @@ using OrchardCore.DisplayManagement.Shapes;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.DisplayManagement.Extensions;
 using OrchardCore.Environment.Extensions;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.SiteResources.Drivers;
 
@@ -17,6 +18,9 @@ namespace CrestApps.OrchardCore.SiteResources.Drivers;
 /// </summary>
 internal sealed class SiteResourceDisplayDriver : DisplayDriver<SiteResource>
 {
+    private static readonly LocalizationSource _resourceSource = LocalizationSource.Create<SiteResourceDisplayDriver>("The resource");
+    private static readonly LocalizationSource _placementSource = LocalizationSource.Create<SiteResourceDisplayDriver>("Where it goes");
+
     private readonly ISiteResourceService _siteResourceService;
     private readonly IExtensionManager _extensionManager;
 
@@ -62,9 +66,9 @@ internal sealed class SiteResourceDisplayDriver : DisplayDriver<SiteResource>
     public override IDisplayResult Edit(SiteResource resource, BuildEditorContext context)
         => Combine(
             Initialize<SiteResourceViewModel>("SiteResourceFields_Edit", model => Populate(model, resource, context.IsNew))
-                .Location(l => l.Zone("Content", "1").Card(S["The resource"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_resourceSource, "10")),
             Initialize<SiteResourceViewModel>("SiteResourcePlacement_Edit", model => Populate(model, resource, context.IsNew))
-                .Location(l => l.Zone("Content", "5").Card(S["Where it goes"], "20"))
+                .Location(l => l.Zone("Content", "5").Card(_placementSource, "20"))
         );
 
     public override async Task<IDisplayResult> UpdateAsync(SiteResource resource, UpdateEditorContext context)
