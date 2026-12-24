@@ -16,9 +16,9 @@ const trailingButtonRow = /<div class="ocat-wrapper[^"]*">\s*<div class="ocat-en
 // the form. Storefront pages keep their buttons inline, so this one is checked only in views of an [Admin] controller.
 const trailingPlainRow = /<div class="(?:mb-3|d-flex[^"]*\bgap-2\b[^"]*)">((?:(?!<div)[\s\S])*?)<\/div>\s*\}?\s*<\/form>/g;
 
-// A small form inside a card, an accordion or a modal, such as "Generate codes" under a coupon, acts on that part of
-// the page only, so it keeps its button next to its fields.
-const nestedContainer = /\b(card|accordion|modal)\b/;
+// A small form inside a card, an accordion, a modal or a panel of the supervisor dashboard, such as "Generate codes" under
+// a coupon, acts on that part of the page only, so it keeps its button next to its fields.
+const nestedContainer = /\b(card|accordion|modal|cc-panel)\b/;
 
 function isNested(text, index) {
     const formStart = text.lastIndexOf('<form', index);

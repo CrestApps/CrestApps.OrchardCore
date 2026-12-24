@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 // Browsers fill the site's saved sign-in password into a settings page's secret field, and ignore autocomplete="off"
@@ -43,10 +43,13 @@ describe('secret fields', () => {
     // that way but hold no secret are listed here.
     const notSecret = new Set(['LivePublishableKey', 'TestPublishableKey', 'StickyKey', 'Treatment.CallbackDtmfKey']);
 
+    // An IndexNow key is public: the site serves it in a file, so search engines can check who sent them a page.
+    const notSecretInView = new Set(['IndexNowSettings.Edit.cshtml: Key']);
+
     it('bound to a secret-named property are never plain text', () => {
         const plain = sources.flatMap(({ path, text }) =>
             [...text.matchAll(/<input\b[^>]*\basp-for="([\w.]*(?:Key|Secret|Token|Password))"[^>]*>/gs)]
-                .filter(match => !notSecret.has(match[1]))
+                .filter(match => !notSecret.has(match[1]) && !notSecretInView.has(`${basename(path)}: ${match[1]}`))
                 .filter(match => !/\btype="(password|hidden|checkbox)"/.test(match[0]) && !/\bsecret-input\b/.test(match[0]))
                 .map(match => `${path}: ${match[1]}`));
 

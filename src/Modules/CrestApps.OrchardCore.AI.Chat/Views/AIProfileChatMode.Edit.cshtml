@@ -60,6 +60,7 @@
     </div>
 </div>
 
+<script asp-name="crestapps-browser" at="Foot"></script>
 <script at="Foot">
     (function () {
         function init() {
@@ -132,13 +133,6 @@
                 personaSelect.addEventListener('change', refreshDefaultVoiceLabel);
             }
 
-            function escapeHtml(value) {
-                var element = document.createElement('div');
-                element.textContent = value == null ? '' : String(value);
-
-                return element.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-            }
-
             function setVoiceOptions(html) {
                 if (voiceSelect) {
                     voiceSelect.innerHTML = html;
@@ -174,9 +168,9 @@
                         });
 
                         Object.keys(grouped).sort().forEach(function (group) {
-                            html += '<optgroup label="' + escapeHtml(group) + '">';
+                            html += '<optgroup label="' + crestapps.html.escape(group) + '">';
                             grouped[group].forEach(function (voice) {
-                                html += '<option value="' + escapeHtml(voice.id) + '">' + escapeHtml(voice.name) + '</option>';
+                                html += '<option value="' + crestapps.html.escape(voice.id) + '">' + crestapps.html.escape(voice.name) + '</option>';
                             });
                             html += '</optgroup>';
                         });
