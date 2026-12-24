@@ -1,5 +1,4 @@
 using CrestApps.Core;
-using CrestApps.OrchardCore.Agreements.Billing;
 using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
@@ -165,7 +164,6 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
         clone.VersionNumber = 1;
         clone.ParentAgreementId = null;
         clone.RenewedById = null;
-        clone.Remove<AgreementBillingState>();
 
         foreach (var entitlement in clone.Entitlements ?? [])
         {

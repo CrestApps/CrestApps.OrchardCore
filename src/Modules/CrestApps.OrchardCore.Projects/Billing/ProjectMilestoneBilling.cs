@@ -1,53 +1,33 @@
-using System.Security.Cryptography;
-using System.Text;
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
-using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
-using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Projects.Core.Services;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
-using CrestApps.OrchardCore.Records;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Environment.Shell.Scope;
-using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
-using YesSql;
 
 namespace CrestApps.OrchardCore.Projects.Billing;
 
 /// <summary>
 /// Bills a fixed-price project's milestones through its agreement (plan M11 G, W5): when a milestone is achieved, the
-/// agreement milestone due on it becomes billable, as the billable item the agreement's own milestones make (same
-/// source, so they are invoiced together). It runs under the agreement's billing lock and the item's id comes from the
-/// agreement and milestone, so achieving, retrying or racing makes one item.
+/// agreement milestone due on it becomes billable, and Agreement Billing puts it on an invoice, once. Agreements marks it
+/// under the agreement's lock and only ever moves it forward, so achieving, retrying or racing bills it once.
 /// </summary>
 public sealed class ProjectMilestoneBillingService
 {
-    /// <summary>
-    /// The source type of the items, the agreement billing's own, so the agreement's invoice groups them.
-    /// </summary>
-    public const string SourceType = AgreementsConstants.RecordKind;
-
-    private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(30);
-    private static readonly TimeSpan _lockExpiration = TimeSpan.FromMinutes(1);
-
     private readonly ProjectStore _projects;
     private readonly ProjectTaskStore _tasks;
     private readonly IAgreementManager _agreements;
-    private readonly IBillableItemManager _billableItems;
-    private readonly IEnumerable<IAgreementObserver> _agreementObservers;
-    private readonly IDistributedLock _locks;
-    private readonly ILocalClock _localClock;
-    private readonly ISession _session;
+    private readonly IAgreementMilestoneService _milestones;
     private readonly ILogger _logger;
 
     /// <summary>
@@ -57,42 +37,14 @@ public sealed class ProjectMilestoneBillingService
         ProjectStore projects,
         ProjectTaskStore tasks,
         IAgreementManager agreements,
-        IBillableItemManager billableItems,
-        IEnumerable<IAgreementObserver> agreementObservers,
-        IDistributedLock locks,
-        ILocalClock localClock,
-        ISession session,
+        IAgreementMilestoneService milestones,
         ILogger<ProjectMilestoneBillingService> logger)
     {
         _projects = projects;
         _tasks = tasks;
         _agreements = agreements;
-        _billableItems = billableItems;
-        _agreementObservers = agreementObservers;
-        _locks = locks;
-        _localClock = localClock;
-        _session = session;
+        _milestones = milestones;
         _logger = logger;
-    }
-
-    /// <summary>
-    /// Gives the id of the billable item of an agreement milestone: the same milestone always gives the same id.
-    /// </summary>
-    /// <param name="agreementId">The agreement.</param>
-    /// <param name="milestoneId">The agreement's milestone.</param>
-    /// <returns>The id, 26 characters.</returns>
-    public static string ItemIdOf(string agreementId, string milestoneId)
-    {
-        var hash = SHA256.HashData(Encoding.UTF8.GetBytes($"project-milestone:{agreementId}:{milestoneId}"));
-        const string alphabet = "0123456789abcdefghjkmnpqrstvwxyz";
-
-        return string.Create(26, hash, (span, bytes) =>
-        {
-            for (var index = 0; index < span.Length; index++)
-            {
-                span[index] = alphabet[bytes[index] % 32];
-            }
-        });
     }
 
     /// <summary>
@@ -100,87 +52,29 @@ public sealed class ProjectMilestoneBillingService
     /// </summary>
     /// <param name="taskId">The project milestone.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The billable item's id, or <see langword="null"/> when nothing was billed.</returns>
+    /// <returns>The agreement milestone's id, or <see langword="null"/> when none was made billable.</returns>
     public async Task<string> PostAsync(string taskId, CancellationToken cancellationToken = default)
     {
         if (await _tasks.FindByIdAsync(taskId, cancellationToken) is not { IsMilestone: true, AchievedUtc: not null } milestone
             || await _projects.FindByIdAsync(milestone.ProjectId, cancellationToken) is not { } project
             || project.BillingMethod != ProjectBillingMethod.FixedPrice
-            || string.IsNullOrEmpty(project.AgreementId))
+            || string.IsNullOrEmpty(project.AgreementId)
+            || await _agreements.FindByIdAsync(project.AgreementId, cancellationToken) is not { } agreement
+            || agreement.Milestones?.FirstOrDefault(candidate => IsDueOn(candidate, milestone)) is not { } due)
         {
             return null;
         }
 
-        var (locker, locked) = await _locks.TryAcquireLockAsync("Agreements.Billing." + project.AgreementId, _lockTimeout, _lockExpiration);
+        var result = await _milestones.MarkAsync(agreement.ItemId, due.Id, MilestoneStatus.Billable, cancellationToken: cancellationToken);
 
-        if (!locked)
+        if (!result.Succeeded)
         {
-            _logger.LogWarning("The agreement {AgreementId} is being billed; the milestone {TaskId} is billed again when someone tries to close the project.", project.AgreementId, taskId);
+            _logger.LogWarning("The milestone {TaskId} couldn't be made billable on the agreement {AgreementId}; it is tried again when someone tries to close the project: {Errors}", taskId, agreement.ItemId, string.Join(" ", result.Errors));
 
             return null;
         }
 
-        await using (locker)
-        {
-            if (await _agreements.FindByIdAsync(project.AgreementId, cancellationToken) is not { } agreement || string.IsNullOrEmpty(agreement.AccountId))
-            {
-                return null;
-            }
-
-            var due = agreement.Milestones?.FirstOrDefault(candidate => IsDueOn(candidate, milestone));
-
-            if (due is null)
-            {
-                return null;
-            }
-
-            var id = ItemIdOf(agreement.ItemId, due.Id);
-
-            if (due.Status != MilestoneStatus.Pending || await _billableItems.FindByIdAsync(id, cancellationToken) is not null)
-            {
-                return due.BillableItemId ?? id;
-            }
-
-            var item = await _billableItems.NewAsync(cancellationToken: cancellationToken);
-
-            item.ItemId = id;
-            item.Party = new PartyRef(PartyKinds.Account, agreement.AccountId);
-            item.Kind = DocumentLineKind.Service;
-            item.Date = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
-            item.Description = $"{agreement.Number} {due.Name}".Trim();
-            item.Quantity = 1;
-            item.UnitCost = due.Amount;
-            item.MarkupPercent = 0;
-            item.Currency = agreement.Currency;
-            item.SourceType = SourceType;
-            item.SourceId = agreement.ItemId;
-            item.AgreementId = agreement.ItemId;
-            item.ProjectId = project.ItemId;
-            item.Subject = new RecordRef(ProjectsConstants.RecordKinds.ProjectTask, milestone.ItemId);
-
-            var validation = await _billableItems.ValidateAsync(item, cancellationToken);
-
-            if (!validation.Succeeded)
-            {
-                _logger.LogWarning("The billable item of the milestone {TaskId} couldn't be made: {Errors}", taskId, string.Join(" ", validation.Errors.Select(error => error.ErrorMessage)));
-
-                return null;
-            }
-
-            await _billableItems.CreateAsync(item, cancellationToken);
-
-            due.Status = MilestoneStatus.Billable;
-            due.BillableItemId = id;
-            await _agreements.UpdateAsync(agreement, null, cancellationToken);
-            await _session.SaveChangesAsync(cancellationToken);
-
-            foreach (var observer in _agreementObservers)
-            {
-                await observer.OnMilestoneBillableAsync(agreement, due, cancellationToken);
-            }
-
-            return id;
-        }
+        return due.Id;
     }
 
     // An agreement milestone is due on a project milestone it names as Kind:Id (ProjectTask:...), by id or by number.
@@ -213,20 +107,18 @@ internal sealed class ProjectMilestoneBillingObserver : IProjectObserver
 
 /// <summary>
 /// Keeps a project with billable work not invoiced from closing (plan M11 D rule 6): its achieved billing milestones
-/// whose agreement milestone was not made billable (the billing failed or was busy; it is tried again after this check),
-/// and its billed milestones whose items are not on an invoice yet.
+/// whose agreement milestone was not made billable (the agreement was busy or refused it; it is tried again after this
+/// check), and those that are billable but not on an invoice yet.
 /// </summary>
 internal sealed class ProjectUnbilledCloseCheck : IProjectCloseCheck
 {
     private readonly IAgreementManager _agreements;
-    private readonly IBillableItemManager _billableItems;
 
     internal readonly IStringLocalizer S;
 
-    public ProjectUnbilledCloseCheck(IAgreementManager agreements, IBillableItemManager billableItems, IStringLocalizer<ProjectUnbilledCloseCheck> stringLocalizer)
+    public ProjectUnbilledCloseCheck(IAgreementManager agreements, IStringLocalizer<ProjectUnbilledCloseCheck> stringLocalizer)
     {
         _agreements = agreements;
-        _billableItems = billableItems;
         S = stringLocalizer;
     }
 
@@ -245,12 +137,10 @@ internal sealed class ProjectUnbilledCloseCheck : IProjectCloseCheck
         {
             foreach (var due in (agreement.Milestones ?? []).Where(candidate => ProjectMilestoneBillingService.IsDueOn(candidate, milestone)))
             {
-                if (due.Status == MilestoneStatus.Billable && !string.IsNullOrEmpty(due.BillableItemId))
+                // Agreement Billing marks it billed once it is on an invoice, and leaves out one of no amount.
+                if (due.Status == MilestoneStatus.Billable)
                 {
-                    if (await _billableItems.FindByIdAsync(due.BillableItemId, cancellationToken) is { InvoiceId: null or "" })
-                    {
-                        unbilled++;
-                    }
+                    unbilled += due.Amount > 0 ? 1 : 0;
                 }
                 else if (billsMilestones && due.Status == MilestoneStatus.Pending && milestone.AchievedUtc is not null)
                 {
@@ -274,7 +164,7 @@ internal sealed class ProjectUnbilledCloseCheck : IProjectCloseCheck
 
         if (unbilled > 0)
         {
-            blockers.Add(new ProjectCloseBlocker(ProjectsConstants.CloseBlockers.UnbilledItems, S["{0} billed milestones are not on an invoice yet.", unbilled], unbilled));
+            blockers.Add(new ProjectCloseBlocker(ProjectsConstants.CloseBlockers.UnbilledItems, S["{0} billable milestones are not on an invoice yet.", unbilled], unbilled));
         }
 
         return blockers;
@@ -282,7 +172,7 @@ internal sealed class ProjectUnbilledCloseCheck : IProjectCloseCheck
 }
 
 /// <summary>
-/// The bridge to Agreements and Invoicing: fixed-price milestones billed through the project's agreement, and work not
+/// The bridge to Agreement Billing and Invoicing: fixed-price milestones billed through the project's agreement, and work not
 /// invoiced keeping the project from closing.
 /// </summary>
 [Feature(ProjectsConstants.Features.Billing)]

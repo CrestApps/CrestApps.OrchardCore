@@ -71,7 +71,7 @@
         "CrestApps.OrchardCore.Invoicing.Billing",
         "CrestApps.OrchardCore.Invoicing.Recurring",
         "CrestApps.OrchardCore.Agreements",
-        "CrestApps.OrchardCore.Agreements.Billing",
+        "CrestApps.OrchardCore.Agreements.Invoicing",
         "CrestApps.OrchardCore.KnowledgeBase",
         "CrestApps.OrchardCore.KnowledgeBase.Lifecycle",
         "CrestApps.OrchardCore.Tickets.Portal",

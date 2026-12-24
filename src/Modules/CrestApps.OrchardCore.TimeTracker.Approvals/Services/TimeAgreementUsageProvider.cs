@@ -48,13 +48,21 @@ internal sealed class TimeAgreementUsageProvider : IAgreementUsageProvider
             return [];
         }
 
-        var entries = await _services.GetRequiredService<ITimeTrackerService>().ListAsync(new TimeEntryQuery
+        var tracker = _services.GetRequiredService<ITimeTrackerService>();
+        var entries = new List<TimeEntry>();
+
+        // Time logged after an earlier version ended was charged to that version; done in this one's days, it counts here.
+        foreach (var id in await _services.GetRequiredService<IAgreementVersionService>().ListIdsAsync(agreement, cancellationToken))
         {
-            ChargedTo = new RecordRef(AgreementsConstants.RecordKind, agreement.ItemId),
-            ApprovalState = TimeEntryApprovalState.Posted,
-            FromUtc = fromUtc,
-            ToUtc = toUtc,
-        }, cancellationToken);
+            entries.AddRange(await tracker.ListAsync(new TimeEntryQuery
+            {
+                ChargedTo = new RecordRef(AgreementsConstants.RecordKind, id),
+                ApprovalState = TimeEntryApprovalState.Posted,
+                FromUtc = fromUtc,
+                ToUtc = toUtc,
+            }, cancellationToken));
+        }
+
         var rounding = agreement.Hours?.RoundingMinutes ?? 0;
         var usage = new List<AgreementUsage>();
 
@@ -80,6 +88,7 @@ internal sealed class TimeAgreementUsageProvider : IAgreementUsageProvider
             usage.Add(new AgreementUsage
             {
                 Source = Name,
+                EntryId = entry.ItemId,
                 SourceRef = SourceRefOf(entry),
                 Description = entry.Note,
                 UserId = entry.UserId,

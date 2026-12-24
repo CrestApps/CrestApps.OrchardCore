@@ -48,7 +48,7 @@ public sealed class Startup : StartupBase
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<AgreementType>, AgreementTypeHandler>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<AgreementAmendment>, AgreementAmendmentHandler>());
 
-        // Lets the features that extend agreements, such as Agreements Billing, hear about a saved agreement.
+        // Lets the features that extend agreements, such as a billing feature, hear about a saved agreement.
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<Agreement>, AgreementObserversHandler>());
         services.AddPermissionProvider<AgreementsPermissionsProvider>();
 
@@ -107,7 +107,6 @@ public sealed class AgreementNotificationsStartup : StartupBase
     {
         services.AddScoped<IAgreementObserver, AgreementAccountManagerNotifier>();
         services.AddScoped<IAgreementShapeReportObserver, AgreementShapeReportNotifier>();
-        services.AddScoped<IAgreementObserver, AgreementTopUpFailureRecorder>();
         services.AddNotificationType(
             AgreementsConstants.NotificationTypes.Hours,
             LocalizationSource.Create<AgreementNotificationsStartup>("Agreement hours"),
@@ -225,17 +224,6 @@ public sealed class BusinessHoursStartup : StartupBase
     /// <inheritdoc />
     public override void ConfigureServices(IServiceCollection services)
         => services.AddScoped<IAgreementTimeWindow, BusinessHoursTimeWindow>();
-}
-
-/// <summary>
-/// Gives the accounting sync the prepaid revenue of block-hours and retainer agreements (PSA lane wp14).
-/// </summary>
-[RequireFeatures(AgreementsConstants.Features.Billing, CrestApps.OrchardCore.AccountingSync.AccountingSyncConstants.Features.AccountingSync)]
-public sealed class AccountingSyncStartup : StartupBase
-{
-    /// <inheritdoc />
-    public override void ConfigureServices(IServiceCollection services)
-        => services.AddPrepaidRevenueSource<CrestApps.OrchardCore.Agreements.Billing.AgreementPrepaidRevenueSource>();
 }
 
 /// <summary>

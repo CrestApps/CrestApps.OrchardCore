@@ -106,12 +106,6 @@ internal sealed class AgreementAccountManagerNotifier : IAgreementObserver
     {
         ArgumentNullException.ThrowIfNull(agreement);
 
-        // Finance follows a payment issue when a recorder is on; otherwise the account manager is told.
-        if (_services.GetService<CrestApps.OrchardCore.Transactions.Services.IPaymentIssueRecorder>() is not null)
-        {
-            return;
-        }
-
         await NotifyAsync(agreement, AgreementsConstants.NotificationTypes.Hours, account => new NotificationMessage
         {
             Subject = S["The top-up of agreement {0} with {1} couldn't be charged", agreement.Number, account],

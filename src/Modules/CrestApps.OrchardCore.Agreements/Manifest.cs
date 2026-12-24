@@ -23,15 +23,3 @@ using OrchardCore.Modules.Manifest;
     ]
 )]
 
-[assembly: Feature(
-    Id = AgreementsConstants.Features.Billing,
-    Name = "Agreements Billing",
-    Description = "Bills agreements through Invoicing: one recurring invoice plan per agreement with recurring lines, with quantities read on the billing day, and the overage, due milestones and top-ups as billable items, each once.",
-    Category = "Organization",
-    Dependencies =
-    [
-        AgreementsConstants.Features.Agreements,
-        CrestApps.OrchardCore.Invoicing.InvoicingConstants.Features.Recurring,
-        CrestApps.OrchardCore.Invoicing.InvoicingConstants.Features.Billing,
-    ]
-)]

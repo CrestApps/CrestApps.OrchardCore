@@ -21,6 +21,18 @@ public static class AgreementInvoicingConstants
     public const string InvoiceSourceType = "Agreement";
 
     /// <summary>
+    /// What the key of a milestone's charge begins with, before the milestone's id. The lines of the invoices have the
+    /// source <c>Agreement</c> with the source id <c>{agreement}|{key}</c>.
+    /// </summary>
+    public const string MilestoneKeyPrefix = "milestone:";
+
+    /// <summary>
+    /// The name of the estimate conversion target that makes a draft agreement of a section. The one that makes the
+    /// agreement of a signed proposal is <c>Agreement</c>.
+    /// </summary>
+    public const string DraftAgreementTarget = "DraftAgreement";
+
+    /// <summary>
     /// The feature identifiers.
     /// </summary>
     public static class Features

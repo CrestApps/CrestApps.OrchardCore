@@ -82,10 +82,5 @@ public static class AgreementsConstants
         /// Agreements.
         /// </summary>
         public const string Agreements = "CrestApps.OrchardCore.Agreements";
-
-        /// <summary>
-        /// The bridge to Invoicing: recurring plans, overage, milestones and top-ups billed.
-        /// </summary>
-        public const string Billing = "CrestApps.OrchardCore.Agreements.Billing";
     }
 }

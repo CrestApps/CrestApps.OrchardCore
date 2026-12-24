@@ -4,6 +4,8 @@ Bills [Agreements](https://orchardcore.crestapps.com/docs/modules/agreements) th
 
 Agreements knows nothing of invoices. This module plugs into its seams (observers, the top-up charger, the milestone service and a card on the editor) and into Invoicing's recurring plan source.
 
+With Invoicing Estimates on, an accepted estimate's recurring section can become a draft agreement (`DraftAgreement`). With Invoicing Billing on, billable items can be posted on an invoice per agreement. With Accounting Sync on, prepaid recurring lines and top-ups are released to revenue as they are used.
+
 ## Features
 
 | Feature | Feature ID | Purpose |

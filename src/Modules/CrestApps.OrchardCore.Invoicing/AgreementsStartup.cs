@@ -12,15 +12,18 @@ using YesSql;
 namespace CrestApps.OrchardCore.Invoicing;
 
 /// <summary>
-/// Reports what is billable under agreements as money usage, so a retainer's Money entitlement is drawn by it (plan M09
-/// C; WP06-T06).
+/// Reports what is billable under agreements as money usage, so a retainer's Money entitlement is drawn by it, and says
+/// so, which lets agreements have one (plan M09 C; WP06-T06).
 /// </summary>
 [RequireFeatures(InvoicingConstants.Features.Billing, AgreementsConstants.Features.Agreements)]
 public sealed class AgreementsStartup : StartupBase
 {
     /// <inheritdoc />
     public override void ConfigureServices(IServiceCollection services)
-        => services.TryAddEnumerable(ServiceDescriptor.Scoped<IAgreementUsageProvider, BillingAgreementUsageProvider>());
+    {
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IAgreementUsageProvider, BillingAgreementUsageProvider>());
+        services.AddAgreementBilling(options => options.MoneyEntitlements = true);
+    }
 }
 
 /// <summary>

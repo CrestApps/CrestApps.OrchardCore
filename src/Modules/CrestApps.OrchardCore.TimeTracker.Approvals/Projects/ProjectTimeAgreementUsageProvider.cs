@@ -16,22 +16,24 @@ namespace CrestApps.OrchardCore.TimeTracker.Approvals.Projects;
 /// <summary>
 /// Counts the time logged on project tasks against the hours of the agreement it is charged to (plan M09, M11 J), as
 /// Tickets counts ticket time: every ended entry of a billable stage charged to the agreement, from when it is logged.
-/// Time of a stage that isn't billed counts against nothing.
+/// Time of a stage that isn't billed counts against nothing, nor does time that is on an invoice of its own.
 /// </summary>
 internal sealed class ProjectTimeAgreementUsageProvider : IAgreementUsageProvider
 {
     private readonly IServiceProvider _services;
     private readonly TimeStageBilling _billing;
+    private readonly IAgreementVersionService _versions;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ProjectTimeAgreementUsageProvider"/> class. The time tracker is
     /// resolved when usage is read: its project task charge resolver reads agreement coverage, which reads every usage
     /// provider, so taking the tracker here makes a dependency cycle that never resolves.
     /// </summary>
-    public ProjectTimeAgreementUsageProvider(IServiceProvider services, TimeStageBilling billing)
+    public ProjectTimeAgreementUsageProvider(IServiceProvider services, TimeStageBilling billing, IAgreementVersionService versions)
     {
         _services = services;
         _billing = billing;
+        _versions = versions;
     }
 
     public string Name => "Projects";
@@ -40,13 +42,21 @@ internal sealed class ProjectTimeAgreementUsageProvider : IAgreementUsageProvide
     {
         ArgumentNullException.ThrowIfNull(agreement);
 
-        var entries = await _services.GetRequiredService<ITimeTrackerService>().ListAsync(new TimeEntryQuery
+        var tracker = _services.GetRequiredService<ITimeTrackerService>();
+        var entries = new List<TimeEntry>();
+
+        // Time logged after an earlier version ended was charged to that version; done in this one's days, it counts here.
+        foreach (var id in await _versions.ListIdsAsync(agreement, cancellationToken))
         {
-            Source = ProjectsConstants.TimeSource,
-            ChargedTo = new RecordRef(AgreementsConstants.RecordKind, agreement.ItemId),
-            FromUtc = fromUtc,
-            ToUtc = toUtc,
-        }, cancellationToken);
+            entries.AddRange(await tracker.ListAsync(new TimeEntryQuery
+            {
+                Source = ProjectsConstants.TimeSource,
+                ChargedTo = new RecordRef(AgreementsConstants.RecordKind, id),
+                FromUtc = fromUtc,
+                ToUtc = toUtc,
+            }, cancellationToken));
+        }
+
         var usage = new List<AgreementUsage>();
 
         foreach (var entry in entries)
@@ -54,6 +64,7 @@ internal sealed class ProjectTimeAgreementUsageProvider : IAgreementUsageProvide
             if (entry.EndUtc is not { } end
                 || entry.StartUtc < fromUtc
                 || entry.StartUtc >= toUtc
+                || !string.IsNullOrEmpty(entry.BilledInvoiceId)
                 || !await _billing.IsBillableAsync(entry.StageId, cancellationToken))
             {
                 continue;
@@ -62,6 +73,9 @@ internal sealed class ProjectTimeAgreementUsageProvider : IAgreementUsageProvide
             usage.Add(new AgreementUsage
             {
                 Source = Name,
+
+                // The pieces of an entry cut around a break are one entry.
+                EntryId = entry.OriginId ?? entry.ItemId,
                 SourceRef = entry.SourceRef,
                 Description = entry.Note,
                 UserId = entry.UserId,

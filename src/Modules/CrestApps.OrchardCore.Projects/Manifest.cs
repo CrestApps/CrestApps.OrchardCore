@@ -1,7 +1,9 @@
 using CrestApps.OrchardCore;
 using CrestApps.OrchardCore.Accounts;
 using CrestApps.OrchardCore.Agreements;
+using CrestApps.OrchardCore.Agreements.Invoicing;
 using CrestApps.OrchardCore.BusinessHours;
+using CrestApps.OrchardCore.Invoicing;
 using CrestApps.OrchardCore.Projects;
 using CrestApps.OrchardCore.Rates;
 using CrestApps.OrchardCore.Resources;
@@ -55,7 +57,10 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         ProjectsConstants.Features.Projects,
-        AgreementsConstants.Features.Billing,
+        AgreementInvoicingConstants.Features.Area,
+
+        // Work on a project is invoiced as billable items, grouped by project.
+        InvoicingConstants.Features.Billing,
     ]
 )]
 
