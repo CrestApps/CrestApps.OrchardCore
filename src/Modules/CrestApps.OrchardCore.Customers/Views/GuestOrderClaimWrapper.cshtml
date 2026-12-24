@@ -14,7 +14,7 @@
             <form action="@Url.RouteUrl(GuestOrderClaimConstants.RequestRouteName)" method="post">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="returnUrl" value="@Context.Request.PathBase@Context.Request.Path" />
-                <button type="submit" class="btn btn-outline-primary btn-sm">@T["Email Me a Link"]</button>
+                <button type="submit" class="btn btn-outline-primary btn-sm">@T["Email me a link"]</button>
             </form>
         </div>
     </div>

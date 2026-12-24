@@ -58,7 +58,7 @@ internal sealed class ProtectPaymentsSetupStep : IStoreSetupStep
             Status = behindUntrustedProxy
                 ? S["This site is behind a proxy whose forwarded address isn't applied, so every buyer looks like the proxy and shares one limit on payments. Declined cards can't block a private proxy, so card testing is held back only by the per-checkout, customer and store-wide limits; a public proxy, such as a CDN, is blocked for every buyer. Turn on Reverse Proxy, forward X-Forwarded-For, and trust only your own proxies."]
                 : rateLimitsOn
-                    ? S["Payment Rate Limits is on. See Tools › Rate Limits."]
+                    ? S["Payment Rate Limits is on. See Tools › Rate limits."]
                     : S["Payment Rate Limits is off."],
             Url = _linkGenerator.GetPathByAction(httpContext, "Features", "Admin", new { area = OrchardCoreFeatureIds.Features }),
             UrlText = S["Features"],

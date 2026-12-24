@@ -141,7 +141,7 @@ public sealed class StdIoStartup : StartupBase
         {
             options.AddTransportType(McpConstants.TransportTypes.StdIo, entry =>
             {
-                entry.DisplayName = S["Standard Input/Output"];
+                entry.DisplayName = S["Standard input/output"];
                 entry.Description = S["Uses standard input/output streams to communicate with a locally running model process. Ideal for local subprocess integration."];
             });
         });

@@ -43,7 +43,7 @@
                 }
                 @if (parent.Children.Count == 0)
                 {
-                    <a class="btn btn-secondary btn-sm" asp-action="Unmake" asp-route-id="@settings.Name" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Make Ordinary"]" data-confirm="@T["Make {0} an ordinary tenant again?", parent.DisplayName]">@T["Make Ordinary"]</a>
+                    <a class="btn btn-secondary btn-sm" asp-action="Unmake" asp-route-id="@settings.Name" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Make ordinary"]" data-confirm="@T["Make {0} an ordinary tenant again?", parent.DisplayName]">@T["Make ordinary"]</a>
                 }
             </div>
         </div>

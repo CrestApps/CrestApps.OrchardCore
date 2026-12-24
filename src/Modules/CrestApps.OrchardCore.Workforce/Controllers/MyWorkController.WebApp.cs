@@ -42,8 +42,8 @@ public sealed partial class MyWorkController
         var icons = Url.Content("~/CrestApps.OrchardCore.Workforce/portal/");
         var manifest = new
         {
-            name = S["My Work: {0}", site.SiteName].Value,
-            short_name = S["My Work"].Value,
+            name = S["My work: {0}", site.SiteName].Value,
+            short_name = S["My work"].Value,
             description = S["Your shifts, time off and notifications."].Value,
             start_url = Url.Content("~/Admin/my-work"),
             scope = Url.Content("~/Admin/my-work"),
@@ -76,7 +76,7 @@ public sealed partial class MyWorkController
         var userKey = NormalizeServiceWorkerUserKey(u);
         var home = Url.Content("~/Admin/my-work");
         var icon = Url.Content("~/CrestApps.OrchardCore.Workforce/portal/icon-192.png");
-        var offline = System.Text.Json.JsonSerializer.Serialize(S["You're offline. My Work needs a connection; it will load again once you're back online."].Value);
+        var offline = System.Text.Json.JsonSerializer.Serialize(S["You're offline. 'My work' needs a connection; it will load again once you're back online."].Value);
         var offlinePages = System.Text.Json.JsonSerializer.Serialize(HttpContext.RequestServices.GetService<IOptions<MyWorkOfflineOptions>>()?.Value.Pages.Select(page => Url.Content(page)).ToArray() ?? []);
 
         // Pages that work offline are fetched from the network first and their last copy kept, with what they

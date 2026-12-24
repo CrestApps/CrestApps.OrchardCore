@@ -6,11 +6,11 @@
 <form asp-action="Abandon" asp-route-itemId="@Model.Value.ItemId" method="post" class="d-inline">
     <button type="submit" class="btn btn-danger btn-sm"
             data-url-af="RemoveUrl"
-            data-title="@T["Abandon Site"]"
+            data-title="@T["Abandon site"]"
             data-confirm="@T["Give up the site {0}? It is not created even if its payment arrives later, and its name is free for another purchase.", Model.Value.TenantName]"
-            data-ok-text="@T["Abandon Site"]"
+            data-ok-text="@T["Abandon site"]"
             data-cancel-text="@T["Cancel"]">
-        @T["Abandon Site"]
+        @T["Abandon site"]
     </button>
 </form>
 <script asp-name="crestapps-browser" at="Foot"></script>
