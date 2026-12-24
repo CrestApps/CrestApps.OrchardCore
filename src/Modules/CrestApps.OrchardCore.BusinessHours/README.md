@@ -12,7 +12,7 @@ Business hours schedules that any module can use: weekly hours with lunch breaks
 
 The Business Hours building block has three layers:
 
-- `CrestApps.OrchardCore.BusinessHours.Abstractions`: `HoursSchedule` (time zone, weekly windows, date exceptions), `IOpenHoursService` (is it open, open windows, add open time, open time between two instants), `IHoursScheduleSource`, the pure `HoursScheduleEvaluator`, and the `BusinessHoursSchedule` record this module keeps.
+- `CrestApps.OrchardCore.BusinessHours.Abstractions`: `HoursSchedule` (time zone, weekly windows, date exceptions), `IOpenHoursService` (is it open, open windows, add open time, open time between two instants, the schedule itself), `IHoursScheduleSource`, the pure `HoursScheduleEvaluator`, and the `BusinessHoursSchedule` record this module keeps.
 - `CrestApps.OrchardCore.BusinessHours.Core`: `DefaultOpenHoursService`, `AddOpenHours()`, `AddBusinessHoursSchedules()`, the schedule rules and the editor helpers (`WeeklyHoursRows`, `HoursDateExceptionText`).
 - This module: the admin pages, the picker, the recipe and deployment steps and the workflow task.
 

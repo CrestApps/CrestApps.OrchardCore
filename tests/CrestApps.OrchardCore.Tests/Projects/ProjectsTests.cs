@@ -85,7 +85,7 @@ public sealed class ProjectsTests
 
         // Assert
         Assert.False(result.Succeeded);
-        Assert.Equal(0, await kit.RunAsync(services => services.GetRequiredService<ProjectTaskStore>().CountByProjectAsync(project.ItemId, TestContext.Current.CancellationToken)));
+        Assert.Empty(await kit.RunAsync(services => services.GetRequiredService<ProjectTaskStore>().ListByProjectAsync(project.ItemId, TestContext.Current.CancellationToken)));
     }
 
     [Fact]

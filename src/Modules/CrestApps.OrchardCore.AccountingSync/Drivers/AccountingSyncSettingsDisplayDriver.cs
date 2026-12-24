@@ -28,6 +28,7 @@ internal sealed class AccountingSyncSettingsDisplayDriver : SiteDisplayDriver<Ac
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly ISecretManager _secretManager;
+    private readonly IServiceProvider _serviceProvider;
     private readonly IEnumerable<IAccountingProvider> _providers;
     private readonly ILocalClock _localClock;
 
@@ -37,6 +38,7 @@ internal sealed class AccountingSyncSettingsDisplayDriver : SiteDisplayDriver<Ac
         IHttpContextAccessor httpContextAccessor,
         IAuthorizationService authorizationService,
         ISecretManager secretManager,
+        IServiceProvider serviceProvider,
         IEnumerable<IAccountingProvider> providers,
         ILocalClock localClock,
         IStringLocalizer<AccountingSyncSettingsDisplayDriver> stringLocalizer)
@@ -44,6 +46,7 @@ internal sealed class AccountingSyncSettingsDisplayDriver : SiteDisplayDriver<Ac
         _httpContextAccessor = httpContextAccessor;
         _authorizationService = authorizationService;
         _secretManager = secretManager;
+        _serviceProvider = serviceProvider;
         _providers = providers;
         _localClock = localClock;
         S = stringLocalizer;
@@ -133,7 +136,13 @@ internal sealed class AccountingSyncSettingsDisplayDriver : SiteDisplayDriver<Ac
         settings.ConnectionId = Clean(model.ConnectionId);
         settings.CompanyId = Clean(model.CompanyId);
         settings.RefreshTokenSecretName = Clean(model.RefreshTokenSecretName);
-        settings.WebhookSecretName = Clean(model.WebhookSecretName);
+        (settings.WebhookKey, settings.WebhookKeySecretName) = await _serviceProvider.ApplySecretAsync(
+            AccountingSyncConstants.WebhookKeyProtectionPurpose,
+            new StoredSecret(settings.WebhookKey, settings.WebhookKeySecretName),
+            model.WebhookKey,
+            context.Updater.ModelState,
+            $"{Prefix}.{nameof(model.WebhookKey)}",
+            model.RemoveWebhookKey);
         settings.ExportInvoices = model.ExportInvoices;
         settings.ExportCreditNotes = model.ExportCreditNotes;
         settings.ImportPayments = model.ImportPayments;
@@ -149,11 +158,14 @@ internal sealed class AccountingSyncSettingsDisplayDriver : SiteDisplayDriver<Ac
 
     private static void Populate(AccountingSyncSettingsViewModel model, AccountingSyncSettings settings)
     {
+        var webhookKey = new StoredSecret(settings.WebhookKey, settings.WebhookKeySecretName);
+
         model.ProviderName = settings.ProviderName;
         model.ConnectionId = settings.ConnectionId;
         model.CompanyId = settings.CompanyId;
         model.RefreshTokenSecretName = settings.RefreshTokenSecretName;
-        model.WebhookSecretName = settings.WebhookSecretName;
+        model.WebhookKey = webhookKey.ToInput();
+        model.HasWebhookKey = webhookKey.IsSet;
         model.ExportInvoices = settings.ExportInvoices;
         model.ExportCreditNotes = settings.ExportCreditNotes;
         model.ImportPayments = settings.ImportPayments;

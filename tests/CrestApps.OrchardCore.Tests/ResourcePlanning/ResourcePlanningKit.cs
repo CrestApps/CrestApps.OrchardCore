@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using CrestApps.Core;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.BusinessHours.Core;
 using CrestApps.OrchardCore.BusinessHours.Models;
 using CrestApps.OrchardCore.BusinessHours.Services;
 using CrestApps.OrchardCore.Calendars;
@@ -144,6 +145,7 @@ internal sealed class ResourcePlanningKit : IAsyncDisposable
 
                 schedules.Setup(service => service.FindAsync("holidays", It.IsAny<CancellationToken>())).ReturnsAsync(() => kit.Holidays);
                 services.AddSingleton(schedules.Object);
+                services.AddOpenHours();
 
                 var scope = new Mock<IStaffScopeService>();
 

@@ -59,7 +59,7 @@ public sealed class PsaKpiLoaderTests
 
         // Act
         var data = await _host.InTenantAsync(tenant, async services =>
-            await services.GetRequiredService<PsaKpiDataLoader>().LoadAsync(await AdminAsync(services), period, TimeZoneInfo.Utc, "USD", TestContext.Current.CancellationToken));
+            await services.GetRequiredService<PsaKpiDataLoader>().LoadAsync(await AdminAsync(services), period, TimeZoneInfo.Utc, "USD", new KpiLoadOptions(period, Projects: true), TestContext.Current.CancellationToken));
         var calculator = new PsaKpiCalculator(data, TimeZoneInfo.Utc);
         var recurring = calculator.RecurringRevenue(period);
         var unbilled = calculator.UnbilledWip(today);
@@ -89,12 +89,16 @@ public sealed class PsaKpiLoaderTests
         Assert.True(billedToday > 0m);
         Assert.Equal(billedToday, dsoToday.Receivables);
 
-        // Every line Agreement Billing invoiced is credited to its agreement, though it makes no billable item.
+        // Every line Agreement Billing invoiced is counted, though it makes no billable item.
         var invoicedToday = data.Invoices.Where(invoice => invoice.IssueDate == today).SelectMany(invoice => invoice.Lines).ToList();
         Assert.NotEmpty(invoicedToday);
-        Assert.All(invoicedToday, line => Assert.NotNull(line.Agreement));
-        Assert.Contains(invoicedToday, line => line.Agreement == records.ManagedServicesId);
         Assert.Equal(billedToday, invoicedToday.Sum(line => line.Amount));
+
+        // The profitability is the agreement's own, in dollars: the 1,000 euro item invoiced for it is revenue, beside
+        // what Agreement Billing charged for the period.
+        var managed = Assert.Single(data.AgreementEconomics, row => row.Agreement == records.ManagedServicesId);
+        Assert.True(managed.Revenue >= 1100m, $"The agreement's revenue was {managed.Revenue}.");
+        Assert.DoesNotContain(calculator.Issues, issue => issue.Kind is KpiDataIssueKind.NotPermitted or KpiDataIssueKind.NoProfitability);
 
         // Capacity covers the whole period, not the four weeks from today.
         var person = Assert.Single(utilization.Staff, row => row.Staff == records.TechnicianUserId);
@@ -138,6 +142,11 @@ public sealed class PsaKpiLoaderTests
         var agreements = Assert.Single(financial.Sections, section => section.Title == "Agreement profitability");
         Assert.Single(agreements.Rows, row => row.Cells[0].Contains("Managed services A1", StringComparison.Ordinal));
         Assert.DoesNotContain(agreements.Rows, row => row.Cells[0].Contains(records.ManagedServicesId, StringComparison.Ordinal));
+
+        // The entitlement balance is the agreement's own, in hours, with nothing used so far.
+        var entitlements = Assert.Single(kpis.Sections, section => section.Title == "Entitlement consumption");
+        var balance = Assert.Single(entitlements.Rows, row => row.Cells[0].Contains("Managed services A1", StringComparison.Ordinal));
+        Assert.Equal(["Support hours", "10 hours", "0 hours"], balance.Cells.Skip(1).Take(3));
 
         // The pounds with no rate are said, first, on the financial report only.
         var issues = financial.Sections[0];
@@ -278,6 +287,7 @@ public sealed class PsaKpiLoaderTests
             agreement.StartDate = start;
             agreement.EndDate = end;
             agreement.Additions = [.. lines];
+            agreement.Entitlements = [new AgreementEntitlement { Id = "hours", Name = "Support hours", Kind = EntitlementKind.Hours, Amount = 600, Period = EntitlementPeriod.Month }];
             await manager.CreateAsync(agreement, TestContext.Current.CancellationToken);
 
             return agreement.ItemId;

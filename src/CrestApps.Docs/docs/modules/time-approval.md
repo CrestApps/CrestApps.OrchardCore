@@ -20,7 +20,7 @@ The screens are described in the User Manual: [Time Approval](../user-manual/wor
 
 ## Periods
 
-A period is the person's pay period when they have a Payroll pay profile with a pay schedule (`PaySchedule.PeriodOn`); otherwise the default of **Settings > PSA** when the PSA feature is on (weekly, every two weeks, twice a month or monthly); otherwise the week from Monday to Sunday. Days are counted in the person's time zone (the staff record's, else the site's). Other modules add `ITimeApprovalPeriodProvider`s, asked lowest `Order` first.
+A period is the person's pay period when they have a Payroll pay profile with a pay schedule (`PaySchedule.PeriodOn`); otherwise the default of **Settings > PSA** when the PSA feature is on (weekly, every two weeks, twice a month or monthly, worked out by the same `PaySchedule.PeriodOn`); otherwise the week from Monday to Sunday. Days are counted in the person's time zone (the staff record's, else the site's). Other modules add `ITimeApprovalPeriodProvider`s, asked lowest `Order` first.
 
 ## Approval
 
@@ -51,7 +51,7 @@ The `TimeApproval` policy (technical name `TimeApproval`) is seeded with one sta
 
 A failed posting leaves the period approved with the reason; the **Time approval posting** background task posts approved periods again every ten minutes. Time Tracker's billable source of Invoicing offers only time whose period is still open, and time submitted for approval can't be billed by hand (`SetBilledAsync` refuses it), so the same minutes are never billed twice.
 
-With Payroll on, a pay code chosen under **Settings > Time approval** makes approved Payable time of people with a pay profile into pay inputs (source kind `TimeApproval`), except for people whose time a time clock keeps.
+With Payroll on, a pay code chosen under **Settings > Time approval** makes approved Payable time of people with a pay profile into pay inputs (source kind `TimeApproval`), except for people whose time a time clock keeps. Approved time off in the period is left to its own pay inputs; the rest of the period is still paid.
 
 ## Recipes, deployment and workflows
 

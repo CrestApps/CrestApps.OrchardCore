@@ -713,7 +713,7 @@
             "Height": 2
           },
           "ReportWidgetPart": {
-            "ReportName": "tickets-service-level-attainment",
+            "ReportName": "tickets-service-levels",
             "Period": "Last30Days",
             "Show": "FiguresOnly",
             "CacheMinutes": 30,

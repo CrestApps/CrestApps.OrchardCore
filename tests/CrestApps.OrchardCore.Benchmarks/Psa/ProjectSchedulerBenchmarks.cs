@@ -1,5 +1,6 @@
 using BenchmarkDotNet.Attributes;
 using CrestApps.OrchardCore.Benchmarks.Psa.ReferenceData;
+using CrestApps.OrchardCore.BusinessHours.Models;
 using CrestApps.OrchardCore.Projects.Core.Scheduling;
 using CrestApps.OrchardCore.Projects.Models;
 
@@ -30,7 +31,7 @@ public class ProjectSchedulerBenchmarks
         _network = new ScheduleNetwork
         {
             ProjectStart = project.StartDate,
-            Calendar = WorkingCalendar.Standard("America/New_York"),
+            Calendar = HoursSchedule.OfficeWeek("America/New_York"),
             Tasks = [.. tasks.Select(task => new ScheduleTask
             {
                 Id = task.Id,

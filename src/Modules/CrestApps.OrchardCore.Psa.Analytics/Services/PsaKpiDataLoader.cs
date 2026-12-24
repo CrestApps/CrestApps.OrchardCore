@@ -1,11 +1,14 @@
 using System.Globalization;
 using System.Security.Claims;
+using CrestApps.OrchardCore.Agreements;
+using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.ExchangeRates.Services;
 using CrestApps.OrchardCore.Psa.Analytics.Kpis;
 using CrestApps.OrchardCore.Rates.Services;
 using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.TimeTracker.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore.DataSources;
@@ -15,12 +18,21 @@ namespace CrestApps.OrchardCore.Psa.Analytics.Services;
 /// <summary>
 /// Reads the records of the PSA KPIs from the data sets the blocks publish, as the person the KPIs are for, and joins
 /// them by ID: a person sees KPIs only over the records they may see, because every data set applies its own scope.
-/// Configuration that no data set publishes (Time Tracker stages, rates) comes from the owning block's services.
+/// Configuration that no data set publishes (Time Tracker stages, rates) and the profitability of agreements come from
+/// the owning block's services.
 /// A data source that isn't enabled leaves its records out. Money is converted to one reporting currency; what can't be
 /// read, was cut off or has no exchange rate is recorded in <see cref="PsaKpiData.Issues"/> so the reports say so.
 /// </summary>
 public sealed class PsaKpiDataLoader
 {
+    // The data set Service Levels publishes its timers in, and the kind of its records that are tickets.
+    private const string ServiceLevelsSource = "ServiceLevels";
+    private const string ServiceLevelTimersDataSet = "ServiceLevelTimers";
+    private const string TicketSubjectKind = "Ticket";
+
+    // What an issue calls the profitability of agreements, which is a service of the block and not a data set.
+    private const string AgreementProfitabilityName = "AgreementProfitability";
+
     // The most days the CapacityDays data set gives for one read.
     private const int CapacityDaysPerRead = 92;
 
@@ -43,8 +55,9 @@ public sealed class PsaKpiDataLoader
     /// <param name="timeZone">The site's time zone.</param>
     /// <param name="currency">The reporting currency; <see langword="null"/> takes the currency most invoices, billable
     /// items and recurring lines are in.</param>
+    /// <param name="options">What to load beside the records every KPI needs; <see langword="null"/> for nothing more.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
-    public async Task<PsaKpiData> LoadAsync(ClaimsPrincipal user, KpiPeriod period, TimeZoneInfo timeZone, string currency, CancellationToken cancellationToken = default)
+    public async Task<PsaKpiData> LoadAsync(ClaimsPrincipal user, KpiPeriod period, TimeZoneInfo timeZone, string currency, KpiLoadOptions options, CancellationToken cancellationToken = default)
     {
         var data = new PsaKpiData();
         DateOnly Local(DateTime utc) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), timeZone));
@@ -63,7 +76,7 @@ public sealed class PsaKpiDataLoader
         await LoadStagesAsync(data, cancellationToken);
 
         // Time: the approved entries, and the approvals expected of people.
-        // The entries are read once: the work roles of people come from the same rows (WP16-T04, the largest data set).
+        // The entries, the largest data set, are read once: the work roles of people come from the same rows.
         var timeEntries = await Read("TimeApproval", "TimeEntries");
 
         foreach (var row in timeEntries)
@@ -73,18 +86,7 @@ public sealed class PsaKpiDataLoader
                 continue;
             }
 
-            var kind = row.Text("ChargedToKind");
-            var target = row.Text("ChargedToId");
-
-            data.TimeEntries.Add(new KpiTimeEntry(
-                row.Text("EntryId"),
-                row.Text("UserId"),
-                Local(start),
-                row.Text("StageId"),
-                row.Long("Minutes"),
-                kind == "Agreement" ? target : null,
-                kind == "Project" ? target : null,
-                kind == "Account" ? target : null));
+            data.TimeEntries.Add(new KpiTimeEntry(row.Text("EntryId"), row.Text("UserId"), Local(start), row.Text("StageId"), row.Long("Minutes")));
         }
 
         foreach (var row in await Read("TimeApproval", "TimeApprovalCompliance"))
@@ -110,26 +112,15 @@ public sealed class PsaKpiDataLoader
         var projectTasks = await Read("Projects", "ProjectTasks");
         await LoadBillingAsync(data, user, invoices, billingItems, projectTasks, money, Local, cancellationToken);
 
-        foreach (var row in await Read("Expenses", "ExpenseItems"))
+        if (options?.Profitability is { } profitability)
         {
-            if (row.Date("Date") is not { } date)
-            {
-                continue;
-            }
-
-            // The amount converted on the expense's own report, when that is in the reporting currency; else the amount
-            // at the rate of its day.
-            var amount = row.Decimal("ConvertedAmount") is { } converted && MoneyConverter.Same(row.Text("ReportCurrency"), data.Currency)
-                ? converted
-                : await money.ConvertAsync(row.Decimal("Amount") ?? 0, row.Text("Currency"), date, "Expenses", "ExpenseItems", cancellationToken);
-
-            if (amount is { } value)
-            {
-                data.Expenses.Add(new KpiCost(row.Text("ExpenseId"), date, row.Text("AgreementId"), row.Text("ProjectId"), value));
-            }
+            await LoadProfitabilityAsync(data, user, profitability, money, cancellationToken);
         }
 
-        await LoadProjectsAsync(data, user, period, projectTasks, money, cancellationToken);
+        if (options?.Projects == true)
+        {
+            await LoadProjectsAsync(data, user, period, projectTasks, money, cancellationToken);
+        }
 
         foreach (var row in await Read("Changes", "Changes"))
         {
@@ -208,25 +199,19 @@ public sealed class PsaKpiDataLoader
         foreach (var person in people)
         {
             var role = workRoles.GetValueOrDefault(person);
-            decimal cost = 0;
 
             if (rates is not null && !string.IsNullOrEmpty(role))
             {
                 var member = staffMembers is null ? null : await staffMembers.FindByUserIdAsync(person, cancellationToken);
                 var resolution = await rates.ResolveAsync(new RateRequest { Date = period.End, WorkRoleId = role, StageBillable = true, StaffMemberId = member?.ItemId, Currency = data.Currency }, cancellationToken);
 
-                if (resolution.Succeeded)
+                if (resolution.Succeeded && resolution.BillRate is { } bill && !data.StandardRates.ContainsKey(role))
                 {
-                    cost = resolution.CostRate?.Amount ?? 0;
-
-                    if (resolution.BillRate is { } bill && !data.StandardRates.ContainsKey(role))
-                    {
-                        data.StandardRates[role] = bill.Amount;
-                    }
+                    data.StandardRates[role] = bill.Amount;
                 }
             }
 
-            data.Staff.Add(new KpiStaff(person, role, cost, (long)Math.Round(capacityByUser.GetValueOrDefault(person) * 60m)));
+            data.Staff.Add(new KpiStaff(person, role, (long)Math.Round(capacityByUser.GetValueOrDefault(person) * 60m)));
         }
     }
 
@@ -242,16 +227,18 @@ public sealed class PsaKpiDataLoader
 
     private async Task LoadTicketsAsync(PsaKpiData data, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var timers = (await ReadAsync(data, "Tickets", "TicketServiceLevelAttainment", user, [], cancellationToken))
-            .Where(row => !string.IsNullOrEmpty(row.Text("TicketId")))
-            .GroupBy(row => row.Text("TicketId"), StringComparer.Ordinal)
+        // Service Levels says which targets were met and which breached, running ones too.
+        var timers = (await ReadAsync(data, ServiceLevelsSource, ServiceLevelTimersDataSet, user, [Equal("SubjectKind", TicketSubjectKind)], cancellationToken))
+            .Where(row => row.Text("SubjectKind") == TicketSubjectKind && !string.IsNullOrEmpty(row.Text("SubjectId")))
+            .GroupBy(row => row.Text("SubjectId"), StringComparer.Ordinal)
             .ToDictionary(
                 group => group.Key,
                 group => (IReadOnlyList<KpiTimer>)[.. group.Select(row => new KpiTimer(
                     row.Text("Metric"),
-                    (long)Math.Round((row.Decimal("TargetMinutes") ?? 0) * 60m),
-                    (long)Math.Round((row.Decimal("ElapsedMinutes") ?? 0) * 60m),
-                    row.Utc("CompletedUtc")))],
+                    row.Flag("Met"),
+                    row.Flag("Breached"),
+                    row.Decimal("ElapsedMinutes") is { } minutes ? (long)Math.Round(minutes * 60m) : null,
+                    row.Utc("EndedUtc")))],
                 StringComparer.Ordinal);
 
         foreach (var row in await ReadAsync(data, "Tickets", "Tickets", user, [], cancellationToken))
@@ -314,9 +301,7 @@ public sealed class PsaKpiDataLoader
             }
         }
 
-        var balances = await ReadAsync(data, "Agreements", "AgreementBalances", user, [], cancellationToken);
-
-        foreach (var row in balances)
+        foreach (var row in await ReadAsync(data, "Agreements", "AgreementBalances", user, [], cancellationToken))
         {
             data.EntitlementBalances.Add(new KpiEntitlementBalance(
                 row.Text("AgreementId"),
@@ -328,11 +313,6 @@ public sealed class PsaKpiDataLoader
                 row.Decimal("Used"),
                 row.Decimal("UsedPercent")));
         }
-
-        var granted = balances
-            .Where(row => string.Equals(row.Text("EntitlementKind"), "Hours", StringComparison.OrdinalIgnoreCase))
-            .GroupBy(row => row.Text("AgreementId"), StringComparer.Ordinal)
-            .ToDictionary(group => group.Key ?? string.Empty, group => (long)Math.Round(group.Sum(row => row.Decimal("Allowance") ?? 0) * 60m), StringComparer.Ordinal);
 
         foreach (var row in await ReadAsync(data, "Agreements", "AgreementRegister", user, [], cancellationToken))
         {
@@ -361,7 +341,6 @@ public sealed class PsaKpiDataLoader
                 ended,
                 monthly,
                 KpiFrequency.Month,
-                granted.TryGetValue(id ?? string.Empty, out var minutes) ? minutes : null,
                 IsRenewal: !string.IsNullOrEmpty(row.Text("ParentAgreementId")),
                 EndedByRenewal: status == "Renewed",
                 Number: row.Text("Number"),
@@ -372,7 +351,70 @@ public sealed class PsaKpiDataLoader
         }
     }
 
-    // Invoices with the billable items posted to them as their lines, so a line knows its source, agreement and project;
+    // What each agreement in force in the period earned and cost, as the Agreements block computes it from every source
+    // registered with it: the same figures as the agreement's own, at the reporting currency's rate of the period's last
+    // day. The service doesn't check who asks, so this does.
+    private async Task LoadProfitabilityAsync(PsaKpiData data, ClaimsPrincipal user, KpiPeriod period, MoneyConverter money, CancellationToken cancellationToken)
+    {
+        var agreements = data.Agreements
+            .Where(agreement => !string.IsNullOrEmpty(agreement.Id) && agreement.Start <= period.End && (agreement.CancelledOn is not { } ended || ended > period.Start))
+            .ToList();
+
+        if (agreements.Count == 0 || _serviceProvider.GetService<AgreementProfitabilityService>() is not { } profitability)
+        {
+            return;
+        }
+
+        if (_serviceProvider.GetService<IAuthorizationService>() is not { } authorization || !await authorization.AuthorizeAsync(user, AgreementsPermissions.ViewAgreementFinancials))
+        {
+            AddIssue(data, new KpiDataIssue("Agreements", AgreementProfitabilityName, KpiDataIssueKind.NotPermitted));
+
+            return;
+        }
+
+        var failed = 0;
+
+        foreach (var agreement in agreements)
+        {
+            if (await profitability.GetAsync(agreement.Id, period.Start, period.End, cancellationToken) is not { } result)
+            {
+                continue;
+            }
+
+            if (!string.IsNullOrEmpty(result.Error))
+            {
+                _logger.LogWarning("The profitability of agreement {AgreementId} is left out of the PSA KPIs: {Error}.", agreement.Id, result.Error);
+                failed++;
+
+                continue;
+            }
+
+            if (await money.RateAsync(result.Currency, period.End, "Agreements", AgreementProfitabilityName, cancellationToken) is not { } rate)
+            {
+                continue;
+            }
+
+            decimal ToReporting(decimal amount) => rate == 1 ? amount : money.Round(amount * rate);
+
+            data.AgreementEconomics.Add(new AgreementEconomics(
+                agreement.Id,
+                ToReporting(result.Revenue),
+                (long)Math.Round(result.Minutes),
+                result.EffectiveHourlyRate is { } hourly ? ToReporting(hourly) : null,
+                ToReporting(result.TimeCost),
+                ToReporting(result.ExpenseCost),
+                ToReporting(result.PartsCost),
+                ToReporting(result.GrossProfit),
+                result.MarginPercent));
+        }
+
+        if (failed > 0)
+        {
+            AddIssue(data, new KpiDataIssue("Agreements", AgreementProfitabilityName, KpiDataIssueKind.NoProfitability, Count: failed));
+        }
+    }
+
+    // Invoices with the billable items posted to them as their lines, so a line knows its source and project;
     // what the items don't explain is a line of its own. Each invoice is taken at its rate of the issue day to the
     // reporting currency. What was paid is dated by the payments and the credit notes; what is no longer due without
     // either (an adjustment or a write-off) is dated on the issue day. Unbilled work is the approved items not on an
@@ -424,12 +466,10 @@ public sealed class PsaKpiDataLoader
             var lines = itemsByInvoice[id]
                 .Select(item => new KpiInvoiceLine(
                     string.IsNullOrEmpty(item.Text("SourceType")) ? null : PsaKpiCalculator.Source(item.Text("SourceType"), item.Text("SourceId")),
-                    item.Text("AgreementId"),
                     item.Text("ProjectId"),
                     ToReporting(item.Decimal("Amount") ?? 0)))
                 .Concat(agreementLines[id].Select(line => new KpiInvoiceLine(
                     null,
-                    AgreementInvoiceLines.AgreementOf(line.Text("SourceType"), line.Text("SourceId")),
                     AgreementInvoiceLines.ProjectOf(line.Text("SourceId"), milestoneProjects),
                     ToReporting((line.Decimal("Net") ?? 0) - (line.Decimal("DocumentDiscount") ?? 0)))))
                 .ToList();
@@ -440,7 +480,7 @@ public sealed class PsaKpiDataLoader
 
             if (rest != 0)
             {
-                lines.Add(new KpiInvoiceLine(null, null, null, rest));
+                lines.Add(new KpiInvoiceLine(null, null, rest));
             }
 
             var settled = new List<KpiPayment>();
@@ -493,15 +533,19 @@ public sealed class PsaKpiDataLoader
 
     private async Task LoadProjectsAsync(PsaKpiData data, ClaimsPrincipal user, KpiPeriod period, IReadOnlyList<KpiRow> projectTasks, MoneyConverter money, CancellationToken cancellationToken)
     {
-        var budgets = new Dictionary<string, decimal>(StringComparer.Ordinal);
+        // The project's own budget, actual cost and forecast, the figures its page shows, in its currency.
+        var budgets = new Dictionary<string, (decimal Budget, decimal Actual, decimal? Forecast)>(StringComparer.Ordinal);
 
-        foreach (var row in await ReadAsync(data, "Projects", "ProjectBudgetLines", user, [], cancellationToken))
+        foreach (var row in await ReadAsync(data, "Projects", "ProjectBudgets", user, [], cancellationToken))
         {
-            if (await money.ConvertAsync(row.Decimal("Amount") ?? 0, row.Text("Currency"), period.End, "Projects", "ProjectBudgetLines", cancellationToken) is { } amount)
+            if (await money.RateAsync(row.Text("Currency"), period.End, "Projects", "ProjectBudgets", cancellationToken) is { } rate)
             {
-                var id = row.Text("ProjectId") ?? string.Empty;
+                decimal ToReporting(decimal amount) => rate == 1 ? amount : money.Round(amount * rate);
 
-                budgets[id] = budgets.GetValueOrDefault(id) + amount;
+                budgets[row.Text("ProjectId") ?? string.Empty] = (
+                    ToReporting(row.Decimal("PlannedAmount") ?? 0),
+                    ToReporting(row.Decimal("ActualAmount") ?? 0),
+                    row.Decimal("ForecastAmount") is { } forecast ? ToReporting(forecast) : (decimal?)null);
             }
         }
 
@@ -521,11 +565,11 @@ public sealed class PsaKpiDataLoader
         foreach (var row in await ReadAsync(data, "Projects", "Projects", user, [], cancellationToken))
         {
             var id = row.Text("ProjectId");
-            var budget = budgets.GetValueOrDefault(id ?? string.Empty);
+            var (budget, actual, forecast) = budgets.GetValueOrDefault(id ?? string.Empty);
             var name = string.Join(" ", new[] { row.Text("Number"), row.Text("Name") }.Where(part => !string.IsNullOrWhiteSpace(part)));
 
             // No baseline plan is published, so the schedule index is left out (a planned percent of 0).
-            data.Projects.Add(new KpiProject(id, row.Text("AccountId"), row.Text("BillingMethod"), row.Date("StartDate") ?? DateOnly.MinValue, budget, budget, progress.GetValueOrDefault(id ?? string.Empty), 0, name.Length == 0 ? null : name));
+            data.Projects.Add(new KpiProject(id, row.Text("AccountId"), row.Text("BillingMethod"), row.Date("StartDate") ?? DateOnly.MinValue, budget, budget, progress.GetValueOrDefault(id ?? string.Empty), 0, actual, forecast, name.Length == 0 ? null : name));
         }
     }
 
@@ -548,6 +592,14 @@ public sealed class PsaKpiDataLoader
             .OrderByDescending(group => group.Count())
             .ThenBy(group => group.Key, StringComparer.Ordinal)
             .FirstOrDefault()?.Key;
+
+    private static DataCondition Equal(string field, string value)
+        => new()
+        {
+            Field = field,
+            Operator = DataFilterOperator.Equals,
+            Values = [value],
+        };
 
     internal static DataCondition Between(string field, DateOnly from, DateOnly to)
         => new()
@@ -741,6 +793,14 @@ public sealed class PsaKpiDataLoader
                 int value => value,
                 string text when decimal.TryParse(text, NumberStyles.Any, CultureInfo.InvariantCulture, out var parsed) => parsed,
                 _ => null,
+            };
+
+        public bool Flag(string field)
+            => Value(field) switch
+            {
+                bool value => value,
+                string text => bool.TryParse(text, out var parsed) && parsed,
+                _ => false,
             };
 
         public long Long(string field)

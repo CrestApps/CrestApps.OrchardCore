@@ -11,7 +11,6 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Handlers;
-using OrchardCore.Data.Migration;
 using YesSql;
 
 namespace CrestApps.OrchardCore.KnowledgeBase.Lifecycle;
@@ -304,26 +303,5 @@ internal sealed class KnowledgeArticleReviewFollowUpsStep : IResumableStep
         }
 
         return rows.Count < PageSize;
-    }
-}
-
-/// <summary>
-/// Asks for <see cref="KnowledgeArticleReviewFollowUpsStep"/> the first time Knowledge Base Lifecycle and Follow-ups are
-/// on together.
-/// </summary>
-internal sealed class KnowledgeArticleReviewFollowUpsMigrations : DataMigration
-{
-    private readonly ResumableSteps _steps;
-
-    public KnowledgeArticleReviewFollowUpsMigrations(ResumableSteps steps)
-    {
-        _steps = steps;
-    }
-
-    public async Task<int> CreateAsync()
-    {
-        await _steps.RequestAsync(KnowledgeArticleReviewFollowUpsStep.StepName);
-
-        return 1;
     }
 }

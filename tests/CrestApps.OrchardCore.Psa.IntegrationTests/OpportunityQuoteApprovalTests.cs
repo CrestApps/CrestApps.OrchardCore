@@ -1,5 +1,12 @@
+using System.Net;
+using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Agreements.Services;
+using CrestApps.OrchardCore.Approvals;
+using CrestApps.OrchardCore.Approvals.Models;
+using CrestApps.OrchardCore.Approvals.Services;
 using CrestApps.OrchardCore.Invoicing;
+using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Omnichannel.Core;
@@ -114,6 +121,65 @@ public sealed class OpportunityQuoteApprovalTests
 
         // The opportunity shows the accepted quote.
         Assert.Equal((quoteId, 1200m, 750m), (opportunity.PrimaryQuoteId, opportunity.OneTimeAmount, opportunity.RecurringAmount));
+    }
+
+    [Fact]
+    public async Task AQuoteWaitingInApprovals_IsNotDecidedOnItsPage()
+    {
+        // Arrange: a policy for estimates, and a quote below the lowest margin submitted for approval.
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var tenant = await _host.CreateTenantAsync(InvoicingConstants.Features.Estimates, ApprovalsConstants.Features.Approvals);
+        await _host.InTenantAsync(tenant, async services =>
+        {
+            var siteService = services.GetRequiredService<ISiteService>();
+            var site = await siteService.LoadSiteSettingsAsync();
+            site.Put(new EstimateApprovalSettings { MinimumMarginPercent = 30m });
+            await siteService.UpdateSiteSettingsAsync(site);
+
+            var policies = services.GetRequiredService<INamedCatalogManager<ApprovalPolicy>>();
+            var policy = await policies.NewAsync(cancellationToken: cancellationToken);
+            policy.Name = "EstimateMargins";
+            policy.Title = "Estimate margins";
+            policy.Type = InvoicingConstants.ApprovalTypes.Estimate;
+            policy.RequiredApprovals = 1;
+            policy.Approvers = [new ApproverRule { Kind = ApproverRuleKinds.Permission, Value = InvoicingPermissions.ApproveEstimateMargins.Name }];
+            await policies.CreateAsync(policy, cancellationToken);
+        });
+        var estimateId = await _host.InTenantAsync(tenant, async services =>
+        {
+            var estimates = services.GetRequiredService<IEstimateManager>();
+            var estimate = await estimates.NewAsync(cancellationToken: cancellationToken);
+            estimate.Currency = "USD";
+            estimate.BillTo = new DocumentParty { Contact = new ContactInfo { Name = "Pat Doe", Email = "pat@example.com" } };
+            estimate.Lines = [new DocumentLine { Id = "fw", Kind = DocumentLineKind.Item, Name = "Firewall", Quantity = 1m, UnitPrice = 1000m, EstimateOptions = new EstimateLineOptions { UnitCost = 900m } }];
+            await estimates.CreateAsync(estimate, cancellationToken);
+
+            return estimate.ItemId;
+        });
+        var submitted = await CommandAsync(tenant, commands => commands.SubmitForApprovalAsync(estimateId, "sales", cancellationToken));
+        Assert.True(submitted.Succeeded, string.Join(" ", submitted.Errors));
+        using var client = await _host.CreateClientAsync(tenant);
+
+        // Act: the administrator opens the page, and posts the decision its form used to send.
+        var page = await client.GetStringAsync($"Admin/estimates/Detail/{estimateId}", cancellationToken);
+        using var posted = await client.PostAsync($"Admin/estimates/DecideApproval/{estimateId}", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["approve"] = "true",
+            ["__RequestVerificationToken"] = OrchardTestHost.AntiforgeryToken(page),
+        }), cancellationToken);
+
+        // Assert: the page links to the request, and both still wait.
+        Assert.Contains("Open approval", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("DecideApproval", page, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.Redirect, posted.StatusCode);
+
+        var (estimate, request) = await _host.InTenantAsync(tenant, async services => (
+            await services.GetRequiredService<IEstimateManager>().FindByIdAsync(estimateId, cancellationToken),
+            await services.GetRequiredService<IApprovalRequestManager>().FindPendingAsync(InvoicingConstants.ApprovalTypes.Estimate, estimateId, cancellationToken: cancellationToken)));
+
+        Assert.Equal(EstimateStatus.PendingApproval, estimate.Status);
+        Assert.NotNull(request);
+        Assert.Empty(request.Decisions);
     }
 
     private Task<EstimateCommandResult> CommandAsync(TestTenant tenant, Func<IEstimateCommandService, Task<EstimateCommandResult>> command)

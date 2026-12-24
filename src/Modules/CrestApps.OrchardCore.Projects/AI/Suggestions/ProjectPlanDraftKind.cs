@@ -91,7 +91,7 @@ public sealed class ProjectPlanDraftKind : AISuggestionKindBase
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        return await FindAsync(context.SubjectId, context.User, true, cancellationToken) is not null;
+        return await FindAsync(context.SubjectId, context.User, cancellationToken) is not null;
     }
 
     /// <inheritdoc/>
@@ -99,7 +99,7 @@ public sealed class ProjectPlanDraftKind : AISuggestionKindBase
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        if (await FindAsync(context.SubjectId, context.User, context.CheckAccess, cancellationToken) is not { } estimate)
+        if (await FindAsync(context.SubjectId, context.User, cancellationToken) is not { } estimate)
         {
             return AISuggestionResult.Fail(S["The estimate doesn't exist, or you may not manage estimates and projects."]);
         }
@@ -135,7 +135,7 @@ public sealed class ProjectPlanDraftKind : AISuggestionKindBase
     {
         ArgumentNullException.ThrowIfNull(suggestion);
 
-        if (await FindAsync(suggestion.Subject.Id, user, checkAccess: true, cancellationToken) is not { } estimate)
+        if (await FindAsync(suggestion.Subject.Id, user, cancellationToken) is not { } estimate)
         {
             return AISuggestionApplyResult.Fail(S["The estimate doesn't exist, or you may not manage estimates and projects."]);
         }
@@ -244,12 +244,11 @@ public sealed class ProjectPlanDraftKind : AISuggestionKindBase
                 line.Kind is DocumentLineKind.Labor or DocumentLineKind.Time ? line.Quantity : null,
                 line.EstimateOptions?.WorkRoleId));
 
-    // A request the site makes (CheckAccess off) checks no one's rights; accepting the plan on its page always does.
-    private async Task<Estimate> FindAsync(string estimateId, ClaimsPrincipal user, bool checkAccess, CancellationToken cancellationToken)
+    private async Task<Estimate> FindAsync(string estimateId, ClaimsPrincipal user, CancellationToken cancellationToken)
         => !string.IsNullOrEmpty(estimateId)
             && user?.Identity?.IsAuthenticated == true
-            && (!checkAccess || await _authorizationService.AuthorizeAsync(user, InvoicingPermissions.ManageEstimates))
-            && (!checkAccess || await _authorizationService.AuthorizeAsync(user, ProjectsPermissions.ManageProjects))
+            && await _authorizationService.AuthorizeAsync(user, InvoicingPermissions.ManageEstimates)
+            && await _authorizationService.AuthorizeAsync(user, ProjectsPermissions.ManageProjects)
             && await _estimates.FindByIdAsync(estimateId, cancellationToken) is { } estimate
                 ? estimate
                 : null;

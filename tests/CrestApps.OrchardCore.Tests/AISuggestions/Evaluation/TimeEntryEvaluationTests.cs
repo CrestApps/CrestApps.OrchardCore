@@ -131,7 +131,33 @@ public sealed class TimeEntryEvaluationTests
         Assert.Equal(2, created);
     }
 
-    private static TimeEntrySuggestionKind CreateKind(JsonObject input, string timeZone, List<AIModelPrompt> prompts, Action onCreate)
+    [Fact]
+    public async Task TextARuleKeepsFromAModel_IsLeftOut_AndTheWorkStillCounts()
+    {
+        // Arrange: such as a reply on a ticket whose desk has its AI assistant turned off.
+        var evaluationCase = AIEvaluationKit.LoadCases("time-entry-suggestions.json")[0];
+        var input = evaluationCase["input"]!.AsObject();
+        var titles = input["activity"]!.AsArray().Select(item => AIEvaluationKit.String(item, "title")).Where(title => !string.IsNullOrEmpty(title)).ToList();
+        var readable = new List<AIModelPrompt>();
+        var refused = new List<AIModelPrompt>();
+        var rule = new Mock<ITimeActivityTextRule>();
+        rule.Setup(value => value.MayReadAsync(It.IsAny<RecordRef>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        var context = new AISuggestionContext { SubjectId = AIEvaluationKit.String(input, "day"), User = CalendarTestHarness.User(AIEvaluationKit.String(input["viewer"], "user"), TimeTrackerPermissions.TrackOwnTime.Name) };
+
+        // Act
+        await CreateKind(input, AIEvaluationKit.String(evaluationCase, "timeZone"), readable, () => { }).SuggestAsync(context, TestContext.Current.CancellationToken);
+        await CreateKind(input, AIEvaluationKit.String(evaluationCase, "timeZone"), refused, () => { }, rule.Object).SuggestAsync(context, TestContext.Current.CancellationToken);
+
+        // Assert
+        var before = JsonNode.Parse(Assert.Single(readable).Input)!["blocks"]!.AsArray();
+        var after = JsonNode.Parse(Assert.Single(refused).Input)!["blocks"]!.AsArray();
+        Assert.Contains(before, block => AIEvaluationKit.String(block, "title") is not null);
+        Assert.Equal(before.Count, after.Count);
+        Assert.All(after, block => Assert.Null(AIEvaluationKit.String(block, "title")));
+        Assert.DoesNotContain(titles, title => refused[0].Input.Contains(title, StringComparison.Ordinal));
+    }
+
+    private static TimeEntrySuggestionKind CreateKind(JsonObject input, string timeZone, List<AIModelPrompt> prompts, Action onCreate, params ITimeActivityTextRule[] textRules)
     {
         var viewer = AIEvaluationKit.String(input["viewer"], "user");
         var activity = (input["activity"]?.AsArray() ?? [])
@@ -187,6 +213,7 @@ public sealed class TimeEntryEvaluationTests
 
         return new TimeEntrySuggestionKind(
             [source.Object],
+            textRules,
             tracker.Object,
             stages.Object,
             authorization.Object,

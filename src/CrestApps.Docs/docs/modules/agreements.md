@@ -191,7 +191,13 @@ A notice (`AgreementNotice`) is saved in the change's own transaction and told r
 
 Agreements gives Accounts two health signals: `AgreementConsumption` (full up to 80% of the most used entitlement's period, none at 130%) and `AgreementRenewal` (falling as an agreement that doesn't renew on its own nears its end, from 60 days).
 
-`AgreementProfitabilityCalculator` (Agreements.Core) computes the profitability read model of a period: billed revenue by kind against time (each entry's cost rounded to the cent), expenses and parts, with the effective hourly rate and the margin. `IAgreementProfitabilityService` reads its figures from the registered `IAgreementProfitabilitySource`s; Agreements registers none, so a billing feature adds the revenue.
+`AgreementProfitabilityCalculator` (Agreements.Core) computes the profitability read model of a period: billed revenue by kind against time (each entry's cost rounded to the cent), expenses and parts, with the effective hourly rate and the margin. `AgreementProfitabilityService` reads its figures from the registered `IAgreementProfitabilitySource`s; callers check `ViewAgreementFinancials`. Agreements registers none; these modules do when they are on:
+
+- **Agreement Billing**: what it invoiced, and with Invoicing Billing the items of billing review posted to an issued invoice. Neither counts what the other bills. A voided invoice brings in nothing, and what was credited is taken off.
+- **Time Approval**: approved and posted time charged to the agreement, at the cost rate it was approved at.
+- **Expenses**: approved expenses of the agreement, or of a project whose agreement it is.
+
+A source gives each amount with its day and in its own currency; the service converts it to the agreement's currency at the rate of that day. With no rate the result is the `currency-mismatch` error, never a figure with an amount missing. Billed time and expenses count on the day of the work or expense, as their cost does; what Agreement Billing invoiced counts on the first day of the service, else on its due day.
 
 ## Extension points for billing
 
@@ -202,7 +208,7 @@ Agreements doesn't reference Invoicing, Transactions or any billing module. [Agr
 - `Agreement.ClosedPeriods` (`AgreementClosedPeriod`), what a period that is over gave and used, with an id that never changes, to bill its overage or to find a period an observer missed; and `Agreement.LateAdjustments`, to bill the overage of late work after the last one.
 - `Agreement.Suspensions` and `CanceledUtc`, when it didn't run.
 - `IAgreementTopUpCharger`: charges a top-up before it is granted.
-- `IAgreementProfitabilitySource`: the revenue of an agreement's period.
+- `IAgreementProfitabilitySource`: revenue and costs of an agreement's period.
 - `IAdditionQuantitySource` and `AgreementAdditionCalculator`: the recurring lines' quantities and charges.
 - `IAgreementMilestoneService.MarkAsync`: marks a milestone billable or billed, with the item that billed it. It leaves no amendment.
 - The agreement's `Properties`, for the billing terms it keeps.

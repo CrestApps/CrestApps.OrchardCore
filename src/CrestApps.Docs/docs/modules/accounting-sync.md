@@ -10,7 +10,7 @@ The **Accounting sync** feature (`CrestApps.OrchardCore.AccountingSync`) sends i
 | Project | What it holds |
 | --- | --- |
 | `CrestApps.OrchardCore.AccountingSync.Abstractions` | `IAccountingProvider`, `IAccountingSyncService`, `IAccountingMappingManager`, `IPrepaidRevenueSource`, `IAccountingSyncObserver`, the records (`AccountingMapping`, `AccountingSyncEntry`, `AccountingSyncSettings`), permissions and constants |
-| `CrestApps.OrchardCore.AccountingSync.Core` | The sync service, the queue processor, the document exporter, the payment importer, the webhook inbox handler, the stores and indexes, and `AccountingApiClient` (OAuth refresh and egress-guarded calls for providers) |
+| `CrestApps.OrchardCore.AccountingSync.Core` | The sync service, the queue's work handler, the document exporter, the payment importer, the webhook inbox handler, the stores and indexes, and `AccountingApiClient` (egress-guarded calls with an OAuth access token, for providers) |
 | `CrestApps.OrchardCore.AccountingSync` | Settings, admin lists, recipe and deployment steps, workflows, data sets and background tasks |
 | `CrestApps.OrchardCore.AccountingSync.QuickBooksOnline` | The QuickBooks Online provider feature |
 | `CrestApps.OrchardCore.AccountingSync.Xero` | The Xero provider feature |
@@ -27,9 +27,18 @@ Every document, payment check and prepaid release is an `AccountingSyncEntry` of
 
 `AccountingInvoiceObserver` queues an invoice or credit note when it is issued (on or after **Send documents issued from**), and an `InvoiceVoid` entry when an invoice is voided or replaced by another invoice. The void waits while the invoice's own entry is pending, does nothing for an invoice that was never sent, and otherwise voids the package's copy once (with the void entry's id as its idempotency key), so the package no longer counts it in receivables and revenue. The background task runs due entries every five minutes and queues issued invoices that were missed.
 
+## Payments that need a person
+
+The ledger is never corrected behind anyone's back. When [Checkout](checkout.md) is on, these become a payment issue (`IPaymentIssueRecorder`, **Commerce** → **Payment issues**), which points at the invoice's transaction and names the package's payment; without Checkout only the sync log tells:
+
+- `PaymentNotApplied`: a payment the package has on an invoice the site sent, but that can't be recorded on it (the invoice is void or gone, paid already, or in another currency), or the part of a payment that was more than the invoice still owed.
+- `PaymentReturned`: a payment recorded here before that the package has voided or deleted since, or taken off the invoice. The sync notices it when the package tells of the payment or of the invoice. The payment stays on the ledger until a person reverses it, and one that was reversed already is not reported.
+
+Each is reported once per payment and invoice, however often the payment is checked: the entry of the invoice's export keeps what was reported (`AccountingSyncEntry.ReportedPaymentIssues`). An issue that could not be saved is tried again by the next check.
+
 ## Retries
 
-A failure that can be retried is tried again after 1 minute, doubling up to 6 hours, ten times (`LeasedWorkBackoff.Exponential`); then the entry is dead-lettered, and **Retry** (or `IAccountingSyncService.RetryAsync`) queues it again. Something only a person can fix (a line with no item, no deferred revenue item or account) waits without using an attempt. The provider HTTP clients have no resilience handler of their own: the queue is the retry.
+The queue runs on `LeasedWorkRunner<AccountingSyncEntry>` with `AccountingSyncWorkHandler`. A failure that can be retried is tried again after 1 minute, doubling up to 6 hours, ten times (`LeasedWorkBackoff.Exponential`); then the entry is dead-lettered, and **Retry** (or `IAccountingSyncService.RetryAsync`) queues it again. Something only a person can fix (a line with no item, no deferred revenue item or account) waits without using an attempt. The provider HTTP clients have no resilience handler of their own: the queue is the retry.
 
 ## Mappings
 
@@ -42,11 +51,11 @@ The platform recognizes no revenue. A module that sells prepaid work registers a
 - `IsPrepaidAsync(invoice, line)` says whether an invoice line is prepaid; such a line posts to the **Deferred revenue item**.
 - `ListUsageAsync(from, to)` lists the usage of prepaid entitlements in periods that ended between two days, valued at what was prepaid. Each nightly run queues one release per period (key `{provider}:release:{usage key}`): a journal from the **Deferred revenue account** to the **Revenue account**, dated the period's end.
 
-[Agreement Billing](agreements-invoicing.md) registers `AgreementPrepaidRevenueSource` when Accounting Sync is on: the recurring lines of block-hours and retainer agreements and their top-ups are prepaid; each unit a period used or let expire is valued at what paid for it: a unit of the allowance (or carried from an earlier period) at the recurring fee for one period over the period's allowance, when the agreement has one prepaid entitlement, and a unit of a top-up at the top-up's price over its amount (money at itself). The prepaid lines are found by their invoice lines' source `Agreement`, `{agreementId}|{key of the charge}`. Overage is billed on its own and not released.
+[Agreement Billing](agreements-invoicing.md) registers `AgreementPrepaidRevenueSource` when Accounting Sync is on: the recurring lines of block-hours and retainer agreements and their top-ups are prepaid; each unit a period used or let expire is valued at what paid for it: a unit of the allowance (or carried from an earlier period) at what Agreement Billing billed of the recurring lines for the days of the period, over the period's allowance, when the agreement has one prepaid entitlement (a yearly fee is spread over its days, and a fee that was let go or never billed releases nothing), and a unit of a top-up at the top-up's price over its amount (money at itself). The prepaid lines are found by their invoice lines' source `Agreement`, `{agreementId}|{key of the charge}`. Overage is billed on its own and not released.
 
 ## Providers
 
-Both providers read their connection from an HTTP API Data Connection (OAuth 2: client ID, client secret, optional token URL and base URL) and the refresh token from a text secret, which they replace with each rotated token. The access token is refreshed under a lock and cached until two minutes before it expires. Every call goes through `EgressNetwork.AddEgressGuardedHttpClient`. Webhooks arrive on `POST /accounting-sync/webhooks/{provider}`, are checked with HMAC-SHA256 in Base64 against the webhook key secret (`IWebhookSignatureValidator`), stored in the provider webhook inbox and handled by `AccountingWebhookInboxHandler`, which queues one payment check per change.
+Both providers read their connection from an HTTP API Data Connection (OAuth 2: client ID, client secret, optional token URL and base URL) and the refresh token from a text secret. `OAuthRefreshTokenService` ([Data Connectors](data-connectors.md)) turns it into access tokens and keeps each rotated refresh token, one request at a time. Every call goes through `EgressNetwork.AddEgressGuardedHttpClient`. Webhooks arrive on `POST /accounting-sync/webhooks/{provider}`, are checked with HMAC-SHA256 in Base64 against the webhook key (`IWebhookSignatureValidator`), kept protected in the settings (`AccountingSyncSettings.WebhookKey`) or in a secret (`WebhookKeySecretName`), stored in the provider webhook inbox and handled by `AccountingWebhookInboxHandler`, which queues one payment check per change.
 
 | | QuickBooks Online | Xero |
 | --- | --- | --- |

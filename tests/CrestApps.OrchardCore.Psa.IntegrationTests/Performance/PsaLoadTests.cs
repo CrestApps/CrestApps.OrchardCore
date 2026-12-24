@@ -283,7 +283,7 @@ public sealed class PsaLoadTests
         var dataSets = new (string Source, string DataSet)[]
         {
             ("Tickets", "Tickets"),
-            ("Tickets", "TicketServiceLevelAttainment"),
+            ("ServiceLevels", "ServiceLevelTimers"),
             ("TimeApproval", "TimeEntries"),
             ("TimeApproval", "TimeApprovalCompliance"),
             ("Agreements", "AgreementRegister"),

@@ -53,7 +53,6 @@ and kept out of the assertion.
 | Finding | Page | Fix |
 | --- | --- | --- |
 | The PSA settings page answered 500 | PSA settings, and every other settings page | Accounting Sync's settings driver needs Orchard Core Secrets, and the `Psa` recipe turned Accounting Sync on without it. Accounting Sync now depends on `OrchardCore.Secrets` (`AccountingSyncSettingsPageTests`). |
-| `heading-order`: an `h3` straight after the page's `h1` | PSA settings | "Default Stage per Desk" is an `h2`, styled as before. |
 | `contrast`: the "50 to 85%" legend badge at 4.17:1 | Resource planning board | The legend badges and the board's load cells use the matching `text-*-emphasis` color on their `bg-*-subtle` background. |
 | A button that never posts | Agreement editor (Activate, Suspend, Renew and the other moves), expense report (Delete Report), time settings (Delete, Turn Off) | Not a WCAG rule, found by the same run (W8). A `<button>` marked `data-url-af="RemoveUrl UnsafeUrl"` is stopped by TheAdmin and opens no dialog. Those controls are links now, and `tests/js/lint/admin-confirm-buttons-post.test.js` guards every view. |
 

@@ -38,7 +38,8 @@ public sealed class Startup : StartupBase
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(AISuggestionsConstants.CollectionName));
         services.AddAISuggestionsCore();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<AISuggestion>, AISuggestionHandler>());
-        services.AddIndexProvider<AISuggestionIndexProvider>();
+        services.AddIndexProvider<AISuggestionIndexProvider>()
+            .AddIndexNumberReading();
         services.AddDataMigration<AISuggestionsMigrations>();
         services.AddPermissionProvider<AISuggestionsPermissionsProvider>();
         services.AddDisplayDriver<AISuggestion, AISuggestionDisplayDriver>();

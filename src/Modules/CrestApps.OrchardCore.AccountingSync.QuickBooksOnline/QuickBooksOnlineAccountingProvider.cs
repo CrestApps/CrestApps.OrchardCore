@@ -50,6 +50,9 @@ public sealed class QuickBooksOnlineAccountingProvider : IAccountingProvider, IA
     private const string NameField = "Name";
     private const string DisplayNameField = "DisplayName";
 
+    // "Object Not Found": the record was deleted.
+    private const string ObjectNotFoundCode = "610";
+
     private readonly AccountingApiClient _api;
     private readonly ISiteService _siteService;
 
@@ -314,19 +317,15 @@ public sealed class QuickBooksOnlineAccountingProvider : IAccountingProvider, IA
                 var operation = entity?["operation"]?.GetValue<string>();
                 var id = entity?["id"]?.GetValue<string>();
 
-                if (string.IsNullOrEmpty(id) || operation is not ("Create" or "Update"))
+                // A payment voided or deleted counts too: when it was recorded here, a person has to be told.
+                var kind = (name, operation) switch
                 {
-                    continue;
-                }
-
-                var kind = name switch
-                {
-                    "Payment" => AccountingSyncConstants.ChangeKinds.Payment,
-                    "Invoice" => AccountingSyncConstants.ChangeKinds.Invoice,
+                    ("Payment", "Create" or "Update" or "Void" or "Delete") => AccountingSyncConstants.ChangeKinds.Payment,
+                    ("Invoice", "Create" or "Update") => AccountingSyncConstants.ChangeKinds.Invoice,
                     _ => null,
                 };
 
-                if (kind is not null)
+                if (kind is not null && !string.IsNullOrEmpty(id))
                 {
                     var lastUpdated = entity["lastUpdated"]?.GetValue<string>();
 
@@ -526,6 +525,10 @@ public sealed class QuickBooksOnlineAccountingProvider : IAccountingProvider, IA
         return $"QuickBooks Online refused the call ({(int)response.StatusCode}{(string.IsNullOrEmpty(code) ? string.Empty : ", error " + code)}): {message}{(string.IsNullOrEmpty(detail) || string.Equals(detail, message, StringComparison.Ordinal) ? string.Empty : " " + detail)}";
     }
 
+    // QuickBooks Online answers the read of a deleted record with a validation fault, not with 404.
+    private static bool IsDeletedFault(AccountingApiResponse response)
+        => string.Equals(response.Body?["Fault"]?["Error"]?.AsArray().FirstOrDefault()?["code"]?.GetValue<string>(), ObjectNotFoundCode, StringComparison.Ordinal);
+
     private async Task<AccountingCallResult> CreateAsync(string resource, string entityName, string requestId, JsonObject body, CancellationToken cancellationToken)
     {
         var (connection, error) = await _api.GetConnectionAsync(DefaultBaseUrl, DefaultTokenUrl, cancellationToken);
@@ -563,7 +566,7 @@ public sealed class QuickBooksOnlineAccountingProvider : IAccountingProvider, IA
         var url = $"{CompanyUrl(connection)}/{resource}/{Uri.EscapeDataString(id)}?minorversion={MinorVersion}";
         var response = await _api.SendAsync(HttpClientName, connection, () => new HttpRequestMessage(HttpMethod.Get, url), cancellationToken);
 
-        if (response.StatusCode == HttpStatusCode.NotFound)
+        if (response.StatusCode == HttpStatusCode.NotFound || (!response.Succeeded && IsDeletedFault(response)))
         {
             return (null, null);
         }

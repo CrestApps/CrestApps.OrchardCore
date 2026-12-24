@@ -66,6 +66,7 @@ public sealed class Startup : StartupBase
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IAgreementTopUpCharger, AgreementTopUpCharger>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IAgreementTermsValidator, AgreementBillingTermsValidator>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IAgreementProfitabilitySource, AgreementBillingProfitabilitySource>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IAgreementProfitabilitySource, AgreementBillableItemsProfitabilitySource>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IInvoiceObserver, AgreementInvoicesObserver>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<Invoice>, AgreementInvoiceHandler>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ITransactionEventHandler, AgreementChargesHandler>());

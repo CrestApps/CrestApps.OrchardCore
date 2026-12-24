@@ -1,14 +1,19 @@
 using CrestApps.Core;
 using CrestApps.OrchardCore.Projects;
 using CrestApps.OrchardCore.Projects.Models;
+using CrestApps.OrchardCore.Projects.Reports;
 using CrestApps.OrchardCore.Projects.Services;
 using CrestApps.OrchardCore.Rates.Models;
 using CrestApps.OrchardCore.Rates.Services;
+using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Tests.Modules.Reports.Designer;
 using CrestApps.OrchardCore.TimeTracker.Approvals.Projects;
 using CrestApps.OrchardCore.TimeTracker.Models;
 using CrestApps.OrchardCore.TimeTracker.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
+using OrchardCore.DataSources;
 
 namespace CrestApps.OrchardCore.Tests.Projects;
 
@@ -89,6 +94,37 @@ public sealed class ProjectBudgetTests
 
         // Assert: 617.25 is 617 yen; 617 + 16 x 333.33 = 5,950.33 is 5,950 yen.
         Assert.Equal((617m, 5950m), (summary.ActualAmount, summary.ForecastAmount));
+    }
+
+    [Fact]
+    public async Task BudgetsDataSet_GivesWhatTheProjectPageShows()
+    {
+        // Arrange: a cost in the project's currency and one in another, which is counted apart.
+        var source = new Mock<IProjectCostSource>();
+        source.Setup(value => value.GetCostsAsync(It.IsAny<Project>(), It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+            [
+                new ProjectCost { Category = ProjectCostCategory.Labor, Amount = 250, Minutes = 150, Currency = "USD" },
+                new ProjectCost { Category = ProjectCostCategory.Expense, Amount = 99, Currency = "EUR" },
+            ]);
+
+        await using var kit = await ProjectsKit.CreateAsync(services => services.AddSingleton(source.Object));
+        var project = await kit.AddProjectAsync(project => project.BudgetLines = [new ProjectBudgetLine { Category = ProjectCostCategory.Labor, Hours = 10, Amount = 1000 }]);
+        await kit.AddTaskAsync(project.ItemId, "Build", 480, task => task.RemainingMinutes = 480);
+
+        // Act
+        var summary = await kit.RunAsync(services => services.GetRequiredService<IProjectBudgetService>().GetSummaryAsync(project, TestContext.Current.CancellationToken));
+        var allowed = await ReadBudgetsAsync(kit, ProjectsPermissions.ViewAllProjects, ProjectsPermissions.ViewProjectFinancials);
+        var refused = await ReadBudgetsAsync(kit, ProjectsPermissions.ViewAllProjects);
+
+        // Assert: 250 so far, and the 8 hours left at 100 an hour.
+        Assert.Equal((250m, 1050m, 1), (summary.ActualAmount, summary.ForecastAmount, summary.ForeignCurrencyCosts));
+        var row = Assert.Single(allowed.Rows);
+        object Value(string field) => row[allowed.Fields.Select((candidate, index) => (candidate.Name, index)).Single(candidate => candidate.Name == field).index];
+        Assert.Equal(project.ItemId, Value("ProjectId"));
+        Assert.Equal((summary.PlannedAmount, summary.ActualAmount, summary.ForecastAmount, summary.PercentUsed.Value), (Convert.ToDecimal(Value("PlannedAmount")), Convert.ToDecimal(Value("ActualAmount")), Convert.ToDecimal(Value("ForecastAmount")), Convert.ToDecimal(Value("PercentUsed"))));
+        Assert.Equal(1L, Convert.ToInt64(Value("ForeignCurrencyCosts")));
+        Assert.Empty(refused.Rows);
     }
 
     [Fact]
@@ -179,6 +215,25 @@ public sealed class ProjectBudgetTests
         // Assert: the managers of the two other projects; the person never approves their own time.
         Assert.Equal(["pm-ann", "pm-bob"], approvers.Order(StringComparer.Ordinal));
     }
+
+    private static Task<DataRowSet> ReadBudgetsAsync(ProjectsKit kit, params global::OrchardCore.Security.Permissions.Permission[] permissions)
+        => kit.RunAsync(services =>
+        {
+            var dataSet = new ProjectBudgetsDataSet(
+                services.GetRequiredService<global::YesSql.ISession>(),
+                services.GetRequiredService<IAuthorizationService>(),
+                services.GetRequiredService<IProjectAccessService>(),
+                services.GetRequiredService<IProjectBudgetService>(),
+                RecipeRoundTrip.Localizer<ProjectBudgetsDataSet>());
+
+            return ReportDesignerTestServices.ReadAsync(new ProjectsReportDataSource([dataSet]), new DataSourceQuery
+            {
+                DataSet = ProjectBudgetsDataSet.DataSetName,
+                Fields = new HashSet<string>(StringComparer.Ordinal),
+                MaxRows = 100,
+                Context = new DataSourceContext { User = ProjectsKit.User("finance", permissions) },
+            }, TestContext.Current.CancellationToken);
+        });
 
     private static TimeEntry Entry(string id, string taskId, int minutes, TimeEntryApprovalState state, decimal? costRate)
     {

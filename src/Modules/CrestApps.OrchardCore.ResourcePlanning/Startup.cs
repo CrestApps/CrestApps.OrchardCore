@@ -117,7 +117,7 @@ public sealed class DeploymentStartup : StartupBase
 }
 
 /// <summary>
-/// Describes the Resource Planning recipe and deployment steps to CrestApps Recipes.
+/// Describes the Resource Planning recipe and deployment steps and settings to CrestApps Recipes.
 /// </summary>
 [RequireFeatures(CrestAppsRecipesConstants.Feature.Area)]
 public sealed class RecipesSchemaStartup : StartupBase
@@ -129,6 +129,7 @@ public sealed class RecipesSchemaStartup : StartupBase
         services.AddScoped<IRecipeStep, AllocationsRecipeStepSchema>();
         services.AddDeploymentStepSchema<CapacityProfilesDeploymentStepSchema>();
         services.AddDeploymentStepSchema<AllocationsDeploymentStepSchema>();
+        services.AddScoped<ISiteSettingsSchemaDefinition, ResourcePlanningSettingsSchema>();
     }
 }
 

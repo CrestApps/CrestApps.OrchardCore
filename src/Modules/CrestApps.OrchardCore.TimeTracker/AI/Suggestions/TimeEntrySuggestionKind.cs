@@ -31,6 +31,7 @@ public sealed class TimeEntrySuggestionKind : AISuggestionKindBase
     private static readonly LocalizationSource _displayName = LocalizationSource.Create<TimeEntrySuggestionKind>("Time entries for the day");
 
     private readonly IEnumerable<ITimeActivitySource> _sources;
+    private readonly IEnumerable<ITimeActivityTextRule> _textRules;
     private readonly ITimeTrackerService _tracker;
     private readonly ITimeStageManager _stages;
     private readonly IAuthorizationService _authorizationService;
@@ -45,6 +46,7 @@ public sealed class TimeEntrySuggestionKind : AISuggestionKindBase
     /// </summary>
     public TimeEntrySuggestionKind(
         IEnumerable<ITimeActivitySource> sources,
+        IEnumerable<ITimeActivityTextRule> textRules,
         ITimeTrackerService tracker,
         ITimeStageManager stages,
         IAuthorizationService authorizationService,
@@ -54,6 +56,7 @@ public sealed class TimeEntrySuggestionKind : AISuggestionKindBase
         IStringLocalizer<TimeEntrySuggestionKind> stringLocalizer)
     {
         _sources = sources;
+        _textRules = textRules;
         _tracker = tracker;
         _stages = stages;
         _authorizationService = authorizationService;
@@ -97,7 +100,7 @@ public sealed class TimeEntrySuggestionKind : AISuggestionKindBase
         var userId = context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
 
         // The entries are the signed-in user's own.
-        if (string.IsNullOrEmpty(userId) || context.CheckAccess && !await _authorizationService.AuthorizeAsync(context.User, TimeTrackerPermissions.TrackOwnTime))
+        if (string.IsNullOrEmpty(userId) || !await _authorizationService.AuthorizeAsync(context.User, TimeTrackerPermissions.TrackOwnTime))
         {
             return AISuggestionResult.Fail(S["You may not track time."]);
         }
@@ -136,7 +139,7 @@ public sealed class TimeEntrySuggestionKind : AISuggestionKindBase
     /// </summary>
     public async Task<AISuggestionResult> SuggestAsync(string userId, DateOnly day, IEnumerable<TimeActivity> activity, IEnumerable<LoggedTime> logged, IReadOnlyList<TimeSuggestionStage> stages, TimeZoneInfo zone, CancellationToken cancellationToken = default)
     {
-        var candidates = TimeSuggestionComposer.Candidates(userId, activity, logged, day, zone);
+        var candidates = TimeSuggestionComposer.Candidates(userId, await ReadableAsync(activity, cancellationToken), logged, day, zone);
         var nothing = S["No work to suggest for this day: nothing found that isn't logged yet."].Value;
         var request = new AISuggestionRequest
         {
@@ -215,6 +218,27 @@ public sealed class TimeEntrySuggestionKind : AISuggestionKindBase
             ["controller"] = "MyTime",
             ["action"] = "Index",
         };
+
+    // The work on a record a model may not read still counts, without its title.
+    private async Task<List<TimeActivity>> ReadableAsync(IEnumerable<TimeActivity> activity, CancellationToken cancellationToken)
+    {
+        var items = (activity ?? []).ToList();
+
+        foreach (var subject in items.Where(item => !string.IsNullOrEmpty(item.Title)).Select(item => item.Subject).Distinct().ToList())
+        {
+            foreach (var rule in _textRules)
+            {
+                if (!await rule.MayReadAsync(subject, cancellationToken))
+                {
+                    items = [.. items.Select(item => item.Subject == subject ? item with { Title = null } : item)];
+
+                    break;
+                }
+            }
+        }
+
+        return items;
+    }
 
     private async Task<TimeZoneInfo> ZoneAsync()
     {

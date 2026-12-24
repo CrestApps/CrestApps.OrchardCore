@@ -10,6 +10,7 @@ using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
 using CrestApps.OrchardCore.WorkQueues;
+using CrestApps.OrchardCore.YesSql.Core.WorkQueues;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Entities;
 using OrchardCore.Settings;
@@ -92,7 +93,12 @@ public sealed class AccountingSyncTests
             IntegrationAccountingProvider.TechnicalName,
             new AccountingWebhookChange(AccountingSyncConstants.ChangeKinds.Payment, "pay-1", $"change-{index}"),
             TestContext.Current.CancellationToken))));
-        await Task.WhenAll(checks.Where(check => check is not null).Select(check => Task.Run(() => _host.InTenantAsync(tenant, services => services.GetRequiredService<AccountingSyncProcessor>().RunAsync(check.ItemId, TestContext.Current.CancellationToken)))));
+        await Task.WhenAll(checks.Where(check => check is not null).Select(check => Task.Run(() => _host.InTenantAsync(tenant, async services =>
+        {
+            await services.GetRequiredService<LeasedWorkRunner<AccountingSyncEntry>>().RunAsync([check.ItemId]);
+
+            return true;
+        }))));
         await RunDueAsync(tenant);
 
         // Assert: the payment is on the ledger once.
@@ -110,8 +116,8 @@ public sealed class AccountingSyncTests
         Assert.All(await EntriesAsync(tenant), entry => Assert.Equal(LeasedWorkItemStatus.Completed, entry.Status));
     }
 
-    private Task<int> RunDueAsync(TestTenant tenant)
-        => _host.InTenantAsync(tenant, services => services.GetRequiredService<AccountingSyncProcessor>().RunDueAsync(cancellationToken: TestContext.Current.CancellationToken));
+    private Task<(int Done, int Failed)> RunDueAsync(TestTenant tenant)
+        => _host.InTenantAsync(tenant, services => services.GetRequiredService<LeasedWorkRunner<AccountingSyncEntry>>().RunDueAsync(TestContext.Current.CancellationToken));
 
     private Task<List<AccountingSyncEntry>> EntriesAsync(TestTenant tenant)
         => _host.InTenantAsync(tenant, async services => (await services.GetRequiredService<ISession>()

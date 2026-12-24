@@ -1,16 +1,24 @@
+using CrestApps.OrchardCore.Agreements.Core.Services;
+using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Approvals.Models;
 using CrestApps.OrchardCore.Approvals.Services;
 using CrestApps.OrchardCore.Expenses;
 using CrestApps.OrchardCore.Expenses.Approvals;
+using CrestApps.OrchardCore.Expenses.Core.Services;
+using CrestApps.OrchardCore.Expenses.Integrations;
 using CrestApps.OrchardCore.Expenses.Models;
 using CrestApps.OrchardCore.Expenses.Services;
+using CrestApps.OrchardCore.Projects.Models;
+using CrestApps.OrchardCore.Projects.Services;
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
 
 namespace CrestApps.OrchardCore.Tests.Expenses;
 
 /// <summary>
 /// Expense currency and approval: an expense is converted at the rate of its own day, and a report with an expense
-/// outside policy gets one more approval stage, by someone who may approve policy exceptions.
+/// outside policy gets one more approval stage, by someone who may approve policy exceptions. An approved expense is a cost
+/// of the agreement it was spent under.
 /// </summary>
 public sealed class ExpenseOutputTests
 {
@@ -78,6 +86,66 @@ public sealed class ExpenseOutputTests
         var draft = await harness.CreateReportAsync(Employee, "Draft");
         Assert.NotEmpty((await RequestingAsync(harness, draft)).Errors);
     }
+
+    [Fact]
+    public async Task ApprovedExpenses_AreACostOfTheirAgreement_Once()
+    {
+        // Arrange: a report approved in dollars with an expense of the agreement in its euros, one of its project, one of
+        // the project under another agreement, one that was rejected and one of October; and a report not approved yet.
+        await using var harness = await ExpensesTestHarness.CreateAsync(configureServices: services => services.AddSingleton(Projects("project-1", "agr")));
+        await StoreAsync(harness, ExpenseReportStatus.Approved,
+            Item("own", 10, 100m, "EUR", 110m, agreementId: "agr", projectId: "project-1"),
+            Item("project", 11, 40m, "USD", 40m, projectId: "project-1"),
+            Item("other", 12, 70m, "USD", 70m, agreementId: "another", projectId: "project-1"),
+            Item("rejected", 13, 5m, "USD", 5m, agreementId: "agr", status: ExpenseItemStatus.Rejected),
+            Item("october", 13, 6m, "USD", 6m, agreementId: "agr", month: 10));
+        await StoreAsync(harness, ExpenseReportStatus.Submitted, Item("submitted", 14, 7m, "USD", 7m, agreementId: "agr"));
+        var input = new AgreementProfitabilityInput { Currency = "EUR", PeriodStart = new DateOnly(2026, 11, 1), PeriodEnd = new DateOnly(2026, 11, 30) };
+
+        // Act
+        await harness.InScopeAsync(async services =>
+        {
+            await new ExpenseAgreementProfitabilitySource(services.GetRequiredService<ExpenseReportStore>(), services)
+                .ContributeAsync(new Agreement { ItemId = "agr", AccountId = "account-1", Currency = "EUR" }, input, TestContext.Current.CancellationToken);
+
+            return true;
+        });
+
+        // Assert: each in the agreement's currency when it was spent in it, else in the report's.
+        Assert.Equal(
+            [new ProfitabilityExpense(new DateOnly(2026, 11, 10), 100m, "EUR"), new ProfitabilityExpense(new DateOnly(2026, 11, 11), 40m, "USD")],
+            input.Expenses);
+    }
+
+    private static IProjectService Projects(string projectId, string agreementId)
+    {
+        var projects = new Mock<IProjectService>();
+        IReadOnlyList<Project> listed = [new Project { ItemId = projectId, AgreementId = agreementId }, new Project { ItemId = "unrelated" }];
+
+        projects.Setup(service => service.ListAsync(It.IsAny<ProjectScope>(), It.Is<ProjectListQuery>(query => query.AccountId == "account-1" && query.Skip == 0), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((listed, 2));
+
+        return projects.Object;
+    }
+
+    private static ExpenseItem Item(string id, int day, decimal amount, string currency, decimal converted, string agreementId = null, string projectId = null, ExpenseItemStatus status = ExpenseItemStatus.Approved, int month = 11)
+        => new() { Id = id, Date = new DateOnly(2026, month, day), Amount = amount, Currency = currency, ConvertedAmount = converted, AgreementId = agreementId, ProjectId = projectId, Status = status };
+
+    private static Task<bool> StoreAsync(ExpensesTestHarness harness, ExpenseReportStatus status, params ExpenseItem[] items)
+        => harness.InScopeAsync(async services =>
+        {
+            await services.GetRequiredService<ExpenseReportStore>().CreateAsync(new ExpenseReport
+            {
+                ItemId = global::OrchardCore.IdGenerator.GenerateId(),
+                UserId = Employee,
+                Title = "Trip",
+                Currency = "USD",
+                Status = status,
+                Items = [.. items],
+            }, TestContext.Current.CancellationToken);
+
+            return true;
+        });
 
     private static async Task<ExpenseReport> SubmittedAsync(ExpensesTestHarness harness, ExpenseCategory category, decimal amount, string justification)
     {

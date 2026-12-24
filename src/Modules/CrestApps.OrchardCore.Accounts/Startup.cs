@@ -360,8 +360,8 @@ public sealed class DeploymentStartup : StartupBase
 }
 
 /// <summary>
-/// Describes the Accounts recipe and deployment steps to CrestApps Recipes, so they can be checked and written with
-/// help.
+/// Describes the Accounts recipe and deployment steps and settings to CrestApps Recipes, so they can be checked and
+/// written with help.
 /// </summary>
 [RequireFeatures(CrestAppsRecipesConstants.Feature.Area)]
 public sealed class RecipesSchemaStartup : StartupBase
@@ -372,6 +372,7 @@ public sealed class RecipesSchemaStartup : StartupBase
         services.AddScoped<IRecipeStep, AccountsRecipeStepSchema>();
         services.AddDeploymentStepSchema<AccountsDeploymentStepSchema>();
         services.AddScoped<IContentSchemaDefinition, AccountPartSchemaDefinition>();
+        services.AddScoped<ISiteSettingsSchemaDefinition, AccountHealthSettingsSchema>();
     }
 }
 

@@ -8,12 +8,14 @@ using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
 using OrchardCore.ContentManagement;
 using OrchardCore.Localization;
+using OrchardCore.Navigation;
 
 namespace CrestApps.OrchardCore.Psa.Portal.Services;
 
 /// <summary>
-/// A section of the portal page: where it leads and who sees it. Registered by the feature that owns the page it leads
-/// to, with <see cref="PsaPortalServiceCollectionExtensions.AddPsaPortalSection"/>.
+/// A section of the portal page: the item of the account menu (<c>/account</c>) it shows, what it is for and who sees it.
+/// Registered with <see cref="PsaPortalServiceCollectionExtensions.AddPsaPortalSection"/>, or with
+/// <see cref="PsaPortalServiceCollectionExtensions.AddPsaPortalPage"/> for a page only the portal puts in that menu.
 /// </summary>
 public sealed class PsaPortalSection
 {
@@ -23,7 +25,12 @@ public sealed class PsaPortalSection
     public string Name { get; set; }
 
     /// <summary>
-    /// Gets or sets the section's title.
+    /// Gets or sets the id of the account menu's item the section shows.
+    /// </summary>
+    public string MenuItemId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the section's title, or <see langword="null"/> for the menu item's.
     /// </summary>
     [JsonIgnore]
     public LocalizationSource Title { get; set; }
@@ -33,16 +40,6 @@ public sealed class PsaPortalSection
     /// </summary>
     [JsonIgnore]
     public LocalizationSource Description { get; set; }
-
-    /// <summary>
-    /// Gets or sets the Font Awesome classes of its icon.
-    /// </summary>
-    public string Icon { get; set; }
-
-    /// <summary>
-    /// Gets or sets the page it leads to, application-relative (<c>~/...</c>).
-    /// </summary>
-    public string Url { get; set; }
 
     /// <summary>
     /// Gets or sets whether only an account's portal administrators see it.
@@ -55,11 +52,28 @@ public sealed class PsaPortalSection
     public double Position { get; set; }
 
     /// <summary>
-    /// Gets or sets its position in the account menu (<c>/account</c>), or <see langword="null"/> to leave it out of the
-    /// menu, when the module that owns the page already adds it there (Requests, Invoices, Account members).
+    /// Gets or sets the position in the account menu the portal adds the page at, or <see langword="null"/> when the module
+    /// that owns the page adds it there.
     /// </summary>
     public string AccountMenuPosition { get; set; }
+
+    /// <summary>
+    /// Gets or sets the Font Awesome classes of the menu item, for a page the portal adds.
+    /// </summary>
+    public string Icon { get; set; }
+
+    /// <summary>
+    /// Gets or sets where the menu item leads, application-relative (<c>~/...</c>), for a page the portal adds.
+    /// </summary>
+    public string Url { get; set; }
 }
+
+/// <summary>
+/// A tile of the portal page: a section and the account menu's item it shows.
+/// </summary>
+/// <param name="Section">The section.</param>
+/// <param name="Item">The menu item, whose title, icon and link the tile takes.</param>
+public sealed record PsaPortalTile(PsaPortalSection Section, MenuItem Item);
 
 /// <summary>
 /// The sections of the portal page.
@@ -70,6 +84,29 @@ public sealed class PsaPortalOptions
     /// Gets the sections, by name.
     /// </summary>
     public Dictionary<string, PsaPortalSection> Sections { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Gets the tiles of the portal page, in order: the sections the viewer may see whose page is in their account menu.
+    /// </summary>
+    /// <param name="accountMenu">The account menu, as built for the viewer.</param>
+    /// <param name="isAdministrator">Whether the viewer administers their account.</param>
+    /// <returns>The tiles.</returns>
+    public IReadOnlyList<PsaPortalTile> CreateTiles(IEnumerable<MenuItem> accountMenu, bool isAdministrator)
+    {
+        ArgumentNullException.ThrowIfNull(accountMenu);
+
+        var items = accountMenu
+            .Where(item => !string.IsNullOrEmpty(item.Id) && !string.IsNullOrEmpty(item.Href))
+            .ToLookup(item => item.Id, StringComparer.Ordinal);
+
+        return
+        [
+            .. Sections.Values
+                .Where(section => (!section.AdministratorsOnly || isAdministrator) && items.Contains(section.MenuItemId))
+                .OrderBy(section => section.Position)
+                .Select(section => new PsaPortalTile(section, items[section.MenuItemId].First())),
+        ];
+    }
 }
 
 /// <summary>

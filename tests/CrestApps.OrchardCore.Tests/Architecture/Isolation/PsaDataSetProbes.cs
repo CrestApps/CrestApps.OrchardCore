@@ -13,6 +13,7 @@ using CrestApps.OrchardCore.Invoicing.Reports;
 using CrestApps.OrchardCore.Projects;
 using CrestApps.OrchardCore.Projects.Core.Services;
 using CrestApps.OrchardCore.Projects.Reports;
+using CrestApps.OrchardCore.Projects.Services;
 using CrestApps.OrchardCore.Rates;
 using CrestApps.OrchardCore.Rates.Reports;
 using CrestApps.OrchardCore.Reports.DataSources;
@@ -65,6 +66,9 @@ internal static class PsaDataSetProbes
 
         yield return new DataSetProbe("Projects: budget lines data set", ProjectBudgetLinesDataSet.DataSetName, "LineId", Staff(ProjectsPermissions.ViewProjectFinancials), services =>
             new ProjectBudgetLinesDataSet(Session(services), Authorization(services), ProjectAccess(services), RecipeRoundTrip.Localizer<ProjectBudgetLinesDataSet>()));
+
+        yield return new DataSetProbe("Projects: budgets against actuals data set", ProjectBudgetsDataSet.DataSetName, ProjectsDataSet.ProjectIdField, Staff(ProjectsPermissions.ViewProjectFinancials), services =>
+            new ProjectBudgetsDataSet(Session(services), Authorization(services), ProjectAccess(services), Mock.Of<IProjectBudgetService>(), RecipeRoundTrip.Localizer<ProjectBudgetsDataSet>()));
 
         // PSA lane hardening-2 (G5): the agreements and invoices of the accounts a member of staff looks after (plan
         // 16.2). They moved here from the tenant-wide probes: the PSA Account Manager role now holds the narrow

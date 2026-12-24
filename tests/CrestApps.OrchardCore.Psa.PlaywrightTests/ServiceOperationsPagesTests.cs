@@ -24,7 +24,7 @@ public sealed class ServiceOperationsPagesTests
     [InlineData("Admin/tickets/escalations", "Escalation chains")]
     [InlineData("Admin/tickets/escalations/create", "Add escalation chain")]
     [InlineData("Admin/tickets/new-from-template", "New from template")]
-    [InlineData("Admin/Reports/view/tickets-service-level-attainment", "Ticket service level attainment")]
+    [InlineData("Admin/Reports/view/tickets-service-levels", "Ticket service level compliance")]
     [InlineData("Admin/psa/insights", "PSA insights")]
     [InlineData("Admin/Settings/psa-analytics", "Insight cards")]
     [InlineData("portal", "Client portal")]

@@ -1,16 +1,16 @@
+using System.Globalization;
 using System.Reflection;
 using System.Runtime.Loader;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Psa;
 using CrestApps.OrchardCore.Psa.Drivers;
 using CrestApps.OrchardCore.Psa.Models;
+using CrestApps.OrchardCore.Psa.Services;
 using CrestApps.OrchardCore.Psa.ViewModels;
 using CrestApps.OrchardCore.Tests.Doubles;
-using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.TimeTracker.Models;
-using CrestApps.OrchardCore.TimeTracker.Services;
 using Microsoft.AspNetCore.Http;
 using Moq;
 using OrchardCore.Security.Permissions;
@@ -241,12 +241,11 @@ public sealed class PsaModuleTests
     public async Task PsaSettings_RequirePermission()
     {
         // Arrange
-        var settings = new PsaSettings { TimeApprovalPeriod = TimeApprovalPeriod.Weekly };
+        var settings = new PsaSettings { TimeApprovalPeriod = PayFrequency.Weekly };
         var driver = Driver(TestSecurity.Granting());
         var context = PostedFormUpdateModel.CreateContext(new PsaSettingsViewModel
         {
-            TimeApprovalPeriod = TimeApprovalPeriod.Monthly,
-            Desks = [new PsaDeskStageViewModel { DeskId = "desk-1", StageId = "stage-1" }],
+            TimeApprovalPeriod = PayFrequency.Monthly,
         });
 
         // Act
@@ -254,95 +253,95 @@ public sealed class PsaModuleTests
 
         // Assert
         Assert.Null(result);
-        Assert.Equal(TimeApprovalPeriod.Weekly, settings.TimeApprovalPeriod);
-        Assert.Empty(settings.DefaultStageByDesk);
+        Assert.Equal(PayFrequency.Weekly, settings.TimeApprovalPeriod);
     }
 
-    [Fact]
-    public async Task PsaSettings_WithPermission_SavesStagePerDeskAndPeriod()
+    [Theory]
+    [InlineData(PayFrequency.Monthly, PayFrequency.Monthly)]
+    [InlineData(PayFrequency.SemiMonthly, PayFrequency.SemiMonthly)]
+    [InlineData(PayFrequency.Quarterly, PayFrequency.Biweekly)]
+    public async Task PsaSettings_WithPermission_SavesAnOfferedPeriod(PayFrequency posted, PayFrequency expected)
     {
         // Arrange
-        var settings = new PsaSettings();
+        var settings = new PsaSettings { TimeApprovalPeriod = PayFrequency.Biweekly };
         var driver = Driver(TestSecurity.Granting(PsaPermissions.ManagePsaSettings));
-        var context = PostedFormUpdateModel.CreateContext(new PsaSettingsViewModel
-        {
-            TimeApprovalPeriod = TimeApprovalPeriod.Monthly,
-            Desks =
-            [
-                new PsaDeskStageViewModel { DeskId = "desk-1", StageId = "stage-1" },
-                new PsaDeskStageViewModel { DeskId = "desk-unknown", StageId = "stage-1" },
-            ],
-        });
+        var context = PostedFormUpdateModel.CreateContext(new PsaSettingsViewModel { TimeApprovalPeriod = posted });
 
         // Act
         await driver.UpdateAsync(new SiteSettings(), settings, context);
 
-        // Assert
+        // Assert: a period the editor doesn't offer changes nothing.
         Assert.True(context.Updater.ModelState.IsValid);
-        Assert.Equal(TimeApprovalPeriod.Monthly, settings.TimeApprovalPeriod);
-        Assert.Equal(new Dictionary<string, string> { ["desk-1"] = "stage-1" }, settings.DefaultStageByDesk);
+        Assert.Equal(expected, settings.TimeApprovalPeriod);
     }
 
     [Fact]
-    public async Task PsaSettings_UnknownStage_Refused()
+    public async Task PsaSettings_Edit_ShowsThePeriod()
     {
         // Arrange
-        var settings = new PsaSettings();
-        var driver = Driver(TestSecurity.Granting(PsaPermissions.ManagePsaSettings));
-        var context = PostedFormUpdateModel.CreateContext(new PsaSettingsViewModel
-        {
-            Desks = [new PsaDeskStageViewModel { DeskId = "desk-1", StageId = "stage-gone" }],
-        });
-
-        // Act
-        await driver.UpdateAsync(new SiteSettings(), settings, context);
-
-        // Assert
-        Assert.False(context.Updater.ModelState.IsValid);
-        Assert.Empty(settings.DefaultStageByDesk);
-    }
-
-    [Fact]
-    public async Task PsaSettings_Edit_PutsPeriodAndDeskStagesInTheirOwnCards()
-    {
-        // Arrange
-        var settings = new PsaSettings
-        {
-            TimeApprovalPeriod = TimeApprovalPeriod.Monthly,
-            DefaultStageByDesk = new Dictionary<string, string> { ["desk-1"] = "stage-1" },
-        };
+        var settings = new PsaSettings { TimeApprovalPeriod = PayFrequency.Monthly };
         var driver = Driver(TestSecurity.Granting(PsaPermissions.ManagePsaSettings));
 
         // Act
         var models = await DisplayResultModels.BuildAsync<PsaSettingsViewModel>(driver.Edit(new SiteSettings(), settings, null));
 
-        // Assert: one shape per card, the period first, then one label and select per desk.
-        Assert.Equal(2, models.Count);
-        Assert.Equal(TimeApprovalPeriod.Monthly, models[0].TimeApprovalPeriod);
-        Assert.Empty(models[0].Desks);
-        var desk = Assert.Single(models[1].Desks);
-        Assert.Equal("Service Desk", desk.DeskName);
-        Assert.Equal("stage-1", desk.StageId);
-        Assert.Equal("stage-1", Assert.Single(models[1].Stages).Value);
+        // Assert
+        Assert.Equal(PayFrequency.Monthly, Assert.Single(models).TimeApprovalPeriod);
+    }
+
+    // The stored numbers are those the setting always had: 1 every two weeks (from Monday, January 5, 2026), 2 twice a
+    // month, 3 monthly.
+    [Theory]
+    [InlineData(1, "2026-01-05", "2026-01-05", "2026-01-18")]
+    [InlineData(1, "2026-01-04", "2025-12-22", "2026-01-04")]
+    [InlineData(1, "2026-12-23", "2026-12-21", "2027-01-03")]
+    [InlineData(2, "2026-02-15", "2026-02-01", "2026-02-15")]
+    [InlineData(2, "2026-02-16", "2026-02-16", "2026-02-28")]
+    [InlineData(3, "2026-12-23", "2026-12-01", "2026-12-31")]
+    public async Task TimeApprovalPeriod_IsThePayPeriodOfTheStoredSetting(int stored, string date, string start, string end)
+    {
+        // Arrange
+        var provider = PeriodProvider(stored);
+
+        // Act
+        var period = await provider.GetPeriodAsync("ann", null, DateOnly.Parse(date, CultureInfo.InvariantCulture), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(new TimeApprovalWindow(DateOnly.Parse(start, CultureInfo.InvariantCulture), DateOnly.Parse(end, CultureInfo.InvariantCulture)), period);
+    }
+
+    [Fact]
+    public async Task TimeApprovalPeriod_Weekly_LeavesTheWeekToTimeApproval()
+    {
+        // Arrange
+        var provider = PeriodProvider(0);
+
+        // Act
+        var period = await provider.GetPeriodAsync("ann", null, new DateOnly(2026, 12, 23), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Null(period);
+    }
+
+    private static PsaTimeApprovalPeriodProvider PeriodProvider(int stored)
+    {
+        var site = new SiteSettings();
+
+        // A setting saved before the desk stages were removed from it still loads.
+        site.Properties[nameof(PsaSettings)] = new JsonObject
+        {
+            ["DefaultStageByDesk"] = new JsonObject { ["desk-1"] = "stage-1" },
+            [nameof(PsaSettings.TimeApprovalPeriod)] = stored,
+        };
+
+        var siteService = new Mock<ISiteService>();
+        siteService.Setup(service => service.GetSiteSettingsAsync()).ReturnsAsync(site);
+
+        return new PsaTimeApprovalPeriodProvider(siteService.Object);
     }
 
     private static PsaSettingsDisplayDriver Driver(Microsoft.AspNetCore.Authorization.IAuthorizationService authorization)
-    {
-        var desks = new Mock<ICatalog<TicketDesk>>();
-        desks.Setup(catalog => catalog.GetAllAsync(It.IsAny<CancellationToken>()))
-            .Returns(() => ValueTask.FromResult<IReadOnlyCollection<TicketDesk>>([new TicketDesk { ItemId = "desk-1", Name = "Service Desk" }]));
-
-        var stages = new Mock<ITimeStageManager>();
-        stages.Setup(manager => manager.GetAllAsync(It.IsAny<CancellationToken>()))
-            .Returns(() => ValueTask.FromResult<IEnumerable<TimeStage>>([new TimeStage { ItemId = "stage-1", Name = "Remote support", Enabled = true }]));
-
-        return new PsaSettingsDisplayDriver(
-            desks.Object,
-            stages.Object,
-            new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = TestSecurity.User("pat") } },
-            authorization,
-            RecipeRoundTrip.Localizer<PsaSettingsDisplayDriver>());
-    }
+        => new(new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = TestSecurity.User("pat") } }, authorization);
 
     private static HashSet<string> KnownPermissionNames()
     {

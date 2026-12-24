@@ -21,7 +21,7 @@ Connect your **RMM tool** (the remote monitoring and management tool your techni
 1. In your RMM tool, create an API client with client credentials and note its client id and secret.
 2. Go to **Tools** → **Data connectors** → **Connections** and add an **HTTP API** connection with the tool's address (`https://...`) and **OAuth 2.0 (token endpoint)** authentication: the tool's token endpoint (for NinjaOne, the address followed by `/ws/oauth/token`), the client id and the client secret. The scope defaults to `monitoring`.
 3. Go to **Settings** → **Integrations** → **RMM connections** and click **Add connection**.
-4. Enter a **Name**, choose the **RMM tool** and the **Data connection**, and type a **Webhook key** of your choice.
+4. Enter a **Name**, choose the **RMM tool** and the **Data connection**, and type a **Webhook key** of your choice, or pick one of the site's secrets. The key is kept with the data connection, so choose that first. **Remove the saved webhook key** clears it, and webhooks are then refused.
 5. Choose the **Triage desk** for alerts of organizations nobody mapped, and optionally a **Desk** for the others and an **Asset type** for new devices.
 6. Tick **Solve the ticket when the alert clears** if a cleared alert should solve its ticket.
 7. Save. Open the connection again and copy the **Webhook address**. In the RMM tool, send the alert webhooks there with the webhook key in the header the page names.

@@ -1,6 +1,4 @@
 using System.Globalization;
-using System.Security.Cryptography;
-using System.Text;
 using CrestApps.Core;
 using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Models;
@@ -60,18 +58,7 @@ internal sealed class ExpenseBiller
     /// Returns the id of the billable item of an expense.
     /// </summary>
     public static string ItemIdOf(string reportId, string expenseId)
-    {
-        var hash = SHA256.HashData(Encoding.UTF8.GetBytes($"expense:{reportId}:{expenseId}"));
-        const string alphabet = "0123456789abcdefghjkmnpqrstvwxyz";
-        var id = new StringBuilder(26);
-
-        for (var index = 0; index < 26; index++)
-        {
-            id.Append(alphabet[hash[index] % 32]);
-        }
-
-        return id.ToString();
-    }
+        => StableIds.From($"expense:{reportId}:{expenseId}");
 
     /// <summary>
     /// Makes the billable items of a report's approved, billable expenses that have none yet.

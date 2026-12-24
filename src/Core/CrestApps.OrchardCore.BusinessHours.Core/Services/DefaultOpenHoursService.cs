@@ -24,7 +24,7 @@ public sealed class DefaultOpenHoursService : IOpenHoursService
     /// <inheritdoc/>
     public async Task<bool?> IsOpenAsync(string scheduleId, DateTime utcInstant, string timeZoneId = null, CancellationToken cancellationToken = default)
     {
-        var schedule = await FindAsync(scheduleId, cancellationToken);
+        var schedule = await FindScheduleAsync(scheduleId, cancellationToken);
 
         return schedule is null ? null : HoursScheduleEvaluator.IsOpen(schedule, utcInstant, timeZoneId);
     }
@@ -32,9 +32,28 @@ public sealed class DefaultOpenHoursService : IOpenHoursService
     /// <inheritdoc/>
     public async Task<IReadOnlyList<TimeWindow>> GetOpenWindowsAsync(string scheduleId, DateTime fromUtc, DateTime toUtc, string timeZoneId = null, CancellationToken cancellationToken = default)
     {
-        var schedule = await FindAsync(scheduleId, cancellationToken);
+        var schedule = await FindScheduleAsync(scheduleId, cancellationToken);
 
         return schedule is null ? null : HoursScheduleEvaluator.GetOpenWindows(schedule, fromUtc, toUtc, timeZoneId);
+    }
+
+    /// <inheritdoc/>
+    public async Task<HoursSchedule> FindScheduleAsync(string scheduleId, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrEmpty(scheduleId))
+        {
+            return null;
+        }
+
+        foreach (var source in _sources)
+        {
+            if (await source.FindAsync(scheduleId, cancellationToken) is { } schedule)
+            {
+                return schedule;
+            }
+        }
+
+        return null;
     }
 
     /// <inheritdoc/>
@@ -60,7 +79,7 @@ public sealed class DefaultOpenHoursService : IOpenHoursService
     public async Task<DateTime> AddOpenTimeAsync(string scheduleId, DateTime fromUtc, TimeSpan duration, string timeZoneId = null, CancellationToken cancellationToken = default)
     {
         var start = DateTime.SpecifyKind(fromUtc, DateTimeKind.Utc);
-        var schedule = await FindAsync(scheduleId, cancellationToken);
+        var schedule = await FindScheduleAsync(scheduleId, cancellationToken);
 
         return schedule is null
             ? start + (duration > TimeSpan.Zero ? duration : TimeSpan.Zero)
@@ -75,26 +94,8 @@ public sealed class DefaultOpenHoursService : IOpenHoursService
             return TimeSpan.Zero;
         }
 
-        var schedule = await FindAsync(scheduleId, cancellationToken);
+        var schedule = await FindScheduleAsync(scheduleId, cancellationToken);
 
         return schedule is null ? toUtc - fromUtc : HoursScheduleEvaluator.GetOpenTime(schedule, fromUtc, toUtc, timeZoneId);
-    }
-
-    private async Task<HoursSchedule> FindAsync(string scheduleId, CancellationToken cancellationToken)
-    {
-        if (string.IsNullOrEmpty(scheduleId))
-        {
-            return null;
-        }
-
-        foreach (var source in _sources)
-        {
-            if (await source.FindAsync(scheduleId, cancellationToken) is { } schedule)
-            {
-                return schedule;
-            }
-        }
-
-        return null;
     }
 }

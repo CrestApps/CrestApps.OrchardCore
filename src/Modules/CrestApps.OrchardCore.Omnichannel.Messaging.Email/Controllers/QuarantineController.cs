@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.Core;
+using CrestApps.OrchardCore.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Quarantine;
@@ -117,24 +119,23 @@ public sealed class QuarantineController : Controller
             },
         };
 
-        model.List.ToolbarActions = await shapeFactory.CreateAsync<EmailQuarantineFiltersViewModel>("EmailQuarantineFilters", filters =>
-        {
-            filters.FormId = "email-quarantine-filter";
-            filters.Statuses =
+        model.List.ToolbarActions = await shapeFactory.CreateAdminListFiltersAsync(
+            "EmailQuarantine",
+            "email-quarantine-filter",
+            new AdminListFilter("status",
             [
                 new SelectListItem(S["Held"], nameof(EmailQuarantineStatus.Held), statusFilter == EmailQuarantineStatus.Held),
                 new SelectListItem(S["Released"], nameof(EmailQuarantineStatus.Released), statusFilter == EmailQuarantineStatus.Released),
                 new SelectListItem(S["Dismissed"], nameof(EmailQuarantineStatus.Dismissed), statusFilter == EmailQuarantineStatus.Dismissed),
                 new SelectListItem(S["Every status"], "all", statusFilter is null),
-            ];
-            filters.Causes =
+            ], S["Filter by status"], S["Status"]),
+            new AdminListFilter("cause",
             [
                 new SelectListItem(S["Every cause"], string.Empty, string.IsNullOrWhiteSpace(cause)),
                 new SelectListItem(S["Sender over the limit"], EmailQuarantineCauses.SenderThrottled, string.Equals(cause, EmailQuarantineCauses.SenderThrottled, StringComparison.Ordinal)),
                 new SelectListItem(S["Automatic mail"], EmailQuarantineCauses.AutomaticMail, string.Equals(cause, EmailQuarantineCauses.AutomaticMail, StringComparison.Ordinal)),
                 new SelectListItem(S["Refused"], EmailQuarantineCauses.Refused, string.Equals(cause, EmailQuarantineCauses.Refused, StringComparison.Ordinal)),
-            ];
-        });
+            ], S["Filter by cause"], S["Cause"]));
 
         return View(model);
     }

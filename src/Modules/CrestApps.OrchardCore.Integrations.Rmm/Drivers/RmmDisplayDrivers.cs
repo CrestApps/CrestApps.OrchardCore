@@ -1,6 +1,7 @@
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Assets.Models;
 using CrestApps.OrchardCore.DataConnectors;
+using CrestApps.OrchardCore.DataConnectors.Models;
 using CrestApps.OrchardCore.DataConnectors.Services;
 using CrestApps.OrchardCore.Integrations.Rmm.Core.Services;
 using CrestApps.OrchardCore.Integrations.Rmm.Models;
@@ -18,6 +19,8 @@ using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Localization;
+using OrchardCore.Mvc.ModelBinding;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.Integrations.Rmm.Drivers;
 
@@ -60,6 +63,8 @@ public sealed class RmmConnectionDisplayDriver : DisplayDriver<RmmConnection>
 
     private readonly IEnumerable<IRmmProvider> _providers;
     private readonly ICatalog<TicketDesk> _desks;
+    private readonly IDataConnectionStore _dataConnections;
+    private readonly IDataConnectionSecretManager _secrets;
     private readonly IServiceProvider _services;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly LinkGenerator _linkGenerator;
@@ -73,6 +78,8 @@ public sealed class RmmConnectionDisplayDriver : DisplayDriver<RmmConnection>
     public RmmConnectionDisplayDriver(
         IEnumerable<IRmmProvider> providers,
         ICatalog<TicketDesk> desks,
+        IDataConnectionStore dataConnections,
+        IDataConnectionSecretManager secrets,
         IServiceProvider services,
         IHttpContextAccessor httpContextAccessor,
         LinkGenerator linkGenerator,
@@ -81,6 +88,8 @@ public sealed class RmmConnectionDisplayDriver : DisplayDriver<RmmConnection>
     {
         _providers = providers;
         _desks = desks;
+        _dataConnections = dataConnections;
+        _secrets = secrets;
         _services = services;
         _httpContextAccessor = httpContextAccessor;
         _linkGenerator = linkGenerator;
@@ -131,9 +140,13 @@ public sealed class RmmConnectionDisplayDriver : DisplayDriver<RmmConnection>
                 model.WebhookUrl = _linkGenerator.GetUriByName(httpContext, RmmConstants.WebhookRouteName, new { connectionId = connection.ItemId });
             }
 
-            var dataConnections = _services.GetService<IDataConnectionStore>() is { } store ? await store.ListAsync() : [];
-            model.HasWebhookKey = dataConnections.FirstOrDefault(dataConnection => dataConnection.ItemId == connection.DataConnectionId) is { } current
-                && _services.GetService<IDataConnectionSecretManager>()?.Has(current, RmmConstants.WebhookSecretName) == true;
+            var dataConnections = await _dataConnections.ListAsync();
+            var webhookKey = dataConnections.FirstOrDefault(dataConnection => dataConnection.ItemId == connection.DataConnectionId) is { } current
+                ? _secrets.GetStored(current, RmmConstants.WebhookSecretName)
+                : default;
+
+            model.WebhookKey = webhookKey.ToInput();
+            model.HasWebhookKey = webhookKey.IsSet;
             model.DataConnections =
             [
                 new SelectListItem(S["Choose a data connection"], string.Empty, string.IsNullOrEmpty(connection.DataConnectionId)),
@@ -161,6 +174,8 @@ public sealed class RmmConnectionDisplayDriver : DisplayDriver<RmmConnection>
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
+        var formerDataConnectionId = connection.DataConnectionId;
+
         connection.Name = model.Name?.Trim();
         connection.Provider = RmmRows.Clean(model.Provider);
         connection.DataConnectionId = RmmRows.Clean(model.DataConnectionId);
@@ -170,19 +185,61 @@ public sealed class RmmConnectionDisplayDriver : DisplayDriver<RmmConnection>
         connection.AutoResolve = model.AutoResolve;
         connection.AssetTypeId = RmmRows.Clean(model.AssetTypeId);
 
-        // The webhook key is a secret of the data connection, as its client secret is; an empty field keeps it.
-        if (!string.IsNullOrWhiteSpace(model.WebhookKey)
-            && !string.IsNullOrEmpty(connection.DataConnectionId)
-            && _services.GetService<IDataConnectionStore>() is { } store
-            && _services.GetService<IDataConnectionSecretManager>() is { } secrets
-            && await store.FindByIdAsync(connection.DataConnectionId) is { } dataConnection)
-        {
-            secrets.Set(dataConnection, RmmConstants.WebhookSecretName, model.WebhookKey.Trim());
-            await store.UpdateAsync(dataConnection);
-        }
+        await ApplyWebhookKeyAsync(connection, model, formerDataConnectionId, context);
 
         return Edit(connection, context);
     }
+
+    // The webhook key is a secret of the data connection, as its client secret is.
+    private async Task ApplyWebhookKeyAsync(RmmConnection connection, RmmConnectionViewModel model, string formerDataConnectionId, UpdateEditorContext context)
+    {
+        // The box and its Remove checkbox described the key of the data connection the page was opened with, so when
+        // another one is chosen, only a key entered now applies to it.
+        var isSameDataConnection = string.Equals(connection.DataConnectionId, formerDataConnectionId, StringComparison.Ordinal);
+        var formerDataConnection = await FindDataConnectionAsync(formerDataConnectionId);
+        var formerSecretName = formerDataConnection is null ? null : _secrets.GetStored(formerDataConnection, RmmConstants.WebhookSecretName).SecretName;
+        var isKeyEntered = IsKeyEntered(model.WebhookKey, formerSecretName);
+
+        if (!isSameDataConnection && !isKeyEntered)
+        {
+            return;
+        }
+
+        var dataConnection = isSameDataConnection ? formerDataConnection : await FindDataConnectionAsync(connection.DataConnectionId);
+
+        if (dataConnection is null)
+        {
+            if (isKeyEntered)
+            {
+                context.Updater.ModelState.AddModelError(Prefix, nameof(model.WebhookKey), S["Choose a data connection to keep the webhook key with, then enter the key again."]);
+            }
+
+            return;
+        }
+
+        var stored = _secrets.GetStored(dataConnection, RmmConstants.WebhookSecretName);
+
+        await _secrets.ApplyAsync(
+            dataConnection,
+            RmmConstants.WebhookSecretName,
+            model.WebhookKey,
+            context.Updater.ModelState,
+            $"{Prefix}.{nameof(model.WebhookKey)}",
+            remove: isSameDataConnection && model.RemoveWebhookKey);
+
+        if (_secrets.GetStored(dataConnection, RmmConstants.WebhookSecretName) != stored)
+        {
+            await _dataConnections.UpdateAsync(dataConnection);
+        }
+    }
+
+    private async Task<DataConnection> FindDataConnectionAsync(string dataConnectionId)
+        => string.IsNullOrEmpty(dataConnectionId) ? null : await _dataConnections.FindByIdAsync(dataConnectionId);
+
+    private static bool IsKeyEntered(SecretInputViewModel posted, string formerSecretName)
+        => posted?.Source == SecretInputSource.Secret
+            ? !string.IsNullOrWhiteSpace(posted.SecretName) && !string.Equals(posted.SecretName, formerSecretName, StringComparison.Ordinal)
+            : !string.IsNullOrWhiteSpace(posted?.Value);
 }
 
 /// <summary>

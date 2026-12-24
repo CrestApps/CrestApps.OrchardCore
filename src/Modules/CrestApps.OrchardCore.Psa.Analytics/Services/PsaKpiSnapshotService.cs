@@ -87,7 +87,7 @@ internal sealed class PsaKpiSnapshotService
 
         var timeZone = await _kpis.GetTimeZoneAsync();
         var period = new KpiPeriod(new DateOnly(date.Year, date.Month, 1), date);
-        var calculator = await _kpis.ComputeAsync(user, period, cancellationToken);
+        var calculator = await _kpis.ComputeAsync(user, period, options: null, cancellationToken);
         var dayStartUtc = DayStartUtc(date, timeZone);
 
         var snapshot = await _session.Query<PsaKpiSnapshot, PsaKpiSnapshotIndex>(index => index.DayStartUtc == dayStartUtc, collection: PsaAnalyticsConstants.CollectionName)

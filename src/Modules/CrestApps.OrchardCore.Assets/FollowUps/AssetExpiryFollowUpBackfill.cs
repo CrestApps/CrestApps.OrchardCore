@@ -3,7 +3,6 @@ using CrestApps.OrchardCore.Assets.Core.Indexes;
 using CrestApps.OrchardCore.Assets.Core.Services;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.YesSql.Core.Upgrades;
-using OrchardCore.Data.Migration;
 using YesSql;
 
 namespace CrestApps.OrchardCore.Assets.FollowUps;
@@ -130,44 +129,4 @@ internal static class FollowUpBackfillCursor
 
     public static void Write(ResumableStepContext context, long last)
         => context.Cursor = last.ToString(CultureInfo.InvariantCulture);
-}
-
-/// <summary>
-/// Asks for <see cref="AssetWarrantyFollowUpsStep"/> the first time Assets and Follow-ups are on together.
-/// </summary>
-internal sealed class AssetWarrantyFollowUpsMigrations : DataMigration
-{
-    private readonly ResumableSteps _steps;
-
-    public AssetWarrantyFollowUpsMigrations(ResumableSteps steps)
-    {
-        _steps = steps;
-    }
-
-    public async Task<int> CreateAsync()
-    {
-        await _steps.RequestAsync(AssetWarrantyFollowUpsStep.StepName);
-
-        return 1;
-    }
-}
-
-/// <summary>
-/// Asks for <see cref="SoftwareLicenseFollowUpsStep"/> the first time Software Licenses and Follow-ups are on together.
-/// </summary>
-internal sealed class SoftwareLicenseFollowUpsMigrations : DataMigration
-{
-    private readonly ResumableSteps _steps;
-
-    public SoftwareLicenseFollowUpsMigrations(ResumableSteps steps)
-    {
-        _steps = steps;
-    }
-
-    public async Task<int> CreateAsync()
-    {
-        await _steps.RequestAsync(SoftwareLicenseFollowUpsStep.StepName);
-
-        return 1;
-    }
 }

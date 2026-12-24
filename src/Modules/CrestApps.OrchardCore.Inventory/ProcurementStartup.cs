@@ -10,6 +10,7 @@ using CrestApps.OrchardCore.Inventory.Drivers;
 using CrestApps.OrchardCore.Inventory.Migrations;
 using CrestApps.OrchardCore.Inventory.Navigation;
 using CrestApps.OrchardCore.Inventory.Procurement;
+using CrestApps.OrchardCore.Inventory.Recipes;
 using CrestApps.OrchardCore.Inventory.Reports.DataSources;
 using CrestApps.OrchardCore.Inventory.Suppliers;
 using CrestApps.OrchardCore.Inventory.ViewModels;
@@ -86,7 +87,7 @@ public sealed class SupplierPricesDeploymentStartup : StartupBase
 }
 
 /// <summary>
-/// Describes the supplier price lists recipe and deployment steps to CrestApps Recipes.
+/// Describes the Supplier part and the supplier price lists recipe and deployment steps to CrestApps Recipes.
 /// </summary>
 [Feature(InventoryConstants.Features.PurchaseOrders)]
 [RequireFeatures(AccountsConstants.Feature, CrestAppsRecipesConstants.Feature.Area)]
@@ -96,6 +97,7 @@ public sealed class SupplierPricesRecipeSchemasStartup : StartupBase
     {
         services.AddScoped<IRecipeStep, SupplierPricesRecipeStepSchema>();
         services.AddDeploymentStepSchema<SupplierPricesDeploymentStepSchema>();
+        services.AddScoped<IContentSchemaDefinition, SupplierPartSchemaDefinition>();
     }
 }
 

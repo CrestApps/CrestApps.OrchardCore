@@ -617,7 +617,7 @@ How it reads: October uses 200 of 600; 400 is unused, capped at 300 carried. Nov
 | T03 Templates and conversion | `ProjectTemplate` (roles, not people); create from template; Estimates conversion target (labor section → project) | `Template_CopyFidelity`; `QuoteConvert_OneProject` (integration) |
 | T04 Budgets, baselines, change orders | Budget lines; actuals through `IProjectCostSource` (Time Tracker registers approved time at cost); thresholds; baselines (max 10); change orders with approval type `ChangeOrder`; project-manager approver rule for time approvals | `Actuals_EqualApprovedTimeAtCost`; `ChangeOrder_UpdatesBudget` |
 | T05 Kanban and charge resolver | Boards source for tasks; Time Tracker charge resolver for project-task time (project's agreement, else coverage) | `TaskBoard_MoveCallsTaskService`; `ProjectTaskTime_ChargedToProjectAgreement` |
-| T06 Projects.Billing | Milestone achieved → agreement milestone billable (fixed price); close blockers with override reason | `Milestone_PostsOnce` (integration); `Close_WithUnapprovedTime_Blocked` |
+| T06 Projects.Billing | Milestone achieved → agreement milestone billable (fixed price); close blockers with override reason | `Milestone_IsInvoicedOnce` (integration); `Close_WithUnapprovedTime_Blocked` |
 | T07 End-to-end W5 | Integration and Playwright | The test |
 
 ---

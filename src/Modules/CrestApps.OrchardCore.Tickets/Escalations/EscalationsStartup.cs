@@ -199,29 +199,46 @@ internal sealed class TicketEscalationsAdminMenu : AdminNavigationProvider
 }
 
 /// <summary>
-/// Tells the people an escalation step names, through Orchard's notifications, as a service-level notice.
+/// Tells the people an escalation step names, through Orchard's notifications, as a service-level notice. Someone who was
+/// just told of the same warning or breach (the ticket's assignee or its team, by <see cref="TicketNotificationObserver"/>,
+/// or another step) isn't told again.
 /// </summary>
 internal sealed class TicketEscalationNotifier : ITicketEscalationNotifier
 {
+    // The monitor tells everyone of one warning or breach in one pass; an older notice was of an earlier one.
+    private static readonly TimeSpan _sameEvent = TimeSpan.FromMinutes(5);
+
     private readonly TicketNotificationSender _sender;
+    private readonly IClock _clock;
 
     internal readonly IStringLocalizer S;
 
-    public TicketEscalationNotifier(TicketNotificationSender sender, IStringLocalizer<TicketEscalationNotifier> stringLocalizer)
+    public TicketEscalationNotifier(TicketNotificationSender sender, IClock clock, IStringLocalizer<TicketEscalationNotifier> stringLocalizer)
     {
         _sender = sender;
+        _clock = clock;
         S = stringLocalizer;
     }
 
     public Task<int> NotifyAsync(ContentItem ticket, TicketEscalationStep step, IReadOnlyCollection<string> userIds, bool breached, string metric, CancellationToken cancellationToken = default)
-        => _sender.SendAsync(
+    {
+        var since = _clock.UtcNow - _sameEvent;
+
+        return _sender.SendAsync(
             userIds,
             ticket,
             TicketsConstants.NotificationTypes.ServiceLevel,
             title => breached
                 ? S["Escalated ({0}): {1} missed its target", step.Name ?? metric, title]
                 : S["Escalated ({0}): {1} is close to its target", step.Name ?? metric, title],
+            info: info =>
+            {
+                info.Metric = metric;
+                info.Breached = breached;
+            },
+            skip: notification => notification.CreatedUtc >= since && TicketNotificationSender.IsServiceLevelNotice(notification, metric, breached),
             cancellationToken: cancellationToken);
+    }
 }
 
 /// <summary>

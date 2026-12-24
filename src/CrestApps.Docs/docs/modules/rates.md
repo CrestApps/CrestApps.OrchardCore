@@ -39,7 +39,7 @@ Rate cards can be imported from a file through [Content Transfer](./content-tran
 
 ## Costs
 
-The cost of a person's hour is shown only to those with `ViewCostRates`, wherever it appears: Rate Preview, the API and the Rates report data source (its cost columns are hidden). Bill rates need `ViewBillRates`.
+The cost of a person's hour comes from their pay (Staff Compensation), read in the site's base currency and converted to the bill rate's currency at the work date's rate. It is shown only to those with `ViewCostRates`, wherever it appears: Rate Preview, the API and the Rates report data source (its cost columns are hidden). Bill rates need `ViewBillRates`.
 
 | Permission | Lets a role |
 | --- | --- |

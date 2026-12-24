@@ -54,6 +54,7 @@ A credential that is optional, such as the passphrase of a private key or the pa
 | Data connections (HTTP API, Elasticsearch, SQL Server) | API key, password, bearer token, client secret | `DataConnection.SecretNames` |
 | Tenant onboarding | Connection string for new sites | `SubscriptionOnboardingSettings.ConnectionStringSecretName` |
 | Inbound email | Mailgun signing key | `EmailInboundSettings.MailgunSigningKeySecretName` |
+| Accounting Sync | Webhook key | `AccountingSyncSettings.WebhookKeySecretName` |
 | Agent feeds | SFTP password, private key passphrase, feed API keys | `AgentFeedSettings.Sftp.PasswordSecretName`, `PrivateKeyPassphraseSecretName`; `FeedApiTargets[].BearerTokenSecretName` |
 | **Send Signed Webhook** workflow task | Signing secret | `SecretName` |
 

@@ -357,6 +357,7 @@ internal sealed class IsolationWorld : IAsyncDisposable
             AccountId = AccountOf(side),
             Status = status,
             StartDate = new DateOnly(2026, 1, 1),
+            Milestones = [new AgreementMilestone { Id = "milestone-" + id, Name = "Delivery", Amount = 100m }],
         };
     }
 }

@@ -140,7 +140,7 @@
             root.querySelector('[data-approval-stage-add]').disabled = stages.length >= maxStages;
         };
 
-        // A new stage's rule template gets the repeater's key and its repeater is bound; a new row's pickers start.
+        // A new stage's rule template gets the repeater's key and its repeater is bound.
         root.addEventListener('crestapps:repeater-added', function (event) {
             const row = event.detail.row;
 
@@ -150,16 +150,6 @@
 
             if (row.matches('[data-approval-stage]')) {
                 window.crestAppsRepeater.init(row);
-            }
-
-            if (window.CrestAppsItemSelector) {
-                window.CrestAppsItemSelector.initAll(row);
-            }
-
-            if (window.Selectpicker) {
-                row.querySelectorAll('select.selectpicker:not([data-item-selector])').forEach(function (select) {
-                    window.Selectpicker.getOrCreateInstance(select);
-                });
             }
 
             refresh();

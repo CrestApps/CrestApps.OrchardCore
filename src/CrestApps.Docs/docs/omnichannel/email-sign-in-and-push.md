@@ -46,7 +46,7 @@ With Data Pipelines Core on, the **Email** data source has the **Email quarantin
 | **Microsoft tenant** | The tenant id or domain; empty uses `organizations` |
 | **Read the mailbox over IMAP with OAuth**, **Send through SMTP with OAuth** | Whether IMAP and SMTP sign in with XOAUTH2 instead of the stored passwords |
 
-**Sign in** (`POST Admin/omnichannel/email/oauth/start/{addressId}`) starts the authorization code flow with PKCE (S256). The state and the verifier travel in a short-lived cookie protected with the tenant's data protection keys, never in the address the provider sees; the callback refuses a state that does not match, or that another user started. The code is redeemed at the provider's token endpoint; the refresh token is kept as a text secret of Orchard Core Secrets named `Email.OAuth.{addressId}`, and the mailbox the ID token names is recorded as the address's account. Access tokens are kept in memory only, until a minute before they expire, and a refresh token the provider rotates is kept again.
+**Sign in** (`POST Admin/omnichannel/email/oauth/start/{addressId}`) starts the authorization code flow with PKCE (S256). The state and the verifier travel in a cookie that is good for ten minutes and signed with `SignedTokenService`, never in the address the provider sees; the callback refuses a state that does not match, or that another user started. The code is redeemed at the provider's token endpoint; the refresh token is kept as a text secret of Orchard Core Secrets named `Email.OAuth.{addressId}`, and the mailbox the ID token names is recorded as the address's account. Access tokens are kept in memory only, until a minute before they expire, and a refresh token the provider rotates is kept again.
 
 | Provider | Consent scopes | Token scopes |
 | --- | --- | --- |
@@ -55,9 +55,9 @@ With Data Pipelines Core on, the **Email** data source has the **Email quarantin
 
 IMAP and SMTP sign in with `SaslMechanismOAuth2` (`EmailServerConnection.ConnectAsync` with an `EmailOAuthServerSignIn`), as the server's user name when set, otherwise as the signed-in mailbox, and never over a connection that is not secure.
 
-A refresh the provider refuses with `invalid_grant` or `unauthorized_client` (consent revoked, password changed, token expired) turns the sign-in off: `EmailMailboxSyncState.OAuthDisabledUtc` and `OAuthDisabledReason` are set, the mailbox poller skips the address, sending through SMTP fails with the reason, and `IEmailOAuthAlerts` tells the site's administrators through Orchard Core Notifications (type `EmailSignInStopped`) and starts the **Email Sign-In Stopped Working** workflow event (input `AddressId`, `ServiceAddress`, `Reason`). Signing in again clears it. Any other failure (the provider unreachable, `temporarily_unavailable`) is retried by the next read. Only the provider's error code is logged or kept; no token, secret or response body is ever written to the log, an exception or the address.
+A refresh the provider refuses with `invalid_grant` or `unauthorized_client` (consent revoked, password changed, token expired) turns the sign-in off: `EmailMailboxSyncState.OAuthDisabledUtc` and `OAuthDisabledReason` are set, the mailbox poller skips the address, sending through SMTP fails with the reason, and `IEmailOAuthAlerts` tells the administrators and everyone whose role has the `ManageChannelEndpoints` permission through Orchard Core Notifications (type `EmailSignInStopped`, listed with the other types so a user can switch it off), with a link to the address, and starts the **Email Sign-In Stopped Working** workflow event (input `AddressId`, `ServiceAddress`, `Reason`). Signing in again clears it. Any other failure (the provider unreachable, `temporarily_unavailable`) is retried by the next read. Only the provider's error code is logged or kept; no token, secret or response body is ever written to the log, an exception or the address.
 
-Extend it with `IEmailOAuthProvider` (endpoints and scopes of another provider), `IEmailOAuthAppCredentialsSource` (where the client id and secret come from) and `IEmailOAuthRefreshTokenStore` (where refresh tokens are kept).
+Extend it with `IEmailOAuthProvider` (endpoints and scopes of another provider) and `IEmailOAuthAppCredentialsSource` (where the client id and secret come from). `OAuthRefreshTokenService` ([Data Connectors](../modules/data-connectors.md)) keeps the refresh tokens in Orchard Core Secrets and uses each one once, under a lock, so two servers that read a mailbox at the same time never send a token the provider has already replaced.
 
 ## Push sources: Microsoft Graph and Gmail
 
@@ -74,6 +74,10 @@ Both are `IEmailInboundSource` implementations, read by the same `IEmailMailboxP
 - **Watch.** On the first read, and again a day before its seven days end, the site calls `users.watch` on the Inbox with the address's **Gmail Pub/Sub topic** (`EmailGmailSettings.TopicName`). Allow `gmail-api-push@system.gserviceaccount.com` to publish to the topic, and give it a push subscription to `api/omnichannel/email/gmail/push?key=…`, shown on the address with the site's inbound webhook key.
 - **Push.** The call must carry the webhook key (or the endpoint answers `401`); the message's data names the mailbox, which must be the signed-in account of an address that receives from Gmail.
 - **Read.** The first read only records the mailbox's current history id. Later reads list `history?historyTypes=messageAdded&labelId=INBOX` from the stored id, fetch each added message with `format=raw`, and store the newest history id once all are committed. A message deleted before it is fetched (`404` on the message) is skipped and the rest of the mail is read. A read takes at most a few pages of history; with more waiting, it stores the id of the last history record it read, and the next read goes on from there. A history id Gmail no longer keeps (`404` on the history list) starts again from now.
+
+### Size limit
+
+Both endpoints take at most 256 KB, counted while the body is read, so a call that declares no length is held to it too. A larger one is answered `400`.
 
 ### Rate limit
 

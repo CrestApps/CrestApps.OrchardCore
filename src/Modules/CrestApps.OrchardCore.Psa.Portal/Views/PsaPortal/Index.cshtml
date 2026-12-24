@@ -20,15 +20,28 @@
     }
 
     <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
-        @foreach (var item in Model.Sections)
+        @foreach (var tile in Model.Tiles)
         {
             <div class="col">
-                <a class="card h-100 text-decoration-none psa-portal-section" href="@Url.Content(item.Url)" data-section="@item.Name">
+                <a class="card h-100 text-decoration-none psa-portal-section" href="@Url.Content(tile.Item.Href)" data-section="@tile.Section.Name">
                     <div class="card-body">
-                        <h2 class="h5 card-title"><i class="@item.Icon me-2" aria-hidden="true"></i>@LocalizerFactory.Localize(item.Title)</h2>
-                        @if (item.Description is not null)
+                        <h2 class="h5 card-title">
+                            @if (tile.Item.Classes.Count > 0)
+                            {
+                                <i class="@string.Join(' ', tile.Item.Classes) me-2" aria-hidden="true"></i>
+                            }
+                            @if (tile.Section.Title is null)
+                            {
+                                @tile.Item.Text
+                            }
+                            else
+                            {
+                                @LocalizerFactory.Localize(tile.Section.Title)
+                            }
+                        </h2>
+                        @if (tile.Section.Description is not null)
                         {
-                            <p class="card-text text-body-secondary">@LocalizerFactory.Localize(item.Description)</p>
+                            <p class="card-text text-body-secondary">@LocalizerFactory.Localize(tile.Section.Description)</p>
                         }
                     </div>
                 </a>

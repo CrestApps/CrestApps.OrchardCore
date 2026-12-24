@@ -149,7 +149,7 @@ public sealed class ExpenseReportStore : DocumentCatalog<ExpenseReport, ExpenseR
     }
 
     /// <summary>
-    /// Lists the approved reports with an item on a project.
+    /// Lists the reports with an item on a project.
     /// </summary>
     /// <param name="projectId">The project.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
@@ -162,6 +162,25 @@ public sealed class ExpenseReportStore : DocumentCatalog<ExpenseReport, ExpenseR
         }
 
         var rows = await Session.QueryIndex<ExpenseItemIndex>(index => index.ProjectId == projectId, collection: CollectionName).ListAsync(cancellationToken);
+        var ids = rows.Select(row => row.ReportId).Distinct(StringComparer.Ordinal).ToArray();
+
+        return ids.Length == 0 ? [] : [.. await GetAsync(ids, cancellationToken)];
+    }
+
+    /// <summary>
+    /// Lists the reports with an item on an agreement.
+    /// </summary>
+    /// <param name="agreementId">The agreement.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The reports.</returns>
+    public async Task<IReadOnlyList<ExpenseReport>> ListByAgreementAsync(string agreementId, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrEmpty(agreementId))
+        {
+            return [];
+        }
+
+        var rows = await Session.QueryIndex<ExpenseItemIndex>(index => index.AgreementId == agreementId, collection: CollectionName).ListAsync(cancellationToken);
         var ids = rows.Select(row => row.ReportId).Distinct(StringComparer.Ordinal).ToArray();
 
         return ids.Length == 0 ? [] : [.. await GetAsync(ids, cancellationToken)];

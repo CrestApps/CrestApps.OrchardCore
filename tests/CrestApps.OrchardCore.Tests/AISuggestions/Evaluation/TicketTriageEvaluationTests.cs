@@ -1,13 +1,16 @@
-using CrestApps.Core;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using CrestApps.Core;
 using CrestApps.OrchardCore.AI.Suggestions.Models;
 using CrestApps.OrchardCore.AI.Suggestions.Services;
+using CrestApps.OrchardCore.Tests.Tickets;
+using CrestApps.OrchardCore.Tickets.AI;
 using CrestApps.OrchardCore.Tickets.AI.Suggestions;
 using CrestApps.OrchardCore.Tickets.Core.AI;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
 using Moq;
+using OrchardCore.ContentManagement;
 
 namespace CrestApps.OrchardCore.Tests.AISuggestions.Evaluation;
 
@@ -109,37 +112,95 @@ public sealed class TicketTriageEvaluationTests
     public async Task AutoApply_FollowsTheDeskThreshold(double threshold, AISuggestionStatus expected, int updates)
     {
         // Arrange: the model is 92% sure of the phishing case.
-        var evaluationCase = AIEvaluationKit.LoadCases("ticket-triage.json").Single(item => AIEvaluationKit.String(item, "id") == "phishing-password-entered");
-        var input = evaluationCase["input"]!.AsObject();
+        var input = PhishingCase();
         var world = TicketAIEvaluationWorld.Create(input, FakeTriageModel);
         var kind = CreateKind(world, input["options"]!, (decimal)threshold);
 
         // Act
-        var result = await kind.SuggestAsync(new AISuggestionContext { SubjectId = TicketAIEvaluationWorld.TicketId, User = world.User, AllowAutoApply = true }, TestContext.Current.CancellationToken);
+        var (result, note) = await kind.TriageForRuleAsync(TicketAIEvaluationWorld.TicketId, TestContext.Current.CancellationToken);
 
-        // Assert
+        // Assert: either way the ticket's history says what AI suggested.
         Assert.True(result.Succeeded, result.Error);
         Assert.Equal(expected, result.Suggestion.Status);
         Assert.Equal(updates, world.Updates.Count);
+        Assert.Contains(world.Entries, entry => entry.Kind == CrestApps.OrchardCore.Tickets.TicketsConstants.EntryKinds.Note && entry.Body == note && note.Contains(result.Suggestion.ItemId, StringComparison.Ordinal));
 
         if (updates > 0)
         {
-            // Audited: the suggestion keeps what it changed, and the ticket's history says AI applied it.
+            // Audited: the suggestion keeps what it changed. The desk doesn't let a triage set the priority.
             Assert.Equal("desk-security", world.Updates[0].DeskId);
+            Assert.Null(world.Updates[0].PriorityId);
             Assert.NotNull(result.Suggestion.Result["applied"]?["previous"]);
-            Assert.Contains(world.Entries, entry => entry.Kind == CrestApps.OrchardCore.Tickets.TicketsConstants.EntryKinds.Note && entry.Body.Contains(result.Suggestion.ItemId, StringComparison.Ordinal));
         }
+    }
+
+    [Theory]
+    [InlineData("Normal", null)]
+    [InlineData("High", "Urgent")]
+    public async Task AnAutomaticTriage_SetsThePriorityOnlyWithinTheAssistantsLimit(string current, string applied)
+    {
+        // Arrange: the model suggests Urgent, and the desk lets a triage set the priority but not the category or the desk.
+        var input = PhishingCase();
+        var world = TicketAIEvaluationWorld.Create(input, FakeTriageModel);
+        world.Ticket.Alter<TicketPart>(part => part.PriorityId = current);
+        var kind = CreateKind(world, input["options"]!, applyPriority: true);
+
+        // Act
+        var (result, note) = await kind.TriageForRuleAsync(TicketAIEvaluationWorld.TicketId, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(result.Succeeded, result.Error);
+        Assert.Equal(applied, world.Updates.SingleOrDefault()?.PriorityId);
+        Assert.Equal(applied is null, note.Contains("Not set: the assistant lowers a priority", StringComparison.Ordinal));
+        Assert.Equal(TicketAIEvaluationWorld.DeskId, world.Ticket.GetOrCreate<TicketPart>().DeskId);
+
+        // The category and the desk still wait for a person.
+        Assert.Equal(AISuggestionStatus.Pending, result.Suggestion.Status);
+    }
+
+    [Fact]
+    public async Task ASureTriage_StillKeepsThePriorityWithinTheAssistantsLimit()
+    {
+        // Arrange: "URGENT" from a requester whose ticket is Normal.
+        var input = PhishingCase();
+        var world = TicketAIEvaluationWorld.Create(input, FakeTriageModel);
+        world.Ticket.Alter<TicketPart>(part => part.PriorityId = "Normal");
+        var kind = CreateKind(world, input["options"]!, 0.5m, applyPriority: true);
+
+        // Act
+        var (result, _) = await kind.TriageForRuleAsync(TicketAIEvaluationWorld.TicketId, TestContext.Current.CancellationToken);
+
+        // Assert
+        var update = Assert.Single(world.Updates);
+        Assert.Equal("desk-security", update.DeskId);
+        Assert.Null(update.PriorityId);
+        Assert.Equal(AISuggestionStatus.AutoApplied, result.Suggestion.Status);
+    }
+
+    [Fact]
+    public async Task TheTriage_IsAnsweredByTheDesksAssistant_WithItsProfile()
+    {
+        // Arrange
+        var input = PhishingCase();
+        var world = TicketAIEvaluationWorld.Create(input, FakeTriageModel);
+        var kind = CreateKind(world, input["options"]!);
+
+        // Act
+        var result = await kind.SuggestAsync(new AISuggestionContext { SubjectId = TicketAIEvaluationWorld.TicketId, User = world.User }, TestContext.Current.CancellationToken);
+
+        // Assert: the profile's own instructions come first.
+        Assert.True(result.Succeeded, result.Error);
+        Assert.StartsWith("You work for the help desk.", Assert.Single(world.Prompts).SystemPrompt, StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task Undo_PutsBackWhatTheTriageChanged()
     {
         // Arrange
-        var evaluationCase = AIEvaluationKit.LoadCases("ticket-triage.json").Single(item => AIEvaluationKit.String(item, "id") == "phishing-password-entered");
-        var input = evaluationCase["input"]!.AsObject();
+        var input = PhishingCase();
         var world = TicketAIEvaluationWorld.Create(input, FakeTriageModel);
         var kind = CreateKind(world, input["options"]!, 0.5m);
-        var result = await kind.SuggestAsync(new AISuggestionContext { SubjectId = TicketAIEvaluationWorld.TicketId, User = world.User, AllowAutoApply = true }, TestContext.Current.CancellationToken);
+        var (result, _) = await kind.TriageForRuleAsync(TicketAIEvaluationWorld.TicketId, TestContext.Current.CancellationToken);
 
         // Act
         var error = await kind.UndoAsync(result.Suggestion, world.User, TestContext.Current.CancellationToken);
@@ -148,25 +209,32 @@ public sealed class TicketTriageEvaluationTests
         Assert.Null(error);
         Assert.Equal(2, world.Updates.Count);
         Assert.Equal(TicketAIEvaluationWorld.DeskId, world.Updates[1].DeskId);
+
+        // The ticket had no category, so the undo clears it; the priority was never set, so it is left alone.
+        Assert.Equal(string.Empty, world.Updates[1].CategoryId);
+        Assert.Null(world.Updates[1].PriorityId);
     }
 
-    internal static TicketTriageKind CreateKind(TicketAIEvaluationWorld world, JsonNode options, decimal? threshold = null)
+    private static JsonObject PhishingCase()
+        => AIEvaluationKit.LoadCases("ticket-triage.json").Single(item => AIEvaluationKit.String(item, "id") == "phishing-password-entered")["input"]!.AsObject();
+
+    internal static TicketTriageKind CreateKind(TicketAIEvaluationWorld world, JsonNode options, decimal? threshold = null, bool applyPriority = false, bool aiOff = false)
     {
         var categories = new Mock<ITicketCategoryService>();
         categories.Setup(value => value.ListAsync(It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync([.. AIEvaluationKit.Strings(options, "categories").Select(name => new TicketCategory { Id = name, Name = name, PathText = name })]);
 
         var rank = 0;
-        var priorities = new Mock<CrestApps.Core.Services.ICatalog<TicketPriority>>();
         var priorityList = AIEvaluationKit.Strings(options, "priorities").Select(name => new TicketPriority { ItemId = name, Name = name, Rank = ++rank }).ToList();
-        priorities.Setup(value => value.GetAllAsync(It.IsAny<CancellationToken>())).Returns(() => ValueTask.FromResult<IReadOnlyCollection<TicketPriority>>(priorityList));
+        world.Priorities.Setup(value => value.GetAllAsync(It.IsAny<CancellationToken>())).Returns(() => ValueTask.FromResult<IReadOnlyCollection<TicketPriority>>(priorityList));
 
         var desks = AIEvaluationKit.Strings(options, "desks").Select(name => new TicketDesk { ItemId = name, Name = name, Audience = TicketDeskAudience.Customers }).ToList();
 
         foreach (var desk in desks)
         {
-            desk.Put(new TicketDeskTriageSettings { AutoApplyConfidence = threshold });
+            desk.Put(new TicketDeskAISettings { ProfileId = FakeTicketAssistant.ProfileId, Disabled = aiOff, ApplyPriority = applyPriority, AutoApplyConfidence = threshold });
         }
+
         world.Desks.Setup(value => value.GetAllAsync(It.IsAny<CancellationToken>())).Returns(() => ValueTask.FromResult<IReadOnlyCollection<TicketDesk>>(desks));
         world.Desks.Setup(value => value.FindByIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .Returns((string id, CancellationToken _) => ValueTask.FromResult(desks.FirstOrDefault(desk => desk.ItemId == id)));
@@ -175,10 +243,11 @@ public sealed class TicketTriageEvaluationTests
             world.Reader,
             world.Tickets.Object,
             categories.Object,
-            priorities.Object,
+            world.Priorities.Object,
             world.Desks.Object,
             TicketAIEvaluationWorld.AllowAll(),
             world.Suggestions,
+            world.Assistant,
             world.Services,
             new EvaluationLocalizer<TicketTriageKind>());
     }

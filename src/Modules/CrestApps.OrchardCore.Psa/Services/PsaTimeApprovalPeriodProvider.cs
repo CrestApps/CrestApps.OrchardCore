@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Psa.Models;
 using CrestApps.OrchardCore.TimeTracker.Models;
 using CrestApps.OrchardCore.TimeTracker.Services;
@@ -6,14 +7,13 @@ using OrchardCore.Settings;
 namespace CrestApps.OrchardCore.Psa.Services;
 
 /// <summary>
-/// The site's default approval period from <b>Settings &gt; PSA</b>, for people without a pay schedule: weekly (Monday to
-/// Sunday), every two weeks (from Monday 5 January 2026), twice a month (the 1st to the 15th, the 16th to the end) or
-/// monthly.
+/// The site's default approval period from <b>Settings &gt; PSA</b>, for people without a pay schedule: the periods of a
+/// <see cref="PaySchedule"/> of the chosen frequency.
 /// </summary>
 internal sealed class PsaTimeApprovalPeriodProvider : ITimeApprovalPeriodProvider
 {
-    // The Monday every two-week period counts from.
-    private static readonly DateOnly _biweeklyAnchor = new(2026, 1, 5);
+    // The Monday every two-week period counts from. Approvals are found by their period's first day, so it never changes.
+    private static readonly DateOnly _anchorDate = new(2026, 1, 5);
 
     private readonly ISiteService _siteService;
 
@@ -29,24 +29,19 @@ internal sealed class PsaTimeApprovalPeriodProvider : ITimeApprovalPeriodProvide
     {
         var settings = await _siteService.GetSettingsAsync<PsaSettings>();
 
-        return settings?.TimeApprovalPeriod switch
+        if (settings is null || settings.TimeApprovalPeriod == PayFrequency.Weekly)
         {
-            TimeApprovalPeriod.Biweekly => Biweekly(date),
-            TimeApprovalPeriod.SemiMonthly => date.Day <= 15
-                ? new TimeApprovalWindow(new DateOnly(date.Year, date.Month, 1), new DateOnly(date.Year, date.Month, 15))
-                : new TimeApprovalWindow(new DateOnly(date.Year, date.Month, 16), new DateOnly(date.Year, date.Month, 1).AddMonths(1).AddDays(-1)),
-            TimeApprovalPeriod.Monthly => new TimeApprovalWindow(new DateOnly(date.Year, date.Month, 1), new DateOnly(date.Year, date.Month, 1).AddMonths(1).AddDays(-1)),
-
             // Weekly is the time approval's own default.
-            _ => null,
+            return null;
+        }
+
+        var schedule = new PaySchedule
+        {
+            Frequency = settings.TimeApprovalPeriod,
+            AnchorDate = _anchorDate,
         };
-    }
+        var (start, end) = schedule.PeriodOn(date);
 
-    private static TimeApprovalWindow Biweekly(DateOnly date)
-    {
-        var index = (int)Math.Floor((date.DayNumber - _biweeklyAnchor.DayNumber) / 14d);
-        var start = _biweeklyAnchor.AddDays(index * 14);
-
-        return new TimeApprovalWindow(start, start.AddDays(13));
+        return new TimeApprovalWindow(start, end);
     }
 }

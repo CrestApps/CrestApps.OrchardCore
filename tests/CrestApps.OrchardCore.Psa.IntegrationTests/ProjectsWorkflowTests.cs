@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.Agreements.Invoicing.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Approvals.Services;
+using CrestApps.OrchardCore.BusinessHours.Models;
 using CrestApps.OrchardCore.Invoicing;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
@@ -556,7 +557,7 @@ public sealed class ProjectsWorkflowTests
         var network = new ScheduleNetwork
         {
             ProjectStart = DateOnly.ParseExact((string)input["projectStart"]!, "yyyy-MM-dd", CultureInfo.InvariantCulture),
-            Calendar = WorkingCalendar.Standard("UTC"),
+            Calendar = HoursSchedule.OfficeWeek("UTC"),
             Tasks = [.. tasks.Select(task => new ScheduleTask { Id = task.Item1, Minutes = task.Item2, DependsOn = [.. task.Item3.Select(link => new ScheduleLink(link.PredecessorTaskId, link.Type, link.LagMinutes))] })],
         };
         var critical = new CrestApps.OrchardCore.Projects.Core.Scheduling.ProjectScheduler().Schedule(network).Tasks.Count(task => task.Critical);

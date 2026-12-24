@@ -47,6 +47,7 @@ public sealed class OpportunityPipelineReportSqliteTests : IAsyncLifetime
             .Column<bool>("IsWon")
             .Column<int>("Probability", column => column.Nullable())
             .Column<decimal>("Amount", column => column.Nullable())
+            .Column<int>("ForecastCategory", column => column.WithDefault(0))
             .Column<DateTime>("CloseDate", column => column.Nullable())
             .Column<string>("OwnerId")
             .Column<string>("AccountContentItemId")

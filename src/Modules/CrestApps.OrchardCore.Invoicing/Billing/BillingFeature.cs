@@ -60,6 +60,7 @@ public sealed class BillingStartup : StartupBase
             .AddInvoicingBilling()
             .AddIndexProvider<BillableItemIndexProvider>()
             .AddIndexProvider<BillableItemReviewIndexProvider>()
+            .AddIndexNumberReading()
             .AddDataMigration<BillableItemMigrations>()
             .AddDataMigration<BillingReviewMigrations>()
             .AddResumableStep<BillableItemReviewIndexStep>()

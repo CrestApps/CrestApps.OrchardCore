@@ -1,10 +1,9 @@
-using System.Security.Cryptography;
-using System.Text;
 using CrestApps.OrchardCore.Invoicing.Core.Indexes;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Parties.Services;
+using CrestApps.OrchardCore.Records;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
@@ -91,18 +90,7 @@ public sealed class DefaultBillingReviewService : IBillingReviewService
     /// <param name="key">The policy's key, or <see langword="null"/>.</param>
     /// <returns>The id, 26 characters.</returns>
     public static string GroupIdOf(PartyRef party, string currency, string policy, string key)
-    {
-        var hash = SHA256.HashData(Encoding.UTF8.GetBytes($"{party}|{currency?.ToUpperInvariant()}|{policy}|{key}"));
-        const string alphabet = "0123456789abcdefghjkmnpqrstvwxyz";
-        var id = new StringBuilder(26);
-
-        for (var index = 0; index < 26; index++)
-        {
-            id.Append(alphabet[hash[index] % 32]);
-        }
-
-        return id.ToString();
-    }
+        => StableIds.From($"{party}|{currency?.ToUpperInvariant()}|{policy}|{key}");
 
     /// <inheritdoc/>
     public async Task<BillingReviewPage> ListAsync(BillingReviewQuery query, int page, int pageSize, CancellationToken cancellationToken = default)

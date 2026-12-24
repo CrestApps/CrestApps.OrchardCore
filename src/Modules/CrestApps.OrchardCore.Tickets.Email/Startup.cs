@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.Recipes.Core.Schemas.Workflows;
 using CrestApps.OrchardCore.Tickets.Core.Handlers;
 using CrestApps.OrchardCore.Tickets.Core.Indexes;
 using CrestApps.OrchardCore.Tickets.Core.Services;
+using CrestApps.OrchardCore.Tickets.Email.BackgroundTasks;
 using CrestApps.OrchardCore.Tickets.Email.Drivers;
 using CrestApps.OrchardCore.Tickets.Email.Indexes;
 using CrestApps.OrchardCore.Tickets.Email.Migrations;
@@ -19,6 +20,7 @@ using CrestApps.OrchardCore.Tickets.Email.Services;
 using CrestApps.OrchardCore.Tickets.Email.Workflows;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DataSources;
@@ -60,6 +62,7 @@ public sealed class Startup : StartupBase
         services.AddScoped<IEmailInboundConsumer>(sp => sp.GetRequiredService<TicketEmailIntake>());
         services.AddScoped<IEmailQuarantineReleaseHandler, TicketEmailQuarantineReleaseHandler>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ITicketRequesterEmailRoute, TicketEmailRoute>());
+        services.AddSingleton<IBackgroundTask, HeldTicketEmailBackgroundTask>();
     }
 }
 
