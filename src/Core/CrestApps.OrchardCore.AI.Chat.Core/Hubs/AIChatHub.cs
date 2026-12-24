@@ -234,9 +234,12 @@ public class AIChatHub : AIChatHubCore<IAIChatHubClient>
                 return;
             }
 
+            // Joined before the messages are read, as in the base, so an answer that is saved in between is either read or
+            // sent.
+            await Groups.AddToGroupAsync(Context.ConnectionId, GetSessionGroupName(chatSession.SessionId));
+
             var promptStore = services.GetRequiredService<IAIChatSessionPromptStore>();
             var prompts = await promptStore.GetPromptsAsync(chatSession.SessionId);
-            await Groups.AddToGroupAsync(Context.ConnectionId, GetSessionGroupName(chatSession.SessionId));
             await Clients.Caller.LoadSession(CreateSessionPayload(chatSession, profile, prompts));
 
             if (Logger.IsEnabled(LogLevel.Debug))
@@ -483,6 +486,61 @@ public class AIChatHub : AIChatHubCore<IAIChatHubClient>
                 Logger.LogWarning(writeEx, "Failed to write speech synthesis error message.");
             }
         }
+    }
+
+    /// <summary>
+    /// Finds the session a message goes into, also when the request of the connection is over.
+    /// </summary>
+    /// <remarks>
+    /// A message waits for the answer before it. Its page can go away meanwhile, and <see cref="IAIChatSessionManager.FindAsync"/>
+    /// asks the request who the caller is, so it finds nothing then: the message would be lost, or start a chat of its
+    /// own. The base remembered the caller before the wait, so the session is read without the request and checked
+    /// against that.
+    /// </remarks>
+    protected override async Task<(AIChatSession ChatSession, bool IsNewSession)> GetOrCreateSessionAsync(
+        IServiceProvider services,
+        string sessionId,
+        AIProfile profile,
+        string userPrompt)
+    {
+        var chatSession = await FindSessionAfterTheRequestEndedAsync(services, sessionId, profile);
+
+        if (chatSession is not null)
+        {
+            return (chatSession, false);
+        }
+
+        return await base.GetOrCreateSessionAsync(services, sessionId, profile, userPrompt);
+    }
+
+    /// <summary>
+    /// Finds the caller's session of a profile when the request of the connection is over.
+    /// </summary>
+    /// <param name="services">The services of the call.</param>
+    /// <param name="sessionId">The session id.</param>
+    /// <param name="profile">The profile the message is for.</param>
+    /// <returns>
+    /// The session, or <see langword="null"/> when the request can still be read, or the session is not the caller's
+    /// or not one of the profile.
+    /// </returns>
+    internal async Task<AIChatSession> FindSessionAfterTheRequestEndedAsync(IServiceProvider services, string sessionId, AIProfile profile)
+    {
+        if (string.IsNullOrWhiteSpace(sessionId) || services.GetService<IHttpContextAccessor>()?.HttpContext is not null)
+        {
+            return null;
+        }
+
+        var chatSession = await services.GetRequiredService<IAIChatSessionManager>().FindByIdAsync(sessionId);
+
+        if (chatSession is null || chatSession.ProfileId != profile.ItemId)
+        {
+            return null;
+        }
+
+        // The owner is checked against the user of the connection, or the visitor the base remembered.
+        return await AuthorizeSessionAsync(services, chatSession)
+            ? chatSession
+            : null;
     }
 
     protected override string GenerateId()

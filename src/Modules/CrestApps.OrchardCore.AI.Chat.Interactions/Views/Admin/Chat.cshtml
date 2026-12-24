@@ -9,3 +9,17 @@
 </zone>
 
 @await DisplayAsync(Model.Editor)
+
+@if (string.IsNullOrEmpty(Context.Request.RouteValues["itemId"]?.ToString()))
+{
+    @* A new chat is saved when its page opens. Its id goes into the address, so a reload opens this chat again, with
+       the answer that is being written and the queued messages, instead of another new chat. The address changes
+       once the page has loaded: the editor keeps the state of its settings panel under the address it opened with. *@
+    <script at="Foot">
+        window.addEventListener('load', () => {
+            if (window.history && history.replaceState) {
+                history.replaceState(history.state, '', @Json.Serialize(Url.Action("Chat", new { itemId = Model.ItemId })));
+            }
+        });
+    </script>
+}

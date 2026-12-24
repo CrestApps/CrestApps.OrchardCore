@@ -126,6 +126,27 @@ public sealed class AIChatAGUITests
     }
 
     [Fact]
+    public void UIConfiguration_AddsTheQueueTextsAndTheStoppedLabel_KeepingValuesTheViewSet()
+    {
+        var configuration = CreateUIConfiguration();
+
+        var json = JsonNode.Parse(configuration.SerializeChatConfig(new { signalRHubUrl = "/hub" }))!.AsObject();
+
+        Assert.Equal("This answer was stopped before it was finished.", json["stoppedLabel"]!.GetValue<string>());
+
+        var labels = json["queueLabels"]!.AsObject();
+        Assert.Equal("Send now", labels["sendNow"]!.GetValue<string>());
+        Assert.Equal("Not sent", labels["refused"]!.GetValue<string>());
+
+        // The queue script puts the start of the message in place of {0}.
+        Assert.Contains("{0}", labels["sendNowDescription"]!.GetValue<string>(), StringComparison.Ordinal);
+
+        var custom = JsonNode.Parse(configuration.SerializeChatConfig(new { stoppedLabel = "Stopped." }))!.AsObject();
+
+        Assert.Equal("Stopped.", custom["stoppedLabel"]!.GetValue<string>());
+    }
+
+    [Fact]
     public void UIConfiguration_ForAWidget_AddsTheTextsToItsChatConfiguration()
     {
         var configuration = CreateUIConfiguration();
@@ -135,6 +156,7 @@ public sealed class AIChatAGUITests
         Assert.Equal("#shell", json["shellSelector"]!.GetValue<string>());
         Assert.Null(json["aguiAllowLabel"]);
         Assert.Equal("Allow", json["chatConfig"]!["aguiAllowLabel"]!.GetValue<string>());
+        Assert.Equal("Send now", json["chatConfig"]!["queueLabels"]!["sendNow"]!.GetValue<string>());
     }
 
     [Fact]
@@ -172,7 +194,7 @@ public sealed class AIChatAGUITests
     }
 
     private static AIChatUIConfiguration CreateUIConfiguration()
-        => new(new HttpContextAccessor(), Mock.Of<IAntiforgery>(), new ChatImageContentSecurityPolicy(Options.Create(new ChatImageContentSecurityPolicyOptions()), NullLogger<ChatImageContentSecurityPolicy>.Instance), new PassThroughLocalizer<AIChatUIConfiguration>());
+        => new(new HttpContextAccessor(), Mock.Of<IAntiforgery>(), new ChatImageContentSecurityPolicy(Options.Create(new ChatImageContentSecurityPolicyOptions()), NullLogger<ChatImageContentSecurityPolicy>.Instance), new ChatQueueTexts(new PassThroughLocalizer<ChatQueueTexts>()), new PassThroughLocalizer<AIChatUIConfiguration>());
 
     private sealed class PassThroughLocalizer<T> : IStringLocalizer<T>
     {

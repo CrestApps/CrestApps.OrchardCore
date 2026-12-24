@@ -20,6 +20,7 @@ public sealed class AIChatUIConfiguration
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAntiforgery _antiforgery;
     private readonly ChatImageContentSecurityPolicy _imagePolicy;
+    private readonly ChatQueueTexts _queueTexts;
 
     internal readonly IStringLocalizer S;
 
@@ -29,16 +30,19 @@ public sealed class AIChatUIConfiguration
     /// <param name="httpContextAccessor">The HTTP context accessor.</param>
     /// <param name="antiforgery">The antiforgery service.</param>
     /// <param name="imagePolicy">The image policy, which names the hosts whose images an answer may show.</param>
+    /// <param name="queueTexts">The texts of the message queue and of a stopped answer.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public AIChatUIConfiguration(
         IHttpContextAccessor httpContextAccessor,
         IAntiforgery antiforgery,
         ChatImageContentSecurityPolicy imagePolicy,
+        ChatQueueTexts queueTexts,
         IStringLocalizer<AIChatUIConfiguration> stringLocalizer)
     {
         _httpContextAccessor = httpContextAccessor;
         _antiforgery = antiforgery;
         _imagePolicy = imagePolicy;
+        _queueTexts = queueTexts;
         S = stringLocalizer;
     }
 
@@ -111,6 +115,8 @@ public sealed class AIChatUIConfiguration
         Set(chatConfig, "aguiWaitingLabel", S["Waiting for your answer"]);
         Set(chatConfig, "aguiRunningLabel", S["Running"]);
         Set(chatConfig, "aguiSkippedLabel", S["Skipped"]);
+        Set(chatConfig, "aguiStoppedLabel", S["Stopped"]);
+        Set(chatConfig, "aguiFailedLabel", S["Failed"]);
         Set(chatConfig, "aguiKeepGoingLabel", S["Keep going"]);
         Set(chatConfig, "aguiCurrentPageLabel", S["Current page"]);
         Set(chatConfig, "aguiSelectedTextLabel", S["Text the user selected on the page"]);
@@ -132,6 +138,9 @@ public sealed class AIChatUIConfiguration
         {
             chatConfig["aguiToolLabels"] = GetToolLabels();
         }
+
+        // The cards of the messages sent while the AI is still answering, and the line under a stopped answer.
+        _queueTexts.AddTo(chatConfig);
     }
 
     /// <summary>

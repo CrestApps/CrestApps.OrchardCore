@@ -21,6 +21,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
@@ -53,6 +54,9 @@ public sealed class Startup : StartupBase
         // Once per tenant, after the chat interaction tables exist: turns on Orchard Core AI Agent on a site upgraded while a
         // chat interaction used AI tools that now need it.
         services.AddDataMigration<ChatInteractionAIAgentUpgradeMigrations>();
+
+        // The AI chat shows the same queue, so it registers these texts as well.
+        services.TryAddScoped<ChatQueueTexts>();
 
         services
             .AddScoped<IAuthorizationHandler, ChatInteractionAuthorizationHandler>()
