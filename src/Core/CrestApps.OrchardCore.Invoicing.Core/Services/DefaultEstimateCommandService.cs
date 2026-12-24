@@ -375,13 +375,13 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
 
     /// <inheritdoc/>
     public Task<EstimateCommandResult> DeclineAsync(string estimateId, string reason, CancellationToken cancellationToken = default)
-        => RunAsync(estimateId, (estimate, result) =>
+        => RunAsync(estimateId, async (estimate, result) =>
         {
             if (estimate.Status == EstimateStatus.Declined)
             {
                 result.AlreadyDone = true;
 
-                return Task.FromResult<Func<IEstimateObserver, Task>>(null);
+                return null;
             }
 
             if (estimate.Status != EstimateStatus.Sent)

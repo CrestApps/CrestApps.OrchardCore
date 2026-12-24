@@ -121,17 +121,6 @@ public sealed class TicketRecordSource : IRecordSource
         return summaries;
     }
 
-    /// <inheritdoc/>
-    public async Task<bool> CanViewAsync(ClaimsPrincipal user, string id, CancellationToken cancellationToken = default)
-    {
-        if (user is null || string.IsNullOrEmpty(id) || await _contentManager.GetAsync(id, VersionOptions.Latest) is not { } ticket || !ticket.Has<TicketPart>())
-        {
-            return false;
-        }
-
-        return await _access.CanAsync(user, ticket, TicketOperation.ViewAssigned, cancellationToken);
-    }
-
     private RecordSummary ToSummary(ContentItem ticket)
     {
         var part = ticket.GetOrCreate<TicketPart>();

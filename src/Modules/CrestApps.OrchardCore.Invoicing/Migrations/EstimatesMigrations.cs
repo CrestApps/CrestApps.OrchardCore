@@ -53,7 +53,6 @@ public sealed class EstimatesMigrations : DataMigration
         return 1;
     }
 
-    // PSA lane wp07
     /// <summary>
     /// Adds what the recurring lines of an estimate come to each month.
     /// </summary>
@@ -67,7 +66,6 @@ public sealed class EstimatesMigrations : DataMigration
         return 2;
     }
 
-    // PSA lane wp07
     /// <summary>
     /// Adds the opportunity an estimate quotes, so an opportunity lists its quotes.
     /// </summary>

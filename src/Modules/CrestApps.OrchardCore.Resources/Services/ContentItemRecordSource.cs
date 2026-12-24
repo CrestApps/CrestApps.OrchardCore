@@ -105,16 +105,6 @@ internal sealed class ContentItemRecordSource : IRecordSource
         return items.ToDictionary(item => item.ContentItemId, ToSummary, StringComparer.Ordinal);
     }
 
-    public async Task<bool> CanViewAsync(ClaimsPrincipal user, string id, CancellationToken cancellationToken = default)
-    {
-        if (user is null || string.IsNullOrEmpty(id) || await _contentManager.GetAsync(id, VersionOptions.Latest) is not { } item)
-        {
-            return false;
-        }
-
-        return await _authorizationService.AuthorizeAsync(user, CommonPermissions.ViewContent, item);
-    }
-
     private RecordSummary ToSummary(ContentItem item)
     {
         var httpContext = _httpContextAccessor.HttpContext;
