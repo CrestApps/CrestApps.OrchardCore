@@ -193,6 +193,7 @@ public sealed class ChatImageContentSecurityPolicyTests
         services.AddSingleton(Mock.Of<IAntiforgery>());
         services.AddSingleton<IHttpContextAccessor>(new HttpContextAccessor());
         services.AddSingleton(CreatePolicy(options));
+        services.AddSingleton(new ChatQueueTexts(new PassThroughLocalizer<ChatQueueTexts>()));
         services.AddSingleton<IStringLocalizer<AIChatUIConfiguration>>(new PassThroughLocalizer<AIChatUIConfiguration>());
 
         using var provider = services.BuildServiceProvider();

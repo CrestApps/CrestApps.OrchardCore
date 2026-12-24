@@ -205,7 +205,8 @@ public sealed class AIChatSessionDocumentAntiforgeryTests
             new HttpContextAccessor { HttpContext = page },
             services.GetRequiredService<IAntiforgery>(),
             new ChatImageContentSecurityPolicy(Options.Create(new ChatImageContentSecurityPolicyOptions()), NullLogger<ChatImageContentSecurityPolicy>.Instance),
-            new PassThroughLocalizer());
+            new ChatQueueTexts(new PassThroughLocalizer<ChatQueueTexts>()),
+            new PassThroughLocalizer<AIChatUIConfiguration>());
 
     private static ClaimsPrincipal SignedInUser()
         => new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "user-1"), new Claim(ClaimTypes.Name, "admin")], "Identity.Application"));
@@ -231,7 +232,7 @@ public sealed class AIChatSessionDocumentAntiforgeryTests
     private static string CookieHeader(DefaultHttpContext page)
         => string.Join("; ", page.Response.Headers.SetCookie.Select(cookie => cookie.Split(';')[0]));
 
-    private sealed class PassThroughLocalizer : IStringLocalizer<AIChatUIConfiguration>
+    private sealed class PassThroughLocalizer<T> : IStringLocalizer<T>
     {
         public LocalizedString this[string name]
             => new(name, name);
