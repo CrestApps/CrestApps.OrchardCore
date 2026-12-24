@@ -52,7 +52,7 @@ On a web farm, every node must see the same locks, cache, files and keys:
 
 ## Throttling
 
-Every store stops card testing: a network or a customer whose card payments are declined five times is stopped for a while, and a run of declines across the store applies the store's chosen action. On top of that, the **Payment Rate Limits** feature limits how often the payment, code, lookup and cart routes can be called. [Rate limits and card-testing protection](commerce-rate-limits) lists every limit, its default and how to change it.
+Every store stops card testing: a network or a customer whose card payments are declined five times is stopped for a while, and a run of declines across the store applies the store's chosen action. On top of that, the **Payment Rate Limits** feature limits how often the payment, code, lookup and cart routes can be called. [Rate limits and card-testing protection](commerce-rate-limits.md) lists every limit, its default and how to change it.
 
 | What | Limit | Where it is counted |
 | --- | --- | --- |
