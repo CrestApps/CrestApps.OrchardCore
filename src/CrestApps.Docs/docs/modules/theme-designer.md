@@ -11,7 +11,7 @@ user_manual: user-manual/administration/theme-designer
 | **Feature ID** | `CrestApps.OrchardCore.ThemeDesigner` |
 | **Dependencies** | `OrchardCore.Templates`, `CrestApps.OrchardCore.SiteResources` |
 | **Permissions** | Orchard Core's **Manage templates** and **Manage admin templates**, and **Manage site stylesheets and scripts** |
-| **Admin menu** | Design > Theme Draft |
+| **Admin menu** | Design > Theme draft |
 
 The Theme Designer gives each designer a draft of changes to three things Orchard Core and CrestApps already own:
 
@@ -53,7 +53,7 @@ The Theme Designer's own admin page always renders without the draft, so a draft
 
 ## AI tools
 
-With **Orchard Core AI Agent** on, the Theme Designer adds the **Theme Design** tools. They act as the signed-in user, through `IThemeDesignDraftService`, and everything they save goes to that user's draft. See the [AI function catalog](../ai/tools.md#theme-design-tools).
+With **Orchard Core AI Agent** on, the Theme Designer adds the **Theme design** tools. They act as the signed-in user, through `IThemeDesignDraftService`, and everything they save goes to that user's draft. See the [AI function catalog](../ai/tools.md#theme-design-tools).
 
 The tools are built to keep a model's theme working, not only valid:
 
@@ -61,4 +61,4 @@ The tools are built to keep a model's theme working, not only valid:
 - `saveShapeTemplate` refuses a Layout that stops loading the stylesheets and scripts the theme's own Layout loads, and quotes the lines to add back; a Layout that loads Bootstrap itself counts as a new theme and is saved with a warning naming what it left out, and a model can also name resources in `dropThemeResources`. It warns about heavy inline styling.
 - `previewThemeDraftPage` lets the model check each change on the real page, and tells it which template drew each part, so it replaces the right one.
 
-The **Theme Designer Agent** profile template gives an assistant the design tools as an agent: add it on the assistant's **Capabilities** tab, for example on the profile the admin widget uses, and ask the widget things like "make the site look like a modern bakery, warm colors and rounded cards" or "move the menu into a dark header with the logo on the left". The agent has no publish or discard tool, because tools an agent runs on behalf of an assistant don't ask for approval: the user publishes from **Design > Theme Draft**. To let the assistant publish or discard, tick `publishThemeDesign` and `discardThemeDesign` on the assistant itself; the chat then asks the user to **Allow** or **Deny** each call.
+The **Theme Designer Agent** profile template gives an assistant the design tools as an agent: add it on the assistant's **Capabilities** tab, for example on the profile the admin widget uses, and ask the widget things like "make the site look like a modern bakery, warm colors and rounded cards" or "move the menu into a dark header with the logo on the left". An agent made from this template has no publish or discard tool: the user publishes from **Design > Theme draft**. The **Theme designer agent** the feature adds carries those two as well; the chat asks the user to **Allow** or **Deny** each call.

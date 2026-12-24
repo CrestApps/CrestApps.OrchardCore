@@ -6,7 +6,7 @@
 
 <zone Name="Title">
     <breadcrumb name="ThemeDesignerChange" title="@T["{0}", Model.Name]">
-        <breadcrumb-item id="ThemeDesigner" action="Index" controller="ThemeDesigner" area="@ThemeDesignerConstants.Features.ThemeDesigner">@T["Theme Draft"]</breadcrumb-item>
+        <breadcrumb-item id="ThemeDesigner" action="Index" controller="ThemeDesigner" area="@ThemeDesignerConstants.Features.ThemeDesigner">@T["Theme draft"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 
@@ -65,5 +65,5 @@
     <input type="hidden" name="kind" value="@Model.Kind" />
     <input type="hidden" name="name" value="@Model.Name" />
     <a class="btn btn-secondary" asp-action="Index">@T["Back"]</a>
-    <button type="submit" class="btn btn-danger" data-title="@T["Drop the change"]" data-message="@T["The published version will be left as it is. Continue?"]" data-url-af="UnsafeUrl">@T["Drop from draft"]</button>
+    <button type="submit" class="btn btn-danger" data-title="@T["Drop the change"]" data-message="@T["The published version will be left as it is. Continue?"]" data-url-af="RemoveUrl">@T["Drop from draft"]</button>
 </form>

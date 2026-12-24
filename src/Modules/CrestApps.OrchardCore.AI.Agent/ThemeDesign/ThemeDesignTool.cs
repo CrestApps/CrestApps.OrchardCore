@@ -1,10 +1,10 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using CrestApps.Core.AI.Extensions;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -68,7 +68,8 @@ public abstract class ThemeDesignTool : AIFunction
     /// Reads the <c>scope</c> argument: <c>admin</c> for the admin, anything else for the front end.
     /// </summary>
     /// <param name="arguments">The arguments the model gave.</param>
-    protected static ThemeDesignScope GetScope(AIFunctionArguments arguments)
+    /// <returns>The side of the site the call names.</returns>
+    internal static ThemeDesignScope GetScope(AIFunctionArguments arguments)
         => arguments.TryGetFirstString("scope", out var scope) && string.Equals(scope, "admin", StringComparison.OrdinalIgnoreCase)
             ? ThemeDesignScope.Admin
             : ThemeDesignScope.Site;
@@ -91,13 +92,13 @@ public abstract class ThemeDesignTool : AIFunction
             : "The change was not made: " + string.Join(" ", result.Errors);
 
     /// <summary>
-    /// Gets whether the signed-in user has <paramref name="permission"/>.
+    /// Gets whether the caller of the tool has <paramref name="permission"/>.
     /// </summary>
     /// <param name="services">The request's services.</param>
     /// <param name="permission">The permission.</param>
     protected static async Task<bool> CanAsync(IServiceProvider services, Permission permission)
     {
-        var user = services.GetRequiredService<IHttpContextAccessor>().HttpContext?.User;
+        var user = AIToolCallerPrincipal.Get(services);
 
         return user is not null && await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, permission);
     }
@@ -106,7 +107,7 @@ public abstract class ThemeDesignTool : AIFunction
     /// Gets the permission a side of the site's templates need.
     /// </summary>
     /// <param name="scope">The side of the site.</param>
-    protected static Permission GetTemplatesPermission(ThemeDesignScope scope)
+    internal static Permission GetTemplatesPermission(ThemeDesignScope scope)
         => scope == ThemeDesignScope.Admin
             ? CrestApps.OrchardCore.ThemeDesigner.ThemeDesignerPermissions.ManageAdminTemplates
             : CrestApps.OrchardCore.ThemeDesigner.ThemeDesignerPermissions.ManageTemplates;

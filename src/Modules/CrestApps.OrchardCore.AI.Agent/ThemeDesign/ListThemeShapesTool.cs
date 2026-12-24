@@ -56,11 +56,6 @@ public sealed class ListThemeShapesTool : ThemeDesignTool
     {
         var scope = GetScope(arguments);
 
-        if (!await CanAsync(services, GetTemplatesPermission(scope)))
-        {
-            return "You aren't allowed to manage these templates.";
-        }
-
         arguments.TryGetFirstString("search", out var search);
 
         if (!arguments.TryGetFirst<int>("take", out var take) || take <= 0)

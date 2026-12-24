@@ -51,11 +51,6 @@ public sealed class GetThemeShapeSourceTool : ThemeDesignTool
     {
         var scope = GetScope(arguments);
 
-        if (!await CanAsync(services, GetTemplatesPermission(scope)))
-        {
-            return "You aren't allowed to manage these templates.";
-        }
-
         if (!arguments.TryGetFirstString("shapeType", out var shapeType))
         {
             return "The shapeType argument is required.";

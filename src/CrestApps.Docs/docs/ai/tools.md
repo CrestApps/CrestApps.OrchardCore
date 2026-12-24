@@ -1344,7 +1344,7 @@ Its caller needs **Ask the site questions with NLWeb**, which visitors hold by d
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + `CrestApps.OrchardCore.ThemeDesigner`
 
-The tools act as the signed-in user and change only that user's theme draft, which only they see until it is published. Front-end templates need **Manage templates**, admin templates need **Manage admin templates** (and the Admin Templates feature), and site stylesheets and scripts need **Manage site stylesheets and scripts**. `publishThemeDesign` and `discardThemeDesign` ask the user to approve each call when they are ticked on the assistant the user chats with. The **Theme Designer Agent** profile template bundles the other fourteen, since tools an agent runs for an assistant are not put to the user for approval. See [Theme Designer](../modules/theme-designer.md#ai-tools).
+The tools act as the signed-in user and change only that user's theme draft, which only they see until it is published. Front-end templates need **Manage templates**, admin templates need **Manage admin templates** (and the Admin Templates feature), and site stylesheets and scripts need **Manage site stylesheets and scripts**. `publishThemeDesign` and `discardThemeDesign` ask for approval. The **Theme designer agent** carries all sixteen; the **Theme Designer Agent** profile template bundles the fourteen that only change the draft. See [Theme Designer](../modules/theme-designer.md#ai-tools).
 
 | Function | Description |
 | --- | --- |

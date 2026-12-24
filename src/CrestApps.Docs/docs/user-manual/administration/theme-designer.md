@@ -12,7 +12,7 @@ You can ask the AI chat widget to do the work for you, for example "make the sit
 
 | | |
 | --- | --- |
-| **Menu** | Design > Theme Draft; Design > Site Resources; Design > Templates |
+| **Menu** | Design > Theme draft; Design > Site Resources; Design > Templates |
 | **Permission** | Manage templates (front-end templates); Manage admin templates (admin templates); Manage site stylesheets and scripts (site resources) |
 | **Feature** | Theme Designer, Site Resources, Templates (and Admin Templates to restyle the admin) |
 
@@ -24,16 +24,16 @@ You can ask the AI chat widget to do the work for you, for example "make the sit
 2. Open the chat widget on any admin page and describe what you want: colors, fonts, a site you like, or the pages to change.
 3. The assistant writes the change to your draft and tells you what it did.
 4. Open the site in another tab. A small dark bar at the bottom left says you are previewing your draft.
-5. Ask for more changes until you like it, then publish the draft on **Design > Theme Draft**. If your administrator lets the assistant publish too, it asks you to **Allow** first.
+5. Ask for more changes until you like it, then publish the draft on **Design > Theme draft**. If your administrator lets the assistant publish too, it asks you to **Allow** first.
 
 ## Review, publish or discard the draft
 
-1. Open **Design > Theme Draft**. The page lists every change: which template or stylesheet, and whether publishing adds, replaces or removes it.
+1. Open **Design > Theme draft**. The page lists every change: which template or stylesheet, and whether publishing adds, replaces or removes it.
 2. Click **View** to compare what is published with your draft, and **Drop** to leave one item as it is.
 3. Click **Publish** to make the whole draft live for everyone, or **Discard** to throw it away.
 4. Click **Stop preview** to see the published site again while keeping your draft, and **Preview** to see it again.
 
-This page always shows the published admin. If a change breaks how the admin looks, open **Design > Theme Draft** and discard it.
+This page always shows the published admin. If a change breaks how the admin looks, open **Design > Theme draft** and discard it.
 
 ## Site resources
 

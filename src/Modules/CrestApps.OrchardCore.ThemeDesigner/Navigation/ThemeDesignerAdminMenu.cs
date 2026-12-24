@@ -5,7 +5,7 @@ using OrchardCore.Navigation;
 namespace CrestApps.OrchardCore.ThemeDesigner.Navigation;
 
 /// <summary>
-/// Adds Design › Theme Draft to the admin menu.
+/// Adds Design › Theme draft to the admin menu.
 /// </summary>
 public sealed class ThemeDesignerAdminMenu : AdminNavigationProvider
 {
@@ -32,7 +32,7 @@ public sealed class ThemeDesignerAdminMenu : AdminNavigationProvider
     {
         builder
             .Add(S["Design"], design => design
-                .Add(S["Theme Draft"], S["Theme Draft"].PrefixPosition(), draft => draft
+                .Add(S["Theme draft"], S["Theme draft"].PrefixPosition(), draft => draft
                     .Id("themeDraft")
                     .Action(_routeValues)
                     .Permission(ThemeDesignerPermissions.ManageTemplates)

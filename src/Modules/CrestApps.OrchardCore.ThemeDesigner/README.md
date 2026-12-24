@@ -12,11 +12,11 @@ The feature depends on `OrchardCore.Templates` and `CrestApps.OrchardCore.SiteRe
 
 ## Admin
 
-- **Design > Theme Draft**: the signed-in user's draft. The page always shows the published admin, so a draft that breaks the admin can still be discarded.
+- **Design > Theme draft**: the signed-in user's draft. The page always shows the published admin, so a draft that breaks the admin can still be discarded.
 
 ## AI
 
-With Orchard Core AI Agent on, the **Theme Design** tools read the active themes' shapes and sources and write to the user's draft, and the **Theme Designer Agent** profile template bundles the design tools for the admin chat widget. The agent can't publish or discard (tools an agent runs aren't put to the user for approval); the user publishes on the review page, or from an assistant that has those tools itself, which asks for approval.
+With Orchard Core AI Agent on, the **Theme design** tools read the active themes' shapes and sources and write to the user's draft, and the **Theme Designer Agent** profile template bundles the design tools for the admin chat widget. An agent made from it can't publish or discard; the user publishes on the review page, or with the **Theme designer agent** the feature adds, which asks for approval.
 
 ## Extending
 

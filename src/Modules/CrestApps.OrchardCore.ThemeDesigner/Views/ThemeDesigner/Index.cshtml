@@ -6,7 +6,7 @@
 }
 
 <zone Name="Title">
-    <breadcrumb name="ThemeDesigner" title="@T["Theme Draft"]" />
+    <breadcrumb name="ThemeDesigner" title="@T["Theme draft"]" />
 </zone>
 
 <div class="card text-bg-theme mb-3 position-sticky action-bar">
@@ -43,12 +43,12 @@
                 </div>
                 <div class="col-auto">
                     <form asp-action="Discard" method="post" class="d-inline no-multisubmit">
-                        <button type="submit" class="btn btn-danger" data-title="@T["Discard the draft"]" data-message="@T["All your unpublished theme changes will be lost. Continue?"]" data-url-af="UnsafeUrl">@T["Discard"]</button>
+                        <button type="submit" class="btn btn-danger" data-title="@T["Discard the draft"]" data-message="@T["All your unpublished theme changes will be lost. Continue?"]" data-url-af="RemoveUrl">@T["Discard"]</button>
                     </form>
                 </div>
                 <div class="col-auto">
                     <form asp-action="Publish" method="post" class="d-inline no-multisubmit">
-                        <button type="submit" class="btn btn-primary" data-title="@T["Publish the draft"]" data-message="@T["Everyone will see these changes at once. Continue?"]" data-url-af="UnsafeUrl">@T["Publish"]</button>
+                        <button type="submit" class="btn btn-primary" data-title="@T["Publish the draft"]" data-message="@T["Everyone will see these changes at once. Continue?"]" data-url-af="RemoveUrl">@T["Publish"]</button>
                     </form>
                 </div>
             }

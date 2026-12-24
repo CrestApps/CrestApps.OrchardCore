@@ -11,7 +11,7 @@ using OrchardCore.DisplayManagement.Notify;
 namespace CrestApps.OrchardCore.ThemeDesigner.Controllers;
 
 /// <summary>
-/// Design › Theme Draft: the signed-in designer's unpublished changes, to review, revert, publish or discard. The page
+/// Design › Theme draft: the signed-in designer's unpublished changes, to review, revert, publish or discard. The page
 /// always shows the published admin, so a draft that breaks the admin can still be discarded here.
 /// </summary>
 [Admin]
